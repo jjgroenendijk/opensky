@@ -13,7 +13,7 @@ struct FreeFlyCameraTests {
     @Test
     func forwardAtYawZeroPitchZeroPointsEast() {
         let camera = FreeFlyCamera(position: origin, yaw: 0, pitch: 0)
-        // Yaw 0 -> +X (east), pitch 0 -> level. docs/decisions/coordinates.md.
+        // Yaw 0 -> +X (east), pitch 0 -> level. docs/skyrim/world/coordinates.md.
         #expect(abs(camera.forward.x - 1) < 1e-6)
         #expect(abs(camera.forward.y) < 1e-6)
         #expect(abs(camera.forward.z) < 1e-6)

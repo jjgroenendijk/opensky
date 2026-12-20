@@ -1,6 +1,6 @@
 // HDPT head part: a face, hair, eyes, or other head mesh with its morph TRI
 // files. NAM0 marks the next NAM1 path as race morph (0), expression (1), or
-// chargen morph (2). Layout and sources: docs/formats/head-parts.md.
+// chargen morph (2). Layout and sources: docs/skyrim/formats/head-parts.md.
 
 import Foundation
 public import OpenSkyFormatsCore

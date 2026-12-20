@@ -1,7 +1,7 @@
 // The Creation Kit brightens terrain LOD textures when it builds them, and the game's
 // landscape noise shader (type 18) darkens them again. Object LOD is not brightened.
 // How much differs between worldspaces, so each one is fitted from its own data
-// (docs/rendering/surface-shading.md).
+// (docs/skyrim/rendering/surface-shading.md).
 
 import simd
 

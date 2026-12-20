@@ -84,7 +84,7 @@ struct FactionStoreRealDataTests {
                 + "unresolved \(unresolved.count) \(unresolved.sorted())"
         )
         // Only the hold locations carry one, and every one of the nine does
-        // (docs/formats/factions.md "Observed counts").
+        // (docs/skyrim/formats/factions.md "Observed counts").
         #expect(linked.count == 9)
         #expect(unresolved.isEmpty)
     }

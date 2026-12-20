@@ -1,5 +1,5 @@
 // The leveled-list roll, the encounter level, the difficulty step, special loot,
-// and the shared roller, on synthetic lists. Rules: docs/engine/leveled-lists.md.
+// and the shared roller, on synthetic lists. Rules: docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsCore

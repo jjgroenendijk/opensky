@@ -1,6 +1,6 @@
 // The CLAS store above `RecordIndex`: cross-plugin overrides, and the
 // resolution `ActorValueResolver` derives an actor's attribute spread through.
-// Layout: UESP "Skyrim Mod:Mod File Format/CLAS"; see docs/formats/actors.md.
+// Layout: UESP "Skyrim Mod:Mod File Format/CLAS"; see docs/skyrim/formats/actors.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // In a beast form, the skills key opens the form's own perk tree (UESP
 // "Skyrim:Lycanthropy" and "Skyrim:Vampire Lord", Skill Perks). Its points are the
-// change script's global, not the level's perk points. See docs/engine/beast-forms.md.
+// change script's global, not the level's perk points. See docs/skyrim/actors/beast-forms.md.
 
 import Foundation
 import OpenSkyFormatsESM

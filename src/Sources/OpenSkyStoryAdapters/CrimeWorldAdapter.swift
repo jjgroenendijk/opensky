@@ -1,6 +1,6 @@
 // App side of `CrimeCoordinator`: builds it from the provider, attaches the
 // perception pass as its witnesses, and answers `CrimeSessionWorld` from the
-// session systems. The rules live in the coordinator (docs/engine/coordinators.md).
+// session systems. The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 import OpenSkyActorsInterface
 import OpenSkyAIPackages

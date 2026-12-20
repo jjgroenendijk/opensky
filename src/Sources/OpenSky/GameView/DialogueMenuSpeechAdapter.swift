@@ -83,7 +83,7 @@ extension DialogueMenuController.SpeechAdapter {
     }
 
     /// The last run ended or was skipped. Its voice plays on until it ends, a topic is
-    /// picked, or the menu closes (docs/engine/dialogue.md#pacing-in-the-menu).
+    /// picked, or the menu closes (docs/opensky/dialogue/runtime.md#pacing-in-the-menu).
     func finishResponse() {
         switch owner.dialogue.finishResponse(speaker: owner.model.speakerKey) {
         case .close:
@@ -166,7 +166,7 @@ extension DialogueMenuController.SpeechAdapter {
             return
         }
         // The menu moves on when the speech timer runs out, not when the audio ends
-        // (docs/engine/dialogue.md#pacing-in-the-menu).
+        // (docs/opensky/dialogue/runtime.md#pacing-in-the-menu).
         let timers = game.dialogue.speechTimers
         let options = (owner.dialogue.runtime?.dialogue.info(line.info)
             .map(SpokenLineOptions.init) ?? .standard)

@@ -1,5 +1,5 @@
 // The combat loop's world over the shared combat state. An NPC swings or shoots the
-// weapon it has equipped (docs/engine/combat.md).
+// weapon it has equipped (docs/skyrim/combat/loop.md).
 
 import OpenSkyActorsInterface
 import OpenSkyBehavior

@@ -1,6 +1,6 @@
 // App side of `MessageCoordinator`: finds MESG records, answers the waiting
 // script, keeps help counts on the player, and passes HUD and camera calls on.
-// The rules live in the coordinator. See docs/engine/messages.md.
+// The rules live in the coordinator. See docs/skyrim/ui/messages.md.
 
 public import Foundation
 import OpenSkyAudio

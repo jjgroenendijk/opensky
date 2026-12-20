@@ -1,6 +1,6 @@
 // App side of the idle runtime and the head assembly switch. It answers their
 // ports from the session systems and runs the idle pass in the frame loop.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 import Foundation
 public import OpenSkyActorPresentation

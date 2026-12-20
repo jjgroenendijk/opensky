@@ -1,5 +1,5 @@
 // How a loose body floats and drifts in water. Rules from the game's behaviour;
-// see docs/engine/water-physics.md#floating-bodies.
+// see docs/skyrim/physics/water-physics.md#floating-bodies.
 
 import Foundation
 import OpenSkyFormatsCore

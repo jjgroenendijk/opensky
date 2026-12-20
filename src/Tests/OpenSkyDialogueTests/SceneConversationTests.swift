@@ -1,5 +1,5 @@
 // Conversation scenes: the scenes of a quest that starts from the actor dialogue
-// event. See docs/engine/conversation-scenes.md.
+// event. See docs/skyrim/dialogue/conversation-scenes.md.
 
 import Foundation
 @testable import OpenSkyDialogue

@@ -1,6 +1,6 @@
 // The shell of the package domain: keeps the package selector's actors in step
 // with the resident ACHRs and advances it on the game clock. The selection
-// rules live in `ActorPackageRuntime`. See docs/engine/coordinators.md.
+// rules live in `ActorPackageRuntime`. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyConditions
 import OpenSkyFormatsCore
@@ -263,14 +263,14 @@ public final class PackageCoordinator {
     /// Actors at their seat that still turn to its heading.
     var seatTurns: [ReferenceKey: FurnitureSeatTurn] = [:]
     /// Seats whose package ended while the actor sat in them. The next package keeps the
-    /// seat when it uses it; else the actor gets up (docs/engine/furniture.md).
+    /// seat when it uses it; else the actor gets up (docs/skyrim/world/furniture.md).
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
     /// Seconds since a walk of the actor gave up. Its failed package starts again after
-    /// `failedWalkRetrySeconds`. OpenSky's value (docs/engine/unverified-values.md).
+    /// `failedWalkRetrySeconds`. OpenSky's value (docs/opensky/unverified-values.md).
     var failedWalkSeconds: [ReferenceKey: Float] = [:]
     static let failedWalkRetrySeconds: Float = 10
     /// The game runs up to 20 steps of a tree in one update
-    /// (docs/engine/package-schedules.md#travel-arrival).
+    /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     static let maxStepDepth = 20
 
     public init(world: (any PackageWorld)?, data: PackageSessionData?) {
@@ -289,7 +289,7 @@ public final class PackageCoordinator {
     }
 
     /// A new game and a rest put every persistent actor at the place of its package for
-    /// the hour (docs/engine/unloaded-actors.md). It waits for the next update, when the
+    /// the hour (docs/skyrim/actors/unloaded-actors.md). It waits for the next update, when the
     /// new hour is set.
     public func placeActorsAtPackagePlaces() {
         placementDue = true
@@ -381,7 +381,7 @@ public final class PackageCoordinator {
             return .done
         }
         // No package of the override can run for the actor, so the scene action is done
-        // at once (docs/engine/scenes.md#package-actions).
+        // at once (docs/skyrim/dialogue/scenes.md#package-actions).
         return self.runtime?.currentPackage(for: actor) == nil ? .done : .running
     }
 

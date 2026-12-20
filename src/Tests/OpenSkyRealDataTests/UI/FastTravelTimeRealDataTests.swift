@@ -1,7 +1,7 @@
 // Fast travel time between town map markers against the times measured in the
 // original game. Table: Elder Scrolls wiki "Fast Travel (Skyrim)", in game hours,
 // wearing light armor. A city without a marker of its own name is timed from its
-// stables, beside the gate. See docs/engine/world-map.md.
+// stables, beside the gate. See docs/skyrim/ui/world-map.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

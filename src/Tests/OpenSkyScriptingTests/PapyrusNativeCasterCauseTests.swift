@@ -1,6 +1,6 @@
 // `SetActorCause`, `InterruptCast`, `PlayGamebryoAnimation`, `UsingGamepad`, and
 // `ShakeController`
-// (docs/engine/papyrus-world-reads.md#casters-causes-controllers-and-gamebryo-sequences).
+// (docs/skyrim/scripting/papyrus-world-reads.md#casters-causes-controllers-and-gamebryo-sequences).
 
 import Foundation
 @testable import OpenSkyScripting

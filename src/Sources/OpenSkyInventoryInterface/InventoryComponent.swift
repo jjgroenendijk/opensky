@@ -2,7 +2,7 @@
 // them. Full override: the first write stores the whole resolved baseline, so
 // leveled lists need no delta math. `init` enforces two invariants: `stacks`
 // sorted by FormID then stolen flag, one entry per pair, counts positive; and
-// `equipped` sorted and unique. See docs/engine/inventory-state.md.
+// `equipped` sorted and unique. See docs/skyrim/items/inventory-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -12,7 +12,7 @@ public import OpenSkyWorldState
 /// One stack of identical items: a base FormID, a stolen flag, and a count. The
 /// stolen flag is part of the key, because the game tracks it per copy
 /// (<https://en.uesp.net/wiki/Skyrim:Crime>). Per-instance data will widen the
-/// key further (docs/engine/runtime-state.md).
+/// key further (docs/opensky/saves/runtime-state.md).
 nonisolated public struct InventoryStack: Equatable, Sendable {
     /// Base item record: MISC, BOOK, ALCH, INGR, WEAP, AMMO or ARMO.
     public let item: FormID
@@ -79,7 +79,7 @@ nonisolated public struct ReferenceInventoryState: WorldStateComponent, Sendable
     /// The default outfit a script set with `SetOutfit`, which replaces the base's `DOFT`.
     public var outfit: FormID?
     /// The sleep outfit a script set. Stored only: the game never wears one
-    /// (docs/engine/inventory-state.md).
+    /// (docs/skyrim/items/inventory-state.md).
     public var sleepOutfit: FormID?
     /// The weapon in the left hand, an item of `equipped`. Nil when the left hand holds no
     /// weapon, or when a second weapon is only worn by a baseline outfit.

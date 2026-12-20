@@ -1,5 +1,5 @@
 // The effect records the Effects readout can pick by name, with one-line
-// details for its inspector. See docs/rendering/visual-effects.md.
+// details for its inspector. See docs/opensky/rendering/visual-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

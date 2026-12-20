@@ -1,6 +1,7 @@
 // Magic effect events from the world-state journal: every active-effect write since the
 // last frame, diffed old against new by application number. A new number is an effect
-// that started; a lost one ended by expiry or dispel. See docs/engine/papyrus-magic-effects.md.
+// that started; a lost one ended by expiry or dispel. See
+// docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
 import OpenSkyFormatsESM

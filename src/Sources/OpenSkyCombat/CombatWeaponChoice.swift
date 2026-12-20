@@ -1,5 +1,5 @@
 // Which carried weapon an NPC fighter holds for the distance to its target, as pure rules
-// (docs/engine/combat-equipment.md#scores).
+// (docs/skyrim/combat/equipment.md#scores).
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

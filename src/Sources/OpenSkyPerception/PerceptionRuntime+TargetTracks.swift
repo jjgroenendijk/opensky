@@ -1,5 +1,5 @@
 // Stealth points and the record of each target that hostile observers share. See
-// docs/engine/detection.md#keeping-a-combat-target.
+// docs/skyrim/ai/detection.md#keeping-a-combat-target.
 
 public import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface

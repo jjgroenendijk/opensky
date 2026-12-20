@@ -1,5 +1,5 @@
 // The teleport doors a quest marker route crosses, and the space a placed reference
-// stands in while its cell is not loaded. See docs/formats/quest-records.md.
+// stands in while its cell is not loaded. See docs/skyrim/formats/quest-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

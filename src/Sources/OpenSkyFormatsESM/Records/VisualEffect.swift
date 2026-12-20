@@ -1,6 +1,6 @@
 // ADDN addon node and RFCT visual effect: the particle systems and effect art a
 // model attaches by node index or a spell plays. Layout and sources:
-// docs/formats/visual-effects.md.
+// docs/skyrim/formats/visual-effects.md.
 
 import Foundation
 public import OpenSkyFormatsCore

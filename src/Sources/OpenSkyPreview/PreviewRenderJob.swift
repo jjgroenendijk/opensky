@@ -1,6 +1,6 @@
 // Renders a `PreviewScene` once per camera view through the game's renderer, and
 // measures each frame, so a frame that drew nothing fails instead of passing blank.
-// Pipeline: docs/tools/preview-render.md.
+// Pipeline: docs/opensky/tools/preview-render.md.
 
 import Foundation
 public import Metal

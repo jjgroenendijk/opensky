@@ -1,7 +1,7 @@
 // While `SetPlayerAIDriven` holds, a package walks the player like an NPC, along a
 // navmesh path. The walk turns the view to the next waypoint and holds forward, so the
 // player's own capsule, collision, and walk speed move the player.
-// See docs/engine/package-schedules.md.
+// See docs/skyrim/ai/package-schedules.md.
 
 import simd
 

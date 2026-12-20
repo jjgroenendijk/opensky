@@ -1,6 +1,6 @@
 // Melee combos: an attack press during a swing waits for the clip's combo window
 // (`AttackWinStart` to `AttackWinEnd`) and then chains into the next swing.
-// See docs/engine/melee-combat.md, "Combos".
+// See docs/skyrim/combat/melee.md, "Combos".
 
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat

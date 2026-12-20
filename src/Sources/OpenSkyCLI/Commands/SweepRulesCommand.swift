@@ -1,5 +1,5 @@
 // `openskycli sweep rules`: checks the rules vanilla data implies and reports each
-// violation under its rule (docs/tools/headless-sweeps.md, "Rule sweep").
+// violation under its rule (docs/opensky/tools/headless-sweeps.md, "Rule sweep").
 
 import Foundation
 import OpenSkyAIPackages

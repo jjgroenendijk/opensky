@@ -1,5 +1,5 @@
 // Puts the far-away model on a far actor and takes it off a near one.
-// Rules: docs/formats/actors.md, the `NPC_` fields.
+// Rules: docs/skyrim/formats/actors.md, the `NPC_` fields.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface

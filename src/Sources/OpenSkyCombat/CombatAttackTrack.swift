@@ -1,6 +1,6 @@
 // An NPC keeps facing its target from the start of a melee attack to its end. The aim
 // is refreshed on a timer, faster for the player inside the track band.
-// docs/engine/combat-assist.md#npc-attack-tracking.
+// docs/skyrim/combat/assist.md#npc-attack-tracking.
 
 import Foundation
 import OpenSkyCombatInterface

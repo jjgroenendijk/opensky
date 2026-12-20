@@ -1,7 +1,7 @@
 // EFSH effect shader: the membrane, edge, and particle look of a magic effect.
 // DATA grew over form versions, so it is read member by member from a table
 // and stops where the bytes end. Every member takes 4 bytes. Layout and sources:
-// docs/formats/effect-shaders.md.
+// docs/skyrim/formats/effect-shaders.md.
 
 import Foundation
 public import OpenSkyFormatsCore

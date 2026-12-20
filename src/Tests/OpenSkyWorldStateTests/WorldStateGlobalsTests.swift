@@ -1,5 +1,5 @@
 // Runtime globals in WorldStateStore: typed writes and rounding, reset, the
-// journal, the snapshot, and restore. See docs/engine/global-variables.md.
+// journal, the snapshot, and restore. See docs/opensky/scripting/global-variables.md.
 
 import Foundation
 import OpenSkyEngineTesting

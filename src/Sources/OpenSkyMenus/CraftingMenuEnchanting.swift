@@ -1,6 +1,6 @@
 // The crafting menu at an arcane enchanter: four tabs, the item to destroy, and the
 // item, enchantments, and soul gem to combine. A destroy and a make each ask first.
-// See docs/engine/enchanting.md#enchanting-menu.
+// See docs/opensky/items/enchanting.md#enchanting-menu.
 
 import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
@@ -167,7 +167,7 @@ struct CraftingMenuEnchanting {
     static let nameLimit = 32
 
     /// Names the item to make. A cancel, an empty name, or a character outside `allowed`
-    /// keeps the name from before, with no message (docs/engine/enchanting.md).
+    /// keeps the name from before, with no message (docs/skyrim/items/enchanting.md).
     mutating func rename(_ name: String?, allowed: String? = nil) {
         guard let name, SWFFontConfig.accepts(name: name, allowed: allowed) else { return }
         selection.name = String(name.prefix(Self.nameLimit))

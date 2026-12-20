@@ -1,7 +1,7 @@
 // The shell of the journal: the quest the readout names, the quest mutations its
 // controls run, and the quest list its readouts show. The page model and the
 // movie stay in the app, because they live in `OpenSkyMenus`.
-// See docs/engine/coordinators.md and docs/engine/journal.md.
+// See docs/opensky/core/coordinators.md and docs/skyrim/ui/journal.md.
 
 import Foundation
 import OpenSkyFormatsCore

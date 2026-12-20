@@ -1,6 +1,6 @@
 // `Ingredient` and `Potion` natives: which effects the player knows, and whether the
 // item is hostile. Creation Kit wiki "Ingredient Script":
-// <https://ck.uesp.net/wiki/Ingredient_Script>. See docs/engine/alchemy.md.
+// <https://ck.uesp.net/wiki/Ingredient_Script>. See docs/skyrim/items/alchemy.md.
 
 import Foundation
 import OpenSkyFormatsESM

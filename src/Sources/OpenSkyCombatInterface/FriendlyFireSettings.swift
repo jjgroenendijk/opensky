@@ -1,5 +1,5 @@
 // How many blows from the player a friend or an ally takes before it fights back, from
-// the friendly fire settings. See docs/engine/hostility.md#friendly-fire.
+// the friendly fire settings. See docs/skyrim/ai/hostility.md#friendly-fire.
 
 import Foundation
 public import OpenSkyGameData

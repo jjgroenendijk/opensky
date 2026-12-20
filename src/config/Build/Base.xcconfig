@@ -1,7 +1,7 @@
 // Settings every target and configuration shares. Included by Debug.xcconfig and
 // Release.xcconfig, which the project-level build configurations point at, so these
 // values sit below both the project and every target in the build setting hierarchy.
-// See docs/tools/build-system.md for the layering.
+// See docs/opensky/tools/build-system.md for the layering.
 
 // Platform. macOS 26 (Tahoe) and newer only; no Intel or older-macOS paths.
 SDKROOT = macosx
@@ -14,7 +14,7 @@ SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
 SWIFT_APPROACHABLE_CONCURRENCY = YES
 SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 
-// The language rules of docs/decisions/language-rules.md, the same as Package.swift.
+// The language rules of docs/opensky/decisions/language-rules.md, the same as Package.swift.
 // tools/lint/language-rules.sh checks that both turn on the same features.
 SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES
 SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES
@@ -25,7 +25,7 @@ SWIFT_STRICT_MEMORY_SAFETY = YES
 // Debug rebuild of a state this checkout has compiled before, with the
 // intermediates gone, from about forty-five seconds to ten or twenty. The Makefile
 // names one store for every checkout, and `make clean` keeps it while removing
-// everything else. See docs/tools/build-system.md for the measured numbers and the
+// everything else. See docs/opensky/tools/build-system.md for the measured numbers and the
 // flows it does not help.
 COMPILATION_CACHE_ENABLE_CACHING = YES
 

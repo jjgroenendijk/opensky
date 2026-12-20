@@ -1,6 +1,6 @@
 // The perk entry points of a weapon hit: damage, critical hits, stagger, sweeps,
 // arrow deflection, and the spells a hit or a swing applies. The subjects each
-// condition tab names, and the sources: docs/engine/perks.md.
+// condition tab names, and the sources: docs/skyrim/progression/perks.md.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

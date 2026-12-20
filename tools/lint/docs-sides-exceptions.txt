@@ -1,0 +1,38 @@
+# Game names that equal a Swift type name, so docs-sides.sh would take them for OpenSky code.
+# One name per line. Add a name only when the game or its file formats use it; a name that
+# is OpenSky code belongs in docs/opensky/ instead.
+#
+# Record and form terms
+FormID
+FormList
+LeveledList
+ArmorAddon
+WaterType
+ImageSpace
+MusicType
+MovementType
+# File format terms: DDS header field, NIF block and field, SWF structures
+FourCC
+ControlledBlock
+EmitFrom
+OffsetTable
+KeyCode
+# Menu tab and animation graph root names
+SceneDialogue
+PlayerDeath
+# Papyrus script names
+ActorBase
+ShaderParticleGeometry
+# Behaviour graph events, nodes, and classes, and NIF sequence names
+CameraShake
+KillMoveStart
+BodyWeightBlend
+HKBStringEventPayload
+BGSGamebryoSequenceGenerator
+CameraPath
+FadeIn
+FadeOut
+# Furniture kinds, perk entry points, and menu movie frames
+IdleMarker
+MeleeDamage
+ActiveEffects

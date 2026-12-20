@@ -1,6 +1,6 @@
 // Unit tests for the engine-wide game-data text decode policy: UTF-8 first,
 // windows-1252 next, ISO 8859-1 last, and never a failure. Policy in
-// docs/decisions/string-decoding.md.
+// docs/opensky/decisions/string-decoding.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

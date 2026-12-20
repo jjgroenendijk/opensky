@@ -1,6 +1,6 @@
 // The sounds placed references play where they stand, such as a light's `SNAM`. A sound
 // starts once and does not follow its reference; it fades out over 1 second when its
-// reference no longer asks for it. See docs/formats/lighting.md.
+// reference no longer asks for it. See docs/skyrim/formats/lighting.md.
 
 public import OpenSkyAudio
 import OpenSkyFormatsESM

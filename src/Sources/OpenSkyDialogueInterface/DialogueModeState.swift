@@ -1,5 +1,5 @@
 // Dialogue mode: the time an actor stays "in conversation with the player" after
-// they talked. Pure rules. See docs/engine/dialogue-mode.md.
+// they talked. Pure rules. See docs/skyrim/dialogue/mode.md.
 
 import Foundation
 public import OpenSkyFormatsESM

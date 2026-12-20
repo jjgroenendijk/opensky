@@ -1,5 +1,5 @@
 // The words of the in-game date line, "Sundas, 8:00 AM, 17th of Last Seed, 4E 201",
-// from the string settings. See docs/engine/game-clock.md.
+// from the string settings. See docs/skyrim/world/game-clock.md.
 
 import Foundation
 

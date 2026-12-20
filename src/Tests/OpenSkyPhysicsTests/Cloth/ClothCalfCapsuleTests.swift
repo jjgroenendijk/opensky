@@ -1,5 +1,5 @@
 // The cape's calf capsules come from the calf ragdoll bodies, at twice their radius
-// (docs/engine/cape-cloth.md#collision).
+// (docs/skyrim/actors/cape-cloth.md#collision).
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Applies the sound category mix to the playing sources: their level, and the pause a menu
 // or a loading screen holds them in. The rules are in `SoundCategoryMix`
-// (docs/engine/sound-mix.md).
+// (docs/skyrim/audio/sound-mix.md).
 
 import AVFAudio
 import OpenSkyFormatsCore

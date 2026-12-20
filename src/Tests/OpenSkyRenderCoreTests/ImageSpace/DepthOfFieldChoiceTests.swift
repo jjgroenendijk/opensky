@@ -1,5 +1,5 @@
 // Which modifier's depth of field the frame uses, and the use-target distance
-// (docs/formats/image-spaces.md#depth-of-field).
+// (docs/skyrim/formats/image-spaces.md#depth-of-field).
 
 import OpenSkyFormatsESM
 @testable import OpenSkyRenderCore

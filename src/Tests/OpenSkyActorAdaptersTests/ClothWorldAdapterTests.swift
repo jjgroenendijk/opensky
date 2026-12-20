@@ -1,5 +1,5 @@
 // Where a cape's actor stands and how its cape bone is posed: a loaded, posed actor gives a
-// frame, and an actor the world cannot place gives none. See docs/engine/cape-cloth.md.
+// frame, and an actor the world cannot place gives none. See docs/skyrim/actors/cape-cloth.md.
 
 import Metal
 import OpenSkyActorAdapters

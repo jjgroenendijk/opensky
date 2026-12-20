@@ -1,5 +1,5 @@
 // The LZ4 encoder: one raw block through Apple's Compression framework, for the body of
-// a Skyrim SE save the export writes. See docs/formats/ess.md.
+// a Skyrim SE save the export writes. See docs/skyrim/formats/ess.md.
 
 import Compression
 public import Foundation

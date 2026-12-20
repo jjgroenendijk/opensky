@@ -5,7 +5,7 @@
 
 // A static's directional material (STAT DNAM with a MATO), as the game draws it: faces
 // that point along the direction, past the max angle widened by the falloff and the edge
-// noise, take the layer (docs/rendering/surface-shading.md#directional-materials).
+// noise, take the layer (docs/skyrim/rendering/surface-shading.md#directional-materials).
 struct ProjectedLayer
 {
     float3 albedo;

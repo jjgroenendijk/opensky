@@ -1,6 +1,6 @@
 // The furniture seats every actor shares. A package or the player reserves a
 // marker, sits in it, and stands up from it; the world places the actor, plays its
-// idles, and tells the scripts. See docs/engine/furniture.md.
+// idles, and tells the scripts. See docs/skyrim/world/furniture.md.
 
 import Foundation
 public import OpenSkyFormatsESM

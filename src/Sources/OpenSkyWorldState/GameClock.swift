@@ -2,7 +2,7 @@
 // Deterministic; wall deltas come from `FrameSimClock`. Sources:
 // <https://en.uesp.net/wiki/Lore:Calendar>, <https://en.uesp.net/wiki/Skyrim:Time>
 // (start 17th of Last Seed 4E 201, timescale 20), <https://en.uesp.net/wiki/Skyrim:Console>.
-// No source gives the GameHour default, so 13:00 stays. See docs/engine/game-clock.md.
+// No source gives the GameHour default, so 13:00 stays. See docs/skyrim/world/game-clock.md.
 
 import Foundation
 
@@ -29,7 +29,7 @@ nonisolated public struct GameClock: Equatable, Sendable {
     /// time; negative time never runs backwards). The ceiling is an OpenSky
     /// safety bound: at 10 000 one clamped 0.1 s frame delta advances game
     /// time by at most ~16.7 game-minutes, so a runaway global cannot skip
-    /// months in a frame. Documented in docs/engine/game-clock.md.
+    /// months in a frame. Documented in docs/skyrim/world/game-clock.md.
     public static let timescaleRange: ClosedRange<Float> = 0 ... 10000
 
     /// Vanilla start date: 17th of Last Seed, 4E 201 (UESP `Skyrim:Time`).
@@ -238,7 +238,7 @@ nonisolated public struct GameClock: Equatable, Sendable {
 nonisolated extension GameClock {
     /// The five vanilla globals the clock owns. Their values are projected
     /// from the clock on read and a write to one of them moves the clock —
-    /// one source of truth, no drift (docs/engine/game-clock.md). `TimeScale`
+    /// one source of truth, no drift (docs/skyrim/world/game-clock.md). `TimeScale`
     /// is deliberately absent: it stays an ordinary global override.
     public enum TimeGlobal: CaseIterable, Sendable {
         case gameHour, gameDaysPassed, gameDay, gameMonth, gameYear

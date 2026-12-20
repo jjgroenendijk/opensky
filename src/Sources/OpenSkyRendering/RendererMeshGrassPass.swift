@@ -1,5 +1,5 @@
 // Draws a grass group with the object and mesh stages instead of an indexed instanced
-// draw. The object stage culls meshlets on the GPU. See docs/rendering/mesh-shader-grass.md.
+// draw. The object stage culls meshlets on the GPU. See docs/opensky/world/mesh-shader-grass.md.
 
 import Metal
 import OpenSkyRenderCore

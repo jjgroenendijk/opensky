@@ -1,7 +1,7 @@
 // The pickpocket chance, from UESP "Skyrim:Pickpocket": both skills, the gold or the
 // weight taken, and a penalty when the target sees the thief, clamped to the minimum
 // and maximum. Values are the defaults on <https://ck.uesp.net/wiki/Category:Settings>.
-// See docs/engine/pickpocket.md.
+// See docs/skyrim/crime/pickpocket.md.
 
 import Foundation
 

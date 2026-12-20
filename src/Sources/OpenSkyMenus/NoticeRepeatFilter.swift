@@ -1,5 +1,5 @@
 // Drops a HUD notice whose text showed a moment ago, as the game does. See
-// docs/engine/papyrus-script-state.md#player-controls.
+// docs/skyrim/scripting/papyrus-script-state.md#player-controls.
 
 import Foundation
 

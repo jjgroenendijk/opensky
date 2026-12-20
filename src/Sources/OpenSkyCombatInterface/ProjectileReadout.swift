@@ -1,5 +1,5 @@
 // What `game state projectiles` shows: the shots in the air, the arrows left standing,
-// and how the newest shots ended. See docs/engine/projectiles.md.
+// and how the newest shots ended. See docs/skyrim/combat/projectiles.md.
 
 public import OpenSkyFormatsESM
 

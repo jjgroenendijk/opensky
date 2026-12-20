@@ -2,7 +2,7 @@
 // `Actor.SetRelationshipRank`. Keyed by `ReferenceKey`, not `NPC_` base, because
 // the player has no base; so two placements of one base do not share a rank.
 // `RelationshipRuntime` writes both actors' components. Dropped once empty.
-// See docs/engine/hostility.md and docs/formats/relationships.md.
+// See docs/skyrim/ai/hostility.md and docs/skyrim/formats/relationships.md.
 
 import Foundation
 public import OpenSkyFormatsESM

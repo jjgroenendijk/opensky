@@ -1,6 +1,6 @@
 // The terms a weapon hit is scaled by beyond its base damage and the block:
 // the attacker's weapon skill, a sneak attack, the target's worn armour, and the
-// perks of both sides. Sources and the order of the terms: docs/engine/melee-damage.md.
+// perks of both sides. Sources and the order of the terms: docs/skyrim/combat/melee-damage.md.
 
 import Foundation
 public import OpenSkyActorsInterface
@@ -22,7 +22,7 @@ nonisolated public struct WeaponStrike: Equatable, Sendable {
     var perkMultiplier: Float = 1
     /// The attacker's `Attack Damage Mult` actor value, which scales weapons, fists, and bashes.
     public var attackDamageMultiplier: Float = 1
-    /// The attack's `ATKD` damage multiplier (docs/engine/attack-data.md).
+    /// The attack's `ATKD` damage multiplier (docs/skyrim/combat/attack-data.md).
     public var attackDataMultiplier: Float = 1
     /// What `Calculate Weapon Damage` adds to the base damage.
     public var weaponDamageBonus: Float = 0
@@ -178,7 +178,7 @@ nonisolated enum WeaponStrikeRules: Sendable {
     }
 
     /// The target's value of a weapon's resist, capped at 100, as a share. Zero or less
-    /// stops nothing (docs/formats/item-records.md#weap).
+    /// stops nothing (docs/skyrim/formats/item-records.md#weap).
     static func weaponResistFraction(targetValue: Float) -> Float {
         guard targetValue.isFinite, targetValue > 0 else { return 0 }
         return min(targetValue, 100) / 100

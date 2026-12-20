@@ -2,7 +2,7 @@
 // worn. Written as a reconcile, so every equip path calls it and a second call
 // changes nothing. `EnchantedItemState` records each item's effect sequences,
 // so removal is exact even when two items share an ENCH. Effects apply as
-// unscaled constants, without resistances. See docs/engine/item-enchantments.md.
+// unscaled constants, without resistances. See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 import OpenSkyFormatsESM

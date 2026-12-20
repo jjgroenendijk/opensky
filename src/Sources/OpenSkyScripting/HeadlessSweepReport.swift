@@ -1,5 +1,5 @@
 // The ranking a headless sweep prints: each problem with the subjects it stops, most
-// subjects first (docs/tools/headless-sweeps.md).
+// subjects first (docs/opensky/tools/headless-sweeps.md).
 
 import Foundation
 

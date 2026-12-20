@@ -1,6 +1,6 @@
 // Feeds the terrain LOD generator from the load order: each block reads the winning
 // LAND of its cells and samples the land textures at a small mip
-// (docs/engine/distant-lod.md#generated-terrain).
+// (docs/opensky/world/distant-lod.md#generated-terrain).
 
 import Foundation
 import OpenSkyFormatsCore

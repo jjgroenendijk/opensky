@@ -1,6 +1,6 @@
 // The lock condition function: 65 `GetLockLevel`, from xEdit dev-4.1.6
 // Core/wbDefinitionsTES5.pas. The Novice to Master Locks perks gate their sweet-spot
-// bonus on it. See docs/engine/locks.md.
+// bonus on it. See docs/skyrim/world/locks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

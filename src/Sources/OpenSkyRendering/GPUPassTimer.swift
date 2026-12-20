@@ -1,6 +1,6 @@
 // GPU time per pass, from Metal 4 timestamp counter heaps. Each mark ends the pass
 // before it. Apple GPUs run one render encoder's draws together per tile, so the
-// marks sit between encoders only (docs/tools/benchmark.md).
+// marks sit between encoders only (docs/opensky/tools/benchmark.md).
 
 public import Metal
 import OpenSkyFormatsCore

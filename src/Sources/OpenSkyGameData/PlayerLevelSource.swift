@@ -2,7 +2,7 @@
 // read on the build queue, and `PC Level Mult` actors scale against this level. A
 // reference lets a level-up move every derived baseline without rebuilding copies.
 // Locked, not isolated, because a build thread reads it.
-// See docs/engine/character-leveling.md.
+// See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 import Synchronization

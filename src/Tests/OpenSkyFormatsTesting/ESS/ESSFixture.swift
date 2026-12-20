@@ -1,5 +1,5 @@
 // Synthetic Skyrim saves built in code. A real save holds the user's game data, so no
-// test ever reads one from the repo (docs/formats/ess.md).
+// test ever reads one from the repo (docs/skyrim/formats/ess.md).
 
 public import Foundation
 import OpenSkyFormatsCore

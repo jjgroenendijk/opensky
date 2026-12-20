@@ -1,6 +1,6 @@
 // DIAL dialogue topic, followed by a type-7 child group of INFO records. SNAM
 // is the subtype to trust; DATA's numeric subtype moved between game versions.
-// Layout and sources: docs/formats/dialogue.md.
+// Layout and sources: docs/skyrim/formats/dialogue.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -74,7 +74,7 @@ nonisolated public struct DialogueTopic: Sendable {
 
 nonisolated extension DialogueTopic.Category {
     /// The game takes the category from SNAM and drops the one in DATA
-    /// (docs/formats/dialogue.md#topic-category). Nil for a code the table lacks.
+    /// (docs/skyrim/formats/dialogue.md). Nil for a code the table lacks.
     init?(subtype: FourCC) {
         guard let category = Self.bySubtype[subtype] else { return nil }
         self = category

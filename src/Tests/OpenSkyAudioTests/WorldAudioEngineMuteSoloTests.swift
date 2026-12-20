@@ -1,4 +1,4 @@
-// Per-category mute and solo under offline rendering (docs/engine/audio.md): a
+// Per-category mute and solo under offline rendering (docs/opensky/audio/audio.md): a
 // muted category has zero gain, a solo silences the others, both filters must
 // pass, and neither changes the category volume.
 

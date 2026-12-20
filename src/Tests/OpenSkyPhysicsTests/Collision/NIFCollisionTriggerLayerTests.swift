@@ -1,5 +1,5 @@
 // SkyrimLayer 12 (trigger) recognition over synthetic in-code NIF payloads
-// only. Layouts: NifTools nif.xml; docs/formats/nif-collision.md.
+// only. Layouts: NifTools nif.xml; docs/skyrim/formats/nif-collision.md.
 
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting

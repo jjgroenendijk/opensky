@@ -37,7 +37,7 @@ typedef struct
     vector_float4 emittance;
 } ParticleEffectUniforms;
 
-/// One decal quad on a surface (docs/rendering/decals.md), built from vertex_id
+/// One decal quad on a surface (docs/skyrim/rendering/decals.md), built from vertex_id
 /// like a particle. The two axes are half the width and height; their cross
 /// product is the surface normal.
 typedef struct

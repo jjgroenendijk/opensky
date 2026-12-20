@@ -1,6 +1,6 @@
 // How followers share the space behind their leader: `fFollowSpaceBetweenFollowers` and
 // `fFollowRunMinSlowdownMultiplier`. The CK wiki table names both without a use, so each
-// use is OpenSky's reading (docs/engine/package-schedules.md#followers).
+// use is OpenSky's reading (docs/skyrim/ai/package-schedules.md).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

@@ -1,6 +1,6 @@
 // A `Data/Seq/<plugin>.seq` file: the quests a plugin starts when a game
 // begins, as bare little-endian FormIDs relative to that plugin's masters.
-// Layout and sources: docs/formats/seq.md.
+// Layout and sources: docs/skyrim/formats/seq.md.
 
 public import Foundation
 import OpenSkyFormatsCore

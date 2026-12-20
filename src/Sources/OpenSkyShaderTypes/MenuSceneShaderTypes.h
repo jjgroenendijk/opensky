@@ -1,5 +1,5 @@
 // The menu scene: unlit meshes a menu draws in place of the world, such as the
-// perk sky. Each draw carries its own camera matrix (docs/rendering/menu-scene.md).
+// perk sky. Each draw carries its own camera matrix (docs/opensky/rendering/menu-scene.md).
 
 #ifndef MenuSceneShaderTypes_h
 #define MenuSceneShaderTypes_h

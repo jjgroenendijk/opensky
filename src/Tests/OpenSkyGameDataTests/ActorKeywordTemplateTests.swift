@@ -1,5 +1,5 @@
 // An NPC with the Use Keywords template flag carries its template's keywords.
-// Rules: docs/formats/actors.md.
+// Rules: docs/skyrim/formats/actors.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

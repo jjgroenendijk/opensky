@@ -1,5 +1,5 @@
 // The music the game plays for one moment, named by the default objects (`DOBJ`):
-// combat, death, success, level up, and a cleared dungeon. See docs/engine/music.md.
+// combat, death, success, level up, and a cleared dungeon. See docs/skyrim/audio/music.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

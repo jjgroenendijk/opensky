@@ -1,7 +1,7 @@
 // HUD notifications, help messages, and message boxes for scripts and
 // agent control. The rules live in `NotificationQueue`, `HelpMessageLedger`, and
 // `MessageBoxMenuModel`; this shell moves their output to the HUD and the
-// overlay. See docs/engine/messages.md.
+// overlay. See docs/skyrim/ui/messages.md.
 
 import Foundation
 public import OpenSkyFormatsESM

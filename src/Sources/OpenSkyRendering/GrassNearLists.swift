@@ -1,7 +1,7 @@
 // Each grass group keeps the instances near the camera: inside the draw distance plus a
 // margin, after the density test. The per-frame tests then walk that list only. A list is
 // built again after the camera moves part of the margin; each group uses its own part,
-// so the rebuilds spread over frames. See docs/engine/update-bands.md.
+// so the rebuilds spread over frames. See docs/opensky/core/update-bands.md.
 
 import OpenSkyGameData
 import simd

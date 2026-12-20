@@ -3,7 +3,7 @@
 // perks calls it and a second call changes nothing. Effects use
 // `ActiveEffectSourceKind.perk` and apply as unscaled constants
 // (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PERK>).
-// See docs/engine/perks.md and docs/engine/spellcasting.md.
+// See docs/skyrim/progression/perks.md and docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

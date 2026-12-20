@@ -1,6 +1,6 @@
 // CPOT and INGK chunks: brewed potions and known ingredient effects, each merged into
 // the `RDLT` deltas by key. Rows ascend by FormID, so equal
-// state gives equal bytes. Layout: docs/formats/opensky-save-actor-chunks.md.
+// state gives equal bytes. Layout: docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

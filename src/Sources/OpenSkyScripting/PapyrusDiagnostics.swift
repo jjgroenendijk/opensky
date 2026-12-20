@@ -220,7 +220,7 @@ nonisolated public final class PapyrusTally {
     }
 
     /// Every place the VM met something it does not handle and answered a default, each
-    /// under a stable name (docs/tools/headless-sweeps.md, "Fallback counts").
+    /// under a stable name (docs/opensky/tools/headless-sweeps.md, "Fallback counts").
     var fallbacks: [(name: String, count: Int)] {
         var entries: [(name: String, count: Int)] = []
         entries += unimplementedNativeCounts.map { ("unimplemented native \($0.key)", $0.value) }

@@ -1,5 +1,5 @@
 // A shape's billboard node, moved into the shape's own frame for the vertex shader
-// (docs/formats/nif-sequences.md#billboard-nodes).
+// (docs/skyrim/formats/nif-sequences.md#billboard-nodes).
 
 import OpenSkyFormatsCore
 import OpenSkyTagsTesting

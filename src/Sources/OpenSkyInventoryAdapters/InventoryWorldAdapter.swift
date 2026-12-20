@@ -1,7 +1,7 @@
 // App side of `InventoryCoordinator` and `VendorCoordinator`: builds them from
 // the provider, routes the use key, and answers `InventoryWorld` and
 // `VendorWorld` from the session systems. The rules live in the coordinators
-// (docs/engine/coordinators.md).
+// (docs/opensky/core/coordinators.md).
 
 import OpenSkyAIPackages
 public import OpenSkyCells

@@ -2,7 +2,7 @@
 #include "LandSpecular.h"
 #include "SnowShading.h"
 
-// Terrain splat path (docs/rendering/scene-drawing.md): per-quadrant draw blends the BTXT
+// Terrain splat path (docs/opensky/rendering/scene-drawing.md): per-quadrant draw blends the BTXT
 // base diffuse with up to TerrainConstantMaxLayers ATXT layer diffuses by
 // per-vertex VTXT opacities (UESP LAND: VTXT holds a 0.0-1.0 opacity per
 // painted vertex of the 17x17 quadrant grid). Weights arrive as a second
@@ -51,7 +51,8 @@ vertex TerrainVertexOut terrainVertex(
 }
 
 /// Tangent-space normal from a TX01 texel. Z is rebuilt from XY, so a two-channel
-/// map works too. Green points along +v (measured on the vanilla maps, docs/engine/terrain.md).
+/// map works too. Green points along +v (measured on the vanilla maps,
+/// docs/skyrim/world/terrain.md).
 static float2 terrainNormalXY(float4 texel)
 {
     return texel.rg * 2.0 - 1.0;
@@ -59,7 +60,7 @@ static float2 terrainNormalXY(float4 texel)
 
 /// Snow land reads a layer's normal map again at a quarter of the frequency and joins the
 /// two by a reoriented normal blend where the layer's diffuse alpha is above 0.00001
-/// (docs/engine/terrain.md#snow-ground).
+/// (docs/skyrim/world/terrain.md#snow-ground).
 static float2 snowLandNormalXY(texture2d<float> map, sampler trilinear, float2 uv, float alpha)
 {
     float2 near = terrainNormalXY(map.sample(trilinear, uv));
@@ -171,7 +172,7 @@ fragment float4 terrainFragment(
         pointLighting(in.worldPosition, normal, pointLights, draw.pointLightCount, pointShadows);
     float3 lit = albedo * linearVertexColour(in.color.rgb, frame) * toLinear(illumination);
     // Specular adds to the lit colour, untouched by the texture or vertex colour; snow
-    // drops the sun's part (docs/engine/terrain.md).
+    // drops the sun's part (docs/skyrim/world/terrain.md).
     if (specularMask > 0.0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
         float3 halfVector = normalize(toEye - frame.sunDirection);
@@ -192,7 +193,7 @@ fragment float4 terrainFragment(
 
 // Water: WATR colors and shading over three scrolling noise layers: the record's noise
 // normal maps, or sine waves with the same wind, tile size, and slope until they load
-// (docs/rendering/water.md). Scene depth, when bound, sets the see-through depth.
+// (docs/skyrim/rendering/water.md). Scene depth, when bound, sets the see-through depth.
 
 typedef struct
 {
@@ -244,7 +245,7 @@ static float2 waterLayerUV(float2 xy, float time, constant WaterDrawUniforms &dr
 
 // The NAM2-NAM4 noise maps, combined as the game does: the first layer bends the up
 // vector by its amplitude, and layers 2 and 3 add their whole vector, not only their slope
-// (docs/rendering/water.md#colour-chain).
+// (docs/skyrim/rendering/water.md#colour-chain).
 static float3 waterNoiseNormal(
     float2 xy,
     float time,
@@ -296,7 +297,7 @@ static float4 waterFlowTexel(float2 uv, WaterFlowMaps maps, float3 neighbours)
     return maps.here.sample(texel, local, level(0.0));
 }
 
-// A river's flow normal (docs/rendering/game-screen-effects.md#water-flow-maps). Four
+// A river's flow normal (docs/skyrim/rendering/game-screen-effects.md#water-flow-maps). Four
 // flow-map texels, half a texel apart, each turn and scroll the flow noise; tent weights
 // blend them, so no seam shows. `mixWeight` is the blended blue channel.
 static float3 waterFlowNormal(

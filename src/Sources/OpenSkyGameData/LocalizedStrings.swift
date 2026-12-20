@@ -2,7 +2,7 @@
 // ilstrings}, loaded lazily. A string ID is local to the plugin that wrote the record,
 // so a DLC record reads through `scoped(to:)`. The field picks the table (FULL ->
 // .strings, journal and books -> .dlstrings, dialogue -> .ilstrings). A missing or
-// bad table is logged once and gives nil. See docs/formats/strings.md.
+// bad table is logged once and gives nil. See docs/skyrim/formats/strings.md.
 
 import Foundation
 public import OpenSkyFormatsCore

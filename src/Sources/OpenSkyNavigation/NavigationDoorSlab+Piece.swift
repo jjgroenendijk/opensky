@@ -1,5 +1,5 @@
 // The cut box of one obstacle body: its fully turned corners, boxed in a frame that turns
-// about z only, after the minimum size test (docs/formats/navmesh.md#obstacle-references).
+// about z only, after the minimum size test (docs/skyrim/formats/navmesh.md#obstacle-references).
 
 import OpenSkyFormatsCore
 import OpenSkyPhysics

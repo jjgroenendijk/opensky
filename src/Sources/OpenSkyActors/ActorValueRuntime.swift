@@ -1,7 +1,7 @@
 // Actor-value accounting: damage, restore and regeneration, clamped to the re-derived
 // maximum, written through `WorldStateStore.set(_:for:in:)` so it reaches the journal
 // and the save. Nothing throws: negative or NaN amounts are ignored and every write is
-// clamped. See docs/engine/actor-value-store.md.
+// clamped. See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 public import OpenSkyActorsInterface

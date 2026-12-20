@@ -1,5 +1,5 @@
 // The crafting menu's item card, the line under it, the station's description, and the
-// skill bar in the bottom bar. See docs/engine/crafting.md#item-card-and-skill-bar.
+// skill bar in the bottom bar. See docs/opensky/ui/crafting-menu.md#item-card-and-skill-bar.
 
 import Foundation
 import OpenSkyFormatsESM

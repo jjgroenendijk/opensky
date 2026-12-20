@@ -1,5 +1,6 @@
 // The player's locked controls, from the scripts and the beast form, and the game's text
-// when the player presses a locked one. See docs/engine/papyrus-script-state.md#player-controls.
+// when the player presses a locked one. See
+// docs/skyrim/scripting/papyrus-script-state.md#player-controls.
 
 import OpenSkyActorAdapters
 import OpenSkyActorPresentation

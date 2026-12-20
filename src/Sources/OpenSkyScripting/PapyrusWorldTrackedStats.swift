@@ -1,7 +1,8 @@
 // `RegisterForTrackedStatsEvent` and `OnTrackedStatsEvent(asStat, aiStatValue)`: a
 // registered instance hears each misc stat that changed, read from the world-state
 // journal. Only the instance that registered hears it (Creation Kit wiki
-// "RegisterForTrackedStatsEvent - Form"). See docs/engine/papyrus-registrations.md#tracked-stats.
+// "RegisterForTrackedStatsEvent - Form"). See
+// docs/skyrim/scripting/papyrus-registrations.md#tracked-stats.
 
 import Foundation
 import OpenSkyQuestsInterface

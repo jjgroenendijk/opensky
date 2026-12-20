@@ -1,6 +1,6 @@
 // App side of `PerkActivationCoordinator`: puts the player's Activate perk choices in
 // front of the target's own action and answers `PerkActivationWorld` from the session
-// systems. The rules live in `PerkActivationPlan` (docs/engine/perks.md).
+// systems. The rules live in `PerkActivationPlan` (docs/skyrim/progression/perks.md).
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

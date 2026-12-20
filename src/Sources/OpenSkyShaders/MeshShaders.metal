@@ -16,7 +16,7 @@ constant bool alphaTestEnabled [[function_constant(FunctionConstantAlphaTest)]];
 constant bool alphaBlendValue [[function_constant(FunctionConstantAlphaBlend)]];
 constant bool alphaBlendEnabled = is_function_constant_defined(alphaBlendValue) && alphaBlendValue;
 
-// The game's distant terrain noise (docs/rendering/surface-shading.md): bright texels keep
+// The game's distant terrain noise (docs/skyrim/rendering/surface-shading.md): bright texels keep
 // more of a fixed 0.37, so snow is not speckled. Generated blocks first take the Creation
 // Kit's brightening, `gain x source^exponent` in gamma, which vanilla blocks already hold.
 static inline float3 landscapeNoiseAlbedo(float3 albedo, float noise, float2 brightening)
@@ -405,7 +405,7 @@ fragment float4 staticMeshFragment(
         uv += toEyeTangent.xy * (height * 0.08 - 0.04);
     }
     float4 diffuse = diffuseMap.sample(trilinear, uv);
-    // The game samples a volume in this 2D slot as transparent black (docs/formats/dds.md).
+    // The game samples a volume in this 2D slot as transparent black (docs/skyrim/formats/dds.md).
     if ((draw.effectFlags & EffectFlagSourceVolume) != 0) {
         diffuse = float4(0.0);
     }
@@ -429,7 +429,7 @@ fragment float4 staticMeshFragment(
         discard_fragment();
     }
     // A membrane's holes texture dissolves its target where the green is below the
-    // reference (docs/formats/effect-shaders.md#how-the-game-draws-a-membrane).
+    // reference (docs/skyrim/formats/effect-shaders.md#how-the-game-draws-a-membrane).
     if (in.holes.y > 0.5) {
         uint slot = min(uint(in.holes.y) - 1u, 3u);
         if (holesMaps[slot].sample(trilinear, in.texcoord).g < in.holes.x) {

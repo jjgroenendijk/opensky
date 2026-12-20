@@ -1,6 +1,6 @@
 // The HUD notices of skill and character progress, from the `sSkillIncreased` and
 // `sLevelUpAvailable` string settings, and the perk card's requirement word.
-// See docs/engine/skill-advancement.md.
+// See docs/skyrim/progression/skill-advancement.md.
 
 nonisolated public struct ProgressionTexts: Equatable, Sendable {
     /// `%s` is the skill, `%i` its new level.

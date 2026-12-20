@@ -1,6 +1,6 @@
 // Cell-owned actor playback. HKX local tracks, or the pose of the actor's own behaviour
 // graph, are composed through the hkaSkeleton parent graph, name-mapped onto each NIF
-// skin palette, then uploaded once per render frame. See docs/engine/actor-graphs.md.
+// skin palette, then uploaded once per render frame. See docs/skyrim/animation/actor-graphs.md.
 
 public import Foundation
 import OpenSkyBehavior
@@ -398,7 +398,7 @@ nonisolated extension [WornArmorAddon] {
 
 nonisolated extension ActorAnimationPlayback {
     /// The skinned meshes' posed bone spheres merged, as the game merges an actor's
-    /// shape spheres into its root sphere (docs/rendering/actor-culling.md).
+    /// shape spheres into its root sphere (docs/skyrim/rendering/actor-culling.md).
     public var poseBound: BoundingSphere? {
         var merged: BoundingSphere?
         for mesh in meshes {

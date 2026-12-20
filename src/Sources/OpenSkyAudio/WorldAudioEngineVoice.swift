@@ -1,7 +1,7 @@
 // Voice playback and the playback clock. A `.fuz` is a lip-sync blob plus a RIFF
 // stream. An xWMA payload streams like any `.xwm` effect; a WAVE payload, from a loose
 // `.wav` line, plays from one buffer. The lip blob is returned to the caller.
-// See docs/engine/audio-decoding.md.
+// See docs/skyrim/audio/audio-decoding.md.
 
 import AVFAudio
 public import Foundation
@@ -78,7 +78,7 @@ extension WorldAudioEngine {
 
     /// Seconds a source has played, or nil. Subtracts its start from
     /// `playbackClockSeconds`, because `playerTime(forNodeTime:)` hangs offline
-    /// rendering (docs/tools/environment.md). It may run a few ms ahead of the output.
+    /// rendering (docs/opensky/tools/environment.md). It may run a few ms ahead of the output.
     public func playbackPosition(ofSource id: Int) -> Double? {
         guard let source = sources.first(where: { $0.id == id }) else { return nil }
         let elapsed = playbackClockSeconds - source.startClockSeconds

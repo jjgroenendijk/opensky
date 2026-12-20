@@ -2,7 +2,7 @@
 // tomes, readied hands, and greater powers spent today. One slot, so `init` can
 // enforce that a readied hand names a known spell. That also makes `init` the
 // save decoder's entry point. Dropped once empty.
-// See docs/engine/spellcasting.md.
+// See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -16,7 +16,7 @@ nonisolated public enum SpellHand: UInt8, CaseIterable, Hashable, Sendable {
     case right = 1
 
     /// The skeleton node the hand's casting art and light hang under
-    /// (docs/engine/spellcasting.md#hand-art-and-casting-light).
+    /// (docs/skyrim/magic/spellcasting.md#hand-art-and-casting-light).
     public var magicNode: String {
         switch self {
         case .left: "NPC L MagicNode [LMag]"

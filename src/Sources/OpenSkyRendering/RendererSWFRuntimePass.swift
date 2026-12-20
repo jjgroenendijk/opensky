@@ -1,7 +1,7 @@
 // The dynamic SWF path: start a movie's ActionScript, tick it, and push the draw
 // commands into the built package. `updateSWFScene` re-plans cheaply; `setSWFMovie` is
 // the heavy build. Only `advanceSWFRuntime` moves a playhead, so frames are
-// deterministic (docs/rendering/swf-layer.md).
+// deterministic (docs/opensky/ui/swf-layer.md).
 
 import Metal
 public import OpenSkyFormatsSWF

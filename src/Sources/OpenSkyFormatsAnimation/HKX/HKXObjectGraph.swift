@@ -1,7 +1,7 @@
 // Havok packfile object-graph resolution shared by every object decoder:
 // pointers through the fixup tables, hkArray elements, and in-place strings.
 // Resolution never traps or throws; an unresolved field yields nil and an
-// `HKXUnresolvedReference`. Layout: docs/formats/hkx-container.md.
+// `HKXUnresolvedReference`. Layout: docs/skyrim/formats/hkx-container.md.
 
 public import Foundation
 import OpenSkyFormatsCore

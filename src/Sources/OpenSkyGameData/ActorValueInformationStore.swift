@@ -1,6 +1,6 @@
 // Load-order-wide AVIF lookup above RecordIndex. AVIF carries a name, not an
 // actor-value number, so the index join runs through `ActorValueIdentity`
-// (docs/engine/actor-values.md).
+// (docs/skyrim/progression/actor-values.md).
 
 import Foundation
 import OpenSkyFormatsCore

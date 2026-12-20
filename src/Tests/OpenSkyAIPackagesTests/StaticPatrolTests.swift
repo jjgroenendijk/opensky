@@ -1,5 +1,5 @@
 // A static-pathing patrol walks one path through all its markers and is done only at the
-// last one (docs/engine/static-pathing-patrols.md).
+// last one (docs/skyrim/ai/static-pathing-patrols.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyWorldInterface

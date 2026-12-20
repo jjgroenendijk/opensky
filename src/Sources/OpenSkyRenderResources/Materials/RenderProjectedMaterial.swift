@@ -1,4 +1,4 @@
-// A static's directional material, ready to bind (docs/rendering/surface-shading.md).
+// A static's directional material, ready to bind (docs/skyrim/rendering/surface-shading.md).
 
 @preconcurrency @unsafe public import Metal
 public import OpenSkyFormatsCore

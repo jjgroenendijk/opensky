@@ -1,5 +1,5 @@
 // What the combat loop's world reads for one actor's combat strength
-// (docs/engine/combat-strength.md#one-actors-strength).
+// (docs/skyrim/combat/strength.md#one-actors-strength).
 
 import Foundation
 @testable import OpenSkyActorsInterface

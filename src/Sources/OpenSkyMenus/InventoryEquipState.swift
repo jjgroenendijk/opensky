@@ -1,5 +1,5 @@
 // The equip icon a list row draws, as the `ES_` values of the movie's `InventoryDefines`.
-// See docs/engine/inventory-menu.md#list-data.
+// See docs/skyrim/ui/inventory-menu.md#list-data.
 
 public import OpenSkyGameData
 

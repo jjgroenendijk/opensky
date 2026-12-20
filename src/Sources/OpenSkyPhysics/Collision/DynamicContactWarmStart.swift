@@ -1,6 +1,7 @@
 // Warm starting: a contact starts each substep with the impulse it ended the last one
 // with. Four iterations from zero could not hold a stack of five boxes; carried over,
-// the impulses add up across substeps. See docs/engine/dynamic-narrowphase.md#warm-starting.
+// the impulses add up across substeps. See
+// docs/opensky/physics/dynamic-narrowphase.md#warm-starting.
 
 public import OpenSkyFormatsESM
 import simd

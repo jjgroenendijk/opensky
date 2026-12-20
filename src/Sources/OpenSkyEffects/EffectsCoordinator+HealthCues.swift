@@ -1,5 +1,5 @@
 // The low-health cues: the pulse modifier starts here, and the heartbeat change goes back
-// to the caller, which owns the sound (docs/rendering/image-space.md#low-health).
+// to the caller, which owns the sound (docs/skyrim/rendering/image-space.md#low-health).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

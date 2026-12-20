@@ -1,6 +1,6 @@
 // Focus shadows: the actors nearest the camera each get a small sun-shadow map in the
 // auxiliary array. Only actors draw into them; the shader takes the darker of the
-// cascades and the focus map (docs/rendering/shadows.md).
+// cascades and the focus map (docs/skyrim/rendering/shadows.md).
 
 import OpenSkyFormatsCore
 import OpenSkyRenderCore

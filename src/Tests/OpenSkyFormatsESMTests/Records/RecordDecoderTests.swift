@@ -1,7 +1,7 @@
 // Record decoder tests (WRLD, CELL, REFR, STAT, LString) over synthetic
 // in-code records (ESMFixture) — never extracted game files (AGENTS.md
 // "Legal & IP boundary"). Layouts: UESP "Skyrim Mod:Mod File Format" per-
-// record pages; see docs/formats/records.md.
+// record pages; see docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore
@@ -90,7 +90,7 @@ struct RecordDecoderTests {
         #expect(world.musicType == FormID(0x2B))
     }
 
-    /// The WRLD DATA bits docs/formats/world-records.md lists.
+    /// The WRLD DATA bits docs/skyrim/formats/world-records.md lists.
     @Test func worldspaceFlagBitsMatchTheDocumentedList() {
         let documented: [(Worldspace.Flags, UInt8)] = [
             (.smallWorld, 0x01), (.noFastTravel, 0x02), (.noLODWater, 0x08),

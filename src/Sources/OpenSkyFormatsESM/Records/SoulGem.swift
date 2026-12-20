@@ -1,6 +1,6 @@
 // SLGM soul gem: the shared carryable fields, value/weight DATA, the contained
 // soul, the capacity, and the linked gem. Charge rules are not decoded here.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

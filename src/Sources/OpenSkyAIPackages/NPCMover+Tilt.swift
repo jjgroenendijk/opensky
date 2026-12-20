@@ -1,6 +1,6 @@
 // The ground tilt of a race with the tilt flags: the target from the ground normal or a
 // long body's probe rays, the blend towards it, and the 5-second hold
-// (docs/engine/actor-tilt.md).
+// (docs/skyrim/actors/actor-tilt.md).
 
 import OpenSkyGameData
 import OpenSkyPhysics

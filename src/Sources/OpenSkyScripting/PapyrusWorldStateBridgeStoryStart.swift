@@ -1,6 +1,6 @@
 // The `OnStory*` event a quest's scripts hear when a story-manager event started it.
 // Each signature is the Creation Kit wiki page of the event, for example
-// "OnStoryKillActor - Quest"; docs/engine/story-manager.md maps the event data.
+// "OnStoryKillActor - Quest"; docs/skyrim/quests/story-manager.md maps the event data.
 
 import Foundation
 import OpenSkyConditions

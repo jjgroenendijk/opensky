@@ -25,7 +25,7 @@ nonisolated public struct CollectedActor: Sendable {
 nonisolated extension CellSceneBuilder.CellReferenceBuilder {
     /// Live REFRs of every plugin from the persistent and temporary children
     /// groups, tagged with their group. Other record types are not static
-    /// placements and are not counted (docs/engine/cell-scene.md). A REFR that
+    /// placements and are not counted (docs/skyrim/world/cell-scene.md). A REFR that
     /// fails to decode is counted as malformed.
     nonisolated func collectTaggedReferences(
         in cell: FoundCell?,

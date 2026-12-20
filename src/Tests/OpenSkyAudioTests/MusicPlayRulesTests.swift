@@ -1,5 +1,5 @@
 // The game's music switching, ducking, stopping, looping, and palette rules
-// (docs/engine/music.md#the-games-music-list).
+// (docs/skyrim/audio/music.md#the-games-music-list).
 
 @testable import OpenSkyAudio
 import Testing

@@ -1,5 +1,5 @@
 // Object LOD keeps its large references apart, so the ring that draws their full models
-// can hide them (docs/engine/distant-lod.md).
+// can hide them (docs/skyrim/world/distant-lod.md).
 
 import OpenSkyRenderResources
 

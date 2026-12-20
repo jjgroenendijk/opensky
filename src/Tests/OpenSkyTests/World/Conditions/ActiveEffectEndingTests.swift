@@ -1,5 +1,5 @@
 // How running effects end early: a death, a keyword dispel, and an enchantment's recast.
-// Rules: docs/formats/magic-records.md, docs/formats/enchantments.md.
+// Rules: docs/skyrim/formats/magic-records.md, docs/skyrim/formats/enchantments.md.
 
 import Foundation
 @testable import OpenSkyActors

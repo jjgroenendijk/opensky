@@ -1,6 +1,6 @@
 // Which graph variables the engine must drive, and which members a node writes back.
 // `openskycli gaps` counts a variable as left only when it is an engine input and no
-// engine code writes it (docs/tools/gaps.md).
+// engine code writes it (docs/opensky/tools/gaps.md).
 
 import Foundation
 import OpenSkyFormatsAnimation
@@ -70,7 +70,8 @@ nonisolated public enum BehaviorVariableRoles: Sendable {
     ]
 
     /// Listed variables the reference game left at the graph's value through attacks,
-    /// casts, and weapon draws (docs/engine/actor-state-graph.md#variables-left-unwritten).
+    /// casts, and weapon draws
+    /// (docs/skyrim/animation/actor-state-graph.md#variables-left-unwritten).
     public static let leftUnwritten: Set = ["weapChangeStartFraction", "IsInCastStateDamped"]
 
     private static let engineVariablesLowercased = Set(engineVariables.map { $0.lowercased() })
@@ -106,7 +107,7 @@ nonisolated public enum BehaviorVariableRoles: Sendable {
     }
 }
 
-/// Why a graph variable needs the engine, or why it does not (docs/tools/gaps.md).
+/// Why a graph variable needs the engine, or why it does not (docs/opensky/tools/gaps.md).
 nonisolated public enum BehaviorVariableRole: String, CaseIterable, Equatable, Sendable {
     /// The engine must set it: a world input, or a listed or script-read variable
     /// that the graph reads and nothing writes.

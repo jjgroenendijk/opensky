@@ -1,7 +1,7 @@
 // `hkbStateMachine` and `hkbStateMachineStateInfo`: the class most of the node
 // tree is made of. Transition arrays are separate objects, decoded in
 // HKBStateMachineTransitions.swift.
-// Byte map and citations: docs/formats/hkx-behavior-nodes.md.
+// Byte map and citations: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

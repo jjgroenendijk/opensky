@@ -1,5 +1,5 @@
 // The `shallow` section: the handlers that exist but do no work, ranked by how often the
-// data uses them (docs/tools/gaps.md, "Shallow handlers").
+// data uses them (docs/opensky/tools/gaps.md, "Shallow handlers").
 
 import Foundation
 import OpenSkyConditions

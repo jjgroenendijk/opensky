@@ -1,6 +1,6 @@
 // Streaming decode for one playing source: keeps an `AVAudioPlayerNode` fed
 // with short PCM buffers instead of decoding the whole file up front.
-// Threading model: docs/engine/audio.md. No code in this file runs on the audio
+// Threading model: docs/opensky/audio/audio.md. No code in this file runs on the audio
 // render thread, so the locks here never block it.
 
 @preconcurrency @unsafe public import AVFAudio

@@ -9,7 +9,7 @@ import simd
 
 nonisolated extension LocomotionBridge {
     /// Speed of one gait along `direction`, slowed by the movement type's side and back
-    /// speeds (docs/formats/movement-types.md#direction).
+    /// speeds (docs/skyrim/formats/movement-types.md#direction).
     func speed(of gait: LocomotionGait, along direction: SIMD2<Float>, yaw: Float) -> Float {
         speed(of: gait) * configuration.directionShare(
             of: gait,
@@ -56,7 +56,7 @@ nonisolated extension LocomotionBridge {
 
     /// Movement direction as the graph wants it: the fraction of a turn clockwise from
     /// facing, in [0, 1), so 0.25 is right. Zero when standing still. Source: the
-    /// places of `MT_Direction_Blend` (docs/engine/locomotion-graph.md).
+    /// places of `MT_Direction_Blend` (docs/skyrim/animation/locomotion-graph.md).
     static func graphDirection(of direction: SIMD2<Float>, yaw: Float) -> Float {
         guard direction != SIMD2<Float>() else { return 0 }
         let left = shortestAngle(from: yaw, to: atan2f(direction.y, direction.x))
@@ -65,7 +65,7 @@ nonisolated extension LocomotionBridge {
     }
 
     /// `TurnDelta` for a counter-clockwise turn of `radians` over `seconds`: degrees per
-    /// second, positive left (docs/engine/locomotion-graph.md).
+    /// second, positive left (docs/skyrim/animation/locomotion-graph.md).
     public static func turnRate(radians: Float, seconds: Float) -> Float {
         seconds > 0 ? radians / seconds * 180 / .pi : 0
     }

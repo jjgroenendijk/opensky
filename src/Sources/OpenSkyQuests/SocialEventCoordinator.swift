@@ -1,6 +1,6 @@
 // The shell of the social pass: every frame it asks the world for the loaded
 // actors, lets `SocialEventCore` decide what NPCs do with each other, and hands the
-// commands to the world. See docs/engine/random-conversations.md.
+// commands to the world. See docs/skyrim/dialogue/random-conversations.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsCore

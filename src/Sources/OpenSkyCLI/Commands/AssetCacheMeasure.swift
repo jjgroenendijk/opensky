@@ -1,7 +1,7 @@
 // `asset-optimisation measure`: per asset kind, the time to load a fixed sample from
 // the original archive files against the time to load it from the cache, cold
 // and warm. The answer says which kinds are worth caching on this Mac
-// (docs/engine/asset-cache.md, "Where the cache helps").
+// (docs/opensky/core/asset-cache.md, "Where the cache helps").
 
 import Darwin
 import Foundation
@@ -145,7 +145,7 @@ enum AssetCacheMeasure {
         print("advice\t\(probe.kind)\t\(advice(probe.kind, rows: rows))")
     }
 
-    /// The rule of docs/engine/asset-cache.md: at least half the warm time and no
+    /// The rule of docs/opensky/core/asset-cache.md: at least half the warm time and no
     /// slower cold, or a Metal 4 loading path.
     private static func advice(_ kind: AssetCacheKind, rows: [Row]) -> String {
         let hasMetalPath = kind == .texture || kind == .mesh

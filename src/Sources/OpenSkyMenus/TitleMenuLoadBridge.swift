@@ -1,6 +1,6 @@
 // The Load list of `Interface\startmenu.swf`: the characters, then one character's
 // saves with their pictures, then a confirmed load. The calls were measured with the
-// action disassembler; docs/engine/main-menu.md lists them.
+// action disassembler; docs/skyrim/ui/main-menu.md lists them.
 
 import Foundation
 import OpenSkyFormatsSWF

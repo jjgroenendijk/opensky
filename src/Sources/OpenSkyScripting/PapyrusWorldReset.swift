@@ -1,6 +1,6 @@
 // Script side of a cell reset (<https://ck.uesp.net/wiki/OnReset_-_ObjectReference>):
 // a reset reference starts with fresh script data, runs `OnInit` again, then `OnReset`.
-// See docs/engine/cell-reset.md.
+// See docs/skyrim/world/cell-reset.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyScriptingInterface

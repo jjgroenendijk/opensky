@@ -1,6 +1,7 @@
 // Each NPC's weapon draw state: drawing when its fight starts or its package holds the
 // weapon drawn, sheathing when that ends. See
-// docs/engine/condition-functions-world.md#combat-actions and docs/formats/packages.md#flags.
+// docs/skyrim/scripting/condition-functions-world.md#combat-actions and
+// docs/skyrim/formats/packages.md#flags.
 
 public import OpenSkyActorsInterface
 import OpenSkyBehavior
@@ -10,7 +11,8 @@ public import OpenSkyFormatsESM
 extension CombatLoopRuntime.WeaponReadiness {
     /// Keeps each resident NPC's `iRightHandType` and `iLeftHandType` equal to what its hands
     /// hold, sheathed or drawn: a new graph, a loaded 3D, and an equipment change all show as
-    /// a difference from the graph's own value (docs/engine/actor-state-graph.md#drawn-hands).
+    /// a difference from the graph's own value
+    /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     func stepHandTypes(world: any CombatLoopWorld) {
         for actor in world.combatActors() where actor.key != .player && !actor.isDead {
             let key = actor.key
@@ -76,7 +78,7 @@ extension CombatLoopRuntime.WeaponReadiness {
 extension CombatLoopRuntime.WeaponReadiness {
     /// Tells an actor's graph to draw or sheathe its weapon, and which hands are out once
     /// the draw or the sheathe completes
-    /// (docs/engine/actor-state-graph.md#inputs-the-engine-writes).
+    /// (docs/opensky/animation/actor-state-graph.md#inputs-the-engine-writes).
     struct WeaponDrawGraph {
         func tellGraph(
             of key: ReferenceKey, drawGoing change: (from: WeaponDrawState, to: WeaponDrawState),

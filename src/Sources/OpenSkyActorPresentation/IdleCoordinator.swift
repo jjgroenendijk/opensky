@@ -1,6 +1,6 @@
 // The shell of the idle runtime: sends sandboxing actors to free idle markers,
 // runs the selector on arrival, plays the clip, and shows the prop. The rules
-// live in `IdleCore` and `IdleSelector`. See docs/engine/idle-runtime.md.
+// live in `IdleCore` and `IdleSelector`. See docs/skyrim/animation/idle-runtime.md.
 
 public import OpenSkyBehavior
 public import OpenSkyConditions

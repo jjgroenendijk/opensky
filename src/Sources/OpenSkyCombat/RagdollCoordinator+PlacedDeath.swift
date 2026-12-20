@@ -1,5 +1,5 @@
 // Actors their record places dead, and the `XRGD` pose they lie in
-// (docs/formats/placed-references.md#how-the-game-uses-the-reference-extras).
+// (docs/skyrim/formats/placed-references.md#how-the-game-uses-the-reference-extras).
 
 import OpenSkyActorsInterface
 import OpenSkyWorldState

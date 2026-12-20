@@ -1,6 +1,6 @@
 // WMAv2 packet decoder: packets in, interleaved Float PCM out, through one
 // `FFmpegCodecSession`. Codec parameters come from the xWMA header. See
-// docs/decisions/ffmpeg-audio.md.
+// docs/opensky/decisions/ffmpeg-audio.md.
 
 import CFFmpeg
 public import Foundation

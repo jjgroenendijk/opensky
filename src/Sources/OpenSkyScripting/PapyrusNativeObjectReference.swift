@@ -3,7 +3,7 @@
 // journal, the cell rebuild, and the save see it. A write works on a reference
 // that is not resident. A read that needs the plugin baseline requires it.
 //
-// Documented in docs/engine/papyrus-activation.md, with the gaps against the game.
+// Documented in docs/skyrim/scripting/papyrus-activation.md, with the gaps against the game.
 
 import Foundation
 import OpenSkyFormatsESM

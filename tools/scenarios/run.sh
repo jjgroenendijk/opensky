@@ -1,6 +1,6 @@
 #!/bin/sh
 # Play one scenario script from a new game in the Release app already built, and keep its
-# replies (docs/tools/game-commands.md#scripts).
+# replies (docs/opensky/tools/game-commands.md#scripts).
 #
 # Usage: tools/scenarios/run.sh <name> [--visible] [--keep]
 #   <name>     a script in this folder, without .jsonl, such as opening

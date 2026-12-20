@@ -1,5 +1,5 @@
 // The cube map interior water reflects when its cell names none. See
-// docs/rendering/water.md#which-cube-map.
+// docs/skyrim/rendering/water.md#which-cube-map.
 
 import Foundation
 

@@ -1,7 +1,7 @@
 // What casting teaches. Skill uses accrue per effect (<https://ck.uesp.net/wiki/Magic_Effect>),
 // so a two-school spell feeds both. The base is the spell's cost before perk discounts;
 // a maintained cast reports what it drained that step (UESP Skyrim:Leveling).
-// See docs/engine/skill-advancement.md and docs/engine/spellcasting.md.
+// See docs/skyrim/progression/skill-advancement.md and docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyFormatsESM

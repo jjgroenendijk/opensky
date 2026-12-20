@@ -1,5 +1,5 @@
 // What counts as a danger to an actor, and how a fighter scores it and picks a sidestep.
-// Pure. See docs/engine/danger-avoidance.md.
+// Pure. See docs/skyrim/ai/danger-avoidance.md.
 
 import Foundation
 public import OpenSkyFormatsESM

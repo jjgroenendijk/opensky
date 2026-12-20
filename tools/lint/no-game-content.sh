@@ -59,7 +59,7 @@ if [ -n "$images" ]; then
   exit 1
 fi
 
-# Rule 3: the wiki mirrors (docs/tools/offline-wikis.md) are CC BY-SA text that is not
+# Rule 3: the wiki mirrors (docs/opensky/tools/offline-wikis.md) are CC BY-SA text that is not
 # ours. Their pages are the only Markdown files with a `fetched_from:` key in the frontmatter.
 mirrored="$(printf '%s\n' "$files" | grep -E '\.md$' | while IFS= read -r f; do
   [ -f "$f" ] && awk 'NR == 1 && $0 != "---" { exit 1 } NR > 1 && $0 == "---" { exit 1 }

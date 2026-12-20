@@ -1,5 +1,5 @@
 // Load-order-wide CLAS lookup above `RecordIndex`, so a patch plugin's class
-// override wins. What a class contributes is in docs/engine/actor-values.md.
+// override wins. What a class contributes is in docs/skyrim/progression/actor-values.md.
 
 import Foundation
 import OpenSkyFormatsCore

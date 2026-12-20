@@ -1,5 +1,5 @@
 // The kind of view a shadow light's angle picks, the spot cone, and the spot view's
-// projection (docs/rendering/shadows.md#point-light-shadows).
+// projection (docs/skyrim/rendering/shadows.md#point-light-shadows).
 
 import Foundation
 @testable import OpenSkyRenderCore

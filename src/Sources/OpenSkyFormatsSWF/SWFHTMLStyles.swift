@@ -1,5 +1,5 @@
 // The styles of an HTML text: `<font>` colour, size, face, and letter spacing, `<p align>`,
-// paragraph and line breaks, and character entities. See docs/formats/swf-text.md#html-text.
+// paragraph and line breaks, and character entities. See docs/skyrim/formats/swf-text.md#html-text.
 
 import Foundation
 

@@ -106,7 +106,7 @@ typedef struct
     vector_float2 scaleGridScale;
 } SWFDrawUniforms;
 
-/// The image-space composite (docs/rendering/image-space.md). Colors are linear.
+/// The image-space composite (docs/skyrim/rendering/image-space.md). Colors are linear.
 typedef struct
 {
     /// rgb tint color, a tint amount.
@@ -168,7 +168,7 @@ typedef NS_ENUM(EnumBackingType, PostComputeTextureIndex)
     PostComputeTextureIndexVolumetricGrid = 8,
 };
 
-/// The screen-space effects of the image-space composite (docs/rendering/post-effects.md).
+/// The screen-space effects of the image-space composite (docs/skyrim/rendering/post-effects.md).
 typedef struct
 {
     /// Clip space back to world space, to rebuild a pixel's position from its depth.
@@ -232,7 +232,7 @@ typedef NS_ENUM(EnumBackingType, MembraneFlag)
 };
 
 /// One effect-shader membrane drawn additively over its target's meshes
-/// (docs/formats/effect-shaders.md, "How the game draws a membrane"). Colors are linear.
+/// (docs/skyrim/formats/effect-shaders.md, "How the game draws a membrane"). Colors are linear.
 typedef struct
 {
     /// rgb fill colour; a the fill alpha.
@@ -247,7 +247,7 @@ typedef struct
     unsigned int flags;
 } MembraneUniforms;
 
-/// The local map's image pass (docs/engine/local-map.md): the world point under
+/// The local map's image pass (docs/skyrim/ui/local-map.md): the world point under
 /// a screen uv is `origin + uv.x * acrossU + uv.y * acrossV`.
 typedef struct
 {

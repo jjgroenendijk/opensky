@@ -1,6 +1,6 @@
 // The detail decoders of WTHR, CELL, RACE, NPC_ and WRLD, the shared field
 // groups (DEST, attacks, inventory), positional model groups, and the
-// decoder registry, over synthetic fields. See docs/formats/records.md.
+// decoder registry, over synthetic fields. See docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

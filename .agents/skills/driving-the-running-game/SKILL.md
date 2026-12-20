@@ -19,25 +19,25 @@ Ask the CLI first: `openskycli game help` lists every command, and
 `openskycli game <command> --help` shows one with its options and values. Both read the
 app's own catalog, work without the app, and match the build you drive, so check a command
 there before you run it: an unknown option exits 2 instead of being ignored. The same list,
-with what each `state` read returns, is in `docs/tools/game-commands.md`. The protocol is in
-`docs/tools/agent-control.md`. `openskycli reference --help` lists the reference game
+with what each `state` read returns, is in `docs/opensky/tools/game-commands.md`. The protocol is in
+`docs/opensky/tools/agent-control.md`. `openskycli reference --help` lists the reference game
 commands.
 
 To inspect or drive the game without changing the app's code, build nothing: use the CLI
 installed inside the app, `/Applications/OpenSky.app/Contents/MacOS/openskycli game ...`
-(`docs/tools/agent-control.md#the-installed-cli`). Any CLI drives any app, because the CLI
+(`docs/opensky/tools/agent-control.md#the-installed-cli`). Any CLI drives any app, because the CLI
 reads the commands from the running app.
 
 When the change is in the app's code, build with `make build-app CONFIG=Release` and
 `make build-cli CONFIG=Release` (background shell, root `AGENTS.md`) and launch with `--app`:
 in Debug a cell load can take minutes, longer than the 120 s a teleport waits.
 Both land in the main checkout's `.cache/Build/<checkout folder>/Build/Products/Release/`
-(`docs/tools/build-system.md`, Build trees): pass `OpenSky.app` there to `--app`, and run the
+(`docs/opensky/tools/build-system.md`, Build trees): pass `OpenSky.app` there to `--app`, and run the
 `openskycli` beside it.
 
 To only look at an asset, an NPC, or a cell, do not launch the game:
 `openskycli preview --record <id> --angles all` renders it offscreen and writes a PNG and a
-JSON report per angle (`docs/tools/preview-render.md`). Launch the game when the question
+JSON report per angle (`docs/opensky/tools/preview-render.md`). Launch the game when the question
 needs time, input, or game state.
 
 ## Workflow
@@ -62,7 +62,7 @@ needs time, input, or game state.
    holds forward for one second of game time. To let a long stretch play out, such as the
    opening ride, run `game time step 18000 --no-draw`: it runs five minutes of game time
    without drawing, faster than real time, then draws again
-   (`docs/tools/agent-control.md#no-draw-steps`). Resume after it.
+   (`docs/opensky/tools/agent-control.md#no-draw-steps`). Resume after it.
 6. Wait for game events instead of guessing a delay:
    `game events --until cell.loaded --timeout 30`.
 7. Check with state reads: `game state player`, `state target`, `state menu`,
@@ -101,7 +101,7 @@ the app's process. Never take a full-screen capture: it shows the user's other w
 ## The Windows reference game
 
 The real Skyrim SE runs under Wine beside OpenSky, to compare behaviour and views
-(`docs/tools/reference-game.md`). The `OpenSkyBridge` SKSE plugin inside it runs console
+(`docs/opensky/tools/reference-game.md`). The `OpenSkyBridge` SKSE plugin inside it runs console
 lines and reports the player's state, so never type keys into its window: Wine drops and
 misroutes them. `openskycli reference status` says what the prefix still lacks;
 `make build-bridge` installs the plugin once per prefix.

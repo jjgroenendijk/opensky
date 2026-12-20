@@ -1,4 +1,4 @@
-// The gold and trade stats on the journal's Stats page. See docs/engine/statistics.md.
+// The gold and trade stats on the journal's Stats page. See docs/skyrim/progression/statistics.md.
 
 import OpenSkyFormatsESM
 import OpenSkyInventoryInterface

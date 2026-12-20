@@ -1,4 +1,4 @@
-// The inventory menu's item card for one carried item. See docs/engine/inventory-menu.md.
+// The inventory menu's item card for one carried item. See docs/skyrim/ui/inventory-menu.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

@@ -1,5 +1,5 @@
 // Builds a `RagdollDefinition` from a decoded `skeleton.nif` collision model and the
-// animation skeleton's bind matrices. Reads no file. See docs/engine/ragdoll-solver.md.
+// animation skeleton's bind matrices. Reads no file. See docs/skyrim/physics/ragdoll-solver.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh

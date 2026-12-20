@@ -1,6 +1,6 @@
 // Followers come along when the player changes zone through a load door: "change zones
 // (loading screen)" brings them to the player (<https://en.uesp.net/wiki/Skyrim:Followers>).
-// See docs/engine/follower-commands.md#load-doors.
+// See docs/skyrim/ai/follower-commands.md#load-doors.
 
 import OpenSkyAIPackages
 import OpenSkyCells

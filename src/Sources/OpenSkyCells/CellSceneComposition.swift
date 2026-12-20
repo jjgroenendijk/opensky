@@ -169,7 +169,7 @@ nonisolated public struct CellSceneComposition {
 
     /// Union of the mesh + texture cache keys every resident cell uses -- the
     /// keep-set streaming hands the libraries on unload so assets no resident
-    /// cell references are evicted (docs/engine/cell-streaming.md).
+    /// cell references are evicted (docs/skyrim/world/cell-streaming.md).
     public func residentAssets() -> CellAssets {
         var meshKeys: Set<String> = []
         var textureKeys: Set<String> = []
@@ -272,7 +272,7 @@ nonisolated public struct CellSceneComposition {
     }
 
     /// The stored maximum height under `position`: its resident cell's grid, or else the
-    /// worldspace's coarse grid (docs/engine/dragon-landing.md#clearance-test).
+    /// worldspace's coarse grid (docs/skyrim/world/dragon-landing.md#clearance-test).
     public func maxHeight(at position: SIMD2<Float>) -> Float? {
         let coordinate = CellGridManager.cellCoordinate(
             for: SIMD3<Float>(position.x, position.y, 0)
@@ -290,7 +290,7 @@ nonisolated public struct CellSceneComposition {
     }
 
     /// The water at a point over every resident cell, since a placed water box can
-    /// cross a cell seam. The highest surface wins (docs/engine/water-physics.md).
+    /// cross a cell seam. The highest surface wins (docs/skyrim/physics/water-physics.md).
     public func water(at point: SIMD3<Float>) -> WaterReading? {
         residentWater.water(at: point)
     }

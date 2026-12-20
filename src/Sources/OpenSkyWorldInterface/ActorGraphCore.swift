@@ -1,6 +1,6 @@
 // The rules of the per-actor behaviour graphs: how often a graph steps at a distance,
 // which locomotion events a change of motion raises, and what each step writes.
-// Pure; `ActorGraphCoordinator` is the shell. See docs/engine/actor-graphs.md.
+// Pure; `ActorGraphCoordinator` is the shell. See docs/skyrim/animation/actor-graphs.md.
 
 import Foundation
 public import OpenSkyBehavior
@@ -113,7 +113,7 @@ nonisolated public enum ActorGraphNames {
     public static let sneakStop = "SneakStop"
 
     /// The start state of `StandingIdleBehavior` in both horse graphs: 0 is
-    /// `NonCombatIdleState`, 1 is `CombatIdleState` (docs/engine/riding.md). Int32.
+    /// `NonCombatIdleState`, 1 is `CombatIdleState` (docs/skyrim/world/riding.md). Int32.
     public static let combatStance = "iCombatStance"
     public static let combatStanceStart = "combatStanceStart"
     public static let combatStanceStop = "combatStanceStop"
@@ -193,13 +193,13 @@ nonisolated public enum ActorGraphCore {
     }
 
     /// `iState` after a step: the winning state tag, else the value the graph started with
-    /// (docs/engine/actor-state-graph.md#how-istate-is-encoded).
+    /// (docs/skyrim/animation/actor-state-graph.md#how-istate-is-encoded).
     public static func state(tag: Int32?, rest: Int32?) -> Int32? {
         tag ?? rest
     }
 
     /// `weapAdj` for an actor weight from 0 (thin) to 100 (heavy)
-    /// (docs/engine/behavior-clips.md#body-weight-layer).
+    /// (docs/skyrim/animation/behavior-clips.md#body-weight-layer).
     public static func weaponAdjust(weight: Float) -> Float {
         weight.isFinite ? min(max(weight / 100, 0), 1) : 0.5
     }
@@ -212,7 +212,7 @@ nonisolated public enum ActorGraphCore {
         return simd_length(SIMD2(new.x - old.x, new.y - old.y)) / seconds
     }
 
-    /// `TurnDelta`: degrees per second, positive left (docs/engine/locomotion-graph.md).
+    /// `TurnDelta`: degrees per second, positive left (docs/skyrim/animation/locomotion-graph.md).
     public static func turnRate(radians: Float, seconds: Float) -> Float {
         seconds > 0 ? radians / seconds * 180 / .pi : 0
     }

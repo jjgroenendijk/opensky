@@ -2,7 +2,7 @@
 // repeatable dev checks from the terminal replacing throwaway probe scripts.
 // Reads the user's own install only (read-only external input, AGENTS.md
 // Legal & IP); the data root comes from --data-root or the GameDataLocator
-// resolution chain. Subcommands + target layout: docs/tools/cli.md.
+// resolution chain. Subcommands + target layout: docs/opensky/tools/cli.md.
 
 import Foundation
 import OpenSkyCLIArguments

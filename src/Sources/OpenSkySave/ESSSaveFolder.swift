@@ -1,6 +1,6 @@
 // The user's Skyrim saves folder: every `.ess` in it with its header and screenshot,
 // read without decompressing a body. The folder is a setting, never a constant.
-// See docs/engine/ess-import.md#the-saves-folder.
+// See docs/opensky/saves/ess-import.md#the-saves-folder.
 
 public import Foundation
 import OpenSkyFormatsCore

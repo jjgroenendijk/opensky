@@ -1,7 +1,7 @@
 // The world map and local map: marker discovery as the player walks, the map
 // camera, quest targets, the local map fog, and fast travel. The rules live in
 // `MapMarkerRules`, `WorldMapCamera`, and `FastTravelRule`. See
-// docs/engine/world-map.md.
+// docs/skyrim/ui/world-map.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -154,7 +154,7 @@ public final class MapMenuCoordinator {
     }
 
     /// The last place outside is kept only when the player moves into an interior, by a
-    /// door, a script, or the console (docs/engine/world-map.md#the-player-marker).
+    /// door, a script, or the console (docs/skyrim/ui/world-map.md#the-player-marker).
     private func recordExteriorPlace() {
         guard let world else { return }
         if let worldspace = world.exteriorWorldspace, let position = world.playerPosition {

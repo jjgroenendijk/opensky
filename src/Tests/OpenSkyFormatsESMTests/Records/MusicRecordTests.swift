@@ -1,7 +1,7 @@
 // MUSC/MUST decoder coverage over synthetic ESM field bytes only.
 // Layouts: UESP "Skyrim Mod:Mod File Format/MUSC" and ".../MUST", xEdit
 // dev-4.1.6 wbDefinitionsTES5.pas lines 7074-7092 and 7203-7226.
-// See docs/formats/music.md.
+// See docs/skyrim/formats/music.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -173,7 +173,7 @@ struct MusicRecordTests {
 
     @Test func decodesConditionFields() throws {
         // CITC/CTDA route to the shared condition decoder without disturbing
-        // the fields around them (docs/formats/conditions.md).
+        // the fields around them (docs/skyrim/formats/conditions.md).
         var ctda = Data([0x01, 0, 0, 0]) // equal, OR with the next condition
         ctda.appendFloat32(1)
         ctda.appendUInt16(576) // function index, raw on-disk value

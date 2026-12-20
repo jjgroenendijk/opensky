@@ -1,7 +1,7 @@
 // The guard and arrest half of the Papyrus world seam: an actor's crime faction,
 // whether it is a guard, whether the player can pay, and the two ways an arrest
 // ends. Writes go through `CrimeArrest`.
-// See docs/engine/papyrus-activation.md and docs/engine/guard-response.md.
+// See docs/skyrim/scripting/papyrus-activation.md and docs/skyrim/crime/guard-response.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

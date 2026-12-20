@@ -115,7 +115,7 @@ nonisolated public enum StaticVertexLayout: Sendable {
 /// vertex — up to TerrainConstantMaxLayers (8) ATXT layer opacities. Kept as
 /// a parallel stream instead of forking the 48-byte static layout so
 /// RenderMesh upload and StaticVertexLayout stay untouched
-/// (docs/rendering/scene-drawing.md, terrain splat section).
+/// (docs/opensky/rendering/scene-drawing.md, terrain splat section).
 nonisolated public enum TerrainVertexLayout: Sendable {
     /// Two tightly packed float4 lanes per vertex.
     public static let weightsStride = 32
@@ -401,7 +401,7 @@ nonisolated public final class RenderMesh: Sendable {
     }
 
     /// The skin's posed bone spheres merged, before `localTransform`; nil for a mesh
-    /// without a skin or without bone spheres. See docs/rendering/actor-culling.md.
+    /// without a skin or without bone spheres. See docs/skyrim/rendering/actor-culling.md.
     public var posedBound: BoundingSphere? {
         guard let palette = skinningPalette, !palette.boneSpheres.isEmpty else { return nil }
         return boneMatrices.withLock { palette.bound(of: $0) }

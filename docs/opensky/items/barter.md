@@ -1,0 +1,148 @@
+---
+type: Subsystem
+title: Container and barter menus
+description: "How OpenSky drives the container and barter menus: one bridge, the price choices, transactions, the two-pane list, and the movie bridge."
+tags: [engine, ui, menu, swf, inventory, barter, scaleform]
+---
+
+# Container and barter menus
+
+The game's rules and the contents of the two movies are on [the Skyrim
+page](../../skyrim/items/barter.md). OpenSky drives both menus with one bridge, one two-pane list,
+and one set of transactions.
+
+The row list is the [inventory menu](../ui/inventory-menu.md)'s. Container transfers are the
+[interaction](../world/interaction.md) container sessions. Merchants are on the
+[vendor factions](vendor-factions.md) page.
+
+OpenSky shows neither `sTeammateCantGiveOutfit` nor `sTeammateCantTakeOutfit`.
+
+## The price formula
+
+No plugin sets `fBarterSellMax`, so OpenSky uses 0.95, the default the Creation Kit settings list
+gives, and follows it over UESP's 1.00.
+
+Choices on top of the formula:
+
+- Both settings are read from the load order ([game settings](../scripting/gmst.md)), so a plugin
+  that changes barter changes OpenSky. Only a missing, non-finite, or non-positive setting falls
+  back to the vanilla default. A zero factor would divide the sell price by zero, and a negative one
+  would pay the player to buy.
+- Speech is the player's live Speech skill. Without actor values it is 15, the vanilla starting
+  skill and the value UESP lists.
+- The buy and sell modifiers are the player's `Mod Buy Prices` and `Mod Sell Prices` perk results,
+  with the merchant as the target ([perk entry points](../progression/perk-entry-points.md)). They
+  carry Haggling, Allure, the vendor perks such as Enthir's, and Fortify Barter, which vanilla
+  authors as a perk effect on `Speechcraft Modifier`. The menu prices each row with the same
+  modifiers.
+- A stack is priced per item and then multiplied. Vanilla shows one price per row. Pricing the
+  stack as a whole would round once instead of once per item, and disagree with the row.
+
+At vanilla settings the caps never apply, because the factor stays between 2.0 and 3.3. They apply
+once a plugin sets `fBarterMin` below 1.05.
+
+## Transactions
+
+A barter session is a live view of one merchant, not a copy. Stock and both purses are read again
+on every access, like a container session.
+
+Gold is not a separate field. It is a normal `Gold001` stack in the merchant's inventory. So a
+merchant's purse and stock are one inventory, and buying moves a stack of gold the way it moves a
+sword.
+
+Every transaction is one exchange. It computes both owners' final inventories, with both moves
+applied, before it writes either one. Two separate transfers would not be one operation: a sale
+the merchant cannot pay for would hand over the item and then fail. Each transaction writes two
+change log entries, one per owner, so it is saved like any other world change.
+
+A refusal writes nothing:
+
+| Error | When |
+| --- | --- |
+| `notStocked` | The player asks to buy more than the merchant has |
+| `notCarried` | The player asks to sell more than they carry |
+| `playerCannotAfford` | The price is more than the player's gold |
+| `merchantCannotAfford` | The price is more than the merchant's gold |
+| `nonPositiveCount` | A count of 0 or less. A caller bug, not a refusal |
+| `priceOutOfRange` | The price is more than one gold stack can hold |
+| `vendorClosed` | Outside the vendor's hours |
+| `vendorDoesNotTrade` | The vendor's buy and sell list excludes the item |
+| `vendorRefusesStolen` | The sale reaches stolen copies and the vendor is not a fence |
+
+A merchant with no gold buys nothing and still sells everything. An item worth 0 still changes
+hands: the gold part of the exchange is skipped, not refused.
+
+## Quantity and selling for less
+
+Moving a stack of more than five opens the quantity slider. A smaller stack moves one item. The
+same slider places items into pockets.
+With a movie, both questions are drawn on the item card, at
+`/Menu_mc/ItemCardFadeHolder_mc/ItemCard_mc`, the same path as in the inventory movie. The engine
+decides when to ask, and the card asks:
+
+- The count: `ShowQuantityMenu(count)`. The slider starts at the whole stack, and left and right
+  move it by one ([inventory quantity](../ui/inventory-menu.md#quantity)).
+- The sale: `ShowConfirmMessage(text)` with the `sNotEnoughVendorGold` text. The engine first
+  writes the count to the barter menu's `iConfirmAmount`, which `onTransactionConfirm` sells.
+
+The engine reads only the amount, and takes the side from its own model. The engine sends keys to
+the movie while one is open.
+
+Without a movie, the engine asks with its own prompts: left and right change the count by one,
+up and down by ten, and accept confirms.
+
+The barter movie scales the card's value by `fBuyMult` or `fSellMult` itself. OpenSky sets `damage`
+to the best equipped weapon's damage and `armor` to the sum of the worn pieces' ratings plus the
+`Damage Resist` actor value, each after skill and perks as the [item
+card](../ui/inventory-menu.md#item-card) shows them. It leaves `warmth` unset, so the movie hides
+that line.
+
+## The two-pane list
+
+Both movies show one item list at a time and switch which owner it shows. So the container menu
+model is two inventory menu panes plus a side, not a new row type. This keeps the three menus in
+agreement about what a row is, how rows sort, and how gold is split out.
+
+The mode sets what choosing a row does, and the button label: Take and Store for a container,
+Buy and Sell for a merchant. A row's price follows its side: the merchant's stock at the buy
+price, the player's items at the sell price. So one item shows two prices, one on each side of
+the counter. The affordability check asks the side that pays: the player when buying, the
+merchant when selling.
+
+Every transaction rebuilds both panes. The side and both selections carry over to the new model,
+so the cursor does not jump to the top after each transfer. A selection whose row is gone is
+dropped, not moved to whatever row took its place.
+
+## The movie contract
+
+Measured on the user's installed movies with `openskycli swf action-run --movie containermenu` and
+`--movie bartermenu`. The lists are written the same way as in the inventory menu: rows, then
+`InvalidateListData`, then the selection.
+
+OpenSky sets both multipliers from the price factor and writes both purses. The engine's prices
+never come from the movie.
+
+`VendorGoldValue` is placed by the `Barter` frame and does not exist before it. That is why the
+container movie has no vendor gold field at all.
+
+`GetRawDealWarningString` returns the empty string. When a sale is refused, OpenSky shows the
+`sNotEnoughVendorGold` text, because it states both numbers. Without game data, both refusals use
+OpenSky's English lines.
+
+Measured on one full run of each movie at 1280x720, with a real two-sided inventory, one
+navigation step, and one transaction from each side:
+
+| Measure | `containermenu.swf` | `bartermenu.swf` |
+| --- | --- | --- |
+| Display nodes | 375 | 361 |
+| Faults | 0 | 0 |
+| Unimplemented opcodes | 0 | 0 |
+| Unhandled bridge calls | 0 of 44 | 0 of 50 |
+
+## Checking it
+
+To repeat a run without the app:
+`make run-cli ARGS="menu container --mode barter --side player --down 2 --transfer 1"`. Add
+`--quantity -2` to open the slider on the selected stack, or `--confirm` to open the confirm
+message.
+Frames go to the gitignored `.logs/` folder.

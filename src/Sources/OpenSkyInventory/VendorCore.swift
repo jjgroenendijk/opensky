@@ -1,6 +1,6 @@
 // The vendor decisions as pure functions: plugin data and world facts in,
 // vendors and counterparties out. `VendorCoordinator` is the shell that reads
-// the world. See docs/engine/coordinators.md.
+// the world. See docs/opensky/core/coordinators.md.
 
 import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM

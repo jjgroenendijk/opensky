@@ -1,7 +1,7 @@
 // Havok classes beside the animation and physics data: the resource tree the
 // export tool writes, the extracted motion of a clip, the uncompressed clip
 // format, and an annotation track stored as its own tagfile object. Offsets
-// from HKX2Library (MIT). Byte map: docs/formats/hkx-physics.md.
+// from HKX2Library (MIT). Byte map: docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 

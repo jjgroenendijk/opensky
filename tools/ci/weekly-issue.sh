@@ -1,5 +1,5 @@
 #!/bin/sh
-# Keeps one issue in step with the weekly checks (docs/tools/ci.md#weekly).
+# Keeps one issue in step with the weekly checks (docs/opensky/tools/ci.md#weekly).
 # A failed run opens the issue, or comments on the open one. A green run closes it.
 #
 # Usage: tools/ci/weekly-issue.sh RESULT RUN_URL

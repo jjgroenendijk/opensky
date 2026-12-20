@@ -1,7 +1,7 @@
 // Condition functions over what the engine recorded on a form as it happened: 408
 // `IsKiller`, 203 `GetDestroyed`, 470 `GetDestructionStage`, 288 `GetFriendHit`, and
 // 674 `IsLastHostileActor`, indices from xEdit wbDefinitionsTES5.pas.
-// See docs/engine/condition-functions-world.md#recorded-events.
+// See docs/skyrim/scripting/condition-functions-world.md#recorded-events.
 
 import Foundation
 import OpenSkyConditions

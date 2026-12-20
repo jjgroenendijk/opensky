@@ -1,7 +1,7 @@
 // AS2 opcode and API inventory: counts opcodes, host member names, clip events,
 // and function shapes; it runs nothing and never throws. Names come from the
 // `ActionPush` just before a tracked opcode, not from stack simulation.
-// Evidence for docs/decisions/swf-as2-census.md.
+// Evidence for docs/opensky/decisions/swf-as2-census.md.
 
 import Foundation
 

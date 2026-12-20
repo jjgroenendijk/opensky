@@ -1,6 +1,6 @@
 // The values an explosion carries and the world seam it acts through. The
 // runtime decides; the session applies damage, plays sounds, starts the
-// image-space modifier, and places hazards. See docs/formats/explosions.md.
+// image-space modifier, and places hazards. See docs/skyrim/formats/explosions.md.
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsCore

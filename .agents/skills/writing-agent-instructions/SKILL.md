@@ -32,7 +32,7 @@ copy instead of adding a second one.
    facts about this repo that an agent would get wrong without being told.
 5. **`docs/`**, when it explains a design, a format, or a tool rather than giving an
    instruction (`writing-wiki-docs` skill).
-6. **`docs/tools/environment.md`**, when it is a fact about this machine or the outside
+6. **`docs/opensky/tools/environment.md`**, when it is a fact about this machine or the outside
    world that will expire. Add the date observed.
 7. **Memory**, only for project state or a private fact that the repo should not record. A
    rule the user states goes into the repo by this list, not into memory, so every
@@ -53,7 +53,7 @@ copy instead of adding a second one.
   this wrong without it?
 - Use one term for one thing throughout a file.
 - No dates or "after version X" in instructions; git records history. Expiring facts go
-  in `docs/tools/environment.md`.
+  in `docs/opensky/tools/environment.md`.
 - Follow the writing style in the root `AGENTS.md`.
 - Before adding a rule, search for one that says the opposite, and settle the conflict in
   one place. Two rules that clash make every agent stop and weigh them.

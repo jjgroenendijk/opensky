@@ -1,5 +1,5 @@
 // Wall-clock frame delta with a pause gate. Menu mode freezes the simulation advance
-// without a time jump on resume. See docs/engine/menu-mode.md.
+// without a time jump on resume. See docs/skyrim/ui/menu-mode.md.
 
 public import QuartzCore
 
@@ -16,7 +16,7 @@ nonisolated public struct FrameSimClock: Sendable {
     public var maxDelta: Float
 
     /// The game's longest simulation frame: a slower frame counts as 1/6 s
-    /// (docs/engine/main-menu.md#title-timing).
+    /// (docs/skyrim/ui/main-menu.md#title-timing).
     public static let simulationFrameCap: Float = 1.0 / 6
 
     /// Set on the simulation's clocks: the time is then whole milliseconds and smoothed

@@ -1,7 +1,7 @@
 // How a CSTY combat style scales the combat machine's settings. No source says
 // how vanilla turns a multiplier into behavior, so each mapping is OpenSky's:
 // monotonic, clamped, and neutral at the vanilla default style.
-// The table and its reasons: docs/engine/combat-behavior.md#combat-style.
+// The table and its reasons: docs/opensky/combat/behavior.md#combat-style.
 
 import Foundation
 public import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 """Lists each stored field of the record types and whether engine code reads it, for the
-"Record fields" area of `make rank-gaps` (docs/tools/gaps.md).
+"Record fields" area of `make rank-gaps` (docs/opensky/tools/gaps.md).
 
 Reads the index store that a build writes, through Xcode's libIndexStore. A field is a
 property defined in the record module. It is read when code in another engine module reads

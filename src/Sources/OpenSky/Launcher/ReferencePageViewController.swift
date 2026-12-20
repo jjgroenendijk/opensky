@@ -1,6 +1,6 @@
 // The launcher's Reference Game page: start OpenSky and the Windows game side by side,
 // send the Windows game OpenSky's view, capture both, and look at the newest pair
-// (docs/tools/reference-game.md).
+// (docs/opensky/tools/reference-game.md).
 
 import AppKit
 import OpenSkyGameData

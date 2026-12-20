@@ -1,5 +1,5 @@
 // An effect graph plays a NIF sequence by name; the particle controllers that sequence
-// feeds take its keys and timing (docs/rendering/particles.md#sequences).
+// feeds take its keys and timing (docs/opensky/rendering/particles.md#sequences).
 
 import OpenSkyFormatsMesh
 

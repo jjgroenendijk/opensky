@@ -1,5 +1,5 @@
 // PCAL chunk: the Papyrus calls that were running or waiting at the save, and the
-// arrays they share. Layout: docs/formats/opensky-save-world-chunks.md#pcal.
+// arrays they share. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

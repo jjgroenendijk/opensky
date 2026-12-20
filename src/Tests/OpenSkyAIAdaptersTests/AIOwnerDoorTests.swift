@@ -1,5 +1,5 @@
 // An owner unlocks or locks the doors it owns and opens or closes the cells behind them
-// to the player. See docs/engine/crime.md#owners-lock-and-unlock.
+// to the player. See docs/skyrim/crime/bounty.md#owners-lock-and-unlock.
 
 import Foundation
 @testable import OpenSkyAIAdapters

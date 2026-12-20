@@ -1,5 +1,5 @@
 // A WEAP with a CNAM template and an ARMO with a TNAM template take most of their values
-// from it (docs/formats/item-records.md#weap, docs/formats/armor.md#armo-templates).
+// from it (docs/skyrim/formats/item-records.md#weap, docs/skyrim/formats/armor.md).
 
 public import OpenSkyFormatsESM
 

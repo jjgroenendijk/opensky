@@ -1,4 +1,4 @@
-// How the game counts a script's waits (docs/engine/main-menu.md#title-timing).
+// How the game counts a script's waits (docs/skyrim/ui/main-menu.md#title-timing).
 
 import Foundation
 

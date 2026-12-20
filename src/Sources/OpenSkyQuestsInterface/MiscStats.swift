@@ -1,6 +1,6 @@
 // The misc stats the journal's Stats page lists and `Game.QueryStat` reads. The
 // names are the Creation Kit's list; the six categories follow the list order.
-// See docs/engine/journal.md, Stats page.
+// See docs/skyrim/ui/journal.md, Stats page.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -46,14 +46,15 @@ nonisolated public enum MiscStats {
     }
 
     /// The stats one day-passed event raises. The two flags are the globals the
-    /// `PIVV` and `PIWV` default objects name (docs/engine/statistics.md, Days).
+    /// `PIVV` and `PIWV` default objects name (docs/skyrim/progression/statistics.md, Days).
     public static func dayPassed(isVampire: Bool, isWerewolf: Bool) -> [String] {
         ["Days Passed"] + (isVampire ? ["Days as a Vampire"] : [])
             + (isWerewolf ? ["Days as a Werewolf"] : [])
     }
 
     /// The shout stats `Game.UnlockWord` raises for `word`. `slots` holds each shout's
-    /// word slots, nil for a slot without both a word and a spell (docs/engine/statistics.md).
+    /// word slots, nil for a slot without both a word and a spell
+    /// (docs/skyrim/progression/statistics.md).
     public static func wordUnlocked(
         _ word: ReferenceKey, slots: [ReferenceKey: [ReferenceKey?]]
     ) -> [String] {

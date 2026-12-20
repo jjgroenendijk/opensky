@@ -1,5 +1,5 @@
 // `PLDT` kind 11 names another data input of the package; the place is near the reference
-// that input names, with the location's radius (docs/formats/packages.md). Synthetic inputs.
+// that input names, with the location's radius (docs/skyrim/formats/packages.md). Synthetic inputs.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM

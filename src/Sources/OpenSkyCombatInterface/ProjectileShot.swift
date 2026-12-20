@@ -100,7 +100,7 @@ nonisolated public struct ArrowPayload: Equatable, Sendable {
     public var stagger: Float = 0
     public var handType = CombatHandType.bow
     /// The firing weapon's `INAM`: the impact set the arrow's impact resolves through
-    /// (docs/engine/projectiles.md#impact).
+    /// (docs/opensky/combat/projectiles.md#impact).
     public var impactDataSet: FormID?
 
     public init(

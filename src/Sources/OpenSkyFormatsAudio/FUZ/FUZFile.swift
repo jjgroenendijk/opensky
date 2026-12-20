@@ -1,6 +1,6 @@
 // `.fuz` voice file framing: the `FUZE` header, the optional `.lip` blob, and
 // the xWMA payload. It only frames: `audioData` goes to `XWMFile`, and
-// `lipData` is passed on unread. Layout and sources: docs/formats/fuz.md.
+// `lipData` is passed on unread. Layout and sources: docs/skyrim/formats/fuz.md.
 
 public import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // hkbProjectStringData and hkbCharacterStringData decode: the other files a
 // behavior set pulls in, so the census finds them without guessing paths.
-// Offsets from HKX2Library (MIT). Byte map: docs/formats/hkx-behavior.md.
+// Offsets from HKX2Library (MIT). Byte map: docs/skyrim/formats/hkx-behavior.md.
 
 import Foundation
 

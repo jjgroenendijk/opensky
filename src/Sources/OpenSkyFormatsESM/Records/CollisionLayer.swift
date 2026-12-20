@@ -1,4 +1,4 @@
-// COLL collision layer. Layout and sources: docs/formats/records.md.
+// COLL collision layer. Layout and sources: docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

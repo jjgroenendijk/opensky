@@ -25,7 +25,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     /// entry with the same file name wins, as in the game.
     private let pathsByName: [String: String]
     /// Lowercased names a graph asked for that the list does not hold. The game plays
-    /// nothing for them either (docs/engine/behavior-clips.md).
+    /// nothing for them either (docs/skyrim/animation/behavior-clips.md).
     public private(set) var unlistedNames: Set<String> = []
     private let limit: Int
     private var cache: [String: (any BehaviorClip)?] = [:]

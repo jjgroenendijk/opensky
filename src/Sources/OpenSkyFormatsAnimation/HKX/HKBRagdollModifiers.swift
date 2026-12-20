@@ -1,6 +1,6 @@
 // Foot-IK and ragdoll control modifiers. They are read and named only; what
 // they mean is physics. The 48-byte rigid-body control block stays undecoded
-// (Known gaps in docs/formats/hkx-behavior-modifiers.md, which holds the byte
+// (Known gaps in docs/skyrim/formats/hkx-behavior-modifiers.md, which holds the byte
 // map). Offsets from HKX2Library (MIT).
 
 import Foundation

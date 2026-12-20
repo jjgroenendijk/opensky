@@ -1,6 +1,6 @@
 // The training menu `Game.ShowTrainingMenu` and a trainer's dialogue open. The card
 // shows the trainer's skill, the price, and the sessions left; the rule that trains
-// is the progression coordinator's. See docs/engine/training.md#training-menu.
+// is the progression coordinator's. See docs/skyrim/progression/training.md#training-menu.
 
 import Foundation
 public import OpenSkyFormatsESM

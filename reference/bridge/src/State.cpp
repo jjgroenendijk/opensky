@@ -124,7 +124,7 @@ int ProcessLevel(RE::TESObjectREFR *reference)
 }
 
 // Playing scenes, each with its phase and whether each actor is loaded, disabled, or dead, to
-// compare scene rules with OpenSky (docs/engine/scenes.md).
+// compare scene rules with OpenSky (docs/skyrim/dialogue/scenes.md).
 std::string Scenes()
 {
     auto *data = RE::TESDataHandler::GetSingleton();

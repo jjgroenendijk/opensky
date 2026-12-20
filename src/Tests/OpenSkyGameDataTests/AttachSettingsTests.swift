@@ -1,5 +1,5 @@
 // The attach node of attached references and the particle array exclude list
-// (docs/formats/placed-references.md, docs/formats/art-objects.md#particle-arrays).
+// (docs/skyrim/formats/placed-references.md, docs/skyrim/formats/art-objects.md#particle-arrays).
 
 import Foundation
 import OpenSkyEngineTesting

@@ -1,6 +1,6 @@
 // How each plugin's own master list changes the active list: an inactive master joins,
 // master files load first, a master file's masters move ahead of it, and a missing
-// master stops the load. Pure: the header facts come in. See docs/formats/plugins-txt.md.
+// master stops the load. Pure: the header facts come in. See docs/skyrim/formats/plugins-txt.md.
 
 import Foundation
 

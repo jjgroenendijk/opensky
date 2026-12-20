@@ -1,5 +1,5 @@
 // The shared off-main loader for actor animation clips during play: idles, gaits,
-// and combat reactions. See docs/decisions/concurrency.md.
+// and combat reactions. See docs/opensky/decisions/concurrency.md.
 
 import OpenSkyFormatsAnimation
 public import OpenSkyGameData

@@ -1,6 +1,6 @@
 // Record fields the game does not use while it runs: the record's own form ID, list counts,
 // layout markers, Creation Kit data, and fields older versions wrote. The gap report counts
-// them as done (docs/formats/unused-record-data.md).
+// them as done (docs/skyrim/formats/unused-record-data.md).
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -56,7 +56,7 @@ nonisolated public enum RecordDataUnused: Sendable {
     }
 
     /// A leveled actor list ignores its entries' owner data; a leveled item list gives the
-    /// owner to the item (docs/formats/leveled-lists.md#owner-data).
+    /// owner to the item (docs/skyrim/formats/leveled-lists.md#owner-data).
     static let scopedFields: [String: ScopedField] = [
         "LeveledList.Entry.owner": ScopedField(recordTypes: ["LVLN"], reason: .droppedAtLoad),
         "LeveledList.Entry.ownerCondition": ScopedField(

@@ -1,6 +1,6 @@
 // The `ActiveMagicEffect` natives (<https://ck.uesp.net/wiki/ActiveMagicEffect_Script>) and
 // `MagicEffect.GetAssociatedSkill`. The receiver is the script instance that serves one
-// running effect; its oldest run answers. See docs/engine/papyrus-magic-effects.md.
+// running effect; its oldest run answers. See docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
 import OpenSkyFormatsESM

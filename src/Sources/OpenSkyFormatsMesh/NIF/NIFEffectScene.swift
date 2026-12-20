@@ -1,6 +1,6 @@
 // A NIF kept as a node tree with unlit shapes, for meshes that sequences animate
 // node by node, such as the perk sky. The static model path flattens the tree and
-// drops additive shapes, so it cannot play these. See docs/formats/nif-sequences.md.
+// drops additive shapes, so it cannot play these. See docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 public import OpenSkyFormatsCore

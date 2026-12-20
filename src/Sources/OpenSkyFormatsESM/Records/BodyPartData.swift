@@ -1,6 +1,6 @@
 // BPTD body part data: the hit, sever, and explode parts of a creature's
 // skeleton. Each part is a run that starts at BPTN (or at BPNN when the name
-// is missing). Layout and sources: docs/formats/body-parts.md.
+// is missing). Layout and sources: docs/skyrim/formats/body-parts.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

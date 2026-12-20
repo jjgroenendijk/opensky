@@ -30,7 +30,8 @@ struct SpellHitEffectLinksTests {
     }
 }
 
-/// docs/formats/magic-records.md, flag bit 12: Effects Persist keeps the hit shader, art, and
+/// docs/skyrim/formats/magic-records.md, flag bit 12: Effects Persist keeps the hit shader, art,
+/// and
 /// sound for the effect's duration; without it they play once.
 struct LastingHitEffectTests {
     @Test func onlyAPersistingEffectWithADurationLasts() {

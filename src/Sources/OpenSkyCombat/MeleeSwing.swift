@@ -2,7 +2,7 @@
 // xEdit). Fists reach the race's unarmed reach; a bow, staff, or crossbow reaches 128. The volume
 // is a swept
 // capsule from the facing at the contact frame, not the animation pose, so it may hit
-// early but never late. See docs/engine/melee-combat.md.
+// early but never late. See docs/skyrim/combat/melee.md.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

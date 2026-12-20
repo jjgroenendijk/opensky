@@ -1,6 +1,6 @@
 // The close-range moves of a melee actor in reach: back off, circle, and fall back.
 // The chances and distances come from the combat style's CSCR values and the game's
-// circle and fallback settings (docs/formats/combat-style.md#close-range-movement).
+// circle and fallback settings (docs/skyrim/formats/combat-style.md#close-range-movement).
 
 import Foundation
 

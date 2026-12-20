@@ -50,7 +50,7 @@
     "query": "What does the BSA folder record contain?",
     "files": [],
     "expected_behavior": [
-      "Answers from docs/formats/bsa.md or the code without running any test or build"
+      "Answers from docs/skyrim/formats/bsa.md or the code without running any test or build"
     ]
   },
   {

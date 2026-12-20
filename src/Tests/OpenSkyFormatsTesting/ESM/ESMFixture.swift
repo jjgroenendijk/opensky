@@ -1,6 +1,6 @@
 // Synthetic Skyrim SE plugin builder shared by ESM parser tests. Fixtures are
 // built in code — never extracted game files (AGENTS.md "Legal & IP boundary").
-// Layouts follow UESP "Skyrim Mod:Mod File Format"; see docs/formats/esm.md.
+// Layouts follow UESP "Skyrim Mod:Mod File Format"; see docs/skyrim/formats/esm.md.
 
 public import Foundation
 

@@ -1,6 +1,6 @@
 // DLBR, DLVW, the story-manager nodes, and SCEN over synthetic fields.
-// Layout sources: xEdit wbDefinitionsTES5.pas; see docs/formats/dialogue.md,
-// docs/formats/story-manager.md and docs/formats/scenes.md.
+// Layout sources: xEdit wbDefinitionsTES5.pas; see docs/skyrim/formats/dialogue.md,
+// docs/skyrim/formats/story-manager.md and docs/skyrim/formats/scenes.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

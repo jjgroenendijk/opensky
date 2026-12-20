@@ -1,6 +1,6 @@
 // Loads assets off the main actor during play: a coordinator requests a key, a
 // worker reads and decodes it, and the frame drains finished results at one point.
-// See docs/decisions/concurrency.md.
+// See docs/opensky/decisions/concurrency.md.
 
 public import Foundation
 import Synchronization

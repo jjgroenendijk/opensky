@@ -2,7 +2,7 @@
 // QSDT, QOBJ, QSTA, ALST/ALLS...ALED) open groups that own what follows, so
 // QuestDecoder.swift keeps open-group state. Bad subrecords cost only
 // themselves and are counted in `QuestTally`. Stage scripts come from VMAD.
-// Layout: docs/formats/quest-records.md.
+// Layout: docs/skyrim/formats/quest-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

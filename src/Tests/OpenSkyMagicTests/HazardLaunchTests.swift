@@ -1,5 +1,5 @@
 // A launched hazard's radius and lifetime, and the spacing and interval rules for a
-// new launch. Rules: docs/formats/hazards.md.
+// new launch. Rules: docs/skyrim/formats/hazards.md.
 
 import Foundation
 import OpenSkyFormatsESM

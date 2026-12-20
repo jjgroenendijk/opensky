@@ -1,6 +1,6 @@
 // App side of `HazardCoordinator`: live cells hand over their enabled `PHZD`
 // hazards, each unpaused frame steps the runtime, and hits land through the
-// magic coordinator. The rules live in the coordinator (docs/engine/traps.md).
+// magic coordinator. The rules live in the coordinator (docs/skyrim/physics/traps.md).
 
 public import Foundation
 import OpenSkyCells

@@ -1,5 +1,5 @@
 // The four AI process levels: the level of an actor, the update intervals, the frame
-// budget, and a pass that goes on from its saved place (docs/engine/ai-process-levels.md).
+// budget, and a pass that goes on from its saved place (docs/skyrim/ai/ai-process-levels.md).
 
 import OpenSkyAIPackages
 import Testing

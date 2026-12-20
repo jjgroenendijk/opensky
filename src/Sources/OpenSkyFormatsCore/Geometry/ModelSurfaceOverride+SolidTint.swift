@@ -1,5 +1,5 @@
 // A head part with the solid tint flag draws its FaceGen shapes as skin.
-// See docs/formats/head-parts.md#hdpt.
+// See docs/skyrim/formats/head-parts.md#hdpt.
 
 nonisolated extension ModelSurfaceOverride {
     /// A FaceGen shape as a skin-tint shape: no face tint, detail map, or hair lighting.

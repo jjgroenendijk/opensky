@@ -1,6 +1,6 @@
 // Reference and actor change data: the initial block, flags, base object, scale, extra
 // data, inventory, and animation; then, for an actor with no AI process, its actor data.
-// See docs/formats/ess-change-forms.md#references.
+// See docs/skyrim/formats/ess-change-forms.md#references.
 
 import Foundation
 

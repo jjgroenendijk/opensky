@@ -1,6 +1,6 @@
 // Shadows of the shadow-casting lights. The lights nearest the camera each draw six 90-degree
 // cube faces, or one view along a spotlight's axis, into their own slices; the scene shader
-// picks the view and compares (docs/rendering/shadows.md#point-light-shadows).
+// picks the view and compares (docs/skyrim/rendering/shadows.md#point-light-shadows).
 
 import Metal
 import OpenSkyRenderCore

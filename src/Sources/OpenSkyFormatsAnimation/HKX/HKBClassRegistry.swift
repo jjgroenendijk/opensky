@@ -149,7 +149,7 @@ nonisolated public enum HKBClassRegistry: Sendable {
     /// Ragdoll and physics classes, resources, and animation extras.
     private enum Physics {
         static let entries: [(String, Decoder)] = [
-            // Ragdoll and physics (docs/formats/hkx-physics.md).
+            // Ragdoll and physics (docs/skyrim/formats/hkx-physics.md).
             entry(HKARagdollInstance.decode),
             entry(HKASkeletonMapper.decode),
             entry(HKPPhysicsData.decode),

@@ -1,7 +1,7 @@
 // The statements an `hkbEvaluateExpressionModifier` runs. The grammar comes from the
 // vanilla strings: `turnSpeedMult = fabs(TurnDelta/90)` assigns a variable, and
 // `weaponDraw if (iCombatStance == 1)` raises an event. Values are floats; a
-// comparison or logic operator gives 1 or 0. Docs: docs/engine/behavior-runtime.md.
+// comparison or logic operator gives 1 or 0. Docs: docs/skyrim/animation/behavior-runtime.md.
 
 import Foundation
 

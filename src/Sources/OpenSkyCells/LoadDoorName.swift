@@ -1,4 +1,4 @@
-// The name a load door shows under the crosshair. See docs/engine/doors.md#load-doors.
+// The name a load door shows under the crosshair. See docs/skyrim/world/doors.md#load-doors.
 
 nonisolated public enum LoadDoorName {
     /// An interior's own name, or else the worldspace's; nil keeps the door's own name.

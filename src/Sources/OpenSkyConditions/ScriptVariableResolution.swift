@@ -1,6 +1,6 @@
 // Papyrus variables a condition can read: `GetVMQuestVariable` and
 // `GetVMScriptVariable`. The scripting module fills it on the main actor.
-// See docs/engine/condition-functions.md#script-variables.
+// See docs/skyrim/scripting/condition-functions.md#script-variables.
 
 import Foundation
 public import OpenSkyFormatsESM

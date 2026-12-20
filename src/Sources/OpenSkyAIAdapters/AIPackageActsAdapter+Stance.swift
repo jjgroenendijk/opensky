@@ -1,5 +1,5 @@
 // What the package flags change on the actor at each update: its sneak stance, and the
-// owned cell rule (docs/formats/packages.md#flags).
+// owned cell rule (docs/skyrim/formats/packages.md#flags).
 
 import OpenSkyAIPackages
 import OpenSkyCrimeInterface

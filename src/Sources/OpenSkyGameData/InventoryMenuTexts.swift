@@ -1,5 +1,5 @@
 // The inventory menu's tab names, from the `sAllItems`, `sWeapons`, and other tab string
-// settings. See docs/engine/inventory-menu.md.
+// settings. See docs/skyrim/ui/inventory-menu.md.
 
 nonisolated public struct InventoryMenuTexts: Equatable, Sendable {
     /// The tabs in the order the game's menu lists them.

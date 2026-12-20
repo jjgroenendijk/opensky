@@ -1,6 +1,6 @@
 // App side of `LockCoordinator`: puts its gate in front of every use-key press and
 // answers `LockWorld` from the session systems. The rules live in the coordinator
-// (docs/engine/coordinators.md, docs/engine/locks.md).
+// (docs/opensky/core/coordinators.md, docs/skyrim/world/locks.md).
 
 import Foundation
 import OpenSkyActorsInterface

@@ -1,5 +1,5 @@
 // The game's `Pathfinding` INI settings that change how walkers avoid each other.
-// See docs/engine/velocity-obstacles.md.
+// See docs/skyrim/ai/velocity-obstacles.md.
 
 nonisolated public struct PathfindingSettings: Equatable, Sendable {
     /// `bUseVelocityObstacles`: walkers of a race with flags 2 `0x1` steer by velocity

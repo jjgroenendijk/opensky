@@ -1,6 +1,6 @@
 // The engine's own black fade overlay, for sleep, the skills menu, the world map, and fast
 // travel. A fade holds, then changes linearly from the current cover; a fade out stays open
-// at black, and a fade in closes the overlay at its end. Pure. See docs/engine/fade-overlay.md.
+// at black, and a fade in closes the overlay at its end. Pure. See docs/skyrim/ui/fade-overlay.md.
 
 import simd
 
@@ -84,7 +84,7 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
     }
 }
 
-/// The game's fade times, in seconds (docs/engine/fade-overlay.md#the-cases).
+/// The game's fade times, in seconds (docs/skyrim/ui/fade-overlay.md#the-cases).
 nonisolated public enum FadeOverlayTimes {
     public static let sleep: Float = 0.7
     public static let skillsMenuOpen: Float = 1.0

@@ -1,5 +1,5 @@
 // What the player's behavior graph asks of the ragdolls this frame, read off the
-// ragdoll modifiers it evaluated. See docs/engine/ragdoll.md.
+// ragdoll modifiers it evaluated. See docs/skyrim/physics/ragdoll.md.
 
 public import OpenSkyFormatsAnimation
 

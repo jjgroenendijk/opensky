@@ -1,5 +1,5 @@
 // The help messages the player has seen, per input event. Kept on the player's
-// delta so the save carries it in the `HELP` chunk. See docs/engine/messages.md.
+// delta so the save carries it in the `HELP` chunk. See docs/skyrim/ui/messages.md.
 
 import Foundation
 public import OpenSkyWorldState

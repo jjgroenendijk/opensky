@@ -174,7 +174,7 @@ public enum SpellHitApplication {
 }
 
 /// What can stop a landed spell before it reaches an actor: a wall, a held ward, or
-/// spell absorption (docs/engine/spell-delivery.md#defences). Every default lets the
+/// spell absorption (docs/skyrim/magic/spell-delivery.md#defences). Every default lets the
 /// spell through.
 @MainActor
 public struct SpellHitDefences {

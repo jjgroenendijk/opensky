@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copies the Release app to /Applications with the Release openskycli inside it, at
 # Contents/MacOS/openskycli. A session can then drive the installed app with no build
-# (docs/tools/agent-control.md#the-installed-cli). Adding the CLI breaks the bundle's
+# (docs/opensky/tools/agent-control.md#the-installed-cli). Adding the CLI breaks the bundle's
 # seal, so the bundle is signed again with the identity Xcode signed it with.
 #
 # Usage: tools/install-app.sh APP CLI DEST

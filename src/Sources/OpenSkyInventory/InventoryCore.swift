@@ -1,6 +1,6 @@
 // The inventory decisions as pure functions: item names, slot listings,
 // grant checks and outcome sentences. `InventoryCoordinator` is the shell
-// that reads the world. See docs/engine/coordinators.md.
+// that reads the world. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

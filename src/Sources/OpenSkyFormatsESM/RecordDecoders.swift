@@ -1,6 +1,6 @@
 // One typed decoder per record type, so a caller can decode any record of the
 // install without knowing its Swift type. The coverage sweep and the record
-// inspector use it. Layout notes: docs/formats/records.md.
+// inspector use it. Layout notes: docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

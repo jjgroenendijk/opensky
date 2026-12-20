@@ -1,6 +1,6 @@
 // Decoded spline-track values, standard de Boor evaluation, bounded cursor,
 // and verified 40-bit quaternion unpacking. Format/source detail:
-// docs/formats/hka-animation.md.
+// docs/skyrim/formats/hka-animation.md.
 
 public import Foundation
 import simd
@@ -177,7 +177,8 @@ nonisolated struct HKASplineCursor: Sendable {
     }
 
     /// Some vanilla paired kill-move clips store a NaN on one track. The axis then
-    /// keeps its identity, so the rest of the clip still plays (docs/formats/hka-animation.md).
+    /// keeps its identity, so the rest of the clip still plays
+    /// (docs/skyrim/formats/hka-animation.md).
     mutating func readFloat(orIdentity identity: Float) throws -> Float {
         let value = try readFloat()
         return value.isFinite ? value : identity

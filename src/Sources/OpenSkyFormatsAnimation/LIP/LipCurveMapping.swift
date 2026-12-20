@@ -1,5 +1,5 @@
 // What each slot of the 33-slot humanoid `.lip` grid drives. The file stores no
-// names; the order and the evidence for it are in docs/formats/lip.md.
+// names; the order and the evidence for it are in docs/skyrim/formats/lip.md.
 
 import Foundation
 

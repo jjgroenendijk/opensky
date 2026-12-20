@@ -1,5 +1,5 @@
 // Archive files by resource ID, and the read hints of the cell warm-up
-// (docs/formats/bsa.md#resource-ids, docs/engine/cell-streaming.md#warm-up).
+// (docs/skyrim/formats/bsa.md#resource-ids, docs/skyrim/world/cell-streaming.md#warm-up).
 
 import Foundation
 public import OpenSkyFormatsCore

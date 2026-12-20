@@ -1,6 +1,6 @@
 // A clip annotation reaches the graph and its listeners only by the game's match: the
 // whole text, or else the part before the first dot with the rest as the payload
-// (docs/engine/animation-events.md#sources).
+// (docs/skyrim/animation/animation-events.md#sources).
 
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting

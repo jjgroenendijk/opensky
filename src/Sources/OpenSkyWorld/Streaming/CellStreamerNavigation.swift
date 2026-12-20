@@ -128,7 +128,7 @@ extension CellStreamer.NavigationSteps {
     /// Cuts the navmesh again under an animated obstacle or an awake loose body once one of
     /// its parts moved more than 5 units or turned more than 5 degrees, and 1 s has passed
     /// since the last cut. A piece that comes, goes, or falls asleep cuts in the next batch;
-    /// batches come at most every 0.5 s (docs/formats/navmesh.md#obstacle-references).
+    /// batches come at most every 0.5 s (docs/skyrim/formats/navmesh.md#obstacle-references).
     private func reconcileMovingObstacles(in scenes: [CellScene]) {
         let state = streamer.navigationState
         guard state.secondsSinceMovingCut >= NavigationObstaclePiece.batchSeconds else { return }

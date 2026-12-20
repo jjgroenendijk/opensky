@@ -1,5 +1,5 @@
 // The area a fixed-dimensions world (DATA 0x40 with WCTR) keeps a travelling player in
-// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import simd
 

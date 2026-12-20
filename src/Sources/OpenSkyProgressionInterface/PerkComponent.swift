@@ -1,7 +1,7 @@
 // The perks one actor owns, as a world-state component. It stores identities
 // only: each rank is its own PERK record joined by `NNAM`, and
 // `PerkRuntime.rank(inChainFrom:on:)` walks the chain. The NPC_ `PRKR` rank byte
-// is "no longer in use" (UESP). Dropped once empty. See docs/engine/perks.md.
+// is "no longer in use" (UESP). Dropped once empty. See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

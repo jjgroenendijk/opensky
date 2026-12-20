@@ -1,5 +1,5 @@
 // HAZD hazard: a lingering area effect such as a fire or a frost cloud that a
-// spell, explosion, or trap leaves behind. Layout and sources: docs/formats/hazards.md.
+// spell, explosion, or trap leaves behind. Layout and sources: docs/skyrim/formats/hazards.md.
 
 import Foundation
 public import OpenSkyFormatsCore

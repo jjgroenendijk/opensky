@@ -1,5 +1,5 @@
 // Every field the controller and interpolator decoders read, over synthetic blocks
-// (docs/formats/nif-controllers.md).
+// (docs/skyrim/formats/nif-controllers.md).
 
 import Foundation
 @testable import OpenSkyFormatsCore

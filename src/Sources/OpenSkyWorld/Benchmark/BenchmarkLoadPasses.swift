@@ -91,7 +91,7 @@ nonisolated public enum BenchmarkLoadPasses {
     }
 
     /// Before each exterior build, the next two cells are warmed up once, as the streamer
-    /// does (docs/engine/cell-streaming.md#warm-up).
+    /// does (docs/skyrim/world/cell-streaming.md#warm-up).
     private static func pass(
         place: BenchmarkPlace, builder: CellSceneBuilder, plugins: LoadOrderPlugins
     ) -> (loads: [BenchmarkCellLoad], warmedFiles: Int) {

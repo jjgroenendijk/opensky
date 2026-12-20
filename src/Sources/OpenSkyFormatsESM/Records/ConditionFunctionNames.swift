@@ -1,6 +1,6 @@
 // Creation Kit names of the condition functions, by stored index. Names are
 // interoperability facts from xEdit `wbConditionFunctions` (wbDefinitionsTES5.pas,
-// MPL-2.0). Indices from 1024 are SKSE functions. Layout: docs/formats/conditions.md.
+// MPL-2.0). Indices from 1024 are SKSE functions. Layout: docs/skyrim/formats/conditions.md.
 
 import Foundation
 

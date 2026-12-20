@@ -1,5 +1,5 @@
 // The share of the display size the 3D scene renders at before MetalFX upscales it,
-// and the sub-pixel jitter each frame adds. See docs/rendering/upscaling.md.
+// and the sub-pixel jitter each frame adds. See docs/opensky/rendering/upscaling.md.
 
 public import simd
 

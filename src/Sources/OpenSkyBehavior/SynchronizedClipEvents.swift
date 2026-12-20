@@ -1,5 +1,5 @@
 // Which events of a synchronized clip reach its own actor's graph.
-// See docs/engine/paired-animations.md#whose-event-is-it.
+// See docs/skyrim/animation/paired-animations.md#whose-event-is-it.
 
 /// The event filter of a `BSSynchronizedClipGenerator`.
 nonisolated public enum SynchronizedClipEvents {

@@ -1,6 +1,6 @@
 // Arrest outcomes: the `PlayerPayCrimeGold` and `SendPlayerToJail` natives
 // settle the ledger, the inventory, the clock, and the player's placement.
-// See docs/engine/guard-response.md.
+// See docs/skyrim/crime/guard-response.md.
 
 import OpenSkyConditions
 public import OpenSkyCrimeInterface

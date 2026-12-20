@@ -1,5 +1,5 @@
 // Renderer setup factories: pipelines, depth state, sampler, uniform buffers, residency
-// set. Static, with the device passed in (docs/rendering/metal4-renderer.md).
+// set. Static, with the device passed in (docs/opensky/rendering/metal4-renderer.md).
 
 public import Metal
 public import MetalKit

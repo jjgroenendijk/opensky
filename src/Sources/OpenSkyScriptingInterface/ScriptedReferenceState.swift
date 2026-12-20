@@ -1,6 +1,7 @@
 // Flags, numbers, and form links a script set on one form that no record field or
 // other runtime holds, such as `SetGhost` or `SetCrimeFaction`. The natives that set
-// them read them back. Saved in the `SCRS` chunk. See docs/engine/papyrus-script-state.md.
+// them read them back. Saved in the `SCRS` chunk. See
+// docs/skyrim/scripting/papyrus-script-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

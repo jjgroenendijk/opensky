@@ -1,6 +1,6 @@
 // NiParticleSystem and BSStripParticleSystem (same layout). SSE (stream 100)
 // and LE (stream 83) differ in the NiGeometry part: SSE has a bound, skin ref,
-// and vertex desc. Layout: docs/formats/nif-particles.md.
+// and vertex desc. Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore

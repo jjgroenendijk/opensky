@@ -1,4 +1,4 @@
-// The race flags 2 rules the combat loop reads (docs/formats/race-data.md).
+// The race flags 2 rules the combat loop reads (docs/skyrim/formats/race-data.md).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

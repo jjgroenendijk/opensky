@@ -1,7 +1,7 @@
 // Clip synchronization. A synced blender publishes its leader's phase to its siblings
 // every update, so walk and run clips stay in step. A synced
 // `hkbBlendingTransitionEffect` seeds the incoming clip's phase once. Both write
-// `BehaviorGraphInstance.pendingClipPhase` (docs/engine/behavior-clips.md).
+// `BehaviorGraphInstance.pendingClipPhase` (docs/skyrim/animation/behavior-clips.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

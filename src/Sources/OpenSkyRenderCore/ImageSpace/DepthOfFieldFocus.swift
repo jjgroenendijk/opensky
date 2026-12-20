@@ -1,6 +1,6 @@
 // The game's depth of field that focuses on what the player looks at: the focus comes
 // from the depth at the screen centre, and the centre counts more once the view is still
-// (docs/rendering/post-effects.md#focus-on-the-view-centre).
+// (docs/skyrim/rendering/post-effects.md#focus-on-the-view-centre).
 
 import Foundation
 import simd

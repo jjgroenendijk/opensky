@@ -1,5 +1,5 @@
 // The game's priority list of music types: ducking, ties, no-queue, cue point
-// finales, and palette layers (docs/engine/music.md#the-games-music-list).
+// finales, and palette layers (docs/skyrim/audio/music.md#the-games-music-list).
 // Offline rendering only.
 
 @testable import OpenSkyAudio

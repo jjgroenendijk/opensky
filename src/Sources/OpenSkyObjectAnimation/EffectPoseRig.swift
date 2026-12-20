@@ -1,6 +1,7 @@
 // The bones of one posed model: each bone of the model's behaviour graph, then each node
 // its own controllers move or its billboard turns that the graph does not name. Every bone
-// is a root at its model-frame transform. See docs/rendering/visual-effects.md#posed-effect-models.
+// is a root at its model-frame transform. See
+// docs/opensky/rendering/visual-effects.md#posed-effect-models.
 
 import Foundation
 import OpenSkyBehavior

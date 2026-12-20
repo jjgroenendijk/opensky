@@ -1,6 +1,6 @@
 // Add-on nodes in a cell build: each `BSValueNode` of a placed mesh names an
 // `ADDN` record by its `DATA` index, and the game copies that record's model to
-// the node (https://ck.uesp.net/wiki/AddOnNode). Layout: docs/formats/nif.md.
+// the node (https://ck.uesp.net/wiki/AddOnNode). Layout: docs/skyrim/formats/nif.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -58,7 +58,7 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
     }
 }
 
-/// One `ADDN` as a cell build uses it. See docs/formats/visual-effects.md#addn.
+/// One `ADDN` as a cell build uses it. See docs/skyrim/formats/visual-effects.md#addn.
 nonisolated struct AddOnModel: Equatable, Sendable {
     let path: String
     /// `DNAM` 0x1: the references' nodes are emitters of one shared particle system.

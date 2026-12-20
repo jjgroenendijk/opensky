@@ -7,7 +7,7 @@ nonisolated public struct AssetSourceStamp: Hashable, Sendable {
     /// The file that provides the asset: an archive name such as
     /// `Skyrim - Textures0.bsa`, or `loose` for a file under `Data/`.
     public let origin: String
-    /// The normalized VFS path (docs/formats/vfs.md).
+    /// The normalized VFS path (docs/skyrim/formats/vfs.md).
     public let path: String
     /// Size in bytes of the asset's own bytes.
     public let size: UInt64

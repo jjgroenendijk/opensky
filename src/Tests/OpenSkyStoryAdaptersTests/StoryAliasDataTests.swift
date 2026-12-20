@@ -1,5 +1,5 @@
 // A quest alias gives its reference factions, spells, and items on entering and takes
-// the factions and spells back on leaving. See docs/engine/quest-state.md.
+// the factions and spells back on leaving. See docs/skyrim/quests/state.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -47,10 +47,11 @@ public struct AINavigationAdapter {
 }
 
 extension AINavigationAdapter {
-    /// The rider's root sits on this node of the horse skeleton (docs/engine/vehicles.md).
+    /// The rider's root sits on this node of the horse skeleton (docs/skyrim/world/vehicles.md).
     public static let saddleBone = "SaddleBone"
 
-    /// The horse a placed actor starts on, `ACHR` `XHOR` (docs/formats/placed-references.md).
+    /// The horse a placed actor starts on, `ACHR` `XHOR`
+    /// (docs/skyrim/formats/placed-references.md).
     public func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
         guard
             let raw = game.streamer.placedRecords?.entry(for: rider)?.placedActor?

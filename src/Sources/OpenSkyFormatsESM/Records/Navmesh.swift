@@ -1,7 +1,7 @@
 // NAVM record: the walkable surface an actor paths across, one per interior cell
 // and per exterior cell square. Its NVNM payload, decoded by `NavmeshGeometry`,
 // often passes 64 KB and arrives through the `XXXX` size extension.
-// Layout documented in docs/formats/navmesh.md.
+// Layout documented in docs/skyrim/formats/navmesh.md.
 
 import Foundation
 public import OpenSkyFormatsCore

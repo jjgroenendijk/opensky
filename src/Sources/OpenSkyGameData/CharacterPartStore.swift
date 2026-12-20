@@ -1,6 +1,6 @@
 // Head parts, colors, eyes, and body-part data across the load order. Extra
-// parts expand without looping on a cycle. See docs/formats/head-parts.md and
-// docs/formats/body-parts.md.
+// parts expand without looping on a cycle. See docs/skyrim/formats/head-parts.md and
+// docs/skyrim/formats/body-parts.md.
 
 import Foundation
 import OpenSkyFormatsCore

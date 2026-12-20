@@ -1,6 +1,6 @@
 // STOF chunk: what the player stole from each owning faction, so a friend's favour can
 // clear the stolen flag after a load too. Rows ascend by owner, then item.
-// Layout: docs/formats/opensky-save-actor-chunks.md.
+// Layout: docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyCrimeInterface

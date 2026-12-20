@@ -1,5 +1,5 @@
 // The gamepad column of the bindings: the control map's buttons for each gameplay row,
-// and the player's gamepad remaps (docs/formats/controlmap.md, "The Controls list").
+// and the player's gamepad remaps (docs/skyrim/formats/controlmap.md, "The Controls list").
 
 import Foundation
 public import OpenSkyMenusInterface

@@ -1,5 +1,5 @@
 // The obstacle slab: which pieces count as obstacles, how the cut frame turns, and when a
-// moving piece is cut again. See docs/formats/navmesh.md#obstacle-references.
+// moving piece is cut again. See docs/skyrim/formats/navmesh.md#obstacle-references.
 
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM

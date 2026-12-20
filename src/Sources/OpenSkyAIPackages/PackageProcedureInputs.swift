@@ -140,7 +140,7 @@ struct PackageProcedureInputs {
     }
 
     /// `PLDT` kind 11: near the reference that another data input names, with this radius.
-    /// An input that names no reference gives no place (docs/formats/packages.md).
+    /// An input that names no reference gives no place (docs/skyrim/formats/packages.md).
     private func inputPlace(
         _ location: Package.Location, resolver: some PackageInputResolving
     ) -> PackagePlace? {
@@ -161,7 +161,7 @@ struct PackageProcedureInputs {
         switch value(at: position) {
         case let .topic(topic)?: topic.nonNull
         // Generic dialogue of the subtype. All vanilla ones are Hello, which a force greet
-        // with no topic opens with (docs/formats/packages.md#events).
+        // with no topic opens with (docs/skyrim/formats/packages.md#events).
         case .topicSubtype?: nil
         default: nil
         }

@@ -185,7 +185,7 @@ extension RagdollRecoveryAdapter {
         let owner: RagdollRecoveryAdapter
 
         /// A share of health. The `ACBS` override is in health points, so it is divided
-        /// by the permanent maximum (docs/engine/ragdoll.md#bleedout).
+        /// by the permanent maximum (docs/skyrim/physics/ragdoll.md#bleedout).
         func bleedoutThreshold(of key: ReferenceKey) -> Float? {
             let game = owner.game
             guard

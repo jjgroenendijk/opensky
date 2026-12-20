@@ -1,6 +1,6 @@
 // MATT material type: the surface names that collision meshes (by name hash),
 // LTEX.MNAM, and IPDS impact tables all key on.
-// Layout and sources: docs/formats/material-type.md.
+// Layout and sources: docs/skyrim/formats/material-type.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -33,7 +33,7 @@ nonisolated public struct MaterialType: Equatable, Sendable {
     public let flags: UInt32
 
     /// FNAM bit 0: a character climbs an edge of this material as a step, whatever its
-    /// height (docs/engine/ground-and-water-contact.md#steps).
+    /// height (docs/skyrim/physics/ground-and-water-contact.md#steps).
     var isStair: Bool {
         flags & 0x1 != 0
     }

@@ -1,5 +1,5 @@
 // A three-vertex TRI with two named, scaled morphs, built in code. Layout:
-// docs/formats/tri.md.
+// docs/skyrim/formats/tri.md.
 
 public import Foundation
 

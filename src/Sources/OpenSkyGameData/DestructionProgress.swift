@@ -1,6 +1,6 @@
 // How damage moves a reference through the stages of its base form's `DEST` data. Pure:
 // the natives and the hits store the result in the script state. Stage flags are from
-// xEdit `wbDefinitionsTES5.pas` (`DSTD`). See docs/engine/papyrus-destruction.md.
+// xEdit `wbDefinitionsTES5.pas` (`DSTD`). See docs/skyrim/scripting/papyrus-destruction.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -85,7 +85,7 @@ nonisolated public struct DestructionProgress: Equatable, Sendable {
     /// old percent comes from the value stored by the last check, the new one from current
     /// Health, both over whole base Health and rounded up; a stage is reached when new <=
     /// stage < old. A cap damage stage stores its own percent and stops; it never holds
-    /// Health. See docs/engine/papyrus-destruction.md.
+    /// Health. See docs/skyrim/scripting/papyrus-destruction.md.
     public mutating func reach(
         health: Float, baseHealth: Float, data: Destructible, forced: Bool = false
     ) -> [Destructible.Stage] {

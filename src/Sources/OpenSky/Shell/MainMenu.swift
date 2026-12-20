@@ -1,5 +1,5 @@
 // The main menu, built in code. Every shell command is listed here, so no
-// behavior hides behind an unadvertised keystroke (docs/tools/app-ui.md).
+// behavior hides behind an unadvertised keystroke (docs/opensky/tools/app-ui.md).
 
 import AppKit
 
@@ -62,7 +62,7 @@ enum MainMenu {
         let identifier: String
     }
 
-    /// The Windows reference game's items (docs/tools/reference-game.md).
+    /// The Windows reference game's items (docs/opensky/tools/reference-game.md).
     private static let referenceEntries = [
         Entry(
             title: "Send View to Windows Game",

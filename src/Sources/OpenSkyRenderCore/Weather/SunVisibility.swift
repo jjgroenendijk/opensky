@@ -1,5 +1,5 @@
 // How much of the sun the world leaves open, which sizes and hides its glare
-// (docs/engine/celestial-sky.md#sizes). Pure: the measured hidden share and the time go in.
+// (docs/skyrim/sky/celestial-sky.md#sizes). Pure: the measured hidden share and the time go in.
 
 import simd
 

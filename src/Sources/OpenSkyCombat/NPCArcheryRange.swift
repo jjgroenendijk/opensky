@@ -1,6 +1,6 @@
 // Where an NPC archer stands and when it shoots, as pure rules. Read from the game
 // program; each constant is a game setting the masters do not override.
-// See docs/engine/archery.md#npc-archers.
+// See docs/skyrim/combat/archery.md#npc-archers.
 
 import Foundation
 

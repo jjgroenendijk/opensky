@@ -1,6 +1,6 @@
 // The world side of the perk and progression domain: what `PerkCoordinator`
 // and `ProgressionCoordinator` read from the running session. The app answers
-// both; a test passes a fake. See docs/engine/coordinators.md.
+// both; a test passes a fake. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // How one actor regards another: Enemy, Neutral, Friend or Ally. A FACT relation
 // names one (<https://ck.uesp.net/wiki/Faction>); a RELA rank maps onto them
 // (<https://ck.uesp.net/wiki/Relationship>). One enum, so the merge of several
-// is written once. See docs/engine/hostility.md.
+// is written once. See docs/skyrim/ai/hostility.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -31,7 +31,7 @@ nonisolated public enum ActorReaction: UInt8, Comparable, CaseIterable, Sendable
 
     /// The game's merge of a new reaction into the one so far: Neutral is replaced by
     /// anything, Enemy by Friend or Ally, Friend only by Ally. So the result is the
-    /// highest of Ally, Friend, Enemy, Neutral (docs/engine/hostility.md).
+    /// highest of Ally, Friend, Enemy, Neutral (docs/skyrim/ai/hostility.md).
     public static func merged(_ current: Self?, _ next: Self?) -> Self? {
         guard let current else { return next }
         guard let next else { return current }

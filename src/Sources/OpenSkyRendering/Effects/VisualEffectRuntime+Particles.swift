@@ -1,5 +1,5 @@
 // The effect shader particles of the live effects: one emitter per effect, stepped with the
-// global particle density (docs/formats/effect-shaders.md#how-the-game-emits-particles).
+// global particle density (docs/skyrim/formats/effect-shaders.md#how-the-game-emits-particles).
 
 public import OpenSkyFormatsCore
 public import simd

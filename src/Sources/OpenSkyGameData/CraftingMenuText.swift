@@ -1,5 +1,5 @@
 // The crafting menu's header: the station's purpose in the game's words.
-// See docs/engine/crafting.md#crafting-menu.
+// See docs/opensky/ui/crafting-menu.md#crafting-menu.
 
 import Foundation
 

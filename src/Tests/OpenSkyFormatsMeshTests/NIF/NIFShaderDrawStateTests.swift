@@ -1,6 +1,6 @@
 // The lighting shader flags that change how a shape draws rather than how it is lit:
 // depth, decal, shadows, distant LOD, screen door, and the vertex colour and alpha
-// flags (docs/formats/nif-materials.md, "Draw state").
+// flags (docs/skyrim/formats/nif-materials.md, "Draw state").
 
 import Foundation
 @testable import OpenSkyFormatsCore

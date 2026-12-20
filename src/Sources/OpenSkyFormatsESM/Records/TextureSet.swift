@@ -1,5 +1,5 @@
 // TXST texture set: eight texture slots, decal data, and flags.
-// Layout and sources: docs/formats/land.md.
+// Layout and sources: docs/skyrim/formats/land.md.
 
 import Foundation
 public import OpenSkyFormatsCore

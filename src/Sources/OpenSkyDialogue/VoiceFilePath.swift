@@ -2,7 +2,7 @@
 //   sound\voice\<plugin>\<voice type editor ID>\<quest>_<topic>_<8 hex FormID>_<n>.fuz
 // No record points at a voice file, so the path is rebuilt from names. The
 // shortening rule for the name was derived from the install's own archive listing
-// (`openskycli audio voice-sweep`); docs/formats/fuz.md holds the evidence.
+// (`openskycli audio voice-sweep`); docs/skyrim/formats/fuz.md holds the evidence.
 // Pure: the caller supplies the strings, so table tests can pin the rule.
 
 import Foundation

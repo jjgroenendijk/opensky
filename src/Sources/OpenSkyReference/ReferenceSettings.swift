@@ -1,6 +1,6 @@
 // Where the reference game lives: a Wine prefix with Windows Steam and its own copy of
 // Skyrim SE, and the Wine that runs it. Both are settings, never constants.
-// See docs/tools/reference-game.md.
+// See docs/opensky/tools/reference-game.md.
 
 public import Foundation
 public import OpenSkyGameData

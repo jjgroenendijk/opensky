@@ -2,7 +2,7 @@
 // function of the snapshot and fingerprint. The body is tagged chunks: a new chunk is
 // additive (older builds skip it, and an untouched session writes none), while a
 // component kind inside `RDLT` is versioned by `formatVersion`. Every count is checked
-// against the remaining bytes before an allocation. See docs/formats/opensky-save.md.
+// against the remaining bytes before an allocation. See docs/skyrim/saves/backups.md.
 
 public import Foundation
 
@@ -65,7 +65,7 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let actorValueOverrides = "AVOV"
 
         /// Death states with the resting root transform. Not the per-bone pose, so a
-        /// reloaded corpse lies in rest pose (docs/engine/ragdoll.md).
+        /// reloaded corpse lies in rest pose (docs/skyrim/physics/ragdoll.md).
         static let deaths = "DETH"
 
         /// Hostility toward the player, where not neutral. The player's own combat state

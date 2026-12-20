@@ -6,7 +6,7 @@
 // dynamic variant, and its missing-dependency check still reads the static graph.
 // So every framework variant warned about each declared dependency. Only the
 // variants are mh_dylib here; tools/lint/module-graph.sh checks their imports.
-// See docs/tools/environment.md.
+// See docs/opensky/tools/environment.md.
 OPENSKY_DIAGNOSE_MISSING_TARGET_DEPENDENCIES_mh_dylib = NO
 DIAGNOSE_MISSING_TARGET_DEPENDENCIES = $(OPENSKY_DIAGNOSE_MISSING_TARGET_DEPENDENCIES_$(MACH_O_TYPE):default=YES)
 
@@ -19,7 +19,7 @@ OPENSKY_DEFINES_MODULE_CASTCEncoder = NO
 DEFINES_MODULE = $(OPENSKY_DEFINES_MODULE_$(PRODUCT_NAME):default=$(inherited))
 
 // Metal, for the shaders the OpenSkyShaders package target compiles. Shader warnings are
-// errors, same as the Swift lint gate. swift build passes neither (docs/decisions/shader-library.md).
+// errors, same as the Swift lint gate. swift build passes neither (docs/opensky/decisions/shader-library.md).
 MTL_FAST_MATH = YES
 MTL_TREAT_WARNINGS_AS_ERRORS = YES
 

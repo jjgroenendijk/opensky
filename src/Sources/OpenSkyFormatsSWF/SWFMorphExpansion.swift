@@ -1,7 +1,7 @@
 // Only timeline placements set a ratio, so each ratio a morph shape is shown at is
 // known once the movie is decoded. Each one becomes a plain shape character with a
 // free id, and its placements point at that id, so the rest of the engine draws
-// shapes alone. See docs/formats/swf-shapes.md#morph-shapes.
+// shapes alone. See docs/skyrim/formats/swf-shapes.md#morph-shapes.
 
 import Foundation
 

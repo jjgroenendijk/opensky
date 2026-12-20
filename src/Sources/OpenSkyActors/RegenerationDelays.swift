@@ -1,5 +1,5 @@
 // Who fights and who casts during a regeneration step, and the pause each value
-// keeps after it was damaged. See docs/engine/actor-value-store.md, "Regeneration".
+// keeps after it was damaged. See docs/skyrim/progression/actor-value-store.md, "Regeneration".
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // What a combat group remembers of one target: noticed, lost, and where it was last
-// known. See docs/engine/detection.md#keeping-a-combat-target.
+// known. See docs/skyrim/ai/detection.md#keeping-a-combat-target.
 
 import simd
 

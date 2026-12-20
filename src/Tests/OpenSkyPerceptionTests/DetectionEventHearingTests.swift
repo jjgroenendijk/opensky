@@ -1,5 +1,5 @@
 // Who checks a target's sound events, the scan for its flying projectiles, the shorter
-// range for a fighter's other targets (docs/engine/detection-events.md).
+// range for a fighter's other targets (docs/skyrim/ai/detection-events.md).
 
 import OpenSkyFormatsESM
 @testable import OpenSkyPerception

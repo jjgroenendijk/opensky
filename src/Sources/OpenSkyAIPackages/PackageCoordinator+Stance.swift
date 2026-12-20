@@ -1,5 +1,5 @@
 // What a running package's flags ask of the actor at each update: always sneak, weapon
-// drawn, and the owned cell rule (docs/formats/packages.md#flags).
+// drawn, and the owned cell rule (docs/skyrim/formats/packages.md#flags).
 
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface

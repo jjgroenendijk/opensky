@@ -103,7 +103,7 @@ nonisolated public struct NavmeshGeometry: Sendable {
         public let navmesh: FormID
         /// Triangle index inside `navmesh`, not in this mesh, so it cannot be
         /// range-checked here; the pathing graph checks it.
-        /// Evidence: docs/formats/navmesh.md.
+        /// Evidence: docs/skyrim/formats/navmesh.md.
         public let triangle: Int16
     }
 

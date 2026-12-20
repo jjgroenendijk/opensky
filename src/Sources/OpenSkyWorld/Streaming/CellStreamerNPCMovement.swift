@@ -174,7 +174,7 @@ extension CellStreamer.ActorSteps {
     }
 
     /// Every loaded actor but the player, each tested against the trigger volumes by its
-    /// own body (docs/engine/trigger-volumes.md#the-games-test).
+    /// own body (docs/skyrim/physics/trigger-volumes.md#the-games-test).
     public var npcTriggerActors: (() -> [TriggerActorPose])? {
         get { streamer.npcMovementState.triggerActors }
         nonmutating set { streamer.npcMovementState.triggerActors = newValue }

@@ -151,7 +151,7 @@ struct SoundOutputReverbTests {
     }
 
     /// The four vanilla models with old fields: FNAM attenuates, SNAM holds the stereo
-    /// rows (docs/formats/sound-output-reverb.md#sopm).
+    /// rows (docs/skyrim/formats/sound-output-reverb.md#sopm).
     @Test func oldFieldsSetTheFlagsReverbAndStereoRows() throws {
         let left: [UInt8] = [100, 0, 0, 0, 100, 0, 100, 0]
         let right: [UInt8] = [0, 100, 0, 0, 0, 100, 0, 100]

@@ -1,6 +1,6 @@
 // The `SPGD` a script laid over the weather with `ShaderParticleGeometry.Apply`, and its
 // fade in or out. The weather's own precipitation stays; the script's adds to it. Pure.
-// See docs/engine/papyrus-session-natives.md.
+// See docs/skyrim/scripting/papyrus-session-natives.md.
 
 public import OpenSkyFormatsESM
 import simd

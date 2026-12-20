@@ -1,4 +1,4 @@
-// RIFF/WAVE bytes built in code (docs/formats/wav.md), never from a game file.
+// RIFF/WAVE bytes built in code (docs/skyrim/formats/wav.md), never from a game file.
 
 public import Foundation
 

@@ -1,5 +1,5 @@
 // `NiStringExtraData`: a named string attached to a block. Prop meshes name
-// their parent bone in one called `Prn`. Layout: docs/formats/nif.md.
+// their parent bone in one called `Prn`. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
 import OpenSkyFormatsCore

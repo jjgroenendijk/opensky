@@ -1,5 +1,5 @@
 // The tempering formulas from UESP "Skyrim:Smithing": the quality a skill reaches
-// and the bonus a quality gives. See docs/engine/crafting.md.
+// and the bonus a quality gives. See docs/skyrim/items/crafting.md.
 
 import Foundation
 

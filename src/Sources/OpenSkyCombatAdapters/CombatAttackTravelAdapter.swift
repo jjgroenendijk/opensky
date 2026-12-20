@@ -1,6 +1,6 @@
 // The attack travel and body size the melee range gate reads, from the install's animation
 // set data and each project's clips. Files load off the main actor; until they arrive the
-// travel is 0. See docs/engine/attack-data.md.
+// travel is 0. See docs/skyrim/combat/attack-data.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -85,7 +85,7 @@ final class CombatAttackTravelAdapter {
     }
 
     /// An entry is a candidate only when the project has clips for its event at the actor's
-    /// hand types (docs/engine/attack-data.md#attack-events-in-the-game).
+    /// hand types (docs/skyrim/combat/attack-data.md#attack-events-in-the-game).
     func attackEvents(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Set<String>? {

@@ -1,6 +1,6 @@
 // App side of the refused activations that show a notice: it gathers the target's
 // and the player's state for `ActivationRefusalRule` and shows the text it returns.
-// See docs/engine/interaction.md#refused-activations.
+// See docs/skyrim/world/interaction.md#refused-activations.
 
 import OpenSkyActorsInterface
 import OpenSkyAIPackages

@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\tweenmenu.swf`. The movie owns the four
 // entries, their highlight, and the open and close animations. It calls the engine with
 // `HighlightMenu`, `OpenHighlightedMenu`, `StartCloseMenu`, and `CloseMenu`. See
-// docs/engine/tween-menu.md.
+// docs/skyrim/ui/tween-menu.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

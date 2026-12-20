@@ -1,6 +1,6 @@
 // The opening titles: `Interface\titles.swf` over the world, on the overlay layer, so the
 // HUD keeps the main layer. `Game.ShowTitleSequenceMenu` opens it and
-// `Game.StartTitleSequence` plays one of its clips. See docs/engine/main-menu.md#new-game.
+// `Game.StartTitleSequence` plays one of its clips. See docs/skyrim/ui/main-menu.md#new-game.
 
 import Foundation
 public import OpenSkyFormatsSWF

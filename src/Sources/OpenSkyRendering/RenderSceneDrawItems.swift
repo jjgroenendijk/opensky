@@ -11,7 +11,7 @@ public import simd
 /// One terrain quadrant draw for the splat pipeline: quadrant mesh, its
 /// per-vertex splat-weight stream (TerrainVertexLayout), the BTXT base
 /// material, and the ATXT layer diffuses in blend order. Terrain always
-/// draws opaque (docs/rendering/scene-drawing.md, terrain splat section).
+/// draws opaque (docs/opensky/rendering/scene-drawing.md, terrain splat section).
 nonisolated public struct TerrainDrawItem: Sendable {
     public let mesh: RenderMesh
     /// Two float4 weight lanes per vertex, vertex-count sized.
@@ -122,7 +122,7 @@ nonisolated public struct WaterDrawItem: Sendable {
 
 /// The LTEX `SNAM` powers of a quadrant's base and layers. The game's land shader has six
 /// slots, the base and five layers; a later layer takes the default
-/// (docs/formats/land.md#ltex).
+/// (docs/skyrim/formats/land.md#ltex).
 nonisolated public struct TerrainSpecularPowers: Equatable, Sendable {
     public static let shaderSlots = 6
 

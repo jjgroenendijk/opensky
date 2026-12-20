@@ -1,5 +1,5 @@
 // `DoCombatSpellApply`: a disease rolls and is contracted without a cast, and any other
-// spell needs the caster runtime. See docs/engine/diseases.md.
+// spell needs the caster runtime. See docs/skyrim/magic/diseases.md.
 
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM

@@ -1,5 +1,6 @@
 // The Help and Installed Content pages of the system menu: a list of topics, and
-// the text of the one the player opened. See docs/engine/system-menu.md#help-and-installed-content.
+// the text of the one the player opened. See
+// docs/skyrim/ui/system-menu.md#help-and-installed-content.
 
 import Foundation
 import OpenSkyGameData

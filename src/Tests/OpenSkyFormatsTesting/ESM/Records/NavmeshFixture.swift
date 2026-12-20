@@ -1,5 +1,5 @@
 // Synthetic NVNM and NVMI payload builders for the navmesh decoder tests.
-// Layout: docs/formats/navmesh.md.
+// Layout: docs/skyrim/formats/navmesh.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsESM

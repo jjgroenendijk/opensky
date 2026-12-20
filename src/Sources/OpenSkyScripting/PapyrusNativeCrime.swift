@@ -2,8 +2,8 @@
 // A missing world or crime runtime is a failure with a reason. Signatures are
 // quoted from the Creation Kit wiki, because compiled mod bytecode depends on them.
 //
-// Documented in docs/engine/papyrus-activation.md, docs/engine/crime.md, and
-// docs/engine/bounty-ledger.md.
+// Documented in docs/skyrim/scripting/papyrus-activation.md, docs/skyrim/crime/bounty.md, and
+// docs/skyrim/crime/bounty-ledger.md.
 
 import Foundation
 import OpenSkyFormatsESM

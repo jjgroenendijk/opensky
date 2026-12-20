@@ -1,5 +1,5 @@
 // A press with the bow away only draws it: the bow aims nothing until the button
-// is let go and pressed again. See docs/engine/attack-input.md.
+// is let go and pressed again. See docs/skyrim/combat/attack-input.md.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface

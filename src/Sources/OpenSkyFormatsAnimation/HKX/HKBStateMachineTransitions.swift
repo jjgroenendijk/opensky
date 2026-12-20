@@ -1,6 +1,6 @@
 // The transition array and the event property array a state machine state
 // points at. Both wrap one hkArray of inline structs. Offsets from HKX2Library
-// (MIT). Byte map: docs/formats/hkx-behavior-nodes.md.
+// (MIT). Byte map: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

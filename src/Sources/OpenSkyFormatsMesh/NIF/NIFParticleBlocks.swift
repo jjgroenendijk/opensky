@@ -1,7 +1,7 @@
 // Particle blocks that point at other objects: the bomb, the colliders, the
 // recycle bound, mesh particles, and the controllers that animate one modifier
 // parameter. The walk resolves their object refs into the system's space.
-// Layout: docs/formats/nif-particles.md.
+// Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -122,7 +122,7 @@ nonisolated struct NIFRecycleBoundModifier: Equatable, Sendable {
     }
 
     /// The offset is the box's lowest corner and the extent its size, from the
-    /// bound object's position (docs/formats/nif-particles.md#recycle-bound).
+    /// bound object's position (docs/skyrim/formats/nif-particles.md).
     func bound(objectPosition: SIMD3<Float>) -> ParticleRecycleBound {
         ParticleRecycleBound(minimum: objectPosition + offset, size: extent)
     }

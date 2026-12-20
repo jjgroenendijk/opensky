@@ -1,7 +1,7 @@
 // Sphere and capsule casts against placed geometry: a ray against the geometry grown
 // by the radius. Exact for spheres and capsules, early (never late) for triangles and
 // hulls, which is safe for hit volumes and tunneling. Ties break as in
-// `InteractionRaycaster`. See docs/engine/dynamic-narrowphase.md.
+// `InteractionRaycaster`. See docs/opensky/physics/dynamic-narrowphase.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

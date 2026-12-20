@@ -1,6 +1,6 @@
 // MTKView subclass that turns AppKit key and pointer events into game actions
 // through `GameInputDispatcher`. Click captures the pointer; Esc or focus loss releases it.
-// Camera math lives in `FreeFlyCamera` (docs/engine/free-fly-camera.md).
+// Camera math lives in `FreeFlyCamera` (docs/opensky/camera/free-fly-camera.md).
 
 import AppKit
 import MetalKit

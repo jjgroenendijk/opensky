@@ -1,6 +1,6 @@
 // One cell's land as the terrain LOD generator reads it: heights, normals, and colours
 // on the 33 x 33 vertex grid, and the texture layers of each quadrant
-// (docs/engine/distant-lod.md#generated-terrain).
+// (docs/opensky/world/distant-lod.md#generated-terrain).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

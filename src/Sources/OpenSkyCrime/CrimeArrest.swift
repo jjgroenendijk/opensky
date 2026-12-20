@@ -2,7 +2,7 @@
 // (<https://en.uesp.net/wiki/Skyrim:Crime>). The sentence is `CrimeSettings`:
 // one day per `iCrimeDaysInPrisonMod` gold, at most `iCrimeMaxNumberofDaysinJail`.
 // The evidence chest is the faction's `STOL`, the release point its `JAIL`.
-// See docs/engine/jail.md.
+// See docs/skyrim/crime/jail.md.
 
 import Foundation
 public import OpenSkyCrimeInterface
@@ -108,7 +108,7 @@ public struct CrimeArrest {
     /// stops reading its `CNTO` list. Harmless on vanilla data: every `STOL`
     /// in `Skyrim.esm` places `EvidenceChestStolenGoods` or
     /// `EvidenceChestPlayerInventory`, neither of which authors a `CNTO`.
-    /// Recorded in docs/engine/guard-response.md.
+    /// Recorded in docs/skyrim/crime/guard-response.md.
     func unresidentEvidence(of faction: ReferenceKey) -> InventoryHolder? {
         evidenceChest(of: faction).map { InventoryHolder(key: $0, owner: .generated) }
     }

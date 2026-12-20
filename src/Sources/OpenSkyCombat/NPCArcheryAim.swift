@@ -1,6 +1,6 @@
 // How an NPC archer aims: it leads a moving target, its tracker adds noise to the aim
 // point, and the shot leaves inside a spread cone that narrows with Archery skill.
-// Read from the game program; see docs/engine/archery.md, NPC aim.
+// Read from the game program; see docs/skyrim/combat/archery.md, NPC aim.
 
 import Foundation
 public import OpenSkyConditions

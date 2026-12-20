@@ -1,5 +1,5 @@
 // The name of a place in an exterior world, from the regions' map names (`REGN` `RDMP`).
-// The order of the sources: docs/formats/weather.md#regn.
+// The order of the sources: docs/skyrim/formats/weather.md#regn.
 
 public import OpenSkyFormatsESM
 import simd

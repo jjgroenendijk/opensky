@@ -2,7 +2,7 @@
 // from `JournalMenuModel`.
 // The system menu is the same movie, so its bridge makes the lifecycle calls
 // and carries the input, and the two cannot be open at once. Every quest
-// change is a `JournalCoordinator` call. See docs/engine/journal.md.
+// change is a `JournalCoordinator` call. See docs/skyrim/ui/journal.md.
 
 import Foundation
 import OpenSkyActorsInterface

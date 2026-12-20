@@ -1,6 +1,6 @@
 // Runes as pure rules: where a target-location spell lands, how many runes a caster
 // keeps, and which actor sets one off. UESP "Skyrim:Destruction": a rune is "cast on a
-// surface and triggered like a proximity mine". See docs/engine/spell-delivery.md.
+// surface and triggered like a proximity mine". See docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
 import OpenSkyFormatsESM

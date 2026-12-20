@@ -1,6 +1,6 @@
 // Lenient text decode for game strings. Valid UTF-8 decodes as UTF-8, anything
 // else as windows-1252, with its five undefined bytes as ISO 8859-1. It never
-// throws. Policy: docs/decisions/string-decoding.md.
+// throws. Policy: docs/opensky/decisions/string-decoding.md.
 
 public import Foundation
 

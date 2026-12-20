@@ -2,7 +2,7 @@
 // the `LVLG` chance-none globals, and the encounter zone and difficulty each
 // placed reference was built with. Every resolver of one session shares one
 // roller, and one owner's `LeveledRoll` gives each of them the same pick.
-// See docs/engine/leveled-lists.md.
+// See docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -142,7 +142,7 @@ nonisolated public struct LeveledListRoller: Sendable {
 
     /// `CalculateEncounterLevel`: the encounter level of the reference's place times the
     /// difficulty's multiplier, rounded down, and at least 1. A difficulty outside 0
-    /// to 3 multiplies by 1 (docs/engine/leveled-lists.md#encounter-level-for-scripts).
+    /// to 3 multiplies by 1 (docs/skyrim/items/leveled-lists.md#encounter-level-for-scripts).
     public func encounterLevel(
         of reference: ReferenceKey, cell: CellSceneLocation?, difficulty: Int32
     ) -> Int32 {

@@ -70,7 +70,7 @@ nonisolated extension InventoryMenuModel {
 
     /// The left-hand item holds the left hand, or both with a second copy in the right.
     /// Any other worn weapon holds the right hand, a two-handed one too
-    /// (docs/engine/unverified-values.md).
+    /// (docs/opensky/unverified-values.md).
     static func heldHands(_ row: InventoryMenuEntry, leftHand: LeftHandHold?) -> HandSlots {
         guard row.isEquipped else { return [] }
         if let leftHand, leftHand.item == row.item {

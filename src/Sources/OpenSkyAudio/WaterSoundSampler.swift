@@ -1,5 +1,5 @@
 // Where the water ambience plays and how loud: a grid of points around the listener,
-// one tested per frame, keeps the wet ones in reach. See docs/formats/water.md#water-sound.
+// one tested per frame, keeps the wet ones in reach. See docs/skyrim/formats/water.md#water-sound.
 
 import Foundation
 public import OpenSkyFormatsESM

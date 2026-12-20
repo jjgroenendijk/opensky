@@ -1,5 +1,5 @@
 // The loaded references of the weathers' sky statics, for their fade
-// (docs/engine/weather-events.md#sky-statics).
+// (docs/skyrim/sky/weather-events.md#sky-statics).
 
 import OpenSkyCells
 public import OpenSkyFormatsESM

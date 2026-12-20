@@ -1,5 +1,5 @@
 // How a kill cam moves from one shot to the next, and how long it runs. The rules:
-// docs/formats/camera-records.md, sections "The zoom byte" and "Shot selection".
+// docs/skyrim/formats/camera-records.md, sections "The zoom byte" and "Shot selection".
 
 import Foundation
 public import OpenSkyFormatsESM

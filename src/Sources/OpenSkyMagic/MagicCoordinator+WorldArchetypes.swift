@@ -1,7 +1,7 @@
 // Banish, Command Summoned, the race changes, Werewolf Feed, Light, and Enhance Weapon:
 // the world archetypes that act once or for as long as their effect runs. Quotes are
 // from the Creation Kit wiki's Magic Effect page (<https://ck.uesp.net/wiki/Magic_Effect>).
-// See docs/engine/magic-archetypes.md.
+// See docs/skyrim/magic/archetypes.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

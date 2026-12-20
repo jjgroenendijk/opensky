@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\racesex_menu.swf`, the race menu. The
 // engine sends the categories, the races, and one slider per face value; a slider
-// calls the engine back with its new position. See docs/engine/race-menu.md.
+// calls the engine back with its new position. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 import OpenSkyActorsInterface

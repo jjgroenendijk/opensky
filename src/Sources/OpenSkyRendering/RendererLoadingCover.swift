@@ -1,7 +1,7 @@
 // The loading screen's 3D object. While a cover is set, the scene pass draws
 // only the `.loadingCover` layer, its own particle systems, and the
 // screen-space layers, so the world behind it never shows. See
-// docs/engine/loading-screens.md.
+// docs/skyrim/ui/loading-screens.md.
 
 import Metal
 public import OpenSkyRenderCore

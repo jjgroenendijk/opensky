@@ -1,5 +1,5 @@
 // The nodes of a target that feed a particle array.
-// Rules: docs/formats/art-objects.md#particle-arrays.
+// Rules: docs/skyrim/formats/art-objects.md#particle-arrays.
 
 public import OpenSkyFormatsMesh
 public import simd

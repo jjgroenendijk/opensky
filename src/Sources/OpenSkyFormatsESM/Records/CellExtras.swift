@@ -1,6 +1,6 @@
 // CELL fields outside the lighting, water and ownership core: links to an
 // image space, lock list and sky region, water extras, and raw height and
-// occlusion data. Layout and sources: docs/formats/world-records.md.
+// occlusion data. Layout and sources: docs/skyrim/formats/world-records.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -13,7 +13,7 @@ nonisolated public struct CellExtras: Equatable, Sendable {
 
     /// XCIM, an IMGS.
     public var imageSpace: FormID?
-    /// XILL, the lock list: an NPC_ or a FLST of them (docs/engine/locks.md#cell-lock-lists).
+    /// XILL, the lock list: an NPC_ or a FLST of them (docs/skyrim/world/locks.md#cell-lock-lists).
     public internal(set) var lockList: FormID?
     /// XCCM, a REGN whose sky and weather the interior shows.
     public internal(set) var skyRegion: FormID?
@@ -28,7 +28,7 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     /// MHDT, the highest point of each square of the cell.
     public var maxHeights: CellMaxHeights?
     /// TVDT: one bit per node of the world's distant LOD tree
-    /// (docs/engine/distant-lod.md#visibility-data). xEdit leaves it unnamed.
+    /// (docs/skyrim/world/distant-lod.md#visibility-data). xEdit leaves it unnamed.
     public internal(set) var occlusionData: Data?
     /// LNAM, leftover flags that now live in XCLC.
     var legacyFlags: Data?

@@ -1,5 +1,5 @@
 // When a character swims, where it floats, and when it leaves the water. The same rule
-// holds for the player and every NPC. See docs/engine/ground-and-water-contact.md#water.
+// holds for the player and every NPC. See docs/skyrim/physics/ground-and-water-contact.md#water.
 
 import Foundation
 
@@ -13,7 +13,7 @@ nonisolated public enum SwimRule {
     /// A jump out of the water reaches this many times the normal jump height.
     public static let surfaceJumpHeightScale: Float = 2
     /// A resting swimmer sinks just past the swim submersion; a jump within this much of it
-    /// still counts as at the surface (docs/engine/unverified-values.md).
+    /// still counts as at the surface (docs/opensky/unverified-values.md).
     public static let surfaceJumpTolerance: Float = 0.01
     /// A pitch this small, in radians, leaves the swim input level.
     public static let levelPitch: Float = 0.0001

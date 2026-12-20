@@ -1,6 +1,6 @@
 // What a helper deciding whether to join a fight learns from the crime state: whom guards
 // answer, resisting arrest, and who attacks the player on sight for crimes.
-// See docs/engine/combat.md#committed-a-crime.
+// See docs/skyrim/combat/loop.md#committed-a-crime.
 
 @testable import OpenSkyCrime
 import OpenSkyCrimeFixtures

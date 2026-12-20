@@ -1,6 +1,6 @@
 // The arc a walking actor follows across a navmesh ledge link: a jump up or a drop
 // down. The actor leaves the walk controller for the hop and lands on the far side.
-// OpenSky's own shape; see docs/engine/navigation.md.
+// OpenSky's own shape; see docs/skyrim/ai/navigation.md.
 
 import simd
 

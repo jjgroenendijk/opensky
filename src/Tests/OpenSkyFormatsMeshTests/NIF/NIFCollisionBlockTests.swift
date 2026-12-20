@@ -1,5 +1,5 @@
 // Shape phantoms, cylinder and plane shapes, the ball-and-socket chain, and the
-// breakable constraint over synthetic blocks (docs/formats/nif-collision.md).
+// breakable constraint over synthetic blocks (docs/skyrim/formats/nif-collision.md).
 
 import Foundation
 import OpenSkyFormatsCore

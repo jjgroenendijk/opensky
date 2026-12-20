@@ -1,5 +1,5 @@
 // The FURN record flags that decide who uses a piece of furniture and what happens
-// while they do. Meanings: docs/engine/furniture.md.
+// while they do. Meanings: docs/skyrim/world/furniture.md.
 
 public import OpenSkyFormatsESM
 
@@ -15,7 +15,7 @@ nonisolated public struct FurnitureRules: Equatable, Sendable {
     /// `NAM1`: a spell on the actor while it uses the furniture.
     public var associatedSpell: FormID?
     /// `KNAM`: only an actor with this keyword may use the furniture
-    /// (docs/formats/object-records.md).
+    /// (docs/skyrim/formats/object-records.md).
     public var useKeyword: FormID?
 
     public init(

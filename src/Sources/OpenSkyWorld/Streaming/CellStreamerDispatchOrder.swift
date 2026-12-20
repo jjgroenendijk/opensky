@@ -8,7 +8,7 @@ import OpenSkyTerrain
 
 extension CellStreamer.CoverageSteps {
     /// One-line memory report per recompose -- the streaming footprint budget
-    /// is measured, not guessed (docs/engine/cell-streaming.md memory budget).
+    /// is measured, not guessed (docs/skyrim/world/cell-streaming.md memory budget).
     func logFootprint() {
         guard let megabytes = MemoryFootprint.physFootprintMB() else { return }
         let residentCount = residentCellCount

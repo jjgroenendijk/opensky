@@ -3,7 +3,7 @@
 // mutation sequence. A resident scene is current while `stateSequence >=
 // cellMutationSequence`. An in-flight build is always integrated; if it predates
 // a mutation, a rebuild is queued. A rebuild is a whole cell, so it is
-// idempotent. See docs/engine/runtime-state.md.
+// idempotent. See docs/opensky/saves/runtime-state.md.
 
 public import OpenSkyCells
 public import OpenSkyFormatsCore

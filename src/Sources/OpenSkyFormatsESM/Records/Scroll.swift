@@ -1,6 +1,6 @@
 // SCRL scroll: a spell wrapped in an inventory item. Its SPIT type and casting
 // words are fixed on a scroll, but they decode anyway so a mod stays visible.
-// Layout and sources: docs/formats/magic-records.md.
+// Layout and sources: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

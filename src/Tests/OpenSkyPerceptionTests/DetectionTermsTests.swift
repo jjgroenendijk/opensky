@@ -133,7 +133,7 @@ struct DetectionTermsTests {
         #expect(abs(DetectionFormula.noticerFactor(inputs: inputs, settings: settings) - 12) < 1e-4)
     }
 
-    /// docs/engine/detection.md, "The formula" and "Light level".
+    /// docs/skyrim/ai/detection.md, "The formula" and "Light level".
     @Test func sizeNightEyeAndTheAmbientCapChangeTheVisualTerm() {
         func inputs(cap: Float = 10, size: Int = 1, nightEye: Bool = false) -> DetectionInputs {
             var traits = DetectionTargetTraits(lightLevel: 0.5)
@@ -171,7 +171,7 @@ struct DetectionTermsTests {
         #expect(byRule == 30 * settings.skillMult.value)
     }
 
-    /// docs/engine/detection.md, "Range and view cone".
+    /// docs/skyrim/ai/detection.md, "Range and view cone".
     @Test func theSightRangeShrinksBehindTheObserver() {
         #expect(PerceptionSight.sightRangeShare(degreesOffFacing: 30, isExterior: true) == 1)
         #expect(PerceptionSight.sightRangeShare(degreesOffFacing: 60, isExterior: true) == 1)

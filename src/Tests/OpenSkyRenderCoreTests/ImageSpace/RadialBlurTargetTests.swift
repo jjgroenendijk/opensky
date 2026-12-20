@@ -1,5 +1,5 @@
 // A use-target radial blur: the screen centre without a target, else the target's screen point
-// (docs/rendering/image-space.md#blur-effects).
+// (docs/skyrim/rendering/image-space.md#blur-effects).
 
 import Foundation
 import OpenSkyFormatsESM

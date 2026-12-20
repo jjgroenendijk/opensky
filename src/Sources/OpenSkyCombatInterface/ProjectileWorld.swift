@@ -37,7 +37,7 @@ nonisolated public struct ProjectileShooter: Equatable, Sendable {
 
     /// A placed reference fires along its heading (rotation about Z, radians), level.
     /// Dart ports are turned 90 degrees about X, so their full facing points at the
-    /// ceiling or the floor; docs/engine/traps.md "Firing a weapon".
+    /// ceiling or the floor; docs/skyrim/physics/traps.md "Firing a weapon".
     public static func headingAim(zRotation: Float) -> SIMD3<Float> {
         SIMD3(sinf(zRotation), cosf(zRotation), 0)
     }

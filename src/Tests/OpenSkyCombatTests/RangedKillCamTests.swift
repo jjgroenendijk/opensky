@@ -1,5 +1,5 @@
 // The release check of a bow or crossbow kill cam: the gates, the sure passes, and the
-// chance from the distance and the bonuses. Source: docs/engine/kill-cam.md.
+// chance from the distance and the bonuses. Source: docs/skyrim/camera/kill-cam.md.
 
 @testable import OpenSkyCombat
 import Testing

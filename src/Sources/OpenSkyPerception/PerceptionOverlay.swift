@@ -2,7 +2,7 @@
 // the primitive list and not pixels. Per observer it draws a view cone on the
 // ground, coloured by its strongest state, and a memory line to its investigate
 // position. The cone sits slightly above the feet to avoid z-fighting, and the
-// pass is depth-tested so a wall hides it. See docs/engine/detection.md.
+// pass is depth-tested so a wall hides it. See docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyPerceptionInterface

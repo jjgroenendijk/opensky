@@ -1,7 +1,7 @@
 // What a landed projectile does, by payload: an arrow's damage, riders, and skill uses,
 // a spell's effect list, the impact chain, the push on a loose body, and the explosion.
-// See docs/engine/projectiles.md, docs/engine/spell-delivery.md, and
-// docs/formats/explosions.md.
+// See docs/skyrim/combat/projectiles.md, docs/skyrim/magic/spell-delivery.md, and
+// docs/skyrim/formats/explosions.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -31,7 +31,7 @@ struct ProjectilePayloadLanding {
         /// An arrow that struck an actor, which may keep it.
         let keptArrow: (arrow: ArrowPayload, target: ReferenceKey)?
         /// The struck `IPCT`'s result: 1 destroy, 2 bounce, 3 impale, 4 stick; 0 or nil
-        /// leaves it to the default rule (docs/formats/footstep.md).
+        /// leaves it to the default rule (docs/skyrim/formats/footstep.md).
         var impactResult: UInt8?
 
         /// The impact destroys the projectile, so it neither bounces nor sticks.

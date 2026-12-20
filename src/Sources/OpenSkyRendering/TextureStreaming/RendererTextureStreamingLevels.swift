@@ -1,6 +1,6 @@
 // Picks the resident level of every streamed texture from the camera distance of the
 // surfaces that use it, then fits the budget. Runs a few times per second, not every
-// frame. See docs/rendering/texture-streaming.md.
+// frame. See docs/opensky/rendering/texture-streaming.md.
 
 import Metal
 import OpenSkyFormatsCore
@@ -11,7 +11,7 @@ import simd
 extension Renderer {
     /// Frames between two level updates.
     static let textureStreamingInterval = 8
-    /// A landscape texture repeats every two terrain quads (docs/engine/terrain.md).
+    /// A landscape texture repeats every two terrain quads (docs/skyrim/world/terrain.md).
     static let terrainRepeatUnits: Float = 256
 
     func updateStreamedLevels() {

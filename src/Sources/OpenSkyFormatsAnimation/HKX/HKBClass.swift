@@ -1,7 +1,7 @@
 // The contract every Havok Behavior class decoder follows, plus the inherited
 // headers most of them start with. `references` lets a walk follow the tree
 // without a switch over class names; `summary` shows that a class's own fields
-// decoded. Byte map and citations: docs/formats/hkx-behavior-nodes.md.
+// decoded. Byte map and citations: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

@@ -53,7 +53,8 @@ extension DragonFlightCandidatesAdapter {
         candidate.isRidden = game.mounts.drive?.mount == actor.key
         candidate.isDead = actor.isDead
         // Path requests of a flying actor use the race's flight radius at the actor's scale:
-        // the reference scale times its height (docs/engine/dragon-landing.md#clearance-test).
+        // the reference scale times its height
+        // (docs/skyrim/world/dragon-landing.md#clearance-test).
         if let race = game.effectsWorld.race(of: actor.key)?.details.properties {
             let scale = game.streamer.referenceEntry(key: actor.key)?.placedActor?.scale ?? 1
             candidate.flightRadius = race.flightRadius * scale

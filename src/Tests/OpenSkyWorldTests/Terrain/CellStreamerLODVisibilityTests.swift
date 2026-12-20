@@ -1,5 +1,6 @@
 // Which visibility data a distant ring is asked for: the player's cell and its neighbours,
-// or none while the camera is high above the cell (docs/engine/distant-lod.md#visibility-data).
+// or none while the camera is high above the cell
+// (docs/skyrim/world/distant-lod.md#visibility-data).
 
 import Foundation
 @testable import OpenSkyCells

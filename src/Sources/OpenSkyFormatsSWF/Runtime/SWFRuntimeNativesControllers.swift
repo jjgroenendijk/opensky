@@ -2,7 +2,7 @@
 // `Selection.numFocusGroups` and `System.capabilities.numControllers` before it calls
 // `Selection.setFocus`, so without them no CLIK control ever takes focus. Menus see one
 // controller, whatever is connected, and it is in focus group 0.
-// See docs/engine/as2-input.md.
+// See docs/skyrim/ui/as2-input.md.
 
 import Foundation
 

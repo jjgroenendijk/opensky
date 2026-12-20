@@ -1,5 +1,5 @@
 // One running `input.walk`: it turns and holds forward each poll, and steps aside when
-// something stands in the way (docs/tools/game-commands.md#walking).
+// something stands in the way (docs/opensky/tools/game-commands.md#walking).
 
 import Foundation
 import OpenSkyFormatsCore

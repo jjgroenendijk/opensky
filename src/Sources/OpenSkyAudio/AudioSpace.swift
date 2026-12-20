@@ -1,12 +1,12 @@
 // World-to-listener conversion for 3D audio. Skyrim is right-handed Z-up in units of
 // 0.0142875 m; the listener space is right-handed Y-up in meters. So positions map
 // (x, y, z) -> (x, z, -y), as `MatrixMath.zUpToYUp` does, then scale to meters;
-// directions are not scaled. See docs/engine/audio.md.
+// directions are not scaled. See docs/opensky/audio/audio.md.
 
 import simd
 
 nonisolated public enum AudioSpace: Sendable {
-    /// Creation Kit unit scale: 1 unit = 0.0142875 m (docs/decisions/coordinates.md).
+    /// Creation Kit unit scale: 1 unit = 0.0142875 m (docs/skyrim/world/coordinates.md).
     public static let metersPerUnit: Float = 0.0142875
 
     /// World position (native units, Z-up) to listener-space position (meters, Y-up).

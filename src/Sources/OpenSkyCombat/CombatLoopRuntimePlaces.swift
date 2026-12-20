@@ -1,6 +1,6 @@
 // The runtime's side of the places around a target: what a styled fighter reads of its
 // place, and the booking its step asks for.
-// See docs/engine/combat-movement.md#places-around-the-target.
+// See docs/skyrim/combat/movement.md#places-around-the-target.
 
 import Foundation
 import OpenSkyCombatInterface

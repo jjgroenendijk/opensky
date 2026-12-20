@@ -1,5 +1,5 @@
 // The menu scene's pipelines, uniform ring, and the scene a menu set this frame.
-// See docs/rendering/menu-scene.md.
+// See docs/opensky/rendering/menu-scene.md.
 
 @preconcurrency @unsafe import Metal
 import MetalKit

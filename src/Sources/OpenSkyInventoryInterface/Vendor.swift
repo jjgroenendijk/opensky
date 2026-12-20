@@ -1,7 +1,7 @@
 // A vendor faction's trading rules, from the CK wiki Faction page, Vendor tab
 // (<https://ck.uesp.net/wiki/Faction>), and "Creating a Merchant": "If you don't add
 // a start and end time, the merchant wont offer services." See
-// docs/engine/vendor-factions.md.
+// docs/skyrim/items/vendor-factions.md.
 
 import Foundation
 public import OpenSkyFormatsESM

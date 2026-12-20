@@ -1,5 +1,5 @@
 // Reads the nodes and the free-running node controllers of a mesh into a
-// `NIFNodeAnimation`. Layout: docs/formats/nif-controllers.md.
+// `NIFNodeAnimation`. Layout: docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 import OpenSkyFormatsCore

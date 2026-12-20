@@ -1,5 +1,5 @@
 // Each adapter sees the session through its host protocol, and every host member is
-// a port or a value (docs/decisions/ports-and-adapters.md).
+// a port or a value (docs/opensky/decisions/ports-and-adapters.md).
 
 import AppKit
 import MetalKit

@@ -1,5 +1,6 @@
 // Extra data lists on the write side. Only the types OpenSky decodes can be written;
-// a skipped type has no value to write back. See docs/formats/ess-change-forms.md#extra-data-list.
+// a skipped type has no value to write back. See
+// docs/skyrim/formats/ess-change-forms.md#extra-data-list.
 
 import Foundation
 

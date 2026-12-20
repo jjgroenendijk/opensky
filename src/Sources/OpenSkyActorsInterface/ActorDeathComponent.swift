@@ -1,7 +1,7 @@
 // Persistent death: the component that keeps an actor dead after a reload. It is
 // a one-way latch, separate from the regenerating actor values. Only the resting
 // root transform is stored, not the bone pose, so a corpse reloads in its rest
-// pose. See docs/engine/ragdoll.md and docs/engine/runtime-state.md.
+// pose. See docs/skyrim/physics/ragdoll.md and docs/opensky/saves/runtime-state.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyWorldState

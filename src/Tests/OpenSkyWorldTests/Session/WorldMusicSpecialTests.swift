@@ -1,4 +1,4 @@
-// Special music (docs/engine/music.md#special-music): the default objects name the
+// Special music (docs/skyrim/audio/music.md#special-music): the default objects name the
 // music of one moment. It plays one track, then the interrupted music comes back.
 
 @testable import OpenSkyAudio

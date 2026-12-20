@@ -1,4 +1,4 @@
-// World-to-listener conversion coverage (docs/engine/audio.md): the Z-up
+// World-to-listener conversion coverage (docs/opensky/audio/audio.md): the Z-up
 // native-unit world maps into AVAudioEnvironmentNode's Y-up meter space as
 // (x, y, z) -> (x, z, -y) with positions scaled by metersPerUnit.
 
@@ -78,7 +78,7 @@ struct AudioSpaceTests {
         let meters = AudioSpace.distanceMeters(
             fromWorld: .zero, toWorld: SIMD3(cellSpan, 0, 0)
         )
-        // One exterior cell is ~58.5 m (docs/decisions/coordinates.md).
+        // One exterior cell is ~58.5 m (docs/skyrim/world/coordinates.md).
         #expect(abs(meters - cellSpan * 0.0142875) < 1e-3)
     }
 }

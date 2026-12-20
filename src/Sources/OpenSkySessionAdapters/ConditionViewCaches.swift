@@ -1,5 +1,5 @@
 // The condition views the live context keeps across frames, each with the inputs
-// it was built from. See docs/engine/runtime-state.md#caching-derived-views.
+// it was built from. See docs/opensky/saves/runtime-state.md#caching-derived-views.
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

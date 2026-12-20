@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests run in random order (docs/decisions/test-coverage-rules.md):
+# Tests run in random order (docs/opensky/decisions/test-coverage-rules.md):
 #
 #   1. Every target of every test plan sets randomExecutionOrdering, so XCTest
 #      shuffles its tests on each run.

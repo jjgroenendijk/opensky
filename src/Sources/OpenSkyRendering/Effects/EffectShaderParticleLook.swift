@@ -1,5 +1,5 @@
 // The particle half of an `EFSH` effect shader: what each particle does over its life, and how
-// many live at once (docs/formats/effect-shaders.md#how-the-game-emits-particles).
+// many live at once (docs/skyrim/formats/effect-shaders.md#how-the-game-emits-particles).
 
 public import OpenSkyFormatsESM
 import simd

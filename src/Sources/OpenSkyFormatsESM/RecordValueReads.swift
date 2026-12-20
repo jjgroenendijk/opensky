@@ -1,6 +1,6 @@
 // Which flag bits and enum cases engine code tests, as `tools/lint-index/record-field-reads.py`
 // lists them from the index store, and the gap rows they give a field census
-// (docs/tools/gaps.md, "Record flag bits" and "Record enum values").
+// (docs/opensky/tools/gaps.md, "Record flag bits" and "Record enum values").
 
 import Foundation
 import OpenSkyFormatsCore

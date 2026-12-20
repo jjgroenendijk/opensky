@@ -2,7 +2,7 @@
 // `GetLightLevel`, `Package.GetTemplate`, and `ResetHealthAndLimbs`
 // (<https://ck.uesp.net/wiki/Actor_Script>). A
 // pair perception
-// does not track is a failure, not a false. See docs/engine/papyrus-actor-natives.md.
+// does not track is a failure, not a false. See docs/opensky/scripting/papyrus-actor-natives.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -30,7 +30,7 @@ extension PapyrusNativeFunctions.ActorAwarenessNatives {
                 .flatMap(bridge.objectHandle(for:))
             return .returned(handle.map { .object($0) } ?? .none)
         }
-        // Detection's light is this value over 100 (docs/engine/detection.md#light-level).
+        // Detection's light is this value over 100 (docs/skyrim/ai/detection.md#light-level).
         withActorBridge("GetLightLevel", into: &registry) { call, bridge, actor in
             guard
                 let light = bridge.natives.perception.lightLevel,

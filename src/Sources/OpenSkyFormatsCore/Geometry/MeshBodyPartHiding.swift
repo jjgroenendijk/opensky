@@ -1,5 +1,5 @@
 // Drops the triangles of hidden dismember partitions, the way the game hides a cut body
-// part. Layout of the partitions: docs/formats/nif-skinning.md.
+// part. Layout of the partitions: docs/skyrim/formats/nif-skinning.md.
 
 import Foundation
 
@@ -76,7 +76,7 @@ nonisolated public struct DismemberCut: Hashable, Sendable {
 }
 
 /// The side of a decapitation a model keeps. Body part IDs are nif.xml
-/// `BSDismemberBodyPartType` values (docs/formats/nif-skinning.md).
+/// `BSDismemberBodyPartType` values (docs/skyrim/formats/nif-skinning.md).
 nonisolated public enum DismemberSide: String, Equatable, Sendable {
     case body
     case head

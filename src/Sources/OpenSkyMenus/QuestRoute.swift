@@ -1,6 +1,6 @@
 // The route a quest marker follows from the player to a target: a cheapest path over
 // the teleport doors. Pure: the door table and each door's state are passed in.
-// See docs/formats/quest-records.md, objective targets.
+// See docs/skyrim/formats/quest-records.md, objective targets.
 
 import Foundation
 public import OpenSkyFormatsESM

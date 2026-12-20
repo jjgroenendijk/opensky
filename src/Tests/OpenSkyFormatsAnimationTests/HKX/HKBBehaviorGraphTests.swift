@@ -1,7 +1,7 @@
 // Behavior graph-level decode + census tests over a synthetic
 // in-code packfile — never an extracted game file (AGENTS.md "Legal & IP
 // boundary"). Every name below is invented; the byte layout follows
-// docs/formats/hkx-behavior.md. Class-name signatures are invented hashes, as
+// docs/skyrim/formats/hkx-behavior.md. Class-name signatures are invented hashes, as
 // in HKXFixture.
 
 import Foundation

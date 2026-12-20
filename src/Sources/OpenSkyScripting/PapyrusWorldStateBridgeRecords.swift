@@ -1,6 +1,6 @@
 // What the engine records on a form as it happens, for the conditions that ask later:
 // who killed an actor, friendly hits by the player, and the last actor that attacked
-// the player. See docs/engine/condition-functions-world.md#recorded-events.
+// the player. See docs/skyrim/scripting/condition-functions-world.md#recorded-events.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -22,7 +22,7 @@ extension PapyrusWorldStateBridge.RecordReads {
 
     /// After a boss died, the boss check runs on its location when the player is in that
     /// location and it is not cleared. Another actor's death runs no check
-    /// (docs/engine/cleared-locations.md#checking-a-location).
+    /// (docs/skyrim/quests/cleared-locations.md#checking-a-location).
     public func checkLocation(afterDeathOf victim: ReferenceKey) {
         guard
             let data = bridge.natives.session.conditionData?(),
@@ -71,7 +71,7 @@ extension PapyrusWorldStateBridge.RecordReads {
 
     /// The flags of a check's answer. Turning cleared sets ever cleared, and for a
     /// clearable location counts the statistic and plays the cleared music, with no HUD
-    /// text (docs/engine/cleared-locations.md#turning-cleared).
+    /// text (docs/skyrim/quests/cleared-locations.md#turning-cleared).
     func setLocationCleared(_ location: ReferenceKey, _ cleared: Bool, isClearable: Bool) {
         let wasCleared = bridge.scriptedState(of: location).flag(ScriptedStateName.cleared)
             == true

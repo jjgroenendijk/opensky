@@ -2,7 +2,7 @@
 // mode. No GMST frames it (no `fDialogueCamera*` in Skyrim.esm), so framing comes from
 // the player capsule, the FOV and `ThirdPersonCamera.framingFillFraction`. The camera
 // looks at the speaker's head over the player's shoulder, at the framing distance or
-// just behind the player, whichever is further. See docs/engine/dialogue-camera.md.
+// just behind the player, whichever is further. See docs/skyrim/camera/dialogue.md.
 
 public import OpenSkyPhysics
 import OpenSkyRenderCore

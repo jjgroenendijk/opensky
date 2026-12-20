@@ -1,6 +1,6 @@
 // Activate perks shaped like the install's: `VampireFeed` offers two "Feed" choices
 // beside the target's own action, and `PlayerWerewolfFeed` runs at once, replaces the
-// action, and casts a spell. Built from docs/formats/perks.md, no install bytes.
+// action, and casts a spell. Built from docs/skyrim/formats/perks.md, no install bytes.
 
 import Foundation
 @testable import OpenSkyFormatsCore

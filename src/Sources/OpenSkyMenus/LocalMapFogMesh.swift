@@ -1,6 +1,6 @@
 // The local map's fog drawn as a grid of vertices: 16 by 16 per loaded exterior cell, or
 // 32 by 32 over an interior's bounds. Each vertex fades by the seen squares that touch
-// it, so the fog edge is smooth. See docs/engine/local-map.md#fog.
+// it, so the fog edge is smooth. See docs/skyrim/ui/local-map.md#fog.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // `VehicleWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import Foundation
 import OpenSkyActorPresentation
@@ -82,7 +82,7 @@ public protocol VehicleSeatedLookHost: AnyObject, SendableMetatype {
 }
 
 /// A cart passenger's look rules; nil unless the player sits on a cart's fixed seat
-/// (docs/engine/vehicle-camera.md#looking-around-while-seated).
+/// (docs/skyrim/camera/vehicle-camera.md#looking-around-while-seated).
 struct VehicleSeatedLook {
     /// The global that limits a cart passenger's look to either side, in radians.
     static let sittingAngleLimitGlobal = "SittingAngleLimit"

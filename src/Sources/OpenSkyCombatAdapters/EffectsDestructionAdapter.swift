@@ -1,6 +1,6 @@
 // What a destruction stage does in the world: it swaps the model, keeps damaging the
 // object each second, and for each stage passed throws debris and sets off the
-// explosion. See docs/engine/papyrus-destruction.md#in-the-game.
+// explosion. See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
 
 import Foundation
 import OpenSkyCombat

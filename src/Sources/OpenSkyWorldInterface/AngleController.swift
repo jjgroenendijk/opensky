@@ -1,5 +1,6 @@
 // The heading controller every mover turns with: it speeds the turn up at the angular
-// acceleration and brakes so it stops on the target (docs/formats/movement-types.md#acceleration).
+// acceleration and brakes so it stops on the target
+// (docs/skyrim/formats/movement-types.md#acceleration).
 
 import Foundation
 

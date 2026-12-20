@@ -3,7 +3,7 @@
 // transcribes UESP's "Condition Types" column
 // (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PERK>). Entry points 12
 // and 91 are missing there and fall back to the perk owner. An unbound subject
-// is skipped and counted by `PerkRuntime`. See docs/engine/perks.md.
+// is skipped and counted by `PerkRuntime`. See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

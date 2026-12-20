@@ -1,5 +1,5 @@
 // Pausing, special moments, and starting one music file as a source
-// (docs/engine/music.md).
+// (docs/skyrim/audio/music.md).
 
 import Foundation
 public import OpenSkyAudio

@@ -1,6 +1,6 @@
 // RACE fields beyond the appearance core: DATA, attacks, body and behavior
 // models, movement, phonemes, and the per-sex head data with chargen morphs,
-// presets and tint masks. Layout and sources: docs/formats/actors.md.
+// presets and tint masks. Layout and sources: docs/skyrim/formats/actors.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The lock change forms of one save beside the plugin's XLOC: one observation per
-// leveled lock of (player level, authored level, stored level). See docs/engine/locks.md.
+// leveled lock of (player level, authored level, stored level). See docs/skyrim/world/locks.md.
 
 import Foundation
 import OpenSkyFormatsCore

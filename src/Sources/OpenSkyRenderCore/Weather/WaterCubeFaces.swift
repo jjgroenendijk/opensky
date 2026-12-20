@@ -1,5 +1,5 @@
 // The run-time water cube map: each face's camera and the order the faces refresh in
-// (docs/rendering/water.md#the-run-time-cube-map).
+// (docs/skyrim/rendering/water.md#the-run-time-cube-map).
 
 import OpenSkyFormatsCore
 public import simd

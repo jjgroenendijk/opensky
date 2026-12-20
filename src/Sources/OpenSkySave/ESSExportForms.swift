@@ -1,6 +1,6 @@
 // Turns OpenSky's form ids into the save's ref ids: full and light plugin lists, the
 // runtime form id each plugin form gets in them, and the form id array the ref ids index.
-// See docs/formats/ess.md#ref-ids.
+// See docs/skyrim/formats/ess.md#ref-ids.
 
 import Foundation
 public import OpenSkyFormatsESM

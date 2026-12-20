@@ -1,6 +1,6 @@
 // App side of `DialogueCoordinator`: wires the dialogue index and the Talk
 // seams onto the streamer, and answers `DialogueWorld` from the session
-// systems. The rules live in the coordinator (docs/engine/coordinators.md).
+// systems. The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface

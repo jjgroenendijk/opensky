@@ -1,5 +1,5 @@
 // How long the player can stay under water, and the health a dive costs after that.
-// The settings are on the CK wiki "Category:Settings" page. See docs/engine/walk-mode.md.
+// The settings are on the CK wiki "Category:Settings" page. See docs/skyrim/world/walk-mode.md.
 
 public import OpenSkyGameData
 import OpenSkyPhysics
@@ -33,7 +33,7 @@ nonisolated public struct BreathSettings: Equatable, Sendable {
 }
 
 /// The breath the player has left. It refills at once in any frame the player is not under
-/// water. See docs/engine/walk-mode.md#drowning.
+/// water. See docs/skyrim/world/walk-mode.md#drowning.
 nonisolated public struct PlayerBreath: Equatable, Sendable {
     public let settings: BreathSettings
     public private(set) var remainingSeconds: Float

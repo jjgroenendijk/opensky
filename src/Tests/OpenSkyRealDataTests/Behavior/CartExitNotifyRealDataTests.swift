@@ -31,7 +31,7 @@ struct CartExitNotifyRealDataTests {
     }
 
     /// Each exit clip's trigger near its end is the event that takes the graph out of the
-    /// cart state, read from the graph's transitions (docs/engine/vehicles.md).
+    /// cart state, read from the graph's transitions (docs/skyrim/world/vehicles.md).
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
     func eachExitClipLeavesOnItsTrigger() throws {
         let index = try Self.masterIndex()

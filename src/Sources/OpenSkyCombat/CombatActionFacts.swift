@@ -1,6 +1,6 @@
 // The combat state as conditions read it (`ActorActionFacts`): the player's melee
 // graph state, strike, and bow shot, and each NPC's behaviour phase.
-// See docs/engine/condition-functions.md.
+// See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyActorsInterface

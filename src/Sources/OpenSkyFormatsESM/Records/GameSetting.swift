@@ -1,6 +1,6 @@
 // GMST game setting. The EDID's first letter picks the DATA type: s lstring,
 // i int32, f float32, b uint32 boolean. Other prefixes are rejected.
-// Sources: docs/formats/gmst.md.
+// Sources: docs/skyrim/formats/gmst.md.
 
 import Foundation
 public import OpenSkyFormatsCore

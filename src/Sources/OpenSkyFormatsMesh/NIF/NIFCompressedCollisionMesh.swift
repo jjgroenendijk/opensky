@@ -1,7 +1,7 @@
 // bhkCompressedMeshShapeData to triangle soups. MOPP is only an acceleration
 // structure; geometry comes from big triangles and quantized chunks (vertex =
 // translation + ushort / 1000, then the chunk transform). Strip winding
-// alternates. Sources: docs/formats/nif-collision.md.
+// alternates. Sources: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

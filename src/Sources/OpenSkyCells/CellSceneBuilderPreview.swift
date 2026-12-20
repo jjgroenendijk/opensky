@@ -1,6 +1,6 @@
 // One base record or mesh built alone, for preview renders. Each part comes from the
 // path a cell build uses, so a preview draws what a cell would draw.
-// Pipeline: docs/tools/preview-render.md.
+// Pipeline: docs/opensky/tools/preview-render.md.
 
 import Foundation
 public import OpenSkyFormatsCore

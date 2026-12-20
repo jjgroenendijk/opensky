@@ -1,5 +1,5 @@
 // A CLMT WLST entry's global replaces its weather chance, so changing the
-// global changes the deterministic pick. See docs/formats/weather.md.
+// global changes the deterministic pick. See docs/skyrim/formats/weather.md.
 
 import Foundation
 import OpenSkyEngineTesting

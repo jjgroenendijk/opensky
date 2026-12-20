@@ -1,7 +1,7 @@
 // ALCH record decoded into engine types: food, drink, potions and poisons. The
 // type follows xEdit's name, Ingestible. DATA is a bare weight and the gold
 // value lives in ENIT; the decoder fills the same `itemValue` pair from both.
-// Effects resolve through MagicEffectStore. Layout: docs/formats/item-records.md.
+// Effects resolve through MagicEffectStore. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

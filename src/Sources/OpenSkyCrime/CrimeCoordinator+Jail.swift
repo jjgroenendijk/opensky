@@ -2,7 +2,7 @@
 // player through the `JAIL` door into the cell. Serving the sentence costs skill
 // progress and gives everything back; leaving the cell any other way is an escape.
 // CK wiki "Creating a Custom Crime Faction" and UESP "Skyrim:Crime". See
-// docs/engine/jail.md.
+// docs/skyrim/crime/jail.md.
 
 import OpenSkyConditions
 public import OpenSkyCrimeInterface

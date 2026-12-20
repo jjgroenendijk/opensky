@@ -1,5 +1,5 @@
 // The words a lock shows: its level names, the prompt verb, and the two refusals.
-// See docs/engine/locks.md.
+// See docs/skyrim/world/locks.md.
 
 public import OpenSkyGameData
 public import OpenSkyWorldState

@@ -1,6 +1,6 @@
 // `hkbPoseMatchingGenerator`: picks the child clip whose start pose best matches the
 // live pose, such as a ragdoll's, and blends to it
-// (docs/engine/behavior-runtime.md#pose-matching).
+// (docs/skyrim/animation/behavior-runtime.md#pose-matching).
 
 import Foundation
 import OpenSkyFormatsAnimation

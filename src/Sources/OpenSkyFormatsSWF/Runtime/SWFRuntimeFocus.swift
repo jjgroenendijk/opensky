@@ -2,7 +2,7 @@
 // `FocusHandler` but not `InputDelegate`, so the engine builds the
 // `InputDetails` from the movie's own `NavigationCode` constants and hands it to
 // `FocusHandler`. A movie's own `Key` listener runs first. Observed, not
-// specified: docs/engine/as2-input.md.
+// specified: docs/skyrim/ui/as2-input.md.
 
 import Foundation
 

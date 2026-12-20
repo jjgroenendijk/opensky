@@ -1,5 +1,5 @@
 // The projected snow and ash of object LOD: its `objsnow` and `objash` shapes take the
-// single-pass colour of their materials (docs/rendering/lod-shading.md#projected-lod-snow).
+// single-pass colour of their materials (docs/skyrim/rendering/lod-shading.md#projected-lod-snow).
 
 import Foundation
 import OpenSkyFormatsCore
@@ -46,7 +46,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
     }
 
     /// Each LOD shape name with its material and threshold. Without both ash materials the
-    /// ash shapes take the snow ones (docs/rendering/lod-shading.md#projected-lod-snow).
+    /// ash shapes take the snow ones (docs/skyrim/rendering/lod-shading.md#projected-lod-snow).
     static func lodMaterialShapes(_ defaults: [String: FormID]) -> [LODMaterialShape] {
         let hasAsh = defaults["ALDM"] != nil && defaults["ALHD"] != nil
         return [

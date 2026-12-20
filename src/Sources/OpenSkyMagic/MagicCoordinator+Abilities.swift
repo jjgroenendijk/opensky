@@ -1,7 +1,7 @@
 // The session side of carried effects: abilities reconciled against the
 // spellbook, the entry lookup the per-second condition check reads, and the
 // modifier rebuild for actors whose effects came back from a save.
-// See docs/engine/magic.md and docs/engine/spellcasting.md.
+// See docs/skyrim/magic/active-effects.md and docs/skyrim/magic/spellcasting.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

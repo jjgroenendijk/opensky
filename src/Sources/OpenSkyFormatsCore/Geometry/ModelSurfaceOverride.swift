@@ -46,7 +46,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     }
 
     /// An `ARMA NAM0`/`NAM1` texture set in NIF slot order: `TX03` fills slot 2 and
-    /// `TX07` slot 7 (docs/formats/armor.md).
+    /// `TX07` slot 7 (docs/skyrim/formats/armor.md).
     public struct SkinTextures: Hashable, Sendable {
         public let diffuse: String?
         public let normal: String?

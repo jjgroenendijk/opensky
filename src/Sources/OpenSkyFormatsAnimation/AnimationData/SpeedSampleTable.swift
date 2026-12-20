@@ -1,6 +1,6 @@
 // `meshes\speeddatasinglefile.txt`: for each behaviour project, the blend speed a
 // graph's speed sampler gives for an actor's real ground speed, per state and
-// direction. Layout: docs/formats/speed-data.md.
+// direction. Layout: docs/skyrim/formats/speed-data.md.
 
 public import Foundation
 import OpenSkyFormatsCore

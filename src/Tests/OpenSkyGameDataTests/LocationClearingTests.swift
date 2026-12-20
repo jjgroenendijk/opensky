@@ -1,4 +1,4 @@
-// The boss check of a location (docs/engine/cleared-locations.md), over synthetic LCTN
+// The boss check of a location (docs/skyrim/quests/cleared-locations.md), over synthetic LCTN
 // and DOBJ records.
 
 import OpenSkyEngineTesting

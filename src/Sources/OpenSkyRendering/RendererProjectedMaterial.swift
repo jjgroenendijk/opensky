@@ -1,5 +1,5 @@
 // The directional material of a placed static in the draw uniforms
-// (docs/rendering/surface-shading.md).
+// (docs/skyrim/rendering/surface-shading.md).
 
 import OpenSkyRenderResources
 import simd

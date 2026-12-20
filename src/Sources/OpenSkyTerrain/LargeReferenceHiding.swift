@@ -1,5 +1,5 @@
 // What one distant LOD build hid for the large-reference ring
-// (docs/engine/distant-lod.md, "Large references").
+// (docs/skyrim/world/distant-lod.md, "Large references").
 
 import OpenSkyFormatsCore
 import OpenSkyRendering

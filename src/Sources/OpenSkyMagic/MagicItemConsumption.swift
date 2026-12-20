@@ -1,7 +1,7 @@
 // Consuming a magic item: drinking a potion or eating an ingredient. The
 // inventory half of `ActiveEffectRuntime`. Eating an ingredient applies only its
 // first effect (<https://en.uesp.net/wiki/Skyrim:Alchemy_Effects>).
-// See docs/engine/magic.md.
+// See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

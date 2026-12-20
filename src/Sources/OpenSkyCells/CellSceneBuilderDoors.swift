@@ -1,6 +1,6 @@
 // Sequence doors in a cell build: a door or container that runs no behaviour graph and
 // whose mesh has `Open` and `Close` sequences draws its own node-skinned copy.
-// See docs/engine/object-animation.md#sequence-doors.
+// See docs/skyrim/animation/object-animation.md#sequence-doors.
 
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation

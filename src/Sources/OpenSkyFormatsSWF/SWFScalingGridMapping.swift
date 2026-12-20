@@ -1,7 +1,7 @@
 // Nine-slice scaling for one shape inside a sprite with a DefineScalingGrid: the
 // corners keep their authored size, the edges stretch along one axis, and the
 // centre takes the rest. The SWF vertex shader runs the same `remap`.
-// Rules: docs/formats/swf.md, "Movie attributes".
+// Rules: docs/skyrim/formats/swf.md, "Movie attributes".
 
 import Foundation
 import simd

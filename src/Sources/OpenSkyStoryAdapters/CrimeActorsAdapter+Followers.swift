@@ -1,5 +1,5 @@
 // The player's followers during a jail stay: they wait at the jail door and follow
-// again afterwards. See docs/engine/jail.md#followers.
+// again afterwards. See docs/skyrim/crime/jail.md#followers.
 
 import OpenSkyActorsInterface
 public import OpenSkyFormatsESM

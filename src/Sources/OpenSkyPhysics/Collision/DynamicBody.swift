@@ -1,7 +1,7 @@
 // One simulated rigid body: the inertial definition from Havok data and the state the
 // integrator advances. Units are the engine's (Skyrim units, seconds, kg); metre fields
 // convert once here by `NIFCollisionModel.havokToEngineScale`, inertia by its square.
-// See docs/engine/dynamic-bodies.md.
+// See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -101,7 +101,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// The material's `MATT` `BNAM`: 0 hangs in water, more floats.
     public var buoyancy: Float = 0
     /// The bodies that cut the navmesh, in the frame of the reference's origin without its
-    /// rotation (docs/formats/navmesh.md#obstacle-references).
+    /// rotation (docs/skyrim/formats/navmesh.md#obstacle-references).
     public var navigationPieces: [NavigationObstaclePiece] = []
 
     /// Vanilla clutter leaves the velocity ceilings at Havok's defaults, which

@@ -1,6 +1,7 @@
 // The navmesh route map: every navmesh of the load order as one node, its neighbours, and
 // the teleport doors it holds. A path plans over it before the triangle search, and it
-// reaches navmeshes that are not loaded (docs/formats/navmesh.md#how-the-game-uses-an-entry).
+// reaches navmeshes that are not loaded
+// (docs/skyrim/formats/navmesh.md#how-the-game-uses-an-entry).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

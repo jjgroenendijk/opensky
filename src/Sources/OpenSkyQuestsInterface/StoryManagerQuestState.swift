@@ -1,6 +1,6 @@
 // What the story manager remembers about one quest it started, keyed by the
 // QUST's `ReferenceKey`: when it last started it and how often. Hours until
-// reset and "do all before repeating" read it. See docs/engine/story-manager.md.
+// reset and "do all before repeating" read it. See docs/skyrim/quests/story-manager.md.
 
 import Foundation
 public import OpenSkyWorldState

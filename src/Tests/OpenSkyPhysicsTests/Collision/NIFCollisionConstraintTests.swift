@@ -1,6 +1,6 @@
 // bhkConstraint decode over synthetic payloads, including the two-bone
 // skeleton shape a ragdoll carrier takes.
-// Layouts: NifTools nif.xml; docs/formats/nif-collision.md.
+// Layouts: NifTools nif.xml; docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

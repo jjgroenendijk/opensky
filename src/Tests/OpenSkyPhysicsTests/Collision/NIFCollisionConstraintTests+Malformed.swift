@@ -1,5 +1,5 @@
 // Malformed bhkConstraint input: each fault costs only the joint or body it
-// touches. Layouts: docs/formats/nif-collision.md.
+// touches. Layouts: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

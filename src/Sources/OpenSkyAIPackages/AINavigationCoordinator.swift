@@ -1,6 +1,6 @@
 // AI and navigation inspection: one actor selection for
 // every section, the crosshair pick, and the move, stop and reevaluate actions.
-// The rules live in `AINavigationCore`. See docs/engine/coordinators.md.
+// The rules live in `AINavigationCore`. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyPhysics

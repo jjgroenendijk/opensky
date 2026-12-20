@@ -1,6 +1,6 @@
 // The static half of the dynamic narrowphase: how deep a world-space sphere sits
 // inside one placed collision shape, and which way that shape's surface faces.
-// See docs/engine/dynamic-narrowphase.md.
+// See docs/opensky/physics/dynamic-narrowphase.md.
 
 import OpenSkyFormatsMesh
 import simd

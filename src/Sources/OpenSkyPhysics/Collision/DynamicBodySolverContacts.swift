@@ -2,7 +2,7 @@
 // impulse kept non-negative, friction accumulated and clamped to it. Each patch of
 // contacts carries the weight first, then the points take what rotation is left. Penetration leaves
 // through the
-// positions, so a resting body can sleep. See docs/engine/dynamic-narrowphase.md.
+// positions, so a resting body can sleep. See docs/opensky/physics/dynamic-narrowphase.md.
 
 import simd
 

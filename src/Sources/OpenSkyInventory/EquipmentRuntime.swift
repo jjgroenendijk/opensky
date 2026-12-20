@@ -3,7 +3,7 @@
 // no two items claim a slot or hand. Writes go through
 // `InventoryRuntime.setEquipped`. Equipping an item not held, or one with no
 // slots, is a typed failure, and so is one that would take off an item a script
-// locked on. See docs/engine/inventory-state.md.
+// locked on. See docs/skyrim/items/inventory-state.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -306,7 +306,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
     /// Inside a synchronized clip only this actor's half reaches the graph: an event with
     /// the half's prefix is raised without it, `PairEnd` passes, and any other is dropped.
-    /// See docs/engine/paired-animations.md#whose-event-is-it.
+    /// See docs/skyrim/animation/paired-animations.md#whose-event-is-it.
     private func raiseSynchronized(_ name: String, prefix: String, payload: String?) {
         guard
             let own = SynchronizedClipEvents.ownEvent(

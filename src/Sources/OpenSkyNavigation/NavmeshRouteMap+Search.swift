@@ -1,5 +1,5 @@
 // The search over whole navmeshes, before the triangle search, with the costs of
-// docs/formats/navmesh.md#how-the-game-uses-an-entry.
+// docs/skyrim/formats/navmesh.md#how-the-game-uses-an-entry.
 
 import HeapModule
 public import OpenSkyFormatsESM

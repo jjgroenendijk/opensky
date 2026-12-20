@@ -1,6 +1,6 @@
 // What an actor's body is doing in a fight, as conditions read it. The combat loop
 // fills it for NPCs and the melee graph state for the player.
-// See docs/engine/condition-functions-world.md#combat-actions.
+// See docs/skyrim/scripting/condition-functions-world.md#combat-actions.
 
 import Foundation
 public import OpenSkyFormatsESM

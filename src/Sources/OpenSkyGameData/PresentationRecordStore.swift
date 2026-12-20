@@ -1,7 +1,7 @@
 // The load-order records behind cameras, combat styles, messages, and body parts:
 // CAMS and CPTH, CSTY, MESG, LSCR with the STAT models loading screens show, and
 // BPTD. Built once off one `RecordIndex`; a STAT decodes only when a loading screen
-// shows it. See docs/formats/camera-records.md,
+// shows it. See docs/skyrim/formats/camera-records.md,
 // combat-style.md, messages.md, and body-parts.md.
 
 import Foundation

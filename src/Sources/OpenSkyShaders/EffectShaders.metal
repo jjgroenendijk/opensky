@@ -37,8 +37,8 @@ vertex ParticleVertexOut particleVertex(
     return out;
 }
 
-// A ribbon band (docs/rendering/particles.md#ribbons): positionSize holds the start point and
-// width, rotation the end point and width, uvRect.xy the coordinate along the band, and
+// A ribbon band (docs/opensky/rendering/particles.md#ribbons): positionSize holds the start point
+// and width, rotation the end point and width, uvRect.xy the coordinate along the band, and
 // uvRect.z the kind. 0 and 1 face the eye with U or V along the band; 2 is a lightning piece
 // (side in color.xyz, alphas in color.w and uvRect.w); 3 is a rain streak in one texture
 // cell (origin uvRect.xy, height uvRect.w, width rotation.w, band width positionSize.w).
@@ -106,7 +106,7 @@ precipitationOccluded(float3 world, constant FrameUniforms &frame, depth2d_array
 }
 
 // A particle shades like an effect shape that faces the eye: the particle colour is
-// its vertex colour (docs/rendering/particles.md).
+// its vertex colour (docs/skyrim/rendering/particles.md).
 #define PARTICLE_FRAGMENT_ARGUMENTS                                                                \
     ParticleVertexOut in [[stage_in]],                                                             \
         constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],                        \
@@ -180,7 +180,7 @@ fragment float4 heldOutReactiveFragment()
 }
 
 // The alpha mode mixes stored gamma-space values, as the game does
-// (docs/rendering/image-space.md#blending). A float target keeps each thin card's step.
+// (docs/skyrim/rendering/image-space.md#blending). A float target keeps each thin card's step.
 fragment float4 particleFragmentGammaMix(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])
 {
     return gammaBlend(
@@ -203,7 +203,7 @@ particleFragmentGammaMixDithered(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[co
     return float4(toLinear(mixed), source.a + behind.a * (1.0 - source.a));
 }
 
-// Decals (docs/rendering/decals.md): a flat quad on the struck surface, lit by the
+// Decals (docs/skyrim/rendering/decals.md): a flat quad on the struck surface, lit by the
 // sun and ambient with the surface normal, drawn after the opaque scene with a depth
 // bias so it wins the depth test against the surface under it.
 
@@ -442,7 +442,7 @@ fragment float4 projectedDecalFragment(
         shadowSampler);
 }
 
-// Effect-shader membrane over the target's meshes (docs/formats/effect-shaders.md, "How the
+// Effect-shader membrane over the target's meshes (docs/skyrim/formats/effect-shaders.md, "How the
 // game draws a membrane"). The fill texture scrolls over the mesh UV; the edge term rises at
 // grazing angles. Blending is one + one, so the colour is already weighted by its alpha.
 fragment float4 membraneFragment(

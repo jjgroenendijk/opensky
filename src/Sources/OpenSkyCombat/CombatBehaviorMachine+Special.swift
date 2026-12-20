@@ -1,6 +1,6 @@
 // The combat machine's choices that read the game's settings: the walk inside the advance
 // radius, the caster's back-off, a heal below the restore threshold, an aimed shout, and
-// a flying actor's air and perch stages (docs/engine/combat-behavior.md#game-settings).
+// a flying actor's air and perch stages (docs/skyrim/combat/behavior.md#game-settings).
 
 import Foundation
 import OpenSkyCombatInterface

@@ -1,5 +1,6 @@
 // The script-state natives with more than one flag or form: ownership, the player
-// controls, and the forms a script adds to a list. See docs/engine/papyrus-script-state.md.
+// controls, and the forms a script adds to a list. See
+// docs/skyrim/scripting/papyrus-script-state.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

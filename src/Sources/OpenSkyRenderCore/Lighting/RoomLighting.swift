@@ -1,5 +1,5 @@
 // Which room's lighting and image space show at the camera, and the blend from the
-// last room to the new one. Pure. See docs/formats/placed-references.md#room-lighting.
+// last room to the new one. Pure. See docs/skyrim/formats/placed-references.md#room-lighting.
 
 public import OpenSkyFormatsESM
 import simd

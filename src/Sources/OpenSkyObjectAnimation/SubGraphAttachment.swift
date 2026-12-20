@@ -1,6 +1,6 @@
 // What a sub-graph is attached to, and what it reads from its actor. The game treats the
 // graphs of the art objects and armour addons on an actor as the actor's sub-graphs
-// (docs/engine/effect-graphs.md).
+// (docs/skyrim/animation/effect-graphs.md).
 
 import OpenSkyActorPresentation
 public import OpenSkyBehavior

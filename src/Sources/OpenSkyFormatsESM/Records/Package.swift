@@ -1,6 +1,6 @@
 // PACK values used by AI schedule selection and procedures. Unknown enum
 // values stay raw; malformed fixed-width values throw.
-// Layout, sources, and skipped fields: docs/formats/packages.md.
+// Layout, sources, and skipped fields: docs/skyrim/formats/packages.md.
 
 import Foundation
 
@@ -43,7 +43,8 @@ nonisolated public struct Package: Equatable, Sendable {
         }
     }
 
-    /// The game walks for every value it does not name (docs/formats/packages.md#preferred-speed).
+    /// The game walks for every value it does not name
+    /// (docs/skyrim/formats/packages.md#preferred-speed).
     public enum PreferredSpeed: Equatable, Sendable {
         case walk
         case jog
@@ -68,7 +69,7 @@ nonisolated public struct Package: Equatable, Sendable {
         public let interruptFlags: UInt16
 
         /// Kind 18 or 19: a template it uses must pass its own conditions too
-        /// (docs/formats/packages.md).
+        /// (docs/skyrim/formats/packages.md).
         public var checksTemplateConditions: Bool {
             kind == .package || kind == .template
         }
@@ -78,25 +79,26 @@ nonisolated public struct Package: Equatable, Sendable {
             flags.contains(.alwaysSneak)
         }
 
-        /// Each package update draws the actor's weapon (docs/formats/packages.md#flags).
+        /// Each package update draws the actor's weapon (docs/skyrim/formats/packages.md#flags).
         public var holdsWeaponDrawn: Bool {
             flags.contains(.weaponDrawn)
         }
 
-        /// The actor sheathes its weapon while the package runs (docs/formats/packages.md#flags).
+        /// The actor sheathes its weapon while the package runs
+        /// (docs/skyrim/formats/packages.md#flags).
         public var putsWeaponAway: Bool {
             flags.contains(.weaponsUnequipped)
         }
 
         /// Offers services with continue if the player is near: in a cell the actor owns,
         /// each update ends the package, so the actor picks again. The game's own kind 21
-        /// is exempt (docs/formats/packages.md#flags).
+        /// is exempt (docs/skyrim/formats/packages.md#flags).
         public var picksAgainInOwnedCell: Bool {
             flags.contains([.offersServices, .continueIfPlayerNear]) && kind != .unknown(21)
         }
 
         /// Interrupt override 4: the package runs during combat. One from the combat override
-        /// list gets Ignore Combat on its running copy (docs/engine/package-schedules.md).
+        /// list gets Ignore Combat on its running copy (docs/skyrim/ai/package-schedules.md).
         public var isCombatOverride: Bool {
             interruptOverride == 4
         }

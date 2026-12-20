@@ -1,5 +1,5 @@
 // PLOC chunk: where the player stood when the game was saved, so a load puts the
-// player back there. Layout: docs/formats/opensky-save-world-chunks.md.
+// player back there. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

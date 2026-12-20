@@ -63,7 +63,7 @@ nonisolated public final class PlayerBody {
     }
 
     /// The world transform of a body at `feetPosition` facing `yaw`. Meshes face +Y and
-    /// walk-mode yaw counts from +X (docs/decisions/coordinates.md), so the rotation is
+    /// walk-mode yaw counts from +X (docs/skyrim/world/coordinates.md), so the rotation is
     /// `yaw - pi/2`.
     public static func transform(feetPosition: SIMD3<Float>, yaw: Float) -> float4x4 {
         MatrixMath.translation(feetPosition) * MatrixMath.rotationZ(radians: yaw - .pi / 2)

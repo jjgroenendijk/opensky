@@ -3,7 +3,7 @@ name: Weekly checks
 # The unit tests under each sanitizer, and the checks that read the index store.
 # Each one rebuilds everything, with instrumentation or without the compilation
 # cache, too slow for every push, so they run on a macOS runner once a week and
-# on demand (docs/tools/ci.md). A failed run opens an issue, or comments on the
+# on demand (docs/opensky/tools/ci.md). A failed run opens an issue, or comments on the
 # open one, and a green run closes it. The module metrics report of design
 # rule 6 and the design groups report of rule 7 run here too, and fail nothing.
 on:

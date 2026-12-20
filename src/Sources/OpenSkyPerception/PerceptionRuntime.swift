@@ -1,7 +1,7 @@
 // The perception pass: who looks at whom, and at what cost. Three named bounds:
 // `maximumPairs` (nearest win; `droppedPairCount` counts the rest),
 // `pairsPerStep` round-robin, and `maximumStepsPerAdvance`. The roster is sorted
-// by `ReferenceKey`, so runs are deterministic. See docs/engine/detection.md.
+// by `ReferenceKey`, so runs are deterministic. See docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyFormatsESM

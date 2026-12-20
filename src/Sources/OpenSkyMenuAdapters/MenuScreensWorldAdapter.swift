@@ -129,7 +129,7 @@ extension MenuScreensWorldAdapter: SleepWaitWorld {
 
     /// The clock moves in 15-minute steps. Each step ages the weather and runs the
     /// scripts' game-time timers; health, magicka, and stamina refill at the end. A sleep
-    /// passes its hours behind the black fade overlay (docs/engine/fade-overlay.md).
+    /// passes its hours behind the black fade overlay (docs/skyrim/ui/fade-overlay.md).
     public func passTime(hours: Int, sleeping: Bool) {
         guard sleeping, let gameSession = game.gameSession else {
             RestAndLevel(owner: self).passTime(hours: hours, sleeping: sleeping)
@@ -190,7 +190,8 @@ extension MenuScreensWorldAdapter {
                 )
             }
             game.actorValues.runtime?.restoreAll(on: .player)
-            // Each actor walked its path for the skipped hours (docs/engine/unloaded-actors.md).
+            // Each actor walked its path for the skipped hours
+            // (docs/skyrim/actors/unloaded-actors.md).
             hosts.packages.placeActorsAtPackagePlaces()
             game.saveGames.autosave(sleeping ? .rest : .wait)
         }

@@ -1,5 +1,5 @@
 // An NPC's bash: the bash pool pick, the Bash line, the bash reach, and the bash damage.
-// Rules: docs/engine/combat-blocking.md ("Bash").
+// Rules: docs/skyrim/combat/blocking.md ("Bash").
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

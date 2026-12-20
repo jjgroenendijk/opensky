@@ -1,6 +1,6 @@
 // The port Papyrus natives use to show things to the player: HUD notifications,
 // help messages, message boxes, and camera effects. The menus layer conforms.
-// See docs/engine/messages.md and docs/engine/kill-cam.md.
+// See docs/skyrim/ui/messages.md and docs/skyrim/camera/kill-cam.md.
 
 import Foundation
 public import OpenSkyFormatsESM

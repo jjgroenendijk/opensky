@@ -1,6 +1,6 @@
 // The particles one `EFSH` effect emits over its target: blocks of 78 slots, births from
 // points on the target, and each particle's path, size, colour, and frame over its life
-// (docs/formats/effect-shaders.md#how-the-game-emits-particles). Pure values, no Metal.
+// (docs/skyrim/formats/effect-shaders.md#how-the-game-emits-particles). Pure values, no Metal.
 
 public import OpenSkyFormatsCore
 import simd

@@ -1,5 +1,5 @@
 // A movie another movie loads into a clip with `MovieClipLoader.loadClip`, merged in when
-// the loading movie is loaded (docs/formats/swf-display-list.md#loaded-movies).
+// the loading movie is loaded (docs/skyrim/formats/swf-display-list.md#loaded-movies).
 
 /// The loaded movie's root timeline as a sprite of the loading movie, and the
 /// DoInitAction blocks that run before its first frame.

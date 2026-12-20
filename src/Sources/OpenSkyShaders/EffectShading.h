@@ -1,7 +1,7 @@
 #pragma once
 
 // BSEffectShaderProperty shading: unlit, base color, palette, and falloff, as the game's
-// effect shader works (docs/formats/nif-materials.md#effect-shapes).
+// effect shader works (docs/skyrim/formats/nif-materials.md#effect-shapes).
 
 #include "ShaderCommon.h"
 
@@ -115,7 +115,7 @@ static inline float3 effectLight(
         return 1.0;
     }
     // The game's effect light: up to 4 point lights by `1 - saturate(d^2 / r^2)`, plus the
-    // directional colour, with no facing term (docs/formats/nif-materials.md#effect-shapes).
+    // directional colour, with no facing term (docs/skyrim/formats/nif-materials.md#effect-shapes).
     float3 light = frame.effectLightColor;
     for (uint index = 0; index < min(pointLightCount, 4u); ++index) {
         float3 toLight = pointLights[index].positionRadius.xyz - input.worldPosition;

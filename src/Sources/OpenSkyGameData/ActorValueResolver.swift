@@ -1,7 +1,7 @@
 // Plugin-side seam of the actor-value subsystem: turns an NPC_ FormID into the
 // derived base values, walking the template chain and the RACE and CLAS records.
 // Immutable and record-only, like `InventoryBaselineResolver`; the runtime asks
-// it for baselines. See docs/engine/actor-values.md.
+// it for baselines. See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 import OpenSkyFormatsCore

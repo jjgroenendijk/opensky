@@ -1,6 +1,6 @@
 // A wall clock an agent can freeze, step by exact frames, and scale. Every
 // frame clock reads the renderer's `WallClock`, so freezing this one freezes
-// the whole simulation while the window keeps drawing (docs/tools/agent-control.md).
+// the whole simulation while the window keeps drawing (docs/opensky/tools/agent-control.md).
 
 public import Foundation
 import QuartzCore

@@ -1,5 +1,6 @@
 // Health damage in combat: difficulty, knock-back, reflected blows, falls, and the
-// kill rule of a kill move. See docs/engine/combat.md and docs/engine/impulses.md#hits.
+// kill rule of a kill move. See docs/skyrim/combat/loop.md and
+// docs/skyrim/physics/impulses.md#hits.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

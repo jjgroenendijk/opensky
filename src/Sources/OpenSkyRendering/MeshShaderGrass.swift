@@ -1,5 +1,5 @@
 // Mesh-shader grass: the meshlets of each grass mesh, the pipeline that culls and draws
-// them, and the counts the readout shows. See docs/rendering/mesh-shader-grass.md.
+// them, and the counts the readout shows. See docs/opensky/world/mesh-shader-grass.md.
 
 public import Metal
 import MetalKit

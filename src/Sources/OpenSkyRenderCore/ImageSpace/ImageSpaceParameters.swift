@@ -1,5 +1,5 @@
 // The post-process values one frame applies: an `IMGS` baseline, blended by
-// weight, with active `IMAD` modifiers on top. See docs/rendering/image-space.md.
+// weight, with active `IMAD` modifiers on top. See docs/skyrim/rendering/image-space.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -197,7 +197,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
 }
 
 /// The radial blur of the strongest modifier: a blur along lines from `center` that
-/// rises from `start` and falls after `downStart`. See docs/rendering/image-space.md.
+/// rises from `start` and falls after `downStart`. See docs/skyrim/rendering/image-space.md.
 nonisolated public struct ImageSpaceRadialBlur: Equatable, Sendable {
     public var strength: Float = 0
     public var rampUp: Float = 0
@@ -255,7 +255,7 @@ nonisolated public struct ImageSpaceRadialBlur: Equatable, Sendable {
 
 /// The low two bits of the depth of field code: 0 blurs both sides of the focus distance,
 /// front the near side, back the far side, and front with back nothing
-/// (docs/rendering/post-effects.md#the-games-blur).
+/// (docs/skyrim/rendering/post-effects.md#the-games-blur).
 nonisolated public enum DepthOfFieldSides: UInt32, Equatable, Sendable {
     case both = 0
     case front = 1

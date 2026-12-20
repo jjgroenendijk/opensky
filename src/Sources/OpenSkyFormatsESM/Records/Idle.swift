@@ -1,6 +1,6 @@
 // IDLE idle animation, ANIO animated object, and IDLM idle marker. An IDLE
 // names its parent and previous sibling, so the idle tree is rebuilt from
-// links. Layout and sources: docs/formats/idle.md.
+// links. Layout and sources: docs/skyrim/formats/idle.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The Shout package procedure: the actor gets up and turns to face its target, any
 // reference, or only its head, waits while another actor blocks the line, then voice
-// casts the highest word of the shout. See docs/engine/shouts.md#an-npc-shout.
+// casts the highest word of the shout. See docs/skyrim/magic/shouts.md#an-npc-shout.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // What sprinting and blocking take from stamina. The values are the install's;
-// see docs/engine/actor-value-store.md, "Stamina use".
+// see docs/skyrim/progression/actor-value-store.md, "Stamina use".
 
 import Foundation
 

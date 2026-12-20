@@ -1,6 +1,6 @@
 // The `img://` pictures a book names, such as its illuminated first letters. They load off
 // the main actor before the page movie starts, then go into the movie as exported bitmaps.
-// See docs/engine/books.md#the-movie.
+// See docs/skyrim/ui/books.md#the-movie.
 
 import Foundation
 public import OpenSkyFormatsSWF

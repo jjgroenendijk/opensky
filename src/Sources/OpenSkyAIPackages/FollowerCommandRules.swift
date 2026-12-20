@@ -1,5 +1,5 @@
 // Follower command mode: whether a follower agrees to use the target the player picked,
-// and what it then does. See docs/engine/follower-commands.md.
+// and what it then does. See docs/skyrim/ai/follower-commands.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

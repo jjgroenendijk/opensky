@@ -159,7 +159,7 @@ nonisolated public struct ResolvedBodyPart: Equatable, Sendable {
 
 /// One rigid model hung off a named skeleton bone, such as a drawn weapon.
 /// `bone` is a Havok rig name from `ActorAttachmentBone`, such as `Weapon` under
-/// `NPC R Hand [RHnd]` (docs/engine/actor-resolution.md).
+/// `NPC R Hand [RHnd]` (docs/skyrim/actors/actor-resolution.md).
 nonisolated public struct ResolvedAttachment: Equatable, Sendable {
     /// WEAP, AMMO, or shield ARMA model path, relative to Data/.
     public let modelPath: String

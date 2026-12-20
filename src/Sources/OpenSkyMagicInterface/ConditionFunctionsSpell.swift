@@ -2,7 +2,7 @@
 // GetDisease, 500 EPAlchemyGetMakingPoison, 501 EPAlchemyEffectHasKeyword, 596
 // SpellHasKeyword, 602 IsWardState, 627 IsDualCasting, 693 EPMagic_SpellHasKeyword,
 // 696 EPMagic_SpellHasSkill, 713 SpellHasCastingPerk, 721 IsPoison, 724
-// EffectWasDualCast. See docs/engine/condition-functions-world.md#spells.
+// EffectWasDualCast. See docs/skyrim/scripting/condition-functions-world.md#spells.
 
 import Foundation
 public import OpenSkyConditions

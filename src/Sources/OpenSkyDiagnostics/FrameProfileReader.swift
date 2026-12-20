@@ -1,4 +1,4 @@
-// Reads a frame profile recording back for the report (docs/tools/frame-profiler.md).
+// Reads a frame profile recording back for the report (docs/opensky/tools/frame-profiler.md).
 
 public import Foundation
 public import OpenSkyFormatsCore

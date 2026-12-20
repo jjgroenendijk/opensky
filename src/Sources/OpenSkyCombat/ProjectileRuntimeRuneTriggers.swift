@@ -1,6 +1,6 @@
 // A rune is a projectile on a trigger collision layer. A cone or a spell projectile that
 // touches it detonates it on its own next update, and a placed rune gets an `OnHit`.
-// See docs/engine/spell-delivery.md#cones-and-walls.
+// See docs/skyrim/magic/spell-delivery.md#cones-and-walls.
 
 import OpenSkyCombatInterface
 import OpenSkyGameData

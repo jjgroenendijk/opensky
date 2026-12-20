@@ -1,7 +1,7 @@
 // App side of the actor sub-graphs: hands the coordinator the live effects and the worn
 // armour addons, steps it in the world update, and sends a sub-graph's events on as its
 // actor's.
-// The rules live in `EffectGraphCoordinator` (docs/engine/effect-graphs.md).
+// The rules live in `EffectGraphCoordinator` (docs/skyrim/animation/effect-graphs.md).
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior

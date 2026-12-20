@@ -1,5 +1,5 @@
 // Which record fields engine code reads, as `tools/lint-index/record-field-reads.py` lists
-// them from the index store, and the gap rows it gives a field census (docs/tools/gaps.md).
+// them from the index store, and the gap rows it gives a field census (docs/opensky/tools/gaps.md).
 
 import Foundation
 import OpenSkyFormatsCore

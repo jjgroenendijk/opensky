@@ -40,7 +40,7 @@ struct EncounterZoneTests {
         #expect(veryShort.skipped.total == 0)
     }
 
-    /// The DATA flag bits docs/formats/records.md lists.
+    /// The DATA flag bits docs/skyrim/formats/records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(EncounterZone.Flags, UInt8)] = [
             (.neverResets, 0x01), (.matchesPlayerBelowMinimumLevel, 0x02),

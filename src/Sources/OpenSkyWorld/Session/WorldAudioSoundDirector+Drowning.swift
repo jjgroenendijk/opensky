@@ -1,5 +1,5 @@
 // The player's drowning sound: at 0 breath, a new clip of `NPCHumanDrowning` starts each time
-// the last has ended. A clip is never stopped early. See docs/engine/walk-mode.md#drowning.
+// the last has ended. A clip is never stopped early. See docs/skyrim/world/walk-mode.md#drowning.
 
 import OpenSkyAudio
 import OpenSkyFormatsESM

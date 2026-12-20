@@ -1,5 +1,5 @@
 // Footstep tag to sound over synthetic records: the chain the footstep
-// director walks. See docs/engine/audio.md.
+// director walks. See docs/opensky/audio/audio.md.
 
 import Foundation
 @testable import OpenSkyAudio

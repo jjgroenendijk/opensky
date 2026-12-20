@@ -1,6 +1,6 @@
 // Text fields a script makes with `MovieClip.createTextField`. The movie holds no
 // DefineEditText for them, so the runtime keeps their definitions, under character ids
-// counted down from the top of the `UI16` range. See docs/engine/as2-display-runtime.md#text.
+// counted down from the top of the `UI16` range. See docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 

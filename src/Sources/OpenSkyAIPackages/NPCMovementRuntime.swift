@@ -35,7 +35,7 @@ public struct NPCMovementWorld {
 
     public typealias VehicleCollisionQuery = (ModelBounds, Set<UInt32>) -> [StaticCollisionShape]
     /// The speeds of the movement type an actor's graph state names; nil keeps the
-    /// default type's (docs/engine/navigation.md#npc-path-following).
+    /// default type's (docs/skyrim/ai/navigation.md#npc-path-following).
     public var movementSpeeds: (ReferenceKey) -> ActorMovementSpeeds = { _ in
         ActorMovementSpeeds()
     }

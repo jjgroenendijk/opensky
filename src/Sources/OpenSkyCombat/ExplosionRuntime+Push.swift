@@ -1,5 +1,5 @@
 // The push of an explosion: loose bodies by `fGameplayImpulseMult*`, actors knocked
-// down by the blast's mode, and a splash under water (docs/engine/impulses.md#explosions).
+// down by the blast's mode, and a splash under water (docs/skyrim/physics/impulses.md#explosions).
 
 import Foundation
 import OpenSkyCombatInterface

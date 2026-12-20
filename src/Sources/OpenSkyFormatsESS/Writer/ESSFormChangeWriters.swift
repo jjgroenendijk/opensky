@@ -1,6 +1,6 @@
 // Encoders for the `NPC_`, `QUST`, and `INFO` change forms: the inverses of their
 // decoders, writing each present part in the decoder's flag order.
-// See docs/formats/ess-change-forms.md.
+// See docs/skyrim/formats/ess-change-forms.md.
 
 import Foundation
 

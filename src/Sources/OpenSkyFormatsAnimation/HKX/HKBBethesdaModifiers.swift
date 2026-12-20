@@ -1,6 +1,6 @@
 // Bethesda's small modifier classes. `BSSpeedSamplerModifier` turns movement
 // input into the `Speed` variable that the locomotion blenders weight against.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

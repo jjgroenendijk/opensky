@@ -1,5 +1,5 @@
 // The container and barter menu transactions. The menu owns the selection;
-// these move the items and the gold. See docs/engine/barter.md.
+// these move the items and the gold. See docs/skyrim/items/barter.md.
 
 import OpenSkyConditions
 import OpenSkyCrimeInterface

@@ -1,5 +1,5 @@
 // Which standing actors a walker plans round, and the zones its new path avoids.
-// See docs/engine/navigation.md#blocked-walks.
+// See docs/skyrim/ai/navigation.md#blocked-walks.
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface

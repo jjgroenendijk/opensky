@@ -1,5 +1,5 @@
 // Lock state of one door or container: the XLOC baseline with a runtime delta on
-// top. The difficulty bands and their names are on docs/engine/locks.md.
+// top. The difficulty bands and their names are on docs/skyrim/world/locks.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState

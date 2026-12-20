@@ -1,6 +1,6 @@
 // The write side of `ESSReader`: the save's own types over a little-endian buffer.
 // A value the format cannot hold is a typed error, never a silent cut.
-// See docs/formats/ess.md#basic-types.
+// See docs/skyrim/formats/ess.md#basic-types.
 
 public import Foundation
 public import OpenSkyFormatsCore

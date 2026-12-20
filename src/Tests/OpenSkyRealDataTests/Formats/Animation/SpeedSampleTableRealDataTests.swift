@@ -1,5 +1,5 @@
 // The install's speed file parses, and the human walk maps a body speed to the blend
-// speed whose feet match it (docs/formats/speed-data.md).
+// speed whose feet match it (docs/skyrim/formats/speed-data.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

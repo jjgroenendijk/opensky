@@ -2,7 +2,7 @@
 // "Skyrim:Disposition", Relationship Rank: the allowance works "only on items that
 // belong to that person's faction, not items that are owned by that person", and "is
 // only evaluated once", so a friend who later becomes an ally keeps the friend value.
-// See docs/engine/crime.md.
+// See docs/skyrim/crime/bounty.md.
 
 public import OpenSkyCrimeInterface
 public import OpenSkyFactionsInterface

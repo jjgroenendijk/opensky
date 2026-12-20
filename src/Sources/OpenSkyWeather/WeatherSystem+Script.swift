@@ -1,6 +1,6 @@
 // What Papyrus `Weather.ForceActive`, `SetActive`, and `ReleaseOverride` ask of the weather
 // runtime: the override slot, a waiting base request, and the override's expiry
-// (docs/engine/weather.md#scripts).
+// (docs/skyrim/sky/weather.md#scripts).
 
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface

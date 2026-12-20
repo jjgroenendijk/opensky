@@ -1,7 +1,7 @@
 # OpenSky - the one entry point for everything scripted (AGENTS.md). `make help`
 # lists every target. A recipe is one command: the logic lives in a script under
 # tools/ that takes arguments, so the Makefile reads as a table of what runs
-# (docs/tools/build-system.md).
+# (docs/opensky/tools/build-system.md).
 
 # The options, each with one meaning everywhere. Any other variable on the command
 # line fails the run, so a mistyped option is not silently ignored.

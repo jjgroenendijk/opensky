@@ -1,5 +1,5 @@
 // What a package's own record does at its begin, end, and change events: an idle and a
-// line (docs/formats/packages.md#events). The weapon flags act at each update instead.
+// line (docs/skyrim/formats/packages.md#events). The weapon flags act at each update instead.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // PlaceObject3 FILTERLIST: drop shadow, glow, and blur keep their values; the other kinds
-// keep only their FilterID. Layout: docs/formats/swf-display-list.md#filters.
+// keep only their FilterID. Layout: docs/skyrim/formats/swf-display-list.md#filters.
 
 import Foundation
 

@@ -1,7 +1,7 @@
 // Shows a loading screen over a transition: covers the view at once, picks
 // the screen when the destination is known, holds it for the minimum time,
 // then fades back. Doors, fast travel, and loads call it.
-// See docs/engine/loading-screens.md.
+// See docs/skyrim/ui/loading-screens.md.
 
 import Foundation
 public import OpenSkyConditions

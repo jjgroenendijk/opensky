@@ -1,6 +1,6 @@
 // `hkt show <path>` decodes one Havok binary tagfile; `hkt sweep` decodes every
 // archived `.hkt` and tallies classes, cloth classes, and skeleton bones.
-// See docs/formats/hkt-tagfile.md.
+// See docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 import OpenSkyCLIArguments

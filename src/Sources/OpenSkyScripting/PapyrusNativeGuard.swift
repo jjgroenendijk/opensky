@@ -2,7 +2,8 @@
 // `Faction.CanPayCrimeGold`, `PlayerPayCrimeGold` and `SendPlayerToJail`. The
 // failure policy is the crime family's.
 //
-// Documented in docs/engine/papyrus-activation.md and docs/engine/guard-response.md.
+// Documented in docs/skyrim/scripting/papyrus-activation.md and
+// docs/skyrim/crime/guard-response.md.
 
 import Foundation
 import OpenSkyCrimeInterface

@@ -1,5 +1,5 @@
 // Counts, per stored field of the decoded record types, the records that carry a value in
-// it, so the gap report can rank the fields no engine code reads (docs/tools/gaps.md).
+// it, so the gap report can rank the fields no engine code reads (docs/opensky/tools/gaps.md).
 // It reads the values through reflection, so a new field is counted with no edit here. It
 // also counts the flag bits and enum cases each field holds, for the flags and enums areas.
 

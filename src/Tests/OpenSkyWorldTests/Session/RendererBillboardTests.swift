@@ -1,6 +1,6 @@
 // A rigid shape below a billboard node turns to the camera in the static vertex shader,
 // so every placement of the mesh shares one instanced draw
-// (docs/formats/nif-sequences.md#billboard-nodes). Skips without Metal 4.
+// (docs/skyrim/formats/nif-sequences.md#billboard-nodes). Skips without Metal 4.
 
 import Foundation
 import Metal

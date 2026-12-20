@@ -2,7 +2,7 @@
 // writing through `WorldStateStore.set`. Spells are never held, so they do not
 // go through `EquipmentRuntime.equip`, which refuses unheld items. Readying a
 // spell unequips the weapon or shield in its hand. See
-// docs/engine/spellcasting.md and docs/engine/inventory-equipment.md.
+// docs/skyrim/magic/spellcasting.md and docs/skyrim/items/inventory-equipment.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -87,7 +87,7 @@ public struct SpellbookRuntime: SpellbookAccess {
     }
 
     /// Any actor, as the game sends them from adding or removing a spell
-    /// (docs/engine/story-manager.md#which-events-the-game-sends).
+    /// (docs/skyrim/quests/story-manager.md#which-events-the-game-sends).
     private func reportStoryEvent(for spell: ReferenceKey, actor: ReferenceKey, removed: Bool) {
         guard let storyEvents, let type = record(spell)?.spellType else { return }
         let form = StoryEventData.form(of: spell)
@@ -151,7 +151,7 @@ public struct SpellbookRuntime: SpellbookAccess {
 
     /// Opens `book` as `holder`: marks it read and teaches its spell the first time
     /// (<https://en.uesp.net/wiki/Skyrim:Books>). No source says the tome leaves the
-    /// inventory, so it stays (docs/engine/spellcasting.md).
+    /// inventory, so it stays (docs/skyrim/magic/spellcasting.md).
     /// - Returns: what the reading did.
     @discardableResult
     func read(

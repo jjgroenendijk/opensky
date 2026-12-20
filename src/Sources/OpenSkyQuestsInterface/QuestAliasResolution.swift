@@ -1,7 +1,7 @@
 // The one place that answers "what is in this quest alias now?". A value type,
 // so a condition on a cell build queue reads a snapshot. A VMAD property names an
 // alias by number and a CIS1/CIS2 override by name, so there are two lookups.
-// See docs/engine/quest-state.md.
+// See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyConditions

@@ -21,7 +21,7 @@ struct RagdollRealDataTests {
 
     /// The census reports 9 `bhkRagdollConstraint` and 8
     /// `bhkLimitedHingeConstraint` on this file over 18 `bhkRigidBody` blocks
-    /// (`openskycli nif`, and docs/formats/nif-collision.md). A build that
+    /// (`openskycli nif`, and docs/skyrim/formats/nif-collision.md). A build that
     /// resolves fewer has lost a limb somewhere.
     private static let expectedBoneCount = 18
     private static let expectedJointCount = 17
@@ -180,7 +180,7 @@ struct RagdollRealDataTests {
     /// The animation rig, which is the skeleton whose bone names the ragdoll
     /// bodies are resolved against. `skeleton.hkx` carries two — the 99-bone
     /// animation rig and the 18-bone ragdoll physics skeleton — and it is the
-    /// animation one this engine poses (docs/formats/hka-skeleton.md).
+    /// animation one this engine poses (docs/skyrim/formats/hka-skeleton.md).
     private static func rig(vfs: VirtualFileSystem) throws -> HKASkeleton {
         let file = try HKXFile(data: vfs.contents(forPath: skeletonRig))
         let skeletons = try HKASkeleton.skeletons(in: file)

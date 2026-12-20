@@ -1,5 +1,5 @@
 // A standing long body that a moving long body pushes at its rear turns that rear away for a
-// short time (docs/engine/character-contacts.md).
+// short time (docs/skyrim/physics/character-contacts.md).
 
 import OpenSkyPhysics
 import OpenSkyPlayer

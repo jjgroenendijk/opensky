@@ -1,5 +1,5 @@
 // Ragdoll readout lines, formatted in the engine target so a unit test can check them
-// without a window. See docs/engine/ragdoll.md.
+// without a window. See docs/skyrim/physics/ragdoll.md.
 
 import Foundation
 import OpenSkyPhysics

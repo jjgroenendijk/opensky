@@ -1,7 +1,7 @@
 // Applies runtime state during a cell build: the single point where plugin data meets
 // the `WorldStateSnapshot`. Rendering and collision use the same effective placements,
 // so a moved object's mesh and collider agree. Deltas come from a dictionary built once
-// per build. See docs/engine/runtime-state.md.
+// per build. See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -129,7 +129,8 @@ nonisolated extension CellSceneBuilder.CellReferenceStateBuilder {
                 }
                 continue
             }
-            // An attached child goes with its parent's model (docs/formats/placed-references.md).
+            // An attached child goes with its parent's model
+            // (docs/skyrim/formats/placed-references.md).
             if let parentID = ref.details.links["XATR"], let parent = entriesByFormID[parentID] {
                 let parentState = ReferenceState(baseline: parent).applying(deltas[parent.key])
                 guard !parentState.deletion.isDeleted, enable.isEnabled(parent) else {

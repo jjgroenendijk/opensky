@@ -1,5 +1,5 @@
 // CELL MHDT: the highest point of each 128 by 128 unit square of an exterior cell.
-// Layout: docs/formats/world-records.md#how-the-game-uses-the-cell-extras.
+// Layout: docs/skyrim/formats/world-records.md#how-the-game-uses-the-cell-extras.
 
 public import Foundation
 import OpenSkyFormatsCore

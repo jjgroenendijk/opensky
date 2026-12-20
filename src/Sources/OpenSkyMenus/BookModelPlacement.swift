@@ -1,5 +1,5 @@
 // Where the 3D book stands in its own scene, the camera that draws it, how it glides in
-// and out, and its two lights. See docs/engine/books.md#placement-and-lights.
+// and out, and its two lights. See docs/skyrim/ui/books.md#placement-and-lights.
 
 import OpenSkyFormatsCore
 public import OpenSkyRenderCore

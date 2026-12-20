@@ -1,6 +1,6 @@
 // The data scenes and the story manager read at runtime: the SCEN and SM node
-// indexes, and the load order the `.seq` pass walks. See docs/engine/scenes.md
-// and docs/engine/story-manager.md.
+// indexes, and the load order the `.seq` pass walks. See docs/skyrim/dialogue/scenes.md
+// and docs/skyrim/quests/story-manager.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

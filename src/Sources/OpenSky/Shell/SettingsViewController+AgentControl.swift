@@ -1,7 +1,8 @@
 // The "Agent control" switch opens the socket `openskycli game` talks to
-// (docs/tools/agent-control.md); "Developer console" lets the console key open the console
-// window (docs/tools/game-console.md); "Record frame profile" records each frame's stage times
-// (docs/tools/frame-profiler.md). Developer tooling, so it shows with "Show details".
+// (docs/opensky/tools/agent-control.md); "Developer console" lets the console key open the console
+// window (docs/opensky/tools/game-console.md); "Record frame profile" records each frame's stage
+// times
+// (docs/opensky/tools/frame-profiler.md). Developer tooling, so it shows with "Show details".
 
 import AppKit
 import OpenSkyGameData

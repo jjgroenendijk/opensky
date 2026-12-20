@@ -1,6 +1,6 @@
 // Which script instances serve which running magic effects. Pure bookkeeping for the
 // `ActiveMagicEffect` scripts (<https://ck.uesp.net/wiki/ActiveMagicEffect_Script>).
-// See docs/engine/papyrus-magic-effects.md.
+// See docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // The plugins after the first: their CELL overrides, the REFR and ACHR records
 // they add to or change in a cell, and their base objects. Records are numbered
 // in the load-order space, so `Skyrim.esm` FormIDs keep their value
-// (docs/engine/cell-scene.md#load-order).
+// (docs/skyrim/world/cell-scene.md#load-order).
 
 import Foundation
 import OpenSkyFormatsCore

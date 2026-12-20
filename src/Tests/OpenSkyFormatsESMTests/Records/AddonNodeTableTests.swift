@@ -1,5 +1,5 @@
 // The ADDN node index table over synthetic nodes.
-// Rule: docs/formats/visual-effects.md#node-index-table.
+// Rule: docs/skyrim/formats/visual-effects.md#node-index-table.
 
 import Foundation
 @testable import OpenSkyFormatsESM

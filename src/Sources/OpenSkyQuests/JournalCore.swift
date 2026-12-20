@@ -1,5 +1,5 @@
 // The pure rules of the journal readouts: which quests the readout lists and how
-// it words an objective. Values in, values out. See docs/engine/journal.md.
+// it words an objective. Values in, values out. See docs/skyrim/ui/journal.md.
 
 import OpenSkyFormatsESM
 public import OpenSkyQuestsInterface

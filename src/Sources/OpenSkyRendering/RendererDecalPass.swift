@@ -1,6 +1,6 @@
 // Decals and the particle systems of effect models, the two effect lists the
 // world hands the renderer when they change rather than every frame. See
-// docs/rendering/decals.md and docs/rendering/visual-effects.md.
+// docs/skyrim/rendering/decals.md and docs/opensky/rendering/visual-effects.md.
 
 import Metal
 import OpenSkyRenderResources

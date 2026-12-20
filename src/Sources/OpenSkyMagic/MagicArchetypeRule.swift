@@ -1,6 +1,6 @@
 // What each MGEF archetype does, as one rule per archetype. Pure. The table and
 // every quote come from the Creation Kit wiki's Magic Effect page
-// (<https://ck.uesp.net/wiki/Magic_Effect>). See docs/engine/magic-archetypes.md.
+// (<https://ck.uesp.net/wiki/Magic_Effect>). See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -89,7 +89,7 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
     case influence(MagicInfluenceKind)
     case dispel(MagicDispelFilter)
     /// "Has no effect other than any Papyrus Scripts specified", "Not Used", or an
-    /// archetype that cannot reach its target. See docs/engine/magic-archetypes.md.
+    /// archetype that cannot reach its target. See docs/skyrim/magic/archetypes.md.
     case carrier
     /// "Modifies the target actor value by the computed magnitude times the
     /// fMagicVACPartTargetedMult Game Setting".

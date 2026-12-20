@@ -1,6 +1,6 @@
 // The quarter-size blurs of the split image-space pass: the bloom
-// (docs/rendering/image-space-chain.md#bloom), the depth of field's blurred copy
-// (docs/rendering/post-effects.md#the-games-blur), and the full-screen blur.
+// (docs/skyrim/rendering/image-space-chain.md#bloom), the depth of field's blurred copy
+// (docs/skyrim/rendering/post-effects.md#the-games-blur), and the full-screen blur.
 
 import Metal
 import OpenSkyShaderTypes

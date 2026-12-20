@@ -1,6 +1,6 @@
 // The crime half of the Papyrus world seam: read, modify, and set crime gold,
 // and raise the assault and trespass alarms. Every write is one `CrimeRuntime`
-// call. See docs/engine/papyrus-activation.md and docs/engine/crime.md.
+// call. See docs/skyrim/scripting/papyrus-activation.md and docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyFormatsESM

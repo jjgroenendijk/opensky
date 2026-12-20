@@ -1,5 +1,5 @@
 // Whether a package actor stands in a cell it owns: by its base, or by a faction in which
-// it has the needed rank. See docs/formats/packages.md#flags.
+// it has the needed rank. See docs/skyrim/formats/packages.md#flags.
 
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages

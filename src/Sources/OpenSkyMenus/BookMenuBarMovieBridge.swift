@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\bookmenu.swf`, the button bar drawn over the
 // book pages. Its frame script calls `BottomBar.InitExtensions`, which registers
-// `ShowTakeButton(show, steal)` with GameDelegate. See docs/engine/books.md#the-button-bar.
+// `ShowTakeButton(show, steal)` with GameDelegate. See docs/skyrim/ui/books.md#the-button-bar.
 
 import Foundation
 public import OpenSkyFormatsSWF

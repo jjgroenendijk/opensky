@@ -1,5 +1,5 @@
 // The places around one target: the arcs its fighters booked, so two of them do not
-// stand in one place. See docs/engine/combat-movement.md#places-around-the-target.
+// stand in one place. See docs/skyrim/combat/movement.md#places-around-the-target.
 
 import Foundation
 import OpenSkyCombatInterface

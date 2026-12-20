@@ -1,4 +1,4 @@
-// The discovery music a map marker type picks (docs/engine/music.md#discovery-music).
+// The discovery music a map marker type picks (docs/skyrim/audio/music.md#discovery-music).
 
 import OpenSkyAudio
 import Testing

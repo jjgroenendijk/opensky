@@ -2,7 +2,7 @@
 // fired graph events to positional sources, gait selection, the enable toggle,
 // and the readout force-trigger. Synthetic plugins and a stubbed file loader —
 // no real audio device, no VFS, no extracted game file. See
-// docs/engine/audio.md and docs/engine/walk-mode.md.
+// docs/opensky/audio/audio.md and docs/skyrim/world/walk-mode.md.
 
 import AVFAudio
 import Foundation

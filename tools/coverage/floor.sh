@@ -1,5 +1,5 @@
 #!/bin/sh
-# Coverage floors (docs/decisions/test-coverage-rules.md), from the last
+# Coverage floors (docs/opensky/decisions/test-coverage-rules.md), from the last
 # `make test PLAN=UnitTests COVERAGE=1` run. Each test run rewrites the profile, so
 # a filtered run reads too low.
 #

@@ -1,7 +1,7 @@
 // Stock Havok modifiers that wrap other modifiers, evaluate expressions, raise
 // events, or damp values. All derive `hkbModifier` -> `hkbNode`, so `m_enable`
 // at 0x48 is the last inherited member and each class's own members start at
-// 0x50. Byte map: docs/formats/hkx-behavior-modifiers.md.
+// 0x50. Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

@@ -10,7 +10,7 @@ description: Reverse-engineers and implements a Skyrim SE file format - spec cit
 
 ## 1. Find the source
 
-- A format with a page in `docs/formats/` is already cited and confirmed. Trust the page,
+- A format with a page in `docs/skyrim/formats/` is already cited and confirmed. Trust the page,
   and go upstream only to extend past it.
 - Otherwise use an open spec: the UESP wiki (read its offline mirror, `consulting-uesp-wikis`
   skill), xEdit (SSEEdit) `wbDefinitionsTES5.pas`, NifTools `nif.xml`, BSArch notes, the
@@ -20,20 +20,20 @@ description: Reverse-engineers and implements a Skyrim SE file format - spec cit
 - Before you read or cite a source not listed here, load the `using-outside-sources` skill.
   It says which sources are allowed and what may be taken from them.
 - Upstream hosts have access quirks (blocked hosts, non-default branches). Check
-  `docs/tools/environment.md` before fighting a 403 or a 404.
+  `docs/opensky/tools/environment.md` before fighting a 403 or a 404.
 
 ## 2. Pick the module and a model
 
 Each format family is one module, and it imports only `OpenSkyFormatsCore`
-(`docs/tools/modules.md` lists the families; `tools/lint/module-graph.sh` fails on another import).
+(`docs/opensky/tools/modules.md` lists the families; `tools/lint/module-graph.sh` fails on another import).
 The parser goes in `src/Sources/OpenSkyFormats<Family>/<Format>/`.
 
 Copy the shape of an existing format:
 
 | Kind | Parser | Fixture | Unit tests | Page |
 | --- | --- | --- | --- | --- |
-| Binary container | `src/Sources/OpenSkyFormatsCore/BSA/BSAArchive.swift` | `src/Tests/OpenSkyFormatsTesting/Core/BSA/BSAFixture.swift` | `src/Tests/OpenSkyFormatsCoreTests/BSA/BSAArchiveTests.swift` | `docs/formats/bsa.md` |
-| ESM record | `src/Sources/OpenSkyFormatsESM/Records/Footstep.swift` | `ESMFixture` in `src/Tests/OpenSkyFormatsTesting/ESM/` | `src/Tests/OpenSkyFormatsESMTests/Records/FootstepRecordTests.swift` | `docs/formats/footstep.md` |
+| Binary container | `src/Sources/OpenSkyFormatsCore/BSA/BSAArchive.swift` | `src/Tests/OpenSkyFormatsTesting/Core/BSA/BSAFixture.swift` | `src/Tests/OpenSkyFormatsCoreTests/BSA/BSAArchiveTests.swift` | `docs/skyrim/formats/bsa.md` |
+| ESM record | `src/Sources/OpenSkyFormatsESM/Records/Footstep.swift` | `ESMFixture` in `src/Tests/OpenSkyFormatsTesting/ESM/` | `src/Tests/OpenSkyFormatsESMTests/Records/FootstepRecordTests.swift` | `docs/skyrim/formats/footstep.md` |
 
 The real-data check of the record model is
 `src/Tests/OpenSkyRealDataTests/Formats/ESM/Records/FootstepRealDataTests.swift`.
@@ -75,6 +75,6 @@ a one-line why. The spec links and the evidence go in the page, not in the code.
 
 ## 5. The docs page
 
-Write or extend `docs/formats/<name>.md` in the same commit (`writing-wiki-docs` skill):
+Write or extend `docs/skyrim/formats/<name>.md` in the same commit (`writing-wiki-docs` skill):
 the spec and version used, the byte layout, and how the layout was confirmed on the real
 install. Cite the spec in the commit body too.

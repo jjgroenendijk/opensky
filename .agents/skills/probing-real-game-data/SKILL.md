@@ -11,7 +11,7 @@ description: Runs engine code against the real Skyrim SE install to check a pars
 A probe is not throwaway code. It lands in `openskycli`, so the next session, the user, and
 `tools/probe.sh` can run the same check again.
 
-How to write a test is in the `writing-tests` skill; the CLI reference is `docs/tools/cli.md`.
+How to write a test is in the `writing-tests` skill; the CLI reference is `docs/opensky/tools/cli.md`.
 
 ## Build the probe into openskycli
 
@@ -51,7 +51,7 @@ content (root `AGENTS.md`, Legal & IP boundary).
    `openskycli preview --record <id> --angles all` (or `--ref`, `--mesh`, `--cell`). It
    writes a PNG and a JSON report per angle into `.logs/preview/<UTC>/`, lists unresolved
    assets, and exits 1 on a blank view. `--cell <id>` next to `--record` stands the record
-   in that cell with its lighting (`docs/tools/preview-render.md`).
+   in that cell with its lighting (`docs/opensky/tools/preview-render.md`).
 2. `Renderer.renderOffscreen` from a real-data test — deterministic pixel assertions
    first, with an optional local temp capture for human review (`RendererOffscreenTests`).
 3. `make run-cli ARGS="render --out .logs/<run dir>/frame.png ..."` for a cell view
@@ -62,10 +62,10 @@ Output belongs to one run, not to `.logs/` at large: allocate a run directory wi
 `tools/run-dir.sh <name>` (or write into the one a script already printed, such as
 `.logs/probe/latest`) and link that directory from the pull request, so a reviewer cannot
 mistake an older capture for this run's. `make prune` ages those directories out. The
-convention is `docs/tools/run-output.md`.
+convention is `docs/opensky/tools/run-output.md`.
 
 ## What lands in the commit
 
-- The new or extended `openskycli` command, with `docs/tools/cli.md` and the other updates
+- The new or extended `openskycli` command, with `docs/opensky/tools/cli.md` and the other updates
   the `developing-cli-commands` skill lists, or the real-data test that stays.
-- The finding itself, in `docs/formats/<name>.md` or a comment at the parse site.
+- The finding itself, in `docs/skyrim/formats/<name>.md` or a comment at the parse site.

@@ -1,5 +1,5 @@
 // When a Shout package's actor faces its target well enough to shout.
-// See docs/engine/shouts.md#an-npc-shout.
+// See docs/skyrim/magic/shouts.md#an-npc-shout.
 
 import simd
 

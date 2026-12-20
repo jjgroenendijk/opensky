@@ -1,5 +1,5 @@
 // The image-space context of the current weather blend. See
-// docs/formats/image-spaces.md, section "Resolution".
+// docs/skyrim/formats/image-spaces.md, section "Resolution".
 
 import OpenSkyFormatsESM
 public import OpenSkyGameData

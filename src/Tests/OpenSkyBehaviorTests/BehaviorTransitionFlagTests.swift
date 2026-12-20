@@ -1,5 +1,5 @@
 // Pins the transition flag bits to the table in
-// docs/engine/behavior-state-machines.md.
+// docs/skyrim/animation/behavior-state-machines.md.
 
 import OpenSkyBehavior
 import Testing

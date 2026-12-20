@@ -1,6 +1,6 @@
 // The cart exit on the real install: a prisoner's exit clip raises the arm event near its
 // end, and that event takes the live graph out of the cart state. Asserts on state and
-// event names only. See docs/engine/vehicles.md#how-an-exit-state-ends.
+// event names only. See docs/skyrim/world/vehicles.md#how-an-exit-state-ends.
 
 import Foundation
 @testable import OpenSkyActorPresentation

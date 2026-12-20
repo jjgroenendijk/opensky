@@ -1,7 +1,7 @@
 // Typed per-reference deltas `WorldStateStore` keeps where runtime state differs from
 // the plugin. A module adds a component by declaring a type and its
 // `WorldStateComponentKind`; the store is written against the erased value.
-// See docs/engine/runtime-state.md.
+// See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // Read-only index of every carryable base record in one plugin, behind one view.
 // Containers are indexed separately with `container(_:)`. Every item stacks by
 // base FormID (`ItemDefinition.stackKey`), which holds until per-instance data
-// exists (docs/engine/runtime-state.md). Single-plugin, raw-FormID keyed.
+// exists (docs/opensky/saves/runtime-state.md). Single-plugin, raw-FormID keyed.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -75,10 +75,10 @@ nonisolated public struct ItemDefinition: Equatable, Sendable {
     /// False on a weapon or ammunition the player cannot see or use, such as a creature's
     /// claws. The inventory lists leave it out.
     public var isPlayable = true
-    /// `OBND`: a dropped item needs its 3D radius of room (docs/engine/dropped-items.md).
+    /// `OBND`: a dropped item needs its 3D radius of room (docs/skyrim/items/dropped-items.md).
     public var bounds: ObjectBounds?
     /// A carried light's `DATA` time: the seconds it burns in the player's hand. Negative
-    /// never runs out. Nil on every other item (docs/formats/lighting.md).
+    /// never runs out. Nil on every other item (docs/skyrim/formats/lighting.md).
     public var burnSeconds: Float?
 
     /// The same definition with a FULL string ID replaced by its text. A missing
@@ -158,7 +158,7 @@ nonisolated public final class ItemDefinitionStore {
     /// The weapon terms of `enchantedValue(of:settings:)`, from the load order.
     public var enchantedValueSettings = EnchantedValueSettings.vanilla
     /// A potion with this keyword goes under the inventory's Misc tab
-    /// (docs/engine/inventory-menu.md#item-kinds-and-tabs).
+    /// (docs/skyrim/ui/inventory-menu.md#item-kinds-and-tabs).
     public var miscPotionKeyword: FormID?
 
     /// Potions brewed this session, which no plugin holds (`registerCreated(_:)`).

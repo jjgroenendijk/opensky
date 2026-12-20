@@ -1,5 +1,5 @@
 // ACHR, NPC_ and LVLN decoding and template resolution. Layout:
-// docs/formats/actors.md.
+// docs/skyrim/formats/actors.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -102,7 +102,7 @@ struct ActorRecordDecodeTests {
         #expect(actor.defaultOutfit == FormID(0x000C_BE2E))
     }
 
-    /// The template flag masks docs/formats/actors.md lists.
+    /// The template flag masks docs/skyrim/formats/actors.md lists.
     @Test func templateFlagBitsMatchTheDocumentedList() {
         let documented: [(ActorBase.TemplateFlags, UInt16)] = [
             (.useTraits, 0x0001), (.useStats, 0x0002), (.useFactions, 0x0004),

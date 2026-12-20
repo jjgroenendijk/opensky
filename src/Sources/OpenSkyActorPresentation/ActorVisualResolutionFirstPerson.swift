@@ -1,7 +1,7 @@
 // Projects a resolved actor visual onto the first-person rig, so one resolve serves both
 // views. The skeleton becomes `PlayerBehaviorGraph.firstPersonRigPath`, each part uses its
 // first-person model, and the FaceGen head goes. Only parts in the race's `BOD2` slots are
-// placed (docs/engine/first-person.md#equipment).
+// placed (docs/skyrim/camera/first-person.md#equipment).
 
 import Foundation
 public import OpenSkyFormatsESM

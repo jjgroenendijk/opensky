@@ -1,0 +1,150 @@
+---
+type: Subsystem
+title: Spellcasting
+description: The spellbook component, readying a spell to a hand, what refuses a cast, abilities, cast input, the casting cues OpenSky adds, saving, and the script surface.
+tags: [engine, magic, casting, spells, papyrus, conditions]
+---
+
+# Spellcasting
+
+The game's rules are on [the Skyrim page](../../skyrim/magic/spellcasting.md). A cast hands its
+effects to the [active effect runtime](active-effects.md). Spells aimed at something else are on the
+[spell delivery](spell-delivery.md) page.
+
+## The spellbook
+
+The spellbook is a world state component ([runtime state](../saves/runtime-state.md)). It holds one
+actor's known spells, the books it has read, the spell in each hand, and the game day each greater
+power was last used.
+
+These four live in one component because of one rule: a readied hand must name a known spell.
+Forgetting a spell that is in a hand clears the hand in the same write. A save whose load order no
+longer has a readied spell drops the hand instead of restoring it pointing at nothing. The
+component's initializer enforces both.
+
+A known spell this load order cannot resolve stays known, so removing a plugin destroys no progress.
+
+## Where spells come from
+
+The `SPCT` count before an actor's `SPLO` list is not read: counting the entries gives the same
+answer and cannot disagree with the file.
+
+The two start spells are named by editor ID and resolved through the load order. A load order with
+neither grants nothing.
+
+## Reading a tome
+
+The space and the full stop of the "You already know" notice are OpenSky's.
+
+## Readying a spell to a hand
+
+Spells have their own equip path. The item path refuses anything the owner does not hold, because
+equipping an item from nowhere is how a duplication bug hides. A spell is never held: it has no
+stack, and it cannot be dropped, sold, or given. Widening the item path would remove that guard.
+
+So the two share only what they collide over: hands. The spellbook runtime handles both directions.
+Readying a spell unequips the weapon or shield in that hand, and equipping a weapon unequips the
+spell in its hand.
+
+The game's readings of the hands a spell names are on the Skyrim page. What readying does with each:
+
+| Reading | What readying does |
+| --- | --- |
+| Fixed hands | Fills all of them |
+| Choice of hands | Fills the asked hand, or refuses if the slot does not offer it |
+| No hand | Refused as not hand-equippable |
+
+## The cast
+
+The cost is the one the [spell records](magic-records.md) already computed, so a manual
+cost is respected. The same one-millisecond slack as for effects keeps a held spell from skipping
+an application each second.
+
+## Dual casting
+
+The values are read from the install with `openskycli gmst list fMagicDualCasting`.
+
+## Staffs
+
+The attack button casts with a held staff instead of swinging. `openskycli game state player` shows
+the held staff under `staff`: the item, its enchantment, its charge, and its capacity.
+
+## What refuses a cast
+
+Nothing fails silently.
+
+| Refusal | Why |
+| --- | --- |
+| `noSpellReadied` | That hand holds no spell |
+| `unknownSpell` | A readied spell this load order no longer has |
+| `notCharged` | Released before the charge time |
+| `insufficientMagicka` | At begin, at release, and during a held cast |
+| `deliveryUnsupported` | A delivery OpenSky does not carry out ([spell delivery](spell-delivery.md)) |
+| `abilityNotCastable` | An ability is carried, not cast |
+| `powerAlreadyUsedToday` | The once-per-day rule |
+| `castingAnother` | A self Invisibility spell while the other hand casts |
+
+## Abilities and powers
+
+So every entry of an ability is stored as a constant effect, whatever its duration, with the source
+kind `ability`. Once a second the effects are reconciled with the abilities each loaded actor
+knows: a new ability is applied, and a forgotten one is dispelled. A racial resistance therefore
+holds while the race keeps it. An entry with conditions, such as a night-only bonus, is suspended
+while they fail ([conditions](active-effects.md#conditions)).
+
+The spellbook records the whole day number each power was last used.
+
+## Input
+
+A held button becomes a begin edge and a release edge, so it does not restart the charge every
+frame. Unequipping during a cast cancels the charge.
+
+## Casting cues
+
+A graph that raises nothing lets the spell go after 0.4 seconds, an OpenSky value. [WARNING] Whether
+a staff's graph raises the third spelling, `Spellfire`, is not confirmed; without it, the
+0.4-second fallback releases the staff.
+
+OpenSky holds the player's concentration hand in its ready phase, with no Ready sound, until the
+event. The event checks the cost and starts the spell, or resets the hand with the notice. A graph
+that raises nothing starts it after the same 0.4 seconds. A release before the event still casts
+the spell for its minimum time. NPC hands raise no events into the caster, so an NPC's
+concentration spell starts when its charge ends.
+
+### Hand art and casting light
+
+In OpenSky the player's hands follow these rules. An NPC's hand shows its art while it casts,
+because NPC hands are only readied for a cast. The art and the light sit on the magic node of
+the actor's posed skeleton: for the player in first person, the arms' skeleton. An actor with
+no posed skeleton gets the light in front of its eye.
+
+## Saving
+
+The spellbook goes in the `SPLB` chunk ([save chunks](../formats/save.md#chunks)). Readied
+hands are saved, and casts are not. A readied spell is a choice the player made. A charge in
+progress is frame state, and restoring it would put the player back mid-cast with magicka already
+spent. Nothing rejects a spellbook on content. Duplicates, a hand naming an unknown spell, and a
+used-power entry for a forgotten spell are all cleaned up by the component's initializer.
+
+## Script surface
+
+Eight condition functions read a magic snapshot per actor
+([conditions](../scripting/condition-records.md)).
+
+Twelve Papyrus natives reach the spellbook and casting, `RemoteCast` among them
+([spell natives](../scripting/papyrus-spell-natives.md)).
+
+## Spell names
+
+Without a string table, the record's own enum names stay.
+
+## Skill and cost
+
+For an NPC, OpenSky uses the same shape with the NPC settings: `1 − fMagicCasterSkillCostMult ×
+(skill × fMagicCasterSkillCostBase)^fMagicSkillCostScale`. `Skyrim.esm` has no
+`fMagicCasterSkillCostBase` record, so the Creation Kit default 0.005 applies. No source states the
+NPC formula; this is OpenSky's reading of the setting names.
+
+No source gives either form of the area and range cost terms; it is OpenSky's reading of the
+names. At the vanilla values neither changes a cost, so a stored cost stays as it is. A manual cost
+is never changed.

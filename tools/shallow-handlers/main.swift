@@ -1,5 +1,5 @@
 // Lists the Papyrus natives and condition functions the engine registers, and whether each
-// body is shallow: it answers a constant and does nothing else (docs/tools/gaps.md).
+// body is shallow: it answers a constant and does nothing else (docs/opensky/tools/gaps.md).
 // Usage: shallow-handlers <repo> <out>, or shallow-handlers --self-check.
 // Writes one row per handler: area, name, `works`, `shallow` or `on-purpose`, and the
 // constant or the reason.

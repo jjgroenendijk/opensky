@@ -1,4 +1,4 @@
-// Where `coc` puts the player in a cell (docs/engine/center-on-cell.md).
+// Where `coc` puts the player in a cell (docs/skyrim/world/center-on-cell.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

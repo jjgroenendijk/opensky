@@ -1,6 +1,6 @@
 // The developer console window: the output above, one command line below. With the
 // "Developer console" setting on, the game window's console key shows and hides it;
-// `openskycli game console open` shows it too. See docs/tools/game-console.md.
+// `openskycli game console open` shows it too. See docs/opensky/tools/game-console.md.
 
 import AppKit
 import OpenSkyAgentControl

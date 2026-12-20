@@ -1,6 +1,6 @@
 // Clip annotations that ask the engine, not the graph, to act: sounds, camera shake,
 // head tracking, and script events. The player graph, the NPC idles, and the object graphs
-// all send their fired names here. See docs/engine/animation-events.md.
+// all send their fired names here. See docs/skyrim/animation/animation-events.md.
 
 import Foundation
 public import OpenSkyBehavior

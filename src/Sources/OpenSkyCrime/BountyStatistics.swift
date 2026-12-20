@@ -1,5 +1,5 @@
 // The game's own bounty statistics, kept on its "bounty changed" event. See
-// docs/engine/crime-reports.md, Statistics.
+// docs/skyrim/crime/reports.md, Statistics.
 
 import OpenSkyCrimeInterface
 import OpenSkyFormatsESM

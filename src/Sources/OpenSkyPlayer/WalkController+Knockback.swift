@@ -34,7 +34,7 @@ nonisolated extension WalkController {
     }
 
     /// Takes another character's push for `CharacterPush.seconds`. A push still running
-    /// is replaced only by a larger one (docs/engine/character-contacts.md).
+    /// is replaced only by a larger one (docs/skyrim/physics/character-contacts.md).
     public mutating func takeCharacterPush(_ velocity: SIMD2<Float>) {
         guard velocity.x.isFinite, velocity.y.isFinite else { return }
         let running = characterPushSeconds > 0 ? simd_length(characterPush) : 0

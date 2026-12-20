@@ -1,5 +1,5 @@
 // Active-effect readout lines, formatted in the engine target so a unit test can check
-// them without a window. See docs/engine/magic.md.
+// them without a window. See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 import OpenSkyMagicInterface

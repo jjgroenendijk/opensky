@@ -2,7 +2,7 @@
 // readable data holds a FOV (no GMST, no `Skyrim_Default.ini` key), so it is our
 // setting. The eye is the rig's `Camera1st [Cam1]` bone, read every frame (z = 120.5 at
 // rest, not the capsule's 112), so animations that move it move the view.
-// See docs/engine/first-person.md.
+// See docs/skyrim/camera/first-person.md.
 
 import OpenSkyFormatsCore
 public import simd
@@ -35,7 +35,7 @@ nonisolated public struct FirstPersonCamera: Equatable, Sendable {
 
     /// The depth-range share the arms are drawn into, last, at `[0, depthSlice]`. Arms
     /// still occlude each other, and beat any world fragment beyond
-    /// `nearPlane / (1 - depthSlice)`, inside the capsule. See docs/engine/first-person.md.
+    /// `nearPlane / (1 - depthSlice)`, inside the capsule. See docs/skyrim/camera/first-person.md.
     public static let depthSlice: Float = 0.02
 
     /// The requested vertical field of view, clamped to `fovYRange`.

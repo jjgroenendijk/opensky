@@ -1,5 +1,5 @@
 // The factors of the path cost: preferred triangles, edge width, and the link types
-// the search crosses. See docs/engine/navigation.md#search.
+// the search crosses. See docs/skyrim/ai/navigation.md#search.
 
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsCore

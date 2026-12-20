@@ -1,6 +1,6 @@
 // The soft auto-aim of the player's projectiles: one target picked each frame inside a
 // small screen window, and a launch direction turned a little toward it.
-// docs/engine/combat-assist.md#projectile-auto-aim.
+// docs/skyrim/combat/assist.md#projectile-auto-aim.
 
 import Foundation
 public import OpenSkyFormatsESM

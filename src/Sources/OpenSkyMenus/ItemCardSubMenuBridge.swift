@@ -1,7 +1,7 @@
 // The item card's sub-menus that the inventory, container, and barter movies share:
 // the quantity slider (`ShowQuantityMenu`) and the confirm message
 // (`ShowConfirmMessage`). Both read `ENTER` to accept and `TAB` to cancel in the
-// card's own input handler. See docs/engine/inventory-menu.md#quantity.
+// card's own input handler. See docs/skyrim/ui/inventory-menu.md#quantity.
 
 import Foundation
 public import OpenSkyFormatsSWF

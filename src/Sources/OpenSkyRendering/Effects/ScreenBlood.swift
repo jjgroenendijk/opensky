@@ -1,6 +1,6 @@
 // The renderer's half of screen blood: textured quads over the world, under the
 // menus and the UI. The runtime that decides what shows sits in the effects module
-// (docs/rendering/visual-effects.md#blood).
+// (docs/opensky/rendering/visual-effects.md#blood).
 
 public import Metal
 import MetalKit

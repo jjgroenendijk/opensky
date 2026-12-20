@@ -1,6 +1,6 @@
 // Trigger-volume occupancy and edge events for the player and every loaded actor, each by
 // its own body. Once per rendered frame, not per physics substep
-// (docs/engine/trigger-volumes.md#the-games-test).
+// (docs/skyrim/physics/trigger-volumes.md#the-games-test).
 
 public import OpenSkyCells
 import OpenSkyFormatsESM

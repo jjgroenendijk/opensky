@@ -1,5 +1,5 @@
 // Steering and releasing an actor something else moves: a mount the player rides or
-// a dragon in flight (docs/engine/riding.md).
+// a dragon in flight (docs/skyrim/world/riding.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

@@ -1,7 +1,7 @@
 // Turns a decoded `.ess` into the contents of an OpenSky save: a world state snapshot,
 // the clock, and script state, plus a report of what did not map. The app writes the
 // contents as an `.osav` and loads it, so there is one restore path.
-// See docs/engine/ess-import.md.
+// See docs/skyrim/saves/ess-import.md.
 
 import Foundation
 import OpenSkyFormatsESM

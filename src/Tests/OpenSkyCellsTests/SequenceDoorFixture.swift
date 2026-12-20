@@ -1,6 +1,6 @@
 // A synthetic gate mesh: a root, one leaf at (10, 0, 0), and `Open` and `Close`
 // sequences that raise and lower the leaf by 100 units in one second. Layouts per
-// NifTools nif.xml; docs/formats/nif-sequences.md.
+// NifTools nif.xml; docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

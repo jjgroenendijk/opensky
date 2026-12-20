@@ -1,5 +1,5 @@
 // How a tree's leaves and bones move, from its TREE `CNAM`.
-// See docs/rendering/trees.md#the-games-tree-motion.
+// See docs/skyrim/world/trees.md#the-games-tree-motion.
 
 public import OpenSkyFormatsESM
 

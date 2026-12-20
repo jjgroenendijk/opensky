@@ -1,14 +1,14 @@
 // A towed cart's motion along its tow line: the hitch holds the shaft tip with some play,
 // so the cart lags a horse that starts, and its wheels hold it when the horse stops. Its
 // front axle swings toward the horse rather than snapping. See
-// docs/engine/vehicles.md#towing and docs/engine/cart-tow-rig.md.
+// docs/skyrim/world/vehicles.md#towing and docs/skyrim/world/cart-tow-rig.md.
 
 import OpenSkyFormatsMesh
 import OpenSkyWorldInterface
 import simd
 
 /// The tow line's play and the wheels' friction. The game builds this from Havok bodies and
-/// joints; these values give the lag seen in the game (docs/engine/unverified-values.md).
+/// joints; these values give the lag seen in the game (docs/opensky/unverified-values.md).
 nonisolated public struct VehicleTowSpring: Equatable, Sendable {
     /// How far the shaft tip may move along the line from its rest place.
     public var play: Float = 8

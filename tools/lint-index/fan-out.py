@@ -6,7 +6,7 @@ its members. Only types this repository declares under src/Sources count: the st
 library and Apple's frameworks do not. A type's own nested types, and the type it is
 nested in, do not count either. The composition root and the session scope build the object
 graph, so they are left out by name. With --gate it fails on any type over the limit.
-Usage: fan-out.py <DataStore> <repo> [--gate]. See docs/decisions/design-metrics.md.
+Usage: fan-out.py <DataStore> <repo> [--gate]. See docs/opensky/decisions/design-metrics.md.
 """
 
 import collections

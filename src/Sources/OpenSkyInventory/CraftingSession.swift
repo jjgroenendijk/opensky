@@ -1,7 +1,7 @@
 // A live crafting session at one station, run without UI like a container
 // session. Verdicts are read fresh on every call. A craft consumes and creates in
 // one inventory write, then reports a skill use. A tempering station improves a
-// held copy instead (`CraftingSession+Tempering`). See docs/engine/crafting.md.
+// held copy instead (`CraftingSession+Tempering`). See docs/skyrim/items/crafting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // Shared NiObjectNET + NiAVObject prefix for scene-graph blocks, Skyrim streams
 // only. Rotation is transposed on read so it applies to column vectors, as in
-// MatrixMath. Layout: docs/formats/nif.md.
+// MatrixMath. Layout: docs/skyrim/formats/nif.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -20,7 +20,7 @@ nonisolated extension BinaryReader {
 nonisolated public struct NIFObjectNET: Sendable {
     /// Resolved from the header string table. nil when unnamed (index -1) or
     /// the index is junk — lenient because vanilla string tables carry
-    /// exporter garbage (docs/formats/nif.md) and a bad name must not reject
+    /// exporter garbage (docs/skyrim/formats/nif.md) and a bad name must not reject
     /// the mesh.
     public let name: String?
     /// `NiExtraData` blocks, such as the root's `BSX` flags (`NIFFile.extraData(of:)`).
@@ -43,7 +43,7 @@ nonisolated public struct NIFObjectNET: Sendable {
 
 nonisolated public struct NIFObjectPrefix: Sendable {
     /// The name of editor-only geometry, such as the box of a lean marker.
-    /// Vanilla marker meshes use it; docs/formats/nif.md.
+    /// Vanilla marker meshes use it; docs/skyrim/formats/nif.md.
     static let editorMarkerName = "EditorMarker"
 
     var isEditorMarker: Bool {
@@ -71,7 +71,7 @@ nonisolated public struct NIFObjectPrefix: Sendable {
     }
 
     /// Local transform `T * R * S` (column vectors, matches
-    /// docs/decisions/coordinates.md).
+    /// docs/skyrim/world/coordinates.md).
     public var localTransform: float4x4 {
         float4x4(columns: (
             SIMD4<Float>(rotation.columns.0 * scale, 0),
@@ -97,7 +97,7 @@ nonisolated public struct NIFObjectPrefix: Sendable {
         translation = try reader.readVector3()
         // NIF multiplies row vectors (`v * M`), so reading the column groups
         // as rows gives the transpose that works on column vectors. Skeletons
-        // tear without it (docs/formats/nif.md, "Matrix33 is transposed").
+        // tear without it (docs/skyrim/formats/nif.md, "Matrix33 is transposed").
         rotation = try simd_float3x3(rows: [
             reader.readVector3(),
             reader.readVector3(),

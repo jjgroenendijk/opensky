@@ -1,6 +1,6 @@
 // Writes a whole `.ess`: header, screenshot, and a body laid out as the game lays it out,
 // with the file location table computed from the parts. Special Edition saves compress
-// the body as one raw LZ4 block. See docs/formats/ess.md#writing.
+// the body as one raw LZ4 block. See docs/skyrim/formats/ess.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -145,7 +145,7 @@ nonisolated extension ESSFileContents {
         }
         try writer.count32(globalData1.count, "global data table 1 count")
         try writer.count32(globalData2.count, "global data table 2 count")
-        // The game writes one less than the tables present (docs/formats/ess.md).
+        // The game writes one less than the tables present (docs/skyrim/formats/ess.md).
         try writer.count32(max(0, globalData3.count - 1), "global data table 3 count")
         try writer.count32(changeForms.count, "change form count")
         writer.bytes(Data(count: 15 * 4))

@@ -1,6 +1,6 @@
 // Particle birth: where and how a new particle starts, and the children a dying
 // particle spawns. Modifier semantics and what OpenSky infers:
-// docs/formats/nif-particles.md#parameter-modifiers.
+// docs/skyrim/formats/nif-particles.md#parameter-modifiers.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsMesh

@@ -1,6 +1,6 @@
 // One lookup layer over the data root: loose files under `Data/` first, then
 // archives, last opened wins. Keys ignore case and separator. Archives open lazily; a
-// malformed one is logged and skipped. See docs/formats/vfs.md.
+// malformed one is logged and skipped. See docs/skyrim/formats/vfs.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -67,7 +67,7 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     /// Opens every archive the install's plugin load order implies. Archive
     /// priority follows plugin priority, so a mod's archive overrides the
-    /// archives of every plugin loaded before it (docs/formats/vfs.md).
+    /// archives of every plugin loaded before it (docs/skyrim/formats/vfs.md).
     public convenience init(root: GameDataRoot) {
         self.init(
             dataURL: root.dataURL,

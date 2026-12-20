@@ -1,5 +1,5 @@
 // An actor that sees a friend die turns on the killer and says its line.
-// docs/engine/combat-detection-dialogue.md#detectfrienddie.
+// docs/skyrim/combat/detection-dialogue.md#detectfrienddie.
 
 import Foundation
 import OpenSkyActorsInterface

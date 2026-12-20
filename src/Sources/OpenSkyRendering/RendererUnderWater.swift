@@ -1,5 +1,5 @@
 // A camera below a water surface sees that water's under-water fog and image space
-// (docs/rendering/water.md#under-the-water).
+// (docs/skyrim/rendering/water.md#under-the-water).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -30,7 +30,7 @@ extension Renderer {
 
     /// The `WATR` under-water fog: a straight ramp from the near to the far plane to the
     /// whole shallow colour, which the weather's water multiplier scales. The fog amount is
-    /// not used (docs/rendering/water.md#under-the-water).
+    /// not used (docs/skyrim/rendering/water.md#under-the-water).
     func setUnderwaterFog(_ uniforms: inout PostEffectUniforms) {
         guard let look = waterAboveCamera else { return }
         let fog = look.shading.underwaterFog

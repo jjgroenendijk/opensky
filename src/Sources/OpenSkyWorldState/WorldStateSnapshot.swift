@@ -1,7 +1,7 @@
 // The immutable value `WorldStateStore` hands off the main actor. Entries are in
 // `ReferenceKey` order, so equal end states give equal snapshots whatever the
 // mutation order. That makes it save input and a diffable readout.
-// See docs/engine/runtime-state.md.
+// See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

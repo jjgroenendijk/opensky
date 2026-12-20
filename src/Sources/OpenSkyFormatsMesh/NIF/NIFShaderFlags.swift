@@ -105,7 +105,7 @@ nonisolated extension NIFShaderFlag {
         treeAnim, hdLODObjects, snow, snowBase, projectedUV, multiIndexSnow, noLODLandBlend
     ]
 
-    /// Bits whose behaviour OpenSky has without a read: docs/formats/nif-materials.md.
+    /// Bits whose behaviour OpenSky has without a read: docs/skyrim/formats/nif-materials.md.
     public static let lightingMatchedByDefault: Set<NIFShaderFlag> = [
         skinned, remappableTextures, noFade
     ]
@@ -117,7 +117,8 @@ nonisolated extension NIFShaderFlag {
         softEffect, externalEmittance, effectLighting, weaponBlood, ownEmit
     ]
 
-    /// Effect bits whose behaviour OpenSky has without a read: docs/formats/nif-materials.md.
+    /// Effect bits whose behaviour OpenSky has without a read:
+    /// docs/skyrim/formats/nif-materials.md.
     public static let effectMatchedByDefault: Set<NIFShaderFlag> = [skinned, noFade]
 }
 

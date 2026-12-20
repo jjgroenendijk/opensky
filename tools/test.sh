@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run one test plan (docs/tools/test-runs.md). Each plan is one xcodebuild call,
+# Run one test plan (docs/opensky/tools/test-runs.md). Each plan is one xcodebuild call,
 # so Xcode decides what runs; this script adds only what a plan needs around it.
 #
 # Usage: tools/test.sh PLAN

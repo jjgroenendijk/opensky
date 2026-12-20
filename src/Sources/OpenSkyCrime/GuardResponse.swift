@@ -2,7 +2,7 @@
 // faction (`IsGuardFaction`) whose `CRIF` names the crime faction; all 463 such
 // NPC_ records on this install confirm it. `CRVA` flags choose arrest or attack
 // (<https://ck.uesp.net/wiki/Faction>). "High enough" is `iAttackOnSightViolent`,
-// 2999 (<https://ck.uesp.net/wiki/Category:Settings>). See docs/engine/guard-response.md.
+// 2999 (<https://ck.uesp.net/wiki/Category:Settings>). See docs/skyrim/crime/guard-response.md.
 
 import Foundation
 import OpenSkyCrimeInterface
@@ -36,7 +36,7 @@ nonisolated enum GuardAction: Equatable, Sendable {
 ///
 /// Session state rather than a component, for the reason `assaultedActors`
 /// is: it answers "what happened in this encounter", and a reloaded save starts
-/// every encounter from the ledger. Recorded in docs/engine/guard-response.md.
+/// every encounter from the ledger. Recorded in docs/skyrim/crime/guard-response.md.
 nonisolated struct GuardResponseState: Equatable, Sendable {
     /// How close a guard has to be to open the conversation, in world units.
     /// The interaction ray's reach, so a guard speaks from where the player

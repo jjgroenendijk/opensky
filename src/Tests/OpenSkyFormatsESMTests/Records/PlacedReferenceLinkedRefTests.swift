@@ -1,6 +1,6 @@
 // XLKR (linked reference) decode on REFR, over synthetic bytes. Layout: UESP
 // "Skyrim Mod:Mod File Format/REFR" and xEdit dev-4.1.6 wbDefinitionsTES5.pas;
-// see docs/formats/placed-references.md.
+// see docs/skyrim/formats/placed-references.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // Where a tracked quest's objective points. A target names an alias; the alias
 // holds a reference, which may stand in the world, wait in an unloaded cell, lie
 // in a container, or be carried. Pure: lookups are passed in.
-// See docs/engine/journal.md, quest markers.
+// See docs/skyrim/ui/journal.md, quest markers.
 
 import Foundation
 public import OpenSkyConditions
@@ -113,7 +113,7 @@ nonisolated extension QuestTargetResolver {
 nonisolated extension QuestTargetResolver {
     /// A target's conditions run with its alias reference as the subject and the
     /// player as the Target run-on: vanilla's most common check is `GetDead` on the
-    /// subject. No conditions pass. See docs/engine/world-map.md.
+    /// subject. No conditions pass. See docs/skyrim/ui/world-map.md.
     public static func conditionsPass(
         _ target: Quest.Target,
         quest: FormID,

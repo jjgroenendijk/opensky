@@ -1,7 +1,7 @@
 // Material property block decode tests: BSLightingShaderProperty,
 // BSShaderTextureSet (+ VFS path normalization), NiAlphaProperty. Synthetic
 // in-code payloads only (NIFFixture); layouts per NifTools nif.xml;
-// docs/formats/nif.md.
+// docs/skyrim/formats/nif.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

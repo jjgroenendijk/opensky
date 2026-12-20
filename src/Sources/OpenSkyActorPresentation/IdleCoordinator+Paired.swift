@@ -1,5 +1,5 @@
 // Paired idles: one `IDLE` starts two actors' graphs, each on its own half of one
-// synchronized clip. See docs/engine/paired-animations.md.
+// synchronized clip. See docs/skyrim/animation/paired-animations.md.
 
 import OpenSkyBehavior
 public import OpenSkyFormatsESM
@@ -31,7 +31,7 @@ extension IdleCoordinator {
 
     /// Each actor gets `PairEnd`; one whose graph does not handle it gets `PairedStop` while
     /// nobody of the pair is dead, once its graph has run. See
-    /// docs/engine/paired-animations.md#ending-a-pair.
+    /// docs/skyrim/animation/paired-animations.md#ending-a-pair.
     func finishPair(_ play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]) {
         endPairs(involving: play.lead)
         for actor in [play.lead, play.partner] {

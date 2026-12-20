@@ -1,6 +1,6 @@
 // Which detection line a combat group says when its record of a target changes, and
 // the waits between lines, kept per group and per subtype. Values in, values out.
-// See docs/engine/combat-detection-dialogue.md.
+// See docs/skyrim/combat/detection-dialogue.md.
 
 import Foundation
 import OpenSkyConditions

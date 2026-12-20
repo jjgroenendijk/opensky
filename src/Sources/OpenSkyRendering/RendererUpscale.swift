@@ -1,6 +1,6 @@
 // Drives MetalFX temporal upscaling each frame: jitters the scene projection, writes
 // motion vectors, runs the scaler, and copies its output into the frame target before
-// the SWF and UI layers draw at full size. See docs/rendering/upscaling.md.
+// the SWF and UI layers draw at full size. See docs/opensky/rendering/upscaling.md.
 
 public import Metal
 import MetalFX

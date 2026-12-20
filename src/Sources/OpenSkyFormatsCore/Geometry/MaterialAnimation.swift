@@ -1,6 +1,6 @@
 // Shader values that a mesh animates on its own clock: UV scroll, alpha, emissive
 // strength and colour, and the effect falloff. Source: NIF shader property controllers
-// (docs/formats/nif-controllers.md#shader-property-controllers).
+// (docs/skyrim/formats/nif-controllers.md#shader-property-controllers).
 
 import Foundation
 import simd

@@ -1,5 +1,5 @@
 // Trap natives that move or fire things: `SetMotionType`, `Reset`, and `Weapon.Fire`.
-// The app answers through `PapyrusTrapWorldBridge`. See docs/engine/traps.md.
+// The app answers through `PapyrusTrapWorldBridge`. See docs/skyrim/physics/traps.md.
 
 import Foundation
 import OpenSkyFormatsESM

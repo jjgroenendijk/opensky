@@ -2,7 +2,7 @@
 // debris, hazard models) drawn through the instanced scene path, and membrane
 // overlays drawn additively over an actor's meshes. The runtimes that decide what
 // is live sit above; they hand this layer placements and membranes each frame.
-// See docs/rendering/visual-effects.md.
+// See docs/opensky/rendering/visual-effects.md.
 
 public import Metal
 import MetalKit

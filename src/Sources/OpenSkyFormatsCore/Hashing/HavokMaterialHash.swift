@@ -1,6 +1,6 @@
 // A NIF collision material is the CRC32 of the lowercase Creation Kit material
 // name, so a plugin can add materials without a NIF change. The CRC variant
-// has no pre- or post-inversion. Source: docs/formats/material-type.md.
+// has no pre- or post-inversion. Source: docs/skyrim/formats/material-type.md.
 
 nonisolated public enum HavokMaterialHash: Sendable {
     /// The Havok material value a NIF stores for `name`, which is `MATT.MNAM`.

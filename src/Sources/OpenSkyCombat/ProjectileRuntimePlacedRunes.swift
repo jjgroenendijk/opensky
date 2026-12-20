@@ -1,5 +1,5 @@
 // Runes a cell places with `PGRE`: each waits armed on the ground, with no speed, until an
-// actor walks over it. See docs/engine/traps.md#hazards.
+// actor walks over it. See docs/skyrim/physics/traps.md#hazards.
 
 import Foundation
 public import OpenSkyCombatInterface

@@ -1,6 +1,6 @@
 // Worldspaces and their exterior cells over the whole load order. The first
 // plugin's groups give the base cells; a later plugin can override a cell, add
-// one, or define a whole worldspace (docs/engine/cell-scene.md#load-order).
+// one, or define a whole worldspace (docs/skyrim/world/cell-scene.md#load-order).
 
 import Foundation
 import OpenSkyFormatsCore

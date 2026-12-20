@@ -1,6 +1,6 @@
 // What the app scope lends a game session: the view, the input, the clock, the
 // settings, and the loaders over the install. The session reads these; the app
-// scope never holds the session (docs/decisions/session-scope.md).
+// scope never holds the session (docs/opensky/decisions/session-scope.md).
 
 import AppKit
 import MetalKit

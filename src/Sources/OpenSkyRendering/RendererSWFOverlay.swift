@@ -1,7 +1,7 @@
 // The SWF layers beside the main one: the HUD under it, and a second running movie
 // over it, for a menu built from two movies, such as the book pages and the book
 // menu's button bar
-// (docs/rendering/swf-layer.md#overlay-movie).
+// (docs/opensky/ui/swf-layer.md#overlay-movie).
 
 import Metal
 public import OpenSkyFormatsSWF

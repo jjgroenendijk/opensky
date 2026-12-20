@@ -1,0 +1,138 @@
+---
+type: Game Behaviour
+title: Item enchantments
+description: The three shapes of an enchantment, how charge and recharging work, how a worn enchantment and
+  its restriction behave, and which actor values fortify effects move.
+tags: [engine, magic, enchantments, combat, inventory]
+---
+
+# Item enchantments
+
+A weapon's enchantment fires on whatever it hits and spends charge. A worn item's enchantment grants
+its effects while it is worn. A fortify effect from either one moves a damage number. The records are
+on the [enchantment records](../formats/enchantments.md) page. An enchantment the player made at an
+enchanter acts the same way; [enchanting](../items/enchanting.md) says how it is made.
+
+## Three shapes
+
+The Creation Kit wiki states the authoring rules (<https://ck.uesp.net/wiki/Enchantment>): "Armor
+Enchantments must use the 'Constant Effect' casting type" and "can only have 'Self' as their
+delivery type". Weapons "can only have 'Contact'". Staves "can only use 'Aimed' or 'Target
+Location'". Counted across the active load order:
+
+| Reached from | Shape | Count |
+| --- | --- | --- |
+| `ARMO` `EITM` | Enchantment, constant effect, self | 2,885 |
+| `WEAP` `EITM` | Enchantment, fire and forget, touch | 2,939 |
+| `WEAP` `EITM` | Staff enchantment, aimed, target actor, or target location | 86 |
+
+So the casting type chooses the behavior, not the record type: constant effect is worn, a weapon's
+is contact, and a staff is neither. Every enchanted item in the load order falls into one of the
+three, so an unexpected shape shows up as a wrong count, not a skipped item.
+
+A staff's trigger is a staff attack, not a landed hit, and
+that belongs to the animation graph. Firing a staff's spell on contact is not what a staff does.
+
+## Charge
+
+Two numbers, both decoded, and no invented formula:
+
+- Full charge is the weapon's own `EAMT`. `ARMO` has no such field, which fits a worn enchantment
+  spending nothing.
+- One use costs the enchantment's cost: the written `ENIT` value under the manual cost flag, and the
+  auto-calculated total otherwise ([spell records](../formats/magic-records.md)).
+
+So the number of uses is `floor(EAMT / cost)`. UESP's Generic Magic Weapons page prints a
+"Charge/Cost = Uses" column for every generated magic weapon, as "base values, equivalent to the
+values for a player with 0 in all skills" (<https://en.uesp.net/wiki/Skyrim:Generic_Magic_Weapons>).
+Five rows checked against the install agree on all three numbers:
+
+| Weapon | Charge | Cost | Uses |
+| --- | --- | --- | --- |
+| Dwarven Warhammer of Absorption | 1000 | 18 | 55 |
+| Ebony Battleaxe of the Vampire | 3000 | 109 | 27 |
+| Iron Battleaxe of Dismay | 500 | 7 | 71 |
+| Imperial Bow of Cowardice | 300 | 11 | 27 |
+| Elven Battleaxe of Banishing | 2000 | 138 | 14 |
+
+A weapon with less than one whole use cannot fire, and the rest stays unused. Vanilla's enchanting
+menu refuses a soul gem too small for "at least one charge"
+(<https://en.uesp.net/wiki/Skyrim:Enchanting>), so part of a use is not a use. An enchantment with
+zero cost is unmetered: it fires forever and writes no charge, so it does not mark its owner changed
+on every swing.
+
+The cost is not scaled by skill. UESP says uses go up with "a relevant magic skill" and that skill 100
+gives "about 1.7 times the uses documented here". Its formula for a player-made enchantment uses the
+Enchanting skill instead. The two disagree about which skill counts, and 1.7 has no formula.
+
+## Recharging
+
+A soul gem puts its soul's charge back, up to the full charge, and is used up. UESP gives the charge
+of each soul: 250 petty, 500 lesser, 1000 common, 2000 greater, and 3000 grand
+(<https://en.uesp.net/wiki/Skyrim:Souls>). A black soul counts as grand. A gem with the
+`ReusableSoulGem` keyword, such as Azura's Star, empties and stays. The game lets the player pick
+the gem. A recharge gives Enchanting experience by the soul's size
+([enchanting](../items/enchanting.md#experience)).
+
+Soul Squeezer adds 250 to every soul through `Mod Soul Gem Recharge` (49), as an add-value entry in
+the install. UESP describes it the same way: "This treats all souls as having 250 larger size when
+used for recharging" (<https://en.uesp.net/wiki/Skyrim:Enchanting>).
+
+Soul Siphon recharges the killer's weapon at a killing blow. `Mod Soul Pct Captured to Weapon` (78)
+is a set-value entry of 0.05, and its target tab requires `HasKeyword ActorTypeNPC == 0` on the
+victim. So the data itself leaves people out, which matches UESP: "Death blows to creatures, but not
+people". The weapon gets that share of the victim's soul charge, sized as [soul trap](soul-trap.md)
+
+UESP says it does not work with staves.
+
+## A landed hit
+
+`ENIT` has no "ignore resistance" flag like `SPIT`
+does. Its two documented bits are manual cost and extend duration on recast.
+
+## A worn item
+
+A constant effect never expires. 618 of the 620 effect entries behind vanilla
+constant-effect enchantments have an `EFIT` duration of zero.
+
+Worn effects are not scaled by resistance. Resistance is for a hostile magnitude arriving from
+outside.
+
+## The worn restriction
+
+`ENIT`'s worn restriction is a form list of keywords. The Creation Kit describes it as an authoring
+rule: "When the player tries to enchant a Weapon or piece of Armor with this Enchantment, only items
+that have one of the keywords in this list may be enchanted with it."
+
+Of the 2,727 enchanted `ARMO` records whose enchantment names a
+restriction list, 70 have no keyword from their own list. Among them are the Gauldur Amulet and its
+three fragments, a Dragon Priest mask, and Cicero's hat.
+
+## Fortify effects in damage
+
+UESP: "Many Fortify Skill enchantments actually affect the action directly instead of increasing your
+skill" (<https://en.uesp.net/wiki/Skyrim:Enchanting_Effects>). The records say which value each one
+moves. Every one is a Peak Value Modifier with Recover set:
+
+| `MGEF` | Actor value | Index |
+| --- | --- | --- |
+| `EnchFortifyOneHandedConstantSelf` | One-Handed Modifier | 96 |
+| `EnchFortifyTwoHandedConstantSelf` | Two-Handed Modifier | 97 |
+| `EnchFortifyArcheryConstantSelf` | Marksman Modifier | 98 |
+| `EnchFortifyBlockConstantSelf` | Block Modifier | 99 |
+| `AlchFortifyOneHanded` | One-Handed Power Modifier | 135 |
+| `AlchFortifyTwoHanded` | Two-Handed Power Modifier | 136 |
+| `AlchFortifyMarksman` | Marksman Power Modifier | 137 |
+| `AlchFortifyBlock` | Block Power Modifier | 138 |
+
+So each combat action reads two values, the enchantment one and the potion one, and adds them. They
+are not the same value: a worn item moves the first, and a potion the second. Reading one would drop
+half the sources. The indices are looked up by vanilla name.
+
+The magnitudes are percentage points, as the effects' own descriptions say: "One-handed attacks do
+&lt;mag&gt;% more damage" (<https://en.uesp.net/wiki/Skyrim:Fortify_One-handed>), "Bows do
+&lt;mag&gt;% more damage" (<https://en.uesp.net/wiki/Skyrim:Fortify_Marksman>), and "Block
+&lt;mag&gt;% more damage with your shield" (<https://en.uesp.net/wiki/Skyrim:Fortify_Block>). The
+multiplier is `1 + points / 100`, with points added first: the actor value is one sum, and UESP's
+example (four 40% items give +160%) adds. Where each one lands is on the
+[melee damage](../combat/melee-damage.md) and [projectiles](../combat/projectiles.md) pages.

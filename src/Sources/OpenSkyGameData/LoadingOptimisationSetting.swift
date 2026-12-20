@@ -1,5 +1,5 @@
 // One player setting per load-time optimisation, so one build can measure each one
-// on and off (docs/tools/benchmark.md#load-optimisation-switches).
+// on and off (docs/opensky/tools/benchmark.md#load-optimisation-switches).
 
 public import OpenSkyFormatsCore
 

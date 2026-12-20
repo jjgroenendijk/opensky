@@ -2,7 +2,7 @@
 // units per second and the rotation speed radians per second here. With no rotation cap
 // the rotation arrives with the position, and a cap can only slow it
 // (<https://ck.uesp.net/wiki/TranslateTo_-_ObjectReference>). See
-// docs/engine/papyrus-translation.md.
+// docs/skyrim/scripting/papyrus-translation.md.
 
 import Foundation
 public import OpenSkyScriptingInterface

@@ -1,7 +1,7 @@
 // The particle modifiers with parameters the simulation uses: age death, spawn,
 // gravity, rotation, bound update, drag, inherit velocity, and sub-texture.
 // Each body is read after `NIFParticleModifierHeader`.
-// Layout: docs/formats/nif-particles.md#parameter-modifiers.
+// Layout: docs/skyrim/formats/nif-particles.md#parameter-modifiers.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // Active effects as a world-state component: every magic effect on one actor.
 // It owns sequence assignment, stacking, and expiry. Its own slot, because
 // effects change on events while health changes every step.
-// See docs/engine/magic.md.
+// See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

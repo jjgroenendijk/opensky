@@ -1,7 +1,7 @@
 // EQUP equip slot, the target of every ETYP link. A slot names parent slots
 // and says whether it takes all of them (BothHands) or one (EitherHand).
 // `EquipSlotHands` turns that graph into `HandSlots`. Every PNAM appends.
-// Layout and vanilla slots: docs/formats/shouts-equip-slots.md.
+// Layout and vanilla slots: docs/skyrim/formats/shouts-equip-slots.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // Shouts in the magic menu: Accept equips one, and the unlock key spends a dragon soul
-// on its next learned word after a question. See docs/engine/shouts.md#magic-menu.
+// on its next learned word after a question. See docs/skyrim/magic/shouts.md#magic-menu.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM
@@ -40,7 +40,7 @@ extension MagicCoordinator.MagicMenu {
     }
 
     /// The recharge is that of the last unlocked word, or of the first word with none
-    /// unlocked, after the player's Shout Recovery Mult (docs/engine/unverified-values.md).
+    /// unlocked, after the player's Shout Recovery Mult (docs/opensky/unverified-values.md).
     private func shoutCard(of shout: ResolvedShout) -> MagicMenuSpellCard {
         ShoutCards(owner: self).shoutCard(of: shout)
     }

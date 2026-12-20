@@ -1,7 +1,7 @@
 import simd
 
 /// How drops in a row fan out around the dropper instead of piling up
-/// (docs/engine/dropped-items.md).
+/// (docs/skyrim/items/dropped-items.md).
 nonisolated public enum DropFan {
     /// How far the next drop turns, in radians, after an item of 3D radius `radius`
     /// lands `distance` ahead: wide enough that the two items do not overlap.

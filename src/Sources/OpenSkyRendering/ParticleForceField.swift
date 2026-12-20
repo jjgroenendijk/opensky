@@ -1,6 +1,6 @@
 // The modifiers that push, slow, stop, or wrap a particle as it moves: bombs,
 // gravity, drag, and colliders placed in the world for one step, and recycle
-// bounds kept in the system's own space. Semantics: docs/formats/nif-particles.md.
+// bounds kept in the system's own space. Semantics: docs/skyrim/formats/nif-particles.md.
 
 import OpenSkyFormatsMesh
 import simd

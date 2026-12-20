@@ -1,6 +1,6 @@
 // `render` effect flags: the image-space pass, a forced IMGS, a running IMAD, a
 // membrane on the first actor, and a forced weather with its SPGD rain. They make
-// the A/B captures of docs/rendering/image-space.md and visual-effects.md.
+// the A/B captures of docs/skyrim/rendering/image-space.md and visual-effects.md.
 
 import Foundation
 import OpenSkyCells

@@ -1,7 +1,7 @@
 // Synthetic translation-file builder shared by the translation-strings tests.
 // Fixtures are encoded in code — never extracted game files (AGENTS.md "Legal &
 // IP boundary"). Layout follows the Creation Kit / SkyUI translation-file spec;
-// see docs/formats/translation-strings.md.
+// see docs/skyrim/formats/translation-strings.md.
 
 public import Foundation
 

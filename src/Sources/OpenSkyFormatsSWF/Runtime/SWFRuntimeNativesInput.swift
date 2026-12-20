@@ -1,7 +1,7 @@
 // The `Key` and `Mouse` broadcaster globals. CLIK's `InputDelegate` listens on
 // `Key` and does the rest of input routing in the movie's own AS2, so the
 // broadcaster is all the engine owes it. Behavior and key codes come from
-// public ActionScript 2 docs. See docs/engine/as2-input.md.
+// public ActionScript 2 docs. See docs/skyrim/ui/as2-input.md.
 
 import Foundation
 

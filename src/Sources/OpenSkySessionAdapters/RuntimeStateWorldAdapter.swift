@@ -1,6 +1,6 @@
 // App side of `RuntimeStateCoordinator`: answers `RuntimeStateWorld` from the
 // renderer, the streamer, and the session systems, and runs save and load.
-// The rules live in the coordinator (docs/engine/coordinators.md).
+// The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 public import Foundation
 import OpenSkyActorPresentation

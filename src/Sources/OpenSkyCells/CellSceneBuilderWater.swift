@@ -111,7 +111,7 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
 
     /// An interior has no grid, so its plane spans the XY bounds of the placed
     /// geometry plus a margin. Every vanilla interior stores the editor default 0, and
-    /// draws its water as placed meshes, so 0 draws nothing (docs/engine/sky-water.md).
+    /// draws its water as placed meshes, so 0 draws nothing (docs/skyrim/sky/water.md).
     nonisolated func buildInteriorWater(
         found: FoundCell,
         instances: [ResolvedInstance]

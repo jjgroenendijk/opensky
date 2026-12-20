@@ -1,5 +1,5 @@
 // What the help rule asks of the session: the follower flag scripts set, and the crime
-// state. See docs/engine/combat.md#who-an-assisting-actor-fights.
+// state. See docs/skyrim/combat/loop.md#who-an-assisting-actor-fights.
 
 public import OpenSkyCombat
 import OpenSkyCrimeInterface

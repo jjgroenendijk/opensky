@@ -1,6 +1,6 @@
 // BSLightingShaderProperty: the material of a lit shape. Skyrim streams only; for
 // this block a uint32 shader type comes before the name. The per-type tail is read
-// when present. Layout: docs/formats/nif-materials.md.
+// when present. Layout: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The last sound event of each target, and the check an observer runs on it when sight
-// gives nothing. See docs/engine/detection-events.md.
+// gives nothing. See docs/skyrim/ai/detection-events.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyPerceptionInterface

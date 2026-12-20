@@ -1,5 +1,5 @@
 // The stats a player's critical hit or sneak attack raises.
-// See docs/engine/statistics.md, Critical hits.
+// See docs/skyrim/progression/statistics.md, Critical hits.
 
 public import OpenSkyActorsInterface
 

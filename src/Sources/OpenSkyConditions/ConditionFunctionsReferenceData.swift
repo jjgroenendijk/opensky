@@ -1,6 +1,6 @@
 // Condition functions that read a placement record: identity, linked references,
 // and location ref types. Linked references come from `XLKR` as the plugin wrote
-// them. See docs/engine/condition-functions.md#references.
+// them. See docs/opensky/scripting/condition-functions.md#references.
 
 import Foundation
 import OpenSkyFormatsESM

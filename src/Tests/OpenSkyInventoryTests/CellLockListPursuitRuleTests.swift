@@ -1,5 +1,5 @@
 // When a cell's lock list turns active, and whom its listed actors pursue
-// (docs/engine/locks.md#cell-lock-lists).
+// (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import OpenSkyInventoryInterface
 import Testing

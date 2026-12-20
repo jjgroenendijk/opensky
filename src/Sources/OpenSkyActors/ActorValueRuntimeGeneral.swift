@@ -2,7 +2,8 @@
 // offset plus three modifiers; a primary keeps its current value in
 // `ActorValueState.current`, so its damage slot stays unwritten. A maximum change
 // moves the current value too: 100/100 modified by -10 is 90/90
-// (<https://ck.uesp.net/wiki/ModActorValue_-_Actor>). See docs/engine/actor-value-store.md.
+// (<https://ck.uesp.net/wiki/ModActorValue_-_Actor>). See
+// docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 public import OpenSkyActorsInterface

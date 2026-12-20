@@ -1,6 +1,6 @@
 // One cache file: a small header that says what the payload was built from and
 // with which converter, then the payload. Pure: bytes in, bytes out.
-// See docs/engine/asset-cache.md, "Entry layout".
+// See docs/opensky/core/asset-cache.md, "Entry layout".
 
 public import Foundation
 import OpenSkyFormatsCore

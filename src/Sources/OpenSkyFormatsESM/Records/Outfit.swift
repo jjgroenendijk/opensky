@@ -1,5 +1,5 @@
 // OTFT outfit: the items an actor wears by default (NPC_ DOFT). INAM is a
-// packed array of ARMO or LVLI FormIDs. Layout: docs/formats/actors.md.
+// packed array of ARMO or LVLI FormIDs. Layout: docs/skyrim/formats/actors.md.
 
 import Foundation
 public import OpenSkyFormatsCore

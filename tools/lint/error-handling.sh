@@ -1,5 +1,5 @@
 #!/bin/sh
-# Error-handling rules (docs/decisions/error-handling.md), over every tracked Swift file:
+# Error-handling rules (docs/opensky/decisions/error-handling.md), over every tracked Swift file:
 #
 #   1. No swallowed errors in package modules: no `try?` except on the allowed calls,
 #      and no catch-all `catch` whose body only leaves (`return`, `continue`, `break`).
@@ -80,6 +80,6 @@ for module, name, code in package_files():
             failures.append(f"{name}:{line}: [ERROR] {what} traps on input; throw a typed error")
 if failures:
     print("\n".join(failures))
-    sys.exit(f"[ERROR] {len(failures)} error-handling violations (docs/decisions/error-handling.md)")
+    sys.exit(f"[ERROR] {len(failures)} error-handling violations (docs/opensky/decisions/error-handling.md)")
 print("[ OK ] error handling: no swallowed errors, no traps on file input")
 PY

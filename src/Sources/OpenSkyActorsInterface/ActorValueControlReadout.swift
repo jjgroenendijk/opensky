@@ -1,5 +1,5 @@
 // Actor-value readout lines, formatted in the engine target so a unit test can
-// check them without a window. See docs/engine/actor-value-store.md.
+// check them without a window. See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 public import OpenSkyGameData

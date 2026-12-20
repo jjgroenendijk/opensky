@@ -1,6 +1,6 @@
 // What the engine does to a book's text before `SetBookText`: each carriage return becomes a
 // space, quotes inside a tag become single quotes, and each `<img src='img://...'>` path is
-// lowercased with back slashes, then loaded for the movie. See docs/engine/books.md#the-movie.
+// lowercased with back slashes, then loaded for the movie. See docs/skyrim/ui/books.md#the-movie.
 
 import Foundation
 

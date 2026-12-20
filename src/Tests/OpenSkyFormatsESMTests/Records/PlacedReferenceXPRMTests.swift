@@ -1,6 +1,6 @@
 // XPRM primitive-volume decode on REFR, over synthetic bytes. XPRM is 32
 // bytes: 3 bound floats, 3 color floats, an unknown float, a uint32 type.
-// Layout: docs/formats/placed-references.md.
+// Layout: docs/skyrim/formats/placed-references.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

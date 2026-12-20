@@ -1,5 +1,5 @@
 // The race menu's head look: the mouse or the stick moves the player's look target while
-// the character cannot turn (docs/engine/race-menu.md, "The player while the menu is open").
+// the character cannot turn (docs/skyrim/ui/race-menu.md, "The player while the menu is open").
 
 import Foundation
 import simd

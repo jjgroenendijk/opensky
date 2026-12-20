@@ -3,7 +3,7 @@
 // textures, and `flush` waits for it. A batch is one cell build, so the cell
 // is handed over only after its textures are complete. Scratch memory for the
 // texture copies is freed per command, not pooled by the queue.
-// See docs/engine/asset-cache.md, "Direct GPU loading".
+// See docs/opensky/core/asset-cache.md, "Direct GPU loading".
 
 public import Foundation
 public import Metal
@@ -55,7 +55,7 @@ nonisolated public final class FastTextureLoadControl: Sendable {
         set { enabled.store(newValue, ordering: .relaxed) }
     }
 
-    /// Cached meshes also load this way. Off by default: see docs/engine/asset-cache.md.
+    /// Cached meshes also load this way. Off by default: see docs/opensky/core/asset-cache.md.
     var loadsMeshes: Bool {
         get { meshesEnabled.load(ordering: .relaxed) }
         set { meshesEnabled.store(newValue, ordering: .relaxed) }
@@ -105,7 +105,7 @@ nonisolated public final class FastTextureLoader {
 
     /// The IO queue keeps the memory of each scratch buffer it used. From an
     /// external disk it saves no time, so it reads only from internal volumes.
-    /// See docs/engine/asset-cache.md, "Direct GPU loading".
+    /// See docs/opensky/core/asset-cache.md, "Direct GPU loading".
     func reads(from file: URL) -> Bool {
         if control.readsExternalDisks {
             return true

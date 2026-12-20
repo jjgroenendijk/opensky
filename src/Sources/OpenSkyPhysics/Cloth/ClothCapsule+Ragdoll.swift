@@ -1,5 +1,5 @@
 // The calf capsules a cape collides with, from the actor's ragdoll bodies
-// (docs/engine/cape-cloth.md#collision).
+// (docs/skyrim/actors/cape-cloth.md#collision).
 
 public import simd
 

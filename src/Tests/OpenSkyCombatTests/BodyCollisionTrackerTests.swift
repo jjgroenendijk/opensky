@@ -1,4 +1,4 @@
-// A loose body that loses speed suddenly has hit something (docs/engine/impulses.md).
+// A loose body that loses speed suddenly has hit something (docs/skyrim/physics/impulses.md).
 
 import OpenSkyCombat
 import OpenSkyCombatInterface

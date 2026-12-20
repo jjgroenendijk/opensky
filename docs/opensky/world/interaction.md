@@ -1,0 +1,178 @@
+---
+type: Subsystem
+title: Interaction targeting
+description: How OpenSky picks a use-key target, sends the activation event, takes and drops items, and shows
+  the target on the HUD.
+tags: [engine, interaction, collision, streaming]
+---
+
+# Interaction targeting
+
+The game's rules are on [the Skyrim page](../../skyrim/world/interaction.md).
+
+The use key (F) has one path shared by doors, containers, activators, items, and actors. The
+current target under the crosshair is a value. Pressing F sends one typed event. The HUD, sound,
+scripts, and doors all listen to that event. None of them picks targets on its own.
+
+## What can be used
+
+When the cell builder builds a cell, it records for each usable reference: the `REFR` and base
+FormIDs, the position, a name (base `FULL`, then `EDID`, then the FormID), and an action.
+
+`FULL` and `RNAM` are lstrings, so a localized plugin reads them from its string table. The
+action words are English for now. Localized words from game settings come later.
+
+## Picking a target
+
+### In OpenSky
+
+The game view gives a view ray in first and third person. In fly mode, and while the activate
+control is disabled, it gives none: no pick runs, the target is cleared, and no prompt shows.
+The ray is normalized, finite, 192 units long, and runs along the view direction. It starts at the
+eye in first person. In third person it starts at the orbit pivot, the eye height above the feet,
+moved sideways by the shoulder offset, not at the camera 167 units behind: from there a door
+80 units ahead was out of reach. Grabbing a loose object aims along the same ray.
+
+- [WARNING] OpenSky picks an actor by its capsules, not by its hit bodies and drawn model. A long
+  body, such as a horse's, adds the capsule along its length and the two end balls from its
+  skeleton's `BBX` bound ([character shapes](../physics/character-shapes.md)). So a horse can be
+  picked along its flank, also from the third-person ray beside the player. Its raised head and its
+  legs lie outside these shapes and cannot be picked.
+
+The broad phase searches the loaded static collision trees with the ray's bounds. The exact test
+checks triangle meshes, convex faces, boxes, spheres, and capsules, after moving the ray into each
+shape's local space. The ray keeps its original parameter through that move, so distances stay
+right under rotation and uneven scale. Equal distances go to the lower `REFR` FormID.
+
+The nearest collision hit is found first, and only then is its usable data looked up. So a wall
+hides an activator behind it, also where the game's fuzzy test would find it.
+
+Actors are not in the collision trees. A second test checks the view ray against actor capsules,
+and an actor becomes a normal target with the action "Talk". Only an actor near the ray gets its
+prompt worked out, such as `sRide`. The nearest solid hit still blocks it: an actor counts only if
+it is nearer than any geometry on the ray ([dialogue menu](../ui/dialogue-menu.md)).
+
+## Activation
+
+A target change publishes the target, the exact hit point, and the distance. F publishes one event
+for the current target.
+
+The event goes to several listeners, in the order they registered:
+
+1. World sound plays the activation sound.
+2. The Papyrus bridge records the activation and queues `OnActivate`.
+3. World items take the object, if it is takeable.
+
+Each is a separate result of the same event. Scripts listen beside the engine's own behavior and
+never replace it.
+
+The event carries a FormID, which depends on the load order. The Papyrus listener turns it into a
+session-stable `ReferenceKey` through the loaded cells. An event for a reference no loaded cell
+knows is dropped, not recorded under a guessed identity. See [Papyrus
+activation](../scripting/papyrus-activation.md) and [runtime state](../saves/runtime-state.md).
+
+Activating an actor also sends a talk event with the speaker's `ReferenceKey`, because dialogue and
+saves name a speaker that way. It fires after the normal event. So sound and scripts see an actor
+activation exactly like a door activation, before any menu opens. A `TACT` talking activator
+sends the same talk event, with its own reference as the speaker and the base's `VNAM` voice
+type ([world records](world-records.md)).
+
+A door with the "Open" action asks for a transition for that exact reference. With an `XTEL` it
+follows the [interior](interiors.md) path. Without one, it still sends the event, but has
+no open animation yet.
+
+### Doors
+
+How load doors are named, how they fade before the move, and how automatic doors open is on the
+[doors](../../skyrim/world/doors.md) page.
+
+## Refused activations
+
+`ActivationRefusalRule` runs the checks of [the Skyrim
+page](../../skyrim/world/interaction.md#refused-activations) in that order. The order, and which
+targets refuse use in combat, are OpenSky's reading of the settings' words.
+
+## Locks
+
+A door or container with `XLOC` lock data passes through the lock gate before any listener
+hears the press.
+
+## Taking and dropping
+
+World items need no menu. Taking an object is a world change. Each is one world state write, so the
+change log, the cell rebuild, and the save all see it with no extra work.
+
+| Operation | Inventory | World |
+| --- | --- | --- |
+| Take | Add to the player | A plugin object is marked deleted. A spawned object is removed completely |
+| Drop | Remove from the player | A new spawned object with a new generated key |
+| Container transfer | Move both ways | Nothing. Only items move |
+
+In each operation the inventory math runs first, and can fail. The world write happens only after
+it succeeds. So a take that would overflow the player's stack leaves the item in the world. It does
+not delete it into nowhere.
+
+A reference stands for `XCNT` items, or its spawned count, or one. An `XCNT` of 0 or less counts as
+one, because an object in the world is at least one item.
+
+A spawned object is removed completely on take, not marked deleted. It exists only because the world
+state says so. Dropping that state removes it, and leaves nothing behind to fill every later save.
+
+## Containers
+
+A container session is a live view of one container, not a copy. Its contents are read again on
+every access, so a script that empties the chest during the session shows up at once. Each transfer
+moves all or nothing. "Take all" is not all-or-nothing across stacks. A later stack can only fail
+by overflowing a player stack of over two billion, and stopping there is better than refusing to
+empty the chest.
+
+The session sets the container's "open" state when it starts and clears it when it ends. The Papyrus
+bridge toggles "open" for doors, because one activation is one swing. A container is open for as
+long as its session lasts, and only the session knows that.
+
+## Harvesting
+
+Activating a harvestable reference sets a harvested component on the reference. A harvested
+reference shows `Harvested` in place of the action word, and activating it does nothing. The
+component is saved in the `HRVS` and `HRVD` chunks ([OpenSky save](../formats/save.md)). Without a
+game clock the roll is skipped.
+
+## Where a drop lands
+
+A dropped object lands one step in front of the camera and one standing height below it. These are
+fixed offsets, not physics. The forward direction is flattened to the ground first, so looking at
+the sky does not throw the item behind the player. A camera looking straight up or down puts the
+item right below the eye. The object belongs to the interior if one is open, or else to the exterior
+cell at the grid center.
+
+How a spawned object is named, built, and saved is on the [runtime state](../saves/runtime-state.md)
+page.
+
+## HUD
+
+### In OpenSky
+
+The vanilla `hudmenu.swf` bridge listens for target changes. It only stores the new target. The
+renderer applies the prompt, compass marker, and heading together between frames. The prompt is
+built when the target changes, and each frame of follower command mode. "Activate" perk entries
+do not change it; "Set Activate Label" does.
+
+The prompt is the action word and the name, for example `Open <door name>`. The action word is a
+string setting, chosen at run time:
+
+| Target | Setting |
+| --- | --- |
+| An item or a container that is not the player's to take | `sSteal`, `sStealFrom` |
+| A book | `sRead` |
+| An actor while the player sneaks | `sPickpocket` |
+| A bed, a seat, other furniture | `sFurnitureSleep`, `sSit`, `sUse` |
+| A bed someone else owns | `sFurnitureSleep`, and `(<sOwned>)` after the name |
+| A door or other openable that is open | `sClose` |
+| Anything else | `sTake`, `sSearch`, `sOpen`, `sHarvest`, `sTalk`, `sActivate` |
+
+The steal texts carry their own red `<font>` markup, which the HUD movie's crosshair text field
+shows. An `ACTI` with its own `RNAM` verb keeps it. Lock and harvest labels apply on top.
+
+The compass marker is at the reference's position, not the hit point, so it stays steady while
+the ray moves over the object. No target hides the prompt and removes the marker. The HUD only
+listens. It is not a second interaction system.

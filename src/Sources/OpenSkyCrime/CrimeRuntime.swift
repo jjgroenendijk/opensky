@@ -2,7 +2,7 @@
 // through `WorldStateStore.set`. Order: a faction to charge; it tracks crime
 // and does not ignore this kind; a witness saw it
 // (<https://en.uesp.net/wiki/Skyrim:Crime>); the price from `CrimeGoldTable`.
-// The count moves even when nobody saw. See docs/engine/crime.md.
+// The count moves even when nobody saw. See docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyCrimeInterface
@@ -268,7 +268,7 @@ public struct CrimeRuntime {
 
     /// Whether the crime's victim belongs to the faction that would charge for it: a
     /// placed actor by its memberships, an `NPC_` base by its authored `SNAM` list,
-    /// or the faction itself (docs/engine/crime.md).
+    /// or the faction itself (docs/skyrim/crime/bounty.md).
     private func isMember(_ victim: ReferenceKey, of faction: ReferenceKey) -> Bool {
         victim == faction || memberships(of: victim).isMember(of: faction)
             || authoredFactions?.memberships(ofBase: victim, factions: factions)

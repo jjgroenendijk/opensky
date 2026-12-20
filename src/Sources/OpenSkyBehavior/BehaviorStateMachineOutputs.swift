@@ -1,7 +1,7 @@
 // What a state machine publishes to graph variables: `m_isActive` and `m_currentStateId`
 // through output bindings, and its current state through `m_syncVariableIndex`. The
 // vanilla graphs read `bAnimationDriven`, `IsEquipping`, `iBlockState`, and the `iSync*`
-// variables this way (docs/engine/behavior-state-machines.md).
+// variables this way (docs/skyrim/animation/behavior-state-machines.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

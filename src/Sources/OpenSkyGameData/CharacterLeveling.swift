@@ -2,7 +2,7 @@
 // experience is worth, and what a level-up grants. Pure functions. The curve is
 // `fXPLevelUpBase + level * fXPLevelUpMult` (UESP "Skyrim:Leveling"; vanilla 75
 // and 25). `CharacterLevelingTests` checks the running total against UESP's
-// closed form. See docs/engine/character-leveling.md.
+// closed form. See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 import OpenSkyFormatsESM

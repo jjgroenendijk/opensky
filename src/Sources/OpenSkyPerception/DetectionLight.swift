@@ -1,6 +1,6 @@
 // How lit a target is, from the same light the renderer shades it with: the
 // ambient colour, the sun or cell directional light, and the nearby point lights
-// with the shader's falloff. OpenSky's own shape; see docs/engine/detection.md.
+// with the shader's falloff. OpenSky's own shape; see docs/skyrim/ai/detection.md.
 
 import Foundation
 import simd

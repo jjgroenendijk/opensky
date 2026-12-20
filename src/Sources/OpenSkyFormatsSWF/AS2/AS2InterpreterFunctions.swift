@@ -1,7 +1,7 @@
 // Function definition and invocation: the closure scope, the register file,
 // the preload flags, and parameter binding. Preload flags fill registers from
 // register 1 in spec order; a wrong order shifts every parameter register.
-// Spec: SWF v19, ActionDefineFunction2. See docs/formats/swf-actions.md.
+// Spec: SWF v19, ActionDefineFunction2. See docs/skyrim/formats/swf-actions.md.
 
 import Foundation
 

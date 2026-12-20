@@ -1,6 +1,6 @@
 // Which hand each worn weapon holds, and what an equip into one hand displaces.
 // Pure: the equipped set, the left hand, and the item occupancies in; the new set
-// out. See docs/engine/inventory-state.md#the-left-hand.
+// out. See docs/skyrim/items/inventory-state.md#the-left-hand.
 
 import Foundation
 public import OpenSkyFormatsESM

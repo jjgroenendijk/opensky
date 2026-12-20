@@ -1,6 +1,6 @@
 // `menu container`: drive the container or barter movie through
 // `ContainerMenuMovieBridge` with real inventories. A CLI gate because the
-// real-data XCTest host is unreliable here (docs/tools/environment.md).
+// real-data XCTest host is unreliable here (docs/opensky/tools/environment.md).
 
 import Foundation
 import OpenSkyCLIArguments

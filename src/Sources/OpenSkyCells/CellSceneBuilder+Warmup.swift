@@ -1,5 +1,5 @@
 // Asks the disk for the files of cells the streamer will build next, so their reads
-// overlap the build before them (docs/engine/cell-streaming.md#warm-up). Only hints:
+// overlap the build before them (docs/skyrim/world/cell-streaming.md#warm-up). Only hints:
 // no library cache or GPU resource changes, so a build's result stays the same.
 
 import Foundation
@@ -82,7 +82,7 @@ nonisolated extension CellSceneBuilder {
         }
 
         /// The models of every grass the cell's land textures list, whose `MODT` textures the
-        /// game loads when the land is queued (docs/formats/grass.md).
+        /// game loads when the land is queued (docs/skyrim/formats/grass.md).
         func grassModels(of cell: FoundCell) -> [ModelData] {
             guard let land = owner.terrainBuilder.landRecord(in: cell) else { return [] }
             let textures = owner.terrainBuilder.grass.landTextureIndexBuildingIfNeeded()

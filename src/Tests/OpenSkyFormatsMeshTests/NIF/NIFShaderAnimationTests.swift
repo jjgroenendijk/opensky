@@ -1,5 +1,5 @@
 // Shader property controllers that play on their own clock become a material track.
-// Variable names per NifTools nif.xml; docs/formats/nif-controllers.md.
+// Variable names per NifTools nif.xml; docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // LZ4 frame parser for BSA v105 payloads. Independent blocks use Apple's
 // Compression framework. Linked blocks use the local decoder, because their
-// matches can reach into earlier output. Sources: docs/formats/bsa.md.
+// matches can reach into earlier output. Sources: docs/skyrim/formats/bsa.md.
 
 import Compression
 public import Foundation
@@ -191,7 +191,7 @@ nonisolated public enum LZ4: Sendable {
     }
 
     /// Decompresses one raw LZ4 block whose output length is known up front, as the
-    /// Skyrim SE save body stores it (docs/formats/ess.md).
+    /// Skyrim SE save body stores it (docs/skyrim/formats/ess.md).
     public static func decompressRawBlock(_ block: Data, decompressedSize: Int) throws -> Data {
         guard decompressedSize >= 0, decompressedSize <= 1 << 30 else {
             throw LZ4Error.outputOverflow(limit: decompressedSize)

@@ -187,7 +187,7 @@ extension CellSceneBuilderTests {
 
     /// A REFR carrying an XPRM payload, which `refrRecord` cannot express.
     /// Layout: float[3] bounds, float[3] color, float unknown, uint32 type
-    /// (docs/formats/placed-references.md).
+    /// (docs/skyrim/formats/placed-references.md).
     func primitiveRefrRecord(
         formID: UInt32,
         base: UInt32,

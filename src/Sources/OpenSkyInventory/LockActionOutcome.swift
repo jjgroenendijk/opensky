@@ -1,5 +1,5 @@
 // What the last lock action did, as a value. The readout turns it into a line, so
-// the rules never build sentences (docs/engine/coordinators.md).
+// the rules never build sentences (docs/opensky/core/coordinators.md).
 
 import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface

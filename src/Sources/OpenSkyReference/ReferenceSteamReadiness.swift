@@ -1,6 +1,6 @@
 // When a Steam the launcher started can take the game. A game that starts too early fails
 // the Steam API check and restarts through Steam, which opens the game's launcher window
-// instead (docs/tools/reference-game.md).
+// instead (docs/opensky/tools/reference-game.md).
 
 public import Foundation
 import OpenSkyFormatsCore

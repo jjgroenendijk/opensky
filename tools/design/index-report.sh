@@ -1,7 +1,7 @@
 #!/bin/sh
 # The design rules that read the index store, as reports: builds the index store as
 # `make lint-index` does, then prints each rule's findings and count. Fails nothing; a rule
-# becomes a gate in `make lint-index` when its count is zero (docs/decisions/design-metrics.md).
+# becomes a gate in `make lint-index` when its count is zero (docs/opensky/decisions/design-metrics.md).
 set -eu
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

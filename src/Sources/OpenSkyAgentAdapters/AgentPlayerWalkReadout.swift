@@ -1,6 +1,6 @@
 // The walk controller's contact state, for `state player` `walk`: what holds the feet up,
 // the swim state, and the terrain under and just ahead of the feet.
-// See docs/engine/ground-and-water-contact.md.
+// See docs/skyrim/physics/ground-and-water-contact.md.
 
 import OpenSkyAgentControl
 import OpenSkyPhysics

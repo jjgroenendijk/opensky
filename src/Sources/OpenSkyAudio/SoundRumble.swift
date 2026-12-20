@@ -1,5 +1,5 @@
 // Controller rumble from sounds: each frame the levels on the two rumble buses become the
-// two motor strengths (docs/engine/sound-mix.md#rumble).
+// two motor strengths (docs/skyrim/audio/sound-mix.md#rumble).
 
 import Foundation
 

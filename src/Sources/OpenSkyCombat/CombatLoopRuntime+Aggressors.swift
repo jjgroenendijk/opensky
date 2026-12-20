@@ -1,5 +1,5 @@
 // Who started a fight, and the facts the help rule reads from the running fight.
-// See docs/engine/combat.md#started-the-fight.
+// See docs/skyrim/combat/loop.md#started-the-fight.
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

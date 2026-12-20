@@ -1,6 +1,6 @@
 // Runs the procedure tree of each simulated actor's current package: one a scene or a
 // quest alias holds, or one the actor's own schedule picked.
-// See docs/engine/package-schedules.md, "Procedure tree" and "In a session".
+// See docs/skyrim/ai/package-schedules.md, "Procedure tree" and "In a session".
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -63,7 +63,7 @@ extension PackageCoordinator {
         executions[actor] = execution
         settleKeptSeat(of: actor, next: execution)
         // An own or quest alias package with "Must Complete" stays until its tree ends; a
-        // scene package does not (docs/engine/package-schedules.md#when-to-pick-again).
+        // scene package does not (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
         if runtime.override(for: actor) == nil, runtime.mustComplete(current) {
             self.runtime?.setCompleting(current.package.formID, actor: actor)
         }

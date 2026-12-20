@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\startmenu.swf`, the main menu. It has
 // no renderer, so tests drive it with synthetic AS2. The flags and calls are in
-// docs/engine/main-menu.md.
+// docs/skyrim/ui/main-menu.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

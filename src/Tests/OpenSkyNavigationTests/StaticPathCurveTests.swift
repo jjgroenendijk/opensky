@@ -1,4 +1,4 @@
-// The smoothed curve a static-pathing patrol walks (docs/engine/static-pathing-patrols.md).
+// The smoothed curve a static-pathing patrol walks (docs/skyrim/ai/static-pathing-patrols.md).
 
 @testable import OpenSkyNavigation
 import simd

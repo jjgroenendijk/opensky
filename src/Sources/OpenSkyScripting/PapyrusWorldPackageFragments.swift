@@ -1,7 +1,7 @@
 // PACK fragments: a package runs its begin fragment when its procedure starts, its end
 // fragment when the procedure is done, and its change fragment when the actor leaves it.
 // Each takes `akActor`, the actor running it
-// (<https://ck.uesp.net/wiki/Package_Fragments>). Layout: docs/formats/vmad.md.
+// (<https://ck.uesp.net/wiki/Package_Fragments>). Layout: docs/skyrim/formats/vmad.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The pure rules of riding: who the player may mount, how a mount steers, and what a
-// rider may not do. `MountCoordinator` is the shell. See docs/engine/riding.md.
+// rider may not do. `MountCoordinator` is the shell. See docs/skyrim/world/riding.md.
 
 import Foundation
 public import OpenSkyRenderCore
@@ -208,7 +208,7 @@ nonisolated public enum MountRules: Sendable {
     }
 
     /// One-handed and two-handed melee weapons, bows, and crossbows, in the
-    /// `iRightHandType` encoding (docs/engine/combat-graph-names.md).
+    /// `iRightHandType` encoding (docs/skyrim/combat/graph-names.md).
     public static func isMountedWeapon(_ rightHandType: Int32) -> Bool {
         (1 ... 7).contains(rightHandType) || rightHandType == 12
     }

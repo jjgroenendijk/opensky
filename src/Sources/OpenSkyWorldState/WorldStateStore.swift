@@ -1,5 +1,5 @@
 // Mutable world state: the one place runtime deviations from plugin data live,
-// mutated by Papyrus, inventory and quests. See docs/engine/runtime-state.md.
+// mutated by Papyrus, inventory and quests. See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

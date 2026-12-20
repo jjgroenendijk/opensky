@@ -2,7 +2,7 @@
 // Each value names its source, so a readout can tell data from a fallback. The
 // install stores the block settings as fractions and differs from UESP on
 // `fBlockMax` and `fBlockSkillMult`; the install wins, and every fallback is the
-// observed value. See docs/engine/melee-damage.md.
+// observed value. See docs/skyrim/combat/melee-damage.md.
 
 import Foundation
 import OpenSkyFormatsESM

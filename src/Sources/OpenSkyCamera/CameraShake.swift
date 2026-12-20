@@ -1,6 +1,6 @@
 // `Game.ShakeCamera`: a decaying wobble of the eye. The strength and duration
 // rule is the game's; the wobble shape and its size are OpenSky's:
-// docs/engine/kill-cam.md#camera-shake.
+// docs/skyrim/camera/kill-cam.md#camera-shake.
 
 import Foundation
 public import OpenSkyGameData

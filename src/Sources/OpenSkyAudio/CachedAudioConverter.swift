@@ -1,6 +1,6 @@
 // A shipped `.wav` or `.xwm` sound decoded and stored in CAF as ALAC. Builds no
 // longer use it: ALAC decodes no faster than the shipped files. `asset-cache
-// measure` and `audio aac-check` keep using it (docs/engine/asset-cache-audio.md).
+// measure` and `audio aac-check` keep using it (docs/opensky/core/asset-cache-audio.md).
 
 public import Foundation
 public import OpenSkyAssetCache

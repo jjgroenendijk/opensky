@@ -1,6 +1,6 @@
 // What an `SPGD` record asks of the rain or snow box, and how much of it a weather
-// change shows. Pure. See docs/rendering/precipitation.md and
-// docs/formats/environment-shading.md#precipitation-mapping.
+// change shows. Pure. See docs/skyrim/sky/precipitation.md and
+// docs/skyrim/formats/environment-shading.md#precipitation-mapping.
 
 import Foundation
 public import OpenSkyFormatsESM

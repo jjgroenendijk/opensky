@@ -50,7 +50,7 @@ extension Renderer {
     }
 
     /// The `IMGS` sunlight scale multiplies the sun colour. The sky scale, times the scene
-    /// scale, is added to the dome and cloud colours (docs/rendering/image-space.md).
+    /// scale, is added to the dome and cloud colours (docs/skyrim/rendering/image-space.md).
     var lightScales: (sunlight: Float, skyLift: Float) {
         let hdr = frameInput.imageSpace.current(withScreenFade: false).hdr
         func finite(_ value: Float) -> Float {

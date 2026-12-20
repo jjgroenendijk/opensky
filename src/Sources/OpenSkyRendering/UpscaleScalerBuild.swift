@@ -1,7 +1,7 @@
 // MetalFX builds the temporal scaler and the frame interpolator through the Neural Engine
 // compiler, a system service. A first build takes seconds, and the service can stop
 // answering, so the build runs off the main actor and the frame draws at full size until
-// it lands. See docs/rendering/upscaling.md.
+// it lands. See docs/opensky/rendering/upscaling.md.
 
 import Metal
 public import MetalFX

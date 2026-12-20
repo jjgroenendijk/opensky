@@ -1,6 +1,6 @@
 // IMAD image-space adapter: time envelopes that animate image-space values
 // over a duration. DNAM holds a keyframe count per channel; each channel field
-// holds (time, value) pairs. Layout and sources: docs/formats/image-spaces.md.
+// holds (time, value) pairs. Layout and sources: docs/skyrim/formats/image-spaces.md.
 
 import Foundation
 public import OpenSkyFormatsCore

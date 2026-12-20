@@ -1,6 +1,6 @@
 // Contacts between two convex hulls by separating axes and face clipping: a box
 // resting on a box touches at up to four points, and two crossed edges touch at
-// their closest points. See docs/engine/dynamic-narrowphase.md#body-against-body.
+// their closest points. See docs/opensky/physics/dynamic-narrowphase.md#body-against-body.
 
 import simd
 

@@ -1,6 +1,6 @@
 // The loader half of texture streaming: a large texture becomes a sparse texture that
 // starts with its small levels, and its larger levels can be read again on request.
-// See docs/rendering/texture-streaming.md.
+// See docs/opensky/rendering/texture-streaming.md.
 
 import Foundation
 import Metal

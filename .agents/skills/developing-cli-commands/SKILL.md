@@ -9,7 +9,7 @@ description: Adds or changes an openskycli command or option - where the declara
 
 # Developing CLI commands
 
-`openskycli` is the developer tool over the engine (`docs/tools/cli.md`). It runs the same
+`openskycli` is the developer tool over the engine (`docs/opensky/tools/cli.md`). It runs the same
 engine code as the app, so a CLI failure reproduces the app's behaviour. One command is
 spread over three places; this skill holds the rules for all of them.
 
@@ -52,9 +52,9 @@ A new subcommand copies a sibling, such as `ReferenceArguments+Bridge.swift`.
 
 ## The same commit also changes
 
-1. The row in `docs/tools/cli.md` for the command, with every option. A `game` command
-   or option changes its row in `docs/tools/game-commands.md`; a `reference` command also
-   changes `docs/tools/reference-game.md`.
+1. The row in `docs/opensky/tools/cli.md` for the command, with every option. A `game` command
+   or option changes its row in `docs/opensky/tools/game-commands.md`; a `reference` command also
+   changes `docs/opensky/tools/reference-game.md`.
 2. A run in `tools/probe.sh`, or one line in `tools/lint/cli-probe-exceptions.txt` saying
    why the probe cannot run it, such as "it needs a running reference game".
 3. A parse test in `src/Tests/OpenSkyCLIArgumentsTests/` when the change adds a name scripts use.

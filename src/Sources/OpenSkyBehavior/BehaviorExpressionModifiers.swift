@@ -64,7 +64,7 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
         }
         switch statement {
         // The game skips a statement that names an undeclared variable, and keeps
-        // running the others (docs/engine/behavior-runtime.md).
+        // running the others (docs/skyrim/animation/behavior-runtime.md).
         case let .assignment(name, expression):
             guard
                 let index = graph.variables.index(of: name),

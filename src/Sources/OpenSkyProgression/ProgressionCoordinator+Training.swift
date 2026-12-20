@@ -1,5 +1,5 @@
 // Training: a trainer's class names a skill and a level; the player pays gold for
-// one skill point, at most five times per level. See docs/engine/training.md.
+// one skill point, at most five times per level. See docs/skyrim/progression/training.md.
 
 import Foundation
 import OpenSkyFormatsESM

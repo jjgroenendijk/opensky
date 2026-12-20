@@ -34,7 +34,7 @@ struct RecordCoverageRealDataTests {
     private static let baselineTypes = 120
     private static let baselineTotal = 1_188_164
 
-    /// Fields no decoder reads, summed over the install. docs/formats/records.md.
+    /// Fields no decoder reads, summed over the install. docs/skyrim/formats/records.md.
     private static let pinnedUnknownFields = 0
 
     private static func writeReport(_ sweep: RecordCoverageSweep) {

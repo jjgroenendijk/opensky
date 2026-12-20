@@ -36,7 +36,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var coneSpread: Float = 0
     /// PROJ DATA type, which the kill cam paths test; nil in a synthetic profile.
     public var kind: Projectile.Kind?
-    /// What the player sees of it (docs/engine/spell-delivery.md#what-a-projectile-shows).
+    /// What the player sees of it (docs/skyrim/magic/spell-delivery.md#what-a-projectile-shows).
     public var visuals = ProjectileVisuals()
     /// What the explosion's radius is multiplied by: above 1 for a dual cast.
     public var explosionScale: Float = 1
@@ -95,7 +95,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     }
 
     /// A cone's radius after flying `travelled` units: the collision radius plus
-    /// travelled × tan(cone spread). See docs/engine/spell-delivery.md.
+    /// travelled × tan(cone spread). See docs/skyrim/magic/spell-delivery.md.
     public func coneRadius(travelled: Float) -> Float {
         let spread = min(max(coneSpread, 0) * .pi / 180, Self.widestConeSpread)
         let grown = max(travelled, 0) * tan(spread)
@@ -169,7 +169,7 @@ nonisolated public struct ProjectileVisuals: Equatable, Sendable {
 }
 
 /// The `PROJ` flags Can Be Disabled and Can Be Picked Up, and the disable sound.
-/// See docs/engine/projectiles.md, "Pick-up, bounce, and stick in the game".
+/// See docs/skyrim/combat/projectiles.md, "Pick-up, bounce, and stick in the game".
 nonisolated public struct ProjectileActivation: Equatable, Sendable {
     public var canBePickedUp: Bool
     public var canBeDisabled: Bool

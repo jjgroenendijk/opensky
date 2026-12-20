@@ -2,7 +2,7 @@
 // actor's carried items and default outfit. Baselines are re-derived on every
 // call, so a reset restores what the records say now. Leveled entries roll
 // through the shared `LeveledListRoller`, seeded by the owner.
-// See docs/engine/inventory-state.md and docs/engine/leveled-lists.md.
+// See docs/skyrim/items/inventory-state.md and docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsCore

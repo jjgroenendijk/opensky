@@ -1,5 +1,5 @@
 // The story manager and the start-game pass against the user's install, with the shipped
-// Skyrim SE masters and the free Creation Club plugins. See docs/engine/story-manager.md.
+// Skyrim SE masters and the free Creation Club plugins. See docs/skyrim/quests/story-manager.md.
 
 import Foundation
 @testable import OpenSkyConditions

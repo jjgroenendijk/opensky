@@ -1,5 +1,5 @@
 // MSTS and QTRK chunks: the player's misc stats, and which quests the player
-// tracks. Layout: docs/formats/opensky-save-world-chunks.md.
+// tracks. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyDialogueInterface

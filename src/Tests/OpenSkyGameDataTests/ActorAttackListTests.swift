@@ -1,5 +1,5 @@
 // Which ATKD attacks an actor uses, over synthetic NPC_ records.
-// Rules: docs/engine/attack-data.md.
+// Rules: docs/skyrim/combat/attack-data.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

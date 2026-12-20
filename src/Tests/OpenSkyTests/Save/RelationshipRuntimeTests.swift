@@ -123,7 +123,7 @@ struct RelationshipRuntimeTests {
 
     /// A scripted rank is a relationship, and a rank of Confidant or higher gives
     /// Ally before any faction is read, so it turns faction enemies into allies
-    /// (docs/engine/hostility.md#how-the-game-combines-rank-and-factions).
+    /// (docs/skyrim/ai/hostility.md#how-the-game-combines-rank-and-factions).
     @Test func aScriptedRankMovesTheDerivedReaction() throws {
         let derivation = try Fixture.derivation(relations: [
             Fixture.Relation(Fixture.Factions.guards, Fixture.Factions.bandit, .enemy)

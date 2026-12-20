@@ -1,5 +1,5 @@
 // NIFBlockDecoders: extra data, node kinds, controllers, interpolators, the sky
-// shader, and multi-bounds over synthetic blocks (docs/formats/nif-extra-data.md).
+// shader, and multi-bounds over synthetic blocks (docs/skyrim/formats/nif-extra-data.md).
 
 import Foundation
 @testable import OpenSkyFormatsCore

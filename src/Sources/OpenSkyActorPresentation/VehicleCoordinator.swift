@@ -1,6 +1,6 @@
 // The shell of the vehicle rules in `VehicleCore`: reads live poses, bones, and
 // the ground from the session each frame and returns the followers' live poses.
-// The player rider is placed, not drawn. See docs/engine/vehicles.md.
+// The player rider is placed, not drawn. See docs/skyrim/world/vehicles.md.
 
 import Foundation
 public import OpenSkyFormatsESM

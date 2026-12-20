@@ -1,6 +1,6 @@
 // The sky of the world map: the World Map Weather at once, the full sky mode, and no sun,
 // with the weather state put back when the map camera ends
-// (docs/engine/world-map.md#world-map).
+// (docs/skyrim/ui/world-map.md#world-map).
 
 import OpenSkyGameData
 import OpenSkyWeather

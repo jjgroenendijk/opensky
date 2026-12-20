@@ -1,4 +1,4 @@
-// COBJ over synthetic records. Layout: docs/formats/recipes.md.
+// COBJ over synthetic records. Layout: docs/skyrim/formats/recipes.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

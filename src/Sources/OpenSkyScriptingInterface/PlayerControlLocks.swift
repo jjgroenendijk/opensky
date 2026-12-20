@@ -1,7 +1,7 @@
 // What scripts have locked on the player: the control groups of `DisablePlayerControls`,
 // a beast form, and the three switches of `SetInChargen`. Sources: the Creation Kit wiki
 // "SetInChargen - Game" and the `sTweenDisabledMessage` and `sCharGenControlsDisabled`
-// rows of "Category:Settings". See docs/engine/papyrus-script-state.md#player-controls.
+// rows of "Category:Settings". See docs/skyrim/scripting/papyrus-script-state.md#player-controls.
 
 import Foundation
 
@@ -41,7 +41,7 @@ nonisolated public struct PlayerControlLocks: Equatable, Sendable {
     public var showsChargenMessage = false
     /// A fade overlay is open: the keys that open menus and the hotkeys do nothing, and
     /// without a vehicle link neither does any player control
-    /// (docs/engine/vehicle-camera.md#looking-around-while-seated).
+    /// (docs/skyrim/camera/vehicle-camera.md#looking-around-while-seated).
     public var isFaderOpen = false
     /// `SetVehicle` linked the player to a vehicle.
     public var hasVehicleLink = false

@@ -1,6 +1,6 @@
 // `reference state|send|sync|follow|load|answer|shot|listen`: the Windows game through the
 // OpenSkyBridge
-// plugin, with no typed console keys (docs/tools/reference-game.md#the-bridge-plugin).
+// plugin, with no typed console keys (docs/opensky/tools/reference-game.md#the-bridge-plugin).
 
 public import ArgumentParser
 

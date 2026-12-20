@@ -1,7 +1,7 @@
 // The faction and relationship half of the Papyrus world seam: memberships,
 // ranks, relationship ranks, and what two actors make of each other. Every
 // write is one `FactionRuntime` or `RelationshipRuntime` call.
-// See docs/engine/papyrus-actor-natives.md and docs/engine/hostility.md.
+// See docs/opensky/scripting/papyrus-actor-natives.md and docs/skyrim/ai/hostility.md.
 
 import Foundation
 public import OpenSkyFormatsESM

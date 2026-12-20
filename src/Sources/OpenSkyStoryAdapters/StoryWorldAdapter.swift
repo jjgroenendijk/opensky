@@ -1,7 +1,7 @@
 // App side of scenes and the story manager: builds the scene catalog, runs the
 // session-start pass, starts quests with their scripts, ticks scenes, and turns
 // deaths and location changes into story events. The rules live in the
-// coordinators (docs/engine/scenes.md, docs/engine/story-manager.md).
+// coordinators (docs/skyrim/dialogue/scenes.md, docs/skyrim/quests/story-manager.md).
 
 public import Foundation
 import OpenSkyActorPresentation

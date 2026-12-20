@@ -1,6 +1,6 @@
 // Trap contact: each frame, the moving parts of a scripted trap meet the resident
 // actors, and the trap's scripts get `OnTrapHitStart`, `OnTrapHit`, and `OnTrapHitStop`.
-// The contact rule lives in `TrapContactTracker`. See docs/engine/traps.md.
+// The contact rule lives in `TrapContactTracker`. See docs/skyrim/physics/traps.md.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore

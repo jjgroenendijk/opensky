@@ -273,7 +273,8 @@ extension Renderer {
             color.alphaBlendOperation = .add
         }
         // A blended surface mixes with the colour behind it in its fragment function, in
-        // gamma space (docs/rendering/image-space.md#blending), so hardware blending stays off.
+        // gamma space (docs/skyrim/rendering/image-space.md#blending), so hardware blending stays
+        // off.
         return try compiler.makeRenderPipelineState(descriptor: descriptor)
     }
 }

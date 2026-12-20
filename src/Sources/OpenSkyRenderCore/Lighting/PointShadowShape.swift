@@ -1,6 +1,6 @@
 // The kind of shadow view a shadow-casting light gets: its angle picks a spot, a hemisphere,
 // or an omni light, all facing the light's local +X axis. See
-// docs/rendering/shadows.md#point-light-shadows.
+// docs/skyrim/rendering/shadows.md#point-light-shadows.
 
 import Foundation
 import OpenSkyFormatsCore

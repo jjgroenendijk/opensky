@@ -1,5 +1,5 @@
 // The ambush term: an observer that runs an Ambush package notices its ambush target
-// more, and hears it as if in line of sight (docs/engine/detection.md#ambush-packages).
+// more, and hears it as if in line of sight (docs/skyrim/ai/detection.md#ambush-packages).
 
 @testable import OpenSkyPerception
 @testable import OpenSkyPerceptionInterface

@@ -1,7 +1,7 @@
 // ARMO record: one equippable piece. Its visible parts come from the ARMA
 // records it lists; here MODL is a 4-byte ARMA FormID, not a model path.
 // Armor has an EITM enchantment but no charge field, unlike WEAP.
-// Layout and sources: docs/formats/armor.md.
+// Layout and sources: docs/skyrim/formats/armor.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -105,7 +105,7 @@ nonisolated public struct Armor: Sendable {
 }
 
 /// ARMO fields beyond what equipping and rendering read. xEdit dev-4.1.6 names
-/// each one; docs/formats/armor.md.
+/// each one; docs/skyrim/formats/armor.md.
 nonisolated public struct ArmorDetails: Equatable, Sendable {
     public let bounds: ObjectBounds?
     /// DESC — inventory description.
@@ -157,7 +157,7 @@ nonisolated public struct ArmorDetails: Equatable, Sendable {
 nonisolated extension Armor {
     /// This armour after its `TNAM` template overwrites it, as the game does at load. The
     /// name, value, and enchantment stay this armour's own
-    /// (docs/formats/armor.md#armo-templates).
+    /// (docs/skyrim/formats/armor.md).
     public func inheriting(from template: Armor) -> Armor {
         var armor = self
         armor.race = template.race

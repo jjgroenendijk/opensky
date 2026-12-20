@@ -1,7 +1,7 @@
 // Which clip a behavior event starts, read from the graph without running it.
 // A transition on the event leads to a state; a machine below it starts in its
 // start state, and the first clip there is the answer. A behavior reference
-// passes the event on to the referenced file. See docs/engine/idle-runtime.md.
+// passes the event on to the referenced file. See docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation
@@ -263,7 +263,7 @@ nonisolated public final class BehaviorEventClipIndex {
         }
     }
 
-    /// `FLAG_TO_NESTED_STATE_ID_IS_VALID` (docs/engine/behavior-state-machines.md).
+    /// `FLAG_TO_NESTED_STATE_ID_IS_VALID` (docs/skyrim/animation/behavior-state-machines.md).
     private static let toNestedStateFlag = 0x2000
 
     /// One transition's event index, and the generator and info of the state it enters.

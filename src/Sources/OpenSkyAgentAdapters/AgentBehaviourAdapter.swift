@@ -253,7 +253,7 @@ struct AgentPackageReadout {
         ]
     }
 
-    /// An actor's heading and ground tilt in degrees (docs/engine/actor-tilt.md).
+    /// An actor's heading and ground tilt in degrees (docs/skyrim/actors/actor-tilt.md).
     func anglesReadout(_ key: ReferenceKey) -> AgentJSON {
         guard let rotation = game.streamer.npcTransform(for: key)?.rotation else { return .null }
         let degrees = SIMD3(rotation.indices.map { MatrixMath.degrees(fromRadians: rotation[$0]) })

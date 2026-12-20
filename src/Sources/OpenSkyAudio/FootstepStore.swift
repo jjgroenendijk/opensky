@@ -21,10 +21,11 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     /// Relative to `textures\`, as `TXST` stores it.
     public let diffusePath: String
     public let decal: DecalData
-    /// The texture set's normal map. Without one the decal draws unlit (docs/formats/land.md#txst).
+    /// The texture set's normal map. Without one the decal draws unlit
+    /// (docs/skyrim/formats/land.md#txst).
     public var normalPath: String?
     /// The projectile's flight direction: its decal is square, and the impact model can
-    /// follow it (docs/rendering/decals.md#what-the-game-does). Nil for any other impact.
+    /// follow it (docs/skyrim/rendering/decals.md#what-the-game-does). Nil for any other impact.
     public var direction: SIMD3<Float>?
     /// The texture set's `TX04` height map, which gives a lit decal parallax.
     public var heightPath: String?
@@ -32,7 +33,7 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     public var angleThreshold: Float?
     public var placementRadius: Float?
     /// The specular exponent, or nil: a decal turns on specular at its shininess when that
-    /// is above 1, unless its texture set has `DNAM` `0x1` (docs/formats/land.md#txst).
+    /// is above 1, unless its texture set has `DNAM` `0x1` (docs/skyrim/formats/land.md#txst).
     public var specularShininess: Float?
     /// `IPCT` `ENAM`: a second texture set drawn over this decal with the same shape.
     public var layer: DecalLayer?

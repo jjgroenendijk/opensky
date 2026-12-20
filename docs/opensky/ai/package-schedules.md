@@ -1,0 +1,212 @@
+---
+type: Subsystem
+title: Actor package schedules
+description: How OpenSky picks the current package for each loaded actor, runs its procedure machines
+  and tree, places scene and alias packages, and handles actors far from the player.
+tags: [engine, ai, actors, packages, schedules, navigation]
+---
+
+# Actor package schedules
+
+The game's rules are on [the Skyrim page](../../skyrim/ai/package-schedules.md).
+
+This page explains how OpenSky picks the current package for each loaded actor. The record is on the
+[packages](packages.md) page.
+
+## Package lists
+
+The ranges of the situations are OpenSky's:
+
+| Situation | When |
+| --- | --- |
+| Combat | The actor is engaged, or runs its combat override package and is still hostile |
+| Spectator | Another actor fights within 2,048 units, and this one does not. It keeps watching for `fAISpectatorRememberThreatTimer` (5 s) after the fight ends |
+| Observe dead body | A dead actor lies within 1,024 units |
+| Guard warn | Its Guard procedure has warned, until the warn package's tree ends |
+
+So the combat loop treats the actor as one whose package ignores combat. Only actors with an
+override list are checked, so the scan is cheap in a crowd.
+
+## Picking a package
+
+OpenSky walks the list in record order. It picks the first package whose `PSDT` schedule matches
+the time and whose conditions are true.
+
+A package can have a template chain. The package itself still owns the schedule and conditions.
+The last template in the chain gives the procedure kind. A missing package is skipped while
+picking. A missing template or a loop in the chain is an error.
+
+## When to pick again
+
+OpenSky picks a loaded actor 15 real seconds after its last pick, at the exact start or end of a
+daily schedule, and when the clock moves back. An actor away from the player picks every 15 game
+minutes. A callback fires only when the picked package changes.
+
+## Procedure machines
+
+A procedure machine is a small state machine for one procedure. It sends commands to movement
+and animation, and asks the world for every other act (`PackageAction`). It does not own any of
+these systems. The parameter order of each procedure is the one on its Creation Kit wiki page,
+for example <https://ck.uesp.net/wiki/Find_(Procedure)>. It was checked against the `BNAM`
+input names of the vanilla templates.
+
+| Procedure | Behavior |
+| --- | --- |
+| Travel, FollowTo | Move to the target, then finish |
+| Patrol | Move to the start marker, then along its linked references, then finish. With static pathing, one path from where the actor stands, with no navmesh leg |
+| Orbit | Walk eight points round a circle between the two radii, as a patrol |
+| Hover | Move to the place, raised by the height input, then finish |
+| Wander | Pick seeded random points in a radius, wait 1 second, repeat |
+| Sandbox | Timed activities in the place, and meals ([sandbox](sandbox.md)) |
+| Sleep | Move to the target, then ask for a sleep loop |
+| Eat | Move to the target, then ask for an eat loop |
+| Sit | Move to a free seat of the target furniture, then sit; done when seated |
+| UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
+| Wait | Stay in place; with a time input, finish after it |
+| HoldPosition, KeepAnEyeOn, FlightGrab | Move to the place, then stay there |
+| Guard | Hold the place; warn an intruder, then attack (see below) |
+| LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
+| Find | Look for matching references in the place; look again every 2 seconds |
+| Acquire | Walk to the item, pick it up; try the next item of the list when one fails |
+| Activate | Walk to the target, then activate it, as often as "Number to Activate" says ([activate procedure](activate-procedure.md)) |
+| Say | Speak one line of the topic, and finish when the line ends |
+| ForceGreet | Wait for the player in the trigger place, walk up, open the conversation |
+| DialogueActivate | Walk to the place. With the player as target, open the conversation; with an NPC, send `ADIA` and wait up to 20 s for a quest to answer, as in [random conversations](../../skyrim/dialogue/random-conversations.md#the-dialogueactivate-procedure) |
+| Follow | Walk to the target each time it is out of range; sprint or sneak with it |
+| Escort | Walk to the place; stop while the escorted actor is too far behind |
+| Flee | Run to the place, or straight away from the threat until far enough |
+| UseWeapon | Walk to the place, then start combat with the target |
+| UseMagic | Walk to the place, then cast the spell |
+| Shout | Without Just Headtrack, get up from a seat, walk to the place, and turn the body to the target within 5°; with it, stay seated and only turn the head; it is ready at once. Then cast the highest word slot that has a word and a spell ([an NPC shout](../../skyrim/magic/shouts.md#an-npc-shout)) |
+
+- Followers of one leader keep `fFollowSpaceBetweenFollowers` (192 units) apart: a follower's goal
+  moves away from each other follower that stands closer. A running follower slows on its last leg,
+  down to `fFollowRunMinSlowdownMultiplier` (0.75) of its running speed. The CK wiki table names
+  both settings with no use, so both uses are OpenSky's reading.
+- Only the player's gait is known, so a follower of an NPC sprints only to catch up.
+- A bumped actor leaves its package for a short time ([bump
+  reactions](../combat/bump-reactions.md)).
+- Find selects by object type with the `PTDA` object type codes. Their names are not in an open
+  spec. OpenSky reads them from how the vanilla templates use them: 10 furniture, 11 weapon, 15
+  food, 26 bed, 27 chair. This is an inference, not a confirmed table.
+
+A walk over an exterior cell whose terrain is not loaded slides along its path line instead of
+falling. Without this, an actor ahead of the loaded area falls through the world.
+
+A movement failure ends a walking machine as failed. An unsupported procedure also fails, on
+purpose.
+Random points are even over the area (the radius is `sqrt` of a random number), and use the same
+seeded generator as conditions.
+
+## Procedure tree
+
+OpenSky rebuilds the tree from the flat list and runs it.
+
+A repeating tree can restart in the same frame when its act ends at once, such as a
+LockDoors that the world finishes in one call. Each restart reaches the next act, so the
+tree would never give the frame back. OpenSky lets one actor go 20 steps deep in one call, the
+game's limit per update ([Travel arrival](#travel-arrival)).
+A result that comes back deeper waits, and it reaches its procedure on the actor's next tick.
+
+Several procedures can run at once, but only one walks: the last one that asked for a move.
+A seated Sit counts as success when it has `FNAM`, so the vanilla `SitTarget` tree is
+done once the actor sits. It also counts when a later step of its Sequence waits on it:
+`dunCGAlduinPerchShoutTemplate` is Sequence[Sit, Shout], and the dragon shouts from the
+perch. Otherwise a Sit never ends ([Creation Kit wiki](https://ck.uesp.net/wiki/Sit_(Procedure))).
+
+## In a session
+
+On each world tick, the app adds actors that came into range and removes those that left. New
+actors are picked against the live clock, quest and actor state, and enable state.
+
+Every simulated actor runs the procedure tree of its current package, whether the actor's own
+schedule picked it or a scene or alias holds it. When the pick changes, the old tree stops: its
+change fragment runs, a walk it started stops, and the new tree starts with its begin fragment.
+A scene or alias package wins over the schedule while it holds the actor. When it lets go, the
+schedule picks again and the new tree starts from its root.
+
+The actor's own tree waits, and a new one starts after the wait:
+
+- while a conversation or an arrest holds the actor,
+- while the actor fights. In combat a combat package normally replaces the chosen package. A
+  package with the Ignore Combat flag is kept instead, so its tree runs on. An actor with combat
+  AI keeps its combat state, but its combat behaviour is suspended while the package runs, and
+  restarts as `Combat` or `LowCombat` once a package without the flag runs. A combat override
+  package gets the flag on its running copy, as above,
+- while the actor is dead, for good,
+- while the actor is a horse that walks its rider's package.
+
+A sandbox procedure does not walk while the idle runtime has sent the actor to an idle marker
+([idles](../animation/idle-runtime.md#marker-claim)). Its walk counts as done, so it waits and asks
+again, and the marker's idles play.
+
+A walk that gave up fails its tree, except a patrol's ([blocked](navigation.md#blocked-walks)).
+After 10 s the tree starts again from its root, so the actor tries the walk again. How long
+the game waits was not found, so the 10 s are OpenSky's own.
+
+A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
+such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.
+
+When packages move actors, they will use the same movement path that already updates trigger
+volumes, so triggers see the actor with no extra code.
+
+## Scene packages
+
+A scene's package action holds an actor ([scenes](../dialogue/scenes.md#package-actions)). While
+it holds one, the selector picks from the action's packages, not from the actor's `PKID` list,
+and picks again at once. When the action ends, the actor picks from its own list again.
+
+A procedure's place is the package's first location input (`PLDT`). OpenSky can place
+these kinds: near a reference, in a cell (the cell reference), a reference alias of the
+scene's quest, near the actor itself, and the actor's editor location. The `move` command goes
+to the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for
+another reason, such as no path, fails the machine.
+
+At most eight actors walk a path at once, to bound the cost; this limit is OpenSky's. A move
+that finds all eight slots taken waits in a queue, asked again on each tick: scene and alias
+walks first, then the others in the order they asked. A waiting move searches no path.
+
+The action is done when the tree completes or fails. Travel completes on arrival. Wander,
+sandbox, sleep, and eat never complete. An unsupported procedure fails at once.
+
+### The player in a scene package
+
+The player has no NPC mover. After a script calls `SetPlayerAIDriven(true)`, a scene package can
+hold the player too, with the base `Player` (`NPC_` 0x000007). A move finds a navmesh path, as an
+NPC's move does, then turns the view to each waypoint and holds forward. The player's own capsule
+and walk speed carry the player. A static-pathing patrol walks the player along its smoothed curve,
+with full collision, as an NPC's does ([static-pathing patrols](static-pathing-patrols.md)). Arrival
+within 40 units of the last waypoint ends the move. `MQ101` uses this after the cart ride: Scene4
+walks the player to `MQ101PlayerMoveLineMarker1`, then sets stage 75, which opens the race menu.
+
+## Alias packages
+
+OpenSky reads the markers from the plugins, so a path can go through cells that are not loaded.
+
+## When a walk ends
+
+In OpenSky, a walk that ends reports its rest pose after the movement runtime stored its own state,
+so a listener may start the next move at once, as a patrol does at each marker. A report during the
+runtime's update would be overwritten by that update's older copy.
+
+## Travel arrival
+
+OpenSky ends a walking Travel in its area on the actor's tick. A shopkeeper unlocks once the shop is
+loaded and she stands in the Travel's area ([in OpenSky](../actors/unloaded-actors.md)).
+
+## Actors far from the player
+
+OpenSky puts an unloaded persistent actor at its package's place once per low-level update, and has
+it step out of its house door when the place is loaded.
+
+## Walking into another cell
+
+An actor that walks into another cell moves into that cell's references, the way `MoveTo` moves one
+([reference identity](../core/reference-identity.md#moved-references)). The cell it left is rebuilt
+without it. Until both cells are rebuilt it is in neither, and it keeps its package for 1 s and 120
+frames. Without this, a horse far from its plugin cell would vanish when that cell unloads. A
+vehicle follower, such as a cart, does the same in another loaded cell
+([vehicles](../world/vehicles.md)).
+
+OpenSky's choices: a line with no voice length lasts 3 s. A follower whose Morality cannot be
+read is treated as Morality 3, so it commits no crime.

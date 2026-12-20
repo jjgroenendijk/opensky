@@ -1,6 +1,6 @@
 // Named sequences on an effect mesh: a node transform track, an effect shader float
 // track whose variable sits on the controller, and the text keys. Layouts per
-// NifTools nif.xml; docs/formats/nif-sequences.md.
+// NifTools nif.xml; docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

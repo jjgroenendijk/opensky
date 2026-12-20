@@ -1,7 +1,7 @@
 // Alias slots: one quest alias as a Papyrus object, filled or not. A VMAD alias
 // property binds to the slot's handle. A call through it reaches the alias script on
 // the filled reference when the declared type is that script, and the alias natives
-// otherwise. See docs/engine/papyrus-quests.md.
+// otherwise. See docs/skyrim/scripting/papyrus-quests.md.
 
 import Foundation
 public import OpenSkyFormatsESM

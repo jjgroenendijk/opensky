@@ -1,4 +1,4 @@
-// Engine-side model of the journal's Quests page (docs/engine/journal.md).
+// Engine-side model of the journal's Quests page (docs/skyrim/ui/journal.md).
 // `QuestJournalMovieBridge` pushes these rows into `quest_journal.swf`; the
 // split lets readout and CLI check rows without a window or install.
 

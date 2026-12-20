@@ -363,7 +363,8 @@ extension EffectsBlastsAdapter {
     }
 }
 
-/// The placed objects a cone treats on its own. See docs/engine/spell-delivery.md#cones-and-walls.
+/// The placed objects a cone treats on its own. See
+/// docs/skyrim/magic/spell-delivery.md#cones-and-walls.
 struct ConeObjects {
     /// The base records that take a cone's spell.
     static let spellTargetTypes: Set<FourCC> = ["ACTI", "TACT", "FLOR", "FURN", "DOOR", "CONT"]

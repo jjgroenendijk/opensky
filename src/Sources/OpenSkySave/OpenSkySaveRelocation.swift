@@ -1,5 +1,5 @@
 // RLOC chunk: references `MoveTo` sent to another cell. Merged into the `RDLT`
-// deltas by key. Layout: docs/formats/opensky-save-world-chunks.md.
+// deltas by key. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

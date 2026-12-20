@@ -1,0 +1,172 @@
+---
+type: Game Behaviour
+title: Static-pathing patrols
+description: How a Patrol package with "Static Pathing?" set walks - one smoothed path through all its markers, no navmesh, no stuck or blocked rules, full collision - and when such a patrol ends and the next package takes over.
+tags: [engine, ai, packages, navigation]
+---
+
+# Static-pathing patrols
+
+A Patrol package has a Bool input "Static Pathing?", the last of its six inputs by the `BNAM`
+names of the vanilla template `PatrolStaticPathing` (`0001722F`). When it is true, the patrol
+does not search the navmesh. The opening's cart horses use it
+([opening cart ride](../world/opening-cart-ride.md)).
+
+## The path
+
+When the patrol starts, the game builds one path. It starts where the walker stands, goes
+through the start marker, and then through every linked marker to the last one. There is no
+request per leg, and no navmesh search at any time.
+
+- The marker list is made once: the start marker, then each linked reference without a keyword,
+  in order. It stops when there is no next link, or when the next link is already in the list. A
+  chain that loops back, on a patrol that is not repeatable, adds the marker where it loops once
+  more at the end, so the walk ends back at it.
+- No point is dropped or merged. A walker that already stands past the start marker walks back
+  to it first. There is no distance limit, and no navmesh leg to the start marker: the first leg
+  is a smooth line, even through a building.
+- The input "Start At Nearest" has no effect here. The path always uses the whole list from the
+  first marker.
+
+The path is a smooth curve through the points. At each point, the curve's direction is half the
+vector from the point before to the point after. The first and last points use their one
+neighbour. So the line bends a little near each marker.
+
+Example: a horse stands at (22580, -79865), and its markers are A (21406, -79363) and
+B (20853, -79361). At A, the curve's direction is half of B minus the start:
+((20853 - 22580) / 2, (-79361 + 79865) / 2) = (-863.5, 252).
+
+Example of a walk back: cart horse 2 ends its first patrol at (21519, -79370). Its next start
+marker is at (22580, -79865), about 1,170 units back, and the marker after it at (21406, -79363).
+The direction at the horse is ((22580 - 21519) / 2, (-79865 + 79370) / 2) = (530.5, -247.5), back
+toward the start marker. At the start marker it is ((21406 - 21519) / 2, (-79363 + 79370) / 2) =
+(-56.5, 3.5), so the curve turns back almost sharply there. The horse turns in place, walks back
+to the start marker, and turns again.
+
+## Following the curve
+
+The walker does not walk from marker to marker. Each update it steers toward a point on the curve
+a little ahead of it:
+
+1. Closest point. The follower keeps a place on the curve and moves it forward only. Each update
+   it searches from that place, in the current segment first, testing about 10 chords per
+   segment. It goes on to later segments while the best 3D distance so far is 10 units or more,
+   past segments that are further away too, up to the end of the curve. The nearest point wins,
+   and a tie goes to the later segment. Height counts in the distance.
+2. Target. The target lies further along the curve than the closest point, by the walker's
+   horizontal distance d from the curve. A walker held in place does not push the target on.
+3. Direction. With R the walker's radius, w = clamp(d / (2R), 0, 1). The wanted direction is
+   w times the unit vector to the target, plus (1 − w) times the curve's own direction there.
+   - For d up to 0.1 the curve's direction alone is used.
+   - When the curve's direction is near zero or points away from the target, the chord to a point
+     10 units further along is used instead.
+   - At the end of the curve, the walker aims at the last point.
+
+So a walker on the curve follows its direction, and a walker pushed off it turns back toward it,
+more strongly the further off it is.
+
+Example: a horse of radius 52.7 that a rock pushed 50 units off the curve has w = 50 / 105.4 =
+0.47. It aims at a point 50 units ahead along the curve with almost half its direction, and keeps
+the rest along the curve.
+
+At the start of every new path, a walker that faces 15 degrees or more away from the wanted
+direction first turns in place until it is within 5 degrees. Then it walks. The check runs for
+every path the standard path follower gets, navmesh paths included, but not again during a walk,
+and not when the walker already stands at the path's end. A standing navmesh walker turns at any
+angle above 5 degrees. Before the turn, the game tries a start-moving animation whose motion ends
+nearest the path, and plays it instead when one fits. The turn has no time limit: it ends within
+5 degrees, or when a new path replaces it. A walker moves only along its facing and turns
+at its movement type's rotate speed ([NPC path following](navigation.md#npc-path-following)), so a
+horse cannot step sideways.
+
+A walker more than 5R from the curve gets an off-path result. A static path ignores every such
+report, so it changes nothing.
+
+A walker that stands near a later part of the curve can jump there: if it gets 10 or more units
+off its own part, for example at the sharp turn of a walk back or after a push, a nearer point on
+a later segment wins. This is a side effect of the search rule, not a rule to avoid walking back.
+
+A static patrol runs at any AI process level. A walker whose 3D is not loaded, or that is not in
+full AI mode, is placed along the curve without collision.
+
+## What the walk leaves out
+
+A walker on this path moves with a smaller set of movement parts than a navmesh walk
+([blocked walks](navigation.md#blocked-walks)):
+
+| Part | On a static path |
+| --- | --- |
+| Path following, stairs help, turning, speed control | Yes |
+| Stuck check, with its avoid zone | No |
+| Actor avoidance: zones round standing actors, steering round actors, the 1 s blocked limit | No |
+| The warp fallback after repeated failures ([a walk whose path fails](navigation.md#a-walk-whose-path-fails)) | No |
+| The check that keeps a walker on the navmesh | No |
+| The check that keeps a walker inside the loaded area | No |
+| Avoid boxes | No |
+
+The path request is also marked to ignore all actors. So:
+
+- The path never fails because the walker is stuck or blocked.
+- No avoid zone is made, ahead of the walker or round actors.
+- No new path is planned, before or after a blockage.
+- No "movement blocked" event is raised.
+- The walker keeps pushing along the same curve for as long as something holds it.
+
+## What it collides with
+
+Static pathing changes only how the walk is planned. A loaded walker in full AI mode keeps its
+normal character body, with gravity, steps, and slopes. Nothing skips collision. It meets static
+walls and buildings, rocks, trees, the terrain, other actors' character bodies, and other carts.
+Its own character body holds it on the ground. Nothing pins it to the line's height.
+
+What a rock on the line does depends on its height ([steps](../physics/ground-and-water-contact.md#steps)):
+
+- An edge the body's round bottom rolls over is passed. For a horse's end sphere that is up to
+  about 16.8 units.
+- A higher edge that the step probe passes over is a step. The walker rides up it as a 45-degree
+  ramp. For a horse that is an edge below the probe at 62.8 units.
+- A higher rock is a wall. The walker slides along it, and the curve follower turns it back
+  toward the line. A rock that blocks the whole way holds the walker, and it keeps pushing.
+
+## When the patrol ends
+
+```mermaid
+stateDiagram-v2
+    [*] --> Walking: package starts, path built from the walker's place
+    Walking --> Walking: blocked, keeps pushing
+    Walking --> Done: path follower reaches the end of the whole path
+    Done --> Walking: repeatable, new path from where it stands
+    Done --> NextPackage: next pick
+    Walking --> Idle: movement replaced or cancelled
+    Idle --> Walking: package starts again
+```
+
+- The patrol is done only when the path follower reaches the end of the whole path. The end is
+  reached when the walker's centre is level with or past the line through the last marker, measured
+  along the last stretch of the curve. A walker beside the marker on that line counts. It then keeps
+  its direction until its speed is below 5 units a second. No radius and no other actor plays a
+  part, so a walker whose centre is held short of that line never finishes.
+- It does not stop at the markers between.
+- A repeatable patrol builds a new path from where the walker stands, through all markers again.
+- Once it has sent its path, the patrol does not ask again. If something replaces or cancels that
+  movement, the patrol stays idle until the package starts again.
+- If the path fails, the patrol is neither done nor sent again, the same as when it is replaced.
+  The follower fails a path only at its end, and only for a path marked that way. Being held
+  never fails it.
+- The patrol starts only when the walker has an active movement controller. For a rider, the
+  mount's controller is used. The first marker must be in the same cell as the walker when both
+  are interiors, and in the same worldspace when both are exteriors. When one is an interior and
+  the other an exterior, no path is built. The check runs again every update, so such a patrol
+  never finishes. A start marker that cannot be found fails the patrol.
+
+A Must Complete package without a duration is not let go by the 15 s pick timer while its tree is
+not done ([when to pick again](package-schedules.md#when-to-pick-again)). So a horse on such a
+patrol changes package only when it reaches the end. Its tree-end pick then picks the next package
+at once.
+
+## A horse that tows a cart
+
+Steering, the stuck check, path building, and path failure treat a towing horse like any other
+walker. Nothing in the patrol reads the cart. The cart
+never slows or blocks its own horse: the hitch pulls the cart behind a helper that follows the
+horse's spine, and no force acts back on the horse ([cart tow rig](../world/cart-tow-rig.md)).

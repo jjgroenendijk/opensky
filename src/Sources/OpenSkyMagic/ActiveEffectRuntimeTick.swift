@@ -1,5 +1,5 @@
 // Ticking active effects: the fixed-step advance, `perSecond` payouts, and expiry.
-// See docs/engine/magic.md.
+// See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 import OpenSkyActorsInterface

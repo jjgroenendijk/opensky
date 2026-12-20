@@ -1,7 +1,7 @@
 // Routes for quest markers: first over the navmesh route map, then over the teleport
 // doors. The game plans a route again only after the player is moved or the target
 // changes place, so a route is kept until then.
-// See docs/formats/quest-records.md, objective targets.
+// See docs/skyrim/formats/quest-records.md, objective targets.
 
 import Foundation
 import OpenSkyConditions

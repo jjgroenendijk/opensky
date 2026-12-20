@@ -1,5 +1,5 @@
 // The combat aim tolerance: the larger of the race's aim angle tolerance and
-// `fCombatAngleTolerance` (docs/formats/actors.md#other-race-fields-in-the-game).
+// `fCombatAngleTolerance` (docs/skyrim/formats/actors.md#other-race-fields-in-the-game).
 
 @testable import OpenSkyCombat
 import Testing

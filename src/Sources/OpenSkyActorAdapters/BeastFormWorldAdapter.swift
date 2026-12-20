@@ -1,6 +1,6 @@
 // App side of the beast forms: which form the player has taken, the activation gate a
 // beast meets, and the debug switch. The change scripts do the rest through their
-// natives. The rules live in `PlayerBeastForm` (docs/engine/beast-forms.md).
+// natives. The rules live in `PlayerBeastForm` (docs/skyrim/actors/beast-forms.md).
 
 import OpenSkyActorsInterface
 import OpenSkyCells

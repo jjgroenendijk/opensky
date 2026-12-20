@@ -29,7 +29,7 @@ nonisolated public struct ActorIdentityRecords: Sendable {
 
     /// `VTCK` after `useTraits` inheritance. Without one, the race's `VTCK` for the sex; a
     /// missing or zero entry there is `MaleEvenToned` or `FemaleEvenToned`
-    /// (docs/formats/actors.md#other-race-fields-in-the-game).
+    /// (docs/skyrim/formats/actors.md#other-race-fields-in-the-game).
     public func voiceType(ofBase base: FormID, roll: LeveledRoll? = nil) -> FormID? {
         guard let resolved = attempt({ try templates.rolling(roll).resolve(base: base) })
         else { return nil }

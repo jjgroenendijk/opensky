@@ -1,7 +1,7 @@
 // Localized labels for Scaleform menus and the HUD: the vanilla
 // interface\translate_<language>.txt first, then every
 // Interface/Translations/<name>_<language>.txt over it, as one `$KEY` lookup. An
-// unknown key stays as written. See docs/formats/translation-strings.md.
+// unknown key stays as written. See docs/skyrim/formats/translation-strings.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -22,7 +22,7 @@ nonisolated public final class LocalizedLabels: Sendable {
     }
 
     /// Merges parsed files in the given order; on a duplicate key the later file
-    /// wins (provisional load-order rule, see docs/formats/translation-strings.md).
+    /// wins (provisional load-order rule, see docs/skyrim/formats/translation-strings.md).
     public init(files: [TranslationFile]) {
         fileCount = files.count
         var merged: [String: String] = [:]

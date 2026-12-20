@@ -1,7 +1,7 @@
 // Furniture seats in a cell build: each `BSFurnitureMarkerNode` marker of a FURN
 // mesh, placed in the world with the `FNMK` keyword and the `NAM0` disabled entries
 // of the record's marker of the same index, switched by `MNAM`, with the record's
-// flags. See docs/engine/furniture.md.
+// flags. See docs/skyrim/world/furniture.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

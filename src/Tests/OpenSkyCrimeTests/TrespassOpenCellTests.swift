@@ -1,5 +1,5 @@
 // Who may be in a private cell: a cell its owner opened, and a friend of the owner.
-// See docs/engine/crime.md#who-may-be-in-a-private-cell.
+// See docs/opensky/crime/bounty.md#who-may-be-in-a-private-cell.
 
 import Foundation
 @testable import OpenSkyCrime

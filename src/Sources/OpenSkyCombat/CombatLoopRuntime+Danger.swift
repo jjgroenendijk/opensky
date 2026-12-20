@@ -1,5 +1,5 @@
 // A fighter looks at the threat list on a timer and sidesteps a danger that is too
-// large. See docs/engine/danger-avoidance.md#dodging.
+// large. See docs/skyrim/ai/danger-avoidance.md#dodging.
 
 import Foundation
 import OpenSkyCombatInterface

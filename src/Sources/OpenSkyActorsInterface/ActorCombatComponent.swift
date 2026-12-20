@@ -2,7 +2,7 @@
 // It is separate from values and death, because the lifetimes differ. An actor
 // turns hostile when the player damages it or the readout sets it. The player's
 // own combat state is derived, not stored (`CombatLoopState`).
-// See docs/engine/combat.md.
+// See docs/skyrim/combat/loop.md.
 
 import Foundation
 public import OpenSkyWorldState

@@ -19,7 +19,7 @@ nonisolated public struct AmbienceContext: Equatable, Sendable {
     public let isInterior: Bool
     /// The placed acoustic space box that holds the player. It wins over the cell's own
     /// space, and outdoors its region replaces the cell's regions
-    /// (docs/formats/acoustic-space.md#placed-acoustic-spaces).
+    /// (docs/skyrim/formats/acoustic-space.md#placed-acoustic-spaces).
     public let placedSpace: FormID?
 
     static let empty = AmbienceContext(regions: [], acousticSpace: nil, isInterior: false)
@@ -118,7 +118,7 @@ nonisolated public struct AmbienceBed: Equatable, Sendable {
 
     /// A region whose sound area has the override flag replaces the others, and the
     /// highest priority override wins. [WARNING] Inferred from the Creation Kit's
-    /// region editor, not from an open spec: docs/engine/world-sfx.md#region-sounds.
+    /// region editor, not from an open spec: docs/skyrim/audio/world-sfx.md#region-sounds.
     private static func resolveExterior(
         regions: [FormID],
         weatherStore: WeatherStore?

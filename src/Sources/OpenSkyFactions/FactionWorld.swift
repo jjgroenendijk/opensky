@@ -1,6 +1,6 @@
 // The world side of the faction domain: what `FactionCoordinator` reads from
 // the running session. The app answers it; a test passes a fake.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

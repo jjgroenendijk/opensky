@@ -2,7 +2,7 @@
 
 Reports every protocol in an interface module that has one conformer in the sources and
 none in the tests. Usage: single-conformers.py <DataStore> <repo> [--gate]. Without
---gate it reports and passes. See docs/decisions/ports-and-adapters.md.
+--gate it reports and passes. See docs/opensky/decisions/ports-and-adapters.md.
 """
 
 import pathlib

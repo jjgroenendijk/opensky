@@ -1,5 +1,5 @@
 // What a teammate wears after armour or a weapon changes hands with the player: per body
-// slot, the held armour with the highest rating. See docs/engine/inventory-equipment.md.
+// slot, the held armour with the highest rating. See docs/skyrim/items/inventory-equipment.md.
 
 import Foundation
 public import OpenSkyFormatsESM

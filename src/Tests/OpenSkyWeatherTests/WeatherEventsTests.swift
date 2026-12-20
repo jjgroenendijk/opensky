@@ -1,5 +1,5 @@
 // A weather's sky statics, sounds, and visual effect read from its record
-// (docs/engine/weather-events.md).
+// (docs/skyrim/sky/weather-events.md).
 
 import Foundation
 @testable import OpenSkyFormatsESM

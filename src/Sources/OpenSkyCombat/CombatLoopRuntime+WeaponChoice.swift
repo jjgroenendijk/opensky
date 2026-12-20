@@ -1,5 +1,5 @@
 // Each NPC fighter picks the weapon for the distance to its target: its melee weapon close
-// in, its bow far out (docs/engine/combat-equipment.md).
+// in, its bow far out (docs/skyrim/combat/equipment.md).
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

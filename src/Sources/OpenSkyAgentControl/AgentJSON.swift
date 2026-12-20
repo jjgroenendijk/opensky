@@ -1,5 +1,5 @@
 // A JSON value with no schema, for request arguments and reply results. Each
-// command reads and writes a small, documented shape (docs/tools/agent-control.md).
+// command reads and writes a small, documented shape (docs/opensky/tools/agent-control.md).
 
 import Foundation
 import OpenSkyFormatsCore

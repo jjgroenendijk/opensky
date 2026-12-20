@@ -2,7 +2,7 @@
 // (<https://ck.uesp.net/wiki/Magic_Effect>): `modifier` holds a temporary slice
 // and returns it on expiry; `perSecond` pays out each second and reverses nothing.
 // A zero-duration effect applies once and is never stored. A taper keeps it going
-// past its duration. See docs/engine/magic.md.
+// past its duration. See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

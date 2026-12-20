@@ -1,5 +1,5 @@
 // Whether a bow or crossbow kill cam plays, decided at the release before the arrow
-// lands. See docs/engine/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
+// lands. See docs/skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
 
 import Foundation
 import simd

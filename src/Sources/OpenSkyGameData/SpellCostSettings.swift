@@ -1,6 +1,6 @@
 // How a caster's skill lowers a spell's cost. UESP "Skyrim:Magic Overview", Spell Cost:
 // "Skill multiplier = 1 − (skill / 400)^0.65". Dual casting: "2.2x spell effectiveness
-// for 2.8x spell cost". See docs/engine/spellcasting.md.
+// for 2.8x spell cost". See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyFormatsESM

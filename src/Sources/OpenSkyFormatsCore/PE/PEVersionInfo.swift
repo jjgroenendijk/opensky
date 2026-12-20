@@ -1,6 +1,6 @@
 // The file version stamped in a Windows executable's version resource. The
 // launcher reads it to show which game build the install is. Layout:
-// docs/formats/pe-version.md.
+// docs/skyrim/formats/pe-version.md.
 
 public import Foundation
 

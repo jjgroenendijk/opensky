@@ -2,7 +2,7 @@
 // `OnTranslationComplete`, and `OnTranslationFailed`
 // (<https://ck.uesp.net/wiki/OnTranslationFailed_-_ObjectReference>). The renderer draws a
 // move from the published poses; the store is written once, when it ends, because a
-// transform write rebuilds the cell. See docs/engine/papyrus-translation.md.
+// transform write rebuilds the cell. See docs/skyrim/scripting/papyrus-translation.md.
 
 import Foundation
 public import OpenSkyFormatsESM

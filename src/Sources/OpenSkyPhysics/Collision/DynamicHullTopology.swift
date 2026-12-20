@@ -1,6 +1,6 @@
 // The faces and edges of a convex hull, found once per body from its points and
 // planes, so two hulls can meet face to face or edge to edge.
-// See docs/engine/dynamic-narrowphase.md#body-against-body.
+// See docs/opensky/physics/dynamic-narrowphase.md#body-against-body.
 
 import simd
 

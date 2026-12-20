@@ -1,5 +1,5 @@
 // A towed cart on its tow line: it lags a horse that starts, stays within the hitch's play,
-// and its wheels hold it after a stop and on a slope. See docs/engine/vehicles.md.
+// and its wheels hold it after a stop and on a slope. See docs/skyrim/world/vehicles.md.
 
 @testable import OpenSkyActorPresentation
 import OpenSkyFormatsESM

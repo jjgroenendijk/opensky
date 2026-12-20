@@ -1,6 +1,7 @@
 // The factions, spells, and items a quest alias gives the reference in it, applied
-// through the script bridge and the inventory (docs/engine/quest-state.md), and the cells
-// an alias search walks (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+// through the script bridge and the inventory (docs/skyrim/quests/state.md), and the cells
+// an alias search walks
+// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
 import OpenSkyFormatsESM

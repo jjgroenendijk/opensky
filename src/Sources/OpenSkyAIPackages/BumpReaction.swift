@@ -1,7 +1,7 @@
 // What a bumped NPC does: says its bump line, waits `fBumpReactionSmallDelayTime`, steps
 // aside by `fBumpReactionIdealMoveDist` (never less than `fBumpReactionMinMoveDist`), and
 // keeps out of its package for `fBumpReactionSmallWaitTimer`. The settings come from the
-// install; the order of the steps is OpenSky's reading (docs/engine/bump-reactions.md).
+// install; the order of the steps is OpenSky's reading (docs/skyrim/combat/bump-reactions.md).
 
 import Foundation
 public import OpenSkyFormatsESM

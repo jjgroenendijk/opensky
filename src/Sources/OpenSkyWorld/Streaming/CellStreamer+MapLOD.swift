@@ -1,6 +1,6 @@
 // The world map draws the map world's LOD at its locked levels in place of the loaded
 // cells, indoors as well, and the loaded world comes back unchanged when it closes
-// (docs/engine/world-map.md#world-map).
+// (docs/skyrim/ui/world-map.md#world-map).
 
 import OpenSkyCells
 import OpenSkyFormatsCore

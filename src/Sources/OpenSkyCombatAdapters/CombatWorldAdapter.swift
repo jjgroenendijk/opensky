@@ -1,6 +1,6 @@
 // App side of `CombatCoordinator`: builds its runtimes from the provider, steps
 // them from the renderer's frame hooks, and plays reaction clips. The rules live
-// in the coordinator (docs/engine/coordinators.md).
+// in the coordinator (docs/opensky/core/coordinators.md).
 
 public import OpenSkyActorPresentation
 import OpenSkyActorsInterface

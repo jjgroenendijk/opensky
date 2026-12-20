@@ -1,5 +1,5 @@
 // A minimal Windows executable with one `.rsrc` section that holds a version
-// resource, built in code. Layout: docs/formats/pe-version.md.
+// resource, built in code. Layout: docs/skyrim/formats/pe-version.md.
 
 public import Foundation
 

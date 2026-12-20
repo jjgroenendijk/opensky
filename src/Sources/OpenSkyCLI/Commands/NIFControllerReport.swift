@@ -1,5 +1,6 @@
 // `nif <key> --controllers`: the controllers that move nodes on their own clock, as the
-// engine reads them, and the bone LOD levels ([NIF controllers](docs/formats/nif-controllers.md)).
+// engine reads them, and the bone LOD levels ([NIF
+// controllers](docs/skyrim/formats/nif-controllers.md)).
 
 import Foundation
 import OpenSkyFormatsMesh

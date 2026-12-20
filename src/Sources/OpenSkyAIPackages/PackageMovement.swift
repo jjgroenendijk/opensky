@@ -1,6 +1,6 @@
 // The walks and flights a package asks for: the queue of walks that wait for a free mover
 // slot, the place each flying actor's package sends it, and the gait a follower keeps.
-// See docs/engine/package-schedules.md and docs/engine/dragon-flight.md.
+// See docs/skyrim/ai/package-schedules.md and docs/skyrim/world/dragon-flight.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsCore

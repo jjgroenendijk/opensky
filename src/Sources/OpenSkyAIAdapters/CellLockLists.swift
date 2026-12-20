@@ -1,5 +1,6 @@
 // A cell's lock list at work: its locks lock when it loads, and a listed actor that leaves
-// locks the doors it owns again, with their linked doors (docs/engine/locks.md#cell-lock-lists).
+// locks the doors it owns again, with their linked doors
+// (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import OpenSkyCells
 import OpenSkyFormatsESM

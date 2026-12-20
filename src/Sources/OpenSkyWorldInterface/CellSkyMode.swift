@@ -1,5 +1,5 @@
 // What the sky draws for the player's cell, and where its light comes from
-// (docs/engine/sky-modes.md).
+// (docs/skyrim/sky/modes.md).
 
 public import OpenSkyFormatsESM
 

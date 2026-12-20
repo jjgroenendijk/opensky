@@ -1,5 +1,5 @@
 /// The mesh and texture keys one cell touched. Streaming keeps the union over
-/// resident cells on unload (docs/engine/cell-streaming.md).
+/// resident cells on unload (docs/skyrim/world/cell-streaming.md).
 nonisolated public struct CellAssets: Equatable, Sendable {
     public var meshKeys: Set<String> = []
     public var textureKeys: Set<String> = []

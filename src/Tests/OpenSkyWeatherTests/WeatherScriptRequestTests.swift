@@ -1,6 +1,6 @@
 // The order of script weather calls: `ForceActive` and `SetActive`, with and without the
 // override, a request that waits for the running transition, accelerate, and the
-// override's end (docs/engine/weather.md#scripts). Synthetic fixtures only.
+// override's end (docs/skyrim/sky/weather.md#scripts). Synthetic fixtures only.
 
 import OpenSkyFormatsESM
 @testable import OpenSkyWeather

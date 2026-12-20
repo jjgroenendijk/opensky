@@ -1,6 +1,7 @@
 // The children of one `hkbBlenderGenerator` update: their weights, authored or
 // parametric, and the shared cycle of a synced blender, which plays every child at the
-// speed that ends their loops together (docs/engine/behavior-clips.md#clip-synchronization).
+// speed that ends their loops together
+// (docs/skyrim/animation/behavior-clips.md#clip-synchronization).
 
 import Foundation
 import OpenSkyFormatsAnimation

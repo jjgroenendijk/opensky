@@ -2,7 +2,7 @@
 
 Reads the index store that a build writes, through Xcode's libIndexStore, so the check
 sees real symbol references, not text. Usage: adapter-references.py <DataStore> <repo>.
-See docs/decisions/ports-and-adapters.md.
+See docs/opensky/decisions/ports-and-adapters.md.
 """
 
 import pathlib

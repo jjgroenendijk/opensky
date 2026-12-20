@@ -2,7 +2,7 @@
 // modifiers, effect shaders, visual effects, addon nodes, explosions, debris,
 // precipitation geometry, volumetric lighting, material objects, output models,
 // reverbs, and art objects, lights, and water types. Built once off one `RecordIndex`. See
-// docs/formats/image-spaces.md.
+// docs/skyrim/formats/image-spaces.md.
 
 import Foundation
 public import OpenSkyFormatsCore

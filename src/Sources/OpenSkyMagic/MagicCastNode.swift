@@ -1,5 +1,5 @@
 // Where an NPC's spell projectile starts and which way it leaves
-// (docs/formats/race-data.md, flag `0x10000`).
+// (docs/skyrim/formats/race-data.md, flag `0x10000`).
 
 import Foundation
 public import simd

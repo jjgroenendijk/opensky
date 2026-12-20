@@ -1,5 +1,5 @@
 // The quality names of an improved item, from the `sHealthDataPrefixWeap1` to `...6`
-// and `sHealthDataPrefixArmo1` to `...6` string settings. See docs/engine/crafting.md.
+// and `sHealthDataPrefixArmo1` to `...6` string settings. See docs/skyrim/items/crafting.md.
 
 public import OpenSkyGameData
 

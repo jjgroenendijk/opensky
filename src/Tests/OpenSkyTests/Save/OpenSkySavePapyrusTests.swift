@@ -1,6 +1,6 @@
 // PSCR chunk: script state round trip, deterministic bytes, absent chunk means
 // no script state, corrupt payloads throw, and a later unknown chunk is
-// skipped. See docs/formats/opensky-save-world-chunks.md.
+// skipped. See docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

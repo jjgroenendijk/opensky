@@ -122,7 +122,8 @@ struct LongBodyShapeTests {
     }
 
     /// A horse's step probe sits 31.82 + 31 = 62.8 units up: a 50-unit rock is a step for
-    /// its ends, and a 130-unit rock a wall (docs/engine/ground-and-water-contact.md#steps).
+    /// its ends, and a 130-unit rock a wall
+    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     @Test
     func aHorseStepsOverARockBelowItsProbe() throws {
         let shape = try #require(LongBodyShape(halfExtents: Self.horse))

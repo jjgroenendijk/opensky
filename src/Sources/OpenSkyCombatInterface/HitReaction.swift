@@ -1,5 +1,5 @@
 // Which reaction a hit gives its target: a large recoil, a stagger with its magnitude
-// and direction, a block hit, and the attacker's recoil. docs/engine/hit-reactions.md.
+// and direction, a block hit, and the attacker's recoil. docs/skyrim/combat/hit-reactions.md.
 
 import Foundation
 public import OpenSkyActorsInterface

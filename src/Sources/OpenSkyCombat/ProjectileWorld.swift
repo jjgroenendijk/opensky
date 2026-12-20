@@ -1,7 +1,7 @@
 // The world seam archery resolves a shot through, and the values on either
 // side. Shaped like `MeleeCombatWorld`, plus a spawn pair: a stuck arrow is a
 // `ReferenceSpawnState` spawn, so the seam returns a key and takes it back to
-// remove the arrow. See docs/engine/projectiles.md.
+// remove the arrow. See docs/skyrim/combat/projectiles.md.
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

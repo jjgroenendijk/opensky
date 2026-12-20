@@ -1,6 +1,6 @@
 // The ordered help checks over plain facts: owners, followers, the Morality filter with
 // its hostility exception, crimes, and the Assistance step.
-// See docs/engine/combat.md#who-an-assisting-actor-fights.
+// See docs/skyrim/combat/loop.md#who-an-assisting-actor-fights.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyFormatsESM

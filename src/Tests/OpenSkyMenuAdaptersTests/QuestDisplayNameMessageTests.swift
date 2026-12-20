@@ -1,5 +1,5 @@
 // A quest alias's display name is built from its MESG, with <BaseName> put in, and falls
-// back to the base name when the MESG is gone (docs/engine/journal.md#display-names).
+// back to the base name when the MESG is gone (docs/skyrim/ui/journal.md#display-names).
 
 import Foundation
 import OpenSkyEngineTesting

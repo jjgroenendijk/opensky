@@ -1,6 +1,6 @@
 // SPEL spell: the magic-item header, the 36-byte SPIT, and the effect run.
 // A truncated SPIT leaves `data == nil` but keeps the effects, which are what
-// a caster needs. Layout and sources: docs/formats/magic-records.md.
+// a caster needs. Layout and sources: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

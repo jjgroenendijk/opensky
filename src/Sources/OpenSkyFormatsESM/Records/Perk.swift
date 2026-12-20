@@ -1,7 +1,7 @@
 // PERK: a header, an availability condition run, and a list of typed effects.
 // PRKE opens an effect and PRKF closes it, which decides what DATA and CTDA
 // mean, so PerkDecoder.swift keeps open-effect state. Bad subrecords cost only
-// themselves and are counted in `PerkTally`. Layout: docs/formats/perks.md.
+// themselves and are counted in `PerkTally`. Layout: docs/skyrim/formats/perks.md.
 
 import Foundation
 public import OpenSkyFormatsCore

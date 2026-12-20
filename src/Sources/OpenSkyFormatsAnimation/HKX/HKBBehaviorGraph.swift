@@ -1,7 +1,7 @@
 // hkbBehaviorGraph and hkbBehaviorGraphData decode: the root generator plus the
 // variable and event declarations every node binds against. Offsets from
 // HKX2Library (MIT) are absolute: SERIALIZE_IGNORED members still take bytes.
-// Byte map: docs/formats/hkx-behavior.md.
+// Byte map: docs/skyrim/formats/hkx-behavior.md.
 
 import Foundation
 
@@ -9,7 +9,7 @@ import Foundation
 /// or character property. Values from soulsmods/DSMapStudio HKX2 (MIT),
 /// confirmed against the vanilla files by the naming convention Bethesda uses
 /// for behavior variables (`b*` bool, `i*` int32, `f*` real); see the
-/// Verification section of docs/formats/hkx-behavior.md.
+/// Verification section of docs/skyrim/formats/hkx-behavior.md.
 nonisolated public enum HKBVariableType: Int, Equatable, Sendable {
     case invalid = -1
     case bool = 0

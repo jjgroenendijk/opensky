@@ -1,4 +1,4 @@
-// The three sky modes and what picks them (docs/engine/sky-modes.md).
+// The three sky modes and what picks them (docs/skyrim/sky/modes.md).
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface

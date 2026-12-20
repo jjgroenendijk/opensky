@@ -2,7 +2,7 @@
 // frame hooks ask for every equipped weapon's enchantment each frame. A profile
 // depends only on records that do not change at runtime, so only replaced
 // stores stale an entry (`invalidate()`). A nil value is cached too: it means
-// "carries none". See docs/engine/item-enchantments.md.
+// "carries none". See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsESM

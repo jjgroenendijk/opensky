@@ -1,6 +1,6 @@
 // Persistent harvested state of one FLOR or TREE reference, with the game day of
-// the harvest. The plant grows back when its cell resets (docs/engine/cell-reset.md).
-// See docs/engine/interaction.md.
+// the harvest. The plant grows back when its cell resets (docs/skyrim/world/cell-reset.md).
+// See docs/skyrim/world/interaction.md.
 
 public import OpenSkyWorldState
 

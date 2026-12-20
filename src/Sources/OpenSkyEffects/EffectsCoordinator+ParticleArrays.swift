@@ -1,5 +1,5 @@
 // Particle arrays on an effect's target: the art's array emitters birth on the target's
-// nodes (docs/formats/art-objects.md#particle-arrays).
+// nodes (docs/skyrim/formats/art-objects.md#particle-arrays).
 
 import OpenSkyFormatsMesh
 public import OpenSkyGameData

@@ -1,5 +1,5 @@
 // Change flag bits per change form type, from UESP "Skyrim Mod:ChangeFlags" (Skyrim SE
-// 1.5.97). See docs/formats/ess-change-forms.md#change-flags.
+// 1.5.97). See docs/skyrim/formats/ess-change-forms.md.
 
 import Foundation
 

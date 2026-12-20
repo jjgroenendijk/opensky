@@ -1,6 +1,6 @@
 // One landed hit with a weapon that may carry a poison. The poison and its doses are
 // world state on the attacker; the magic feature spends a dose and applies the effects.
-// See docs/engine/alchemy.md.
+// See docs/skyrim/items/alchemy.md.
 
 public import OpenSkyFormatsESM
 

@@ -1,5 +1,5 @@
 // An NPC's picked attack reaches its blow: the power kind, the attack event, and the
-// knockdown. Rules: docs/engine/attack-data.md.
+// knockdown. Rules: docs/skyrim/combat/attack-data.md.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures

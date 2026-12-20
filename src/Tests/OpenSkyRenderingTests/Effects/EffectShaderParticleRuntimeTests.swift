@@ -1,5 +1,5 @@
 // Effect shader particles inside the effect runtime: one emitter per live effect, birth
-// points on bone segments, and animated texture cells (docs/formats/effect-shaders.md).
+// points on bone segments, and animated texture cells (docs/skyrim/formats/effect-shaders.md).
 
 import Foundation
 import OpenSkyFormatsCore

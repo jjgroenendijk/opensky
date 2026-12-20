@@ -1,6 +1,6 @@
 // The game's sound category mix: each SNCT's static volume down its parent chain, and the
 // default-object categories that fade or pause in menus, duck under dialogue, or mute under
-// water. Pure; the engine applies it. See docs/engine/sound-mix.md.
+// water. Pure; the engine applies it. See docs/skyrim/audio/sound-mix.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -93,7 +93,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
     /// The level of the dialogue-fade sounds and of other voices under dialogue; OpenSky's.
     public static let dialogueDuckLevel: Float = 0.5
     /// A movie that mutes audio pauses the master category with a fade time of 0; a sound
-    /// that cannot pause plays 40 dB down (docs/engine/movies.md#sound).
+    /// that cannot pause plays 40 dB down (docs/skyrim/ui/movies.md#sound).
     public static let movieMuteLevel: Float = 0.01
 
     public let categories: [UInt32: SoundCategory]

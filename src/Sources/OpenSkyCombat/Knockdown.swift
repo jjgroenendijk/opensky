@@ -1,6 +1,6 @@
 // A living actor on the ground after a knock: down until its ragdoll lies still or the
 // down time runs out, then getting up while the ragdoll pose blends back into the
-// get-up clip. Values in, values out (docs/engine/ragdoll.md#knockdown).
+// get-up clip. Values in, values out (docs/skyrim/physics/ragdoll.md#knockdown).
 
 import Foundation
 public import OpenSkyCombatInterface

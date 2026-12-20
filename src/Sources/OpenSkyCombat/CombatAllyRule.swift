@@ -1,7 +1,7 @@
 // Allies as pure rules: an actor a spell put under a commander walks after it and
 // fights the foes that fight it. CK wiki "Magic Effect": a summon is "under the
 // caster's control". The follow distance comes from `CombatAISettings`; the other
-// distances are OpenSky values. See docs/engine/combat.md.
+// distances are OpenSky values. See docs/skyrim/combat/loop.md.
 
 import Foundation
 import OpenSkyCombatInterface

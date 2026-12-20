@@ -1,6 +1,6 @@
 // Rain and snow as the game draws them: for each `SPGD` record in the weather, a fixed
 // grid of particles in layers that scrolls through a box ahead of the camera
-// (docs/rendering/precipitation.md). The grid math lives in `PrecipitationGrid`.
+// (docs/skyrim/sky/precipitation.md). The grid math lives in `PrecipitationGrid`.
 
 public import Metal
 import OpenSkyFormatsMesh

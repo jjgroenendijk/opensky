@@ -1,5 +1,5 @@
 // A Shout package voice casts the highest word of its shout once the actor faces the
-// target, and waits and tries again when it cannot (docs/engine/shouts.md).
+// target, and waits and tries again when it cannot (docs/skyrim/magic/shouts.md).
 
 import OpenSkyActorsInterface
 @testable import OpenSkyAIAdapters

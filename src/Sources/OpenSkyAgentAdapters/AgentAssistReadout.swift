@@ -1,5 +1,5 @@
 // `state assist`: what the combat and AI helper rules do now.
-// docs/engine/combat-assist.md, danger-avoidance.md, ai-process-levels.md, hit-reactions.md.
+// docs/skyrim/combat/assist.md, danger-avoidance.md, ai-process-levels.md, hit-reactions.md.
 
 import OpenSkyAgentControl
 import OpenSkyCombatInterface
@@ -111,7 +111,7 @@ struct AgentAssistReadout {
 }
 
 extension AgentAssistReadout {
-    /// `state projectiles`: docs/engine/projectiles.md.
+    /// `state projectiles`: docs/skyrim/combat/projectiles.md.
     func projectilesState() -> AgentJSON {
         let readout = hub.hosts.combat.projectileReadout
         return [

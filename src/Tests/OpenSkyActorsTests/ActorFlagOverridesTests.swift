@@ -1,5 +1,5 @@
 // Script and alias changes to the `ACBS` record flags. Rules:
-// docs/engine/papyrus-script-state.md#record-flags.
+// docs/opensky/scripting/papyrus-script-state.md#record-flags.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

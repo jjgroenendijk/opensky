@@ -1,5 +1,5 @@
 // Fills a particle system's slot of its instance buffer each frame: square billboards,
-// or ribbon bands for strips, rain streaks, and lightning (docs/rendering/particles.md).
+// or ribbon bands for strips, rain streaks, and lightning (docs/skyrim/rendering/particles.md).
 
 import Metal
 import OpenSkyFormatsCore

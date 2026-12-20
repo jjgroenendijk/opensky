@@ -1,6 +1,6 @@
 // The arcane enchanter's numbers, from UESP "Skyrim:Enchanting_Effects": how strong a new
 // enchantment is, the magnitude slider, a weapon's charge, and what one use costs. Values
-// in, values out. See docs/engine/enchanting.md.
+// in, values out. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

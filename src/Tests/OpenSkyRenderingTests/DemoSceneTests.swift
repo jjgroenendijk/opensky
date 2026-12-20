@@ -37,7 +37,7 @@ struct DemoSceneTests {
         }
     }
 
-    /// Winding convention (docs/decisions/coordinates.md): triangles wind
+    /// Winding convention (docs/skyrim/world/coordinates.md): triangles wind
     /// counter-clockwise seen from outside, i.e. the right-hand-rule face
     /// normal of every triangle points the same way as its vertex normals.
     @Test func trianglesWindCounterClockwiseSeenFromOutside() {

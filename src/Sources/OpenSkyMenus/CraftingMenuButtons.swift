@@ -1,6 +1,6 @@
 // The crafting menu's four bottom-bar buttons. The movie keeps them in
 // `/Menu.ButtonText` (select, exit, aux, craft) and blanks the craft button while
-// `bCanCraft` is false. See docs/engine/crafting.md#buttons-and-questions.
+// `bCanCraft` is false. See docs/opensky/ui/crafting-menu.md#buttons-and-questions.
 
 import OpenSkyGameData
 

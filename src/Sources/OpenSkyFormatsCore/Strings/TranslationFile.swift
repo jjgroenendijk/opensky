@@ -1,7 +1,7 @@
 // Translation-file reader for Scaleform menus: `$KEY` tokens resolve against
 // Interface/Translations/<name>_<language>.txt, UTF-16 LE with a BOM, one
 // `$key<TAB>value` pair per CRLF line. Keys match case-sensitively.
-// Layout and sources: docs/formats/translation-strings.md.
+// Layout and sources: docs/skyrim/formats/translation-strings.md.
 
 public import Foundation
 

@@ -1,5 +1,5 @@
 // The detail levels of a `BSLODTriShape`: three triangle counts over one index list.
-// Level 0 is full detail. docs/formats/nif.md has the layout.
+// Level 0 is full detail. docs/skyrim/formats/nif.md has the layout.
 
 nonisolated public enum MeshLODLevels {
     /// The index count each level draws, or empty when the counts do not fit `indexCount`.

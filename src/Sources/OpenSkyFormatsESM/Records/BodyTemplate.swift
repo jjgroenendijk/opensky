@@ -1,6 +1,6 @@
 // BOD2/BODT body template shared by ARMO, ARMA, and RACE. Both start with the
 // biped slot mask. The 8-byte BODT form is ambiguous after that word, so its
-// armor type stays nil. Layout and sources: docs/formats/armor.md.
+// armor type stays nil. Layout and sources: docs/skyrim/formats/armor.md.
 
 import Foundation
 import OpenSkyFormatsCore

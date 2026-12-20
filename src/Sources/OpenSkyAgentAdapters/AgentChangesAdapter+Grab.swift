@@ -1,4 +1,4 @@
-// `debug grab` and `state grab`: the player's grab (docs/engine/grab.md).
+// `debug grab` and `state grab`: the player's grab (docs/skyrim/physics/grab.md).
 
 import OpenSkyAgentControl
 import OpenSkyPhysics

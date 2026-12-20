@@ -15,7 +15,7 @@ public struct NPCMoveStart {
     public let path: NavigationPath
     /// A static-pathing walk: it never plans a navmesh path, has no stuck or actor
     /// avoidance rules, and pushes on until the way is free
-    /// (docs/engine/static-pathing-patrols.md).
+    /// (docs/skyrim/ai/static-pathing-patrols.md).
     public var followsStaticPath = false
     /// False for a race that never opens doors: a repath takes no door either.
     public var opensDoors = true

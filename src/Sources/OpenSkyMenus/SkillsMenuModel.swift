@@ -1,6 +1,6 @@
 // The skills menu (Quick Stats) as a value: the level-up pick, the ring of eighteen
 // skills, one skill's perk tree, and the legendary question. The coordinator does the
-// spends and hands fresh values back. See docs/engine/skills-menu.md.
+// spends and hands fresh values back. See docs/skyrim/ui/skills-menu.md.
 
 import Foundation
 public import OpenSkyGameData

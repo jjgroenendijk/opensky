@@ -1,7 +1,7 @@
 // How an actor's Confidence decides whether it engages or breaks off, from how strong
 // it is beside its target (<https://ck.uesp.net/wiki/AI_Data_Tab>). The strengths come
 // from the `fConfidence*` settings; how they apply is OpenSky's reading
-// (docs/engine/combat-behavior.md, "Confidence and Assistance").
+// (docs/skyrim/combat/behavior.md, "Confidence and Assistance").
 
 import Foundation
 import OpenSkyCombatInterface
@@ -30,7 +30,7 @@ nonisolated public struct CombatTemperament: Equatable, Sendable {
     static let modifierRange = CombatAISettings.vanilla.confidenceModifierRange
 
     /// The race flags 2 `0x2` rule: only an actor with Aggression 0 and Confidence 0 flees
-    /// instead of fighting (docs/formats/race-data.md).
+    /// instead of fighting (docs/skyrim/formats/race-data.md).
     static func fleesInsteadOfFighting(aggression: Float, confidence: Float) -> Bool {
         aggression == 0 && confidence == 0
     }
@@ -90,7 +90,7 @@ nonisolated enum CombatAssistance: Equatable, Sendable {
     }
 
     /// Aggression 3 is frenzied (<https://ck.uesp.net/wiki/AI_Data_Tab>). Nobody helps a
-    /// frenzied actor (docs/engine/combat.md, Who an assisting actor fights).
+    /// frenzied actor (docs/skyrim/combat/loop.md, Who an assisting actor fights).
     static let frenzied: Float = 3
 
     /// Whether this actor helps one it regards with `reaction`, whose Aggression is

@@ -1,5 +1,5 @@
 // The record a combat group keeps of one target. See
-// docs/engine/detection.md#keeping-a-combat-target.
+// docs/skyrim/ai/detection.md#keeping-a-combat-target.
 
 @testable import OpenSkyPerceptionInterface
 import simd

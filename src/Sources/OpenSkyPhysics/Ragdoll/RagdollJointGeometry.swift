@@ -2,7 +2,7 @@
 // angular violations. Cone bounds the angle between twist axes; plane bounds
 // the signed tilt out of body A's plane; twist bounds B's roll. The plane
 // reading is the uncertain one, but any reading only makes a joint stiffer or
-// looser. See docs/engine/ragdoll-solver.md.
+// looser. See docs/skyrim/physics/ragdoll-solver.md.
 
 import simd
 

@@ -1,7 +1,7 @@
 // The world side of the combat domain: what `CombatCoordinator` reads from and
 // asks of the running session. The app answers it; a test passes a fake. Changes
 // nothing later in a step reads go back as `CombatCommand` values.
-// See docs/engine/combat.md and docs/engine/coordinators.md.
+// See docs/skyrim/combat/loop.md and docs/opensky/core/coordinators.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

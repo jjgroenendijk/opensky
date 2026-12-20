@@ -1,0 +1,239 @@
+---
+type: Game Behaviour
+title: Runtime navigation
+description: How the game searches a navmesh path: the triangle cost rules, avoid zones, obstacles,
+  doors, passes, the speed of a walking actor, blocked walks, and what a failed path does.
+tags: [engine, world, navigation, navmesh, streaming, pathfinding, rendering, overlay]
+---
+
+# Runtime navigation
+
+## Search
+
+The game puts a start or goal only on a triangle that holds it in X and Y, nearest in height, and
+joins a point beside the navmesh through its open edges with a ground walk ([paths off the
+navmesh](navigation-off-mesh.md)).
+
+A-star search runs over triangles, with the game's cost for a step:
+
+- A step costs the flat distance (X and Y only) between the centres of the two triangles, times
+  the factors below.
+- Width: the factor is (1 + clamp(1 - L / 512, 0, 1)) x 0.5, where L is the flat length of the
+  edge crossed (`fMaxEdgeLength`). An edge of no length gives 1, and an edge of 512 units or
+  more gives 0.5. So a path likes wide passages.
+- Each cost rule is a triangle flag with an inside factor and a crossing factor. A step into a
+  triangle takes the crossing factor when the two triangles differ in the flag, either way, and
+  the inside factor when the target triangle has the flag. Both can apply to one step.
+- Preferred: a step into a preferred triangle (flag `0x40`) costs 0.01 times
+  (`fPreferredTriangleMultiplier`); its crossing factor is 1. Roads are preferred, so an NPC
+  walks far along a road before it cuts across open ground.
+- Water (flag `0x200`): the inside factor is 4 (`fWaterTriangleCostMultiplier`) and the
+  crossing factor 5 (`fWaterTriangleCrossingCostMultiplier`). So a step from land into water
+  costs 5 x 4 = 20 times, water to land 5 times, and water to water 4 times. A path swims only
+  where walking round is far longer. These factors apply only to an actor that can both walk
+  and swim.
+- A ledge down (edge link type 2) costs as a plain step, and the path is split there for the
+  jump. A ledge up (type 1) and any other link type are never crossed.
+- A large actor, with a path radius above 80, cannot enter a "no large creatures" triangle.
+- The estimate to the goal is the straight distance times 0.01.
+- Ties are broken by total estimate, then remaining estimate, then triangle ID. So the result is
+  the same every time.
+
+Example: two triangles with centres 100 units apart share an edge 256 units long. The width
+factor is (1 + 0.5) x 0.5 = 0.75, so the step costs 75. Into a preferred triangle it costs 0.75.
+
+A request can ask to avoid preferred triangles. The inside factor is then 3
+(`fAvoidPreferredTriangleMultiplier`) and the crossing factor 10
+(`fAvoidPreferredTriangleCrossingMultiplier`), in place of 0.01 and 1. So a step into a preferred
+triangle from outside costs 10 x 3 = 30 times, preferred to preferred 3 times, and preferred to
+plain ground 10 times. A race with `DATA` flag
+`0x80000000`, such as the mammoth and the giant, asks for this
+([RACE DATA](../formats/race-data.md)).
+
+More rules of the search:
+
+- Who may enter water: an actor that cannot walk (race `DATA` without `0x100`) enters only water
+  triangles. An actor that can neither swim nor fly (race `0x80`) never enters one. The water
+  factors above apply only to an actor that can walk and can also swim or fly. Only the triangle
+  a step enters is tested, so an actor that cannot swim and starts on water can walk out onto
+  land, but not into another water triangle. An actor can swim when an actor flag says so, when
+  its race has Swims (`0x40`) without Walks and without Flies, or, out of combat, when its race has
+  Swims and its package has Allow Swimming (`PKDT` `0x40000`). A race without `0x40` never swims.
+  Example: `CartHorseRace` (`DATA` `0x508908`) walks and does not swim, so water is closed to it.
+- A triangle on the request's list of bad triangles costs 100 times (`fBadTriangleMultiplier`).
+- An avoid zone of radius r multiplies the cost of a step by 1 + (1 - d²/r²) x the zone's cost,
+  summed over the zones with d below r. d is the 3D distance, height included, from the centre of
+  the triangle the step moves to (the mean of its three vertices). A sphere zone measures d to its
+  centre, a capsule zone to the nearest point of its segment. A zone of radius 0 or less adds
+  nothing. A zone never closes a triangle, so a path can always cross it. The walker's own radius is
+  not added; its width counts later, when the path is fitted through the corridor. Example: an actor
+  of radius 30 gives a zone of radius 41 and cost 24. A step to a point 20 units from its centre
+  costs 1 + (1 - 400/1,681) x 24 = 19.3 times as much.
+- A request can carry a largest radius round a point; a triangle beyond it is closed.
+- Before any navmesh search, the game walks three lines across the navmesh from start to goal,
+  unless the request has avoid zones or the goal is a marked point
+  ([the straight-line check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no
+  search runs.
+- When the goal is not reached, the game keeps a path to the triangle with the smallest
+  estimate to the goal, the first one found on a tie, and reports a failure. A request runs 1 to
+  5 passes, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
+  navmesh-level route; when there are 3 or fewer (`uiSmallNavmeshInfoPathSC`), the loaded
+  navmeshes round the start and the goal are added. Pass 2 searches every loaded navmesh. A
+  later pass finds no navmesh and fails. A pass 1 failure with no triangles, or with a partial
+  path too far from the goal, moves on to pass 2. A stretch of the route over navmeshes that are
+  not loaded is a straight line. On the last leg of the route only, the
+  one that ends at the goal and not at a door, a failed pass whose path ends less than 180 units
+  above or below the goal is used:
+  - within the goal radius across, the goal moves to the path's end, and the actor arrives there;
+  - within the goal radius plus 256 units across, the path is used and the goal stays, so the
+    actor stops up to that far short.
+
+  Otherwise the next pass runs, or the path fails. Example: with a goal radius of 64, a path
+  ending 200 units away across and 40 units below is used, because 200 < 320 and 40 < 180.
+- A triangle with the obstacle flag is closed, unless the request allows obstacles and has an
+  obstacle handler. Requests allow obstacles by default; an option turns that off, and every
+  actor request turns it off when the race never opens doors (`DATA` `0x100000`). A new request
+  has no handler. With one, the handler is asked once for each obstacle on the triangle, in order:
+  the first refusal closes the step. The costs it returns are added together; for the door check
+  each passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The sum
+  is added after the preferred and water factors and before the bad triangle, avoid zone, extra
+  distance, and width factors, so those multiply it. A flagged triangle with no obstacle left
+  passes for free. Which triangles are flagged is on
+  [navmesh obstacles](../formats/navmesh.md#the-cut).
+- An obstacle stores only its reference's FormID. An ordinary actor request runs the lock and
+  owner check below on the obstacle's own reference, door or not. A race that never opens doors
+  sets no handler, so its requests treat every obstacle triangle as closed.
+- The lock and owner check, for a navmesh door and for an obstacle, refuses a missing reference,
+  a request with no actor, a door with the reference flag Inaccessible (`0x100`), and a disabled
+  reference (`0x800`); it has no deleted test. An owner match (the actor, or its faction at the
+  needed rank) then passes whatever the lock. Otherwise no lock or an unlocked lock passes, and a
+  locked one passes when the actor carries the key or owns the lock. A lock that requires a key
+  is refused, and any other lock is refused too, unless a mark that the actor may unlock it is
+  set; that mark starts cleared. Each passing obstacle costs 1, and a Minimal Use door 409,600,
+  unless the request is checked as the player, as for an actor whose target is the player.
+- A combat request refuses every obstacle that is not a door, and every door whose base has Do Not
+  Open in Combat Search (`DOOR` `FNAM` `0x20`).
+
+The game's triangle search never crosses a load door. A search over whole navmeshes plans the doors
+first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)). A door costs
+3 times the two legs to and from the door, and not the jump between them.
+
+## NPC path following
+
+- A walker moves only along its facing, so a horse cannot step sideways. It turns at its movement
+  type's rotate speed (`Horse_Default_MT`: 90 degrees a second in place at a walk, 270 at a run),
+  else `fActorDefaultTurningSpeed` (6.2832).
+- A package whose "preferred speed" flag (`PKDT` general flag `0x2000`) is set picks the gait: walk
+  and fast walk walk, jog and run run. Example: Lokir's escape package in the opening sets the flag
+  and run.
+- A gait's speed is the forward walk or run of the movement type (`MOVT` `SPED`) that the actor's
+  graph state names: `iState` 60 is `iState_HorseDefault`, so a horse uses the `MOVT` named
+  `HorseDefault`, walk 125.11 and run 450. Without a graph state, the race's own walk type
+  (`RACE` `WKMV`) is used, then the default `NPC_Default_MT`, walk 80.1 and run 370 ([actor state
+  graph](../animation/actor-state-graph.md#how-the-game-picks-istate)).
+- A race can replace a type's speeds: an `MTYP` with a `SPED` after it in the `RACE` record gives
+  that race its own speeds for that type. Example: `ChickenRace` walks `Chicken_Default_MT` at
+  34.71 and runs at 251.94.
+- The speeds are multiplied in this order:
+  1. the actor's scale times its [height](../actors/actor-resolution.md#height);
+  2. the size of `SpeedMult` over 100, where 0 counts as 100;
+  3. on a run only, the worn weight share of walk mode. The run
+     never drops below the walk. Example: a run of 450 and a walk of 125 at share 0.7 give 315.
+  An actor that cannot run walks instead. The player cannot run over its carry weight. An NPC
+  has no carry weight check.
+- The game blends the speed s
+  between gaits, with W the walk and R the run: s up to 1 gives s × W, s from 1 to 2 gives (2 − s) ×
+  W + (s − 1) × R, and above 2 gives (s − 1) × R. Fast walk is 1 +
+  `fFastWalkInterpolationBetweenWalkAndRun` and jog 1 + `fJogInterpolationBetweenWalkAndRun`.
+  `Skyrim.esm` sets them to 0.15 and 0.65, so fast walk is 1.15 and jog 1.65. Example: a horse
+  with walk 125.11 and run 450 at fast walk moves 0.85 × 125.11 + 0.15 × 450 = 173.84 units a
+  second.
+- The game changes an actor's speed toward its goal at a bounded rate: each frame by at most dt
+  times the acceleration, or dt times the deceleration when it slows. The race's acceleration and
+  deceleration rates (`RACE` `DATA`) divide these; a rate whose size is at most 0.0001 counts as
+  1. Combat doubles both.
+  Nord and horse races have rate 1. The base rate in units per second squared was not
+  found.
+- Turning to face a point stops within the race's angular tolerance (degrees). With a bow,
+  staff, or crossbow, `fAIUseWeaponToleranceDegrees` (10) is used instead. In combat the
+  turn accelerates at `(1 / angular acceleration rate) * fCombatPathingRotationAccelerationMult`
+  (2.0), and turns at `fCombatPathingNormalizedRotationSpeed` (2.25).
+- A race with `DATA` flag `0x200` is immobile: AI movement never starts for it, and movement
+  and teleport code treat it as unable to move.
+- While an actor flies, path requests use the race's flight radius times its scale.
+
+## Blocked walks
+
+The game checks a walker that cannot go on in three ways. None of them ends the package.
+
+- Steering by velocity obstacles, for a walker of a race with flags 2 `0x1` while
+  `bUseVelocityObstacles:Pathfinding` is on. It turns the walker aside from moving actors, or
+  stands it still, and only it builds blocked time ([velocity obstacles](velocity-obstacles.md)).
+  Such a walker skips the start turn when walking along the path would hit a watched actor within
+  1 s: it walks at once and the steering takes over.
+- Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at
+  most `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
+  `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and
+  `fMaxAvoidanceRadius` (512), plus half its own radius, plus that actor's radius. An actor
+  slower than 5 units a second counts as standing. It gets an avoid zone of its radius plus
+  `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost` (24), only when it lies ahead of the
+  walker along the current path: a later path segment, or further along the same one. While
+  the walker steers by velocity obstacles, an actor faster than 5 units a second gets no zone.
+  Then the path is planned again round all the zones. Each zone is a sphere at the actor's
+  place at that moment. It belongs to the new path request and does not move. Without
+  velocity obstacles a walker held by actors is never reported blocked.
+- Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
+  with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
+  was small, at most 0.66 times the walker's radius, path following only starts again.
+  Otherwise the path fails, and an avoid zone goes just ahead of the walker, so the next path
+  goes round that spot. The zone's centre is one walker radius ahead in the wanted direction,
+  its radius is the walker's radius, and its cost is `fDefaultAvoidNodeCost` (32). The new path
+  request also gets `fDefaultStaticAvoidNodeRadius` (32). A cart is not an actor, so a horse
+  on a navmesh path behind a cart meets this check.
+
+No check and no failure count runs for a Patrol with static pathing. It even ignores its
+off-path report at 5 walker radii ([static-pathing patrols](static-pathing-patrols.md)).
+
+None of the three runs within about half the walker's radius of the path's end. A search that
+finds no route also fails the path, unless its partial path is used ([search](#search)). A walk
+has no overall time limit. Repeated failures at one spot lead to the fallback in
+[a walk whose path fails](#a-walk-whose-path-fails).
+
+A navmesh Patrol procedure does not fail when its path fails. On a later update it asks for a new
+walk to the same point. It does not skip the point and does not turn back, so a blocked horse stands
+and pushes against what blocks it. A point is reached when the path completes, or when the walker is
+within the patrol radius plus 50 units across and about 180 units up or down. A walker blocked just
+short of a point therefore goes on. A patrol fails only when its start reference, its point list, or
+its current point cannot be found. A running or resumed patrol keeps its points and its place along
+them. A new package starts at the start point, or at the nearest point when Start At Nearest is set.
+Riders and towed carts have no rules of their own.
+
+Example: in the Helgen opening the second cart's horse reaches the first cart, which waits at
+the gate. Its patrol has static pathing, so it makes no avoid zone and plans no path: it stands
+behind the cart and pushes until the way is free.
+
+## A walk whose path fails
+
+The game counts path failures per actor. A path that works sets the count to 0. A failure
+more than `fMinFailureDistance` (50) units from the last one starts the count again at 1, so
+only failures at about the same spot add up.
+
+At `iWarpMaxPathFailureCount` (3) failures the game asks for two fallback paths to the goal, one of
+them for a very thin actor of radius 5. It takes a point on the path that works, 100 units back
+along it. The actor is moved to that point as soon as the point is off screen, or after 5 seconds.
+
+A patrol walks to the same point again ([blocked walks](#blocked-walks)). A static-pathing
+patrol never counts a failure ([static-pathing patrols](static-pathing-patrols.md)). The
+Activate procedure plans the path again on later updates, with no time-out
+([activate procedure](activate-procedure.md#a-blocked-path)). Whether a travel package ends
+after a failure was not found.
+
+## What the game does the same way
+
+The game also jumps only at ledge links: it has no jump over a gap or an obstacle the navmesh
+does not link. Its jump uses `fLedgeJumpHeightBuffer` (16). A swim also follows the navmesh,
+which covers water surfaces with water triangles, so an NPC crosses open water only where that
+navmesh exists. The game splits a path at each ledge down and at each land and water crossing.
+
+The game has a store per follower for the player's swim path, so a follower with no water navmesh
+can swim after the player. How the game fills and uses it was not traced.

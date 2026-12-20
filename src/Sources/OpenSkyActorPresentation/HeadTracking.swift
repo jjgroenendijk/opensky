@@ -1,7 +1,7 @@
 // Turns an actor's neck and head toward what it looks at, on top of the clip it plays.
 // The angles are measured from the body's forward axis, so they do not depend on how
 // each bone's own axes point. Limits and speed come from `HeadTrackingSettings`; the
-// shares are OpenSky's own. See docs/engine/head-tracking.md.
+// shares are OpenSky's own. See docs/skyrim/animation/head-tracking.md.
 
 public import OpenSkyFormatsAnimation
 public import OpenSkyFormatsCore

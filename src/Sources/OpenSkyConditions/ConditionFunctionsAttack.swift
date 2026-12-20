@@ -1,6 +1,6 @@
 // 678 `ShouldAttackKill`, from xEdit dev-4.1.6 Core/wbDefinitionsTES5.pas: whether the
 // attack starting now would kill its target (<https://ck.uesp.net/wiki/ShouldAttackKill>).
-// The kill-move idles test it. See docs/engine/paired-animations.md#kill-moves.
+// The kill-move idles test it. See docs/skyrim/animation/paired-animations.md#kill-moves.
 
 import Foundation
 public import OpenSkyFormatsESM

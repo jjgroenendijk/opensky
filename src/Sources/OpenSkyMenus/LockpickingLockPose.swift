@@ -1,6 +1,6 @@
 // The 3D lock of the lockpicking menu: which sequence of the install's lock and pick
 // meshes plays at which time, the turn of the pick by its angle, and the camera.
-// Pure, so tests drive it. See docs/engine/locks.md.
+// Pure, so tests drive it. See docs/skyrim/world/locks.md.
 
 public import OpenSkyFormatsMesh
 public import simd

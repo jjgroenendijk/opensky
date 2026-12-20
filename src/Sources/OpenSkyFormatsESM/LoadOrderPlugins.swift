@@ -1,7 +1,7 @@
 // Every active plugin, read as one load order. A store walks a record type
 // across all plugins, lowest priority first, and the last plugin that has a
 // record wins. Records decode straight into the load-order FormID space
-// (`RecordDecodeScope`). Rules: docs/formats/formid.md#load-order-space.
+// (`RecordDecodeScope`). Rules: docs/skyrim/formats/formid.md#load-order-space.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The vendor condition function, index from xEdit wbDefinitionsTES5.pas: 255
-// GetOffersServicesNow. See docs/engine/vendor-factions.md#offers-services.
+// GetOffersServicesNow. See docs/skyrim/items/vendor-factions.md#offers-services.
 
 import Foundation
 public import OpenSkyConditions

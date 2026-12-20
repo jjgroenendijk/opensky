@@ -1,5 +1,5 @@
 // The one spell that waits for the other hand: a self Invisibility spell, as observed
-// in the game. See docs/engine/spellcasting.md#what-refuses-a-cast.
+// in the game. See docs/skyrim/magic/spellcasting.md#what-refuses-a-cast.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

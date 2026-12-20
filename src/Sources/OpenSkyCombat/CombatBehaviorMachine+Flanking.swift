@@ -1,5 +1,5 @@
 // The machine's side of the flanking loop: it replaces the advance and the close moves of
-// a melee NPC whose style has the flanking flag. See docs/engine/combat-movement.md#flanking.
+// a melee NPC whose style has the flanking flag. See docs/skyrim/combat/movement.md#flanking.
 
 import Foundation
 import OpenSkyCombatInterface

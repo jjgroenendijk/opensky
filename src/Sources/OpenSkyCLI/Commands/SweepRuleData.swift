@@ -1,5 +1,6 @@
 // What the rule sweep reads from every plugin in one walk: each record's type, each placed
-// reference with its cell, and the cells that hold a navmesh (docs/tools/headless-sweeps.md).
+// reference with its cell, and the cells that hold a navmesh
+// (docs/opensky/tools/headless-sweeps.md).
 
 import Foundation
 import OpenSkyFormatsCore

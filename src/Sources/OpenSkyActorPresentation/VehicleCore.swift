@@ -1,7 +1,7 @@
 // Vehicles: a cart towed by its horse, riders sitting on the cart, and a rider on
 // a horse's saddle (<https://ck.uesp.net/wiki/SetVehicle_-_Actor>,
 // <https://ck.uesp.net/wiki/TetherToHorse_-_ObjectReference>).
-// See docs/engine/vehicles.md.
+// See docs/skyrim/world/vehicles.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -11,7 +11,7 @@ public import simd
 
 nonisolated public struct VehicleCore: Equatable, Sendable {
     /// The cart exit idles send this when the rider stands beside the cart, which
-    /// takes it off the vehicle. See docs/engine/vehicles.md.
+    /// takes it off the vehicle. See docs/skyrim/world/vehicles.md.
     public static let exitEvent = "ExitCartEnd"
     public static let exitBeginEvent = "ExitCartBegin"
     /// A chain longer than this is a loop in plugin or script data.
@@ -24,7 +24,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     /// Riders `SetVehicle` seated, which draw at root scale 1. The player keeps its scale.
     public private(set) var unscaledRiders: Set<ReferenceKey> = []
     /// Riders `SetVehicle` linked. Only this link lets the player's input through a fade;
-    /// a horse saddle or a towed cart does not count (docs/engine/vehicle-camera.md).
+    /// a horse saddle or a towed cart does not count (docs/skyrim/camera/vehicle-camera.md).
     public private(set) var boardedRiders: Set<ReferenceKey> = []
 
     public init() {}
@@ -299,7 +299,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
 /// The carriage tilt the wheels give.
 nonisolated extension VehicleCore {
     /// The carriage turns about 92 times less readily than its mass suggests, so its pitch
-    /// and roll trail the wheels by about 0.1 to 0.3 s (docs/engine/cart-tow-rig.md).
+    /// and roll trail the wheels by about 0.1 to 0.3 s (docs/skyrim/world/cart-tow-rig.md).
     static let tiltLagSeconds: Float = 0.2
 
     static func lagged(

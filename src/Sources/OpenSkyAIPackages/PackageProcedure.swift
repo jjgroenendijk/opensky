@@ -1,6 +1,6 @@
 // Deterministic AI procedure machines, one per running procedure. Movement commands
 // feed the NPC mover; other acts go to the world as `PackageAction`s.
-// docs/engine/package-schedules.md, "Procedure machines".
+// docs/skyrim/ai/package-schedules.md, "Procedure machines".
 
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
@@ -86,7 +86,7 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var path: [SIMD3<Float>] = []
     var repeats = false
     /// A patrol that walks one smoothed path through all its markers, with no navmesh
-    /// (docs/engine/static-pathing-patrols.md).
+    /// (docs/skyrim/ai/static-pathing-patrols.md).
     var staticPathing = false
     var seed: UInt64 = 0
     /// The references it acts on, in order. Acquire tries the next one when one fails.
@@ -251,7 +251,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
 
     /// A sandbox never completes, so it waits where it stands and then tries a new point.
     /// A patrol keeps its point: a blocked walk does not end it
-    /// (docs/engine/navigation.md#blocked-walks).
+    /// (docs/skyrim/ai/navigation.md#blocked-walks).
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
         if kind == .sandbox {
             return leaveSandboxSeat() + beginSandboxActivity(.wandering)
@@ -367,7 +367,7 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// An ordinary target waits this long after the activate action
-    /// (docs/engine/activate-procedure.md#at-the-target).
+    /// (docs/skyrim/ai/activate-procedure.md#at-the-target).
     static let activateWaitSeconds: Float = 1
 
     /// At the target: furniture is used, and any other target is activated after the wait.

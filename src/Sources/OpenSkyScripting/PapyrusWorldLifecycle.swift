@@ -80,7 +80,7 @@ extension PapyrusWorldRuntime.Lifecycle {
     /// the cell's instances. A persistent instance survives with its variables. Any other
     /// instance that handles one of the two events, or has a call in a wait, retires once
     /// they have run: a wait keeps counting after the cell unloads
-    /// (docs/engine/papyrus-world.md#frame-hook-and-fixed-step).
+    /// (docs/opensky/scripting/papyrus-world.md#frame-hook-and-fixed-step).
     public func detach(cell: CellSceneLocation) {
         world.deferredScriptWork.removeAll { $0.cell == cell }
         if let unloaded = world.cellLoadedReferences.removeValue(forKey: cell) {

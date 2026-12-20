@@ -213,7 +213,7 @@ struct SpellTests {
         ) == 0)
     }
 
-    /// The SPIT flag bits docs/formats/magic-records.md lists.
+    /// The SPIT flag bits docs/skyrim/formats/magic-records.md lists.
     @Test
     func flagBitsMatchTheDocumentedList() {
         let documented: [(SpellFlags, Int)] = [

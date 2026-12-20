@@ -1,6 +1,6 @@
 // swift-tools-version: 6.2
 // The engine, one module per layer, by The Modular Architecture
-// (docs/tools/modules.md). Modules are declared bottom-up: a module depends only
+// (docs/opensky/tools/modules.md). Modules are declared bottom-up: a module depends only
 // on earlier ones, and a feature depends on another feature's interface only.
 // The helpers below stop the manifest from loading when a rule breaks.
 
@@ -39,7 +39,7 @@ let testLinkerSettings: [LinkerSetting] = [
 
 // MARK: - Module helpers
 
-/// Products of external packages (docs/decisions/), keyed by product name. They sit
+/// Products of external packages (docs/opensky/decisions/), keyed by product name. They sit
 /// below every module.
 let externalProducts = ["ArgumentParser": "swift-argument-parser"]
     .merging(["HeapModule", "DequeModule"].map { ($0, "swift-collections") }) { $1 }
@@ -261,7 +261,7 @@ let cffmpeg = Target.target(
     ]
 )
 /// The vendored astcenc (make bootstrap), a static library behind a C shim. Like
-/// CFFmpeg, the target carries the link flags (docs/decisions/astcenc.md).
+/// CFFmpeg, the target carries the link flags (docs/opensky/decisions/astcenc.md).
 let astcenc = Context.packageDirectory + "/.vendor/astcenc"
 let castcencoder = Target.target(
     name: "CASTCEncoder",
@@ -335,7 +335,7 @@ targets += foundation(
 )
 
 // The asset cache folder: entries, staleness, and the size limit. Loaders above
-// it read converted assets from it (docs/engine/asset-cache.md). Each format's
+// it read converted assets from it (docs/opensky/core/asset-cache.md). Each format's
 // converter and decoder live with the module that owns the format.
 targets += foundation(
     "OpenSkyAssetCache",
@@ -348,13 +348,14 @@ targets += foundation(
     tests: ["OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyFormatsTesting"]
 )
 // The Windows reference game: its prefix, launch, batch file, and version check
-// (docs/tools/reference-game.md). Developer tooling; the app shows it only once set up.
+// (docs/opensky/tools/reference-game.md). Developer tooling; the app shows it only once set up.
 targets += foundation(
     "OpenSkyReference",
     dependencies: ["OpenSkyFormatsCore", "OpenSkyGameData"],
     tests: ["OpenSkyFormatsTesting"]
 )
-// Memory footprint and the frame profile recordings in SQLite (docs/tools/frame-profiler.md).
+// Memory footprint and the frame profile recordings in SQLite
+// (docs/opensky/tools/frame-profiler.md).
 targets += foundation(
     "OpenSkyDiagnostics", dependencies: ["OpenSkyFormatsCore"], tests: ["OpenSkyFormatsCore"]
 )
@@ -758,7 +759,7 @@ targets += testing(
     ]
 )
 
-// The domains of the world feature, lowest first (docs/tools/modules.md).
+// The domains of the world feature, lowest first (docs/opensky/tools/modules.md).
 targets += domain(
     "OpenSkyWorldConditionFunctions",
     dependencies: ["OpenSkyFormatsESM", "OpenSkyConditions", "OpenSkyWorldInterface"],
@@ -1127,7 +1128,7 @@ targets += fixtures(
 
 // Composition: code the app and OpenSkyCLI share.
 // The ports through which the session's adapters reach each feature, and the
-// conformances of the feature types to them (docs/decisions/ports-and-adapters.md).
+// conformances of the feature types to them (docs/opensky/decisions/ports-and-adapters.md).
 targets += interface(
     "OpenSkySession",
     dependencies: [
@@ -1192,7 +1193,7 @@ targets += composition(
     ]
 )
 
-// The world adapters (docs/decisions/ports-and-adapters.md): each answers one feature's
+// The world adapters (docs/opensky/decisions/ports-and-adapters.md): each answers one feature's
 // world port from the session. Only the app and openskycli link them.
 targets += composition(
     "OpenSkyAIAdapters",
@@ -1518,7 +1519,7 @@ targets += composition(
     ]
 )
 
-// The openskycli command line (docs/tools/modules.md): nonisolated, linked by the CLI only.
+// The openskycli command line (docs/opensky/tools/modules.md): nonisolated, linked by the CLI only.
 targets.append(.target(
     name: "OpenSkyCLIArguments", dependencies: checked("OpenSkyCLIArguments", ["ArgumentParser"]),
     swiftSettings: languageSettings

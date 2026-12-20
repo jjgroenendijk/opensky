@@ -1,5 +1,5 @@
 // The alarm's pure rules: who hears it, the hostility test, and the decide step.
-// See docs/engine/crime-reports.md#the-alarm.
+// See docs/skyrim/crime/reports.md#the-alarm.
 
 @testable import OpenSkyCrime
 @testable import OpenSkyCrimeInterface

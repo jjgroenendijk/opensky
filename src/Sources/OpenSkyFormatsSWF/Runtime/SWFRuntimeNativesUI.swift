@@ -1,6 +1,6 @@
 // `TextField`, `Stage`, and `Selection`. `SetText` and `SetTextHTML` are GFx
 // extensions, built from observed use. `Selection` only records focus, so
-// `setFocus` and `getFocus` round-trip. See docs/engine/as2-display-runtime.md.
+// `setFocus` and `getFocus` round-trip. See docs/skyrim/ui/as2-display-runtime.md.
 
 import Foundation
 
@@ -93,7 +93,7 @@ nonisolated extension SWFMovieRuntime {
     }
 
     /// The game's safe area, in stage pixels on every side. The vanilla `MovieClip.Lock`
-    /// adds it inside `visibleRect` (docs/engine/as2-display-runtime.md).
+    /// adds it inside `visibleRect` (docs/skyrim/ui/as2-display-runtime.md).
     public static let safeInsetPixels: Float = 15
 
     /// Both rectangles are in stage pixels. They stay separate objects because menu

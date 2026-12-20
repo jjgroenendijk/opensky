@@ -1,7 +1,7 @@
 // Dialogue state as a world-state component: one INFO's said-state, keyed by
 // the INFO's `ReferenceKey`. Say Once and the reset time count for every speaker.
 // Branch progress is not stored; it follows from the INFO record and said-state.
-// See docs/engine/runtime-state.md and docs/engine/dialogue.md.
+// See docs/opensky/saves/runtime-state.md and docs/skyrim/dialogue/runtime.md.
 
 import Foundation
 public import OpenSkyFormatsESM

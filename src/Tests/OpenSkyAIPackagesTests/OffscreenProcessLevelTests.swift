@@ -1,6 +1,6 @@
 // The Middle-low and Low levels of actors no loaded cell holds: which level an actor
 // gets, how often each updates, and the frame budget of a pass. See
-// docs/engine/ai-process-levels.md.
+// docs/skyrim/ai/ai-process-levels.md.
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore

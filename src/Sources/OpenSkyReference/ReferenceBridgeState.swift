@@ -1,5 +1,5 @@
 // What the OpenSkyBridge plugin reports from inside the Windows game, as it writes it to
-// `state.json` (reference/bridge/, docs/tools/reference-game.md#the-bridge-plugin).
+// `state.json` (reference/bridge/, docs/opensky/tools/reference-game.md#the-bridge-plugin).
 
 import Foundation
 import OpenSkyFormatsCore

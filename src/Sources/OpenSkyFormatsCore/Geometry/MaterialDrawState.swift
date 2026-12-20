@@ -1,6 +1,6 @@
 // How a material draws past its shading: depth test and write, decal depth bias,
 // shadows, the distant-LOD role, and screen-door fading. Which shader flag sets
-// each: docs/formats/nif-materials.md.
+// each: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 

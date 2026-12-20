@@ -1,6 +1,6 @@
 // Writes the Papyrus global data table (type 1001): script definitions and instances
 // with their variables. OpenSky writes no references, arrays, or stacks, so every
-// later section is an empty list. See docs/formats/ess-papyrus.md#writing.
+// later section is an empty list. See docs/opensky/saves/ess-papyrus.md#writing.
 
 import Foundation
 

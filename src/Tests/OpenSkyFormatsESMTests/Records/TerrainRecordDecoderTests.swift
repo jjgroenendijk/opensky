@@ -1,4 +1,4 @@
-// LAND, LTEX and TXST decoding. Layout: docs/formats/land.md.
+// LAND, LTEX and TXST decoding. Layout: docs/skyrim/formats/land.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

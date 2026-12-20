@@ -1,6 +1,6 @@
 // The journal movie's bottom bar: the date line, the player's level, and the
 // progress to the next one. The Quests page shows the date; the Stats and System
-// pages show the level meter. See docs/engine/journal.md#quest-page-layout.
+// pages show the level meter. See docs/skyrim/ui/journal.md#quest-page-layout.
 
 import Foundation
 public import OpenSkyFormatsSWF

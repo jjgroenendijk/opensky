@@ -1,5 +1,5 @@
 // The player's own map marker: what the place key aims at, and which question it asks.
-// See docs/engine/world-map.md#custom-marker.
+// See docs/skyrim/ui/world-map.md#custom-marker.
 
 import Foundation
 public import OpenSkyGameData

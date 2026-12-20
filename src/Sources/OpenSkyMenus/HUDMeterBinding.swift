@@ -1,5 +1,5 @@
 // Binds the player's actor values to the vanilla HUD meters
-// (docs/engine/actor-value-store.md). Engine-side so tests can drive it
+// (docs/skyrim/progression/actor-value-store.md). Engine-side so tests can drive it
 // headless. It publishes only on change, because each call dirties the movie.
 
 import Foundation

@@ -1,7 +1,7 @@
 // Stock Havok modifiers that edit bones directly, plus the ragdoll and foot IK
 // control modifiers. The nested `hkaKeyFrameHierarchyUtilityControlData` block
 // is physics tuning that is not verified yet, so it is kept as reserved bytes.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

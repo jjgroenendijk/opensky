@@ -3,7 +3,7 @@
 // spreads around the caster. Aimed fires the PROJ,
 // or for concentration applies to the aim ray target once a second. Target Actor and
 // Touch apply to the aimed actor; Target Location lands at the aim point or as a rune.
-// See docs/engine/spell-delivery.md.
+// See docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // The blending generators. A blender runs several children at once and mixes
 // their poses; `m_blendParameter` is usually bound to a variable such as
 // `Speed`, and each child's `m_weight` places it along that parameter.
-// Byte map: docs/formats/hkx-behavior-nodes.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 
@@ -17,7 +17,7 @@ nonisolated public struct HKBBlenderFields: Equatable, Sendable {
     /// Child whose clip time the others follow, or -1 for no sync.
     public let indexOfSyncMasterChild: Int
     /// `hkbBlenderGenerator::BlenderFlags`: 0x1 sync, 0x4 smooth weights, 0x10
-    /// parametric, 0x20 cyclic parametric (docs/formats/hkx-behavior-nodes.md).
+    /// parametric, 0x20 cyclic parametric (docs/skyrim/formats/hkx-behavior-nodes.md).
     public let flags: Int
     /// When true the last child is subtracted from the blend rather than added.
     public let subtractLastChild: Bool

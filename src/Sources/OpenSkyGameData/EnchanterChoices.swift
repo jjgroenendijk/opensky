@@ -1,5 +1,5 @@
 // What the arcane enchanter's menu offers and what the player chose there.
-// See docs/engine/enchanting.md#enchanting-menu.
+// See docs/opensky/items/enchanting.md#enchanting-menu.
 
 public import OpenSkyFormatsESM
 

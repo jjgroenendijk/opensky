@@ -1,6 +1,6 @@
 // The graph names of mounting, riding, and dismounting. Read from the install's
 // `0_master.hkx`, the horse's `horsebehavior.hkx`, and `dragonbehavior.hkx`
-// (docs/engine/riding.md).
+// (docs/skyrim/world/riding.md).
 
 import Foundation
 import OpenSkyWorldInterface

@@ -1,5 +1,5 @@
 // Every clip an event plays at once, with its share of the root travel: the prediction a
-// flying dragon's path builder makes (docs/engine/dragon-landing.md#candidates).
+// flying dragon's path builder makes (docs/skyrim/world/dragon-landing.md#candidates).
 
 import Foundation
 public import OpenSkyFormatsAnimation

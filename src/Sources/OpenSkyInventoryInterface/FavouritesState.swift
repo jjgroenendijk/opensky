@@ -1,6 +1,6 @@
 // The player's favourite items and the number keys bound to them. UESP
 // "Skyrim:Controls" (<https://en.uesp.net/wiki/Skyrim:Controls>): a favourite can take
-// one of the hotkeys 1 to 8. See docs/engine/inventory-menu.md.
+// one of the hotkeys 1 to 8. See docs/skyrim/ui/inventory-menu.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState

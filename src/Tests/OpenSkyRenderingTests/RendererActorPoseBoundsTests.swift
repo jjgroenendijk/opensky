@@ -1,5 +1,5 @@
 // An actor is culled by the sphere around its posed bones, placed where the actor is drawn
-// now, and a rider `SetVehicle` seated draws at scale 1 (docs/rendering/actor-culling.md).
+// now, and a rider `SetVehicle` seated draws at scale 1 (docs/skyrim/rendering/actor-culling.md).
 // Needs Metal 4.
 
 import Metal

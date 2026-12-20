@@ -1,5 +1,5 @@
 // The player's light burning down, each frame of the player's update.
-// See docs/formats/lighting.md.
+// See docs/skyrim/formats/lighting.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

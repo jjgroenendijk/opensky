@@ -1,7 +1,7 @@
 // The shell of visual effects: turns spell hits and race abilities into
 // attached effects, starts image-space modifiers, and hands the renderer this
 // frame's effect models and membranes. The rules sit in `VisualEffectRuntime`
-// and the record resolvers. See docs/rendering/visual-effects.md.
+// and the record resolvers. See docs/opensky/rendering/visual-effects.md.
 
 import Foundation
 public import OpenSkyAudio
@@ -156,7 +156,7 @@ public final class EffectsCoordinator {
     }
 
     /// A hand's casting art, under the hand's magic node. Returns false when the art
-    /// draws nothing. See docs/engine/spellcasting.md#hand-art-and-casting-light.
+    /// draws nothing. See docs/skyrim/magic/spellcasting.md#hand-art-and-casting-light.
     @discardableResult
     public func showCastingArt(
         _ art: FormID, fromPlugin plugin: String, on anchor: EffectAnchor, shown: Bool

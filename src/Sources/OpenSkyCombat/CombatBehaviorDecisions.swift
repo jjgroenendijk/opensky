@@ -1,7 +1,7 @@
 // Pure combat-step questions: approach distance, flee check, which spell is castable,
 // and the flee point. Split from `CombatBehaviorMachine`, because none reads its state.
 // `fleePoint` takes the turn angle; the machine owns the random draw, so fights replay.
-// See docs/engine/combat-behavior.md.
+// See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -19,7 +19,7 @@ nonisolated extension CombatBehaviorInputs {
 
     /// `fCombatAttackCheckTargetRangeDistance`: the room past reach, attack travel, and
     /// the two radii inside which a melee attack may still start
-    /// (docs/engine/attack-data.md).
+    /// (docs/skyrim/combat/attack-data.md).
     static let attackCheckRange: Float = 512
 
     /// The game's gate before a melee attack: the distance now, not a predicted one, is

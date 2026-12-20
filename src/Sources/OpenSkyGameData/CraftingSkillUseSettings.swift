@@ -1,5 +1,5 @@
 // The skill experience that making and improving an item gives. UESP "Skyrim:Leveling"
-// gives the making formula. See docs/engine/crafting.md.
+// gives the making formula. See docs/skyrim/items/crafting.md.
 
 import Foundation
 

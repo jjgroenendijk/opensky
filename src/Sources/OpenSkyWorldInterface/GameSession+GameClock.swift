@@ -7,7 +7,7 @@ public import OpenSkyWorldState
 /// The renderer's game-time state, grouped so `Renderer` carries one stored
 /// property instead of four.
 nonisolated public struct RendererGameTime: Sendable {
-    /// Authoritative game clock (docs/engine/game-clock.md).
+    /// Authoritative game clock (docs/skyrim/world/game-clock.md).
     public var clock = GameClock()
     /// Wall-clock delta source for the clock, paused in menu mode like every
     /// other sim clock.

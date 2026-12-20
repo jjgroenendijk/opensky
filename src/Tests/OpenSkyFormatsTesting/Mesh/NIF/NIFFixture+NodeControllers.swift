@@ -1,5 +1,5 @@
 // Node controller blocks for `NIFNodeAnimator` tests: look-at interpolators, lag
-// bones, and bone LOD. Layouts follow nif.xml; see docs/formats/nif-controllers.md.
+// bones, and bone LOD. Layouts follow nif.xml; see docs/skyrim/formats/nif-controllers.md.
 
 public import Foundation
 import simd

@@ -1,6 +1,6 @@
 // The shell of the actor-value domain: owns the runtime, steps regeneration,
 // and runs the Combat readout's actor-value controls. The rules live in
-// `ActorValueRuntime`. See docs/engine/coordinators.md.
+// `ActorValueRuntime`. See docs/opensky/core/coordinators.md.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

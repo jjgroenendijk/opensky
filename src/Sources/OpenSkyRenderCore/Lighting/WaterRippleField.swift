@@ -1,6 +1,6 @@
 // The water rings bodies send out: a splash starts one, and an actor wading starts one
 // each time it has moved a step. The water shader draws the newest few with the
-// WATR displacement fields. Pure; see docs/rendering/water.md#displacement.
+// WATR displacement fields. Pure; see docs/skyrim/rendering/water.md.
 
 import Foundation
 public import OpenSkyFormatsESM

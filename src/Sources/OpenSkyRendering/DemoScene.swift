@@ -1,7 +1,7 @@
 // Synthetic proving scene for the static-mesh path, built entirely in code, never game
 // data (AGENTS.md). It covers opaque and alpha-tested materials, double-sided draws, UV
 // tiling and REFR-style placement. Z-up, 1 unit = 1.428 cm; triangles wind
-// counter-clockwise from outside (docs/decisions/coordinates.md).
+// counter-clockwise from outside (docs/skyrim/world/coordinates.md).
 
 import Foundation
 public import Metal

@@ -1,7 +1,7 @@
 // A simulated body held at a fixed world point, as a script constraint to a body
 // that does not move: a rope's joint helper, or a peg's dummy node. The point acts as
 // a body too heavy to move, so the ragdoll joint solver can hold it
-// (docs/engine/ragdoll-solver.md, "Script links").
+// (docs/skyrim/physics/ragdoll-solver.md, "Script links").
 
 public import OpenSkyFormatsESM
 import simd

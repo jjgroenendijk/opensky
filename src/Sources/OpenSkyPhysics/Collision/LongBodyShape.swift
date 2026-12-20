@@ -1,5 +1,5 @@
 // A character longer than it is tall, such as a horse: a body capsule and two end spheres,
-// sized from the skeleton's `BBX` bound. See docs/engine/character-shapes.md.
+// sized from the skeleton's `BBX` bound. See docs/skyrim/physics/character-shapes.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -31,7 +31,8 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
     public let bodyHeight: Float
     public let bodyHalfLength: Float
     /// The height of the game's step probe above the feet: an edge below it is a step, so
-    /// the ends ride this far above the ground (docs/engine/ground-and-water-contact.md#steps).
+    /// the ends ride this far above the ground
+    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     public let stepLift: Float
 
     /// The half size the game uses for a skeleton without a `BBX` bound.

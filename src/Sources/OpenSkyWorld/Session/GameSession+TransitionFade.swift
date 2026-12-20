@@ -1,5 +1,5 @@
 // The engine's fade overlay for sleep, the skills menu, the world map, and fast travel. A move
-// waits under the black, as in the game (docs/engine/fade-overlay.md).
+// waits under the black, as in the game (docs/skyrim/ui/fade-overlay.md).
 
 import OpenSkyRenderCore
 

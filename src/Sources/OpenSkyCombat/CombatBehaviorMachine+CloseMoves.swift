@@ -1,6 +1,6 @@
 // The machine's side of the close-range moves: the loop runs while spacing, and an
 // attack or a phase change stops a move under way.
-// See docs/formats/combat-style.md#close-range-movement.
+// See docs/skyrim/formats/combat-style.md#close-range-movement.
 
 import Foundation
 import OpenSkyCombatInterface

@@ -1,6 +1,6 @@
 // Whether battle music is wanted, from the combat groups and the player's strength, and
 // the switch that starts it at once and stops it after a delay
-// (docs/engine/combat-strength.md#when-battle-music-plays).
+// (docs/skyrim/combat/strength.md#when-battle-music-plays).
 
 import Foundation
 

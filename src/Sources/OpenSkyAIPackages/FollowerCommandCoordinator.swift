@@ -1,7 +1,7 @@
 // Follower command mode as a state machine: a follower in the favour state waits for
 // the player to pick a target, says its Favors tab line, then walks there and acts.
 // `FollowerCommandRules` decides; the app answers `FollowerCommandWorld`.
-// See docs/engine/follower-commands.md.
+// See docs/skyrim/ai/follower-commands.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -42,7 +42,7 @@ public final class FollowerCommandCoordinator {
     /// A walk the follower could not start yet, and how long the coordinator has asked.
     public private(set) var pendingWalk: (goal: SIMD3<Float>, asked: Float)?
     /// How long a busy follower is asked again before the walk counts as failed.
-    /// OpenSky's choice (docs/engine/unverified-values.md).
+    /// OpenSky's choice (docs/opensky/unverified-values.md).
     static let busySeconds: Float = 10
 
     public init(world: any FollowerCommandWorld) {

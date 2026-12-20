@@ -96,7 +96,7 @@ struct SkillUseSeamTests {
     // MARK: - The other direction
 
     /// An NPC's blow that the player blocks reports the attacker's weapon use and the
-    /// player's Block use. A blocked hit gives no armour use (docs/formats/race-data.md).
+    /// player's Block use. A blocked hit gives no armour use (docs/skyrim/formats/race-data.md).
     @Test func anNPCsBlowReportsThePlayersDefensiveSkills() {
         let (runtime, world) = CombatLoopFixture.session(blockChance: 1)
         world.blocks[.player] = .weapon

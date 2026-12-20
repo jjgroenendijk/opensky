@@ -1,6 +1,6 @@
 // ActorVisualResolver tests over synthetic in-code records
 // (ESMFixture) — never extracted game files (AGENTS.md "Legal & IP boundary").
-// Chain shapes + FaceGen convention: docs/engine/actor-resolution.md.
+// Chain shapes + FaceGen convention: docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 @testable import OpenSkyActorPresentation

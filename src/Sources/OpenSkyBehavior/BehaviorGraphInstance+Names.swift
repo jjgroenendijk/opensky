@@ -1,6 +1,6 @@
 // Name lookups across a character's graph files. Havok links the event and variable names
 // of the root and every referenced file into one table per character
-// (docs/engine/behavior-clips.md).
+// (docs/skyrim/animation/behavior-clips.md).
 
 import OpenSkyFormatsAnimation
 

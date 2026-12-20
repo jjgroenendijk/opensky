@@ -131,7 +131,7 @@ nonisolated public struct AssetSpaceCheck: Equatable, Sendable {
 }
 
 /// Optimised bytes per source byte, measured over a whole base-game conversion
-/// (docs/engine/asset-cache.md, "Texture quality").
+/// (docs/opensky/core/asset-cache.md, "Texture quality").
 nonisolated public enum AssetOutputRatio {
     public static func ratio(_ kind: AssetCacheKind, output: AssetTextureOutput) -> Double {
         switch kind {

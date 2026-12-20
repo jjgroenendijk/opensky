@@ -1,7 +1,7 @@
 // The Block experience a melee blow teaches: a blocked blow and a bash. Skyrim.esm
 // carries none of these settings, so each keeps the engine value the CK wiki
 // "Category:Settings" lists, or UESP "Skyrim:Block" where the wiki has none.
-// See docs/engine/skill-advancement.md.
+// See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 public import OpenSkyGameData

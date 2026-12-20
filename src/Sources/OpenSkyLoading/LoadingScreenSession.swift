@@ -1,6 +1,6 @@
 // One loading screen, from the start of a transition until the world shows
 // again: a minimum display time, a black hold, then a fade. The timing rules and why:
-// docs/engine/loading-screens.md.
+// docs/skyrim/ui/loading-screens.md.
 
 import Foundation
 public import OpenSkyFormatsESM

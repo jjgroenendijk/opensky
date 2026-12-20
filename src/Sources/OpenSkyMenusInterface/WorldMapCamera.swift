@@ -30,7 +30,7 @@ nonisolated public struct WorldMapLimits: Equatable, Sendable {
     }
 
     /// The usable area from the NW and SE cells. Missing camera values fall back
-    /// to the Tamriel values, measured from Skyrim.esm (docs/engine/world-map.md).
+    /// to the Tamriel values, measured from Skyrim.esm (docs/skyrim/ui/world-map.md).
     public init(map: WorldspaceMapData) {
         let northWest = SIMD2<Float>(Float(map.northWestCell.x), Float(map.northWestCell.y + 1))
         let southEast = SIMD2<Float>(Float(map.southEastCell.x + 1), Float(map.southEastCell.y))
@@ -54,7 +54,7 @@ nonisolated public struct WorldMapCamera: Equatable, Sendable {
     public private(set) var zoomLevel = Self.openingZoomLevel
     public private(set) var pitch: Float
 
-    /// Each opening starts here (docs/engine/world-map.md#zoom).
+    /// Each opening starts here (docs/skyrim/ui/world-map.md#zoom).
     public static let openingZoomLevel: Float = 0.25
 
     public init(limits: WorldMapLimits, focus: SIMD2<Float>) {

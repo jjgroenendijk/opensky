@@ -1,6 +1,6 @@
 // How often per-object work runs at a distance from the viewer: every frame near,
 // then less often further out. Actor graphs, movement, perception, and particles
-// share these bands. See docs/engine/update-bands.md.
+// share these bands. See docs/opensky/core/update-bands.md.
 
 public import OpenSkyFormatsESM
 

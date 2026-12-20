@@ -1,6 +1,6 @@
 // `Actor` natives over game rules: deferred kills, feeding, combat spells, paired idles,
 // owned doors, ash piles, and the area stagger of `KnockAreaEffect`. Signatures are from
-// <https://ck.uesp.net/wiki/Actor_Script>. See docs/engine/papyrus-world.md.
+// <https://ck.uesp.net/wiki/Actor_Script>. See docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -175,7 +175,7 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
     /// `KnockAreaEffect(float afMagnitude, float afRadius)`: every actor within the
     /// radius but the receiver is pushed away from it.
     /// `KnockAreaEffect(afMagnitude, afRadius)` staggers each actor in the sphere but the
-    /// caller, with no push (docs/engine/papyrus-session-natives.md).
+    /// caller, with no push (docs/skyrim/scripting/papyrus-session-natives.md).
     private static func installKnockAreaEffect(into registry: inout PapyrusNativeRegistry) {
         scriptState("ObjectReference", "KnockAreaEffect", into: &registry) { call, bridge, key in
             guard
@@ -206,7 +206,7 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
     }
 
     /// `CreateDetectionEvent(Actor akOwner, int aiSoundLevel = 0)`: a sound of the owner
-    /// at the receiver's place (docs/engine/detection-events.md).
+    /// at the receiver's place (docs/skyrim/ai/detection-events.md).
     private static func installCreateDetectionEvent(into registry: inout PapyrusNativeRegistry) {
         scriptState(
             "ObjectReference",
@@ -235,7 +235,7 @@ extension PapyrusNativeFunctions.CombatSpellApplyNatives {
     static func installCombatSpellApply(into registry: inout PapyrusNativeRegistry) {
         // `DoCombatSpellApply(Spell akSpell, ObjectReference akTarget)`: the spell lands
         // on the target as this actor's cast, so resistances and hit events apply. A
-        // disease rolls against the target's resistance first (docs/engine/diseases.md).
+        // disease rolls against the target's resistance first (docs/skyrim/magic/diseases.md).
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor", functionName: "DoCombatSpellApply"
         ) { call, context in

@@ -1,7 +1,7 @@
 // The vocabulary of a combat behavior machine: the actor's phase in a fight,
 // what it was told this step, and what it asks for. One phase enum, because the
 // states exclude each other, so an illegal mix cannot be written.
-// See docs/engine/combat-behavior.md.
+// See docs/skyrim/combat/behavior.md.
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

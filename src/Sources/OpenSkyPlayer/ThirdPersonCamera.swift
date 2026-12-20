@@ -1,7 +1,7 @@
 // The third-person orbit camera. Skyrim.esm has no `fOverShoulder*` or `fVanityMode*`
 // GMST and the shipped INI has no `[Camera]` section, so framing is derived from the
 // player capsule and the vertical FOV. The camera is a pure function of the capsule's feet
-// and the shared look angles. See docs/engine/player-camera.md, "Third-person framing".
+// and the shared look angles. See docs/skyrim/camera/player-camera.md, "Third-person framing".
 
 import OpenSkyFormatsCore
 public import OpenSkyPhysics

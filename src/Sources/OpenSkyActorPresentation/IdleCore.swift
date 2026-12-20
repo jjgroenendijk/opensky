@@ -1,6 +1,6 @@
 // The rules of the idle runtime that need no session: which actors use idle
 // markers, which marker an actor takes, and how long one idle plays.
-// See docs/engine/idle-runtime.md.
+// See docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 import OpenSkyBehavior
@@ -116,7 +116,7 @@ nonisolated public enum IdleCore {
     /// Cuts the head of the actor that plays the clip. It does not kill.
     public static let decapitateEvent = "Decapitate"
     /// The trigger that takes a seated actor's graph back to its top state, which ends the
-    /// furniture use (docs/engine/furniture.md).
+    /// furniture use (docs/skyrim/world/furniture.md).
     public static let furnitureExitEvent = "IdleFurnitureExit"
     /// What the graph's top state sends when it starts: the furniture is free.
     public static let chairGetUpEvent = "IdleChairGetUp"
@@ -172,7 +172,8 @@ nonisolated public enum IdleCore {
     }
 
     /// A state whose clip loops holds until another idle replaces it, as a cart seat
-    /// does. A loop count in the idle's `DATA` still ends it (docs/engine/idle-runtime.md).
+    /// does. A loop count in the idle's `DATA` still ends it
+    /// (docs/skyrim/animation/idle-runtime.md).
     static func holds(
         _ plan: IdlePlaybackPlan, properties: IdleAnimation.Properties?
     ) -> Bool {

@@ -21,7 +21,7 @@ extension PackageCoordinator {
 extension PackageCoordinator {
     /// Whom the actor's running Ambush package waits for, or nil when its package has
     /// another type. Its first location input gives a place and a radius; a reference
-    /// or object target is not matched yet (docs/engine/detection.md#ambush-packages).
+    /// or object target is not matched yet (docs/skyrim/ai/detection.md#ambush-packages).
     public func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
         Placement(owner: self).ambushArea(of: actor)
     }
@@ -35,7 +35,7 @@ extension PackageCoordinator {
     }
 
     /// An actor of a cell that just loaded starts at its package's place, as an actor
-    /// that rises to the loaded level does in the game (docs/engine/unloaded-actors.md).
+    /// that rises to the loaded level does in the game (docs/skyrim/actors/unloaded-actors.md).
     func placeArrivals(_ arrived: [ReferenceKey], clock: GameClock) {
         Placement(owner: self).placeArrivals(arrived, clock: clock)
     }
@@ -52,7 +52,7 @@ extension PackageCoordinator {
 extension PackageCoordinator.Placement {
     /// Whom the actor's running Ambush package waits for, or nil when its package has
     /// another type. Its first location input gives a place and a radius; a reference
-    /// or object target is not matched yet (docs/engine/detection.md#ambush-packages).
+    /// or object target is not matched yet (docs/skyrim/ai/detection.md#ambush-packages).
     func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
         guard
             let world = owner.world, let package = owner.runtime?.currentPackage(for: actor),
@@ -90,7 +90,7 @@ extension PackageCoordinator.Placement {
     }
 
     /// An actor of a cell that just loaded starts at its package's place, as an actor
-    /// that rises to the loaded level does in the game (docs/engine/unloaded-actors.md).
+    /// that rises to the loaded level does in the game (docs/skyrim/actors/unloaded-actors.md).
     func placeArrivals(_ arrived: [ReferenceKey], clock: GameClock) {
         guard
             !arrived.isEmpty, let world = owner.world,

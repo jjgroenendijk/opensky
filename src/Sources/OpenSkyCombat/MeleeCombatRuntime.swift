@@ -2,7 +2,7 @@
 // and resolves the hit on the contact frame. Order per frame: `acceptFrame(_:)`
 // raises events; the graph steps; `handleGraphEvents(_:)` advances the state and
 // applies damage. No engine-side attack timer. All world access goes through
-// `MeleeCombatWorld`. See docs/engine/melee-combat.md.
+// `MeleeCombatWorld`. See docs/skyrim/combat/melee.md.
 
 import Foundation
 public import OpenSkyActorsInterface
@@ -94,7 +94,7 @@ public final class MeleeCombatRuntime {
     private var drawnRightHand: CombatHandType?
     /// The hands of the last draw request. The graph's drawn-hand variables keep these
     /// numbers until the next completed draw or sheathe, however the equipment changes
-    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     public private(set) var heldRightHand = CombatHandType.handToHand
     public private(set) var heldLeftHand = CombatHandType.handToHand
     /// The redraw waits for the sheathe's end event: a `WeapEquip` raised while still in
@@ -246,7 +246,7 @@ public final class MeleeCombatRuntime {
     }
 
     /// With the weapon sheathed, a press of either button only draws, as Ready Weapon
-    /// does (docs/engine/attack-input.md#each-button). The press itself is spent.
+    /// does (docs/skyrim/combat/attack-input.md#each-button). The press itself is spent.
     private func drawOnSheathedPress(blockPressed: Bool) {
         guard
             state.drawState == .sheathed, pendingAttack || pendingLeftAttack || blockPressed

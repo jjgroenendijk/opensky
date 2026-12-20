@@ -1,4 +1,4 @@
-// Float sentinels shared by NIF blocks. Layout: docs/formats/nif.md.
+// Float sentinels shared by NIF blocks. Layout: docs/skyrim/formats/nif.md.
 
 nonisolated enum NIFFloat {
     /// nif.xml `#INV_FLT#`: the pose value is unset.

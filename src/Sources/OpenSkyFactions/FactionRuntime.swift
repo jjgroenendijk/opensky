@@ -3,7 +3,7 @@
 // journal and the save. Nothing throws: an unknown faction is a refused join.
 // An actor's `SNAM` run is seeded lazily on first query, not at cell build, so
 // townsfolk who never meet the player add nothing to the save.
-// See docs/engine/hostility.md.
+// See docs/skyrim/ai/hostility.md.
 
 import Foundation
 import OpenSkyActorsInterface

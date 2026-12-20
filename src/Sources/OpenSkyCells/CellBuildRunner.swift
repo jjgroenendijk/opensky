@@ -307,7 +307,7 @@ nonisolated extension CellBuildRunning {
 
 /// Builds cells one at a time on one serial queue, off the main thread.
 /// The provider arrives as `sending` and only the queue locks it, so the lock never
-/// waits. Results are `Sendable` and cross in `results` (docs/engine/cell-streaming.md).
+/// waits. Results are `Sendable` and cross in `results` (docs/skyrim/world/cell-streaming.md).
 nonisolated public final class SerialCellBuildRunner: CellBuildRunning, Sendable {
     nonisolated private struct Bookkeeping {
         /// Lets the fly-path gate prove each wanted cell built once.

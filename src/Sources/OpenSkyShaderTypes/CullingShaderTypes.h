@@ -6,14 +6,14 @@
 
 #include "ShaderTypes.h"
 
-/// GPU frustum culling (docs/rendering/gpu-culling.md): compute buffer slots.
+/// GPU frustum culling (docs/opensky/rendering/gpu-culling.md): compute buffer slots.
 typedef NS_ENUM(EnumBackingType, CullBufferIndex)
 {
     CullBufferIndexInstances = 0,
     CullBufferIndexParameters = 1,
     CullBufferIndexOutput = 2,
     CullBufferIndexArguments = 3,
-    /// Room-culled counter, then the visible-room bitset (docs/rendering/room-portal-culling.md).
+    /// Room-culled counter, then the visible-room bitset (docs/opensky/rendering/room-portal-culling.md).
     CullBufferIndexRooms = 4,
     /// One `vector_float2` per instance: the fade amount (below 0 before the first
     /// frame) and 1 while it fades out. Mirrors `ReferenceFadeState`.
@@ -61,7 +61,7 @@ typedef struct
     unsigned int advancesFades;
 } CullParameters;
 
-/// Temporal upscaling (docs/rendering/upscaling.md). Motion is last frame's screen
+/// Temporal upscaling (docs/opensky/rendering/upscaling.md). Motion is last frame's screen
 /// position minus this frame's, in texture coordinates, with the jitter removed.
 typedef struct
 {

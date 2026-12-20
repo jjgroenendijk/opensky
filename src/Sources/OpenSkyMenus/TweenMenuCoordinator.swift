@@ -1,5 +1,5 @@
 // The Tween menu, which the Tween Menu key (Tab) opens over the paused world. Its four
-// entries open the skills, magic, item, and map menus. See docs/engine/tween-menu.md.
+// entries open the skills, magic, item, and map menus. See docs/skyrim/ui/tween-menu.md.
 
 import Foundation
 import OpenSkyFormatsSWF

@@ -1,6 +1,6 @@
 // ENCK chunk: the enchantments the player knows and has made, merged into the `RDLT`
 // deltas by key. Made rows ascend by id, so equal state gives equal bytes.
-// Layout: docs/formats/opensky-save-actor-chunks.md.
+// Layout: docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

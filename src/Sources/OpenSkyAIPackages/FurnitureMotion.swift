@@ -1,6 +1,6 @@
 // Where an actor's root is while an entry or exit clip carries it into or out of a
 // seat. The clip's root motion is relative to where the clip starts.
-// See docs/engine/furniture.md.
+// See docs/skyrim/world/furniture.md.
 
 import Foundation
 public import OpenSkyWorldInterface

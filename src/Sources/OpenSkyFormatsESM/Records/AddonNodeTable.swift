@@ -1,5 +1,5 @@
 // The game's one table from addon node index to ADDN, and how a node whose index is
-// -1 or taken moves to another slot. Rule: docs/formats/visual-effects.md#node-index-table.
+// -1 or taken moves to another slot. Rule: docs/skyrim/formats/visual-effects.md#node-index-table.
 
 nonisolated public enum AddonNodeTable {
     static let unassigned = UInt32.max

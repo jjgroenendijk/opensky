@@ -3,7 +3,7 @@
 // GetAttackState, 672 IsAttacking, 673 IsPowerAttacking, 701 IsStaggered, 702
 // IsRecoiling, 725 GetKnockedStateEnum, 513 IsCombatTarget, 707
 // GetCombatTargetHasKeyword. See
-// docs/engine/condition-functions-world.md#combat-actions.
+// docs/skyrim/scripting/condition-functions-world.md#combat-actions.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,7 +1,7 @@
 // Which clip triggers make a graph leave the state an idle enters. A trigger leaves
 // when a transition on its event starts from that state or from a state that holds
 // it, or when it is a global wildcard anywhere in the actor's behaviour files.
-// See docs/engine/vehicles.md#how-an-exit-state-ends.
+// See docs/skyrim/world/vehicles.md#how-an-exit-state-ends.
 
 import Foundation
 import OpenSkyFormatsAnimation

@@ -2,7 +2,7 @@
 // reaches, and the resistance-scaled magnitudes. Only hostile effects scale, by
 // `magicDamageMultiplier` (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>);
 // "Ignore Resistance" skips the step. EFIT area is in feet; the units per foot
-// in `MagicAreaSettings` are uncertain. See docs/engine/spell-delivery.md.
+// in `MagicAreaSettings` are uncertain. See docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -61,7 +61,7 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// A chain explosion carried it: only the struck actor is reached, with no area search.
     public var skipsAreaSearch = false
     /// The target reacts with pain: the spell is no ability and has a hostile entry that
-    /// is not painless (docs/formats/magic-records.md#mgef-data).
+    /// is not painless (docs/skyrim/formats/magic-records.md#mgef-data).
     public var causesPain = true
     /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
     public var keywordForms: [ReferenceKey] = []
@@ -293,7 +293,7 @@ nonisolated public struct SpellHitReport: Equatable, Sendable {
 /// comment for why the number is uncertain and what would settle it.
 nonisolated public struct MagicAreaSettings: Equatable, Sendable {
     /// World units one authored area unit spans. EFIT's area and a target-location
-    /// range are in feet, at 22 units a foot (docs/engine/spell-delivery.md).
+    /// range are in feet, at 22 units a foot (docs/skyrim/magic/spell-delivery.md).
     public var worldUnitsPerAreaUnit: Float
 
     public static let documentedDefaults = MagicAreaSettings(worldUnitsPerAreaUnit: 22)

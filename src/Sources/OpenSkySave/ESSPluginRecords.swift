@@ -1,6 +1,6 @@
 // The installed plugins as an `ESSImportRecords`. The index is built for one save: it
 // holds only the record types the import checks, the bases of the references the save
-// changed, and the scripts its Papyrus table names. See docs/engine/ess-import.md.
+// changed, and the scripts its Papyrus table names. See docs/skyrim/saves/ess-import.md.
 
 import Foundation
 public import OpenSkyFormatsCore

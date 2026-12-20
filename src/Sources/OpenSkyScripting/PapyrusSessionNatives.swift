@@ -28,7 +28,7 @@ public struct PapyrusPerceptionNatives {
     /// The 0...1 light detection reads on an actor whose feet are here.
     public var lightLevel: ((SIMD3<Float>) -> Float)?
     /// Whether the viewer sees the target now, for the `RegisterForLOS` family.
-    /// See docs/engine/papyrus-registrations.md#line-of-sight.
+    /// See docs/skyrim/scripting/papyrus-registrations.md#line-of-sight.
     public var seesTarget: ((ReferenceKey, ReferenceKey) -> Bool?)?
     /// Where the player or a moving actor stands now, which its record no longer says.
     public var livePosition: ((ReferenceKey) -> SIMD3<Float>?)?

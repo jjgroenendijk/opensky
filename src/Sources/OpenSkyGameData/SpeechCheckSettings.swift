@@ -1,7 +1,7 @@
 // The bribe price and the intimidation check, from UESP "Skyrim:Speech" (Bribe and
 // Intimidate formulas). Skyrim.esm sets only the three `fBribe` costs; the other
 // fallbacks are the game's defaults from <https://ck.uesp.net/wiki/Category:Settings>.
-// See docs/engine/speech-checks.md.
+// See docs/skyrim/dialogue/speech-checks.md.
 
 import Foundation
 import OpenSkyFormatsESM

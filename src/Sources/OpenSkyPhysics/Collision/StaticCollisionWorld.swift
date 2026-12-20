@@ -18,7 +18,7 @@ nonisolated public struct StaticCollisionShape: Sendable {
     /// build time. Nil when the mesh names none or no MATT matches.
     public let material: FormID?
     /// Another character's controller body: a wall that never counts as ground
-    /// (docs/engine/character-contacts.md).
+    /// (docs/skyrim/physics/character-contacts.md).
     public var isCharacterController = false
 
     public init(

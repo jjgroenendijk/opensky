@@ -2,7 +2,7 @@
 // and then its `PNAM` parents are walked, and the first `FNAM` wins. On this
 // install the link sits at the hold (WhiterunHoldLocation), never the shop.
 // No `FNAM` means no crime faction: a road or a dungeon belongs to nobody, so no
-// default is substituted. See docs/engine/crime.md.
+// default is substituted. See docs/skyrim/crime/bounty.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -3,7 +3,7 @@
 // (`animations\male\mt_idle.hkx`), combat clips are not. A creature keeps its clips
 // beside its own skeleton, without the `mt_` prefix. There is no unarmed stagger,
 // so `1hm_` small stagger stands in; the same rig binds it.
-// See docs/engine/combat-behavior.md and docs/engine/actor-animation.md.
+// See docs/skyrim/combat/behavior.md and docs/skyrim/animation/actor-animation.md.
 
 import Foundation
 public import OpenSkyCombatInterface

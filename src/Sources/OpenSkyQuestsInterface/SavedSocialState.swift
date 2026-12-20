@@ -1,7 +1,7 @@
 // What a save keeps of one actor's social state: its timers, the conversation it
 // started, and when its body was last found. The list of recent partners and the
 // fight watchers are not kept, as in the game
-// (docs/engine/random-conversations.md#what-a-save-keeps).
+// (docs/skyrim/dialogue/random-conversations.md#what-a-save-keeps).
 
 import Foundation
 public import OpenSkyFormatsESM

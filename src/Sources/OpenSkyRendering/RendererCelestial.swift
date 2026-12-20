@@ -1,5 +1,5 @@
 // Draws the stars, the aurora, the sun glare, the sun, and the moons between the sky
-// gradient and the cloud layers (docs/engine/celestial-sky.md "Drawing").
+// gradient and the cloud layers (docs/skyrim/sky/celestial-sky.md "Drawing").
 
 import Metal
 import OpenSkyRenderCore
@@ -9,7 +9,7 @@ import simd
 
 extension Renderer {
     /// This frame's sky objects, only under a sky. A scene with its own light is in the sky
-    /// dome mode: stars and moons, but no sun disc or glare (docs/engine/sky-modes.md).
+    /// dome mode: stars and moons, but no sun disc or glare (docs/skyrim/sky/modes.md).
     var frameCelestial: CelestialSky? {
         guard drawsWeatherSky else { return nil }
         guard sceneLighting != nil else { return frameInput.celestial }

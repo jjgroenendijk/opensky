@@ -1,5 +1,5 @@
 // The sound category mix over a synthetic SNCT tree shaped like the vanilla one.
-// See docs/engine/sound-mix.md.
+// See docs/skyrim/audio/sound-mix.md.
 
 import AVFoundation
 import OpenSkyAudio

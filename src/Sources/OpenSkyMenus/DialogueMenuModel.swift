@@ -3,7 +3,7 @@
 // `dialoguemenu.swf`; `DialogueRuntime` decides which topics are offered. The
 // movie's `DialogueMenuObj` has four states; this models the three the engine
 // needs and leaves `TRANSITIONING` to the movie's animation
-// (docs/engine/dialogue-menu.md).
+// (docs/skyrim/ui/dialogue-menu.md).
 
 import Foundation
 public import OpenSkyFormatsESM

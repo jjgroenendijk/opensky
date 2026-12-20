@@ -1,5 +1,5 @@
 // A towed cart's collision, kept out of the static set so it can move with the
-// cart. See docs/engine/vehicles.md.
+// cart. See docs/skyrim/world/vehicles.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

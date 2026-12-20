@@ -1,5 +1,5 @@
 // How densely a mesh's texture coordinates cover its surface, for texture streaming.
-// See docs/rendering/texture-streaming.md.
+// See docs/opensky/rendering/texture-streaming.md.
 
 import simd
 

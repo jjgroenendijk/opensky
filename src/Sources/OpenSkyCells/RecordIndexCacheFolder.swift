@@ -1,6 +1,6 @@
 // Saved FormID indexes beside the asset cache, one file per plugin state. A plugin
 // that changes, such as a mod update, has another size or time, so it gets a new
-// file, and the old one stays unused (docs/engine/asset-cache.md#saved-formid-indexes).
+// file, and the old one stays unused (docs/opensky/core/asset-cache.md#saved-formid-indexes).
 
 public import Foundation
 import OpenSkyAssetCache

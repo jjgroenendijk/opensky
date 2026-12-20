@@ -2,7 +2,7 @@
 // `PapyrusWorldQuests.swift`: keyed by the INFO's `ReferenceKey`, persistent,
 // and run through the normal FIFO. Unlike quests, scripts attach lazily when a
 // response is chosen, and nothing retires them.
-// See docs/engine/dialogue.md and docs/engine/papyrus-quests.md.
+// See docs/skyrim/dialogue/runtime.md and docs/skyrim/scripting/papyrus-quests.md.
 
 import Foundation
 import OpenSkyDialogueInterface

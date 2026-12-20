@@ -1,6 +1,6 @@
 // Sound files are read from the archives and parsed off the main actor. A play
 // whose file has not arrived starts after the drain that brings it, with the
-// request it was made with. See docs/decisions/concurrency.md.
+// request it was made with. See docs/opensky/decisions/concurrency.md.
 
 public import Foundation
 public import OpenSkyFormatsAudio
@@ -50,7 +50,7 @@ public final class AudioAssetLoader {
     private var waiting: [(path: String, use: Use)] = []
 
     /// Reads from `files` on the shared play-time queue. Sounds are not cached:
-    /// the asset cache measured no gain for them (docs/engine/asset-cache.md).
+    /// the asset cache measured no gain for them (docs/opensky/core/asset-cache.md).
     public init(files: any GameFileSource) {
         source = .worker(AssetLoader { path in
             try AudioFileAsset(data: files.contents(forPath: path))

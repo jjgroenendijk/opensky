@@ -1,5 +1,5 @@
 // The engine's entry points into a runtime: calling a built-in and
-// constructing an instance from Swift. See docs/engine/as2-runtime.md.
+// constructing an instance from Swift. See docs/skyrim/ui/as2-runtime.md.
 
 import Foundation
 @testable import OpenSkyFormatsSWF

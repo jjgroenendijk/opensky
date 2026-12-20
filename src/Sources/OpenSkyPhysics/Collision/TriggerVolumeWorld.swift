@@ -30,7 +30,7 @@ nonisolated public struct TriggerVolumeStats: Equatable, Sendable {
     /// Volumes contributed by an `XPRM` box or sphere primitive.
     public var primitiveVolumeCount = 0
     /// `XPRM` primitives deliberately not made volumes: `none`, `portalBox`, `line`,
-    /// and those on a non-trigger `XTRI` layer (docs/engine/trigger-volumes.md).
+    /// and those on a non-trigger `XTRI` layer (docs/skyrim/physics/trigger-volumes.md).
     public var excludedPrimitiveCount = 0
     /// Trigger sources whose geometry produced no finite world bounds.
     public var degenerateVolumeCount = 0
@@ -198,7 +198,7 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
         case .convexVertices, .triangleSoup:
             // [INFO] A hull or a soup is tested by its world AABB only, so a
             // corner the mesh does not fill still counts as inside. Mesh triggers
-            // are rare; see docs/engine/trigger-volumes.md.
+            // are rare; see docs/skyrim/physics/trigger-volumes.md.
             return volume.bounds.overlaps(bounds)
         }
     }

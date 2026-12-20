@@ -5,7 +5,7 @@ public import Foundation
 public import OpenSkyFormatsCore
 
 /// Resolves resource paths to bytes. Paths are case- and separator-insensitive,
-/// as in `VirtualFileSystem.normalize(_:)` (docs/formats/vfs.md).
+/// as in `VirtualFileSystem.normalize(_:)` (docs/skyrim/formats/vfs.md).
 nonisolated public protocol GameFileSource: Sendable {
     func exists(_ path: String) -> Bool
     func contents(forPath path: String) throws -> Data
@@ -18,7 +18,7 @@ nonisolated public protocol GameFileSource: Sendable {
     /// The same files without load phase timing, for reads on decode workers. The phase
     /// recorder keeps one stack of open phases, so only the build thread may time a read.
     var untimed: any GameFileSource { get }
-    /// The archive file a resource ID names (docs/formats/bsa.md#resource-ids); nil when
+    /// The archive file a resource ID names (docs/skyrim/formats/bsa.md#resource-ids); nil when
     /// no archive holds it. Loose files never match.
     func archivePath(for id: ArchiveResourceID) -> String?
     /// Builds the index `archivePath(for:)` reads, if it is not built yet.

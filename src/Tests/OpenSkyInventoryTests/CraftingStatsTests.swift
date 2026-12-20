@@ -1,4 +1,4 @@
-// The crafting stats on the journal's Stats page (docs/engine/statistics.md, Crafting).
+// The crafting stats on the journal's Stats page (docs/skyrim/progression/statistics.md, Crafting).
 
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsTesting

@@ -1,6 +1,6 @@
 // Mirrored clips (`hkbClipGenerator` flag 4): each sampled bone is written to its
 // partner bone, reflected through the plane of `m_mirrorAxis`
-// (docs/engine/behavior-runtime.md#mirrored-clips).
+// (docs/skyrim/animation/behavior-runtime.md#mirrored-clips).
 
 import Foundation
 import OpenSkyFormatsAnimation

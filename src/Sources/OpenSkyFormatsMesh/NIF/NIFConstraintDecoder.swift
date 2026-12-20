@@ -1,6 +1,6 @@
 // Decodes the bhkConstraint blocks in a rigid body's constraint list. Field
 // order is the Fallout 3 and later branch of each nif.xml CInfo struct, which
-// every Skyrim SE stream takes. Layout: docs/formats/nif-collision.md.
+// every Skyrim SE stream takes. Layout: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

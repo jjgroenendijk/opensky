@@ -1,5 +1,5 @@
 // The title menu's game settings: the credits scroll speed, the last part of the
-// version text, and the New question. See docs/engine/main-menu.md.
+// version text, and the New question. See docs/skyrim/ui/main-menu.md.
 
 public import OpenSkyGameData
 

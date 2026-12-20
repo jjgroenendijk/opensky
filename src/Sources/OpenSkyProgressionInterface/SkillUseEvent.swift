@@ -2,7 +2,7 @@
 // its base experience. The emitter knows nothing about skills, so combat need not
 // change when progression does. Amounts follow UESP Skyrim:Leveling (raw damage,
 // before armor, or base magicka cost times `Skill Usage Mult`). Unsimulated
-// actions emit nothing. See docs/engine/skill-advancement.md.
+// actions emit nothing. See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 public import OpenSkyActorsInterface

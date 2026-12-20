@@ -1,7 +1,7 @@
 // The geometry half of perception: distance and facing between two poses.
 // Split from `DetectionFormula`, which turns these into a detection value.
 // Line of sight is a world query and lives on `PerceptionWorld`.
-// See docs/engine/detection.md.
+// See docs/skyrim/ai/detection.md.
 
 import Foundation
 import OpenSkyPerceptionInterface
@@ -33,7 +33,7 @@ nonisolated enum PerceptionSight: Sendable {
 
     /// The share of the range a sight line keeps at `degrees` off the observer's
     /// facing: 1 up to 60 degrees, then a straight line down to the share behind.
-    /// docs/engine/detection.md#range-and-view-cone.
+    /// docs/skyrim/ai/detection.md#range-and-view-cone.
     static func sightRangeShare(degreesOffFacing degrees: Float, isExterior: Bool) -> Float {
         let behind = isExterior ? exteriorRangeBehind : interiorRangeBehind
         guard degrees.isFinite, degrees > fullRangeDegrees else { return 1 }

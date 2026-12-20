@@ -1,6 +1,6 @@
 // What an enchanted weapon or armour is worth in game. The record's value is the
 // unenchanted one; the game adds the enchantment on top. UESP "Skyrim Mod:Mod File
-// Format/WEAP" and ".../ARMO". See docs/engine/barter.md.
+// Format/WEAP" and ".../ARMO". See docs/skyrim/items/barter.md.
 
 import Foundation
 public import OpenSkyFormatsESM

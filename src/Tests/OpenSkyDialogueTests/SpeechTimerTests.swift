@@ -1,5 +1,5 @@
 // The NPC speech waits and chances from `SpeechTimerSettings`, and the per-speaker clock
-// that holds a line back until its wait has passed (docs/engine/dialogue-speech-timers.md).
+// that holds a line back until its wait has passed (docs/skyrim/dialogue/speech-timers.md).
 
 import Foundation
 import OpenSkyDialogue

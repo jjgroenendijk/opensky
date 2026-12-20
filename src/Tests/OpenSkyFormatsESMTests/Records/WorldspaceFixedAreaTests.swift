@@ -1,5 +1,5 @@
 // A fixed-dimensions world keeps a travelling player within half the loaded grid of its
-// WCTR cell (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+// WCTR cell (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
 @testable import OpenSkyFormatsESM

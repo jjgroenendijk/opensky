@@ -1,7 +1,7 @@
 // Main-app seam for the dialogue camera and speaker focus, shaped like
 // `DialogueControlProviding`. The force toggle frames any selected actor, so
 // framing, collision pull-in, and speaker turn can be checked without a
-// conversation (docs/engine/dialogue-camera.md).
+// conversation (docs/skyrim/camera/dialogue.md).
 
 import simd
 

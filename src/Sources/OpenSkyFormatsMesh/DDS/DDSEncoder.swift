@@ -1,6 +1,6 @@
 // Writes an RGBA8 image as an uncompressed DDS with a box-filtered mip chain,
 // so a texture painted on the CPU loads through the normal texture path.
-// Layout: docs/formats/dds.md, "CPU decode".
+// Layout: docs/skyrim/formats/dds.md, "CPU decode".
 
 public import Foundation
 import OpenSkyFormatsCore

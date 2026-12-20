@@ -1,6 +1,6 @@
 // Turns a `PreviewRequest` into one render scene and the box the camera frames. Runs
 // off the main actor, because it reads plugins and meshes.
-// Pipeline: docs/tools/preview-render.md.
+// Pipeline: docs/opensky/tools/preview-render.md.
 
 import Foundation
 public import OpenSkyCells

@@ -1,6 +1,6 @@
 // When a projectile's PROJ alternate trigger sets off its explosion in the air: by
 // timer or by proximity. A satellite of `ProjectileRuntime`.
-// See docs/formats/explosions.md.
+// See docs/skyrim/formats/explosions.md.
 
 import Foundation
 import OpenSkyCombatInterface

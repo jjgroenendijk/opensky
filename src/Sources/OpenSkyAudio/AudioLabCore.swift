@@ -1,5 +1,5 @@
 // The pure rules behind the audio pickers and triggers. The shell is
-// `AudioCoordinator` in OpenSkyWorld (docs/engine/coordinators.md).
+// `AudioCoordinator` in OpenSkyWorld (docs/opensky/core/coordinators.md).
 
 import Foundation
 public import OpenSkyGameData

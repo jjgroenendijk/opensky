@@ -1,5 +1,5 @@
 // A towed cart's front axle swivels toward the horse, and its body trails behind
-// that axle, so in a curve each wheel rolls its own distance. See docs/engine/vehicles.md.
+// that axle, so in a curve each wheel rolls its own distance. See docs/skyrim/world/vehicles.md.
 
 import OpenSkyWorldInterface
 import simd

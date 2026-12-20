@@ -2,8 +2,8 @@
 // merchant dialogue fragments call to open trade. Where the game shows an empty
 // menu, this engine refuses with a reason, because an empty shop looks like a
 // vendor with nothing to sell.
-//
-// Documented in docs/engine/vendor-factions.md and docs/engine/papyrus-activation.md.
+// Documented in docs/skyrim/items/vendor-factions.md and
+// docs/skyrim/scripting/papyrus-activation.md.
 
 import Foundation
 public import OpenSkyFormatsESM

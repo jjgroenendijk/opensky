@@ -1,7 +1,7 @@
 // Live visual effects: an effect-art model and an optional membrane, attached
 // to an actor or a point. Each frame the caller supplies where each anchor is;
 // the runtime answers which models and membranes to draw. Pure values, so it
-// tests without Metal. See docs/rendering/visual-effects.md.
+// tests without Metal. See docs/opensky/rendering/visual-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -218,7 +218,7 @@ nonisolated public struct VisualEffectRuntime: Sendable {
 
     /// Turns each face-target effect's +Z from its owner's centre to the centre of what it
     /// faces. `centre` gives a reference's centre, nil when it is gone; a gone target keeps
-    /// the last turn. See docs/formats/art-objects.md.
+    /// the last turn. See docs/skyrim/formats/art-objects.md.
     public mutating func aim(centre: (ReferenceKey) -> SIMD3<Float>?) {
         for index in instances.indices {
             guard

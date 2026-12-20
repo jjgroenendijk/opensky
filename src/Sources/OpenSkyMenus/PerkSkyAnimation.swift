@@ -1,6 +1,6 @@
 // Which named sequence each perk star and line plays. Each has a steady sequence for
 // its state and plays a transition first when the state changes, such as `Unlock`
-// before `Unlocked`. See docs/engine/perk-sky.md.
+// before `Unlocked`. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 

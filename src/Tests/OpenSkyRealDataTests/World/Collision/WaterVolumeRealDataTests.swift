@@ -1,6 +1,6 @@
 // A vanilla river cell over the user's install: its placed river water becomes a
 // water box with the water type's current, and a loose body dropped in it drifts
-// downstream (docs/engine/water-physics.md).
+// downstream (docs/skyrim/physics/water-physics.md).
 
 import Foundation
 @testable import OpenSkyCells

@@ -2,8 +2,8 @@
 // the player only (<https://ck.uesp.net/wiki/AdvanceSkill_-_Game>).
 // `AdvanceSkill` passes skill use, which the AVIF multipliers convert;
 // `IncrementSkill` passes one whole point. Both run the same path as a landed hit.
-//
-// Documented in docs/engine/papyrus-activation.md and docs/engine/skill-advancement.md.
+// Documented in docs/skyrim/scripting/papyrus-activation.md and
+// docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 import OpenSkyFormatsESM

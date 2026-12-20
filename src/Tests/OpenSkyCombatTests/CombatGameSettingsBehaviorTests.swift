@@ -1,6 +1,6 @@
 // The combat machine's choices that read the game's settings: walking inside the advance
 // radius, keeping the weapon in use, backing off to cast, healing, aimed shouts, and a
-// flying actor's stages (docs/engine/combat-behavior.md#game-settings).
+// flying actor's stages (docs/skyrim/combat/behavior.md#game-settings).
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

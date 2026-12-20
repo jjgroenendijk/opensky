@@ -1,5 +1,5 @@
 // The cloud dome and the weather's cloud textures. Both load off the main actor; the
-// frame drains them and builds the GPU copies (docs/engine/weather.md "Clouds").
+// frame drains them and builds the GPU copies (docs/skyrim/sky/weather.md "Clouds").
 
 public import Foundation
 public import Metal

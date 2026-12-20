@@ -1,6 +1,6 @@
 // Chooses what each loaded actor looks at and eases its head there: a given target,
 // such as the player in a conversation or a scene's `HTID` alias, else the default target
-// the social pass picked. See docs/engine/head-tracking.md.
+// the social pass picked. See docs/skyrim/animation/head-tracking.md.
 
 import Foundation
 public import OpenSkyFormatsESM

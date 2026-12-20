@@ -1,6 +1,6 @@
 // The triangle search follows the route over whole navmeshes: pass 1 keeps to its loaded
 // navmeshes, and a goal on a navmesh that is not loaded is reached in straight lines
-// (docs/engine/navigation.md#search).
+// (docs/skyrim/ai/navigation.md#search).
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

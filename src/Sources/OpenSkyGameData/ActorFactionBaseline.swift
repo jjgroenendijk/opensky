@@ -1,7 +1,7 @@
 // The factions an actor is authored into (NPC_ `SNAM`) and its AI attributes
 // (`AIDT`), through the template chain. Record-side; `FactionRuntime` is the store
 // side. One `resolveFactions(base:)` walk answers both, as hostility needs both.
-// See docs/engine/hostility.md.
+// See docs/skyrim/ai/hostility.md.
 
 import Foundation
 import OpenSkyFormatsCore

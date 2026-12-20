@@ -1,6 +1,6 @@
 // The pure rules of the magic shell: cast reach, the game day, the readout's
 // spell selection, the condition probes, and the outcome sentences. Values in,
-// values out. See docs/engine/coordinators.md.
+// values out. See docs/opensky/core/coordinators.md.
 
 import Foundation
 import OpenSkyFormatsESM

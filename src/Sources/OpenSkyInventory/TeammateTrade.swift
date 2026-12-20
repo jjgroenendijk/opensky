@@ -1,5 +1,5 @@
 // A follower's trade: its starting outfit stays with it, and it carries no more than
-// its `CarryWeight`. UESP "Skyrim:Followers". See docs/engine/barter.md#a-followers-trade.
+// its `CarryWeight`. UESP "Skyrim:Followers". See docs/skyrim/items/barter.md#a-followers-trade.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

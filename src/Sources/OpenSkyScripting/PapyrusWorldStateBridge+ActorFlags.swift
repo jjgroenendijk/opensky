@@ -1,6 +1,6 @@
 // An actor's `ACBS` flags as the game reads them now: the record, then what scripts
 // and running quest aliases changed (ActorFlagOverrides). Death, the HUD, conditions,
-// and natives all read this one answer. See docs/engine/papyrus-script-state.md.
+// and natives all read this one answer. See docs/skyrim/scripting/papyrus-script-state.md.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

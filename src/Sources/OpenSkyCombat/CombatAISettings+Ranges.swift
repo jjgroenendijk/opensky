@@ -1,6 +1,6 @@
 // How the game's advance, range, healing, shout, and flight settings reach one actor's
 // combat machine. No source says how the game applies them, so each mapping is OpenSky's
-// reading (docs/engine/combat-behavior.md#game-settings).
+// reading (docs/skyrim/combat/behavior.md#game-settings).
 
 import Foundation
 public import OpenSkyCombatInterface

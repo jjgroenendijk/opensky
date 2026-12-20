@@ -1,5 +1,5 @@
 // What happens to an arrow after it lands, and the notice an empty quiver shows.
-// See docs/engine/projectiles.md, "After the impact".
+// See docs/skyrim/combat/projectiles.md, "After the impact".
 
 import Foundation
 public import OpenSkyFormatsESM

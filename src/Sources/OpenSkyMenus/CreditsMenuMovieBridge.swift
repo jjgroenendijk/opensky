@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\creditsmenu.swf`. The movie makes
 // `_root.CodeObj` itself; the engine fills it with `requestCredits(field)`,
 // `getScrollSpeed()`, and `closeMenu()`, then calls `onCodeObjectInit`.
-// See docs/engine/main-menu.md#credits.
+// See docs/skyrim/ui/main-menu.md#credits.
 
 import Foundation
 import OpenSkyFormatsSWF

@@ -34,7 +34,7 @@ nonisolated public struct StartPlace: Equatable, Sendable {
     }
 
     /// The marker types of a place people live in. The names are xEdit's; the choice
-    /// is OpenSky's (docs/engine/unverified-values.md).
+    /// is OpenSky's (docs/opensky/unverified-values.md).
     static let settlementTypes: Set = [
         "City", "Town", "Settlement", "Orc Stronghold", "Raven Rock", "Tel Mithryn",
         "Riften Capitol", "Windhelm Capitol", "Whiterun Capitol", "Solitude Capitol",

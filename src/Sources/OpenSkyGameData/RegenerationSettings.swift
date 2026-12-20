@@ -1,5 +1,5 @@
 // How health, magicka, and stamina regeneration slow in combat and pause after damage.
-// The values are the install's; see docs/engine/actor-value-store.md, "Regeneration".
+// The values are the install's; see docs/skyrim/progression/actor-value-store.md, "Regeneration".
 
 import Foundation
 

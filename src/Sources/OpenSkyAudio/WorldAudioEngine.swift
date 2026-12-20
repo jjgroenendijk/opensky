@@ -2,7 +2,7 @@
 // one submix per menu category for music and ambience beds. Stereo is not
 // spatialized, so streamers downmix. A positional source takes its category gain at
 // its node. Main actor only; decoding runs on `decodeQueue`.
-// See docs/engine/audio.md; sources live in WorldAudioEngineSources.swift.
+// See docs/opensky/audio/audio.md; sources live in WorldAudioEngineSources.swift.
 
 public import AVFAudio
 import Foundation
@@ -65,7 +65,7 @@ public final class WorldAudioEngine {
     /// The master volume stage: every game sound passes it, and a sound that bypasses the
     /// categories, such as a movie's, goes past it to the speakers.
     let masterMixer = AVAudioMixerNode()
-    /// A movie that mutes audio holds the master sound category (docs/engine/movies.md).
+    /// A movie that mutes audio holds the master sound category (docs/skyrim/ui/movies.md).
     public var movieMutesAudio = false
     /// Serial owner of every WMADecoder and all streaming state.
     public let decodeQueue = DispatchQueue(
@@ -90,7 +90,7 @@ public final class WorldAudioEngine {
     private var menuValues: [String: Float] = [:]
 
     /// Sets the audio menu value of one sound category, which every category below it
-    /// inherits (docs/engine/sound-mix.md).
+    /// inherits (docs/skyrim/audio/sound-mix.md).
     public func setMenuValue(_ value: Float, categoryKey: String) {
         menuValues[categoryKey] = value.isFinite ? value : 1
         soundMix?.setMenuValues(menuValues)

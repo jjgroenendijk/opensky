@@ -1,5 +1,5 @@
 // The skills menu and the map open the session's fade overlay
-// (docs/engine/fade-overlay.md). Without a session there is nothing to fade.
+// (docs/skyrim/ui/fade-overlay.md). Without a session there is nothing to fade.
 
 import OpenSkyMenus
 import OpenSkySessionInterface

@@ -1,5 +1,5 @@
 // A towed cart that stands still keeps its last pose, so it makes no ground search
-// until its horse moves it again. See docs/engine/vehicles.md.
+// until its horse moves it again. See docs/skyrim/world/vehicles.md.
 
 import OpenSkyWorldInterface
 import simd

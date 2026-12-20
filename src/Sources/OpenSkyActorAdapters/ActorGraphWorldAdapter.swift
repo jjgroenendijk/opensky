@@ -1,7 +1,7 @@
 // App side of the per-actor behaviour graphs: hands the coordinator the loaded actors
 // and their race graphs, steps it in the world update, and sends each fired event to
 // sounds, footsteps, and Papyrus. The rules live in `ActorGraphCoordinator`
-// (docs/engine/actor-graphs.md).
+// (docs/skyrim/animation/actor-graphs.md).
 
 public import OpenSkyActorPresentation
 import OpenSkyAIPackages

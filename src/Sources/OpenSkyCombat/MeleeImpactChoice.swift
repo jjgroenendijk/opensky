@@ -1,4 +1,4 @@
-// Which impact set a melee hit plays (docs/engine/melee-combat.md, impact sound).
+// Which impact set a melee hit plays (docs/skyrim/combat/melee.md, impact sound).
 
 public import OpenSkyFormatsESM
 

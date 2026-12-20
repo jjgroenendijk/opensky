@@ -1,6 +1,6 @@
 // The splash a living actor makes when it falls into water: a humanoid sound whose volume
 // follows the fall speed, and a sound and particles by the actor's size. Values in, values out
-// (docs/engine/walk-mode.md#other-water-reactions).
+// (docs/skyrim/world/walk-mode.md#other-water-reactions).
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

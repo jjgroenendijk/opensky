@@ -1,6 +1,6 @@
 // What one `.hkt` tagfile holds: class definitions with versions, objects per
 // class, cloth classes, and skeleton bones. Counts and names only.
-// See docs/formats/hkt-tagfile.md.
+// See docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 

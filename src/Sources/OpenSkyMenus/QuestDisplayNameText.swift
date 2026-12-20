@@ -1,4 +1,4 @@
-// The text of an alias display name (docs/engine/journal.md#display-names).
+// The text of an alias display name (docs/skyrim/ui/journal.md#display-names).
 
 import Foundation
 public import OpenSkyFormatsESM

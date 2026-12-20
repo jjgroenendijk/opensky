@@ -75,7 +75,7 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     static let windowAspect: Float = 16 / 9
 
     /// The console's `fov` is the horizontal angle across the whole window
-    /// (docs/tools/reference-game.md#field-of-view).
+    /// (docs/opensky/tools/reference-game.md#field-of-view).
     public var skyrimFOVDegrees: Float {
         let halfY = fovYDegrees * .pi / 360
         return 2 * atan(tan(halfY) * Self.windowAspect) * 180 / .pi

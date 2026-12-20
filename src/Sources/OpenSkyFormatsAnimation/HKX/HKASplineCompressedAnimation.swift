@@ -1,6 +1,6 @@
 // hkaSplineCompressedAnimation decode: metadata, block tables, and per-track
 // transform sampling. Layout from hkxparse and HKX2Library (MIT); the spline
-// grammar is reimplemented from HavokLib. Byte map: docs/formats/hka-animation.md.
+// grammar is reimplemented from HavokLib. Byte map: docs/skyrim/formats/hka-animation.md.
 
 public import Foundation
 import simd
@@ -40,7 +40,7 @@ nonisolated public struct HKASplineCompressedAnimation: Sendable {
     public let transformTrackCount: Int
     /// True when `m_extractedMotion` points at an `hkaAnimatedReferenceFrame`: the
     /// clip carries authored travel. Only presence is read; no vanilla file has
-    /// one (docs/engine/walk-mode.md).
+    /// one (docs/skyrim/world/walk-mode.md).
     public let carriesExtractedMotion: Bool
     /// `hkaAnimation.m_annotationTracks`. Havok exports one track per transform
     /// track and vanilla Skyrim leaves all but the first empty, so consumers

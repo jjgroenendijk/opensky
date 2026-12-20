@@ -1,5 +1,5 @@
 // The port the `VisualEffect`, `EffectShader`, and `ImageSpaceModifier` natives draw
-// through. The app's effects adapter conforms. See docs/rendering/visual-effects.md.
+// through. The app's effects adapter conforms. See docs/opensky/rendering/visual-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

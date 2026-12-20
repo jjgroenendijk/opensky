@@ -1,5 +1,5 @@
 // Synthetic PERK records for the perk decoder and store suites. Every layout
-// is authored from the cited field spec (docs/formats/perks.md) and contains
+// is authored from the cited field spec (docs/skyrim/formats/perks.md) and contains
 // no bytes from the game install (AGENTS.md "Legal & IP boundary").
 
 public import Foundation

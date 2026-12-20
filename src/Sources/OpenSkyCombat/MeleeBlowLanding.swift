@@ -1,6 +1,6 @@
 // What one landed swing does beyond its damage number: the block stamina, the skill
 // uses, the hit spell, poison and enchantment, the script event, the stagger, and the
-// impact. See docs/engine/melee-combat.md.
+// impact. See docs/skyrim/combat/melee.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -133,7 +133,7 @@ struct MeleeBlowLanding {
     }
 
     /// A landed hit carries any Enhance Weapon enchantment. The poison goes on a landed or
-    /// a blocked swing, but never on a bash (docs/engine/inventory-equipment.md).
+    /// a blocked swing, but never on a bash (docs/skyrim/items/inventory-equipment.md).
     private func applyWeaponRiders(on target: ReferenceKey, landed: Bool, blocked: Bool) {
         if landed || blocked, !kind.isBash {
             world.applyWeaponPoison(WeaponPoisonHit(

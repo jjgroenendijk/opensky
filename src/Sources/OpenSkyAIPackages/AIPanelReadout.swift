@@ -1,7 +1,7 @@
 // The AI readout's lines, formatted in the engine target so a unit test can check them
 // without a window. One namespace per provider seam; per-pair detection lines are
-// `DetectionPairReadout.summaryLine`. See docs/engine/navigation.md,
-// docs/engine/package-schedules.md and docs/engine/detection.md.
+// `DetectionPairReadout.summaryLine`. See docs/skyrim/ai/navigation.md,
+// docs/skyrim/ai/package-schedules.md and docs/skyrim/ai/detection.md.
 
 import Foundation
 import OpenSkyFormatsESM

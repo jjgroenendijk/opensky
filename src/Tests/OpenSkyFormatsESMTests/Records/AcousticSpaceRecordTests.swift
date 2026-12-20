@@ -1,6 +1,6 @@
 // ASPC acoustic-space decoder coverage over synthetic ESM field bytes only.
 // Layout: xEdit dev-4.1.6 wbDefinitionsTES5.pas lines 5401-5407; see
-// docs/formats/acoustic-space.md. The RDAT field here is a 4-byte REGN FormID,
+// docs/skyrim/formats/acoustic-space.md. The RDAT field here is a 4-byte REGN FormID,
 // not the 8-byte area header the REGN record uses (Region.swift).
 
 import Foundation

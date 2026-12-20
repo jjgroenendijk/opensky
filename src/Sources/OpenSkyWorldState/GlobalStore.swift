@@ -1,6 +1,6 @@
 // GLOB records and the global-value lookup. `GlobalStore` holds the plugin
 // defaults and is built once. `GlobalResolution` adds the session overrides and
-// answers "what is this global worth now?" (docs/engine/global-variables.md).
+// answers "what is this global worth now?" (docs/opensky/scripting/global-variables.md).
 
 import Foundation
 import OpenSkyFormatsCore

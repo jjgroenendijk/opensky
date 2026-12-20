@@ -1,7 +1,7 @@
 // The item card half of the inventory movie: `ItemCard_mc.itemInfo`, filled through the
 // `UpdateItemCardInfo` callback the menu registers with `GameDelegate`. The field names
 // and the `ICT_` numbers were read from the installed movie's `InventoryDefines`.
-// See docs/engine/inventory-menu.md#item-card.
+// See docs/skyrim/ui/inventory-menu.md#item-card.
 
 import Foundation
 public import OpenSkyFormatsESM

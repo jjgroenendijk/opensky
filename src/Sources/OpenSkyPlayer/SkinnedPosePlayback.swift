@@ -2,7 +2,7 @@
 // player body, effect models, vehicles, and animated objects. The graph steps on the
 // simulation clock elsewhere; this only publishes its pose, so `update(at:)` ignores its
 // time. `SkinnedPoseBuffer` sits between the two, so a rebuilt mesh reattaches to the graph.
-// See docs/engine/actor-animation.md.
+// See docs/skyrim/animation/actor-animation.md.
 
 import OpenSkyBehavior
 public import OpenSkyFormatsAnimation

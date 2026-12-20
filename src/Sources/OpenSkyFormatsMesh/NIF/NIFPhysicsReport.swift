@@ -1,5 +1,5 @@
 // Text lines that describe a model's Havok physics: each rigid body, its shapes, and each
-// constraint. `openskycli nif --physics` prints them. Fields: docs/formats/nif-collision.md.
+// constraint. `openskycli nif --physics` prints them. Fields: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import simd

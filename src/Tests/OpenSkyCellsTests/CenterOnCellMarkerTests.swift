@@ -1,5 +1,5 @@
 // `coc` takes a COCMarkerHeading, an XMarkerHeading, an XMarker, a door's arrival, a
-// static, then any reference (docs/engine/center-on-cell.md).
+// static, then any reference (docs/skyrim/world/center-on-cell.md).
 
 import OpenSkyCells
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the reference game in one folder: a private Wine 11.0 runtime, DXVK
 # (Direct3D 11 on Vulkan, which Wine runs on Metal through MoltenVK), GStreamer for
-# the game's audio, a Wine prefix with Windows Steam, and an APFS clone of the game. The OpenSky install is only read. See docs/tools/reference-game.md.
+# the game's audio, a Wine prefix with Windows Steam, and an APFS clone of the game. The OpenSky install is only read. See docs/opensky/tools/reference-game.md.
 #
 # Usage: reference/setup.sh PREFIX [GAME]
 #   PREFIX  the folder for everything, outside the repo and the game install.

@@ -1,6 +1,6 @@
 // The start-game pass: each quest with "Start Game Enabled" and no story manager event
 // starts by itself, so its aliases fill and its start-up stage runs. A new game runs it,
-// and so does each load. See docs/engine/story-manager.md#start-game-pass.
+// and so does each load. See docs/skyrim/quests/story-manager.md#start-game-pass.
 
 import Foundation
 import OpenSkyFormatsESM

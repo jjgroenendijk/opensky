@@ -1,5 +1,5 @@
 // The `SPGD` records the weather change draws, with their densities.
-// See docs/rendering/precipitation.md, section "Weather changes".
+// See docs/skyrim/sky/precipitation.md, section "Weather changes".
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -9,7 +9,8 @@ import simd
 
 nonisolated extension WeatherSystem {
     /// How strong the water activators' rain ripples show: the rain transition past a
-    /// point 0.2 after the weather's fade-in begin (docs/rendering/water.md#rain-and-wading).
+    /// point 0.2 after the weather's fade-in begin
+    /// (docs/skyrim/rendering/water.md#rain-and-wading).
     public var rainRippleStrength: Float {
         guard
             let id = currentWeatherID, let weather = store.weather(id),

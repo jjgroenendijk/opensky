@@ -15,7 +15,7 @@ public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 
 /// The data half of a streaming session, split from `BuilderCellSceneProvider`
-/// so the runner can own the builder alone (docs/engine/cell-streaming.md).
+/// so the runner can own the builder alone (docs/skyrim/world/cell-streaming.md).
 nonisolated public struct WorldDataStores {
     /// Compiled-script source for the Papyrus world runtime; nil on synthetic scenes.
     public var scriptFileSystem: (any GameFileSource)?

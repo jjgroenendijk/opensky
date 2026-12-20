@@ -1,4 +1,4 @@
-// Where a projectile's flight sound plays each frame (docs/formats/projectiles.md).
+// Where a projectile's flight sound plays each frame (docs/skyrim/formats/projectiles.md).
 
 import OpenSkyAudio
 import OpenSkyFormatsESM

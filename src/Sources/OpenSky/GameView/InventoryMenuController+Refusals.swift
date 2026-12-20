@@ -1,5 +1,5 @@
 // The inventory actions the game refuses with a notice, through `ItemRefusalRule`.
-// See docs/engine/inventory-menu.md#refused-actions.
+// See docs/skyrim/ui/inventory-menu.md#refused-actions.
 
 import OpenSkyActorsInterface
 import OpenSkyCombat

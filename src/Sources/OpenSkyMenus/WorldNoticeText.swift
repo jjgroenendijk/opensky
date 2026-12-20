@@ -1,6 +1,6 @@
 // The HUD's announcements of world changes: a location found or cleared, a spell or
 // word learned, a dragon soul, and a new map marker, from their string settings.
-// See docs/engine/journal.md#hud-notices.
+// See docs/skyrim/ui/journal.md#hud-notices.
 
 public import OpenSkyGameData
 public import OpenSkyMenusInterface

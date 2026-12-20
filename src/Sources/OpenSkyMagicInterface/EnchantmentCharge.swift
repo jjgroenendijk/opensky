@@ -1,6 +1,6 @@
 // What an enchanted weapon spends per hit. Full charge is the weapon's `EAMT`, one
 // use costs the enchantment's cost, and the cost is not scaled by skill, because
-// no source gives that formula. Documented in docs/engine/item-enchantments.md.
+// no source gives that formula. Documented in docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 

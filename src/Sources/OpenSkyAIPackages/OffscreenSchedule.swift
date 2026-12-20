@@ -1,6 +1,6 @@
 // Persistent actors no loaded cell holds keep their package schedules: once per low-level
 // update each one takes the package its schedule names and stands at that package's place.
-// See docs/engine/unloaded-actors.md.
+// See docs/skyrim/actors/unloaded-actors.md.
 
 public import OpenSkyConditions
 import OpenSkyFormatsCore

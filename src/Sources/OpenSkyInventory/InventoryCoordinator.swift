@@ -1,6 +1,6 @@
 // The shell of the inventory domain: owns the world-item and equipment
 // runtimes, the open container session, and the readout lines. The
-// rules live in `InventoryCore`. See docs/engine/coordinators.md.
+// rules live in `InventoryCore`. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyConditions
 import OpenSkyFormatsCore

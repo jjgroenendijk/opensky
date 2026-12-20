@@ -1,5 +1,5 @@
 // CRST chunk: the game hour the player last left each cell, for the cell reset.
-// Merged into the player's `RDLT` delta. Layout: docs/formats/opensky-save-world-chunks.md.
+// Merged into the player's `RDLT` delta. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

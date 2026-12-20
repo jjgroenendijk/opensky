@@ -1,6 +1,6 @@
 // Alchemy save state: the potions brewed this game, the ingredient effects the player
 // knows, and the poison on each weapon. UESP "Skyrim:Alchemy":
-// <https://en.uesp.net/wiki/Skyrim:Alchemy>. See docs/engine/alchemy.md.
+// <https://en.uesp.net/wiki/Skyrim:Alchemy>. See docs/skyrim/items/alchemy.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState

@@ -1,5 +1,5 @@
 // The SNDR descriptor type and the sound names, over synthetic ESM fields only.
-// See docs/formats/sound.md.
+// See docs/skyrim/formats/sound.md.
 
 import Foundation
 @testable import OpenSkyAudio
@@ -11,7 +11,7 @@ import Testing
 struct SoundDescriptorTypeTests {
     private let records = SoundRecordTests()
 
-    /// Only the standard type builds a descriptor (docs/formats/sound.md#sndr).
+    /// Only the standard type builds a descriptor (docs/skyrim/formats/sound.md#sndr).
     @Test func anUnknownOrMissingTypeBuildsNoDescriptor() throws {
         let track = ESMFixture.field("ANAM", ESMFixture.zstring("fx\\a.wav"))
         for fields in [
@@ -52,7 +52,7 @@ struct SoundDescriptorTypeTests {
         #expect(descriptor.tracks == ["fx\\late.wav"])
     }
 
-    /// Sounds play by `SNDR` or `SOUN` editor ID (docs/formats/sound.md#soun).
+    /// Sounds play by `SNDR` or `SOUN` editor ID (docs/skyrim/formats/sound.md#soun).
     @Test func aSoundNamePlaysADescriptorOrAMarkersDescriptor() throws {
         let descriptor = ESMFixture.field("EDID", ESMFixture.zstring("UIMenuOK"))
             + ESMFixture.soundDescriptorType

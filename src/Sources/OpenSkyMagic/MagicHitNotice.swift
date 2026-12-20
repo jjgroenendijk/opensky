@@ -1,6 +1,6 @@
 // The HUD notices of a landed spell or poison: a target refusing the player's spell, from
 // `sMagicEffectResisted` and `sMagicEffectNotApplied`, whose names read swapped against
-// their texts, and the player poisoned. See docs/engine/magic.md#hit-notices.
+// their texts, and the player poisoned. See docs/skyrim/magic/active-effects.md#hit-notices.
 
 public import OpenSkyGameData
 public import OpenSkyMagicInterface

@@ -1,5 +1,5 @@
 // GRAS grass: model path plus placement controls, referenced by LTEX GNAM.
-// Layout, sources, and placement policy: docs/formats/grass.md.
+// Layout, sources, and placement policy: docs/skyrim/formats/grass.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

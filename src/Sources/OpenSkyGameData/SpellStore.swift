@@ -72,7 +72,7 @@ nonisolated public struct ResolvedSpell: Sendable {
 
     /// The seconds one cast charges: the largest MGEF casting time of the effects that
     /// count, or the `SPIT` charge time with the manual-cost flag
-    /// (docs/engine/spellcasting.md#the-cast).
+    /// (docs/skyrim/magic/spellcasting.md#the-cast).
     public var chargeSeconds: Float {
         guard !(data?.flags.contains(.manualCostCalc) ?? false) else {
             return max(0, data?.chargeTime ?? 0)

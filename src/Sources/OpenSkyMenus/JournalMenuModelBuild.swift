@@ -1,5 +1,5 @@
 // Builds a `JournalMenuModel` from quest state. A quest is listed only when its
-// `Kind` is not `.none` (docs/formats/quest-records.md) and it has an objective
+// `Kind` is not `.none` (docs/skyrim/formats/quest-records.md) and it has an objective
 // or a log entry to show; an objective only while `isDisplayed` is set. Running
 // misc quests share one row. FULL and NNAM resolve from `.strings`, the CNAM
 // paragraph from `.dlstrings`.

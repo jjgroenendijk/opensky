@@ -1,7 +1,7 @@
 // Live decals: flat marks an impact leaves on a surface, such as blood under a
 // struck actor. Placing one picks its size, turn, and subtexture; the oldest goes
 // when the limit is reached. Pure values, so it tests without Metal. See
-// docs/rendering/decals.md.
+// docs/skyrim/rendering/decals.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -245,7 +245,7 @@ nonisolated public struct DecalRuntime: Sendable {
     }
 
     /// The game's spacing rule: refused when the squared distance to an old hit point is at
-    /// most (size + old width)² / divisor, newest first (docs/rendering/decals.md).
+    /// most (size + old width)² / divisor, newest first (docs/skyrim/rendering/decals.md).
     private func isCrowded(at position: SIMD3<Float>, size: Float, divisor: Float) -> Bool {
         decals.reversed().contains { old in
             let reach = size + old.width

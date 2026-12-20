@@ -1,6 +1,6 @@
 """The engine's module layers, shared by module-graph.sh and app-architecture.sh.
 
-docs/tools/modules.md explains each layer and the import rules between them.
+docs/opensky/tools/modules.md explains each layer and the import rules between them.
 """
 
 LAYERS = [

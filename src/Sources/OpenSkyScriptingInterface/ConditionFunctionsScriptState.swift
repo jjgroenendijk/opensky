@@ -1,6 +1,6 @@
 // Condition functions that read what a script set with a native, such as `SetGhost` or
 // `SetKeywordData`. The scripting module fills the snapshot on the main actor.
-// See docs/engine/condition-functions.md#script-state.
+// See docs/opensky/scripting/condition-functions.md#script-state.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,5 +1,5 @@
 // How a placed reference combines its scripts with its base object's, by the flags value
-// of each entry (docs/formats/vmad.md, "Header and scripts" and "Properties").
+// of each entry (docs/skyrim/formats/vmad.md, "Header and scripts" and "Properties").
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -37,7 +37,7 @@ nonisolated extension [AttachedScript] {
 
 nonisolated extension AttachedScript {
     /// How a script entry joins the base's, from the low 3 bits of the flags byte, which
-    /// the game reads as one value from 0 to 7 (docs/formats/vmad.md).
+    /// the game reads as one value from 0 to 7 (docs/skyrim/formats/vmad.md).
     enum Attachment: Equatable {
         case local, inheritedChanged, inheritedUnchanged, inheritedRemoved, bare
     }

@@ -1,7 +1,7 @@
 // The renderer's half of the third-person body. No cell owns the player, so its draw
 // groups join the scene's at encode time and its GPU allocations stay resident.
 // The pose comes from the behavior graph on the simulation clock
-// (docs/engine/actor-animation.md).
+// (docs/skyrim/animation/actor-animation.md).
 
 import Metal
 import OpenSkyRenderCore

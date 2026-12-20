@@ -2,7 +2,7 @@
 // the contact solver's family so both passes compose. Effective masses are checked
 // and results finite-checked; position error corrects at a rate below one; limit
 // impulses only push back. List order and fixed counts keep it deterministic.
-// See docs/engine/ragdoll-solver.md.
+// See docs/skyrim/physics/ragdoll-solver.md.
 
 import OpenSkyBehavior
 import simd

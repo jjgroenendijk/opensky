@@ -1,5 +1,5 @@
 // The plain-word lines of the Asset Optimisation page, built from values so tests
-// can pin them. Measurements: docs/engine/asset-cache.md.
+// can pin them. Measurements: docs/opensky/core/asset-cache.md.
 
 import Foundation
 public import OpenSkyAssetCache

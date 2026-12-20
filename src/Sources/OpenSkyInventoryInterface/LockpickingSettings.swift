@@ -1,6 +1,6 @@
 // The lockpicking numbers: per-difficulty arcs and skill uses from the install's
 // GMSTs, and the parts no setting names from UESP "Skyrim:Lockpicking".
-// See docs/engine/locks.md.
+// See docs/skyrim/world/locks.md.
 
 import OpenSkyFormatsESM
 public import OpenSkyGameData

@@ -1,5 +1,5 @@
 // `meshes\animationdata\boundanims\anims_<project>.txt`: the root motion of each
-// clip, as translation and rotation keys. Layout: docs/formats/animation-data.md.
+// clip, as translation and rotation keys. Layout: docs/skyrim/formats/animation-data.md.
 
 import Foundation
 public import simd

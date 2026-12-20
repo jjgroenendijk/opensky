@@ -19,7 +19,7 @@ nonisolated public struct ResolvedMeleeImpact: Equatable, Sendable {
     public var direction: SIMD3<Float>?
 
     /// The impact as the player's own normal hit plays it: the `IPCT` `NAM1` second sound
-    /// in place of the main one, when it has one (docs/formats/footstep.md#ipct).
+    /// in place of the main one, when it has one (docs/skyrim/formats/footstep.md#ipct).
     public func playedByThePlayer() -> ResolvedMeleeImpact {
         guard let secondary = impact?.secondarySound else { return self }
         var played = ResolvedMeleeImpact(sound: secondary, impact: impact)

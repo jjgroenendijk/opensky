@@ -1,6 +1,6 @@
 // Particle modifiers that push, stop, or wrap particles: the bomb force, the
 // planar and spherical colliders, and the recycle bound. Positions and axes are
-// in the particle system's own space. Semantics: docs/formats/nif-particles.md.
+// in the particle system's own space. Semantics: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 public import simd

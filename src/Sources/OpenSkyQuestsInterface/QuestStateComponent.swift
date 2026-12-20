@@ -1,6 +1,6 @@
 // One quest's running, stage, and objective state as a world-state component,
 // keyed by the QUST record's `ReferenceKey`. An untouched quest has no component.
-// The stage rules from the Creation Kit wiki are in docs/engine/quest-state.md.
+// The stage rules from the Creation Kit wiki are in docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -77,10 +77,10 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     /// Where a start a script asked for stands. See `QuestStartState.swift`.
     public internal(set) var start = QuestStartState()
     /// The quest's own copy of each text global (`QTGL`), taken when it starts
-    /// (docs/engine/journal.md#text-replacement).
+    /// (docs/skyrim/ui/journal.md#text-replacement).
     public private(set) var instanceGlobals: [FormID: Float] = [:]
     /// The base object each "stores text" alias held, by alias ID, for `<Alias=...>`
-    /// tags (docs/engine/quest-flags.md#alias-flags).
+    /// tags (docs/skyrim/quests/flags.md#alias-flags).
     public private(set) var storedAliasObjects: [UInt32: FormID] = [:]
     /// The number of the quest's current run. Each start makes the next run.
     public private(set) var run: UInt32 = 0
@@ -120,7 +120,7 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
 
     /// The state a quest has before anything touches it. Only DNAM
     /// `startGameEnabled` feeds it; the completed and failed bits are authoring
-    /// state. See docs/engine/quest-state.md.
+    /// state. See docs/skyrim/quests/state.md.
     public static func baseline(for quest: Quest) -> QuestRuntimeState {
         QuestRuntimeState(isRunning: quest.flags.contains(.startGameEnabled))
     }

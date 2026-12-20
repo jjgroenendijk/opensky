@@ -1,5 +1,5 @@
 // FAVS chunk: the player's favourite items in the order they were marked, then the
-// hotkeys by ascending slot. Layout: docs/formats/opensky-save-actor-chunks.md.
+// hotkeys by ascending slot. Layout: docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

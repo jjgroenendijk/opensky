@@ -84,7 +84,7 @@ nonisolated extension ConditionFunctionRegistry {
 
             // Index 77 per xEdit; gib.me's list says 76. In Skyrim.esm 76 never appears and
             // 77 carries 1203 parameterless conditions compared against 0-100.
-            // See docs/formats/conditions.md.
+            // See docs/skyrim/formats/conditions.md.
             registry.register(ConditionFunction(
                 index: 77,
                 name: "GetRandomPercent"

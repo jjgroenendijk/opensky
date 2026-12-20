@@ -32,7 +32,7 @@ public final class SessionMotion {
     /// Runs once each time a border region first holds the player back.
     public var onBorderReached: (@MainActor () -> Void)?
     var wasAtBorder = false
-    /// The player's breath under water (docs/engine/walk-mode.md).
+    /// The player's breath under water (docs/skyrim/world/walk-mode.md).
     public var breath = PlayerBreath()
     /// Each actor's breath and water timers while it is wet; the player's gasp timer too.
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
@@ -58,7 +58,7 @@ public final class SessionMotion {
         return SIMD3(head.x, head.y, head.z)
     }
 
-    /// The look of a player seated in a cart (docs/engine/vehicle-camera.md).
+    /// The look of a player seated in a cart (docs/skyrim/camera/vehicle-camera.md).
     public var seatedLook = SeatedLook()
     /// The cart seat's rules this frame; nil off a vehicle link, where the free look applies.
     public var seatedLookRules: (@MainActor () -> SeatedLookRules?)?
@@ -111,7 +111,7 @@ public final class SessionMotion {
     public var riderLookPitchRange: ClosedRange<Float>?
 
     /// The player's mount; while one is under the player it moves instead of the
-    /// player (docs/engine/riding.md).
+    /// player (docs/skyrim/world/riding.md).
     public weak var playerMount: (any PlayerMountDriving)?
     /// The furniture the player sits in; a move key asks it to stand the player up.
     public weak var playerFurniture: (any PlayerFurnitureDriving)?
@@ -121,7 +121,7 @@ public final class SessionMotion {
     /// Called once when the player reaches the last waypoint of `playerWalkPath`.
     public var onPlayerWalkArrived: (() -> Void)?
     /// Melee magnetism, and the object under the crosshair it turns with
-    /// (docs/engine/combat-assist.md#melee-magnetism).
+    /// (docs/skyrim/combat/assist.md#melee-magnetism).
     public var magnetism = MeleeMagnetismTracker()
     public var magnetismSighting: (@MainActor (InteractionRay) -> MeleeMagnetism.Sighting?)?
     /// Paralysis: the player can look around but not move, jump, or attack.

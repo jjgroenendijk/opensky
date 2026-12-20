@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\statsmenu.swf`, the skills menu. The engine
 // fills `StatsMenu.SkillStatsA` and `StatsMenu.PerkNamesA` and calls the movie's
 // `GameDelegate` callbacks. The perk stars are 3D, outside the movie; the names sit
-// where the stars land on screen. See docs/engine/skills-menu.md.
+// where the stars land on screen. See docs/skyrim/ui/skills-menu.md.
 
 import Foundation
 import OpenSkyFormatsSWF

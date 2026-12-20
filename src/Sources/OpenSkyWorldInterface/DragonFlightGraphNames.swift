@@ -1,5 +1,5 @@
 // The dragon graph names flight raises, reads, and writes. Read from
-// `dragonbehavior.hkx` and the dragon clips on the install (docs/engine/dragon-flight.md).
+// `dragonbehavior.hkx` and the dragon clips on the install (docs/skyrim/world/dragon-flight.md).
 
 import Foundation
 public import OpenSkyBehavior

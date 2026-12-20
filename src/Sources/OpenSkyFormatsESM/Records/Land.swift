@@ -1,6 +1,6 @@
 // LAND terrain: heights, normals, vertex colors, and texture layers per
 // quadrant. LAND is almost always compressed; `ESMRecord.fields()` handles
-// that. Layout and VHGT math: docs/formats/land.md.
+// that. Layout and VHGT math: docs/skyrim/formats/land.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -54,7 +54,7 @@ nonisolated public struct Land: Sendable {
         public let alphas: [AlphaSample]
     }
 
-    /// DATA: which field groups the game reads (docs/formats/land.md).
+    /// DATA: which field groups the game reads (docs/skyrim/formats/land.md).
     public struct DataFlags: OptionSet, Hashable, Sendable {
         public let rawValue: UInt32
         public init(rawValue: UInt32) {
@@ -273,7 +273,7 @@ nonisolated public struct Land: Sendable {
 
 nonisolated extension Land {
     /// A quadrant with no `BTXT` draws the default ground, as a null `LTEX` does
-    /// (docs/formats/land.md).
+    /// (docs/skyrim/formats/land.md).
     public func baseTexture(quadrant: UInt8) -> FormID {
         baseTextures.first { $0.quadrant == quadrant }?.texture ?? FormID(0)
     }

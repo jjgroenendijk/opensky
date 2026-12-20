@@ -1,6 +1,6 @@
 // How a shout shakes the controller, from the `fShoutRumble*` settings: per word count,
 // a duration and a strength for the big and the small motor. Reading the "Frequency"
-// settings as motor strength is OpenSky's reading (docs/engine/shouts.md#rumble).
+// settings as motor strength is OpenSky's reading (docs/skyrim/magic/shouts.md#rumble).
 
 import Foundation
 public import OpenSkyGameData

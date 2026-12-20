@@ -1,4 +1,4 @@
-// The use and reading stats on the journal's Stats page (docs/engine/statistics.md).
+// The use and reading stats on the journal's Stats page (docs/skyrim/progression/statistics.md).
 
 import OpenSkyConditions
 import OpenSkyFeaturesTesting

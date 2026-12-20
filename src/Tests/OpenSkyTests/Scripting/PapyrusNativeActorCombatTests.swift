@@ -105,7 +105,7 @@ extension PapyrusNativeActorTests {
         // fighting and leaves the actor hostile and standing in front of the
         // player, so the very next step perceives them and starts it again —
         // the same reason a vanilla script that means it also changes the
-        // relationship. Stated in docs/engine/combat.md.
+        // relationship. Stated in docs/skyrim/combat/loop.md.
         #expect(fixture.combat.phase(of: fixture.key)?.isEngaged != true)
         #expect(fixture.combatWorld.hostility[fixture.key] == .hostile)
         #expect(fixture.combatWorld.packageResumes.contains(fixture.key))

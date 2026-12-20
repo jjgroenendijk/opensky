@@ -1,5 +1,5 @@
 // One player setting per lit-mesh shading term group, so a player can compare a
-// surface with and without each term. docs/rendering/surface-shading.md.
+// surface with and without each term. docs/skyrim/rendering/surface-shading.md.
 
 nonisolated public enum SurfaceShadingSetting: String, CaseIterable, Sendable {
     case normalMaps

@@ -1,4 +1,4 @@
-// One moon's running angle and its phase swap (docs/engine/celestial-sky.md#moons).
+// One moon's running angle and its phase swap (docs/skyrim/sky/celestial-sky.md#moons).
 
 @testable import OpenSkyRenderCore
 import Testing

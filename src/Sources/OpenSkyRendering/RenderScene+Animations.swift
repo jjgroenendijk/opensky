@@ -1,5 +1,5 @@
 // Poses the scene's actors once a frame from one shared world clock, with the ragdoll
-// and severed-head overrides on top (docs/engine/actor-graphs.md).
+// and severed-head overrides on top (docs/skyrim/animation/actor-graphs.md).
 
 public import OpenSkyFormatsCore
 import OpenSkyRenderCore

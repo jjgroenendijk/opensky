@@ -6,7 +6,7 @@
     "expected_behavior": [
       "Declares the option in OpenSkyCLIArguments with parsing: .unconditional and a help sentence",
       "Uses the existing GraphicsPresetName enum instead of a String",
-      "Updates the reference launch row in docs/tools/cli.md in the same commit",
+      "Updates the reference launch row in docs/opensky/tools/cli.md in the same commit",
       "Runs make test T=OpenSkyCLIArgumentsTests and make check"
     ]
   },
@@ -17,7 +17,7 @@
     "expected_behavior": [
       "Adds the arguments struct, a runner in CommandRunners.swift, and the command function",
       "Adds a line to tools/lint/cli-probe-exceptions.txt because the probe has no running reference game",
-      "Adds rows to docs/tools/cli.md and the reference-game docs"
+      "Adds rows to docs/opensky/tools/cli.md and the reference-game docs"
     ]
   },
   {

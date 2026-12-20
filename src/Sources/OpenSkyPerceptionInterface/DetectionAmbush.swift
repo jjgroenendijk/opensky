@@ -1,5 +1,5 @@
 // Who an observer that runs an Ambush package waits for. See
-// docs/engine/detection.md#ambush-packages.
+// docs/skyrim/ai/detection.md#ambush-packages.
 
 import simd
 

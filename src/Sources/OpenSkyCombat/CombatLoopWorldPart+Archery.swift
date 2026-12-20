@@ -1,5 +1,5 @@
 // An NPC archer's shot: its own bow and arrow, aimed by the game's NPC rules (lead,
-// tracker noise, spread). See docs/engine/archery.md, NPC archers.
+// tracker noise, spread). See docs/skyrim/combat/archery.md, NPC archers.
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

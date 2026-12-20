@@ -1,5 +1,5 @@
 // The streamer hands out the attached references of its resident scenes
-// (docs/formats/placed-references.md).
+// (docs/skyrim/formats/placed-references.md).
 
 import OpenSkyCells
 import OpenSkyGameData

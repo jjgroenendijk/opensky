@@ -1,5 +1,5 @@
 // The mesh nodes a rig's bones move, so the collision bodies under them move with the
-// pose. See docs/engine/object-animation.md#moving-collision.
+// pose. See docs/skyrim/animation/object-animation.md#moving-collision.
 
 public import OpenSkyFormatsMesh
 public import simd

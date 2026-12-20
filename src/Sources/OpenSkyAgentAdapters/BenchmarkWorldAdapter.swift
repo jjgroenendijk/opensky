@@ -1,6 +1,6 @@
 // App side of `BenchmarkTourCoordinator`: the live game window as the tour's
 // world. It takes the clock, the camera, and the HUD for the run and gives them
-// back at the end. The tour rules live in the coordinator (docs/tools/benchmark.md).
+// back at the end. The tour rules live in the coordinator (docs/opensky/tools/benchmark.md).
 
 public import Foundation
 import Metal

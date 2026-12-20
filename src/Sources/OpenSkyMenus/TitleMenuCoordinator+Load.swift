@@ -1,5 +1,5 @@
 // The main menu movie's Load list: characters, their saves, the picture of the
-// highlighted save, and the confirmed load. See docs/engine/main-menu.md.
+// highlighted save, and the confirmed load. See docs/skyrim/ui/main-menu.md.
 
 import Foundation
 import OpenSkyFormatsCore

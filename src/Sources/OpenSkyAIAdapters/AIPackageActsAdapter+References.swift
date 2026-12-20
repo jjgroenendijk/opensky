@@ -46,7 +46,7 @@ extension AIPackageActsAdapter {
                 let keyword = FormID(target.value).nonNull
                 return links.first { $0.keyword == keyword }.flatMap { resolveForm($0.ref) }
             // A reference input never searches: an object ID or object type names no one
-            // reference (docs/formats/packages.md#procedure-tree).
+            // reference (docs/skyrim/formats/packages.md#procedure-tree).
             case .actor, .unknown:
                 return actor
             default:
@@ -69,7 +69,7 @@ extension AIPackageActsAdapter {
 
         /// Where a Shout aims: an actor's head, or for any other reference its position
         /// plus the centre of its base's `OBND` box, not turned or scaled
-        /// (docs/engine/shouts.md#the-target).
+        /// (docs/skyrim/magic/shouts.md#the-target).
         public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
             if let actor = game.actorWorld.combatActor(key: target) {
                 return actor.feet + SIMD3(0, 0, actor.capsule.height * Self.headHeightShare)
@@ -127,7 +127,7 @@ extension AIPackageActsAdapter {
 
         /// The procedures ignore the radius: they reach every door of the interior the
         /// owner stands in at the place, and none outdoors
-        /// (docs/engine/crime.md#owners-lock-and-unlock).
+        /// (docs/skyrim/crime/bounty.md#owners-lock-and-unlock).
         public func setDoorsLocked(
             _ locked: Bool, around center: SIMD3<Float>, radius _: Float, owner actor: ReferenceKey
         ) -> PackageActionResult {
@@ -211,7 +211,7 @@ extension AIPackageActsAdapter {
         }
 
         /// An owner's lock or unlock closes or opens the interiors on both sides to the
-        /// player (docs/engine/crime.md#opened-by-the-owner).
+        /// player (docs/skyrim/crime/bounty.md#opened-by-the-owner).
         private func markOpened(_ opened: Bool, cellsOf doors: [ReferenceKey]) {
             guard let bridge = game.scripts.bridge else { return }
             for door in doors {

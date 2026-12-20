@@ -1,7 +1,7 @@
 // The destruction natives over `DestructionProgress`: `DamageObject`, `SetDestroyed`,
 // `ClearDestruction`, and `GetCurrentDestructionStage`, with `OnDestructionStageChanged`
 // on a stage change. Signatures are from <https://ck.uesp.net/wiki/ObjectReference_Script>.
-// See docs/engine/papyrus-destruction.md.
+// See docs/skyrim/scripting/papyrus-destruction.md.
 
 import Foundation
 import OpenSkyFormatsESM

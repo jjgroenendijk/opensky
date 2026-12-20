@@ -20,7 +20,8 @@ extension MagicCoordinator.MagicMenu {
     }
 
     /// The spell's own description, or else the description of each effect the player
-    /// would get, with its numbers after the player's perks. See docs/engine/magic.md.
+    /// would get, with its numbers after the player's perks. See
+    /// docs/skyrim/magic/active-effects.md.
     private func cardText(of spell: ResolvedSpell) -> String {
         if let own = spell.localizedDescription, !own.isEmpty {
             return own

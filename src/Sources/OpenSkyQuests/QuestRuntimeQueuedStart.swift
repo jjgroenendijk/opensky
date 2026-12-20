@@ -1,6 +1,6 @@
 // The start a script asks for: the request waits in a queue, and the quest fills
 // its aliases, resets, and runs its start-up stages on later frames.
-// See docs/engine/quest-state.md, "Starting a quest".
+// See docs/skyrim/quests/state.md, "Starting a quest".
 
 import Foundation
 public import OpenSkyFormatsESM

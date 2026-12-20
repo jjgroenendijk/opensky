@@ -1,6 +1,6 @@
 // Melee magnetism: on foot, the player's view turns a little with the object under the
 // crosshair. Pure; the game session applies the change.
-// docs/engine/combat-assist.md#melee-magnetism.
+// docs/skyrim/combat/assist.md#melee-magnetism.
 
 public import OpenSkyFormatsESM
 import simd

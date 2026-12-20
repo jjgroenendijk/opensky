@@ -1,5 +1,5 @@
 // The engine's black fade overlay, which the skills menu and the map open
-// (docs/engine/fade-overlay.md).
+// (docs/skyrim/ui/fade-overlay.md).
 
 /// The defaults have no overlay: a fade to black runs its action at once.
 public protocol MenuFadeOverlay: AnyObject {

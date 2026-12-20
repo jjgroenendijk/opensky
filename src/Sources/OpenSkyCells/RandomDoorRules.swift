@@ -1,5 +1,5 @@
 // The random choices of a random door: the order it tries its destinations in,
-// the door it picks, and where the player lands. See docs/engine/random-doors.md.
+// the door it picks, and where the player lands. See docs/skyrim/world/random-doors.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

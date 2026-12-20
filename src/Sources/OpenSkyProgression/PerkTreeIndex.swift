@@ -1,7 +1,7 @@
 // Where each perk sits in a skill's AVIF perk tree: PERK identity to its box and
 // to the boxes whose lines reach it. Connections point from parent to child
 // (`CNAM` "Line to Index"). The root node `#0` grants no perk, so the first real
-// box needs no owned parent. See docs/engine/character-leveling.md.
+// box needs no owned parent. See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The game settings that scale how fast an actor moves: worn weight, the in-between gaits,
-// and the default turn rate. See docs/engine/walk-mode.md#speed.
+// and the default turn rate. See docs/opensky/world/walk-mode.md#speed.
 
 public import OpenSkyGameData
 

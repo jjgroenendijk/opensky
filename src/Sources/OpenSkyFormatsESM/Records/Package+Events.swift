@@ -1,5 +1,5 @@
 // What a package does to its actor when it begins, ends, or changes, and while it
-// runs (docs/formats/packages.md#events, #pkdt-general-data-12-bytes).
+// runs (docs/skyrim/formats/packages.md#events, #pkdt-general-data-12-bytes).
 
 import Foundation
 public import OpenSkyFormatsCore

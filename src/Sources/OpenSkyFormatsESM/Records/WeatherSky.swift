@@ -1,6 +1,6 @@
 // The WTHR fields beyond color, fog, DATA and DALC: 32 cloud layers, sounds,
 // sky statics, and the linked image spaces, precipitation and lighting.
-// Layout and sources: docs/formats/weather.md.
+// Layout and sources: docs/skyrim/formats/weather.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -114,7 +114,7 @@ nonisolated public struct WeatherSky: Equatable, Sendable {
     }
 
     /// RNAM, or the older ONAM for layers 0 to 3 when it comes later: each
-    /// ONAM byte b is the RNAM speed b / 2 + 127 (docs/formats/weather.md).
+    /// ONAM byte b is the RNAM speed b / 2 + 127 (docs/skyrim/formats/weather.md).
     private static func cloudSpeeds(_ fields: inout RecordFields) -> Data {
         let order = fields.fields.map(\.type)
         let older = fields.bytes("ONAM")

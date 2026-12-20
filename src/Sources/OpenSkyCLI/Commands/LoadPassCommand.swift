@@ -1,5 +1,5 @@
 // `load-pass`: runs the benchmark's cold and warm cell builds of one scene off the app,
-// so a decode change can be timed against the disk alone (docs/tools/benchmark.md).
+// so a decode change can be timed against the disk alone (docs/opensky/tools/benchmark.md).
 
 import Foundation
 import Metal

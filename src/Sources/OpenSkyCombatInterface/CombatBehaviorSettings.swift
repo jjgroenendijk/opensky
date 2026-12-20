@@ -1,7 +1,7 @@
 // Every number the combat mind runs on. No record states an attack cadence, block
 // chance, flee threshold or search time, so each value is ours, with its reason
 // beside it. A struct, so a test can shorten the durations instead of simulating
-// many seconds. The shipping values are `standard`. See docs/engine/combat-behavior.md.
+// many seconds. The shipping values are `standard`. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 
@@ -89,7 +89,7 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     public var concentrationSeconds: Float = 1.5
 
     /// How long an actor that lost its target searches before it gives up: the time
-    /// after which the game drops a lost target (docs/engine/detection.md).
+    /// after which the game drops a lost target (docs/skyrim/ai/detection.md).
     public var searchSeconds: Float = 30
 
     /// Beyond this distance plus its reach an approach runs; inside it slows down.

@@ -1,5 +1,5 @@
 // SCEN lookup by quest, with dialogue actions joined to their topics and
-// scene actors joined to the quest's aliases. See docs/formats/scenes.md.
+// scene actors joined to the quest's aliases. See docs/skyrim/formats/scenes.md.
 
 import Foundation
 import OpenSkyFormatsCore

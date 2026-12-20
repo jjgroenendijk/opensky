@@ -2,7 +2,7 @@
 // settled through `InventoryRuntime.exchange`, so item and gold move together.
 // A merchant is an inventory holder; `BarterRules` adds vendor hours, keywords,
 // and fencing. Refusals are typed outcomes that write nothing.
-// See docs/engine/barter.md.
+// See docs/skyrim/items/barter.md.
 
 import Foundation
 public import OpenSkyFormatsESM

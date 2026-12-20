@@ -1,5 +1,5 @@
 // The inertial tail of a Skyrim rigid body. Each enum keeps its raw byte, so
-// an unknown value survives. Layout: docs/formats/nif-rigid-body.md.
+// an unknown value survives. Layout: docs/skyrim/formats/nif-rigid-body.md.
 
 import Foundation
 public import simd

@@ -1,5 +1,5 @@
 // The Creation Club store screen, offline: OpenSky does not reach Bethesda.net, so it
-// shows the empty store and closes. See docs/engine/creation-club.md.
+// shows the empty store and closes. See docs/skyrim/ui/creation-club.md.
 
 import Foundation
 import OpenSkyFormatsSWF

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build one product through tools/xcodebuild.sh (docs/tools/build-system.md).
+# Build one product through tools/xcodebuild.sh (docs/opensky/tools/build-system.md).
 #
 # Usage: tools/build.sh app|cli|tests|install
 # Env:   CONFIG  Debug (default) or Release, for app and cli

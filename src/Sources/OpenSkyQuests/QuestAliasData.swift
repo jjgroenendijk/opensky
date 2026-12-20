@@ -1,6 +1,6 @@
 // What a reference gains and loses as it enters and leaves a quest's reference
 // aliases: factions and spells while it is in, items once on entering
-// (<https://ck.uesp.net/wiki/Quest_Alias_Tab>). See docs/engine/quest-state.md.
+// (<https://ck.uesp.net/wiki/Quest_Alias_Tab>). See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The ground tilt of a walking actor: a horse leans by its probe rays, and the tilt is held
-// 5 seconds after the actor last moved or turned (docs/engine/actor-tilt.md).
+// 5 seconds after the actor last moved or turned (docs/skyrim/actors/actor-tilt.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // Far observers are built again less often, in the shared update bands, measured from
-// the nearest target. See docs/engine/update-bands.md.
+// the nearest target. See docs/opensky/core/update-bands.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

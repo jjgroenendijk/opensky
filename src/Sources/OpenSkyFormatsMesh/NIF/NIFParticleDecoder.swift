@@ -1,6 +1,6 @@
 // Collects particle systems from a parsed NIF, walking the graph like
 // NIFModel. Unknown modifier types become `.unsupported`; malformed bytes
-// throw `NIFError`. See docs/formats/nif-particles.md.
+// throw `NIFError`. See docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore

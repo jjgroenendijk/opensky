@@ -1,6 +1,6 @@
 // Maps the save's form references onto the load order installed now. A runtime form id
 // in the save names a plugin by its position in the save's own lists, so it is read
-// through those lists first. See docs/formats/ess.md#ref-ids.
+// through those lists first. See docs/skyrim/formats/ess.md#ref-ids.
 
 import Foundation
 public import OpenSkyFormatsESM

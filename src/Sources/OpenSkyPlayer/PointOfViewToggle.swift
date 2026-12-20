@@ -1,6 +1,6 @@
 // The Toggle POV key and the mouse wheel: a tap or a hold switches between first and third
 // person, and the third-person zoom glides between its closest and farthest distance. See
-// docs/engine/player-camera.md#camera-modes.
+// docs/skyrim/camera/player-camera.md#camera-modes.
 
 import Foundation
 

@@ -1,5 +1,6 @@
 // Finds the bytes of one voice line. Vanilla ships `.fuz` files; mods often ship the
-// loose `.xwm` or `.wav` and `.lip` the Creation Kit joins into one. See docs/formats/fuz.md.
+// loose `.xwm` or `.wav` and `.lip` the Creation Kit joins into one. See
+// docs/skyrim/formats/fuz.md.
 
 public import Foundation
 import OpenSkyFormatsAudio

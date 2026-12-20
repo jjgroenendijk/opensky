@@ -285,7 +285,8 @@ public final class PapyrusRuntime {
         return PapyrusObjectHandle(nextHandleValue)
     }
 
-    /// First declaration wins, matching every lookup by name; see `docs/engine/papyrus-vm.md`.
+    /// First declaration wins, matching every lookup by name; see
+    /// `docs/skyrim/scripting/papyrus-vm.md`.
     private func initialStorage(for script: PexObject) -> [String: PapyrusValue] {
         var values: [String: PapyrusValue] = [:]
         for variable in script.variables {

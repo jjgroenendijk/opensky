@@ -1,6 +1,6 @@
 // The heap memory streamed textures map their tiles to. The pool grows by one placement
 // heap at a time and frees a heap once all its tiles are free, so its size follows what
-// the textures use. See docs/rendering/texture-streaming.md.
+// the textures use. See docs/opensky/rendering/texture-streaming.md.
 
 public import Metal
 

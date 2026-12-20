@@ -213,7 +213,7 @@ extension CellStreamer.TransitionSteps {
     }
 
     /// An interior with a sky and an `XCCM` region hands that region to the weather; without
-    /// one the weather keeps the outdoor region (docs/engine/sky-modes.md).
+    /// one the weather keeps the outdoor region (docs/skyrim/sky/modes.md).
     private func emitSkyRegion(of scene: CellScene) {
         guard let region = scene.skyRegion, streamer.events.lastEmittedRegions != [region] else {
             return

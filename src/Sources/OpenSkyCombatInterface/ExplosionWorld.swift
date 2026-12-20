@@ -175,7 +175,7 @@ nonisolated public struct ExplosionReport: Equatable, Sendable {
 }
 
 /// The fixed modifier a close blast swaps in, and the power above which it does.
-/// See docs/engine/explosion-effects.md#the-swap-effect.
+/// See docs/skyrim/combat/explosion-effects.md#the-swap-effect.
 nonisolated public struct ExplosionImageSpaceSwap: Equatable, Sendable {
     /// `fExplosionImageSpaceSwapPower`.
     public var threshold: Float = 0.75

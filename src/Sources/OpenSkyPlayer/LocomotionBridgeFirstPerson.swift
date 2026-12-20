@@ -1,7 +1,7 @@
 // The bridge's first-person half: a second graph over `_1stperson`, stepped with the
 // same inputs through the fan-out in `write` and `raise`. The instances share no state
 // (`LocomotionBridgeFirstPersonTests`). Only the perspective variables differ, seeded at attach
-// and reset (docs/engine/behavior-state-machines.md, "Transition conditions").
+// and reset (docs/skyrim/animation/behavior-state-machines.md, "Transition conditions").
 
 public import OpenSkyBehavior
 import OpenSkyWorldInterface

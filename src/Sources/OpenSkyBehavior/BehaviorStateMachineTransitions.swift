@@ -1,6 +1,6 @@
 // The parts of a running transition beyond one crossfade: a transition that interrupts
 // another fades from that blend, a delayed one changes state when it ends, and a
-// transition can require a nested state (docs/engine/behavior-state-machines.md).
+// transition can require a nested state (docs/skyrim/animation/behavior-state-machines.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

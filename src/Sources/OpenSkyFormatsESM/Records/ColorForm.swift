@@ -1,5 +1,5 @@
 // CLFM color form and EYES eye texture. Hair colors and head parts link a
-// CLFM; a race lists its playable eyes. Layout and sources: docs/formats/head-parts.md.
+// CLFM; a race lists its playable eyes. Layout and sources: docs/skyrim/formats/head-parts.md.
 
 import Foundation
 public import OpenSkyFormatsCore

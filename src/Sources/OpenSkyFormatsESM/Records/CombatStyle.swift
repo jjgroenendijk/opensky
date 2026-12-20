@@ -1,6 +1,6 @@
 // CSTY combat style: the weights an actor's combat AI uses. Every block is a
 // run of floats that may stop early, so each one keeps the floats present.
-// Layout and sources: docs/formats/combat-style.md.
+// Layout and sources: docs/skyrim/formats/combat-style.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

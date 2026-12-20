@@ -1,5 +1,5 @@
 // Material animation tracks: the controller clock's cycle types, and which material
-// value each target changes (docs/formats/nif-controllers.md).
+// value each target changes (docs/skyrim/formats/nif-controllers.md).
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,4 +1,5 @@
-// The crime seam of the condition context. See docs/engine/condition-functions-world.md#crime.
+// The crime seam of the condition context. See
+// docs/skyrim/scripting/condition-functions-world.md#crime.
 
 import OpenSkyConditions
 public import OpenSkyCrimeInterface

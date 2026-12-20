@@ -6,13 +6,13 @@ nonisolated public enum NewGameStart: Equatable, Sendable {
     case cell(String)
 
     /// The game starts this quest on a new game by name: it is not start-game
-    /// enabled and no `.seq` file lists it (docs/engine/main-menu.md).
+    /// enabled and no `.seq` file lists it (docs/skyrim/ui/main-menu.md).
     public static let openingQuest = "MQ101"
 }
 
 /// The opening, done without playing it. The opening quest has a quick start entry in
 /// its start-up stage; these are the stages that entry sets, without its move of the
-/// player and its race menu (docs/engine/main-menu.md).
+/// player and its race menu (docs/skyrim/ui/main-menu.md).
 nonisolated public enum OpeningSkip {
     /// Who the player left Helgen with. The quick start entry asks this in a message box.
     public enum Side: Equatable, Sendable {

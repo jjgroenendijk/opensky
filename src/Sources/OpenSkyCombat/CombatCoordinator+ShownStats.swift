@@ -1,6 +1,6 @@
 // The damage and armour the item card and the barter bar show: the player's own
 // values after skill and perks, from UESP "Skyrim:Weapons" and "Skyrim:Armor".
-// See docs/engine/barter.md#the-item-card.
+// See docs/skyrim/items/barter.md#the-item-card.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

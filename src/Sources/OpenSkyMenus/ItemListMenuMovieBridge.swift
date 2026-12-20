@@ -1,6 +1,6 @@
 // The list plumbing `magicmenu.swf` and `giftmenu.swf` share with the inventory movie:
 // the same `/Menu_mc/InventoryLists_mc` lists, filled through `EntriesA`. The movie's
-// `ItemSelect` acts on the row its list has selected. See docs/engine/inventory-menu.md.
+// `ItemSelect` acts on the row its list has selected. See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

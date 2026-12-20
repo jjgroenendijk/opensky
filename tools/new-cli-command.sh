@@ -83,7 +83,7 @@ awk -v group="$group" -v name="$name" '
   { print }
   $0 == "### " group { section = 1 }
   section && /^\| --- \| --- \|$/ { print "| `" name "` | TODO: what it checks |"; section = 0 }
-' docs/tools/cli.md >docs/tools/cli.md.new && mv docs/tools/cli.md.new docs/tools/cli.md
+' docs/opensky/tools/cli.md >docs/opensky/tools/cli.md.new && mv docs/opensky/tools/cli.md.new docs/opensky/tools/cli.md
 
 awk -v name="$name" '
   /^echo "\[INFO\] probe passed/ { print "run \"" name " (TODO: what the run proves)\" " name "\n" }
@@ -92,5 +92,5 @@ awk -v name="$name" '
 chmod +x tools/probe.sh
 
 echo "[INFO] wrote $arguments and $command"
-echo "[INFO] added a runner, a help group entry, a docs/tools/cli.md row, and a tools/probe.sh run"
+echo "[INFO] added a runner, a help group entry, a docs/opensky/tools/cli.md row, and a tools/probe.sh run"
 echo "[INFO] replace every TODO, then run make fix and tools/lint/cli-conventions.sh"

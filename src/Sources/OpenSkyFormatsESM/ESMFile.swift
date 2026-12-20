@@ -1,6 +1,6 @@
 // Plugin container walk: one TES4 header record, then top-level GRUPs. The
 // file is memory-mapped and only group extents are indexed, because
-// Skyrim.esm is about 250 MB. Layout: docs/formats/esm.md.
+// Skyrim.esm is about 250 MB. Layout: docs/skyrim/formats/esm.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Effect shader particles: each effect's live particles drawn as one billboard batch with the
 // effect's texture, palette, and blend
-// (docs/formats/effect-shaders.md#how-the-game-emits-particles).
+// (docs/skyrim/formats/effect-shaders.md#how-the-game-emits-particles).
 
 @preconcurrency @unsafe public import Metal
 import OpenSkyFormatsCore

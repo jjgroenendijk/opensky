@@ -1,6 +1,6 @@
 // Decoded views the chargen and map work reads: race chargen data, NPC face
-// data, worldspace map data, and map marker data. See docs/formats/actors.md
-// and docs/engine/world-map.md.
+// data, worldspace map data, and map marker data. See docs/skyrim/formats/actors.md
+// and docs/skyrim/ui/world-map.md.
 
 import Foundation
 import OpenSkyFormatsCore

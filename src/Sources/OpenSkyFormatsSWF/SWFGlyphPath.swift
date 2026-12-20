@@ -1,6 +1,6 @@
 // Converts a decoded glyph into a CGPath for the UI glyph atlas. Glyphs use
 // straight and quadratic edges and fill even-odd. Spec: SWF v19 chapters 6 and
-// 10. See docs/formats/swf-text.md and docs/rendering/ui.md.
+// 10. See docs/skyrim/formats/swf-text.md and docs/opensky/ui/screen-space-layer.md.
 
 public import CoreGraphics
 

@@ -1,5 +1,5 @@
 // The heading controller and the velocity step every mover uses
-// (docs/formats/movement-types.md#acceleration).
+// (docs/skyrim/formats/movement-types.md#acceleration).
 
 import OpenSkyWorldInterface
 import simd

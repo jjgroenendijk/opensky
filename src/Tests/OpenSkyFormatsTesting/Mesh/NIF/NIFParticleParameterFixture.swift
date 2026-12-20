@@ -1,6 +1,6 @@
 // Synthetic byte builders for the particle modifiers with parameters. Each block
 // starts with an unnamed `NiPSysModifier` header. Layouts follow NifTools nif.xml;
-// see docs/formats/nif-particles.md#parameter-modifiers.
+// see docs/skyrim/formats/nif-particles.md#parameter-modifiers.
 
 public import Foundation
 import simd

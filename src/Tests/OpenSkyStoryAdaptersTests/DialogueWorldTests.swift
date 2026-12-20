@@ -178,7 +178,7 @@ struct DialogueWorldTests {
     }
 
     /// The game sends no `BRIB` for a win and leaves the stat to the dialogue scripts
-    /// (docs/engine/statistics.md, How the game counts).
+    /// (docs/skyrim/progression/statistics.md, How the game counts).
     @Test func aWonBribeCountsTheSkillButNoStat() {
         adapter.run([.speechChallengeWon(.bribe, speaker: Self.speaker)])
         #expect(host.fakeWorldState.incrementMiscStatCalls.isEmpty)

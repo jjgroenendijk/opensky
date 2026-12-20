@@ -1,8 +1,8 @@
 // The registry of live ragdolls, shaped like `DynamicBodyWorld`: sorted by
 // `ReferenceKey`, stepped on `PhysicsStep.fixedTimeStep`, with a settled-pose
 // drain and cell-scoped lifecycle. Each ragdoll runs its own joint solver.
-// Ragdolls do not collide with each other (docs/engine/ragdoll-solver.md).
-// See docs/engine/ragdoll.md.
+// Ragdolls do not collide with each other (docs/skyrim/physics/ragdoll-solver.md).
+// See docs/skyrim/physics/ragdoll.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

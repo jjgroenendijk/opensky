@@ -1,5 +1,5 @@
 // The misc stat rules the engine counts itself: days, shouts, and the favourite lists.
-// See docs/engine/statistics.md, How the game counts.
+// See docs/skyrim/progression/statistics.md, How the game counts.
 
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface

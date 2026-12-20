@@ -1,5 +1,5 @@
 // The files a cell warm-up asks for, from synthetic model records
-// (docs/formats/records.md#model-texture-hashes).
+// (docs/skyrim/formats/records.md#model-texture-hashes).
 
 import Foundation
 @testable import OpenSkyCells

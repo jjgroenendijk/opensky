@@ -1,5 +1,5 @@
 // The reference game prefix: the Wine prefix `make setup-reference` builds, which the
-// Reference Game page and `openskycli reference` read (docs/tools/reference-game.md).
+// Reference Game page and `openskycli reference` read (docs/opensky/tools/reference-game.md).
 // It is developer tooling, so the group shows only with "Show details" on.
 
 import AppKit

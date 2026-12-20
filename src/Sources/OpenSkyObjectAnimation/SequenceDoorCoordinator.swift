@@ -1,7 +1,7 @@
 // Moves each resident sequence door toward its saved open state: plays the `Open`
 // or `Close` sequence, runs the text keys it passes, and moves the leaf collision.
 // The open state itself is world state, written by activation and `SetOpen`.
-// See docs/engine/object-animation.md#sequence-doors.
+// See docs/skyrim/animation/object-animation.md#sequence-doors.
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior

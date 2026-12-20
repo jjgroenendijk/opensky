@@ -1,5 +1,5 @@
 // The cells whose large references draw their full model, from `uLargeRefLODGridSize`
-// (docs/engine/distant-lod.md, "Large references").
+// (docs/skyrim/world/distant-lod.md, "Large references").
 
 public import OpenSkyFormatsCore
 
@@ -27,7 +27,7 @@ nonisolated public enum LargeReferenceRing {
     }
 
     /// The cell segment `segment` of a block's large-reference shape holds. The segments
-    /// run north first, then east (docs/formats/lod.md, "Large references").
+    /// run north first, then east (docs/skyrim/formats/lod.md, "Large references").
     static func cell(ofSegment segment: Int, in block: DistantLODBlock) -> CellCoordinate? {
         let level = Int(block.level)
         guard segment >= 0, segment < level * level else { return nil }

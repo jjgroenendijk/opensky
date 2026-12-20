@@ -1,6 +1,6 @@
 name: CI
 
-# The checks run on macOS, like a developer machine (docs/tools/ci.md). Format and
+# The checks run on macOS, like a developer machine (docs/opensky/tools/ci.md). Format and
 # Static checks run the two halves of `make check`, so the gates are the same by
 # construction, and Build & test runs `make test`. The checks share two jobs, so one
 # run uses at most 3 macOS runners at a time; the Free plan allows 5 per account.
@@ -169,7 +169,7 @@ jobs:
           fi
           echo "build=$build" | tee -a "$GITHUB_OUTPUT"
 
-  # Picks the runner of Build & test (docs/tools/ci.md#self-hosted-runner).
+  # Picks the runner of Build & test (docs/opensky/tools/ci.md#self-hosted-runner).
   # Only a pull request that the owner opened from a branch of this repository may use
   # the self-hosted Mac, and only while it is online. Every other run, and every run
   # without the RUNNER_STATUS_TOKEN secret, takes a hosted runner.

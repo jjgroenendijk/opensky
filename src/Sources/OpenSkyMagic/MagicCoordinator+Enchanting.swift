@@ -1,6 +1,6 @@
 // Enchanting at an arcane enchanter: disenchanting a carried item to learn its base
 // enchantment, and putting known bases on a plain item copy with a filled soul gem.
-// The numbers are in `EnchantingRules`. See docs/engine/enchanting.md.
+// The numbers are in `EnchantingRules`. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 import OpenSkyActorsInterface

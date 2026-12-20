@@ -1,5 +1,5 @@
 // The target sizes and the pass order of the image-based lens flare
-// (docs/rendering/game-screen-effects.md#image-based-lens-flare).
+// (docs/skyrim/rendering/game-screen-effects.md#image-based-lens-flare).
 
 /// One compute pass of the flare.
 nonisolated public enum ImageFlareStep: String, CaseIterable, Sendable {

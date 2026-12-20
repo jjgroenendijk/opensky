@@ -138,7 +138,7 @@ nonisolated public struct SoundDescriptor: Sendable {
         }
 
         /// Each nibble counts percent: small in the low four bits, big in the high
-        /// (docs/formats/sound.md).
+        /// (docs/skyrim/formats/sound.md).
         public init?(byte: UInt8) {
             guard byte != 0 else { return nil }
             small = Float(byte & 0x0F) / 100
@@ -147,7 +147,7 @@ nonisolated public struct SoundDescriptor: Sendable {
     }
 
     /// `CNAM` of the standard descriptor, the only type the game builds
-    /// (docs/formats/sound.md#sndr).
+    /// (docs/skyrim/formats/sound.md#sndr).
     public static let standardType: UInt32 = 0x1EEF_540A
 
     public let formID: FormID
@@ -279,7 +279,7 @@ nonisolated public struct SoundDescriptor: Sendable {
     }
 
     /// FNAM, the older flags word: the later of FNAM and LNAM sets the looping
-    /// (docs/formats/sound.md).
+    /// (docs/skyrim/formats/sound.md).
     private static func olderLooping(_ reader: inout BinaryReader, size: Int) throws -> Looping? {
         guard size == 4 else { return nil }
         let flags = try reader.readUInt32()

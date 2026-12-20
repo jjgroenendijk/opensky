@@ -1,5 +1,5 @@
 // The game settings of random conversations and of watching a fight, with the
-// `Skyrim.esm` values as fallbacks. See docs/engine/random-conversations.md.
+// `Skyrim.esm` values as fallbacks. See docs/skyrim/dialogue/random-conversations.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -18,7 +18,8 @@ nonisolated public struct SocialSettings: Equatable, Sendable {
     /// Seconds a watcher remembers a fighter it no longer sees fight.
     public var spectatorRememberSeconds: Float
     /// The default look target: how often an actor checks, how long it holds a target,
-    /// how many actors check in one pass, and the distances (docs/engine/head-tracking.md).
+    /// how many actors check in one pass, and the distances
+    /// (docs/skyrim/animation/head-tracking.md).
     public var lookCheckMin: Float = 1
     public var lookCheckMax: Float = 1.5
     public var lookHoldSeconds: Float = 5

@@ -1,6 +1,6 @@
 // `MovieClipLoader.loadClip` of another interface movie: each `.swf` name in a
 // movie's actions merges like an import, and its root becomes a sprite
-// (docs/formats/swf-display-list.md#loaded-movies).
+// (docs/skyrim/formats/swf-display-list.md#loaded-movies).
 
 import Foundation
 

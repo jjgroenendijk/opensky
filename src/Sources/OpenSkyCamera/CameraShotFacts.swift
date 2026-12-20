@@ -1,6 +1,6 @@
 // The facts the camera-path conditions read for one kill: the attack kind from
 // the weapon, and which sides of the attacker have room for a camera. See
-// docs/formats/camera-records.md#condition-functions.
+// docs/skyrim/formats/camera-records.md#condition-functions.
 
 import Foundation
 public import OpenSkyConditions

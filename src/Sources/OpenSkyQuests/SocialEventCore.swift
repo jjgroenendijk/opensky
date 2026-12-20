@@ -1,7 +1,7 @@
 // What NPCs do with each other: random conversations (`ADIA`) and the walk to the
 // partner, hellos in passing (`AHEL`), watching a fight, and finding a body (`DEAD`).
 // Values in, values out; the coordinator runs the commands. Rules:
-// docs/engine/random-conversations.md.
+// docs/skyrim/dialogue/random-conversations.md.
 
 import Foundation
 import OpenSkyConditions
@@ -238,7 +238,7 @@ nonisolated public enum SocialEventCore {
         return commands
     }
 
-    /// The rules of docs/engine/head-tracking.md#the-default-target, without detection.
+    /// The rules of docs/skyrim/animation/head-tracking.md#the-default-target, without detection.
     static func isLookTarget(
         _ target: SocialActor, of looker: SocialActor, old: ReferenceKey?,
         reach: Float = SocialSettings.documentedDefaults.lookDistance

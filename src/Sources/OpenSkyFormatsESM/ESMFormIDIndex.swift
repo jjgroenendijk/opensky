@@ -1,6 +1,6 @@
 // FormID -> record offset over one plugin, built by one walk of the record
 // headers. A lookup then reparses one 24-byte header instead of walking the
-// whole file. Layout: docs/formats/esm.md.
+// whole file. Layout: docs/skyrim/formats/esm.md.
 
 public import Foundation
 import OpenSkyFormatsCore

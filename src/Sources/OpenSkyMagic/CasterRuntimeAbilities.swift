@@ -2,7 +2,7 @@
 // rather than casts. Every entry of an ability lasts as long as the spell is
 // known, whatever its duration, so a zero-duration racial resistance holds.
 // Written as a reconcile, like `PerkAbilityApplication`. See
-// docs/engine/spellcasting.md#abilities-and-powers.
+// docs/skyrim/magic/spellcasting.md#abilities-and-powers.
 
 import Foundation
 import OpenSkyFormatsESM

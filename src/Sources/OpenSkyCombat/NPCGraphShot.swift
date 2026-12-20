@@ -1,6 +1,6 @@
 // An NPC archer's shot as its behaviour graph plays it: the release waits for the
 // graph's full draw, and the arrow leaves on the graph's release mark.
-// See docs/engine/archery.md#npc-archers.
+// See docs/skyrim/combat/archery.md#npc-archers.
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // IMGS, IMAD, EFSH, EXPL, DEBR, ADDN, RFCT, SPGD, VOLI, MATO, SOPM and REVB
 // over synthetic fields, with their DATA size variants. Layout sources:
-// xEdit wbDefinitionsTES5.pas; see the matching docs/formats/ pages.
+// xEdit wbDefinitionsTES5.pas; see the matching docs/skyrim/formats/ pages.
 
 import Foundation
 @testable import OpenSkyFormatsCore

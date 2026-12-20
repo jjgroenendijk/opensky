@@ -1,5 +1,5 @@
 // The combat readout's style lines: an actor's resolved CSTY and the settings its
-// machine runs on, next to the base values. See docs/engine/combat-behavior.md.
+// machine runs on, next to the base values. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 public import OpenSkyCombatInterface

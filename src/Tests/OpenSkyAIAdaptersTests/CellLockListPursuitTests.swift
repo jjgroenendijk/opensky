@@ -1,5 +1,5 @@
 // A cell's lock list while its listed actors leave: they walk to an intruder who stays,
-// and go back to their packages when the list ends (docs/engine/locks.md#cell-lock-lists).
+// and go back to their packages when the list ends (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import Foundation
 @testable import OpenSkyAIAdapters

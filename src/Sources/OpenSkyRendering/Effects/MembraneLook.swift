@@ -1,6 +1,6 @@
 // The membrane half of an `EFSH` effect shader, reduced to what the additive
 // overlay draws: a fill color, an edge color, and their alpha envelopes.
-// See docs/formats/effect-shaders.md and docs/rendering/visual-effects.md.
+// See docs/skyrim/formats/effect-shaders.md and docs/opensky/rendering/visual-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -61,7 +61,7 @@ nonisolated public struct MembraneHoles: Equatable, Sendable {
     public init() {}
 
     /// A straight blend from the start value to the end value, clamped; with equal times
-    /// the start value (docs/formats/effect-shaders.md).
+    /// the start value (docs/skyrim/formats/effect-shaders.md).
     public func reference(at time: Float) -> Float {
         guard endTime > startTime else { return clamp(startValue) }
         let share = min(max((time - startTime) / (endTime - startTime), 0), 1)

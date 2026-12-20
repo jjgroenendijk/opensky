@@ -138,7 +138,7 @@ extension CombatImpactEffectsAdapter {
                 attacker: .player, target: attempt.target, remainingHostiles: 0, force: true
             )
         }
-        // The player as victim watches from behind (docs/engine/paired-animations.md).
+        // The player as victim watches from behind (docs/skyrim/animation/paired-animations.md).
         if
             attempt.target == .player, let session = game.gameSession,
             session.movementMode == .walk

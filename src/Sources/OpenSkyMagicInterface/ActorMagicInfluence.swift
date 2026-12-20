@@ -1,6 +1,6 @@
 // What running magic effects make an actor do, read by the combat loop. Calm,
 // Frenzy, Demoralize, Rally, Turn Undead, Paralysis, and Etherealize act through
-// this, not through an actor value. See docs/engine/magic-archetypes.md.
+// this, not through an actor value. See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 

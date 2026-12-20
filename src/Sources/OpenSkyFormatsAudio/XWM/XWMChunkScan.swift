@@ -1,6 +1,6 @@
 // RIFF chunk walk for `.xwm` files: checks the RIFF/XWMA header and collects
 // the `fmt `, `dpds`, and `data` chunks. XWMFile.swift owns the codec policy.
-// Layout and sources: docs/formats/xwm.md.
+// Layout and sources: docs/skyrim/formats/xwm.md.
 
 public import Foundation
 import OpenSkyFormatsCore

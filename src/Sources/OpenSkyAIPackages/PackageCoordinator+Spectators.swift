@@ -1,5 +1,5 @@
 // What an actor that watched a fight keeps doing after it ends. See
-// docs/engine/package-schedules.md.
+// docs/skyrim/ai/package-schedules.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

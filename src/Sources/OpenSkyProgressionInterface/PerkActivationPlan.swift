@@ -1,6 +1,6 @@
 // What one use-key press does with the Activate choices its target passes. Run-now
 // choices run first; the rest are offered beside the target's own action, unless a
-// choice replaces it. CK wiki "Perk Entry Point". See docs/engine/perks.md.
+// choice replaces it. CK wiki "Perk Entry Point". See docs/skyrim/progression/perks.md.
 
 import Foundation
 

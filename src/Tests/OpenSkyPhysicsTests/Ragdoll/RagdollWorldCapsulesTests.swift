@@ -1,5 +1,5 @@
 // Each posed ragdoll body becomes a world capsule, which the actor camera fade sweeps
-// against (docs/engine/actor-camera-fade.md#which-actor-fades).
+// against (docs/skyrim/camera/actor-camera-fade.md#which-actor-fades).
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore

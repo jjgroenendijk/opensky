@@ -1,6 +1,6 @@
 // Who holds each furniture seat, so two actors never share one. A seat with a FURN
 // `FNMK` keyword is kept for actors that have it, and a seat the record's `MNAM`
-// turns off is no one's (docs/engine/furniture.md).
+// turns off is no one's (docs/skyrim/world/furniture.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

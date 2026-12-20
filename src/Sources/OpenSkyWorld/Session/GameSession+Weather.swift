@@ -103,7 +103,7 @@ extension GameSession.WeatherSteps {
 
     /// Steps the moons, then places the sky; nil without a resolved weather. The moons
     /// stand still under a roof, and show a new phase at once on the way out
-    /// (docs/engine/celestial-sky.md#moons).
+    /// (docs/skyrim/sky/celestial-sky.md#moons).
     private func celestialSky(of weather: WeatherSystem) -> CelestialSky? {
         guard let resolved = session.sky.currentResolvedWeather else {
             session.sky.moonTracks.swapsAtOnce = true
@@ -149,7 +149,8 @@ extension GameSession.WeatherSteps {
     }
 
     /// While a fade overlay is open, the player's input is dropped, not queued, unless the
-    /// player has a vehicle link (docs/engine/vehicle-camera.md#looking-around-while-seated).
+    /// player has a vehicle link
+    /// (docs/skyrim/camera/vehicle-camera.md#looking-around-while-seated).
     public var fadeHoldsPlayerInput: Bool {
         session.imageSpace.isFadeOverlayOpen && !session.playerHasVehicleLink()
     }
@@ -164,7 +165,7 @@ extension GameSession.WeatherSteps {
     }
 
     /// Ages the running modifiers and resolves the baseline from the interior cell or
-    /// the weather blend (docs/rendering/image-space.md).
+    /// the weather blend (docs/skyrim/rendering/image-space.md).
     public func updateImageSpace(deltaTime: Float) {
         updateRoomLighting(deltaTime: deltaTime)
         session.imageSpace.modifiers.advance(deltaTime)
@@ -208,7 +209,7 @@ extension GameSession.WeatherSteps {
     }
 
     /// The room that holds the camera's near-plane point picks the interior's lighting
-    /// (docs/formats/placed-references.md#room-lighting).
+    /// (docs/skyrim/formats/placed-references.md#room-lighting).
     private func updateRoomLighting(deltaTime: Float) {
         let camera = session.freeFlyCamera
         let scene = session.renderer.scene

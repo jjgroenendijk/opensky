@@ -16,7 +16,7 @@ nonisolated public struct CombatActorObservation: Equatable, Sendable {
     /// The placement's heading in radians: clockwise from north, as `angleZ`.
     public let heading: Float
     /// The same direction as a yaw, counter-clockwise from +X, which the view cone
-    /// and the aim of an attack read (docs/engine/player-camera.md).
+    /// and the aim of an attack read (docs/skyrim/camera/player-camera.md).
     public var yaw: Float {
         Self.heading(fromYaw: heading)
     }

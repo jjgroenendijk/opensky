@@ -1,6 +1,6 @@
 // The behaviour graph events a casting hand raises, as pure rules: the start event that
 // picks the clips, the ready event, and the release event. The clips then raise the
-// spell-fire event. See docs/engine/casting-graph.md.
+// spell-fire event. See docs/skyrim/magic/casting-graph.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // Plugin record: 24-byte header plus fields. A compressed record (flag
 // 0x00040000) stores a UInt32 decompressed size, then a zlib stream. Fields
-// are read on demand. Layout: docs/formats/esm.md.
+// are read on demand. Layout: docs/skyrim/formats/esm.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

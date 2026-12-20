@@ -1,7 +1,7 @@
 // The shell of the perk domain: owns the perk runtime, seeds an actor's
 // authored `PRKR` list, and answers the entry-point questions the combat and
 // magic formulas ask. The rules live in `PerkRuntime`.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsESM

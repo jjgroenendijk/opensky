@@ -2,7 +2,7 @@
 // `getNewTextFormat`. A field draws in one font, size, and colour, so a format applies to
 // the whole field. The font name goes through the same lookup as a movie's own fields, so
 // a name no font library maps draws nothing, as in the game
-// (docs/formats/swf-text.md#finding-a-font-in-the-game).
+// (docs/skyrim/formats/swf-text.md#finding-a-font-in-the-game).
 
 import Foundation
 

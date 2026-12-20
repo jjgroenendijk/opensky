@@ -1,4 +1,4 @@
-// Which stat eating, drinking, or reading raises. See docs/engine/statistics.md.
+// Which stat eating, drinking, or reading raises. See docs/skyrim/progression/statistics.md.
 
 public import OpenSkyMagicInterface
 

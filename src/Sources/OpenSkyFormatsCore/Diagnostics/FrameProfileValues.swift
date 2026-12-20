@@ -1,5 +1,5 @@
 // The values a frame profile recording holds: stages, per-frame samples, and the game
-// context of each frame (docs/tools/frame-profiler.md).
+// context of each frame (docs/opensky/tools/frame-profiler.md).
 
 /// Where a stage's time was spent.
 nonisolated public enum FrameProfileLane: String, Equatable, Sendable {

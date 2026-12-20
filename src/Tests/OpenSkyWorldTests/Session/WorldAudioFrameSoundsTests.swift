@@ -1,6 +1,6 @@
 // The sounds the director keeps in line with the world each frame: placed references'
-// sounds, the water ambience, and the player's drowning. See docs/formats/lighting.md,
-// docs/formats/water.md#water-sound, and docs/engine/walk-mode.md#drowning.
+// sounds, the water ambience, and the player's drowning. See docs/skyrim/formats/lighting.md,
+// docs/skyrim/formats/water.md#water-sound, and docs/skyrim/world/walk-mode.md#drowning.
 
 @testable import OpenSkyAudio
 @testable import OpenSkyFormatsESM
@@ -14,7 +14,7 @@ struct WorldAudioFrameSoundsTests {
     private typealias Fixture = WorldAudioDirectorFixture
 
     /// A light's sound starts once where the light stands and fades out when the light
-    /// goes (docs/formats/lighting.md).
+    /// goes (docs/skyrim/formats/lighting.md).
     @Test func aPlacedSoundStartsOnceAndFadesOutWhenItsLightGoes() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeDirector(
@@ -36,7 +36,7 @@ struct WorldAudioFrameSoundsTests {
     }
 
     /// A projectile's flight sound starts once, follows it, and ends with it: an arrow's
-    /// stops, another projectile's loop plays out (docs/formats/projectiles.md).
+    /// stops, another projectile's loop plays out (docs/skyrim/formats/projectiles.md).
     @Test func aFlightSoundFollowsItsProjectileAndEndsWithIt() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeDirector(
@@ -78,7 +78,7 @@ struct WorldAudioFrameSoundsTests {
     }
 
     /// The water sound plays one copy at its share of 16 wet points, and fades out
-    /// indoors (docs/formats/water.md#water-sound).
+    /// indoors (docs/skyrim/formats/water.md#water-sound).
     @Test func theWaterSoundFollowsTheWetPointsAndFadesOutIndoors() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeDirector(
@@ -108,7 +108,7 @@ struct WorldAudioFrameSoundsTests {
     }
 
     /// A new drowning clip starts only once the last one ended, and only at 0 breath
-    /// (docs/engine/walk-mode.md#drowning).
+    /// (docs/skyrim/world/walk-mode.md#drowning).
     @Test func theDrowningClipsPlayOneAfterAnother() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeDirector(

@@ -10,7 +10,7 @@ extension PackageProcedureInputs {
     static let orbitPoints = 8
 
     /// An actor that already sits in the seat its procedure reserved skips the walk, so
-    /// the step ends at once and the actor stays seated (docs/engine/furniture.md).
+    /// the step ends at once and the actor stays seated (docs/skyrim/world/furniture.md).
     func build(resolver: some PackageInputResolving) -> PackageLeafSetup {
         var result = leaf.inputIndexes.isEmpty
             ? legacy(resolver: resolver) : withInputs(resolver: resolver)
@@ -78,7 +78,7 @@ extension PackageProcedureInputs {
 
     /// The vanilla `Sandbox` template's ten inputs by `BNAM` name, which differ from the
     /// wiki's twelve: Allow Eating 1, Allow Sleeping 2, Allow Conversation 3, Allow Idle
-    /// Markers 4, Allow Sitting 5, Energy 8, Allow Special Furniture 9 (docs/engine/sandbox.md).
+    /// Markers 4, Allow Sitting 5, Energy 8, Allow Special Furniture 9 (docs/skyrim/ai/sandbox.md).
     private func sandbox() -> PackageSandboxSetup {
         var sandbox = PackageSandboxSetup(settings: sandboxSettings, start: start)
         sandbox.eats = (number(at: 1) ?? 0) != 0

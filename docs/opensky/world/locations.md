@@ -1,0 +1,52 @@
+---
+type: Subsystem
+title: Locations (LCTN, LCRT, CELL XLCN)
+description: How OpenSky reads location records, finds a cell's location, and sets an editor location.
+tags: [format, plugin, records, locations, formid, quests]
+---
+
+# Locations (LCTN, LCRT, CELL XLCN)
+
+The record layouts are on [the Skyrim page](../../skyrim/formats/locations.md). This page holds
+what OpenSky does when it reads them.
+
+## Single fields
+
+OpenSky reads the world marker, its radius, and the horse marker, and does nothing with them.
+
+## Packed arrays
+
+OpenSky reads whole elements only and ignores a partial tail.
+
+### Persistent references
+
+OpenSky reads every persistent reference of the load order once, at load
+([Find Matching Reference](../../skyrim/quests/alias-search.md#find-matching-reference)). It finds a
+reference's cell there, so it does not use these lists.
+
+## Cell link
+
+OpenSky reads `XLCN` first, then the cell lists. When two locations list one cell, the one
+deeper in the `PNAM` chain wins, so a town wins over its hold. [WARNING] That tie rule is
+inferred, not taken from an open spec.
+
+A cell that no location claims takes its worldspace's location, and has no location when the
+worldspace names none. Without this step no story manager scene under `RiftenCityScenes` can
+start.
+
+## Editor location
+
+OpenSky takes the location named in a unique actor's `LCUN` or `ACUN` entry as the actor's
+editor location. [WARNING] This is inferred from the data, not taken from an open spec. Any
+other reference takes the location of the cell that holds its record.
+
+OpenSky reads both `ACUN` and `LCUN`.
+
+Story-manager branches depend on this. Without an editor location no Riverwood conversation can
+start.
+
+## Quest aliases
+
+OpenSky fills an alias that names one `LCTN` directly with that location. The save file stores
+these fills in the `QLOC` chunk, separate from the `QALS` chunk for reference aliases. Older
+readers can then skip `QLOC`. See [OpenSky save](../formats/save-world-chunks.md).

@@ -1,6 +1,6 @@
 // 432 GetIsObjectType and 487 IsCarryable, from xEdit wbDefinitionsTES5.pas. The
 // parameter is xEdit's `wbFormTypeEnum`.
-// See docs/engine/condition-functions-world.md#reference-state.
+// See docs/skyrim/scripting/condition-functions-world.md#reference-state.
 
 import Foundation
 import OpenSkyFormatsCore

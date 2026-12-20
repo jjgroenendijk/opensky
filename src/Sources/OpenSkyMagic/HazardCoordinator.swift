@@ -1,6 +1,6 @@
 // The shell around `HazardRuntime`: cells add and drop their placed hazards, each
 // frame steps the runtime, and every hit lands through `SpellHitApplying`, the
-// path spells and enchantments use. See docs/engine/traps.md.
+// path spells and enchantments use. See docs/skyrim/physics/traps.md.
 
 import Foundation
 public import OpenSkyFormatsESM

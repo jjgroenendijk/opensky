@@ -1,5 +1,5 @@
 // The settings of the out-of-range and out-of-position moves of a styled melee NPC, and
-// the strafe of a styled archer. See docs/engine/combat-movement.md.
+// the strafe of a styled archer. See docs/skyrim/combat/movement.md.
 
 import Foundation
 

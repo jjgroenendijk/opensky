@@ -1,6 +1,6 @@
 // Scene-graph flatten tests: transform accumulation down the parent chain,
 // material slot dedup, skip rules, cycle/ref defense. Synthetic in-code
-// files only (NIFFixture); docs/formats/nif.md "Scene graph -> engine mesh".
+// files only (NIFFixture); docs/skyrim/formats/nif.md "Scene graph -> engine mesh".
 
 import Foundation
 @testable import OpenSkyFormatsCore

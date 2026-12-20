@@ -120,7 +120,7 @@ extension StorySceneCastAdapter {
 }
 
 extension StorySceneCastAdapter {
-    /// A race of the size Extra Large (docs/engine/head-tracking.md#the-default-target).
+    /// A race of the size Extra Large (docs/skyrim/animation/head-tracking.md#the-default-target).
     func isLargeCreature(_ actor: ReferenceKey) -> Bool {
         game.effectsWorld.race(of: actor)?.details.properties?.size
             == SocialLimits.largeCreatureRaceSize

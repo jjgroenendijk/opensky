@@ -1,4 +1,4 @@
-// The water sound's grid sampling and copy levels (docs/formats/water.md#water-sound).
+// The water sound's grid sampling and copy levels (docs/skyrim/formats/water.md#water-sound).
 
 import Foundation
 @testable import OpenSkyAudio

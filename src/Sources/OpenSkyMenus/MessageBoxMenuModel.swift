@@ -1,6 +1,6 @@
 // The message box menu: one modal box at a time, the rest wait in order. A box
 // from `Message.Show` carries the token its script waits on; closing it answers
-// with the chosen button's MESG index. See docs/engine/messages.md#message-boxes.
+// with the chosen button's MESG index. See docs/skyrim/ui/messages.md#message-boxes.
 
 import Foundation
 public import OpenSkyMenusInterface

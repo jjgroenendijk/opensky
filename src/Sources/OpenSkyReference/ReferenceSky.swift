@@ -1,5 +1,5 @@
 // The sky and the music of the Windows game, as the bridge plugin reports them, to compare
-// with OpenSky's `state time` and music state (docs/tools/reference-sky-music.md).
+// with OpenSky's `state time` and music state (docs/opensky/tools/reference-sky-music.md).
 
 import Foundation
 

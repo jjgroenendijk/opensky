@@ -2,7 +2,7 @@
 // the skill and the perks make each one, and what the result is worth. Formulas from
 // UESP "Skyrim:Alchemy" (<https://en.uesp.net/wiki/Skyrim:Alchemy>) and
 // "Skyrim:Alchemy Effects" (<https://en.uesp.net/wiki/Skyrim:Alchemy_Effects>).
-// See docs/engine/alchemy.md.
+// See docs/skyrim/items/alchemy.md.
 
 import Foundation
 public import OpenSkyFormatsESM

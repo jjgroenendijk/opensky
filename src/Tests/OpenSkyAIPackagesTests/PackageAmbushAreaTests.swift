@@ -1,5 +1,5 @@
 // Whom a running Ambush package waits for: its first location input as a place, a
-// target input not matched yet, or everyone (docs/engine/detection.md#ambush-packages).
+// target input not matched yet, or everyone (docs/skyrim/ai/detection.md#ambush-packages).
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM

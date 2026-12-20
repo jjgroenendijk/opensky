@@ -1,5 +1,5 @@
 // A walker's velocity-obstacle steering: the first of a few fixed headings that hits no
-// moving actor within a second, else a stop. See docs/engine/velocity-obstacles.md.
+// moving actor within a second, else a stop. See docs/skyrim/ai/velocity-obstacles.md.
 
 import simd
 

@@ -1,5 +1,5 @@
 // Compiled Papyrus script container (big-endian PEX 3.2).
-// Layout and sources: docs/formats/pex.md.
+// Layout and sources: docs/skyrim/formats/pex.md.
 
 import Foundation
 

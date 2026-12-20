@@ -1,5 +1,5 @@
 // Raises the day stats once for each clock move that passed midnight.
-// See docs/engine/statistics.md, Days.
+// See docs/skyrim/progression/statistics.md, Days.
 
 import OpenSkyFormatsESM
 public import OpenSkyGameData

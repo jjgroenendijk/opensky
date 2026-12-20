@@ -1,7 +1,7 @@
 // Skyrim saves in the load list. A row's slot is the `.ess` path behind a prefix.
 // Loading one runs the import, writes the result as an OpenSky slot, loads that slot
 // through the normal restore path, then moves the player to the saved place.
-// See docs/engine/ess-import.md.
+// See docs/skyrim/saves/ess-import.md.
 
 public import Foundation
 import OpenSkyAgentControl

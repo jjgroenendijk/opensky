@@ -1,5 +1,5 @@
 // Which actors a blast reaches through its walls, and the health it takes off them.
-// A satellite of `ExplosionRuntime`. See docs/engine/explosions.md#damage.
+// A satellite of `ExplosionRuntime`. See docs/skyrim/combat/explosions.md#damage.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM

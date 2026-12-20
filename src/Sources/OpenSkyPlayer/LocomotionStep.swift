@@ -2,7 +2,7 @@
 // question (capsule, fall speed, ground, camera facing); the plan is the answer (horizontal
 // move, takeoff, water). The plan carries displacement, not velocity, so nothing after it
 // can integrate horizontal motion twice. Only the jump impulse writes vertical velocity.
-// See docs/engine/walk-mode.md.
+// See docs/skyrim/world/walk-mode.md.
 
 import OpenSkyPhysics
 import OpenSkyWorldInterface

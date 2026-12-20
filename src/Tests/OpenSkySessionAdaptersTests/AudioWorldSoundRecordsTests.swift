@@ -1,5 +1,5 @@
 // The records behind the world's own sounds: a placed light's `SNAM` and a water type's open
-// sound. See docs/formats/lighting.md and docs/formats/water.md#water-sound.
+// sound. See docs/skyrim/formats/lighting.md and docs/skyrim/formats/water.md#water-sound.
 
 import Foundation
 import OpenSkyAudio

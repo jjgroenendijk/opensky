@@ -1,7 +1,7 @@
 // The game settings a bow shot reads, resolved once at setup so a fixed step never
 // reads game data mid-step. No vanilla plugin authors them, so each reports the
 // UESP default unless a mod adds the GMST.
-// Documented in docs/engine/projectiles.md.
+// Documented in docs/skyrim/combat/projectiles.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -3,7 +3,7 @@
 // HasAssociationType, 259 HasFamilyRelationship, 261 HasParentRelationship, 616
 // GetLowestRelationshipRank, 638 IsInFriendStateWithPlayer, 652
 // GetInSharedCrimeFaction. See
-// docs/engine/condition-functions-world.md#relationships.
+// docs/skyrim/scripting/condition-functions-world.md#relationships.
 
 import Foundation
 import OpenSkyConditions

@@ -1,5 +1,5 @@
 // An interior lit only by its lighting template, and the lamps it places. Layouts:
-// UESP CELL and LGTM pages; docs/formats/esm-records.md. Synthetic plugin only.
+// UESP CELL and LGTM pages; docs/skyrim/formats/records.md. Synthetic plugin only.
 
 import Foundation
 @testable import OpenSkyCells

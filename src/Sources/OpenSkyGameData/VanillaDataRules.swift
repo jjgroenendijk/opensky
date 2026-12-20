@@ -1,5 +1,5 @@
 // The part of the vanilla data rules that needs more than a lookup: a condition list that
-// can never pass (docs/tools/headless-sweeps.md, "Rule sweep").
+// can never pass (docs/opensky/tools/headless-sweeps.md, "Rule sweep").
 
 import Foundation
 public import OpenSkyFormatsESM

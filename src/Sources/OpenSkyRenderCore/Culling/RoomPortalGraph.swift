@@ -1,5 +1,5 @@
 // Interior occlusion: room boxes joined by portal boxes, and the walk that finds
-// the rooms the camera can see. See docs/rendering/room-portal-culling.md.
+// the rooms the camera can see. See docs/opensky/rendering/room-portal-culling.md.
 
 public import OpenSkyFormatsCore
 public import simd

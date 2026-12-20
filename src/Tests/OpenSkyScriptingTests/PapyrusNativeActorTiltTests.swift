@@ -1,5 +1,5 @@
 // Moving or turning an actor by script clears its ground tilt and keeps its heading; other
-// references keep every angle (docs/engine/actor-tilt.md#when-the-tilt-is-reset).
+// references keep every angle (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
 
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting

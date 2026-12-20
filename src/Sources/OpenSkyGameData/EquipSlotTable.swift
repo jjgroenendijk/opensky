@@ -1,6 +1,6 @@
 // Turns an EQUP graph into `HandSlots`. Only LeftHand and RightHand leaves
 // occupy a hand, read by editor ID; a choose-one slot prefers the right hand,
-// and a link to no EQUP is a tallied miss (docs/formats/shouts-equip-slots.md).
+// and a link to no EQUP is a tallied miss (docs/skyrim/formats/shouts-equip-slots.md).
 
 import Foundation
 import OpenSkyFormatsCore

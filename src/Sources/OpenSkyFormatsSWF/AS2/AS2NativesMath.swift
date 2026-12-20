@@ -1,6 +1,6 @@
 // `Number`, `Boolean`, `Math`, `parseInt`, and `parseFloat`. `Math.random` uses
 // the runtime's seeded generator, so a frame renders the same twice
-// (docs/rendering/swf-layer.md). Spec: ECMA-262 3rd ed. sections 15.1.2, 15.6
+// (docs/opensky/ui/swf-layer.md). Spec: ECMA-262 3rd ed. sections 15.1.2, 15.6
 // to 15.8.
 
 import Foundation

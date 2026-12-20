@@ -1,6 +1,6 @@
 // Base forms a condition runs on in place of a placed reference: the weapon, item,
 // spell, or enchantment tab of a perk effect. `HasKeyword`, `GetIsID`, and `IsInList`
-// read them. See docs/engine/perks.md.
+// read them. See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

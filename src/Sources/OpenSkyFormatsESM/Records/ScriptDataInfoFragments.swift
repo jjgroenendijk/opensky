@@ -1,7 +1,7 @@
 // The INFO tail of a VMAD field: the begin and end result-script fragments of a
 // dialogue response, compiled into one "TIF__<formID>" script. The fragment
 // count is not stored; it is the number of set flag bits.
-// Layout, sources, and vanilla sweep: docs/formats/vmad.md.
+// Layout, sources, and vanilla sweep: docs/skyrim/formats/vmad.md.
 
 import Foundation
 

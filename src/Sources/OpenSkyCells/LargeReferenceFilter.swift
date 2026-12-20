@@ -1,5 +1,5 @@
 // Which `RNAM` large references the distant ring keeps: a listed static must still
-// be large by `fLargeRefMinSize` (docs/engine/distant-lod.md, "Large references").
+// be large by `fLargeRefMinSize` (docs/skyrim/world/distant-lod.md, "Large references").
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

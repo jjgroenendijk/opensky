@@ -3,7 +3,7 @@
 // native classes. A miss on one of these is a runtime gap. A miss on any other name is a
 // value the movie never set, which Flash also answers with `undefined`. Sources: Adobe
 // "ActionScript 2.0 Language Reference" and Scaleform "GFx AS2 Extensions Reference".
-// See docs/engine/as2-runtime.md#the-tally.
+// See docs/opensky/ui/as2-runtime.md#the-tally.
 
 nonisolated enum AS2FlashNames {
     static func isDefined(_ name: String) -> Bool {

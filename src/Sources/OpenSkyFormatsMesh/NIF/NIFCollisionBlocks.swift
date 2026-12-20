@@ -1,6 +1,6 @@
 // Collision blocks beside the rigid body path: the shape phantom and its
 // collision object, the cylinder and plane shapes, the breakable constraint, and
-// the ball-and-socket chain. Layout: docs/formats/nif-collision.md.
+// the ball-and-socket chain. Layout: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

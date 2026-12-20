@@ -1,6 +1,6 @@
 // CLIPACTIONS: the per-event handlers a PlaceObject2 or PlaceObject3 tag
 // attaches to a sprite. Spec: SWF v19 chapter 3.
-// See docs/formats/swf-actions.md.
+// See docs/skyrim/formats/swf-actions.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // Falls: the highest point of a fall, and the drop reported once the feet land.
-// See docs/engine/combat.md#fall-damage.
+// See docs/opensky/combat/loop.md#fall-damage.
 
 import OpenSkyRenderCore
 import OpenSkyRendering

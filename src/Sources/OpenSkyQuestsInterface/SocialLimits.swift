@@ -1,5 +1,5 @@
 // The distances and times of NPC social behaviour that no game setting holds.
-// docs/engine/random-conversations.md#settings.
+// docs/skyrim/dialogue/random-conversations.md#settings.
 
 import Foundation
 
@@ -13,7 +13,7 @@ nonisolated public enum SocialLimits {
     public static let recentPartnerSeconds: Double = 120
     /// How long a pair whose quest started waits for the quest's scene to take the
     /// speaker. OpenSky's guard; the game has no timer here
-    /// (docs/engine/unverified-values.md).
+    /// (docs/opensky/unverified-values.md).
     public static let answerSeconds: Double = 2
     /// How long a `DialogueActivate` package waits for a quest to answer its `ADIA`.
     public static let dialogueActivateAnswerSeconds: Double = 20
@@ -36,10 +36,10 @@ nonisolated public enum SocialLimits {
     /// The finder walks this close to the body before its line.
     public static let bodyArriveDistance: Float = 100
     /// How long a finder may walk to its body. OpenSky's guard against a body it
-    /// cannot reach (docs/engine/unverified-values.md).
+    /// cannot reach (docs/opensky/unverified-values.md).
     public static let finderWalkSeconds: Double = 30
     /// Seconds between two detection reactions: a new watcher, a new finder. OpenSky's
-    /// choice inside the game's 1 to 2 s detection pass (docs/engine/detection.md).
+    /// choice inside the game's 1 to 2 s detection pass (docs/skyrim/ai/detection.md).
     public static let reactionSeconds: Double = 1
     /// Watching ends this far from the fight's centre, and no watch starts farther.
     public static let watchDistance: Float = 2000
@@ -55,7 +55,7 @@ nonisolated public enum SocialLimits {
     /// Shortest time between two comments of one watcher.
     public static let commentSeconds: Double = 20
     /// The default look target: how near an NPC may be, and the half angle for a new
-    /// target (docs/engine/head-tracking.md). `SocialSettings` holds the rest.
+    /// target (docs/skyrim/animation/head-tracking.md). `SocialSettings` holds the rest.
     public static let lookNearDistance: Float = 100
     public static let lookHalfAngle: Float = 120 * .pi / 180
     /// The `RACE DATA` size of a large creature: Extra Large.

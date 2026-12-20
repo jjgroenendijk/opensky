@@ -1,5 +1,5 @@
 // The race menu's own camera: a face and a body framing in front of the player, and
-// a 1 s eased glide between poses. See docs/engine/race-menu.md#the-camera.
+// a 1 s eased glide between poses. See docs/skyrim/ui/race-menu.md#the-camera.
 
 public import OpenSkyWorldInterface
 import simd

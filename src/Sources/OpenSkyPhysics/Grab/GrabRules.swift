@@ -1,5 +1,5 @@
 // The game's grab: what the player may hold, how strong the hold spring is, where it pulls,
-// and when it lets go. See docs/engine/grab.md.
+// and when it lets go. See docs/skyrim/physics/grab.md.
 
 import OpenSkyFormatsMesh
 public import OpenSkyGameData

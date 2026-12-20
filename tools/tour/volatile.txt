@@ -1,5 +1,5 @@
 # Keys whose values change on every run of the same build. tour_diff.py drops each
-# key, at any depth, before it compares two runs (docs/tools/acceptance-record.md).
+# key, at any depth, before it compares two runs (docs/opensky/tools/acceptance-record.md).
 seq
 frame
 frames

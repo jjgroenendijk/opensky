@@ -6,7 +6,7 @@ line of each chain. A chain is a run of member accesses on one line, such as
 reaches and that member belongs to a class, an actor, or a protocol limited to classes
 declared under src/Sources. Steps through structs and enums, such as fields of a parsed
 record, do not count. With --gate it fails on any chain; without, it reports and passes.
-Usage: member-chains.py <DataStore> <repo> [--gate]. See docs/decisions/design-metrics.md.
+Usage: member-chains.py <DataStore> <repo> [--gate]. See docs/opensky/decisions/design-metrics.md.
 """
 
 import collections

@@ -1,5 +1,5 @@
 // The game's switches for the head part morphs of a head built at run time
-// (docs/engine/head-part-assembly.md).
+// (docs/skyrim/actors/head-part-assembly.md).
 
 public import OpenSkyFormatsESM
 

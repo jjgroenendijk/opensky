@@ -1,5 +1,5 @@
 // The tree clock stalls on long frames and never makes the time up
-// (docs/rendering/trees.md#bones).
+// (docs/skyrim/world/trees.md#bones).
 
 @testable import OpenSkyRendering
 import Testing

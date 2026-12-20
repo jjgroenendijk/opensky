@@ -1,7 +1,7 @@
 // The abilities an item in a casting slot grants through its effects' `MGEF` equip
 // ability. Written as a reconcile, like `PerkAbilityApplication`: the effects carry
 // `ActiveEffectSourceKind.equipAbility`, so a save keeps them and a second call changes
-// nothing. See docs/formats/magic-records.md#mgef-data.
+// nothing. See docs/skyrim/formats/magic-records.md#mgef-data.
 
 import Foundation
 import OpenSkyFormatsESM

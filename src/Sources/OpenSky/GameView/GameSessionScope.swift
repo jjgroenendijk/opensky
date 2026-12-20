@@ -1,7 +1,7 @@
 // The session scope: every object that belongs to one loaded game. It is built
 // when the loaded world and the frame session both exist, and released with the
 // game view. Each adapter sees it only through its own host protocol
-// (docs/decisions/session-scope.md).
+// (docs/opensky/decisions/session-scope.md).
 
 import AppKit
 import MetalKit
@@ -89,7 +89,7 @@ final class GameSessionScope {
         }
     }
 
-    /// The benchmark tour through the live window (docs/tools/benchmark.md).
+    /// The benchmark tour through the live window (docs/opensky/tools/benchmark.md).
     lazy var benchmarkWorld = factories.makeBenchmarkWorld()
     lazy var benchmarkTour = BenchmarkTourCoordinator(world: benchmarkWorld)
 

@@ -1,6 +1,6 @@
 // The star and aurora meshes and the sun, glare, and moon textures. They load off the
 // main actor; the frame drains them and builds the GPU copies
-// (docs/engine/celestial-sky.md "Drawing").
+// (docs/skyrim/sky/celestial-sky.md "Drawing").
 
 public import Foundation
 public import Metal
@@ -94,7 +94,7 @@ public final class SkyCelestial {
     private var uniformsResident = false
     let uniforms: any MTLBuffer
     /// Per frame slot, two sample counts of the sun's test card: all of it, then the part
-    /// the world leaves open (docs/engine/celestial-sky.md#sizes).
+    /// the world leaves open (docs/skyrim/sky/celestial-sky.md#sizes).
     let probeResults: [any MTLBuffer]
     let probeAll: any MTLDepthStencilState
     let probeOpen: any MTLDepthStencilState

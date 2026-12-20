@@ -1,6 +1,6 @@
 // SCNS, SCNP, SMQS, and DLBS chunks: playing scenes, the story manager's per-quest
 // start record, and the exclusive dialogue branch a speaker is in. Each merges
-// into the `RDLT` deltas by key. Layout: docs/formats/opensky-save-world-chunks.md.
+// into the `RDLT` deltas by key. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyDialogueInterface

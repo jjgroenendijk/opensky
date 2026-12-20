@@ -1,7 +1,7 @@
 // The impact a landed swing plays. It reuses the footstep chain with one link
 // changed: WEAP INAM -> IPDS -> IPCT for the material -> SNDR. Every link is
 // optional; a missing one gives a silent hit, never a throw. The IPCT also names
-// the model and decal the hit leaves. See docs/engine/melee-combat.md.
+// the model and decal the hit leaves. See docs/skyrim/combat/melee.md.
 
 import Foundation
 public import OpenSkyAudio

@@ -1,6 +1,6 @@
 // The `fStats` game settings that shape the perk sky. `Skyrim.esm` stores four of
 // them; the rest default to the game binary's values where their meaning is known,
-// and to OpenSky's own values otherwise. See docs/engine/perk-sky.md.
+// and to OpenSky's own values otherwise. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 

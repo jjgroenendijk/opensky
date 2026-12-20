@@ -1,6 +1,6 @@
 // LVLN, LVLI, and LVSP leveled lists, which share one entry layout. The roll is
-// in `LeveledListRoll` (docs/engine/leveled-lists.md).
-// Layout and sources: docs/formats/actors.md (LVSP: shouts-equip-slots.md).
+// in `LeveledListRoll` (docs/skyrim/items/leveled-lists.md).
+// Layout and sources: docs/skyrim/formats/actors.md (LVSP: shouts-equip-slots.md).
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -26,7 +26,7 @@ nonisolated public struct LeveledList: Sendable {
     }
 
     /// One LVLO entry: a uint16 level and a uint16 count, each followed by 2 bytes the game
-    /// skips; an 8-byte entry counts 1 (docs/formats/leveled-lists.md).
+    /// skips; an 8-byte entry counts 1 (docs/skyrim/formats/leveled-lists.md).
     public struct Entry: Equatable, Sendable {
         public let level: UInt16
         public let reference: FormID

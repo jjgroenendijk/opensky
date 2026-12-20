@@ -1,7 +1,7 @@
 #include "ShaderCommon.h"
 #include "PostEffects.h"
 
-// The volumetric light grid (docs/rendering/post-effects.md#volumetric-light): one thread
+// The volumetric light grid (docs/skyrim/rendering/post-effects.md#volumetric-light): one thread
 // per screen column walks the view ray through it, slice by slice. Slice s samples the air
 // at share (s + j) / slices, which is even in `depth ^ range`, and writes the running sum
 // of lit share times density over the slice count. The offset j moves through 8 steps,

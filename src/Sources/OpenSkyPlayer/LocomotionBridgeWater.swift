@@ -1,6 +1,6 @@
 // The player in water: the push a current adds to one step
-// (docs/engine/water-physics.md#actors-in-a-current), and the swim rule
-// (docs/engine/ground-and-water-contact.md#water).
+// (docs/skyrim/physics/water-physics.md#actors-in-a-current), and the swim rule
+// (docs/skyrim/physics/ground-and-water-contact.md#water).
 
 import OpenSkyGameData
 public import OpenSkyPhysics
@@ -36,7 +36,7 @@ nonisolated extension LocomotionStepPlan {
 
 nonisolated extension LocomotionStepPlan {
     /// The swimming state turns the forward input about the sideways axis by the look
-    /// pitch, positive up (docs/engine/ground-and-water-contact.md#swimming-depth).
+    /// pitch, positive up (docs/skyrim/physics/ground-and-water-contact.md#swimming-depth).
     public mutating func turnSwimInput(yaw: Float, pitch: Float, dt: Float) {
         guard dt > 0 else { return }
         let forward = SIMD2<Float>(cosf(yaw), sinf(yaw))

@@ -1,4 +1,4 @@
-// Whether a hit passes on the attacker's disease. See docs/engine/diseases.md#contracting-it.
+// Whether a hit passes on the attacker's disease. See docs/skyrim/magic/diseases.md#contracting-it.
 
 import OpenSkyFormatsESM
 

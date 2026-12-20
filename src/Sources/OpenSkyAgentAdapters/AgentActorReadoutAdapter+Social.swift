@@ -1,5 +1,5 @@
 // The terms behind an actor's hostility toward the player, for `state actors`.
-// See docs/engine/hostility.md.
+// See docs/skyrim/ai/hostility.md.
 
 import OpenSkyAgentControl
 import OpenSkyFactionsInterface

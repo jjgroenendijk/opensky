@@ -1,6 +1,6 @@
 // GLOB global variable. FLTV is a float32 whatever FNAM declares, so OpenSky
 // keeps one `Float` plus the declared type and coerces on write.
-// Layout: docs/formats/records.md. Policy: docs/engine/global-variables.md.
+// Layout: docs/skyrim/formats/records.md. Policy: docs/opensky/scripting/global-variables.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -42,7 +42,7 @@ nonisolated public struct Global: Equatable, Sendable {
 
         /// Coerces a raw float onto this type. Integers round half away from
         /// zero, non-finite input becomes 0, and nothing is clamped to 16 or
-        /// 32 bits. See docs/engine/global-variables.md.
+        /// 32 bits. See docs/opensky/scripting/global-variables.md.
         public func coerce(_ raw: Float) -> Float {
             guard isInteger else { return raw }
             guard raw.isFinite else { return 0 }

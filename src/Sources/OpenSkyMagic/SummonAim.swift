@@ -1,7 +1,7 @@
 import simd
 
 /// Where a summon goes: a target-location spell's aim point, or room in front of the
-/// caster of a self-cast summon (docs/engine/magic-archetypes.md).
+/// caster of a self-cast summon (docs/skyrim/magic/archetypes.md).
 nonisolated public enum SummonAim: Equatable, Sendable {
     case point(SIMD3<Float>)
     /// `searchRadius` is `fSummonedCreatureSearchRadius`, `largeActorRadius`

@@ -3,7 +3,7 @@
 // a `__proto__` link, attributes, and getter/setter pairs. Vanilla menus need
 // attributes for `ASSetPropFlags` and accessors for `addProperty`; both are
 // observed behavior. Spec: ECMA-262 3rd ed. sections 8 and 8.6.
-// See docs/engine/as2-runtime.md.
+// See docs/skyrim/ui/as2-runtime.md.
 
 import Foundation
 

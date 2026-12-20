@@ -84,7 +84,7 @@ cyclomatic_complexity:
   warning: 12
   error: 20
 
-# Design rule 1 (docs/decisions/design-metrics.md). A parameter with a default value does
+# Design rule 1 (docs/opensky/decisions/design-metrics.md). A parameter with a default value does
 # not count.
 nesting:
   type_level: 1

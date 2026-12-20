@@ -1,7 +1,7 @@
 // Codec description handed to WMADecoder by whichever container framed the payload.
 // The fields mirror WAVEFORMATEX, which is what an xWMA RIFF "fmt " chunk carries, but the
 // type is deliberately container-agnostic so a future container can reuse the decoder.
-// See docs/decisions/ffmpeg-audio.md.
+// See docs/opensky/decisions/ffmpeg-audio.md.
 
 public import Foundation
 

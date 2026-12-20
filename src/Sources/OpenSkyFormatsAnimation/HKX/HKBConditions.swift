@@ -1,6 +1,6 @@
 // Condition and expression classes. Conditions are stored as authored text
 // ("Speed > 0.1"); the compiled form is a `SERIALIZE_IGNORED` member that Havok
-// rebuilds at load. Byte map: docs/formats/hkx-behavior-modifiers.md.
+// rebuilds at load. Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

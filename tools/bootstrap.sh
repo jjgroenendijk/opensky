@@ -12,7 +12,7 @@ if ! command -v brew >/dev/null 2>&1; then
 fi
 
 # Formatters + linters are mandatory (AGENTS.md "Code quality"). jscpd and
-# periphery are the code-health gates (docs/decisions/code-health-automation.md).
+# periphery are the code-health gates (docs/opensky/decisions/code-health-automation.md).
 # uv runs the Python tools and their linter; pandoc converts the wiki mirrors (make sync-wiki ARGS='--site ck', make sync-wiki ARGS='--site uesp').
 for tool in swiftformat swiftlint markdownlint-cli2 shellcheck actionlint jscpd periphery uv pandoc; do
   if command -v "$tool" >/dev/null 2>&1; then
@@ -32,11 +32,11 @@ else
 fi
 
 # Audio decode needs a decode-only, LGPL-only ffmpeg that we build ourselves; Homebrew's
-# is GPL-configured (docs/decisions/ffmpeg-audio.md).
+# is GPL-configured (docs/opensky/decisions/ffmpeg-audio.md).
 ./tools/vendor-ffmpeg.sh
 
 # ASTC texture encoding uses ARM's astcenc, built from a pinned source tarball with cmake
-# (docs/decisions/astcenc.md).
+# (docs/opensky/decisions/astcenc.md).
 if command -v cmake >/dev/null 2>&1; then
   echo "  [ OK ] cmake"
 else

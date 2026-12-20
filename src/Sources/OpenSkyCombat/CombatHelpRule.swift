@@ -1,5 +1,5 @@
 // Whether one actor helps another in a fight: the ordered checks of
-// docs/engine/combat.md#who-an-assisting-actor-fights. Facts in, yes or no out.
+// docs/skyrim/combat/loop.md#who-an-assisting-actor-fights. Facts in, yes or no out.
 
 import OpenSkyFormatsESM
 

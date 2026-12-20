@@ -1,5 +1,5 @@
 // The struck part of a hit: the race's BPTD part whose posed node lies nearest the
-// hit point. Rules: docs/formats/body-parts.md#in-the-game.
+// hit point. Rules: docs/skyrim/formats/body-parts.md#in-the-game.
 
 import Foundation
 import OpenSkyCombat

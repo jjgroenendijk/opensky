@@ -1,6 +1,6 @@
 // What a destruction stage made a reference look like: a model swapped in, or the
 // damage stage its own mesh shows. A cell build draws it
-// (docs/engine/papyrus-destruction.md#in-the-game).
+// (docs/skyrim/scripting/papyrus-destruction.md#in-the-game).
 
 import Foundation
 

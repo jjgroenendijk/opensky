@@ -1,6 +1,6 @@
 // The On Hit sounds of Effects Persist effects: each keeps playing on its target until the
 // effect ends, and a new hit of the same sound on the same target starts it again
-// (docs/formats/magic-records.md).
+// (docs/skyrim/formats/magic-records.md).
 
 public import OpenSkyFormatsESM
 

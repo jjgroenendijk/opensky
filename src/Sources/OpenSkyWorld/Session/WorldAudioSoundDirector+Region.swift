@@ -1,5 +1,5 @@
 // Runs `RegionSoundScheduler` commands on the engine. Region sounds have no position,
-// so they play non-positional. See docs/engine/world-sfx.md#region-sounds.
+// so they play non-positional. See docs/skyrim/audio/world-sfx.md#region-sounds.
 
 import OpenSkyAudio
 import OpenSkyFormatsCore

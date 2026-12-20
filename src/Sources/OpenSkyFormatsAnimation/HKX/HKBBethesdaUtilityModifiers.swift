@@ -1,7 +1,7 @@
 // Bethesda's small utility modifiers: timers, vector splitting, the time step,
 // the iState manager, the tweener, the pass-by trigger, and limb IK. All derive
 // `hkbModifier`, so their own members start at 0x50.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

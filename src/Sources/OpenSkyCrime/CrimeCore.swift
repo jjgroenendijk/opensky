@@ -1,6 +1,6 @@
 // The pure rules of the crime coordinator: readout sentences, the readout's
 // faction lists, and what the hostility derivation reads about the player's
-// bounties. Values in, values out. See docs/engine/coordinators.md.
+// bounties. Values in, values out. See docs/opensky/core/coordinators.md.
 
 import Foundation
 import OpenSkyCrimeInterface

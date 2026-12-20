@@ -1,5 +1,5 @@
 // Synthetic FACT and NPC_ records for the faction suites. Layout:
-// docs/formats/factions.md.
+// docs/skyrim/formats/factions.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsESM
@@ -113,7 +113,7 @@ public enum FactionFixture: Sendable {
     }
 
     /// AIDT at its full 20-byte length, or truncated to `byteCount` to stand in
-    /// for a record a mod wrote short (docs/formats/actors.md).
+    /// for a record a mod wrote short (docs/skyrim/formats/actors.md).
     public static func aiData(
         aggression: UInt8 = 0,
         confidence: UInt8 = 2,

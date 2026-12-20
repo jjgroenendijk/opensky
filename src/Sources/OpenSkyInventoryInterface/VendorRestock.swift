@@ -1,6 +1,6 @@
 // When each merchant chest was last stocked, so its stock and gold return after
 // `iDaysToRespawnVendor` days. UESP "Skyrim:Merchants": "Gold is reset ... every 48
-// hours". See docs/engine/vendor-factions.md.
+// hours". See docs/skyrim/items/vendor-factions.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

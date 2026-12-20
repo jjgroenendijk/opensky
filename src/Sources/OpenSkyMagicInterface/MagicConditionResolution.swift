@@ -1,5 +1,5 @@
 // Magic state per actor for the magic condition functions. See
-// docs/engine/condition-functions.md and docs/engine/spellcasting.md.
+// docs/skyrim/scripting/condition-functions.md and docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyConditions

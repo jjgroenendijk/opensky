@@ -1,7 +1,7 @@
 // Ambience-bed behavior of WorldAudioSoundDirector over the offline-render
 // engine: bed start and swap on context change, the audio toggle
 // retiring and restarting the bed live, looping bed sources, and the readout
-// telling the truth about what is playing. See docs/engine/world-sfx.md.
+// telling the truth about what is playing. See docs/skyrim/audio/world-sfx.md.
 
 import AVFAudio
 @testable import OpenSkyAudio

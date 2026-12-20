@@ -1,7 +1,7 @@
 // Three cases per behavior node class, from one table: a zeroed object decodes
 // with only `noFixup` misses; a truncated one records misses without a trap;
 // a bad pointer at 0x10 records `sectionMissing`. The declared sizes match
-// docs/formats/hkx-behavior-nodes.md.
+// docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

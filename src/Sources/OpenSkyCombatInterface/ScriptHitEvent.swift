@@ -2,7 +2,7 @@
 // Creation Kit wiki. The runtime that resolved the hit fills it, because only it
 // knows the bash flag and the weapon. The reporting method has a do-nothing
 // default, so test fakes opt in; it returns the queued-event count so a test can
-// check delivery. See docs/engine/combat.md.
+// check delivery. See docs/skyrim/combat/loop.md.
 
 import Foundation
 public import OpenSkyFormatsESM

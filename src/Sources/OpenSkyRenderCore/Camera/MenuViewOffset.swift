@@ -1,5 +1,5 @@
 // A turn and a wider view that an open menu adds to the player's camera, as the Tween
-// menu does. See docs/engine/tween-menu.md#camera.
+// menu does. See docs/skyrim/ui/tween-menu.md#camera.
 
 /// Added to the player's view pose and field of view each frame; zero leaves them.
 nonisolated public struct MenuViewOffset: Equatable, Sendable {

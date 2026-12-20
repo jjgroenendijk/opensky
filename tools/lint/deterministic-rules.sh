@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic game rules (docs/decisions/deterministic-rules.md), over every tracked
+# Deterministic game rules (docs/opensky/decisions/deterministic-rules.md), over every tracked
 # Swift file of a package module:
 #
 #   1. No hidden randomness or clock in game-rule code: the feature, interface, and
@@ -148,6 +148,6 @@ for module, name, code in package_files():
         failures.append(f"{name}:{line}: [ERROR] {what} is a hidden event bus; use a typed port")
 if failures:
     print("\n".join(failures))
-    sys.exit(f"[ERROR] {len(failures)} deterministic-rule violations (docs/decisions/deterministic-rules.md)")
+    sys.exit(f"[ERROR] {len(failures)} deterministic-rule violations (docs/opensky/decisions/deterministic-rules.md)")
 print("[ OK ] deterministic rules: no hidden random source, clock, global state, or event bus")
 PY

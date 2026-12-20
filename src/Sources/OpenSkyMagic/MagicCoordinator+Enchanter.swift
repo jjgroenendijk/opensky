@@ -1,5 +1,5 @@
 // The arcane enchanter's menu over the enchanting rules: the four tabs it lists and
-// its two actions, each answered in the game's words. See docs/engine/enchanting.md.
+// its two actions, each answered in the game's words. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

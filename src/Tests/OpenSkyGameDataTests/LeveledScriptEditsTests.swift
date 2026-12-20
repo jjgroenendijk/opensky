@@ -1,5 +1,5 @@
 // What scripts change about leveled lists, read through the shared roller: added entries
-// and `LVLG` global values. Rules: docs/engine/leveled-lists.md#script-changes.
+// and `LVLG` global values. Rules: docs/skyrim/items/leveled-lists.md#script-changes.
 
 import Foundation
 import OpenSkyFormatsCore

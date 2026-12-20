@@ -1,7 +1,7 @@
 // One actor's runtime faction memberships, as a world-state component. Seeded
 // from the NPC_ `SNAM` run the first time anything asks, then moved by quests
 // and scripts. Dropped once empty, so seeding an actor with no memberships
-// writes nothing. See docs/engine/hostility.md and docs/formats/factions.md.
+// writes nothing. See docs/skyrim/ai/hostility.md and docs/skyrim/formats/factions.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -28,7 +28,7 @@ nonisolated public struct ActorFactionMembership: Equatable, Sendable, Comparabl
 
 /// Every faction one actor belongs to, in the order it joined them: the `SNAM` run of
 /// its base first, because the vendor walk reads them in that order
-/// (docs/engine/vendor-factions.md). One entry per faction: joining again changes the rank.
+/// (docs/skyrim/items/vendor-factions.md). One entry per faction: joining again changes the rank.
 nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
     public private(set) var memberships: [ActorFactionMembership]
 

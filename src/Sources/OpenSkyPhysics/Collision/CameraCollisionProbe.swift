@@ -1,7 +1,7 @@
 // The pull-in a world-space camera does when geometry blocks its view. Shared by the
 // third-person and dialogue cameras, and swept through `CapsuleWorldCollider` so it hits
 // the same shapes as the character controller. A small capsule, not a ray, because a ray
-// slips through wall seams. See docs/engine/player-camera.md, "Third-person framing".
+// slips through wall seams. See docs/skyrim/camera/player-camera.md, "Third-person framing".
 
 import simd
 

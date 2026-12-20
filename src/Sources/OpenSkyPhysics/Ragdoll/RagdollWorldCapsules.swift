@@ -1,5 +1,5 @@
 // A living actor's ragdoll bodies where its animation holds them, which the camera sweep
-// touches (docs/engine/actor-camera-fade.md#which-actor-fades).
+// touches (docs/skyrim/camera/actor-camera-fade.md#which-actor-fades).
 
 public import simd
 

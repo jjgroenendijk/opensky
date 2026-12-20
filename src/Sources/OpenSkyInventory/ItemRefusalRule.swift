@@ -1,6 +1,6 @@
 // Item actions the game refuses with a notice: dropping a key, a quest item, or
 // anything in the air, changing gear mid-attack, and marking an item that cannot be a
-// favourite. See docs/engine/inventory-menu.md#refused-actions.
+// favourite. See docs/skyrim/ui/inventory-menu.md#refused-actions.
 
 public import OpenSkyGameData
 

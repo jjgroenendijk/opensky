@@ -1,5 +1,5 @@
 // MUSC music types (playlist and transition policy) and MUST music tracks
-// (file, loop, and finale data). Layout and sources: docs/formats/music.md.
+// (file, loop, and finale data). Layout and sources: docs/skyrim/formats/music.md.
 
 import Foundation
 public import OpenSkyFormatsCore

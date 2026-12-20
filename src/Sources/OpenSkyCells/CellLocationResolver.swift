@@ -1,6 +1,6 @@
 // The location a built cell belongs to: its `XLCN` link, else the location whose cell
 // list holds the exterior cell, else its worldspace's location. See
-// docs/formats/locations.md#cell-link.
+// docs/skyrim/formats/locations.md#cell-link.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

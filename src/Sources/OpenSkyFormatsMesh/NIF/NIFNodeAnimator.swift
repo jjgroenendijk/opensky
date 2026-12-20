@@ -1,6 +1,6 @@
 // Plays a mesh's node controllers on one clock. Keys and paths set their node first,
 // look-at turns read those results, and lag bones trail last, in world space.
-// The rules: docs/formats/nif-controllers.md#what-opensky-does-with-them.
+// The rules: docs/opensky/rendering/nif-controllers.md#what-opensky-does-with-them.
 
 import Foundation
 import simd

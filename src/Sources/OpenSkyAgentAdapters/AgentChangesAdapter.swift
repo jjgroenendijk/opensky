@@ -364,7 +364,7 @@ extension AgentChangesAdapter {
         }
 
         /// The battle music decision: the player's strength, the enemies' total, and the result
-        /// (docs/engine/combat-strength.md).
+        /// (docs/skyrim/combat/strength.md).
         func threatState() -> AgentJSON {
             guard let threat = game.combat.loop?.musicThreat else { return .null }
             return [

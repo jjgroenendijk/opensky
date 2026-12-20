@@ -1,6 +1,6 @@
 // App side of the vehicle runtime and the actor AI natives: answers their ports
 // from the streamer, the world state, the idles, and the packages, and runs the
-// vehicle pass in the frame loop. See docs/engine/vehicles.md.
+// vehicle pass in the frame loop. See docs/skyrim/world/vehicles.md.
 
 import Foundation
 public import OpenSkyActorPresentation

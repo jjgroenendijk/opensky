@@ -1,4 +1,4 @@
-// The head parts an actor shows after a race change (docs/formats/race-data.md, flags
+// The head parts an actor shows after a race change (docs/skyrim/formats/race-data.md, flags
 // `0x4000000` and `0x8000000`).
 
 public import OpenSkyFormatsESM

@@ -50,7 +50,7 @@ vertex GrassVertexOut grassVertex(
         in.position, in.normal, in.texcoord, in.color, instances[instanceID], frame, draw);
 }
 
-// Mesh-shader grass (docs/rendering/mesh-shader-grass.md). One object threadgroup is one
+// Mesh-shader grass (docs/opensky/world/mesh-shader-grass.md). One object threadgroup is one
 // SIMD group: each lane tests one instance-meshlet pair and the group launches a mesh
 // threadgroup per pair it keeps. The mesh threadgroup writes that meshlet's triangles.
 
@@ -200,7 +200,7 @@ fragment float4 grassFragment(
             : 1.0;
     // The game's grass light: the sun without the image space scale, at least 30 % of it
     // in shadow, plus the single ambient colour; then the output scale. The screen fog and
-    // the clamp at 1 follow (docs/rendering/surface-shading.md#grass).
+    // the clamp at 1 follow (docs/skyrim/rendering/surface-shading.md#grass).
     float3 illumination =
         frame.grassLight.rgb * lambert * mix(0.3, 1.0, shadow) + frame.ambientColor;
     float3 lit = diffuse.rgb * linearVertexColour(in.color.rgb, frame) *

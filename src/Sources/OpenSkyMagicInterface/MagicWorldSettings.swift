@@ -1,6 +1,6 @@
 // Game settings for how magic meets the world: the absorb visual, the ward build-up, and
-// where a cone projectile stops. See docs/engine/magic-archetypes.md and
-// docs/engine/spell-delivery.md.
+// where a cone projectile stops. See docs/skyrim/magic/archetypes.md and
+// docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
 public import OpenSkyGameData

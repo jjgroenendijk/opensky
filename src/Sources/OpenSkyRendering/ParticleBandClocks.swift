@@ -1,5 +1,5 @@
 // Far particle systems step less often, in the shared update bands. A skipped frame's
-// time goes into the next step. See docs/engine/update-bands.md.
+// time goes into the next step. See docs/opensky/core/update-bands.md.
 
 import OpenSkyGameData
 import simd

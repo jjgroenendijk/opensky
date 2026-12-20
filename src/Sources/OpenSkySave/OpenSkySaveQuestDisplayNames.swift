@@ -1,5 +1,5 @@
 // QDNM chunk: the display names quest aliases gave references. Merged into the `RDLT`
-// deltas by key. Layout: docs/formats/opensky-save.md.
+// deltas by key. Layout: docs/skyrim/saves/backups.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The boss check the bridge runs after a death or a revival
-// (docs/engine/cleared-locations.md#checking-a-location).
+// (docs/skyrim/quests/cleared-locations.md#checking-a-location).
 
 import OpenSkyActorsInterface
 import OpenSkyConditions

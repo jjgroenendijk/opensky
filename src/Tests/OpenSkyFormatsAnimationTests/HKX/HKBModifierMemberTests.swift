@@ -1,5 +1,5 @@
 // Member-value tests for the behavior modifiers. Each test writes distinct
-// values at the offsets in docs/formats/hkx-behavior-modifiers.md and reads
+// values at the offsets in docs/skyrim/formats/hkx-behavior-modifiers.md and reads
 // every member back. All values are invented.
 
 import Foundation

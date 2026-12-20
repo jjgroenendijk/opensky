@@ -1,6 +1,6 @@
 // ASPC acoustic space: links an interior cell to its ambient sound. Here RDAT
 // is a 4-byte REGN FormID, not the 8-byte area header the REGN record uses.
-// Layout and sources: docs/formats/acoustic-space.md.
+// Layout and sources: docs/skyrim/formats/acoustic-space.md.
 
 import Foundation
 public import OpenSkyFormatsCore

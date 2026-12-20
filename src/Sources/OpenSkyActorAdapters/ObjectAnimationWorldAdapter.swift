@@ -1,7 +1,7 @@
 // App side of the object behaviour graphs, the sequence doors, and the node controllers:
 // hands the coordinators the resident objects, steps them in the world update, and
 // answers Papyrus. The rules live in `ObjectBehaviorCoordinator`, `SequenceDoorCoordinator`,
-// and `NodeControllerCoordinator` (docs/engine/object-animation.md).
+// and `NodeControllerCoordinator` (docs/skyrim/animation/object-animation.md).
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior

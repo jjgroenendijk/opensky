@@ -1,6 +1,6 @@
 // `MovieClip` and the global objects the display layer owns. These are Flash
 // and Scaleform GFx built-ins that no spec defines, so they follow public API
-// docs and vanilla usage (docs/engine/as2-display-runtime.md). Methods reach
+// docs and vanilla usage (docs/skyrim/ui/as2-display-runtime.md). Methods reach
 // the tree through `AS2Runtime.host`, because the built-ins install first.
 
 import Foundation

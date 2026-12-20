@@ -1,5 +1,5 @@
 // How each plugin's own master list changes the active list
-// (docs/formats/plugins-txt.md, docs/formats/formid.md#tes4-record).
+// (docs/skyrim/formats/plugins-txt.md, docs/skyrim/formats/formid.md#tes4-record).
 
 import Foundation
 import OpenSkyEngineTesting

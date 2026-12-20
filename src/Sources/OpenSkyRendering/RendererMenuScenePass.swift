@@ -1,5 +1,5 @@
 // Draws the menu scene inside the scene pass, after the world layers, with its own
-// camera and without depth. See docs/rendering/menu-scene.md.
+// camera and without depth. See docs/opensky/rendering/menu-scene.md.
 
 @preconcurrency @unsafe import Metal
 import OpenSkyFormatsCore

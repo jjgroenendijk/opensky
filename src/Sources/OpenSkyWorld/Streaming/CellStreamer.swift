@@ -1,7 +1,7 @@
 // The main-thread face of cell streaming. Each frame it diffs the grid around
 // the camera, sends missing cells to the off-main runner, integrates finished
 // builds under a budget, and hands the scene to a sink
-// (docs/engine/cell-streaming.md).
+// (docs/skyrim/world/cell-streaming.md).
 
 import Foundation
 import OpenSkyAudio

@@ -1,6 +1,6 @@
 // Member-value tests for the collision shapes, the resource tree, the extra
 // animation classes, and the character helpers. The offsets are in
-// docs/formats/hkx-physics.md; all values are invented.
+// docs/skyrim/formats/hkx-physics.md; all values are invented.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

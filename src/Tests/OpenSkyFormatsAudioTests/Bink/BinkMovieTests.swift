@@ -1,4 +1,4 @@
-// Bink 1 container framing tests over synthetic files (docs/formats/bink.md).
+// Bink 1 container framing tests over synthetic files (docs/skyrim/formats/bink.md).
 // Malformed input must throw `BinkMovieError`, never trap.
 
 import Foundation

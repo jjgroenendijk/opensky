@@ -1,7 +1,8 @@
 import OpenSkyFormatsESM
 import Testing
 
-/// The names a script gives an actor value (docs/engine/actor-value-names.md#names-in-scripts).
+/// The names a script gives an actor value
+/// (docs/skyrim/progression/actor-value-names.md#names-in-scripts).
 struct ActorValueScriptNameTests {
     @Test func aScriptSpellsTwoSkillsWithTheirOlderNames() {
         #expect(ActorValueIdentity.index(scriptName: "Marksman") == 8)

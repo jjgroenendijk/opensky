@@ -2,7 +2,7 @@
 // census over the install, never from memory. Raised: `bleedOutStart`, `bleedOutStop`,
 // and `DeathAnim`. Observed: `AddRagdollToWorld`, `NPCAddRagdollToWorld`,
 // `Ragdoll`, and `RagdollInstant`, the hand-off to physics.
-// See docs/engine/ragdoll.md.
+// See docs/skyrim/physics/ragdoll.md.
 
 import Foundation
 

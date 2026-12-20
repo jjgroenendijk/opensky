@@ -1,5 +1,5 @@
 // PROJ decode over fixtures built from the published layout.
-// Layout: docs/formats/projectiles.md.
+// Layout: docs/skyrim/formats/projectiles.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -202,7 +202,7 @@ struct ProjectileRecordTests {
         #expect(projectile.speed == 3600)
     }
 
-    /// The DATA flag bits docs/formats/projectiles.md lists.
+    /// The DATA flag bits docs/skyrim/formats/projectiles.md lists.
     @Test func flagBitsMatchTheDocumentedTable() {
         let documented: [(Projectile.Flags, UInt16)] = [
             (.hitscan, 0x01), (.explosion, 0x02), (.alternateTrigger, 0x04),

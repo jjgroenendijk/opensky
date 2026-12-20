@@ -1,6 +1,6 @@
 // Whether this GPU can run the ray-traced effects. Hardware ray tracing starts with the
 // Apple9 family (M3); M1 and M2 trace rays in software, which is too slow per pixel.
-// See docs/rendering/ray-traced-shadows.md.
+// See docs/opensky/rendering/ray-traced-shadows.md.
 
 public import Metal
 

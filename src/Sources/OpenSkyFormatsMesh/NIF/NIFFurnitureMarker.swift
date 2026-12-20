@@ -1,5 +1,5 @@
 // `BSFurnitureMarkerNode`: the places where an actor sits, lies, or leans on a
-// furniture mesh. Layout: docs/formats/nif.md.
+// furniture mesh. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
 import OpenSkyFormatsCore

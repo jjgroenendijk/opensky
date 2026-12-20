@@ -1,6 +1,6 @@
 // What a clip annotation asks the engine to do, beyond the graph itself. The text is
 // `<event>` or `<event>.<payload>`, as the census of the install's clips shows.
-// See docs/engine/animation-events.md.
+// See docs/skyrim/animation/animation-events.md.
 
 import Foundation
 

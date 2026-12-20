@@ -1,5 +1,5 @@
 // Which actor the melee magnetism rule turns with: the nearest one the view ray passes
-// through. docs/engine/combat-assist.md#in-opensky.
+// through. docs/opensky/combat/assist.md#in-opensky.
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

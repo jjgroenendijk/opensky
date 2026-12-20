@@ -1,4 +1,5 @@
-// The cell visibility data over the distant LOD tree (docs/engine/distant-lod.md#visibility-data).
+// The cell visibility data over the distant LOD tree
+// (docs/skyrim/world/distant-lod.md#visibility-data).
 
 import Foundation
 import OpenSkyFormatsCore

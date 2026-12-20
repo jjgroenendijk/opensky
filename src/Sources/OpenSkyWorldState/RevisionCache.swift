@@ -1,5 +1,5 @@
 // One value kept until the inputs it was built from change.
-// See docs/engine/runtime-state.md#caching-derived-views.
+// See docs/opensky/saves/runtime-state.md#caching-derived-views.
 
 /// `Key` holds the revisions and the cheap inputs the value reads, so an unchanged
 /// key means the value a fresh build would give.

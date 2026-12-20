@@ -1,5 +1,5 @@
 // What the local map's image pass needs: the fog as a grid of vertex alphas over the
-// map, drawn smooth between the vertices. See docs/engine/local-map.md.
+// map, drawn smooth between the vertices. See docs/skyrim/ui/local-map.md.
 
 import simd
 

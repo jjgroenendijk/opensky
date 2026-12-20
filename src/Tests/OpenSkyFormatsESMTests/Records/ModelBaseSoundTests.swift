@@ -1,5 +1,5 @@
 // Sound fields on ModelBase (DOOR, ACTI, CONT) from synthetic ESM fields.
-// Layout: docs/formats/world-records.md.
+// Layout: docs/skyrim/formats/world-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // Object LOD keeps every large reference of a block in one `BSSubIndexTriShape`. Its
 // segments split that shape by cell, so the large-reference ring can hide one cell's part
-// (docs/formats/lod.md, "Large references").
+// (docs/skyrim/formats/lod.md, "Large references").
 
 import Foundation
 import OpenSkyFormatsCore

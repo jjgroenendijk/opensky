@@ -1,5 +1,5 @@
 // When a walk to furniture counts as arrived, and the turn to the seat's heading before
-// the entry clip. See docs/engine/furniture.md#arriving-at-the-seat.
+// the entry clip. See docs/skyrim/world/furniture.md#arriving-at-the-seat.
 
 import Foundation
 public import OpenSkyGameData

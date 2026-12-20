@@ -2,7 +2,7 @@
 // refreshes twice a second; one walk is about 900 `PerkStore.resolve` calls.
 // A tree's key list changes only on a rewire (`invalidate()`). The owned count is
 // recounted when the owned list differs from the last one, which costs one short
-// array compare. See docs/engine/character-leveling.md.
+// array compare. See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 public import OpenSkyFormatsESM

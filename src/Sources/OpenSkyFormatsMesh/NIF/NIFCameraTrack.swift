@@ -1,6 +1,6 @@
 // The animated `NiCamera` of a CAMS camera mesh. Vanilla cameras animate the
 // root node above the camera, so the track is the nearest animated ancestor's
-// keys with the camera's offset below it. Layout: docs/formats/nif.md#camera-animation.
+// keys with the camera's offset below it. Layout: docs/skyrim/formats/nif.md#camera-animation.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // What a set of effects being applied came from, for the conditions on their
-// entries. See docs/engine/magic.md#conditions.
+// entries. See docs/skyrim/magic/active-effects.md#conditions.
 
 import Foundation
 public import OpenSkyConditions

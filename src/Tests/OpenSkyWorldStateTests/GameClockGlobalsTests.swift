@@ -1,6 +1,6 @@
 // The game clock and the vanilla time globals share one truth: reads project
 // from the clock, and `setGlobal` on a clock-owned ID moves the clock.
-// See docs/engine/game-clock.md.
+// See docs/skyrim/world/game-clock.md.
 
 import Foundation
 import OpenSkyEngineTesting

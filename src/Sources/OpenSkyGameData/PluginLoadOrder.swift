@@ -2,7 +2,7 @@
 // the official masters in canonical order, then Skyrim.ccc, then `*`-starred
 // plugins.txt lines. No plugins.txt means the masters alone. Names match `Data/`
 // case-insensitively; an absent plugin goes to `Resolution.missing`.
-// See docs/formats/plugins-txt.md.
+// See docs/skyrim/formats/plugins-txt.md.
 
 public import Foundation
 import OpenSkyFormatsCore

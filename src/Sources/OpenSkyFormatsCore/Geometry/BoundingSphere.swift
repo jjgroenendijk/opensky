@@ -1,5 +1,5 @@
 // The game's bound for scene graph culling: a centre and a radius.
-// See docs/rendering/actor-culling.md.
+// See docs/skyrim/rendering/actor-culling.md.
 
 public import simd
 

@@ -1,6 +1,6 @@
 // The stages one hit took a destructible reference through, for the session to show:
 // the model swap, the damage over time, the debris, and the explosion.
-// See docs/engine/papyrus-destruction.md#in-the-game.
+// See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
 
 public import OpenSkyFormatsESM
 

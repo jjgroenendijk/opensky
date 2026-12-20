@@ -1,6 +1,6 @@
 // ActionScript 1/2 bytecode model: the values an ACTIONRECORD stream decodes
 // into. This layer frames and names bytecode and runs nothing (SWF spec v19,
-// ch. 5, pp. 63-118; docs/formats/swf-actions.md).
+// ch. 5, pp. 63-118; docs/skyrim/formats/swf-actions.md).
 
 public import Foundation
 

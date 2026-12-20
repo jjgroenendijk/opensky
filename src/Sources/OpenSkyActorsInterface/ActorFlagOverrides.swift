@@ -1,7 +1,7 @@
 // What scripts and quest aliases change in an actor's `ACBS` record flags. A script's
 // `SetGhost`, `SetEssential`, or `SetProtected` wins over the record; a quest alias with
 // the Essential or Protected flag adds it while its quest runs (UESP "Skyrim Mod:Mod File
-// Format/QUST"). See docs/engine/papyrus-script-state.md.
+// Format/QUST"). See docs/skyrim/scripting/papyrus-script-state.md.
 
 public import OpenSkyFormatsESM
 

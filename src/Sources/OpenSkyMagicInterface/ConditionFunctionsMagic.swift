@@ -2,7 +2,7 @@
 // wbDefinitionsTES5.pas: 214 HasMagicEffect, 223 IsSpellTarget, 264 HasSpell, 570
 // HasEquippedSpell, 571 GetCurrentCastingType, 572 GetCurrentDeliveryType, 632
 // IsCasting, 699 HasMagicEffectKeyword. `HasMagicEffect` counts every effect a spell
-// acting on the actor can apply, active or not. See docs/engine/condition-functions.md.
+// acting on the actor can apply, active or not. See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

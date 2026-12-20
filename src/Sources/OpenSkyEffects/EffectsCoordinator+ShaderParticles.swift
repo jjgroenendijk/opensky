@@ -1,5 +1,5 @@
 // Effect shader particles: born on the target's bones, or at the point an effect plays at,
-// then handed to the renderer (docs/formats/effect-shaders.md#how-the-game-emits-particles).
+// then handed to the renderer (docs/skyrim/formats/effect-shaders.md#how-the-game-emits-particles).
 
 import Metal
 import OpenSkyFormatsCore

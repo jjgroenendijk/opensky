@@ -1,7 +1,7 @@
 // The world seam the combat loop drives through, and the values on either side.
 // One protocol, so the acceptance chain can drive the loop against a fake world.
 // The runtime changes the world only through these calls and never reads a
-// clock. See docs/engine/combat.md.
+// clock. See docs/skyrim/combat/loop.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyBehavior
@@ -308,7 +308,7 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// What `observer` makes of `target`, another actor.
     func combatReaction(of observer: ReferenceKey, toward target: ReferenceKey) -> ActorReaction?
     /// True when `observer`'s aggression and its reaction to `target` make it attack
-    /// `target` on sight (`docs/engine/hostility.md#aggression-draws-the-weapon`).
+    /// `target` on sight (`docs/skyrim/ai/hostility.md#aggression-draws-the-weapon`).
     func combatIsHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool
     /// Whether `key` is the player's follower.
     func combatIsTeammate(_ key: ReferenceKey) -> Bool

@@ -1,5 +1,5 @@
 // Reads one `NiControllerSequence` with its interpolators, keys, and text keys.
-// Layout: docs/formats/nif-sequences.md.
+// Layout: docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 import OpenSkyFormatsCore

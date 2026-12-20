@@ -1,7 +1,7 @@
 // The game settings that scale a leveled-list roll: the leveled-actor difficulty
 // multipliers, the encounter-level adjustments, and the special loot formula
 // (<https://ck.uesp.net/wiki/LeveledCharacter>, <https://ck.uesp.net/wiki/LeveledItem>).
-// See docs/engine/leveled-lists.md.
+// See docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsESM

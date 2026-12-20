@@ -1,6 +1,6 @@
 // Refraction shapes, such as the heat haze over a fire: after the blended groups the
 // scene pass splits on a colour copy, and each refraction shape draws that copy, bent
-// by its normal map (docs/rendering/surface-shading.md).
+// by its normal map (docs/skyrim/rendering/surface-shading.md).
 
 import Metal
 import OpenSkyRenderResources

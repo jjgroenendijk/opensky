@@ -1,7 +1,7 @@
 // `Game.AddHavokBallAndSocketConstraint` and `Game.RemoveHavokConstraints`: a pivot
 // on one reference's rigid body held to a pivot on another's. The app answers them
 // with ragdoll links and pins, so a live actor takes one only while it ragdolls (CK
-// wiki pages of both functions; docs/engine/papyrus-session-natives.md).
+// wiki pages of both functions; docs/skyrim/scripting/papyrus-session-natives.md).
 
 import Foundation
 import OpenSkyFormatsESM

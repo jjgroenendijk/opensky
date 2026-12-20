@@ -1,7 +1,7 @@
 // The developer console: typed lines, their output, and the command history. A line
 // runs a game command through the same router as the control socket, a classic console
 // command translated to one, or the bundled `openskycli`. The app's console window and
-// `openskycli game console` both drive it. See docs/tools/game-console.md.
+// `openskycli game console` both drive it. See docs/opensky/tools/game-console.md.
 
 import Foundation
 

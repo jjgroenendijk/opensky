@@ -1,5 +1,5 @@
 // A spell's main effect: the one that gives its hand art, its projectile, and its
-// explosion. See docs/engine/spellcasting.md#casting-cues.
+// explosion. See docs/skyrim/magic/spellcasting.md#casting-cues.
 
 import OpenSkyFormatsESM
 

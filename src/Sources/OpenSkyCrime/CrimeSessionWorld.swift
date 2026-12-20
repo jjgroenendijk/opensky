@@ -1,6 +1,6 @@
 // The world side of the crime domain: what `CrimeCoordinator` reads from and
 // asks of the running session. The app answers it; a test passes a fake.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 public import OpenSkyCrimeInterface
 public import OpenSkyFactionsInterface

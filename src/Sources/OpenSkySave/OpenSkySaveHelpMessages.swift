@@ -1,5 +1,5 @@
 // HELP chunk: help-message counts per input event, on the player's delta.
-// Layout: docs/formats/opensky-save-world-chunks.md.
+// Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

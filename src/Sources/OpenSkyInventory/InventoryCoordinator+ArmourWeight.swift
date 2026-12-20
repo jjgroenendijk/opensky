@@ -1,6 +1,6 @@
 // Worn armour at its Mod Armor Weight value: Conditioning and Unhindered make worn
 // armour weigh nothing. The carried total and the detection noise both read it.
-// See docs/engine/perk-entry-points.md.
+// See docs/skyrim/progression/perk-entry-points.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

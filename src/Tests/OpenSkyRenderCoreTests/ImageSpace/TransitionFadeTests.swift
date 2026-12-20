@@ -1,5 +1,5 @@
 // The engine's fade overlay: a fade out stays open at black, a fade in closes it, and a
-// new fade goes on from the current cover (docs/engine/fade-overlay.md).
+// new fade goes on from the current cover (docs/skyrim/ui/fade-overlay.md).
 
 @testable import OpenSkyRenderCore
 import Testing

@@ -1,6 +1,6 @@
 // REFR placed reference: a base record at a world position, plus optional
 // teleport, links, primitive, and ownership (XOWN, XRNK, XCNT). In Skyrim XOWN
-// is a plain FormID. Layout and sources: docs/formats/placed-references.md.
+// is a plain FormID. Layout and sources: docs/skyrim/formats/placed-references.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -8,7 +8,7 @@ import simd
 
 nonisolated public struct PlacedReference: Sendable {
     /// DATA field: 24 bytes, positions in game units, rotations in radians
-    /// (Skyrim world axes — see docs/decisions/coordinates.md).
+    /// (Skyrim world axes — see docs/skyrim/world/coordinates.md).
     public struct Placement: Equatable, Sendable {
         public let position: SIMD3<Float>
         public let rotation: SIMD3<Float>

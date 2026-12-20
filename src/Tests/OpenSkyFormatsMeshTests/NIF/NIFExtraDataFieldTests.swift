@@ -1,5 +1,5 @@
 // Each field of the extra data values, read by name rather than through `==`
-// (docs/formats/nif-extra-data.md).
+// (docs/skyrim/formats/nif-extra-data.md).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

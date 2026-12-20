@@ -1,5 +1,5 @@
 // The HUD notices of a refused cast or shout, from the `sMagicCast*` string settings
-// and `sFailSpendSoul`. See docs/engine/spellcasting.md.
+// and `sFailSpendSoul`. See docs/skyrim/magic/spellcasting.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

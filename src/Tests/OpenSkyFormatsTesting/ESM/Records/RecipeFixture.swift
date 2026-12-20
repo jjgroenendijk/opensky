@@ -1,5 +1,5 @@
 // Synthetic COBJ records, shared by the decoder tests and the recipe store
-// tests. Layout: docs/formats/recipes.md.
+// tests. Layout: docs/skyrim/formats/recipes.md.
 
 public import Foundation
 

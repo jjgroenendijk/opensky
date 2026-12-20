@@ -1,6 +1,6 @@
 // MetalFX frame interpolation: one extra frame between every two real frames, so the
 // display shows twice the real frame rate. It runs after the temporal upscaler and reuses
-// its depth and motion. See docs/rendering/frame-interpolation.md.
+// its depth and motion. See docs/opensky/rendering/frame-interpolation.md.
 
 public import Metal
 import MetalFX

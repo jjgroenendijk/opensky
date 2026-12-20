@@ -1,7 +1,7 @@
 // The running state a save keeps beside the world state: the idle each actor plays,
 // the scripted moves, and the social timers. Each lives in its coordinator while the
 // game runs. A save writes it into the store just before the snapshot, and a load
-// takes it back out (docs/engine/runtime-state.md#save-and-load).
+// takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
 
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface

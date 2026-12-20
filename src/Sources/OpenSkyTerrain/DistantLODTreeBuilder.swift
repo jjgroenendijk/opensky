@@ -131,7 +131,7 @@ nonisolated extension DistantLODBuilder {
     }
 
     /// A tree inside the load distance draws as LOD, unless its cell is loaded:
-    /// a loaded cell draws its full trees (docs/engine/distant-lod.md).
+    /// a loaded cell draws its full trees (docs/skyrim/world/distant-lod.md).
     static func drawsTreeLOD(
         at position: SIMD3<Float>,
         center: SIMD3<Float>,

@@ -1,7 +1,7 @@
 // A body's contacts on one surface carry its weight together, at the point under
 // its centre of mass. Solving the corners one by one let the first corner take
 // the whole load each step, which spun a goblet off its foot.
-// See docs/engine/dynamic-narrowphase.md#contact-patches.
+// See docs/opensky/physics/dynamic-narrowphase.md#contact-patches.
 
 import simd
 

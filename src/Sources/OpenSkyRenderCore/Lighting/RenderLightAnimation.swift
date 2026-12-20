@@ -1,6 +1,6 @@
 // Flicker and pulse for placed lights. The game's exact curves are not known;
 // these are OpenSky shapes driven by the LIGH flicker values
-// (docs/formats/lighting.md, docs/engine/interiors.md).
+// (docs/skyrim/formats/lighting.md, docs/skyrim/world/interiors.md).
 
 public import OpenSkyFormatsESM
 import simd

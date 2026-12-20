@@ -1,5 +1,5 @@
 // Particle arrays: births on source lines, and the walk over a target's nodes.
-// Rules: docs/formats/art-objects.md#particle-arrays.
+// Rules: docs/skyrim/formats/art-objects.md#particle-arrays.
 
 import OpenSkyFormatsMesh
 import OpenSkyRenderCore

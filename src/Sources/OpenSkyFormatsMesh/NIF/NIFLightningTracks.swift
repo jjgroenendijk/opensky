@@ -1,5 +1,5 @@
 // The tracks that feed a lightning controller: its own interpolators, or those a
-// controller sequence names by interpolator ID. Layout: docs/formats/nif-controllers.md.
+// controller sequence names by interpolator ID. Layout: docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 import OpenSkyFormatsCore

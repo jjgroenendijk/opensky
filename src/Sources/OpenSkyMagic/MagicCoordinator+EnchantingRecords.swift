@@ -1,5 +1,5 @@
 // The enchanting state saved on the player: disenchanting teaches a base, and each made item
-// keeps its profile. See docs/engine/enchanting.md.
+// keeps its profile. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 import OpenSkyActorsInterface

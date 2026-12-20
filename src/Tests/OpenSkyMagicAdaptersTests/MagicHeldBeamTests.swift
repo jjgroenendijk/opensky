@@ -1,4 +1,4 @@
-// A held beam spell launches its bolt from the casting hand (docs/engine/lightning-beams.md).
+// A held beam spell launches its bolt from the casting hand (docs/skyrim/magic/lightning-beams.md).
 
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting

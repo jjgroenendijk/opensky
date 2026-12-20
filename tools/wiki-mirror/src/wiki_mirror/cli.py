@@ -1,7 +1,8 @@
 """Download or update an offline Markdown copy of the Creation Kit wiki or the UESP wiki.
 
 A second run fetches only pages whose revision changed, then converts every stored page
-again. docs/tools/offline-wikis.md has the mirror layout and the reasons behind the two sources.
+again. docs/opensky/tools/offline-wikis.md has the mirror layout and the reasons behind the
+two sources.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 // Clearing one skill's perk tree and refunding its points, two ways: a legendary
 // skill (UESP Skyrim:Skills) also drops the skill to `fLegendarySkillResetValue`, and
 // the Dragonborn altar (`DLC2MiraakAltarScript`) costs a dragon soul and keeps the
-// skill. See docs/engine/character-leveling.md.
+// skill. See docs/skyrim/progression/character-leveling.md.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

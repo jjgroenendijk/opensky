@@ -1,6 +1,6 @@
 // The shell of scene playback: owns the scene catalog, ticks playing scenes,
 // and keeps the last steps and lines for state reads. The rules live in
-// `SceneRuntime`. See docs/engine/coordinators.md and docs/engine/scenes.md.
+// `SceneRuntime`. See docs/opensky/core/coordinators.md and docs/skyrim/dialogue/scenes.md.
 
 public import OpenSkyDialogueInterface
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The procedure tree of an actor's current package: one a scene or a quest alias
 // gives it, or one its own schedule picked. A scene action is done when the tree is.
-// See docs/engine/package-schedules.md, "Scene packages".
+// See docs/skyrim/ai/package-schedules.md, "Scene packages".
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
@@ -81,7 +81,7 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
     }
 
     /// Jog runs and fast walk walks, and `walkRunBlend` sets their speed. A value the
-    /// game does not name walks (docs/formats/packages.md#preferred-speed). Always sneak
+    /// game does not name walks (docs/skyrim/formats/packages.md#preferred-speed). Always sneak
     /// sneaks whatever the speed.
     static func gait(of general: Package.GeneralData) -> LocomotionGait? {
         guard !general.alwaysSneaks else { return .sneak }

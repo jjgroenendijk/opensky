@@ -1,6 +1,6 @@
 // The shell around `LockCore` and `LockpickingSession`: lock state in the world
 // store, keys and lockpicks in the inventory, perks and skill use through the port.
-// See docs/engine/locks.md.
+// See docs/skyrim/world/locks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

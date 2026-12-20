@@ -1,6 +1,6 @@
 // A sheathed weapon is the same skinned attachment as a drawn one. The pose moves
 // its hand node onto the sheath node, so a draw or a sheathe needs no rebuild.
-// See docs/engine/actor-resolution.md.
+// See docs/skyrim/actors/actor-resolution.md.
 
 public import OpenSkyFormatsCore
 

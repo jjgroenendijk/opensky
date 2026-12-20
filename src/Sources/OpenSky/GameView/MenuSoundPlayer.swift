@@ -1,6 +1,6 @@
 // Plays an interface sound by the editor ID of its `SNDR` or `SOUN` record, such as
 // `UIMenuOK`, or adds the music type of that name. The menu movies' `PlaySound` calls and
-// lockpicking use it. See docs/formats/sound.md#soun.
+// lockpicking use it. See docs/skyrim/formats/sound.md#soun.
 
 import Foundation
 import OpenSkyAudio

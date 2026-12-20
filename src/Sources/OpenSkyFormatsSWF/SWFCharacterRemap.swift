@@ -1,7 +1,7 @@
 // Shifts every character ID of an imported movie by one offset, so its IDs
 // cannot collide with the importer's. A missed ID field gives a wrong movie,
 // so every ID-bearing field is listed in the code below.
-// See docs/formats/swf-display-list.md.
+// See docs/skyrim/formats/swf-display-list.md.
 
 import Foundation
 

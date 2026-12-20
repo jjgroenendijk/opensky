@@ -1,5 +1,5 @@
 // A mine waits armed until a hostile living actor comes near, then burns a short fuse.
-// Runes and alternate-trigger projectiles share it. See docs/engine/explosions.md#mines.
+// Runes and alternate-trigger projectiles share it. See docs/skyrim/combat/explosions.md#mines.
 
 import Foundation
 public import OpenSkyFormatsESM

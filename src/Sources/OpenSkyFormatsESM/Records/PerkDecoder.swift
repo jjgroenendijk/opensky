@@ -246,7 +246,7 @@ nonisolated public struct PerkContents: Sendable {
                 if function?.readsActorValuePair == true {
                     // The actor value is a float that holds the index, so an
                     // integer read gives the bit pattern (0x43120000, not 146).
-                    // Source: docs/formats/perks.md.
+                    // Source: docs/skyrim/formats/perks.md.
                     return try .actorValueMultiplier(
                         actorValue: PerkFunctionData.actorValueIndex(
                             fromFloat: reader.readFloat32()

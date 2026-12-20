@@ -1,6 +1,6 @@
 // Blood beyond the impact: the splatters on the screen when the player is hit, the
 // blood a weapon keeps, and the default blood of a hit with no impact data
-// (docs/rendering/visual-effects.md#blood).
+// (docs/opensky/rendering/visual-effects.md#blood).
 
 import Metal
 public import OpenSkyFormatsESM

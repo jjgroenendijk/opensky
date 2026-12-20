@@ -47,7 +47,7 @@ nonisolated extension RenderScene {
 
 nonisolated extension RenderScene {
     /// The lights whose sphere reaches a draw's bound sphere, as the game tests them
-    /// (docs/rendering/surface-shading.md#the-games-lit-surface). OpenSky's draws group
+    /// (docs/skyrim/rendering/surface-shading.md#the-games-lit-surface). OpenSky's draws group
     /// many objects, so it keeps the lights that cover the most:
     /// (distance - bound radius) / light radius, smallest first, ties in scene order.
     /// `landscape` drops the lights that skip the land; `room` drops the portal-strict

@@ -1,5 +1,5 @@
 // What the water sound reads around the listener: the open sound of the water under it
-// and which ground near it lies under water. See docs/formats/water.md#water-sound.
+// and which ground near it lies under water. See docs/skyrim/formats/water.md#water-sound.
 
 import OpenSkyAudio
 import OpenSkyFormatsESM

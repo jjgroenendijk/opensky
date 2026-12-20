@@ -79,7 +79,7 @@ extension CombatCoordinator {
     }
 
     /// Starts a pain reaction unless `actor` reacted within `fPainDelay`.
-    /// See docs/engine/hit-reactions.md#pain-reaction.
+    /// See docs/skyrim/combat/hit-reactions.md#pain-reaction.
     @discardableResult
     public func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
         WorldCalls(owner: self).reactToPain(actor, cause: cause)

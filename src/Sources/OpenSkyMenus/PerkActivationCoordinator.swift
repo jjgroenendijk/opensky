@@ -1,6 +1,6 @@
 // The player's Activate perk choices on a use-key press: run-now choices run, one
 // offered choice runs alone, and several open a menu beside the target's own action.
-// `PerkActivationPlan` holds the rules. See docs/engine/perks.md.
+// `PerkActivationPlan` holds the rules. See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

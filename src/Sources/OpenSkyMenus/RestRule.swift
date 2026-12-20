@@ -1,6 +1,6 @@
 // When the game refuses to let the player wait or sleep. The reasons and their
 // texts are the `sNoWait*` and `sNoSleep*` game settings listed on the CK wiki
-// "Category:Settings" page. See docs/engine/sleep-wait.md.
+// "Category:Settings" page. See docs/skyrim/world/sleep-wait.md.
 
 import Foundation
 public import OpenSkyGameData

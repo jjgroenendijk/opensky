@@ -1,5 +1,5 @@
 // Bound weapons (`WEAP` flags-2 0x2000) leave the inventory when put away and stay on
-// through a bulk unequip. See docs/formats/item-records.md.
+// through a bulk unequip. See docs/skyrim/formats/item-records.md.
 
 import Foundation
 import OpenSkyFeaturesTesting

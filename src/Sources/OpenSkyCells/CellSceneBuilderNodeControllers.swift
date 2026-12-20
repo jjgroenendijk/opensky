@@ -1,7 +1,7 @@
 // Placed meshes with free-running node controllers or billboards in a cell build: a
 // reference that no object graph or door sequence animates, whose mesh has an active
 // controller, or a billboard the vertex shader cannot turn, draws its own node-skinned copy.
-// See docs/engine/object-animation.md#node-controllers.
+// See docs/skyrim/animation/object-animation.md#node-controllers.
 
 import Foundation
 import OpenSkyActorPresentation

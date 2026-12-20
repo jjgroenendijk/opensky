@@ -11,7 +11,7 @@ public import simd
 nonisolated public struct Mesh: Sendable {
     public let name: String?
     /// Mesh-local -> model-root transform (column vectors, `M * v`; see
-    /// docs/decisions/coordinates.md).
+    /// docs/skyrim/world/coordinates.md).
     public let transform: float4x4
     public let positions: [SIMD3<Float>]
     public let normals: [SIMD3<Float>]
@@ -30,7 +30,7 @@ nonisolated public struct Mesh: Sendable {
     /// The index count of each detail level (`MeshLODLevels`); empty for one level.
     public let lodIndexCounts: [Int]
     /// The segment of an object LOD large-reference shape this piece came from; segment
-    /// `k` holds the large references of one cell (docs/formats/lod.md).
+    /// `k` holds the large references of one cell (docs/skyrim/formats/lod.md).
     public let objectLODSegment: Int?
     /// Nil unless the shape is rigid and hangs below an `NiBillboardNode`.
     public let billboard: MeshBillboard?
@@ -70,7 +70,7 @@ nonisolated public struct Mesh: Sendable {
 
 /// The nearest `NiBillboardNode` above a rigid shape, in the shape's own frame. The vertex
 /// shader turns the shape about the node so the node faces the camera by its mode
-/// (docs/formats/nif-sequences.md#billboard-nodes).
+/// (docs/skyrim/formats/nif-sequences.md#billboard-nodes).
 nonisolated public struct MeshBillboard: Equatable, Sendable {
     public let pivot: SIMD3<Float>
     /// The node's rest rotation.

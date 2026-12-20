@@ -1,6 +1,6 @@
 // The expression a face holds from the actor's own state: fear, combat, the line it
 // says, or its mood. The order and the weights follow the game
-// (docs/engine/face-morphs.md#mood-and-combat).
+// (docs/skyrim/actors/face-morphs.md#mood-and-combat).
 
 import Foundation
 public import OpenSkyFormatsESM

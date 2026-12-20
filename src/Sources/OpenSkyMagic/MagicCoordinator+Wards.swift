@@ -2,7 +2,7 @@
 // ward's strength coming back. UESP "Skyrim:Ward": "Whenever HP of the Ward drops
 // below maximum value, it will immediately start regenerating it", and a spell that
 // breaks a ward does no damage, "but you will be staggered".
-// See docs/engine/spell-delivery.md#defences.
+// See docs/skyrim/magic/spell-delivery.md#defences.
 
 import Foundation
 import OpenSkyActorsInterface

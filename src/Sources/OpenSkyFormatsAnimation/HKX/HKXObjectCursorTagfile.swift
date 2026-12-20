@@ -1,7 +1,7 @@
 // How a cursor over a tagfile value finds the member a packfile decoder asks
 // for. A decoder names a member by its path (`m_controlData.m_tau`,
 // `hkaBone::m_name`, `m_gains[2]`); a tagfile writes the same names without
-// `m_`. See docs/formats/hkt-tagfile.md, "Reading tagfile objects".
+// `m_`. See docs/skyrim/formats/hkt-tagfile.md, "Reading tagfile objects".
 
 import Foundation
 

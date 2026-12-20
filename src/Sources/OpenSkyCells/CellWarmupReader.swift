@@ -1,6 +1,6 @@
 // Sends the read hints of a cell warm-up on a queue of its own. A hint waits for its
 // read when the pages are not in memory, so the build thread must never send one
-// (docs/engine/cell-streaming.md#warm-up).
+// (docs/skyrim/world/cell-streaming.md#warm-up).
 
 import Foundation
 public import OpenSkyAssetCache

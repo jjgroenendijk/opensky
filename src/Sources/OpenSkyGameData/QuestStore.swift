@@ -1,7 +1,7 @@
 // QUST index, immutable after construction. Over a load order, quest FormIDs use
 // the load-order space of `FormIDResolver.loadOrder`, and a later plugin's record
 // wins. Quest state lives in the runtime, not here. Editor-ID lookup ignores case,
-// as scripts and the console do (docs/formats/quest-records.md).
+// as scripts and the console do (docs/skyrim/formats/quest-records.md).
 
 import Foundation
 import OpenSkyFormatsCore
@@ -203,12 +203,12 @@ nonisolated public final class QuestStore: Sendable {
     }
 
     /// Quests that start from the actor dialogue event (`ENAM` "ADIA"). Their scenes are
-    /// conversation scenes: docs/engine/conversation-scenes.md.
+    /// conversation scenes: docs/skyrim/dialogue/conversation-scenes.md.
     public var conversationQuests: Set<FormID> {
         Set(questsByFormID.lazy.filter { $0.value.event == "ADIA" }.map { FormID($0.key) })
     }
 
-    /// The quests a game starts by itself (docs/engine/story-manager.md#start-game-pass):
+    /// The quests a game starts by itself (docs/skyrim/quests/story-manager.md#start-game-pass):
     /// "Start Game Enabled" and no story manager event, by load-order FormID.
     public var startGameQuests: [FormID] {
         questsByFormID

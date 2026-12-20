@@ -1,5 +1,5 @@
 // The idle markers near the player, and which sandboxing actor walks to which.
-// See docs/engine/idle-runtime.md.
+// See docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 import OpenSkyBehavior

@@ -1,5 +1,5 @@
 // The game settings that decide how hard hits, explosions, and projectiles push actors
-// and loose objects, and when a falling object hurts (docs/engine/impulses.md).
+// and loose objects, and when a falling object hurts (docs/skyrim/physics/impulses.md).
 
 import Foundation
 public import OpenSkyCombatInterface

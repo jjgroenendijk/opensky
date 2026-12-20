@@ -1,7 +1,7 @@
 // What an NPC equips from the items it carries, on top of its outfit. The game
 // picks the best item of each kind (UESP Skyrim:Followers, "Follower Equipment").
 // A bow or crossbow brings the best matching ammunition.
-// See docs/engine/actor-resolution.md.
+// See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -140,7 +140,7 @@ nonisolated extension EquipmentCatalog {
     }
 
     /// A weapon flagged as not used in normal combat scores 0
-    /// (docs/formats/item-records.md#weap).
+    /// (docs/skyrim/formats/item-records.md#weap).
     private static func score(_ item: EquippableItem, _ preference: WeaponPreference) -> Float {
         isOutOfCombat(item) ? 0 : preference.score(item)
     }

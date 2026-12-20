@@ -1,12 +1,12 @@
 // Placed-reference subrecords shared by REFR, ACHR, PHZD, and PGRE: XLOC lock
 // data, XESP enable parent, and the XMRK map-marker group. Decode only; the
-// runtime resolves the links. Layout and sources: docs/formats/placed-references.md.
+// runtime resolves the links. Layout and sources: docs/skyrim/formats/placed-references.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
 
 /// XLOC lock level. The game bands any number by the `iLockLevelMax*` settings, so a
-/// value between the Creation Kit's choices is valid (docs/engine/locks.md).
+/// value between the Creation Kit's choices is valid (docs/skyrim/world/locks.md).
 nonisolated public struct LockLevel: RawRepresentable, Hashable, Sendable {
     public let rawValue: UInt8
 

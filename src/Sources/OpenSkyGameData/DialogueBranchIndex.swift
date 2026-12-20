@@ -1,5 +1,5 @@
 // The DLBR and DLVW part of the dialogue store: branches per quest, and each
-// branch's topics through the DIAL BNAM link. See docs/formats/dialogue.md.
+// branch's topics through the DIAL BNAM link. See docs/skyrim/formats/dialogue.md.
 
 import Foundation
 import OpenSkyFormatsCore

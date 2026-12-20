@@ -2,7 +2,7 @@
 // GetClothingValue, 108 GetWeaponAnimType, 109 IsWeaponSkillType, 398 IsWeaponInList,
 // 465 GetKeywordItemCount, 597 GetEquippedItemType, 664 GetReplacedItemType, 682
 // WornHasKeyword, 706 HasBoundWeaponEquipped, 722 WornApparelHasKeywordCount.
-// See docs/engine/condition-functions-world.md#equipment.
+// See docs/skyrim/scripting/condition-functions-world.md#equipment.
 
 import Foundation
 import OpenSkyConditions

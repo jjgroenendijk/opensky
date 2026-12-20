@@ -1,5 +1,5 @@
 // A mesh's rest vertices and triangles read back from its shared buffers, for a CPU
-// simulation of the drawn shape, such as the cape cloth (docs/engine/cape-cloth.md).
+// simulation of the drawn shape, such as the cape cloth (docs/skyrim/actors/cape-cloth.md).
 
 import Foundation
 @preconcurrency @unsafe import Metal

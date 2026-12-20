@@ -1,6 +1,6 @@
 // OpenSkyBridge: runs the console commands OpenSky sends and reports the player's state,
 // so the reference game follows OpenSky without typed keys. It changes no game rule and
-// draws nothing (docs/tools/reference-game.md).
+// draws nothing (docs/opensky/tools/reference-game.md).
 #include "Channel.h"
 #include "State.h"
 #include "Watch.h"

@@ -1,6 +1,6 @@
 // Contacts between two dynamic bodies, one volume pair at a time: two hulls meet
 // by face clipping, two radial volumes at their closest points, and a hull and a
-// radial volume by samples. See docs/engine/dynamic-narrowphase.md#body-against-body.
+// radial volume by samples. See docs/opensky/physics/dynamic-narrowphase.md#body-against-body.
 
 import simd
 

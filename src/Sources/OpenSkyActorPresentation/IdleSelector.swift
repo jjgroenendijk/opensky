@@ -1,6 +1,6 @@
 // Picks one ambient idle for an actor from a marker's IDLA list or from the
 // related-idle tree, and records why every other candidate lost. The rules
-// and their sources: docs/engine/idle-runtime.md.
+// and their sources: docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -104,7 +104,7 @@ nonisolated public struct IdleSelector {
 
     /// Every passing idle with an event, depth first: a node, then its children in
     /// sibling order. A failing node hides everything below it. Flight path builders read
-    /// the tree this way (docs/engine/dragon-landing.md#candidates).
+    /// the tree this way (docs/skyrim/world/dragon-landing.md#candidates).
     public func passing(roots: [ResolvedRecord<IdleAnimation>]) -> [ResolvedRecord<IdleAnimation>] {
         roots.flatMap(passing(below:))
     }

@@ -204,7 +204,7 @@ extension AIPackageActsAdapter.Speech {
     /// DialogueActivate: with the player, the actor has walked up and opens the
     /// conversation; with an NPC,
     /// it sends `ADIA` and waits for a quest to answer, and the social pass walks it to
-    /// the partner (docs/engine/random-conversations.md#the-dialogueactivate-procedure).
+    /// the partner (docs/skyrim/dialogue/random-conversations.md#the-dialogueactivate-procedure).
     func talk(to target: ReferenceKey, from actor: ReferenceKey) -> PackageActionResult {
         if target == .player {
             game.headTracking.setLookTarget(.player, for: actor, dialogue: true)

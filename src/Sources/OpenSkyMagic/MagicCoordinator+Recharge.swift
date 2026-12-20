@@ -1,6 +1,6 @@
 // Putting charge back into an enchanted weapon: a soul gem the player spends, or Soul
 // Siphon's share of a creature's soul at a killing blow. The charge goes on the
-// weapon's best copy. See docs/engine/item-enchantments.md.
+// weapon's best copy. See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 import OpenSkyActorsInterface

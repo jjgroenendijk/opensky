@@ -2,7 +2,7 @@
 // turns a listener context into a playlist plus the advance and crossfade policy.
 // Precedence: CELL.XCMO -> LCTN.NAM1 -> first REGN.RDMO of the cell's XCLR
 // regions -> WRLD.ZNAM. The exploration, town, and interior states are derived, not
-// authored (docs/engine/music.md).
+// authored (docs/skyrim/audio/music.md).
 
 import Foundation
 import OpenSkyFormatsCore
@@ -83,7 +83,7 @@ nonisolated public struct MusicContext: Equatable, Sendable {
 }
 
 /// The three music states milestone 9.2.3 names. Derivation and limits:
-/// docs/engine/music.md.
+/// docs/skyrim/audio/music.md.
 nonisolated public enum MusicState: String, Equatable, Sendable, CaseIterable {
     /// Any interior CELL, whatever playlist it selects.
     case interior
@@ -350,7 +350,7 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
 
     /// Bethesda's combat playlists are named `MUSCombat<Something>`. That is a
     /// naming convention, not data: a load order that renames them selects nothing
-    /// and the music stays as it was (docs/engine/music.md).
+    /// and the music stays as it was (docs/skyrim/audio/music.md).
     public static let combatEditorIDPrefix = "muscombat"
 
     private static func derivedState(isInterior: Bool, editorID: String?) -> MusicState {

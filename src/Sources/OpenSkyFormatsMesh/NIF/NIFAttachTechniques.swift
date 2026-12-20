@@ -1,5 +1,5 @@
 // The attach techniques an art model names in its root's `AttachT` strings.
-// Rules: docs/formats/art-objects.md#attach-techniques.
+// Rules: docs/skyrim/formats/art-objects.md#attach-techniques.
 
 import Foundation
 

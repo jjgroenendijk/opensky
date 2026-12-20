@@ -1,7 +1,7 @@
 // Actor-body condition functions, from xEdit wbDefinitionsTES5.pas: 69 GetIsRace,
 // 102 IsTorchOut, 103 IsShieldOut, 313 GetPairedAnimation, 365 IsChild, 594
 // GetIsFlying, 715 IsUndead. Idle markers and camera paths test them.
-// See docs/engine/condition-functions.md.
+// See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

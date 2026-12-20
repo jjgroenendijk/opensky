@@ -1,5 +1,5 @@
 // One change form: a record's runtime change, as a ref id, change flags, a form type,
-// a version, and data that may be zlib compressed. See docs/formats/ess-change-forms.md.
+// a version, and data that may be zlib compressed. See docs/skyrim/formats/ess-change-forms.md.
 
 public import Foundation
 import OpenSkyFormatsCore

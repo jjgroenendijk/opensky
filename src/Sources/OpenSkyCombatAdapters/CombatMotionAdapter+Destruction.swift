@@ -1,5 +1,5 @@
 // The destructible objects a weapon can strike, and the hit damage they take through
-// the script bridge. See docs/engine/papyrus-destruction.md#in-the-game.
+// the script bridge. See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
 
 import OpenSkyCells
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The idle an actor plays when the game saves, and the idle's target. A load plays it
-// again on the actor (docs/engine/idle-runtime.md#what-a-save-keeps).
+// again on the actor (docs/skyrim/animation/idle-runtime.md#what-a-save-keeps).
 
 import Foundation
 public import OpenSkyFormatsESM

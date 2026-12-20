@@ -1,6 +1,6 @@
 // Emitter controllers a controller manager feeds: the default sequence's keys
 // replace the blend interpolators. Layouts per NifTools nif.xml (develop 292bb94);
-// docs/formats/nif-particles.md.
+// docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

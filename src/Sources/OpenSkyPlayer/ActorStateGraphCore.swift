@@ -15,7 +15,7 @@ nonisolated public struct ActorStateGraphInputs: Equatable, Sendable {
     public var isPowerAttacking = false
     public var isBlocking = false
     public var isBowDrawn = false
-    /// The `iRightHandType` encoding (docs/engine/combat-graph-names.md).
+    /// The `iRightHandType` encoding (docs/skyrim/combat/graph-names.md).
     public var rightHandType: Int32 = 0
     public var leftHandType: Int32 = 0
     /// The numbers of the last completed draw, which the drawn-hand variables keep.
@@ -167,7 +167,7 @@ nonisolated public enum ActorStateGraphCore: Sendable {
     }
 
     /// The player's attack timing, as read from the reference game's player graph
-    /// (docs/engine/actor-state-graph.md#attack-timing). Constant for every attack.
+    /// (docs/skyrim/animation/actor-state-graph.md#attack-timing). Constant for every attack.
     public static let attackTiming: [(name: String, value: Float)] = [
         (ActorStateGraphNames.attackPowerStartTime, 0.366_666_7),
         (ActorStateGraphNames.attackIntroLength, 0),

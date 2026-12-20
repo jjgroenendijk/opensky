@@ -1,11 +1,11 @@
-// Where a cart rider stands once its exit idle ends. See docs/engine/vehicles.md.
+// Where a cart rider stands once its exit idle ends. See docs/skyrim/world/vehicles.md.
 
 public import OpenSkyWorldState
 import simd
 
 nonisolated extension VehicleCore {
     /// `pose` with its heading only: from the frame after `ExitCartBegin` a passenger is drawn
-    /// with its own tilt, which is level, not the cart's (docs/engine/actor-tilt.md).
+    /// with its own tilt, which is level, not the cart's (docs/skyrim/actors/actor-tilt.md).
     public static func upright(_ pose: ReferenceTransformOverride) -> ReferenceTransformOverride {
         ReferenceTransformOverride(
             position: pose.position, rotation: SIMD3(0, 0, pose.rotation.z), scale: pose.scale

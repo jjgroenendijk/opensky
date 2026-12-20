@@ -1,5 +1,5 @@
 // An NPC's held staff is a spell option while its charge covers one cast, and it casts
-// from its hand without being readied (docs/engine/combat-equipment.md).
+// from its hand without being readied (docs/skyrim/combat/equipment.md).
 
 import OpenSkyActorsInterface
 import OpenSkyCombat

@@ -1,5 +1,5 @@
 // ECZN encounter zone. DATA is 12 bytes; older records can end after its two
-// FormIDs at byte 8. Layout and sources: docs/formats/records.md.
+// FormIDs at byte 8. Layout and sources: docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

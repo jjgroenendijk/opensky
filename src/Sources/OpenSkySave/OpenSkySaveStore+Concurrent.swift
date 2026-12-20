@@ -1,5 +1,5 @@
 // The save file work the app runs off the main actor. Each function reads or writes
-// files on the concurrent pool; see docs/decisions/concurrency.md.
+// files on the concurrent pool; see docs/opensky/decisions/concurrency.md.
 
 import Foundation
 import OpenSkyGameData

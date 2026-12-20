@@ -1,6 +1,6 @@
 // Use-key presses the game refuses with a notice: an actor that cannot talk, a busy
 // or used piece of furniture, a parent-activated object, and use during combat. The
-// texts are string settings. See docs/engine/interaction.md#refused-activations.
+// texts are string settings. See docs/skyrim/world/interaction.md#refused-activations.
 
 public import OpenSkyGameData
 public import OpenSkyWorldInterface

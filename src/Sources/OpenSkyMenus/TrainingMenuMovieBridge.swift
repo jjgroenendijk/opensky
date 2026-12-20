@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\trainingmenu.swf`. The engine writes the card's
 // text fields under `/TrainingMenuObj` and sets the skill meter; the buttons call `Train`
-// and `Exit`. See docs/engine/training.md#training-menu.
+// and `Exit`. See docs/skyrim/progression/training.md#training-menu.
 
 import Foundation
 public import OpenSkyFormatsSWF

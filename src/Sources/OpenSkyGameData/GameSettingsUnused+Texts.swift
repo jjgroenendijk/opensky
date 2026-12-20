@@ -1,6 +1,6 @@
 // Text settings the game holds but no code path reads, as OpenSky observed: old menu
 // words, unread name tables (armour weights, seasons, spell and projectile types), and
-// texts of removed features. See docs/formats/gmst.md.
+// texts of removed features. See docs/skyrim/formats/gmst.md.
 
 nonisolated let neverReadTextSettings = [
     "sAccept",

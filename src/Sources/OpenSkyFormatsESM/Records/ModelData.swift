@@ -1,6 +1,6 @@
 // A model group: MODL path, MODT texture hashes, and MODS alternate textures.
 // Other model slots use the same layout under other tags (MOD2/MO2T/MO2S, ...).
-// Layout and sources: docs/formats/records.md.
+// Layout and sources: docs/skyrim/formats/records.md.
 
 public import Foundation
 import OpenSkyFormatsCore

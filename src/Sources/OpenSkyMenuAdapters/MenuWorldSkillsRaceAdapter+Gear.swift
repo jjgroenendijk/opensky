@@ -1,5 +1,5 @@
 // The race menu takes off what would hide the head while it is open
-// (docs/formats/race-data.md, the head and hair biped objects).
+// (docs/skyrim/formats/race-data.md, the head and hair biped objects).
 
 import OpenSkyActorsInterface
 public import OpenSkyFormatsESM

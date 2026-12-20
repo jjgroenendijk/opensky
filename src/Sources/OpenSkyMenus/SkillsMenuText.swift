@@ -1,4 +1,4 @@
-// The skills menu's questions, from string settings. See docs/engine/skills-menu.md.
+// The skills menu's questions, from string settings. See docs/skyrim/ui/skills-menu.md.
 
 public import OpenSkyGameData
 

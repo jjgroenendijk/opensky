@@ -1,5 +1,5 @@
 // The HUD movie's own timeline, where a hint or notice fades out after the engine hides
-// it (docs/rendering/hud.md#timing), and the key art its hints ask the engine for.
+// it (docs/skyrim/ui/hud.md#timing), and the key art its hints ask the engine for.
 
 import OpenSkyFormatsSWF
 import OpenSkyRendering

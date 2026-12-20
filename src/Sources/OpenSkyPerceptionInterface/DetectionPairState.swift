@@ -3,7 +3,7 @@
 // the eye opens gradually and a clipped doorway does not flicker (UESP
 // "Skyrim:Sneak"). The rates are ours, on `DetectionSettings`. `advance(by:)` is
 // pure, so stepping a pair every eighth step gives the same answer as every step.
-// See docs/engine/detection.md.
+// See docs/skyrim/ai/detection.md.
 
 import Foundation
 import simd

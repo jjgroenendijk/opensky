@@ -1,6 +1,6 @@
 // Plays one movie over everything, for `Game.PlayBink` and the logo before the title
 // menu. It opens a pausing menu, so the world and Papyrus stop while it plays, as the
-// game does. See docs/engine/movies.md.
+// game does. See docs/skyrim/ui/movies.md.
 
 import Foundation
 public import OpenSkyAudio

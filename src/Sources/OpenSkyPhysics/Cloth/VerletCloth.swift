@@ -1,5 +1,5 @@
 // The Vampire Lord cape's cloth: the top vertices pinned to the shape, an edge per triangle
-// side, and capsule collision, all in world space (docs/engine/cape-cloth.md). Pure.
+// side, and capsule collision, all in world space (docs/skyrim/actors/cape-cloth.md). Pure.
 
 public import simd
 

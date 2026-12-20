@@ -1,5 +1,5 @@
 // Done in the race menu: a question, then the name field, then the menu closes. The
-// limited menu asks only "Finished?". See docs/engine/race-menu-done.md.
+// limited menu asks only "Finished?". See docs/skyrim/ui/race-menu-done.md.
 
 import Foundation
 import OpenSkyActorsInterface

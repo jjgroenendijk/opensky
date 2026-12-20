@@ -85,7 +85,7 @@ struct TopicInfoRecordTests {
         #expect(abs(info.resetHours - 12) < 0.01)
     }
 
-    /// Bits 0 to 14 in the order docs/formats/dialogue.md lists them.
+    /// Bits 0 to 14 in the order docs/skyrim/formats/dialogue.md lists them.
     @Test func flagBitsMatchTheDocumentedOrder() {
         let documented: [TopicInfo.Flags] = [
             .goodbye, .random, .sayOnce, .requiresPlayerActivation, .infoRefusal,

@@ -1,6 +1,6 @@
 // A calm helper beside a guard that attacks a bandit: it asks only about an ally it
 // detects, and a helper with a Morality stays out of a fight its ally started.
-// See docs/engine/combat.md#who-an-assisting-actor-fights.
+// See docs/skyrim/combat/loop.md#who-an-assisting-actor-fights.
 
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat

@@ -1,6 +1,6 @@
 // CPU decode of a DDS top level to RGBA8, for textures the engine paints on the
 // CPU: the chargen face color map (BC1) and the tint masks (24-bit RGB).
-// Layout and sources: docs/formats/dds.md, "CPU decode".
+// Layout and sources: docs/skyrim/formats/dds.md, "CPU decode".
 
 public import Foundation
 public import OpenSkyImageKernels

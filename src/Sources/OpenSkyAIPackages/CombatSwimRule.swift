@@ -1,5 +1,5 @@
 // Whether an actor's path may take it into water, from its race's swim flags and its fight
-// (docs/formats/race-data.md, flags `0x40` and `0x800`).
+// (docs/skyrim/formats/race-data.md, flags `0x40` and `0x800`).
 
 public import OpenSkyFormatsESM
 

@@ -1,6 +1,6 @@
 // Extra data lists inside reference change forms and inventory entries. A type with no
 // documented layout stops the list: nothing after it can be found. Layouts and the
-// types left out: docs/formats/ess-change-forms.md#extra-data.
+// types left out: docs/skyrim/formats/ess-change-forms.md.
 
 import Foundation
 

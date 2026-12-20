@@ -1,7 +1,7 @@
 // The fortify multipliers of the melee, archery, and block formulas. Each action
 // adds an enchantment value and a potion value, because a worn item moves the
 // first and a potion the second. Magnitudes are percentage points.
-// Documented in docs/engine/item-enchantments.md.
+// Documented in docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 import OpenSkyActorsInterface

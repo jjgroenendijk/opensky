@@ -1,5 +1,5 @@
 // Main-app lock seam: the locks in the loaded cells, the selected one, the key
-// override, and the last lockpicking session. AppKit-free. See docs/engine/locks.md.
+// override, and the last lockpicking session. AppKit-free. See docs/skyrim/world/locks.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface

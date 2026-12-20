@@ -1,0 +1,104 @@
+---
+type: Game Behaviour
+title: Traps, enable parents, and hazards
+description: How vanilla trap scripts work, how XESP enable parents decide what is enabled, what the Creation Kit wiki says the trap natives do, and how PHZD placed hazards test actors.
+tags: [engine, scripting, magic, streaming]
+---
+
+# Traps, enable parents, and hazards
+
+Vanilla traps are Papyrus scripts. A pressure plate or tripwire is a trigger volume with a
+script. When the player walks in, the volume's `OnTriggerEnter` runs, and the script fires the
+trap it is linked to through `XLKR`. The trap script plays animations, enables effect
+references, and damages whoever it hits.
+
+## Enable parents
+
+A placed reference can name an enable parent in `XESP`
+([placed references](../formats/placed-references.md)). The CK wiki ("Enable Parent") says a
+child follows its parent, and that `Enable` and `Disable` on a child have no effect.
+
+A disabled reference drops out of rendering, collision, and trigger volumes.
+
+The same rule applies to placed actors (`ACHR`), and a parent can be an actor. The opening of
+the game needs both: the second cart horse and both carts start disabled and name the first
+horse as their parent.
+
+## Impulses and pushback
+
+The CK wiki
+([ApplyHavokImpulse](https://ck.uesp.net/wiki/ApplyHavokImpulse_-_ObjectReference)) says the
+vector is normalized first and a zero-length vector fails.
+
+`PushActorAway(actor, force)` knocks the actor down away from the receiver, "as if an explosion
+had gone off": each body of its ragdoll gains `force` Havok metres a second
+([knockdown](ragdoll.md#knockdown)). A negative force pulls the actor in, as the CK wiki
+([PushActorAway](https://ck.uesp.net/wiki/PushActorAway_-_ObjectReference)) notes.
+
+## Motion type
+
+`SetMotionType(type, allowActivate)` sets whether a reference's collision simulates. The
+values come from the CK wiki
+([SetMotionType](https://ck.uesp.net/wiki/SetMotionType_-_ObjectReference)): 1, 2, 3, and 6
+simulate, 4 and 5 hold. 7 is for characters and fails.
+
+The shipped traps use this. `PhysicsTrap` (rock falls) and `MaceTrap` hold their objects when
+the cell attaches. When the trap fires they set the objects dynamic and push them down with
+`ApplyHavokImpulse(0, 0, -1, 15)`.
+
+## Reset
+
+The CK wiki ([Reset](https://ck.uesp.net/wiki/Reset_-_ObjectReference)) says the game also
+resets inventory and resurrects an actor.
+
+## Firing a weapon
+
+`Weapon.Fire(source, ammo)` fires the weapon from a reference
+([Fire](https://ck.uesp.net/wiki/Fire_-_Weapon)). Dart traps call it once per linked
+reference, and ballistas and crossbow traps from themselves.
+
+Observed data: in `Pinewatch02` the dart ports on the
+west wall are turned +90 degrees about X with a heading of 81 degrees, and those on the east
+wall -90 degrees with a heading of 263 degrees. Only the heading points both walls across the
+corridor; the full facing points one wall at the ceiling and the other at the floor. The shot
+spends no ammunition, and an arrow that misses still sticks. Its damage is the
+weapon's base damage plus the ammo's, with no skill or perk term. The weapon's enchantment
+applies too, and never runs out of charge: `TrapDartWeapon01` poisons with
+`TrapDartPoisonWeapEnch01`. A dart does not explode. Its projectile `TrapDartWooden01` names
+`FireBallExp01`, but its explosion flag (`0x02`) is off, and a projectile explodes only with that
+flag. Of the 93 vanilla projectiles that name an explosion, 18 have the flag off, such as
+`BoundArrowPROJ` and `VoiceFireBreathProjectile01`. The hit is credited to the
+source, so it raises `OnHit` with the trap as the aggressor and gives the player no crime and
+no sneak attack.
+
+The CK wiki says a source with no `ammo` uses the ammo it has equipped.
+
+## Hazards
+
+On the install 369 of the 394 `PHZD` records carry an `XESP` parent: they are trap effects that
+wait for their trap. A `PGRE` places a rune that waits on the ground until an actor walks over it.
+
+In the game a placed hazard has no time limit and counts toward no limit. Every target interval,
+while the cell is attached, the game gives the spell to every actor in high process within the
+radius by 3D distance to its position, and skips one that already has the spell. A temporary
+caster casts it, not the hazard, and `HAZD` flag `0x10` drops the hazard to the ground when its
+model first loads ([hazard records](../formats/hazards.md#phzd-and-pgre)).
+
+## Activate parents
+
+A trap does not listen to its plate through a linked reference. The trap's `XAPR` field names
+the plate as an activate parent ([placed references](../formats/placed-references.md)). The field
+meanings come from xEdit's record definitions. The behavior is the
+Creation Kit's "Activate Parents" tab as it is commonly described. It is not yet checked against
+the CK wiki, which was unreachable when this was written.
+
+## Trap contact
+
+A trap whose scripts handle `OnTrapHitStart`, `OnTrapHit`, or `OnTrapHitStop` reports contact.
+The first hit sends `OnTrapHitStart` and then `OnTrapHit` with `abInitialHit` true. While contact
+lasts, `OnTrapHit` repeats at a fixed interval with `abInitialHit` false. When no point is near the
+actor any more, `OnTrapHitStop` follows. Sources: the Creation Kit wiki pages
+[OnTrapHit](https://ck.uesp.net/wiki/OnTrapHit_-_ObjectReference) and
+[OnTrapHitStart](https://ck.uesp.net/wiki/OnTrapHitStart_-_ObjectReference).
+
+The game reads contact from the trap's collision bodies.

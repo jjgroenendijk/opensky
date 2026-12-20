@@ -1,6 +1,6 @@
 // Cell and worldspace condition functions. They read the loaded cell of each
 // reference from `ConditionDataResolution`; a reference in no loaded cell fails.
-// See docs/engine/condition-functions.md#places.
+// See docs/skyrim/scripting/condition-functions.md#places.
 
 import Foundation
 import OpenSkyFormatsESM

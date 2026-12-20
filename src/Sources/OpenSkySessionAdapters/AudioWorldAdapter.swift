@@ -1,5 +1,5 @@
 // App side of `AudioCoordinator`: answers `AudioWorld` from the renderer and
-// the streamer. The rules live in the coordinator (docs/engine/coordinators.md).
+// the streamer. The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 import OpenSkyActorPresentation
 public import OpenSkyAudio

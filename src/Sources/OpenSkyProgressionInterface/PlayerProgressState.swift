@@ -2,7 +2,7 @@
 // `ReferenceKey.player`, saved in `PLVL`. It stores the level, banked
 // experience, unspent perk points, owed attribute picks, and the pick history.
 // A pick's effect lives in the actor-value base override, not here. Dropped
-// once empty. See docs/engine/character-leveling.md.
+// once empty. See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 public import OpenSkyGameData

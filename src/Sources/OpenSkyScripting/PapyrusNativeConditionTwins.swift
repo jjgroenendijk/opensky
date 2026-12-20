@@ -1,6 +1,7 @@
 // Natives that ask the same question as a condition function, answered by that function
 // over the runtime condition context, so a script and a condition always agree. The pairs
-// come from matching the Creation Kit wiki pages. See docs/engine/papyrus-condition-twins.md.
+// come from matching the Creation Kit wiki pages. See
+// docs/opensky/scripting/papyrus-condition-twins.md.
 
 import Foundation
 import OpenSkyConditions

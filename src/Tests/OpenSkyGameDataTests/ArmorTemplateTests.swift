@@ -1,5 +1,5 @@
-// An ARMO with a TNAM template takes the template's values (docs/formats/armor.md), and the
-// player's weapon shows its WNAM static's model (docs/formats/item-records.md).
+// An ARMO with a TNAM template takes the template's values (docs/skyrim/formats/armor.md), and the
+// player's weapon shows its WNAM static's model (docs/skyrim/formats/item-records.md).
 
 import Foundation
 @testable import OpenSkyFormatsESM

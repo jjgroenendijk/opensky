@@ -38,7 +38,7 @@ public final class ActiveAudioSource {
     public let gain: Float
     /// Continuous source: it restarts at the beginning instead of ending.
     public let loops: Bool
-    /// The sound category the mix reads; see docs/engine/sound-mix.md.
+    /// The sound category the mix reads; see docs/skyrim/audio/sound-mix.md.
     public let soundCategory: FormID?
     /// Paused by the sound mix, as in a menu; the mix plays it again.
     public var mixPaused = false

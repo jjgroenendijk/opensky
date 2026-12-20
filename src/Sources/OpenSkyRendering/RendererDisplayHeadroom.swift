@@ -1,5 +1,5 @@
 // The "HDR display" option: on a display with headroom, the tone map pass lets the
-// brightest scene colours go past the white of the HUD (docs/rendering/image-space.md).
+// brightest scene colours go past the white of the HUD (docs/skyrim/rendering/image-space.md).
 
 import MetalKit
 import QuartzCore

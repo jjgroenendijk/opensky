@@ -1,6 +1,6 @@
 #!/bin/sh
 # Flies the benchmark tour in the Release app on the real install and keeps its
-# output (docs/tools/benchmark.md).
+# output (docs/opensky/tools/benchmark.md).
 #
 # Usage: tools/benchmark.sh [--no-build] [--compare-cache | BENCHMARK_OPTION...]
 #   --no-build        fly the Release app already built, such as with another --set

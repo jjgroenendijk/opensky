@@ -1,6 +1,6 @@
 // The local map's fog: which 256-unit squares the player has seen. Outdoors a unit is
 // a cell; indoors it is a 4096-unit block offset by 2048. See
-// docs/engine/local-map.md#fog.
+// docs/skyrim/ui/local-map.md#fog.
 
 import Foundation
 public import OpenSkyFormatsCore

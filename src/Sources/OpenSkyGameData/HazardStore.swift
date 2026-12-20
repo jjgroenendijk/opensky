@@ -1,5 +1,5 @@
 // HAZD lookup with its spell, light, impact-data, and sound links resolved.
-// A link to a record outside the index counts as dangling. See docs/formats/hazards.md.
+// A link to a record outside the index counts as dangling. See docs/skyrim/formats/hazards.md.
 
 import Foundation
 public import OpenSkyFormatsCore

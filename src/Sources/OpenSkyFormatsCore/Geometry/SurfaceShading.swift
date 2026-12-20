@@ -1,6 +1,6 @@
 // The lit-surface terms of a material past the diffuse: normal space, specular,
 // glow, soft, rim and back light, detail, environment, parallax and the tint
-// colour. Which flag and slot turns each on: docs/formats/nif-materials.md.
+// colour. Which flag and slot turns each on: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import simd
@@ -66,7 +66,7 @@ nonisolated public struct SurfaceShading: Hashable, Sendable {
     public var tintColor: SIMD3<Float>?
     public var environmentScale: Float = 1
     public var multiLayer = MultiLayer()
-    /// Shader type 10 and 14 parameters: docs/rendering/surface-shading.md.
+    /// Shader type 10 and 14 parameters: docs/skyrim/rendering/surface-shading.md.
     public var sparkle = SIMD4<Float>.zero
     public var refractionStrength: Float = 0
     /// Slot 2: glow map, or the soft and rim light mask.

@@ -1,6 +1,6 @@
 // Keeps a far sun-shadow cascade's map for a few frames while it still covers
 // its slice of the view, so the frame skips drawing it
-// (docs/rendering/shadows.md#far-cascade-reuse).
+// (docs/opensky/rendering/shadows.md#far-cascade-reuse).
 
 public import simd
 

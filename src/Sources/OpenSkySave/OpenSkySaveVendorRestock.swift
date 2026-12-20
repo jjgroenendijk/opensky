@@ -1,6 +1,6 @@
 // VRST chunk: the game hour each merchant chest was last stocked, for the vendor
 // restock. Merged into the player's `RDLT` delta. Layout:
-// docs/formats/opensky-save-world-chunks.md.
+// docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

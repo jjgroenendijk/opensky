@@ -10,11 +10,11 @@ nonisolated public struct MountSettings: Equatable, Sendable {
     /// `fFlyingMountedMaxLookingDown`: how far, in degrees, a dragon rider may look down.
     public var flyingMaximumLookDownDegrees: Float = 70
     /// `fHorseMaxUpwardPitch` and `fDragonMaxUpwardPitch`: how far, in degrees, the rider's
-    /// view may pitch up (docs/engine/head-tracking.md).
+    /// view may pitch up (docs/skyrim/animation/head-tracking.md).
     public var horseMaximumUpwardPitchDegrees: Float = 25
     public var dragonMaximumUpwardPitchDegrees: Float = 45
     /// `fSittingMaxLookingDown`: how far, in degrees, a seated player may look down
-    /// (docs/engine/actor-graphs.md#pose).
+    /// (docs/skyrim/animation/actor-graphs.md#pose).
     public var sittingMaximumLookDownDegrees: Float = 40
     /// `sNotAllowedToUseAutoDoorsWhileonHorse`: why a rider cannot use a door.
     public var doorRefusal = "Dismount Horse before going through door."
@@ -45,7 +45,7 @@ nonisolated public struct MountSettings: Equatable, Sendable {
 
     /// The pitch a rider's view may take on `kind`, in radians; negative looks down. A horse
     /// rider is held down only while the weapon is drawn or being put away; a dragon rider
-    /// always (docs/engine/riding.md#steering).
+    /// always (docs/skyrim/world/riding.md#steering).
     public func lookPitchRange(on kind: MountKind, weaponOut: Bool) -> ClosedRange<Float> {
         let (down, up) = switch kind {
         case .horse: (weaponOut ? maximumLookDownDegrees : 90, horseMaximumUpwardPitchDegrees)

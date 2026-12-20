@@ -2,8 +2,8 @@
 // `GlobalResolution` and `QuestResolution`. `ConditionContext` may run off the
 // main actor, so the main-actor caller builds this snapshot from the world
 // state, the actor values, and the combat loop. Weapon state is optional: only
-// the player has a graph that tracks it. See docs/engine/condition-functions.md
-// and docs/engine/combat.md.
+// the player has a graph that tracks it. See docs/skyrim/scripting/condition-functions.md
+// and docs/skyrim/combat/loop.md.
 
 import Foundation
 public import OpenSkyConditions

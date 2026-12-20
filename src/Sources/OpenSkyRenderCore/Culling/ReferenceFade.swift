@@ -1,6 +1,6 @@
 // Distance fades of placed references, from the game's `[LOD] fLODFadeOutMultActors`,
 // `fLODFadeOutMultItems`, and `fLODFadeOutMultObjects`. A larger object stays
-// visible farther away. docs/rendering/game-world-effects.md#reference-fades has the rule.
+// visible farther away. docs/skyrim/rendering/game-world-effects.md#reference-fades has the rule.
 
 import simd
 
@@ -74,7 +74,7 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
 
     /// Below the lower end a reference fades in, past the upper end it fades out; nil when
     /// it never fades.
-    /// docs/engine/graphics-options.md#reference-fade has the rule.
+    /// docs/opensky/rendering/graphics-options.md#reference-fade has the rule.
     public func band(_ category: ReferenceFadeCategory, radius: Float) -> ClosedRange<Float>? {
         let multiplier = multiplier(category)
         guard multiplier > 0 else { return nil }

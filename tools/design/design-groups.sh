@@ -1,7 +1,7 @@
 #!/bin/sh
 # Module cohesion, as a report: builds the index store as `make lint-index` does, then writes
 # the Louvain groups of the type graph against the modules to design-groups.txt in the run
-# directory. Fails nothing; the weekly workflow runs it (docs/decisions/design-metrics.md).
+# directory. Fails nothing; the weekly workflow runs it (docs/opensky/decisions/design-metrics.md).
 set -eu
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

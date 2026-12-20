@@ -1,6 +1,6 @@
 // Ground contact: gravity by phase, the ground search under the feet, walking along the
 // ground plane, and the slide off a surface too steep to stand on. Terrain and meshes are
-// one kind of ground. See docs/engine/ground-and-water-contact.md.
+// one kind of ground. See docs/skyrim/physics/ground-and-water-contact.md.
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics

@@ -1,6 +1,6 @@
 // A script's change to the loaded interior's fog, from `Cell.SetFogColor`, `SetFogPlanes`,
 // and `SetFogPower`. It holds while the scene keeps the lighting it was made from, so a
-// different cell drops it. See docs/engine/papyrus-world-reads.md.
+// different cell drops it. See docs/skyrim/scripting/papyrus-world-reads.md.
 
 import Foundation
 

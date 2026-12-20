@@ -1,5 +1,5 @@
 // What each speaker's last conversation opened with, and how long talking to the
-// speaker again goes on from it. See docs/engine/dialogue.md#talking-again.
+// speaker again goes on from it. See docs/skyrim/dialogue/runtime.md#talking-again.
 
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM

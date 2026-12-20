@@ -1,6 +1,6 @@
 // Region sounds: a looping sound plays as a steady bed while it may play, and at a
 // random interval the one-shots roll their chance in order and the first hit plays.
-// See docs/engine/world-sfx.md#region-sounds.
+// See docs/skyrim/audio/world-sfx.md#region-sounds.
 
 import Foundation
 public import OpenSkyFormatsCore

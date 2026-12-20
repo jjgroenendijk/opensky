@@ -1,6 +1,6 @@
 // HUD notifications and help messages through the vanilla movie's own entry
 // points on `/HUDMovieBaseInstance`. The parameter shapes were read from the
-// installed movie: docs/engine/messages.md#the-hud-movie.
+// installed movie: docs/skyrim/ui/messages.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

@@ -1,5 +1,5 @@
 // The game places a model by putting the reference's transform in place of the
-// root node's own transform. See docs/formats/nif.md "Scene graph -> engine mesh".
+// root node's own transform. See docs/skyrim/formats/nif.md "Scene graph -> engine mesh".
 
 import Foundation
 import OpenSkyFormatsCore

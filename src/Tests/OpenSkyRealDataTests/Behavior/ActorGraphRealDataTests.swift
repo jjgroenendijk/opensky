@@ -88,7 +88,7 @@ struct ActorGraphRealDataTests {
     /// NPC's arms out (`MT_IdleMuscularOffset`), so each hand sits further out on a heavy NPC.
     /// On the graph's standing pose the elbow turn takes back part of the forearm's move, so
     /// the gap between the hands grows by about 4.5 units, not by the sum of the clips'
-    /// changes on `mt_idle.hkx` (docs/engine/behavior-clips.md#body-weight-layer).
+    /// changes on `mt_idle.hkx` (docs/skyrim/animation/behavior-clips.md#body-weight-layer).
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
     func aThinNPCHoldsItsHandsCloserThanAHeavyOne() throws {
         let root = try #require(RealDataEnvironment.dataRoot)

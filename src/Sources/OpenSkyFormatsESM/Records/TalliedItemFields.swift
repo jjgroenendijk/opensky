@@ -1,6 +1,6 @@
 // Field loop for the carryable records that tally what they do not read (KEYM,
 // SLGM, APPA). A malformed field is counted and dropped, so a truncated field
-// costs only itself. Layout and sources: docs/formats/item-records.md.
+// costs only itself. Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

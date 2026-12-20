@@ -1,7 +1,7 @@
 // The container and barter menu's two prompts: the count slider for a stack of more
 // than five, and the confirm a sale opens when the merchant has too little gold
 // (`sNotEnoughVendorGold`). A live movie draws both on its item card; without one
-// the engine asks. See docs/engine/barter.md.
+// the engine asks. See docs/skyrim/items/barter.md.
 
 import OpenSkyMenus
 import OpenSkyMenusInterface

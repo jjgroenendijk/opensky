@@ -1,5 +1,5 @@
 // A warning actor's head and aim, and a stranger NPC as its target
-// (docs/engine/aggro-radius.md).
+// (docs/skyrim/ai/aggro-radius.md).
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

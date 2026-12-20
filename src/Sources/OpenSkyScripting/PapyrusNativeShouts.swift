@@ -1,7 +1,7 @@
 // Words of power and shouts a script gives or takes
 // (<https://ck.uesp.net/wiki/Game_Script>, <https://ck.uesp.net/wiki/Actor_Script>).
 // They record what an actor knows and wears in the script state, which the shout
-// runtime reads. See docs/engine/papyrus-script-state.md and docs/engine/shouts.md.
+// runtime reads. See docs/skyrim/scripting/papyrus-script-state.md and docs/skyrim/magic/shouts.md.
 
 import Foundation
 import OpenSkyConditions
@@ -13,7 +13,7 @@ extension PapyrusNativeFunctions.ShoutsNatives {
     public static func installShouts(into registry: inout PapyrusNativeRegistry) {
         installWords(into: &registry)
         // The player getting a shout it did not know sends `NVPE`
-        // (docs/engine/story-manager.md#which-events-the-game-sends).
+        // (docs/skyrim/quests/story-manager.md#which-events-the-game-sends).
         withForm("Actor", "AddShout", into: &registry) { _, bridge, actor, shout in
             let fromRecord = bridge.scriptState.recordShouts(of: actor).contains(shout)
             let knew = bridge.scriptState.knowsShout(shout, actor: actor, fromRecord: fromRecord)

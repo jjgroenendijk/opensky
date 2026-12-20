@@ -1,5 +1,6 @@
 // One character controller pushes another it touches: a quarter of its horizontal speed,
-// away from it, only onto a priority at or below its own (docs/engine/character-contacts.md).
+// away from it, only onto a priority at or below its own
+// (docs/skyrim/physics/character-contacts.md).
 
 import OpenSkyFormatsMesh
 @testable import OpenSkyPhysics

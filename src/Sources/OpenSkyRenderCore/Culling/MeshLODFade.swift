@@ -1,5 +1,5 @@
 // A `BSLODTriShape` cross-fades a detail level change over one second, as the game does
-// (docs/engine/graphics-options.md).
+// (docs/skyrim/rendering/graphics-options.md).
 
 /// The detail level of one reference and the change that runs toward it. A coarser level
 /// draws a prefix of the finer level's triangles, so only the finer level's extra

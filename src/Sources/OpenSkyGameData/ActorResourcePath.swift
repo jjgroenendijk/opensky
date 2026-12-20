@@ -1,5 +1,5 @@
 // Model paths the game reads from string settings rather than from a record.
-// See docs/formats/gmst.md.
+// See docs/skyrim/formats/gmst.md.
 
 import Foundation
 

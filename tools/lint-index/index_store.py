@@ -21,7 +21,7 @@ TYPE_KINDS = {5, 6, 7, 8}  # enum, struct, class, protocol
 PROTOCOL = 8
 EXTENSION = 9
 INSTANCE_PROPERTY = 19
-# The build cache maps the package folder, src/, to this prefix (docs/tools/build-system.md).
+# The build cache maps the package folder, src/, to this prefix (docs/opensky/tools/build-system.md).
 CACHE_PREFIX = "/^src/"
 
 

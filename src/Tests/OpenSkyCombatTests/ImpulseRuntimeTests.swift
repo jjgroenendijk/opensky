@@ -1,5 +1,5 @@
 // Splashes, physics hits, fast-water knockdowns, and explosion pushes through a fake
-// world (docs/engine/impulses.md).
+// world (docs/skyrim/physics/impulses.md).
 
 import OpenSkyCombat
 import OpenSkyCombatInterface

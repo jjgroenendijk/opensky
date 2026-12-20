@@ -1,6 +1,6 @@
 // Decoded views of the character records: head parts, colors, eyes, body
-// parts, and the idle records. See docs/formats/head-parts.md,
-// docs/formats/body-parts.md, and docs/formats/idle.md.
+// parts, and the idle records. See docs/skyrim/formats/head-parts.md,
+// docs/skyrim/formats/body-parts.md, and docs/skyrim/formats/idle.md.
 
 import Foundation
 import OpenSkyFormatsCore

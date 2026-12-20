@@ -1,7 +1,7 @@
 // AVIF: the name and description of one actor value, plus, for the skills, the
 // experience parameters and the perk-tree node graph.
 // Sources: UESP "Skyrim Mod:Mod File Format/AVIF" and xEdit wbDefinitionsTES5.pas.
-// Layout: docs/formats/actor-value-information.md.
+// Layout: docs/skyrim/formats/actor-value-information.md.
 
 import Foundation
 public import OpenSkyFormatsCore

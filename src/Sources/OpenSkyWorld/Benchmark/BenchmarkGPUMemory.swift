@@ -1,5 +1,5 @@
 // GPU memory in a benchmark result, the peak of each field over the run and the
-// value at its end, and the frames that left no GPU time. See docs/tools/benchmark.md.
+// value at its end, and the frames that left no GPU time. See docs/opensky/tools/benchmark.md.
 
 import Foundation
 import OpenSkyRendering

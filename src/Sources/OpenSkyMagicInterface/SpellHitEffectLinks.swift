@@ -1,7 +1,7 @@
 // The presentation links a landed spell names through its MGEF records: the
 // image-space modifier, the hit shader, the hit effect art, and the explosion.
 // The magic coordinator reports them; the effects adapter acts on them.
-// See docs/rendering/visual-effects.md.
+// See docs/opensky/rendering/visual-effects.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -33,7 +33,7 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
     public var artFacesCaster = false
     /// `MGEF` Effects Persist: the hit shader, art, and sound last for `duration`. Without
-    /// it they play once (docs/formats/magic-records.md).
+    /// it they play once (docs/skyrim/formats/magic-records.md).
     public var persists = false
 
     /// How long the hit shader, art, and sound last, or nil when they play once.
@@ -140,7 +140,7 @@ nonisolated extension MagicEffectStore {
 
     /// One hit link: a dual cast's `DUAL` link first. Else an `RFCT`, when the effect has one,
     /// decides alone, even with the field empty; only without it the effect's own link counts.
-    /// See docs/formats/art-objects.md.
+    /// See docs/skyrim/formats/art-objects.md.
     private static func hitLink(
         of resolved: ResolvedMagicEffect,
         dualCast: Bool,

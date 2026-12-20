@@ -1,5 +1,5 @@
 // WRLD MHDT: the coarse maximum height of each 2048-unit quarter of every cell in its
-// bounds. Layout: docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras.
+// bounds. Layout: docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras.
 
 public import Foundation
 import OpenSkyFormatsCore

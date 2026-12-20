@@ -1,7 +1,7 @@
 // `Keyword.SendStoryEvent` and the `Scene` natives. The receiver is a base form,
 // mapped back to its FormID through the session resolver. The story manager and
 // the scene runtime answer through `PapyrusStoryBridge`, which the app sets.
-// See docs/engine/story-manager.md and docs/engine/scenes.md.
+// See docs/skyrim/quests/story-manager.md and docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 import OpenSkyConditions

@@ -1,5 +1,5 @@
 // Skirts along the sides a clip cuts: strips that hang below the land and hide the
-// step to a neighbour of another level (docs/engine/distant-lod.md#skirts).
+// step to a neighbour of another level (docs/skyrim/world/distant-lod.md#skirts).
 
 import Foundation
 import OpenSkyFormatsCore
@@ -26,7 +26,7 @@ nonisolated extension TerrainLODClipper {
     }
 
     /// The vanilla files hang skirts 1000, 2000, 3000, and 4000 units below levels 4, 8,
-    /// 16, and 32 (docs/engine/distant-lod.md#skirts); a cut edge gets the same depth.
+    /// 16, and 32 (docs/skyrim/world/distant-lod.md#skirts); a cut edge gets the same depth.
     static func skirtDepth(level: Int32) -> Float {
         let steps = max(log2(Float(max(level, 2))) - 1, 1)
         return 1000 * steps

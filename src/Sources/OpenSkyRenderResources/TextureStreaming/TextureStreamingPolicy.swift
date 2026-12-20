@@ -1,6 +1,6 @@
 // Which mip level each streamed texture keeps resident: a distance rule, then a memory
 // budget that drops detail from the farthest textures first.
-// See docs/rendering/texture-streaming.md.
+// See docs/opensky/rendering/texture-streaming.md.
 
 import Foundation
 

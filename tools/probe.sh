@@ -1,6 +1,6 @@
 #!/bin/sh
 # Env-gated smoke probe: drive openskycli against the local Skyrim SE
-# install (docs/tools/cli.md). Self-skips with [INFO] when no install is
+# install (docs/opensky/tools/cli.md). Self-skips with [INFO] when no install is
 # present (CI has no game data). Install is read-only external input;
 # outputs go to .logs/ only (AGENTS.md "Legal & IP boundary").
 set -eu
@@ -69,7 +69,7 @@ expect_usage "benchmark rejects an unknown setting" \
   "no.such.setting" \
   benchmark --set no.such.setting=on
 
-# Agent control offline paths (docs/tools/agent-control.md): an unknown game
+# Agent control offline paths (docs/opensky/tools/agent-control.md): an unknown game
 # command is a usage error, and no server at the socket is notRunning, exit 1.
 expect_usage "game rejects an unknown command" "unknown game command" game dance
 expect_usage "game rejects a misspelled option" "unknown option --second" \
@@ -123,7 +123,7 @@ echo "[ OK ] record find (Tamriel, $daggers daggers)"
 
 # Plugin load order. Skyrim.esm is first on every install; the plugins.txt line
 # is not pinned, since whether one is findable is a property of the machine
-# (docs/tools/environment.md).
+# (docs/opensky/tools/environment.md).
 plugins="$("$cli" --data-root "$data_root" plugins 2>>"$log")"
 printf '%s\n' "$plugins" | grep -q '^00	Skyrim.esm \[Master\]$' \
   || fail "plugins did not report Skyrim.esm first"
@@ -139,7 +139,7 @@ printf '%s\n' "$install" | grep -q '^\[INFO\] Version ' \
   || fail "install did not report a version line"
 echo "[ OK ] install ($(printf '%s\n' "$install" | sed -n 2p))"
 
-# Gap report (docs/tools/gaps.md): the quick sections print a summary and rows.
+# Gap report (docs/opensky/tools/gaps.md): the quick sections print a summary and rows.
 expect_usage "gaps rejects an unknown section" "unknown section: dance" gaps --only dance
 gaps="$("$cli" --data-root "$data_root" gaps --only magic,perks --limit 3 2>>"$log")" \
   || fail "gaps failed"
@@ -271,7 +271,7 @@ grep 'voice framing:' "$log" | tail -1 | grep -q ' 0 failed' \
   || fail "fuz voice sweep reported framing failures"
 
 # AAC check for the audio cache: a small sample per category still encodes,
-# decodes, and gets a verdict (docs/engine/asset-cache.md, "Audio").
+# decodes, and gets a verdict (docs/opensky/core/asset-cache.md, "Audio").
 voice_key="$("$cli" --data-root "$data_root" vfs ls 'sound\voice\*.fuz' 2>/dev/null \
   | head -1 | cut -f1)"
 run "audio show ($voice_key)" audio show "$voice_key"
@@ -311,7 +311,7 @@ run "nif controllers ($lag_mesh)" nif "$lag_mesh" --controllers
 awk '/^--- nif controllers/{f=1;next} /^--- /{f=0} f' "$log" \
   | grep -q '^controller BSLagBoneController on LagBone active' \
   || fail "nif --controllers missed the torch lag bone"
-# The prisoner cart's physics: six bodies, five hinges (docs/engine/cart-tow-rig.md).
+# The prisoner cart's physics: six bodies, five hinges (docs/skyrim/world/cart-tow-rig.md).
 run "nif physics (prisoner cart)" nif 'meshes\furniture\prisonercarriage\prisonercarriage01.nif' --physics
 awk '/^--- nif physics/{f=1;next} /^--- /{f=0} f' "$log" > "$log_dir/nif-physics.txt"
 grep -q '^rigid bodies: 6$' "$log_dir/nif-physics.txt" \
@@ -349,7 +349,7 @@ awk '/^--- hkx idle/{f=1;next} /^--- /{f=0} f' "$log" \
   | grep -q 'hkaSplineCompressedAnimation' \
   || fail "hkx idle missing hkaSplineCompressedAnimation class"
 
-# Paired kill moves: each half takes its own event (docs/engine/paired-animations.md).
+# Paired kill moves: each half takes its own event (docs/skyrim/animation/paired-animations.md).
 run "hkx transitions (killmovec)" hkx \
   'meshes\actors\character\behaviors\1hm_behavior.hkx' --transitions killmovec
 awk '/^--- hkx transitions/{f=1;next} /^--- /{f=0} f' "$log" \
@@ -420,7 +420,7 @@ printf '%s\n' "$idle_animation" | grep -q 'bone mapping identity: 99 samples' \
 printf '%s\n' "$idle_animation" | grep -q 'full duration finite + bounded' \
   || fail "idle animation did not pass full-duration transform gate"
 # The first-person cart seat clip moves the camera bone about 0.75 units up and down
-# (docs/engine/vehicle-camera.md#why-the-view-bobs).
+# (docs/skyrim/camera/vehicle-camera.md#why-the-view-bobs).
 run "animation bone (cart seat camera)" animation \
   'meshes\actors\character\_1stperson\animations\cartprisonercidle.hkx' \
   --bone 'Camera1st [Cam1]' \

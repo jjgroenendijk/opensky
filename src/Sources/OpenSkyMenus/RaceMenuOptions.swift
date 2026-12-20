@@ -1,5 +1,5 @@
 // What one race and sex offers in the race menu, read from the records, and the
-// menu's words from the `sRSM` game settings. See docs/engine/race-menu.md.
+// menu's words from the `sRSM` game settings. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 public import OpenSkyFormatsESM

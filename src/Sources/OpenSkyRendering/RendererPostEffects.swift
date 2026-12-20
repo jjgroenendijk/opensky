@@ -1,6 +1,6 @@
 // The screen-space effects inside the image-space composite. They read the scene
 // depth, so a frame with any of them on grades through the split pass, and the split
-// copies the depth beside the colour (docs/rendering/post-effects.md).
+// copies the depth beside the colour (docs/skyrim/rendering/post-effects.md).
 
 import Metal
 import OpenSkyRenderCore
@@ -283,7 +283,7 @@ extension Renderer {
         }
     }
 
-    /// The weather's `VOLI` values (docs/rendering/post-effects.md#volumetric-light).
+    /// The weather's `VOLI` values (docs/skyrim/rendering/post-effects.md#volumetric-light).
     private func setVolumetricLight(_ uniforms: inout PostEffectUniforms) {
         let look = volumetricLight.clamped
         uniforms.volumetricLight = SIMD4(

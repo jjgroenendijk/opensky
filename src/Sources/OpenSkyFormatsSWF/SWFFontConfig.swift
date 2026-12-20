@@ -1,7 +1,7 @@
 // Parser for the GFx Interface/fontconfig.txt file: `fontlib` movies and `map`
 // aliases such as "$EverywhereFont". The grammar is observed, not specified.
 // Other lines are kept in `unrecognizedLines` and reported.
-// Grammar and uncertainty: docs/formats/swf-text.md.
+// Grammar and uncertainty: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 

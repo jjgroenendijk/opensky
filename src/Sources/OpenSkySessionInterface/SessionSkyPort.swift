@@ -11,7 +11,7 @@ import simd
 /// The resolved weather, sky, fog, and script particles. Part of `GameSessionPort`.
 public protocol SessionSkyPort: AnyObject {
     var celestialSky: CelestialSky? { get }
-    /// The sky mode of the player's cell (docs/engine/sky-modes.md).
+    /// The sky mode of the player's cell (docs/skyrim/sky/modes.md).
     var skyMode: CellSkyMode { get }
     var currentResolvedWeather: ResolvedWeather? { get }
     /// The weather's sounds, thunder, flash, visual effects, and sky statics, as text.

@@ -1,6 +1,6 @@
 // Env-gated sweep of the user's own Skyrim saves: every save decodes, and the newest
 // imports against the install. Saves are read-only; only counts are asserted.
-// Set OPENSKY_SKYRIM_SAVES to the saves folder (docs/engine/ess-import.md).
+// Set OPENSKY_SKYRIM_SAVES to the saves folder (docs/skyrim/saves/ess-import.md).
 
 import Foundation
 import OpenSkyFormatsESS

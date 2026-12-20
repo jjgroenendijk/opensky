@@ -1,7 +1,7 @@
 // The world seam melee combat resolves a hit through, and the intent and status
 // values on either side. One protocol, so tests can drive the runtime against a
 // fake world. The runtime changes the world only through these calls and never
-// reads a clock. See docs/engine/melee-combat.md.
+// reads a clock. See docs/skyrim/combat/melee.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyBehavior

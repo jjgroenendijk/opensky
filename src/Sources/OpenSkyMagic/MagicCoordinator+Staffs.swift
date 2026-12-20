@@ -1,6 +1,6 @@
 // The staff in an actor's right hand, its enchantment as a spell, and its charge.
 // OpenSky equips every one-handed weapon in the right hand, so only that hand holds a
-// staff. See docs/engine/spellcasting.md.
+// staff. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyActorsInterface

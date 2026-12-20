@@ -1,5 +1,5 @@
 // ARTO art object: a model that a magic effect attaches to a caster, a target,
-// or an enchanted item. Layout and sources: docs/formats/art-objects.md.
+// or an enchanted item. Layout and sources: docs/skyrim/formats/art-objects.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

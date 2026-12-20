@@ -1,6 +1,6 @@
 // Engine-facing collision values made from NIF bhk blocks. Disk refs, MOPP
 // code, and compressed chunks stay behind this boundary.
-// Layout and sources: docs/formats/nif-collision.md.
+// Layout and sources: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -191,7 +191,7 @@ nonisolated public struct NIFCollisionFailure: Equatable, Sendable {
 }
 
 /// A hidden `CurrentPlane` shape, where a creek or waterfall current pushes
-/// (docs/engine/water-physics.md#current-planes).
+/// (docs/skyrim/physics/water-physics.md#current-planes).
 nonisolated public struct NIFCurrentPlane: Equatable, Sendable {
     /// Model-local.
     public let transform: float4x4

@@ -1,5 +1,5 @@
 // Splits a triangle list into meshlets: small clusters a mesh shader threadgroup draws in
-// one go, each with bounds an object shader can cull. See docs/rendering/mesh-shader-grass.md.
+// one go, each with bounds an object shader can cull. See docs/opensky/world/mesh-shader-grass.md.
 
 import simd
 

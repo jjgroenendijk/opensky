@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\lockpickingmenu.swf`. The movie draws the
 // skill and lock readout and the button bar; the lock itself is the overlay scene.
-// See docs/engine/locks.md#lockpicking-menu.
+// See docs/skyrim/world/locks.md#lockpicking-menu.
 
 import Foundation
 public import OpenSkyFormatsSWF

@@ -28,7 +28,7 @@ extension PapyrusWorldStateBridge.Globals {
     /// override declared and otherwise treats the value as a float, rather
     /// than inventing a `short`/`long` rounding rule the plugin never stated.
     /// A script cannot change a constant global (`GLOB` record flag `0x40`): the value stays,
-    /// and the game logs the refusal (docs/engine/papyrus-activation.md).
+    /// and the game logs the refusal (docs/skyrim/scripting/papyrus-activation.md).
     @discardableResult
     public func setGlobal(_ raw: Float, for key: ReferenceKey) -> Bool {
         if let globals = bridge.stores.globals, let id = globalFormID(for: key) {

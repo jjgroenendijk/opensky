@@ -1,6 +1,6 @@
 // `BSiStateTaggingGenerator`: while it runs, the graph reports one `iState` value, such as
 // `MT_Drunk_iStateGen` in `mt_behavior.hkx`. The tag with the highest priority wins
-// (docs/engine/actor-state-graph.md).
+// (docs/skyrim/animation/actor-state-graph.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

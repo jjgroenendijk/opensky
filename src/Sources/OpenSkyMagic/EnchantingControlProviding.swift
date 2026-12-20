@@ -1,6 +1,6 @@
 // Enchanting: disenchant a carried item, and enchant a plain one
 // with known bases and a filled soul gem, as if at an arcane enchanter.
-// See docs/engine/enchanting.md.
+// See docs/skyrim/items/enchanting.md.
 
 import Foundation
 import OpenSkyFormatsESM

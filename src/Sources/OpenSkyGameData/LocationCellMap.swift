@@ -1,5 +1,5 @@
 // Which location an exterior cell belongs to, from the `LCEC` and `ACEC` cell lists of
-// every LCTN, less its `RCEC` list. See docs/formats/locations.md#cell-link.
+// every LCTN, less its `RCEC` list. See docs/skyrim/formats/locations.md#cell-link.
 
 import Foundation
 public import OpenSkyFormatsESM

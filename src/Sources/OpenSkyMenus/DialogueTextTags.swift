@@ -1,7 +1,7 @@
 // Text-replacement tags in dialogue text, such as `<Global=HirelingGold>` in a
 // hireling's prompt (<https://ck.uesp.net/wiki/Text_Replacement>). They are read
 // against the quest that owns the topic, as journal and message text read theirs. The
-// engine fills `<CrimeGold>` and `<BribeCost>` from the speaker (docs/engine/dialogue-menu.md).
+// engine fills `<CrimeGold>` and `<BribeCost>` from the speaker (docs/skyrim/ui/dialogue-menu.md).
 
 import Foundation
 public import OpenSkyFormatsESM

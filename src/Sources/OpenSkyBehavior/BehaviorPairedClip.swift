@@ -1,7 +1,7 @@
 // A paired clip, such as `Paired_Mount.hkx`, animates two actors at once. Its tracks
 // are named after the bones of both: the lead actor's plain, the other's with the
 // `BSSynchronizedClipGenerator` sync prefix, such as `2_HorsePelvis`. Each actor plays
-// only its own tracks, found by bone name (docs/engine/behavior-clips.md).
+// only its own tracks, found by bone name (docs/skyrim/animation/behavior-clips.md).
 
 import Foundation
 public import OpenSkyFormatsAnimation

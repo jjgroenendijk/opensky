@@ -1,6 +1,7 @@
 // Each frame: splashes where actors and loose bodies enter water, damage where a fast
 // heavy body strikes an actor, and knockdowns in fast water. Keeps the last pushes for
-// the readout. The rules are in `ImpulseRules` and `WaterImpacts` (docs/engine/impulses.md).
+// the readout. The rules are in `ImpulseRules` and `WaterImpacts`
+// (docs/skyrim/physics/impulses.md).
 
 import Foundation
 public import OpenSkyCombatInterface

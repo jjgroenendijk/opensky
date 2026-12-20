@@ -1,7 +1,7 @@
 // Flattens a parsed NIF into engine meshes: walks from the footer roots,
 // composes local transforms, and decodes rigid or skinned shape leaves.
 // Bad refs, cycles, or absurd depth throw `NIFError.malformed`, so the caller
-// skips the asset. See docs/formats/nif.md "Scene graph -> engine mesh".
+// skips the asset. See docs/skyrim/formats/nif.md "Scene graph -> engine mesh".
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -54,7 +54,7 @@ nonisolated extension NIFFile {
         ]
 
         /// A tree's bones hold the pose the game draws; its skin bind data can differ
-        /// from it (docs/formats/nif-skinning.md).
+        /// from it (docs/skyrim/formats/nif-skinning.md).
         var isTree: Bool {
             file.roots.first.map { $0 >= 0 && Int($0) < file.blocks.count
                 && file.blocks[Int($0)].typeName == "BSTreeNode"
@@ -289,7 +289,7 @@ nonisolated extension NIFFile.Flattener {
         }
     }
 
-    /// The game draws no shape without a shader property (docs/formats/nif.md). The
+    /// The game draws no shape without a shader property (docs/skyrim/formats/nif.md). The
     /// static path has no texture-less effect look, so such effect shapes are skipped too.
     func isUndrawableShape(_ shape: NIFTriShape) throws -> Bool {
         guard shape.shaderPropertyRef >= 0 else { return true }

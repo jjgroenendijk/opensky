@@ -1,5 +1,5 @@
 // The block loop of a styled actor: guards, block attacks, bashes, the blocking terms of
-// the attack chance, and the stop rules. Rules: docs/engine/combat-blocking.md.
+// the attack chance, and the stop rules. Rules: docs/skyrim/combat/blocking.md.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures

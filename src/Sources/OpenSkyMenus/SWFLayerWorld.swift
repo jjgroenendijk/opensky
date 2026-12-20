@@ -16,7 +16,7 @@ public protocol SWFLayerWorld: AnyObject {
 }
 
 /// Menu movies, decoded off the main actor and kept for the session, so a menu that
-/// opens again does not decode its movie again (docs/decisions/concurrency.md).
+/// opens again does not decode its movie again (docs/opensky/decisions/concurrency.md).
 public final class SWFMovieSource {
     public typealias Use = (Result<SWFMovieScene, AssetLoadFailure>) -> Void
 

@@ -2,7 +2,7 @@
 // player move. The magnitude is the world's share of normal speed. UESP "Skyrim:Slow
 // Time": the player is "only slowed down to 70% of normal speed". Entry point 70 (Mod
 // Player Magic Slowdown) changes that share; Quick Reflexes sets it to 1.
-// See docs/engine/magic-archetypes.md.
+// See docs/skyrim/magic/archetypes.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

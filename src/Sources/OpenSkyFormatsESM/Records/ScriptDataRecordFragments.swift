@@ -1,6 +1,6 @@
 // The SCEN, PACK, and PERK tails of a VMAD field. SCEN and PACK store a flag
 // byte whose set bits count the fragments; PERK stores a uint16 count.
-// Layout, sources, and vanilla sweep: docs/formats/vmad.md.
+// Layout, sources, and vanilla sweep: docs/skyrim/formats/vmad.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // Every field the particle block readers keep, read by name over synthetic blocks
-// (docs/formats/nif-particles.md).
+// (docs/skyrim/formats/nif-particles.md).
 
 import Foundation
 @testable import OpenSkyFormatsCore

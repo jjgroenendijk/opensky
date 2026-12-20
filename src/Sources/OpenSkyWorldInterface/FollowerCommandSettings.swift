@@ -1,7 +1,7 @@
 public import OpenSkyGameData
 
 /// `fFavorRequest*` settings. The CK wiki lists them without a use, so each use is
-/// OpenSky's reading (docs/engine/follower-commands.md).
+/// OpenSky's reading (docs/skyrim/ai/follower-commands.md).
 nonisolated public struct FollowerCommandSettings: Equatable, Sendable {
     /// How far from the player's eye a command target may be.
     public var pickDistance: Float = 2100

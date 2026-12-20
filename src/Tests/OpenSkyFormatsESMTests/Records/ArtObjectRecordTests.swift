@@ -1,4 +1,4 @@
-// ARTO over synthetic records. Layout: docs/formats/art-objects.md.
+// ARTO over synthetic records. Layout: docs/skyrim/formats/art-objects.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // Which of the player's two rigs is drawn and which casts a shadow, as one testable
 // value. The body casts in every mode, so a first-person player has a shadow; the arms
 // never cast, because they hang off the camera. A stated policy, not a measurement
-// (docs/engine/first-person.md).
+// (docs/skyrim/camera/first-person.md).
 
 nonisolated public struct PlayerRigVisibility: Equatable, Sendable {
     /// The third-person body is drawn to the camera.

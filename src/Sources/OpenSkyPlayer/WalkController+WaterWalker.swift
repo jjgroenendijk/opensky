@@ -1,5 +1,5 @@
 // A water walker stands on the water, and a horse holds its swim depth. See
-// docs/engine/ground-and-water-contact.md#water-walkers.
+// docs/skyrim/physics/ground-and-water-contact.md#water-walkers.
 
 public import OpenSkyGameData
 public import OpenSkyPhysics

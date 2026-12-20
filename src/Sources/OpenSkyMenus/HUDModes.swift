@@ -1,7 +1,7 @@
 public import OpenSkyMenusInterface
 
 // The HUD modes of `hudmenu.swf` that follow the player and the scripts. Each movie
-// element names the modes it shows in; see docs/rendering/hud.md#hud-modes.
+// element names the modes it shows in; see docs/skyrim/ui/hud.md#hud-modes.
 
 /// What the player is doing, as far as the HUD modes care.
 nonisolated public struct HUDModeInputs: Equatable, Sendable {
@@ -64,7 +64,7 @@ nonisolated public enum HUDModeRules {
         return modes
     }
 
-    /// The mode each menu puts on while it is open (docs/rendering/hud.md#hud-under-menus).
+    /// The mode each menu puts on while it is open (docs/skyrim/ui/hud.md#hud-under-menus).
     static let menuModes: [String: HUDMode] = [
         MenuIdentifier.dialogueMenu.name: .dialogue,
         MenuIdentifier.inventoryMenu.name: .inventory,

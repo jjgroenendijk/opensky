@@ -1,6 +1,6 @@
 // Freezes the player level each placed actor and container rolls its leveled lists
 // at, when its cell joins the live world. The level stays until the cell resets.
-// See docs/engine/leveled-lists.md.
+// See docs/skyrim/items/leveled-lists.md.
 
 public import OpenSkyCells
 public import OpenSkyFormatsESM

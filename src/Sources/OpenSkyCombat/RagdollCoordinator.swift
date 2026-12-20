@@ -1,6 +1,6 @@
 // The shell of death and ragdoll: owns the runtime and the ragdoll definitions,
 // sweeps resident actors for zero health, and publishes the simulated poses.
-// The runtime resolves through this coordinator. See docs/engine/ragdoll.md.
+// The runtime resolves through this coordinator. See docs/skyrim/physics/ragdoll.md.
 
 public import OpenSkyActorsInterface
 import OpenSkyBehavior

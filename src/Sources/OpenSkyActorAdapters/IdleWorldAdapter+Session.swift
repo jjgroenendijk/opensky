@@ -1,5 +1,5 @@
 // `IdleWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import OpenSkyActorPresentation
 import OpenSkyAIPackages

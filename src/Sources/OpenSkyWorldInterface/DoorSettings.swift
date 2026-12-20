@@ -1,6 +1,6 @@
 // How near the player must be for an automatic door to open or show its name, from the
 // `fAutoDoor*` settings, and the fade before a door's load
-// (docs/engine/doors.md#automatic-doors).
+// (docs/skyrim/world/doors.md#automatic-doors).
 
 public import OpenSkyGameData
 
@@ -26,7 +26,7 @@ nonisolated public struct DoorSettings: Equatable, Sendable {
 }
 
 /// How the view darkens before a door's load: it holds for `wait` seconds, then turns
-/// black over `seconds` (docs/engine/loading-screens.md#timeline).
+/// black over `seconds` (docs/skyrim/ui/loading-screens.md#timeline).
 nonisolated public struct DoorFade: Equatable, Sendable {
     public var wait: Double
     public var seconds: Double

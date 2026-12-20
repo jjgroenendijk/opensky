@@ -1,7 +1,7 @@
 // What a casting hand shows and sounds as pure rules. CK wiki "Magic Effect": the
 // casting art is "on the hands while preparing to cast", and each MGEF sound kind plays
 // at one step of the cast. The release waits for the hand's spell-fire event, as a
-// shout waits for its exhale. See docs/engine/spellcasting.md.
+// shout waits for its exhale. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -88,7 +88,7 @@ nonisolated enum CastingCueRule {
     }
 
     /// A hand's art goes from the spell that shows it to the one that should: the
-    /// spell in a drawn hand. See docs/engine/spellcasting.md#hand-art-and-casting-light.
+    /// spell in a drawn hand. See docs/skyrim/magic/spellcasting.md#hand-art-and-casting-light.
     static func artCues(
         _ hand: SpellHand, shown: ReferenceKey?, wanted: ReferenceKey?
     ) -> [CastingCue] {

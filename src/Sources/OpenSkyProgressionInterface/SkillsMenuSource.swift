@@ -1,6 +1,6 @@
 // What the skills menu reads from progression and asks of it: the player card, the
 // eighteen skills, one skill's perk tree, and the three spends (attribute pick, perk,
-// legendary). Values only, so the menu model stays pure. See docs/engine/skills-menu.md.
+// legendary). Values only, so the menu model stays pure. See docs/skyrim/ui/skills-menu.md.
 
 import Foundation
 public import OpenSkyGameData

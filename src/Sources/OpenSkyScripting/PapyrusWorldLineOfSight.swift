@@ -1,6 +1,6 @@
 // `OnGainLOS` and `OnLostLOS` for the registrations in `LineOfSightWatch`. Only the
 // instance that registered hears the event (Creation Kit wiki "RegisterForLOS - Form").
-// See docs/engine/papyrus-registrations.md#line-of-sight.
+// See docs/skyrim/scripting/papyrus-registrations.md#line-of-sight.
 
 import Foundation
 import OpenSkyFormatsESM

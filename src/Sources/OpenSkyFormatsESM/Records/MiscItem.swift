@@ -1,5 +1,5 @@
 // MISC item: the shared carryable fields plus the 8-byte value/weight DATA.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

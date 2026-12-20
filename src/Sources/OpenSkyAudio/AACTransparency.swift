@@ -1,5 +1,5 @@
 // The AAC check for the audio cache: encode a sound as the cache would, decode
-// it, and measure it against the original. See docs/engine/asset-cache-audio.md.
+// it, and measure it against the original. See docs/opensky/core/asset-cache-audio.md.
 
 import Foundation
 public import OpenSkyAssetCache

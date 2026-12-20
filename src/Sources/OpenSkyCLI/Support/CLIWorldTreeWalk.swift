@@ -1,5 +1,5 @@
 // Read-only WRLD tree walk that mirrors `CellSceneBuilder` (UESP "Skyrim Mod:Mod
-// File Format" - Groups; docs/engine/cell-scene.md).
+// File Format" - Groups; docs/skyrim/world/cell-scene.md).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

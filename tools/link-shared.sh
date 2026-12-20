@@ -15,7 +15,7 @@ common=$(git rev-parse --git-common-dir)
 shared=$(cd "$(dirname "$common")" && pwd)
 
 # Xcode reads every file under the package folder at each start, so a worktree inside
-# it slows every build (docs/tools/build-system.md, the start-up scan).
+# it slows every build (docs/opensky/tools/build-system.md, the start-up scan).
 nested=$(git worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "/src/" || true)
 if [ -n "$nested" ]; then
   printf '[ERROR] a worktree sits inside a package folder (src/):\n%s\n' "$nested" >&2

@@ -1,7 +1,7 @@
 // Owning perks: the mutation layer over `PerkState`, plus seeding NPC perks from
 // their records. Writes go through `WorldStateStore.set`. Nothing throws. A rank
 // is not stored: each rank is its own PERK record joined by `NNAM`, and
-// `rank(inChainFrom:on:)` walks the chain. See docs/engine/perks.md.
+// `rank(inChainFrom:on:)` walks the chain. See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyConditions

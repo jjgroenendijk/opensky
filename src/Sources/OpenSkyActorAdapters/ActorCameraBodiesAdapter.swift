@@ -1,5 +1,5 @@
 // Publishes the collision bodies of the living actors near the camera, which the actor
-// camera fade sweeps against (docs/engine/actor-camera-fade.md#which-actor-fades).
+// camera fade sweeps against (docs/skyrim/camera/actor-camera-fade.md#which-actor-fades).
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

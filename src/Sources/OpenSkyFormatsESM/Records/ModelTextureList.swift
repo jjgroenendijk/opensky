@@ -1,5 +1,5 @@
 // MODT (and MO2T to MO5T, DMDT): the textures and addon nodes the game loads with a
-// model before it reads the mesh. Layout: docs/formats/records.md#model-texture-hashes.
+// model before it reads the mesh. Layout: docs/skyrim/formats/records.md#model-texture-hashes.
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Interpolators beyond the keyed float, bool, point, and transform ones: the
 // blend interpolators a controller manager feeds, the path interpolator, and
-// the look-at interpolator. Layout: docs/formats/nif-controllers.md#interpolators.
+// the look-at interpolator. Layout: docs/skyrim/formats/nif-controllers.md#interpolators.
 
 import Foundation
 import OpenSkyFormatsCore

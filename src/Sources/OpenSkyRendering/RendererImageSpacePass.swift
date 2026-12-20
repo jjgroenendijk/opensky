@@ -3,7 +3,7 @@
 // or double vision reads neighbor pixels: the scene encoder then ends, the color is
 // copied to a scratch texture, and a second encoder grades the copy back over the
 // target. The overlay, SWF, and UI layers then draw ungraded on top. See
-// docs/rendering/image-space.md.
+// docs/skyrim/rendering/image-space.md.
 
 public import Metal
 import MetalKit

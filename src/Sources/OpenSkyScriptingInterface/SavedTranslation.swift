@@ -1,5 +1,5 @@
 // A `TranslateTo` move that runs when the game saves. A load goes on with it from the
-// same pose (docs/engine/papyrus-translation.md#a-move-in-a-save).
+// same pose (docs/skyrim/scripting/papyrus-translation.md#a-move-in-a-save).
 
 import Foundation
 public import OpenSkyWorldState

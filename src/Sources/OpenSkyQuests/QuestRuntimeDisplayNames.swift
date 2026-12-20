@@ -1,5 +1,5 @@
 // Alias display names on references: set when a reference enters an alias with `ALDN` or
-// flag 0x4000, removed on leaving under flag 0x20000 (docs/engine/quest-flags.md#alias-flags).
+// flag 0x4000, removed on leaving under flag 0x20000 (docs/skyrim/quests/flags.md#alias-flags).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

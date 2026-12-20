@@ -1,5 +1,5 @@
 // The held weapon's draw, sheathe, swing, and attack loop sounds
-// (docs/formats/item-records.md, WEAP).
+// (docs/skyrim/formats/item-records.md, WEAP).
 
 public import OpenSkyActorPresentation
 public import OpenSkyFormatsESM

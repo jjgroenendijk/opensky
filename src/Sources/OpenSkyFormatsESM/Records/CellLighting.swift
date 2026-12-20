@@ -1,5 +1,5 @@
 // CELL XCLL and LGTM lighting layouts. Inherit flags are resolved by
-// CellSceneBuilderLighting, not here. Layout: docs/formats/lighting.md.
+// CellSceneBuilderLighting, not here. Layout: docs/skyrim/formats/lighting.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

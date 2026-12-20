@@ -15,7 +15,7 @@ import OpenSkyWorld
 import Testing
 
 /// The gate budgets. The frame budget is 30 fps; the others are measured p95 plus headroom
-/// (docs/tools/benchmark.md, "Real-data gates").
+/// (docs/opensky/tools/benchmark.md, "Real-data gates").
 enum StreamingGateBudget {
     static let frameMS = 1000.0 / 30.0
     static let footprintCapMB = 2500.0

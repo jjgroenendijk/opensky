@@ -4,7 +4,7 @@ import Testing
 
 @Suite(.tags(.parser))
 struct ArchiveResourceIDTests {
-    /// The worked example in docs/formats/bsa.md#resource-ids.
+    /// The worked example in docs/skyrim/formats/bsa.md#resource-ids.
     @Test func hashesThePageExample() {
         let id = ArchiveResourceID(path: "textures\\architecture\\farmhouse\\farmhouse01.dds")
         #expect(id == ArchiveResourceID(

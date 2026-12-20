@@ -2,7 +2,8 @@
 // `ForceActorValue`. Registration checks the arguments;
 // `ActorValueRuntimeGeneral` decides what a slot means.
 //
-// Documented in docs/engine/actor-value-store.md and docs/engine/papyrus-actor-natives.md.
+// Documented in docs/skyrim/progression/actor-value-store.md and
+// docs/opensky/scripting/papyrus-actor-natives.md.
 
 import Foundation
 import OpenSkyScriptingInterface

@@ -1,5 +1,5 @@
 // A reference hung from another one (`REFR XATR`) moves with its parent's attach node.
-// See docs/formats/placed-references.md#attached-references.
+// See docs/skyrim/formats/placed-references.md#attached-references.
 
 public import simd
 

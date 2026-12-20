@@ -1,5 +1,5 @@
 // The body part a hit struck, and what its `BPND` values do to the hit.
-// See docs/formats/body-parts.md#in-the-game.
+// See docs/skyrim/formats/body-parts.md#in-the-game.
 
 public import OpenSkyFormatsESM
 import simd

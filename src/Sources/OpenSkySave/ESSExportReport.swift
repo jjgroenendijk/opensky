@@ -1,6 +1,6 @@
 // What an `.ess` export wrote and what it left out, per category, with reasons. The
 // categories match the import report's, so the two read side by side.
-// See docs/engine/ess-export.md.
+// See docs/opensky/saves/ess-export.md.
 
 import Foundation
 

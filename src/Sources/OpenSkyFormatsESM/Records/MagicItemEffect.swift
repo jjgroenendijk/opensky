@@ -1,7 +1,7 @@
 // The effect list of magic item records: a repeated EFID, EFIT, CTDA run. An
 // EFIT without an EFID is dropped; an EFID without an EFIT gets zero values,
 // because the MGEF link is what matters. Neither case throws.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

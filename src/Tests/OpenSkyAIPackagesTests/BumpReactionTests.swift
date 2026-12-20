@@ -1,5 +1,5 @@
 // A bumped NPC speaks, waits, steps away from the player, then holds before its
-// package resumes (docs/engine/bump-reactions.md).
+// package resumes (docs/skyrim/combat/bump-reactions.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM

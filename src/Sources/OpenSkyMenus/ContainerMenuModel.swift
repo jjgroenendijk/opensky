@@ -2,7 +2,7 @@
 // show, which side the player looks at, and what activating a row does. Both
 // vanilla movies show one owner's list at a time, so this is two
 // `InventoryMenuModel` panes and a side. Sharing the inventory list keeps row
-// sorting and gold handling the same in all three menus (docs/engine/barter.md).
+// sorting and gold handling the same in all three menus (docs/skyrim/items/barter.md).
 
 import Foundation
 public import OpenSkyGameData

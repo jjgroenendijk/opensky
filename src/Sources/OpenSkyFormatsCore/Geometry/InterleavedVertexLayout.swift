@@ -13,7 +13,7 @@ nonisolated public enum InterleavedVertexLayout: Sendable {
     public static let stride = 48
 
     /// Defaults for a mesh that omits an array: +Z normal (world up,
-    /// docs/decisions/coordinates.md), origin UV, opaque white color.
+    /// docs/skyrim/world/coordinates.md), origin UV, opaque white color.
     public static let defaultNormal = SIMD3<Float>(0, 0, 1)
     public static let defaultColor = SIMD4<Float>(1, 1, 1, 1)
 

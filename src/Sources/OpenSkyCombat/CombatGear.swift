@@ -1,7 +1,7 @@
 // The player's gear in combat: the readied hands, the worn items, the arrow, and the
 // bow zoom. Eagle Eye's `Mod Bow Zoom` sets the view
 // share, its bow `Mod Power Attack Stamina` the drain per second, and Steady Hand's
-// `Bow Speed Bonus` the time scale while zoomed. See docs/engine/archery.md.
+// `Bow Speed Bonus` the time scale while zoomed. See docs/skyrim/combat/archery.md.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM

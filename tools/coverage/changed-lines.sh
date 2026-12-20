@@ -1,5 +1,5 @@
 #!/bin/sh
-# Diff coverage (docs/decisions/test-coverage-rules.md), from the last
+# Diff coverage (docs/opensky/decisions/test-coverage-rules.md), from the last
 # `make test COVERAGE=1` run, over the Swift lines of package modules that
 # the branch adds or changes since BASE:
 #

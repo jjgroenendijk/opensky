@@ -2,7 +2,7 @@
 // wbDefinitionsTES5.pas: 734 `IsOverEncumbered`, 645 `GetIsInjured`, 415
 // `GetGroupMemberCount`, 697 `IsAttackType`, 247 `GetIsUsedItemType`, 305
 // `GetPlayerAction`, 274 `IsSmallBump`, and 642 `GetLastBumpDirection`.
-// See docs/engine/condition-functions-world.md#actor-situation.
+// See docs/skyrim/scripting/condition-functions-world.md#actor-situation.
 
 import Foundation
 import OpenSkyConditions

@@ -1,7 +1,7 @@
 public import OpenSkyFormatsESM
 
 /// One shown beam projectile, such as a lightning bolt: its model sits at the caster's hand,
-/// stretched along +Y to the hit point, and fades out (docs/engine/lightning-beams.md).
+/// stretched along +Y to the hit point, and fades out (docs/skyrim/magic/lightning-beams.md).
 nonisolated public struct LightningBeam: Equatable, Sendable {
     /// A beam older than this is removed, whatever its alpha.
     static let longestLife: Float = 5

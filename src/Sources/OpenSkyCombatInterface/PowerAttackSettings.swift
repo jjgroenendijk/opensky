@@ -1,6 +1,6 @@
 // Power attacks and bashes: their damage, stamina, and reach. Settings that
 // Skyrim.esm does not carry keep the engine values UESP "Skyrim:Block" lists.
-// See docs/engine/melee-damage.md, "Power attacks and bashes".
+// See docs/skyrim/combat/melee-damage.md, "Power attacks and bashes".
 
 import Foundation
 public import OpenSkyGameData

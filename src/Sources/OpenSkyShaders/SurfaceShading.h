@@ -1,7 +1,7 @@
 #pragma once
 
 // Lit-mesh surface terms past the diffuse. The model follows NifSkope's open GLSL
-// shaders (sk_default, sk_msn, sk_multilayer): docs/rendering/surface-shading.md.
+// shaders (sk_default, sk_msn, sk_multilayer): docs/skyrim/rendering/surface-shading.md.
 
 #include "ShaderCommon.h"
 
@@ -97,7 +97,7 @@ addLight(thread LightSums &sums, LightGeometry geometry, float3 toLight, float3 
     }
     if (hasTerm(terms, ShadingTermSoftLighting)) {
         // The game's soft light: the wrapped curve less the plain one
-        // (docs/rendering/surface-shading.md#the-games-lit-surface).
+        // (docs/skyrim/rendering/surface-shading.md#the-games-lit-surface).
         float wrap = saturate((facing + geometry.softWrap) / (1.0 + geometry.softWrap));
         float plain = saturate(facing);
         float soft = wrap * wrap * (3.0 - 2.0 * wrap) - plain * plain * (3.0 - 2.0 * plain);

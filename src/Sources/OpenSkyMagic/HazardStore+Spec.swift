@@ -1,4 +1,4 @@
-// The `HAZD` record as the hazard runtime reads it. See docs/formats/hazards.md.
+// The `HAZD` record as the hazard runtime reads it. See docs/skyrim/formats/hazards.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

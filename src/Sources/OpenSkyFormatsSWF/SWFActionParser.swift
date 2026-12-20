@@ -1,7 +1,7 @@
 // ACTIONRECORD stream framing: a code byte, and for codes 0x80 and above a
 // UI16 length and operands. Code 0 ends the stream. Malformed data stops the
 // stream and lands in `warnings`, so one bad handler cannot fail a movie.
-// Spec: SWF v19 chapter 5. See docs/formats/swf-actions.md.
+// Spec: SWF v19 chapter 5. See docs/skyrim/formats/swf-actions.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

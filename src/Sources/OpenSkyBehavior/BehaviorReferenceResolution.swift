@@ -3,7 +3,7 @@
 // down by name, and each one the child writes passes back up; events pass both ways
 // one update late. Only the child's `pending`
 // queue goes up, so events do not echo forever. A reference reached twice runs once,
-// and an ancestor cycle is refused by name. See docs/engine/behavior-clips.md.
+// and an ancestor cycle is refused by name. See docs/skyrim/animation/behavior-clips.md.
 
 import Foundation
 import OpenSkyFormatsAnimation

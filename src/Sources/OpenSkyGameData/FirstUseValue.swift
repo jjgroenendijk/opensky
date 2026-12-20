@@ -1,5 +1,5 @@
 // Record data that most sessions never read, decoded on its first read instead of during
-// the world load. See docs/decisions/concurrency.md#records-decoded-on-first-use.
+// the world load. See docs/opensky/decisions/concurrency.md#records-decoded-on-first-use.
 
 import Synchronization
 

@@ -2,7 +2,7 @@
 // a running quest stands for. Separate from `QuestRuntimeState`, because stage
 // state survives a stop and aliases do not (<https://ck.uesp.net/wiki/Alias>).
 // Saved in its own `QALS` chunk. `init` keeps `fills` sorted by alias ID, one
-// entry per ID. See docs/engine/quest-state.md.
+// entry per ID. See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The tab a crafting station lists a recipe under: Food for food, else the first of the
 // created item's keywords that names a material or a generic craftable keyword (`GCK1` to
-// `GCK8`), else Misc. See docs/engine/crafting.md#crafting-menu.
+// `GCK8`), else Misc. See docs/opensky/ui/crafting-menu.md#crafting-menu.
 
 import Foundation
 import OpenSkyFormatsCore

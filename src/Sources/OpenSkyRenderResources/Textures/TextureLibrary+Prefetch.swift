@@ -1,5 +1,5 @@
 // Prepares a cell build's new textures on every core before its models ask for them
-// (docs/decisions/concurrency.md). Workers read, look up, parse, and fill textures;
+// (docs/opensky/decisions/concurrency.md). Workers read, look up, parse, and fill textures;
 // streaming, the fast loader, the cache, and every counter stay on the build thread.
 
 public import Foundation

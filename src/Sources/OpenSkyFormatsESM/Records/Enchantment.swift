@@ -1,6 +1,6 @@
 // ENCH record: identity, the ENIT header, and the shared effect run. Identity
 // fields are decoded by name, so any other carryable-item field shows up in
-// the unread-field tally. Layout and sources: docs/formats/enchantments.md.
+// the unread-field tally. Layout and sources: docs/skyrim/formats/enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsCore

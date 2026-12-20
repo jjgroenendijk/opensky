@@ -1,5 +1,5 @@
 // How one dialogue line is voiced: with or without its lip track, and through which
-// output model. See docs/engine/dialogue.md (response flags).
+// output model. See docs/skyrim/dialogue/runtime.md (response flags).
 
 public import OpenSkyFormatsESM
 
@@ -14,10 +14,10 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
     public var speechDelay: Double = 0
     /// Set for a line whose end follows the speech timer: the audio length plus this
     /// padding, counted from when the file loaded. The audio plays on past it. Nil ends
-    /// the line with its audio (docs/engine/lip-sync.md#how-long-a-line-lasts).
+    /// the line with its audio (docs/skyrim/animation/lip-sync.md#how-long-a-line-lasts).
     public var timerPadding: Double?
     /// Set when the line must not start outside its output model's range of the listener
-    /// (docs/engine/lip-sync.md#what-stops-a-line).
+    /// (docs/skyrim/animation/lip-sync.md#what-stops-a-line).
     public var checksRange = false
 
     public init(

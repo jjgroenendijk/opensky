@@ -1,6 +1,6 @@
 // The head parts an actor shows when its head is assembled instead of baked:
 // race defaults, NPC overrides by part type, extra parts, and the race filter.
-// Rules and sources: docs/formats/head-parts.md, "Assembly".
+// Rules and sources: docs/skyrim/formats/head-parts.md, "Assembly".
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -143,7 +143,7 @@ nonisolated public struct HeadPartResolver: Sendable {
         let textures = part.textureSet.flatMap { textureSets[$0.rawValue] }
         let color = ([part.color] + hairColors).lazy.compactMap(\.self)
             .compactMap { colors[$0.rawValue]?.color }.first
-        // With no colour at all, a hair tint shape is black (docs/formats/head-parts.md).
+        // With no colour at all, a hair tint shape is black (docs/skyrim/formats/head-parts.md).
         let tint: SIMD3<Float> = color
             .map { 2 * SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) / 255 } ?? .zero
         var resolved = ResolvedHeadPart(
@@ -198,7 +198,7 @@ nonisolated extension HeadPartSet {
     }
 
     /// The same swap on a baked FaceGen head, whose eyes shape carries the eyes
-    /// part's editor ID as its name (docs/engine/papyrus-session-natives.md).
+    /// part's editor ID as its name (docs/skyrim/scripting/papyrus-session-natives.md).
     public func eyeSurface(_ set: TextureSet) -> ModelSurfaceOverride? {
         let shapes = parts.compactMap { part -> ModelSurfaceOverride.ShapeTextures? in
             guard part.partType == .eyes, let name = part.editorID else { return nil }

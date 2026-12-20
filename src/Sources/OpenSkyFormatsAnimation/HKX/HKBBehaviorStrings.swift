@@ -1,7 +1,7 @@
 // hkbBehaviorGraphStringData and hkbVariableValueSet decode. The graph names
 // every variable, event, and property by index; these objects map an index
 // back to a name and a starting value.
-// Byte map and citations: docs/formats/hkx-behavior.md.
+// Byte map and citations: docs/skyrim/formats/hkx-behavior.md.
 
 import Foundation
 

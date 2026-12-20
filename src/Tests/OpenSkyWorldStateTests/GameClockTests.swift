@@ -1,5 +1,5 @@
 // GameClock advance, calendar, and scrubbing, following the UESP sources cited
-// in GameClock.swift. See docs/engine/game-clock.md.
+// in GameClock.swift. See docs/skyrim/world/game-clock.md.
 
 import Foundation
 @testable import OpenSkyRenderCore

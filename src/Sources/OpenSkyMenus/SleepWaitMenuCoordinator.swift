@@ -1,5 +1,5 @@
 // The wait menu and the rest menu a bed opens. The movie owns the hours slider; the
-// world passes the game time. See docs/engine/sleep-wait.md.
+// world passes the game time. See docs/skyrim/world/sleep-wait.md.
 
 import Foundation
 public import OpenSkyFormatsESM

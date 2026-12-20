@@ -1,6 +1,6 @@
 public import OpenSkyMenusInterface
 
-// Engine-owned menu mode (docs/engine/menu-mode.md): owns the menu stack,
+// Engine-owned menu mode (docs/skyrim/ui/menu-mode.md): owns the menu stack,
 // routes input to the world or the menus, and exposes the world-sim pause.
 // Menus conform to `MenuInputConsumer`, so the engine knows no concrete menu.
 

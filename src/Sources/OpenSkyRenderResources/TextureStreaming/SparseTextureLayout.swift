@@ -1,6 +1,6 @@
 // How the levels of one placement-sparse texture map to heap tiles. Levels below
 // `firstLevelInTail` map tile by tile; the small levels share one packed tail.
-// See docs/rendering/texture-streaming.md.
+// See docs/opensky/rendering/texture-streaming.md.
 
 nonisolated public struct SparseTextureLayout: Equatable, Sendable {
     public let width: Int

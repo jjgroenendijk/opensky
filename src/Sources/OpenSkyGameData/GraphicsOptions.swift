@@ -1,6 +1,6 @@
 // The base game's graphics options: every key the install's Low, Medium, High,
 // and Ultra preset files set. The values are read from the install at runtime;
-// none is copied here. docs/engine/graphics-options.md has the list and sources.
+// none is copied here. docs/skyrim/rendering/graphics-options.md has the list and sources.
 
 import Foundation
 

@@ -1,5 +1,5 @@
 // Power attacks and bashes: which start event a press raises, what it costs,
-// and how it changes the hit. See docs/engine/melee-damage.md, "Power attacks and bashes".
+// and how it changes the hit. See docs/skyrim/combat/melee-damage.md, "Power attacks and bashes".
 
 import Foundation
 import OpenSkyActorsInterface

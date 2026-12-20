@@ -1,5 +1,5 @@
 // Synthetic QUST builder: record fields and the VMAD quest fragment tail.
-// Layout: docs/formats/quest-records.md.
+// Layout: docs/skyrim/formats/quest-records.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsESM

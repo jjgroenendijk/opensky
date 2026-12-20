@@ -1,7 +1,7 @@
 // Scene playback over `WorldStateStore`: start, stop, and advance phases. A phase
 // starts when its start conditions pass and ends when the actions that end in it
 // are done or its completion conditions pass (<https://ck.uesp.net/wiki/Category:Scenes>).
-// Rules and what is not done: docs/engine/scenes.md.
+// Rules and what is not done: docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 public import OpenSkyDialogueInterface

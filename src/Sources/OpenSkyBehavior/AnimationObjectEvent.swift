@@ -1,6 +1,6 @@
 // A clip annotation that loads or shows an animation object (`ANIO`), such as
 // `AnimObjDraw.AnimObjectSkeletonKey`. The object's own `BNAM` event takes it off.
-// See docs/engine/animation-events.md.
+// See docs/skyrim/animation/animation-events.md.
 
 import Foundation
 

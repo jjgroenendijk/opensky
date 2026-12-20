@@ -1,5 +1,5 @@
 // An NPC tint layer that names a race preset takes that preset's colour
-// (docs/formats/actors.md#tint-swatches).
+// (docs/skyrim/formats/actors.md#tint-swatches).
 
 public import OpenSkyFormatsESM
 

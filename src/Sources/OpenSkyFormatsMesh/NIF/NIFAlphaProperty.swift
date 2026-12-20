@@ -1,6 +1,6 @@
 // NiAlphaProperty: packed blend and test bits plus a byte threshold. Cutouts
 // such as foliage use the test bit; translucency uses the blend bit.
-// Bit layout and sources: docs/formats/nif-materials.md.
+// Bit layout and sources: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -48,7 +48,7 @@ nonisolated public struct NIFAlphaProperty: Equatable, Sendable {
     }
 
     /// A placed reference's alpha cutoff may replace `threshold`
-    /// (docs/formats/placed-references.md#how-the-game-uses-the-reference-extras).
+    /// (docs/skyrim/formats/placed-references.md#how-the-game-uses-the-reference-extras).
     var takesPlacedCutoff: Bool {
         flags & 0x8000 != 0
     }

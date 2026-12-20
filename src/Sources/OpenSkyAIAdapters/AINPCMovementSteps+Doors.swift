@@ -1,5 +1,5 @@
 // The lock and owner check a walking actor's path runs on each door and obstacle reference
-// it would cross (docs/engine/navigation.md#search).
+// it would cross (docs/skyrim/ai/navigation.md#search).
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface

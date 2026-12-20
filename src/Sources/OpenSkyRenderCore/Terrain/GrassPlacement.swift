@@ -1,5 +1,5 @@
 // Grass placement: LAND texture shares pick LTEX-linked GRAS per 256-unit patch, with the
-// game's per-texture limit and coverage threshold (docs/engine/grass.md). The random numbers
+// game's per-texture limit and coverage threshold (docs/skyrim/world/grass.md). The random numbers
 // are OpenSky's own; the game's generator is not matched.
 
 import OpenSkyFormatsCore
@@ -370,7 +370,7 @@ nonisolated extension GrassPlacementBuilder {
     }
 
     /// The game shades each grass instance by one grey value: the land colour's brightness,
-    /// varied by the `GRAS` colour range (docs/rendering/surface-shading.md#grass).
+    /// varied by the `GRAS` colour range (docs/skyrim/rendering/surface-shading.md#grass).
     static func brightness(
         land: SIMD3<Float>, range: Float, random: inout SplitMix64
     ) -> Float {

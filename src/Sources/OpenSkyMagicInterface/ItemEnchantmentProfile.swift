@@ -2,7 +2,7 @@
 // `SpellPayload`. The casting type selects behavior: a constant effect is worn,
 // a contact one fires on a hit, and a staff one is neither. The worn restriction
 // is not enforced, because vanilla items break it (Gauldur Amulet;
-// `EnchantmentRuntimeRealDataTests`). See docs/engine/item-enchantments.md.
+// `EnchantmentRuntimeRealDataTests`). See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsESM

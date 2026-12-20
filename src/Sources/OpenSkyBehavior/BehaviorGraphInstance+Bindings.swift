@@ -1,5 +1,5 @@
 // How a running graph reads a binding's character property and an enable binding, and the
-// bound value lookups its nodes use (docs/engine/behavior-runtime.md#bindings).
+// bound value lookups its nodes use (docs/skyrim/animation/behavior-runtime.md#bindings).
 
 import Foundation
 import OpenSkyFormatsAnimation
@@ -16,7 +16,7 @@ nonisolated extension BehaviorGraphInstance {
     public func isDisabled(_ node: BehaviorCompiledNode) -> Bool {
         guard let compiled = node.bindings, let index = compiled.enableIndex else { return false }
         // The game skips a bit-addressed binding on a member that is not an integer, and
-        // `m_enable` is a bool (docs/engine/behavior-runtime.md#bindings).
+        // `m_enable` is a bool (docs/skyrim/animation/behavior-runtime.md#bindings).
         guard compiled.bindings[index].bitIndex < 0 else {
             tally.note(.bitBindingOnBool)
             return false

@@ -1,5 +1,5 @@
 // Whether an actor's path may cross a door or an obstacle reference, from its state, its
-// owner, and its lock (docs/engine/navigation.md#search).
+// owner, and its lock (docs/skyrim/ai/navigation.md#search).
 
 public import OpenSkyFormatsESM
 

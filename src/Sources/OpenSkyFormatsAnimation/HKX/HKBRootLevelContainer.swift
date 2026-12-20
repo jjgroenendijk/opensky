@@ -1,7 +1,7 @@
 // hkRootLevelContainer decode: the packfile's entry point. Every behavior file
 // names the same root class, so a file's role comes from its named variants:
 // `hkbProjectData`, `hkbCharacterData`, or `hkbBehaviorGraph`.
-// Byte map and citations: docs/formats/hkx-behavior.md.
+// Byte map and citations: docs/skyrim/formats/hkx-behavior.md.
 
 import Foundation
 

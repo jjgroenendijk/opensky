@@ -2,7 +2,7 @@
 // in code — never extracted game files (AGENTS.md "Legal & IP boundary").
 // Layouts follow NifTools nif.xml (Header, BSStreamHeader, Footer,
 // NiObjectNET, NiAVObject, NiNode, BSTriShape, BSVertexDataSSE); see
-// docs/formats/nif.md.
+// docs/skyrim/formats/nif.md.
 
 public import Foundation
 import simd

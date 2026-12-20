@@ -9,7 +9,7 @@ public final class MagicPartState {
     public var grabbedActors: Set<ReferenceKey> = []
     /// The `MGEF` casting light each readying caster shows, by caster.
     var castingLights: [CastingLightSlot: ReferenceKey] = [:]
-    /// How many beams each concentrating hand has launched (docs/engine/lightning-beams.md).
+    /// How many beams each concentrating hand has launched (docs/skyrim/magic/lightning-beams.md).
     var beamLaunches: [CastingLightSlot: Int] = [:]
     /// Race and base keywords never change in a session, and a lookup decodes the record.
     public var actorKeywordAnswers: [ActorKeywordQuery: Bool] = [:]

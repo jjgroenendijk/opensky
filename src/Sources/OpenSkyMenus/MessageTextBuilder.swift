@@ -1,6 +1,6 @@
 // Builds what a MESG shows: its text with the `Message.Show` numbers and alias
 // tags filled in, and its visible buttons. Rules and sources:
-// docs/engine/messages.md#building-the-text.
+// docs/skyrim/ui/messages.md#building-the-text.
 
 import Foundation
 public import OpenSkyConditions

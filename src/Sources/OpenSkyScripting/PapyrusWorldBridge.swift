@@ -110,7 +110,7 @@ public protocol PapyrusWorldBridge: PapyrusWorldBarterBridge, Sendable {
     func baseObject(of key: ReferenceKey) -> FormID?
 
     /// True for an actor that is not the player. Moving or turning one by script clears its
-    /// ground tilt (docs/engine/actor-tilt.md#when-the-tilt-is-reset).
+    /// ground tilt (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
     func isNonPlayerActor(_ key: ReferenceKey) -> Bool
 }
 

@@ -1,6 +1,6 @@
 // DLBR dialogue branch and DLVW dialogue view. A branch groups the topics a
 // quest offers from one starting topic; a view lists branches for the editor.
-// Layout and sources: docs/formats/dialogue.md.
+// Layout and sources: docs/skyrim/formats/dialogue.md.
 
 import Foundation
 public import OpenSkyFormatsCore

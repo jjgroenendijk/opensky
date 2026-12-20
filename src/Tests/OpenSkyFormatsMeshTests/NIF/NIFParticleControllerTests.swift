@@ -1,5 +1,5 @@
 // NiPSysEmitterCtlr and NiPSysMeshEmitter decode over synthetic NIF blocks.
-// Layouts per NifTools nif.xml; docs/formats/nif-particles.md.
+// Layouts per NifTools nif.xml; docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

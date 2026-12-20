@@ -1,7 +1,7 @@
 // Finds `plugins.txt`, which lives in a Proton, Wine, CrossOver or Whisky prefix.
 // First source wins: `OPENSKY_PLUGINS_TXT`, UserDefaults "OpenSkyPluginsText", then the
 // first known layout on disk. A missing file means vanilla masters; a configured path
-// that is missing is reported. See docs/formats/plugins-txt.md.
+// that is missing is reported. See docs/skyrim/formats/plugins-txt.md.
 
 public import Foundation
 import OpenSkyFormatsCore

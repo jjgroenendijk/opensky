@@ -1,6 +1,6 @@
 // "Memory for close-up detail": the texture streaming budget. Automatic follows
 // the memory the GPU can use without trouble on this Mac, as Metal reports it,
-// minus what is already allocated. docs/rendering/texture-streaming.md has the rule.
+// minus what is already allocated. docs/opensky/rendering/texture-streaming.md has the rule.
 
 import Foundation
 

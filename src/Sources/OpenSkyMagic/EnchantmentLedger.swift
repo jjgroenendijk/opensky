@@ -1,7 +1,7 @@
 // Reads and writes an item's charge: on its best held copy when an inventory holds it,
 // else in the owner's `EnchantedItemState`. Charge math is in `EnchantmentCharge`.
 // Nothing throws: an unspent item reads its full record charge.
-// See docs/engine/item-enchantments.md.
+// See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,4 +1,4 @@
-// Where an NPC's shot starts (docs/formats/item-records.md, the launch node paragraph).
+// Where an NPC's shot starts (docs/skyrim/formats/item-records.md, the launch node paragraph).
 
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat

@@ -1,4 +1,4 @@
-// `sVerletCape` names the cloth object of the cape armour (docs/engine/cape-cloth.md).
+// `sVerletCape` names the cloth object of the cape armour (docs/skyrim/actors/cape-cloth.md).
 
 import Foundation
 import OpenSkyEngineTesting

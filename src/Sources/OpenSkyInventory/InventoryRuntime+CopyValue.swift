@@ -1,6 +1,6 @@
 // What one copy of an item is worth: the record's value with its own enchantment, the
-// worth of a made enchantment on the copy, and its temper. See docs/engine/barter.md
-// and docs/engine/enchanting.md.
+// worth of a made enchantment on the copy, and its temper. See docs/skyrim/items/barter.md
+// and docs/skyrim/items/enchanting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

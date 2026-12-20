@@ -2,7 +2,7 @@
 // kneels instead of dying. It stands once its health is back above the ratio, or with
 // full health after `fEssentialDeathTime`.
 // Sources: UESP "Skyrim:Essential NPCs" and "Skyrim:Protected NPCs", and the Creation
-// Kit wiki "Class". See docs/engine/ragdoll.md#bleedout.
+// Kit wiki "Class". See docs/skyrim/physics/ragdoll.md#bleedout.
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

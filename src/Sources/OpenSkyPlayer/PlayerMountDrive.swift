@@ -1,6 +1,6 @@
 // The ridden mount's movement. It runs the mount's own graph through a second
 // locomotion bridge and capsule, so the horse plays its own gaits, and the rider's
-// graph only follows (LocomotionBridgeRiding.swift). See docs/engine/riding.md.
+// graph only follows (LocomotionBridgeRiding.swift). See docs/skyrim/world/riding.md.
 
 public import OpenSkyBehavior
 public import OpenSkyFormatsESM

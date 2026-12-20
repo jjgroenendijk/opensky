@@ -1,5 +1,5 @@
 // Which particle systems the scene graph walk finds: it enters a switch node like the
-// mesh walk (docs/formats/nif-particles.md#from-scene-graph-to-particle-system).
+// mesh walk (docs/opensky/rendering/nif-particles.md#from-scene-graph-to-particle-system).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

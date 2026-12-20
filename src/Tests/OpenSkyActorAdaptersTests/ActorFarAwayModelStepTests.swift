@@ -1,5 +1,5 @@
 // A persistent actor wears its far-away model while the camera is far, and loses it
-// near. See docs/formats/actors.md, the `NPC_` fields.
+// near. See docs/skyrim/formats/actors.md, the `NPC_` fields.
 
 @testable import OpenSkyActorAdapters
 import OpenSkyCombatInterface

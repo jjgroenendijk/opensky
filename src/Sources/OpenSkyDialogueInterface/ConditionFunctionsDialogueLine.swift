@@ -1,7 +1,7 @@
 // Condition functions over the line an actor says to the player, indices from xEdit
 // wbDefinitionsTES5.pas: 141 `IsTalking`, 123 `IsGreetingPlayer`, 434
 // `GetDialogueEmotion`, and 435 `GetDialogueEmotionValue`.
-// See docs/engine/condition-functions-world.md#dialogue-lines.
+// See docs/skyrim/scripting/condition-functions-world.md#dialogue-lines.
 
 import Foundation
 import OpenSkyConditions

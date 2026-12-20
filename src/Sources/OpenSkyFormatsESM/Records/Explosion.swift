@@ -1,5 +1,5 @@
 // EXPL explosion and DEBR debris. EXPL DATA grows over form versions, so the
-// trailing members are optional. Layout and sources: docs/formats/explosions.md.
+// trailing members are optional. Layout and sources: docs/skyrim/formats/explosions.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

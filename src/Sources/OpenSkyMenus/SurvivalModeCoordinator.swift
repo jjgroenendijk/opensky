@@ -1,6 +1,6 @@
 // Keeps the Survival Mode settings and the plugin's globals in step. Before the
 // scripts run each frame it answers an open prompt, or copies a choice the
-// session made back into the setting. See docs/engine/survival-mode.md.
+// session made back into the setting. See docs/skyrim/progression/survival-mode.md.
 
 import Foundation
 public import OpenSkyGameData

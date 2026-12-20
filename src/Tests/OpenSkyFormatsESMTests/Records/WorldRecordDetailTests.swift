@@ -1,5 +1,5 @@
 // The xEdit-named fields of world records that no game system reads yet.
-// Synthetic records only. Layout: docs/formats/world-records.md.
+// Synthetic records only. Layout: docs/skyrim/formats/world-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

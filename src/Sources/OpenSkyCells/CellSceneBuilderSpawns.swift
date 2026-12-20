@@ -1,6 +1,6 @@
 // Spawned references during a cell build: `ReferenceSpawnState` components for this cell
 // become ordinary `PlacedReference` values, so the same passes move, draw, collide and
-// take them. See docs/engine/reference-identity.md.
+// take them. See docs/opensky/core/reference-identity.md.
 
 import Foundation
 import OpenSkyFormatsCore

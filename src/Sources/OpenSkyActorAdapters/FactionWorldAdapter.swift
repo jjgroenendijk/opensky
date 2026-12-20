@@ -1,6 +1,6 @@
 // App side of `FactionCoordinator`: builds it from the provider, hands its
 // runtimes to the Papyrus bridge, and answers `FactionWorld` from the session
-// systems. The rules live in the coordinator (docs/engine/coordinators.md).
+// systems. The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 public import OpenSkyCells
 import OpenSkyCombatInterface

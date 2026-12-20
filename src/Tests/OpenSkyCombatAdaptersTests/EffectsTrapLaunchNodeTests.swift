@@ -1,5 +1,5 @@
 // A trap's shot leaves from the first launch node its running graph has. See
-// docs/formats/item-records.md, the embedded weapon node.
+// docs/skyrim/formats/item-records.md, the embedded weapon node.
 
 import Foundation
 @testable import OpenSkyCombatAdapters

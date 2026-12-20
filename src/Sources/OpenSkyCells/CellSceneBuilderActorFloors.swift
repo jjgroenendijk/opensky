@@ -1,6 +1,6 @@
 // An ACHR's height can sit inside the road or floor it stands on. The game's character
 // controller pushes the actor up out of the floor; a cell build lifts it the same way.
-// See docs/engine/navigation.md#standing-height.
+// See docs/opensky/ai/navigation.md#standing-height.
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics

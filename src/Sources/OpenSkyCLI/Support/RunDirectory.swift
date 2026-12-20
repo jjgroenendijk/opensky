@@ -1,5 +1,5 @@
 // A run directory under `.logs/<name>/<UTC time>/`, with `latest` pointing at it: the
-// layout of `tools/run-dir.sh` (docs/tools/run-output.md).
+// layout of `tools/run-dir.sh` (docs/opensky/tools/run-output.md).
 
 import Foundation
 

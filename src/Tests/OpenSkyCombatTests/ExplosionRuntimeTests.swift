@@ -98,7 +98,7 @@ final class FakeExplosionWorld: ExplosionWorld {
 }
 
 /// A spell's or a script's blast makes a sound event only with an owner; a projectile's
-/// blast is its shooter's event already (docs/engine/detection-events.md).
+/// blast is its shooter's event already (docs/skyrim/ai/detection-events.md).
 @MainActor
 struct ExplosionDetectionEventTests {
     @Test func onlyAnOwnedBlastThatNoProjectileMadeIsAnEvent() {

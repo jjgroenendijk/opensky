@@ -1,5 +1,5 @@
 // The body part a hit struck: the part of the race's `BPTD` whose node, in the actor's
-// current pose, lies nearest the hit point. See docs/formats/body-parts.md#in-the-game.
+// current pose, lies nearest the hit point. See docs/skyrim/formats/body-parts.md#in-the-game.
 
 import Foundation
 import OpenSkyActorPresentation

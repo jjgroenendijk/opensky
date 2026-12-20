@@ -2,7 +2,7 @@
 // BVH, so this reuses the melee capsule test (`MeleeHitDetector.closestApproach`) with
 // the view ray as the segment. The caller handles walls: `updateInteractionTarget(ray:)`
 // keeps the talk hit only when it is nearer than the solid hit.
-// See docs/engine/dialogue-menu.md.
+// See docs/skyrim/ui/dialogue-menu.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -105,7 +105,7 @@ nonisolated public struct TalkBodyPart: Equatable, Sendable {
     }
 
     /// A long body's capsule along its length and its two end balls, placed at `feet`
-    /// and turned to `yaw`, counter-clockwise from +X. See docs/engine/character-shapes.md.
+    /// and turned to `yaw`, counter-clockwise from +X. See docs/skyrim/physics/character-shapes.md.
     public static func parts(
         of shape: LongBodyShape, feet: SIMD3<Float>, yaw: Float
     ) -> [TalkBodyPart] {
@@ -234,7 +234,7 @@ nonisolated public enum TalkTargetPicker: Sendable {
     }
 }
 
-/// Who the player may use a living actor for, and how: docs/engine/pickpocket.md, "Who can be
+/// Who the player may use a living actor for, and how: docs/skyrim/crime/pickpocket.md, "Who can be
 /// pickpocketed".
 nonisolated public struct TalkActivationRule: Equatable, Sendable {
     public var isPlayerSneaking: Bool

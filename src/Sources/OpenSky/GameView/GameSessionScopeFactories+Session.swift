@@ -1,6 +1,6 @@
 // The coordinators built over the session's first stage: the streamer, the frame
 // session, and the loaded world. Without a stage, as in a test, each is built without
-// game data (docs/decisions/session-scope.md).
+// game data (docs/opensky/decisions/session-scope.md).
 
 import Foundation
 import OpenSkyActorAdapters

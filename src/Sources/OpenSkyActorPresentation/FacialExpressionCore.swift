@@ -1,6 +1,6 @@
 // The automatic face: a dialogue emotion held on the speaker's face, blinking, and eye
 // drift. Target names are the expression TRI's own (`DialogueAnger`, `BlinkLeft`,
-// `LookLeft`, ...), read from the head TRI on the install. See docs/engine/face-morphs.md.
+// `LookLeft`, ...), read from the head TRI on the install. See docs/skyrim/actors/face-morphs.md.
 
 import Foundation
 public import OpenSkyFormatsESM

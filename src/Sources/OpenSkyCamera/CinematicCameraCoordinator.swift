@@ -1,6 +1,6 @@
 // Kill cams and camera shake: picks a shot sequence through the camera paths,
 // plays it over the player's view with the shot's world time scale, and adds
-// script shakes on top. See docs/engine/kill-cam.md.
+// script shakes on top. See docs/skyrim/camera/kill-cam.md.
 
 import Foundation
 public import OpenSkyConditions

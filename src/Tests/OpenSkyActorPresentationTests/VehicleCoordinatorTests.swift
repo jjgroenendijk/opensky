@@ -189,7 +189,7 @@ struct VehicleCoordinatorTests {
     }
 
     /// Between the exit events nothing holds the passenger to the ground; once the exit
-    /// ends, it drops onto the floor below the cart bed (docs/engine/vehicles.md).
+    /// ends, it drops onto the floor below the cart bed (docs/skyrim/world/vehicles.md).
     @Test func theExitHasNoGroundTestAndEndsOnTheFloor() throws {
         let world = FakeVehicleWorld()
         world.poses[cart] = ReferenceTransformOverride(position: SIMD3(0, 0, 40))

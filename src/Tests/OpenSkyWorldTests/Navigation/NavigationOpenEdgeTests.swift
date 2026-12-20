@@ -1,5 +1,5 @@
 // The open navmesh edges a walker's velocity-obstacle steering must not cross.
-// Rules: docs/engine/velocity-obstacles.md.
+// Rules: docs/skyrim/ai/velocity-obstacles.md.
 
 import OpenSkyCells
 @testable import OpenSkyFormatsESM

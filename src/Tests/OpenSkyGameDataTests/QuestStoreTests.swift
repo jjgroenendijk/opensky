@@ -1,5 +1,5 @@
 // QuestStore: the immutable QUST index, built from a synthetic plugin.
-// See docs/formats/quest-records.md.
+// See docs/skyrim/formats/quest-records.md.
 
 import Foundation
 import OpenSkyEngineTesting

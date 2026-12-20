@@ -1,5 +1,5 @@
 // WATR DNAM fields that shape the water surface. Offsets from xEdit dev-4.1.6
-// `wbDefinitionsTES5.pas`; the table is in docs/formats/water.md.
+// `wbDefinitionsTES5.pas`; the table is in docs/skyrim/formats/water.md.
 
 import Foundation
 import OpenSkyFormatsCore

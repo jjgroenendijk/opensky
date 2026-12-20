@@ -1,7 +1,7 @@
 // Summon Creature and Reanimate: the session places or raises the actor, the coordinator
 // keeps who commands whom, and the end of the effect sends the actor away. Entry point
 // 68 sets how many a caster commands; entry point 53 picks a spell for a reanimated
-// actor. The rules live in `SummonCore`. See docs/engine/magic-archetypes.md.
+// actor. The rules live in `SummonCore`. See docs/skyrim/magic/archetypes.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

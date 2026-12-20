@@ -1,6 +1,6 @@
 // Switches for the load-time optimisations, so one build can measure each one on and
 // off. The app sets them from the `loading.*` player settings at each world load;
-// `openskycli load-pass --set` sets them for a run (docs/tools/benchmark.md).
+// `openskycli load-pass --set` sets them for a run (docs/opensky/tools/benchmark.md).
 
 import Synchronization
 

@@ -1,7 +1,7 @@
 // hkaSkeleton decode + name-map tests over synthetic in-code
 // packfiles — never extracted game files (AGENTS.md "Legal & IP boundary").
 // Bone names are invented, not vanilla Skyrim bone names. Object byte map:
-// docs/formats/hka-skeleton.md.
+// docs/skyrim/formats/hka-skeleton.md.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

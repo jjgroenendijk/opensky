@@ -1,6 +1,6 @@
 // An actor's weight blends two copies of a body mesh: `_0.nif` (thin) and
 // `_1.nif` (heavy), shape for shape and vertex for vertex.
-// See docs/engine/actor-resolution.md.
+// See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import simd

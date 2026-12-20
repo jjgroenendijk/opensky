@@ -1,5 +1,5 @@
 // The world map's LOD blocks: the whole LOD area tiled at one locked terrain level and
-// one locked object level (docs/engine/world-map.md#world-map).
+// one locked object level (docs/skyrim/ui/world-map.md#world-map).
 
 import Foundation
 @testable import OpenSkyFormatsCore

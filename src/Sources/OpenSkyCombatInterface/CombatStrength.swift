@@ -1,5 +1,5 @@
 // One actor's combat strength and the totals that decide battle music
-// (docs/engine/combat-strength.md). Pure values in and out.
+// (docs/skyrim/combat/strength.md). Pure values in and out.
 
 import Foundation
 

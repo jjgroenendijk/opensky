@@ -1,6 +1,6 @@
 // One opened libavcodec decoder with its packet and frame: packets in, frames out.
 // The WMA and Bink decoders share it; no ffmpeg pointer leaves the decoder files.
-// See docs/decisions/ffmpeg-audio.md.
+// See docs/opensky/decisions/ffmpeg-audio.md.
 
 import CFFmpeg
 import Foundation

@@ -1,6 +1,6 @@
 // The seat a sandboxing actor takes: free, inside the sandbox's area, of a kind its
 // package allows, owned by no one else, and not the furniture it just left.
-// Creation Kit wiki "Sandbox (Procedure)"; docs/engine/sandbox.md.
+// Creation Kit wiki "Sandbox (Procedure)"; docs/skyrim/ai/sandbox.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

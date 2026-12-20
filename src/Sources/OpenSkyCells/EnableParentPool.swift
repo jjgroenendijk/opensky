@@ -1,5 +1,5 @@
 // The persistent placements an `XESP` link may name. A parent is persistent, and it
-// can be an object or an actor (CK wiki, "Enable Parent"). See docs/engine/traps.md.
+// can be an object or an actor (CK wiki, "Enable Parent"). See docs/skyrim/physics/traps.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyWorldState

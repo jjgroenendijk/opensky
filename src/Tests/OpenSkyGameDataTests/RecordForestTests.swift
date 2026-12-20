@@ -1,5 +1,5 @@
 // The parent and previous-sibling tree rebuild, with its broken-link and
-// cycle counts. See docs/formats/idle.md.
+// cycle counts. See docs/skyrim/formats/idle.md.
 
 import Foundation
 @testable import OpenSkyGameData

@@ -1,6 +1,6 @@
 // The Activate procedure: it counts "Number to Activate" across a repeating tree, waits
 // out the activate action at an ordinary target, and sits in a furniture target.
-// docs/engine/activate-procedure.md. Synthetic branches only.
+// docs/skyrim/ai/activate-procedure.md. Synthetic branches only.
 
 @testable import OpenSkyAIPackages
 import OpenSkyConditions

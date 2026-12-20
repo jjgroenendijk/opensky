@@ -1,5 +1,5 @@
 // The weather state the world map saves before it forces its own weather, and puts back
-// when the map camera ends (docs/engine/world-map.md#world-map).
+// when the map camera ends (docs/skyrim/ui/world-map.md#world-map).
 
 public import OpenSkyFormatsESM
 

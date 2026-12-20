@@ -1,6 +1,6 @@
 // Pickpocketing: a take from a living actor, or a place into its pocket, rolls the
 // chance. A take moves the item stolen and teaches Pickpocket by its value; a failure
-// moves nothing and reports the crime. See docs/engine/pickpocket.md.
+// moves nothing and reports the crime. See docs/skyrim/crime/pickpocket.md.
 
 import OpenSkyConditions
 import OpenSkyCrimeInterface
@@ -47,7 +47,7 @@ extension InventoryCoordinator.Pickpocketing {
         by target: InventoryHolder, item: String, chance: Float, runtime: WorldItemRuntime
     ) -> PickpocketOutcome {
         // The target detects the thief before the crime, so it can fight a sneaking one
-        // (docs/engine/pickpocket.md#a-failure-in-the-game).
+        // (docs/skyrim/crime/pickpocket.md#a-failure-in-the-game).
         coordinator.world.revealPlayer(to: target.key)
         let crime = runtime.crime?.reportPickpocket(of: target.key, by: .player)
         coordinator.world.notePickpocketCatch(

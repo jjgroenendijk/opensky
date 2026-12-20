@@ -1,6 +1,6 @@
 // SNCT decoding and SNDR.GNAM -> SNCT.PNAM category resolution over synthetic
 // ESM fields only. Layout sources: UESP SNCT and xEdit
-// wbDefinitionsTES5.pas; see docs/formats/sound.md.
+// wbDefinitionsTES5.pas; see docs/skyrim/formats/sound.md.
 
 import Foundation
 @testable import OpenSkyAudio
@@ -86,7 +86,7 @@ struct SoundCategoryRecordTests {
     }
 
     /// Menu rows come in record order, with the raw `FULL` and `UNAM` default
-    /// (docs/formats/sound.md#snct).
+    /// (docs/skyrim/formats/sound.md#snct).
     @Test func menuRowsFollowRecordOrderWithTheirLabelsAndDefaults() throws {
         func category(_ editorID: String, full: String?, flags: UInt32, unam: UInt16) -> Data {
             var unamData = Data()

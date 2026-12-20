@@ -1,7 +1,7 @@
 // IDLP, TRNS, SOCL, and AVDM chunks: the idle each actor plays, the running scripted
 // moves, each actor's social timers, and damage an imported save gave an actor. Each
 // merges into the `RDLT` deltas by key.
-// Layout: docs/formats/opensky-save-world-chunks.md.
+// Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyActorsInterface

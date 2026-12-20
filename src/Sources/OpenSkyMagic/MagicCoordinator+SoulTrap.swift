@@ -1,6 +1,6 @@
 // The session side of soul trap: a death under the effect, or `Actor.TrapSoul`, fills
 // the smallest empty gem the player carries. Only the player's gems are filled; an NPC
-// caster's trap catches nothing. See docs/engine/soul-trap.md.
+// caster's trap catches nothing. See docs/skyrim/magic/soul-trap.md.
 
 import Foundation
 import OpenSkyActorsInterface

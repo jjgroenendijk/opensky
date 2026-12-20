@@ -1,6 +1,6 @@
 // The shell of the riding rules in `MountRules`: mounts and dismounts the player, runs
 // the paired clips on both graphs, and steps the mount drive. It returns commands; the
-// app applies them to the vehicles, the streamer, and crime. See docs/engine/riding.md.
+// app applies them to the vehicles, the streamer, and crime. See docs/skyrim/world/riding.md.
 
 import Foundation
 public import OpenSkyFormatsESM

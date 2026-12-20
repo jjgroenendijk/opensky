@@ -3,7 +3,7 @@
 // GetFlyingState, 646 GetIsCrashLandRequest, 647 GetIsHastyLandRequest, 730
 // IsOnFlyingMount, 731 CanFlyHere, 732 IsFlyingMountPatrolQueud, 733
 // IsFlyingMountFastTravelling.
-// See docs/engine/condition-functions-world.md#mounts-and-flight.
+// See docs/skyrim/scripting/condition-functions-world.md#mounts-and-flight.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,6 +1,6 @@
 // Which perch a dragon in the perch stage of a fight lands on. The distance and the angle
 // are the game's `fCombatLandingSearchDistance` and `fCombatPerchMaxTargetAngle`; the
-// nearest-first order is OpenSky's. See docs/engine/dragon-flight.md#perches.
+// nearest-first order is OpenSky's. See docs/skyrim/world/dragon-flight.md#perches.
 
 import Foundation
 import OpenSkyWorldInterface

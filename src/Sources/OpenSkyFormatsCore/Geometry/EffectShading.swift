@@ -1,6 +1,6 @@
 // The unlit shading of an effect shape: stream foam, waterfalls, mist cards.
 // Producer: the NIF flatten, from BSEffectShaderProperty; layout and flags in
-// docs/formats/nif-materials.md. Consumer: the static-mesh fragment shader.
+// docs/skyrim/formats/nif-materials.md. Consumer: the static-mesh fragment shader.
 
 import Foundation
 import simd

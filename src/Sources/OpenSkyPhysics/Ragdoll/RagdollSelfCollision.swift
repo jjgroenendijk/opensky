@@ -1,7 +1,7 @@
 // Which of a ragdoll's own bones may collide with each other. It reads the biped
 // part number in each `bhkRigidBody`'s `HavokFilter`. A pair collides when both
 // bodies have a part, neither has `No Collision`, the parts differ, and the bodies
-// are more than two joints apart. Documented in docs/engine/ragdoll-solver.md.
+// are more than two joints apart. Documented in docs/skyrim/physics/ragdoll-solver.md.
 
 /// One unordered pair of bone indices, `first < second`.
 nonisolated public struct RagdollBonePair: Hashable, Sendable, Comparable {

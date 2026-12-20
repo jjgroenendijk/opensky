@@ -1,6 +1,6 @@
 // The shell of the story manager: owns the node index, fires events, runs the
 // session-start pass, and keeps the last walk for state reads. The rules live
-// in `StoryManagerRuntime`. See docs/engine/story-manager.md.
+// in `StoryManagerRuntime`. See docs/skyrim/quests/story-manager.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsCore

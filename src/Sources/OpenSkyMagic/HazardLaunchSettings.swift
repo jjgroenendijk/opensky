@@ -1,4 +1,4 @@
-// The game settings a launched hazard reads. See docs/formats/hazards.md.
+// The game settings a launched hazard reads. See docs/skyrim/formats/hazards.md.
 
 public import OpenSkyGameData
 

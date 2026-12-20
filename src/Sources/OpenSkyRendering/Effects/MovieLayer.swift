@@ -1,6 +1,6 @@
 // A movie picture over the whole frame, letterboxed on black, after the SWF menus and
 // before the dev UI. The planes upload into one texture set per frame slot, so an upload
-// never touches a picture the GPU still reads. See docs/engine/movies.md.
+// never touches a picture the GPU still reads. See docs/skyrim/ui/movies.md.
 
 public import Metal
 import MetalKit

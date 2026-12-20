@@ -1,5 +1,5 @@
 // The ALST/ALLS alias run of a QUST record, over synthetic QuestFixture bytes.
-// Layout: docs/formats/quest-records.md.
+// Layout: docs/skyrim/formats/quest-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

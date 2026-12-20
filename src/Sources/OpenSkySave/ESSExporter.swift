@@ -1,7 +1,7 @@
 // Turns the contents of an OpenSky save into a Skyrim SE `.ess`: the reverse of the
 // import mapping. It is pure, so the same contents and plugins give the same bytes.
 // Each part that has no place in the save is counted with its reason.
-// See docs/engine/ess-export.md.
+// See docs/opensky/saves/ess-export.md.
 
 public import Foundation
 import OpenSkyFormatsESM

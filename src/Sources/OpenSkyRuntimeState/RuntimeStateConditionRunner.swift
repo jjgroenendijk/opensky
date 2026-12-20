@@ -1,7 +1,7 @@
 // A condition list plus a live context becomes a per-condition report. Each condition
 // runs once and the results combine with `ConditionEvaluator.evaluate(_:)`'s OR rule:
 // the OR flag joins N to N+1, blocks combine with AND. Running both ways would draw twice
-// from `ConditionRandom`. See docs/engine/global-variables.md.
+// from `ConditionRandom`. See docs/opensky/scripting/global-variables.md.
 
 import Foundation
 public import OpenSkyConditions

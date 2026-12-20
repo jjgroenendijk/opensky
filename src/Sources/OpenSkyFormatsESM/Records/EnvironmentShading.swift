@@ -1,6 +1,6 @@
 // SPGD precipitation particles, VOLI volumetric lighting, and MATO directional
 // material (the snow and moss layer on statics). Layout and sources:
-// docs/formats/environment-shading.md.
+// docs/skyrim/formats/environment-shading.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Weather runtime: region and climate selection, timed transitions, and the time-of-day
 // blend, giving a `ResolvedWeather` and `WindState` each frame. Owned by the main-thread
-// draw loop. See docs/engine/weather.md.
+// draw loop. See docs/skyrim/sky/weather.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -21,7 +21,7 @@ nonisolated public final class WeatherSystem {
     public var cloudSpeedMax = SkySettings.vanilla.weatherCloudSpeedMax
     public private(set) var worldspaceFormID: UInt32?
 
-    // MARK: Tuning constants (documented in docs/engine/weather.md)
+    // MARK: Tuning constants (documented in docs/skyrim/sky/weather.md)
 
     /// Reroll cadence in game hours at `baseVolatility`, and for a climate without `TNAM`.
     static let rerollGameHours: Float = 6

@@ -1,6 +1,6 @@
 // What the perception pass shows a person: flat values, testable without a
 // window. `summaryLine` is the per-actor line behind the `DetectionStatsLabel`
-// identifier. See docs/engine/detection.md.
+// identifier. See docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyFormatsESM

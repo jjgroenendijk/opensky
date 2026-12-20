@@ -1,4 +1,4 @@
-// Which ATKD attack an NPC starts. Rules: docs/engine/attack-data.md ("The AI's pick").
+// Which ATKD attack an NPC starts. Rules: docs/skyrim/combat/attack-data.md ("The AI's pick").
 
 @testable import OpenSkyCombat
 import OpenSkyFormatsESM

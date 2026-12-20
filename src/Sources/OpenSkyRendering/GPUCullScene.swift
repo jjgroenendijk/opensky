@@ -1,7 +1,7 @@
 // GPU frustum culling for the scene's static draw groups. One compute pass tests each
 // instance once per view and counts the survivors into the group's indirect draw, so
 // the CPU encodes one draw per group and never touches an instance. A group that holds
-// a reference physics moves stays on the CPU path. See docs/rendering/gpu-culling.md.
+// a reference physics moves stays on the CPU path. See docs/opensky/rendering/gpu-culling.md.
 
 public import Metal
 public import OpenSkyFormatsCore

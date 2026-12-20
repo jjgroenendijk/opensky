@@ -1,5 +1,5 @@
 // A walker's velocity-obstacle steering: keep, the turn order, half speed, waiting, the
-// held goal, and who gives way. Rules: docs/engine/velocity-obstacles.md.
+// held goal, and who gives way. Rules: docs/skyrim/ai/velocity-obstacles.md.
 
 @testable import OpenSkyAIPackages
 import simd

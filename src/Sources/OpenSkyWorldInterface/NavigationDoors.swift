@@ -1,5 +1,5 @@
 // The doors a path search meets: a door that stands open over the navmesh, and the doors a
-// request may not use. See docs/engine/navigation.md#search.
+// request may not use. See docs/skyrim/ai/navigation.md#search.
 
 public import OpenSkyFormatsESM
 public import simd

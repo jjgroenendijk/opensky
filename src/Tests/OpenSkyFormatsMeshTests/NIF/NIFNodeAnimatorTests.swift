@@ -1,5 +1,5 @@
 // The node controllers over synthetic meshes: the active flag, look-at turns, lag
-// bones, bone LOD, and a path's follow and bank (docs/formats/nif-controllers.md).
+// bones, bone LOD, and a path's follow and bank (docs/skyrim/formats/nif-controllers.md).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

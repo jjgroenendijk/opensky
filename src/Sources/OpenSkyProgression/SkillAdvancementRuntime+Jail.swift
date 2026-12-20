@@ -1,7 +1,7 @@
 // Jail time costs skill progress. UESP "Skyrim:Crime", Serving Your Sentence: the
 // longer the sentence, the more skills lose their progress, and the longest
 // sentence clears every skill. Which skills go first is not documented; OpenSky
-// takes the ones nearest their next level. See docs/engine/jail.md.
+// takes the ones nearest their next level. See docs/skyrim/crime/jail.md.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

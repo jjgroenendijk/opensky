@@ -1,5 +1,5 @@
 // Two repairs Windows Steam needs under Wine before each start
-// (docs/tools/reference-game.md): a Steam update puts Valve's web helper back in place
+// (docs/opensky/tools/reference-game.md): a Steam update puts Valve's web helper back in place
 // of the wrapper, and a crash leaves Chromium lock files that make the next start
 // windowless.
 

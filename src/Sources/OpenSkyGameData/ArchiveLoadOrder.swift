@@ -1,7 +1,7 @@
 // Orders the .bsa archives like the game: ini resource lists first, then archives
 // named after plugins in `Data/`. Later archives win on a path conflict; loose files
 // beat all archives. Source: UESP "Skyrim Mod:Archive File Format"; vanilla lists from
-// Skyrim_Default.ini (SSE 1.6). See docs/formats/vfs.md.
+// Skyrim_Default.ini (SSE 1.6). See docs/skyrim/formats/vfs.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -113,7 +113,8 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
 
     /// `<plugin>.bsa` and `<plugin> - Textures.bsa` in `pluginOrder`, then the rest of
     /// `Data/` alphabetically. The game skips inactive plugins; this keeps them at the
-    /// lowest priority, so mods still load without plugins.txt (docs/formats/plugins-txt.md).
+    /// lowest priority, so mods still load without plugins.txt
+    /// (docs/skyrim/formats/plugins-txt.md).
     private static func pluginArchiveCandidates(
         dataContents: [String],
         pluginOrder: [String]

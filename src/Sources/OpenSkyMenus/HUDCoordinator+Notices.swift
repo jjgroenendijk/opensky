@@ -1,5 +1,5 @@
 // The HUD's big quest and shout notices, and notice lines that play a sound.
-// See docs/engine/journal.md#hud-notices.
+// See docs/skyrim/ui/journal.md#hud-notices.
 
 import OpenSkyFormatsSWF
 public import OpenSkyMenusInterface

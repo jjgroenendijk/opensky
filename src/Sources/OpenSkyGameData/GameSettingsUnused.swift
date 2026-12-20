@@ -1,7 +1,7 @@
 // Game settings Skyrim SE defines but never uses: leftovers from Fallout 3 and Oblivion,
 // and texts of consoles and Bethesda.net. `openskycli gaps` counts them as done. The
 // Creation Kit settings list (https://ck.uesp.net/wiki/Category:Settings) marks most of
-// them. See docs/formats/gmst.md.
+// them. See docs/skyrim/formats/gmst.md.
 
 import Foundation
 
@@ -61,7 +61,7 @@ nonisolated public enum GameSettingUnusedReason: String, CaseIterable, Sendable 
     /// observed. Nothing on screen comes from them.
     case preloadOnly
     /// The chance of a killing blow to mark an explodable part. The game rolls it, but no
-    /// step acts on the mark, so nothing explodes (docs/formats/body-parts.md).
+    /// step acts on the mark, so nothing explodes (docs/skyrim/formats/body-parts.md).
     case unusedMark
 }
 
@@ -126,7 +126,7 @@ nonisolated public enum GameSettingsUnused: Sendable {
 }
 
 /// The stagger rule reads only `iStaggerAttackChance` and `fStaggerMaxDuration`
-/// (docs/engine/hit-reactions.md).
+/// (docs/skyrim/combat/hit-reactions.md).
 nonisolated private let neverReadStaggerSettings = [
     "fStaggerBlockAttackMult",
     "fStaggerBlockAttackShieldBase",

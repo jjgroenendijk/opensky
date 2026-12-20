@@ -1,6 +1,6 @@
 // Plays the node controllers of each resident placed mesh on its own clock and
 // publishes the moved nodes. The rules live in `NIFNodeAnimator`
-// (docs/engine/object-animation.md#node-controllers).
+// (docs/skyrim/animation/object-animation.md#node-controllers).
 
 import Foundation
 import OpenSkyActorPresentation

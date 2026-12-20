@@ -1,5 +1,5 @@
 // Shadows of the shadow-casting lights: which lights get views, and the six cube face views. The
-// scene shader repeats the face rule. See docs/rendering/shadows.md.
+// scene shader repeats the face rule. See docs/skyrim/rendering/shadows.md.
 
 import Foundation
 public import simd

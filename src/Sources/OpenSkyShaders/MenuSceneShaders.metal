@@ -1,7 +1,7 @@
 #include "ShaderCommon.h"
 #include "EffectShading.h"
 
-// The menu scene (docs/rendering/menu-scene.md): unlit effect meshes with their own
+// The menu scene (docs/opensky/rendering/menu-scene.md): unlit effect meshes with their own
 // camera, drawn in place of the world, such as the perk sky.
 
 typedef struct

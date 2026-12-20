@@ -1,5 +1,5 @@
 // An `XOWN` actor owner names an `NPC_` base, not a placed actor, so its faction
-// list comes from the record. See docs/engine/crime.md, Prices and flags.
+// list comes from the record. See docs/skyrim/crime/bounty.md, Prices and flags.
 
 public import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM

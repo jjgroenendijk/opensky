@@ -1,6 +1,6 @@
 // BSShaderTextureSet: texture paths. Slot 0 is diffuse, slot 1 normal/gloss.
 // Vanilla paths vary in case, slashes, and prefixes, so `vfsKey(for:)`
-// normalizes them. Layout: docs/formats/nif-materials.md.
+// normalizes them. Layout: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -48,7 +48,7 @@ nonisolated public struct NIFShaderTextureSet: Sendable {
 
     /// A stored texture path as a VFS key: lowercase, `/` separators, cut to
     /// the last `textures/`. Empty gives nil. The cut matches the game, which
-    /// finds exporter-absolute paths (docs/formats/nif-materials.md).
+    /// finds exporter-absolute paths (docs/skyrim/formats/nif-materials.md).
     public static func vfsKey(for raw: String) -> String? {
         var path = raw.lowercased()
             .replacingOccurrences(of: "\\", with: "/")

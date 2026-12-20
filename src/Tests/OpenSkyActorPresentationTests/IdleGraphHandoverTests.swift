@@ -1,5 +1,5 @@
 // A held idle that started before its actor's graph ran goes to the graph once it
-// runs (docs/engine/idle-runtime.md#playback).
+// runs (docs/skyrim/animation/idle-runtime.md#playback).
 
 @testable import OpenSkyActorPresentation
 import OpenSkyBehavior

@@ -1,7 +1,7 @@
 // Script constraints on ragdolls, as `Game.AddHavokBallAndSocketConstraint` adds them:
 // a link holds a pivot on two bodies together, and a pin holds a bone at a fixed point.
 // Rotation stays free. A ragdoll that stops simulating drops both
-// (docs/engine/ragdoll-solver.md, "Script links").
+// (docs/skyrim/physics/ragdoll-solver.md, "Script links").
 
 import Foundation
 import OpenSkyFormatsESM

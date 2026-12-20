@@ -1,6 +1,6 @@
 // When an automatic door reacts to the player: the distance crossing one of the two
 // `fAutoDoor*` thresholds, and the gates every crossing passes
-// (docs/engine/doors.md#automatic-doors).
+// (docs/skyrim/world/doors.md#automatic-doors).
 
 /// What one frame's change of distance to an automatic door means.
 nonisolated public struct AutomaticDoorCrossing: Equatable, Sendable {

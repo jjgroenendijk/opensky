@@ -1,5 +1,5 @@
 // The stable output of one benchmark tour. The CLI, the launcher, and the
-// Diagnostics page read this one shape. See docs/tools/benchmark.md.
+// Diagnostics page read this one shape. See docs/opensky/tools/benchmark.md.
 
 import Darwin
 public import Foundation

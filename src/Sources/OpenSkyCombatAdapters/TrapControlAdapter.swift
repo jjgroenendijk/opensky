@@ -1,7 +1,7 @@
 // App side of the Traps section: reads the trap scripts, trigger occupancy, the
 // enable-parent chain, and the hazards from the session systems, and fires or
 // disarms through the same paths a walk or a use-key press takes. No trap rules
-// live here; the shipped scripts decide (docs/engine/traps.md).
+// live here; the shipped scripts decide (docs/skyrim/physics/traps.md).
 
 import OpenSkyFormatsESM
 import OpenSkyMagicInterface

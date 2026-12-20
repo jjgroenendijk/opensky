@@ -1,7 +1,7 @@
 // How much health a landed swing takes off, and what a block leaves of it.
 // Every result is a fraction in `0...1`; the readout multiplies by 100.
 // The blocker's and the attacker's bonus terms stay separate, because they act
-// on opposite sides of the hit. Documented in docs/engine/melee-damage.md.
+// on opposite sides of the hit. Documented in docs/skyrim/combat/melee-damage.md.
 
 import Foundation
 import OpenSkyCombatInterface

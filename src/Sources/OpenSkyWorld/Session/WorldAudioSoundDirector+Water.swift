@@ -1,6 +1,6 @@
 // The water ambience: one water type's open sound around the listener, in two copies
 // whose levels follow how many wet points are near. The sampling rule is pure
-// (`WaterSoundSampler`). See docs/formats/water.md#water-sound.
+// (`WaterSoundSampler`). See docs/skyrim/formats/water.md#water-sound.
 
 public import OpenSkyAudio
 public import OpenSkyFormatsESM

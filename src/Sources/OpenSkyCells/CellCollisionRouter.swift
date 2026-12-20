@@ -75,7 +75,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     /// Each body on a layer with `COLL` `GNAM` 0x04, with its shapes' bounds in the body's
-    /// frame (docs/formats/navmesh.md#obstacle-references).
+    /// frame (docs/skyrim/formats/navmesh.md#obstacle-references).
     nonisolated private func obstaclePieces(
         _ bodies: [(offset: Int, element: NIFCollisionBody)], placement: CellCollisionPlacement,
         modelKey: String

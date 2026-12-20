@@ -1,5 +1,5 @@
 // The far-away model: `DNAM` 0x2C distance, `ANAM` armour, and when it shows.
-// See docs/formats/actors.md, the `NPC_` fields.
+// See docs/skyrim/formats/actors.md, the `NPC_` fields.
 
 import Foundation
 import OpenSkyFormatsCore

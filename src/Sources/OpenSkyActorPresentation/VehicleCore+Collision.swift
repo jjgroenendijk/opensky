@@ -1,5 +1,5 @@
 // Which linked actors walk through the vehicles' moving collision. See
-// docs/engine/vehicles.md.
+// docs/skyrim/world/vehicles.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface

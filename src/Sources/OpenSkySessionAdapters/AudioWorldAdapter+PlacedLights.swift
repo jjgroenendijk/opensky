@@ -1,5 +1,5 @@
 // The lights whose `SNAM` plays a sound: gathered per cell as it attaches, then each frame
-// the ones neither disabled nor deleted play. See docs/formats/lighting.md.
+// the ones neither disabled nor deleted play. See docs/skyrim/formats/lighting.md.
 
 import OpenSkyAudio
 import OpenSkyCells

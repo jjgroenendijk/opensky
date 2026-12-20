@@ -1,6 +1,6 @@
 // Scene actors: an actor is in one scene at a time, and its behaviour flags pause
 // or end the scene. Rules from <https://ck.uesp.net/wiki/Category:Scenes> ("Actors
-// in Scenes") and the Scenes Tab page ("Actor Behavior"). See docs/engine/scenes.md.
+// in Scenes") and the Scenes Tab page ("Actor Behavior"). See docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 import OpenSkyDialogueInterface

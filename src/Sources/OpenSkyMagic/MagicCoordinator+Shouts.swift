@@ -1,6 +1,6 @@
 // The player's shout: the key feeds `ShoutMachine`, the graph hears `bWantCastVoice`
 // and `shoutRelease`, and the spell of the shouted word fires on the exhale's
-// `Voice_SpellFire_Event`. Entry point 82 (Mod Shout OK) gates it. See docs/engine/shouts.md.
+// `Voice_SpellFire_Event`. Entry point 82 (Mod Shout OK) gates it. See docs/skyrim/magic/shouts.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -64,7 +64,7 @@ extension MagicCoordinator.ShoutVoice {
     }
 
     /// An NPC starts a voice cast of `spell`, a word's spell. False while its voice
-    /// recovers or casts, or when no shout has the spell. See docs/engine/shouts.md.
+    /// recovers or casts, or when no shout has the spell. See docs/skyrim/magic/shouts.md.
     @discardableResult
     public func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
         let key = holder.key

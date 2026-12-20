@@ -130,7 +130,7 @@ nonisolated public struct NIFSkeleton: Sendable {
 
     /// `name`'s bind transform, falling back to a case-insensitive match because
     /// the Havok rig and the NIF disagree on case for attachment nodes, such as
-    /// `Weapon` and `WEAPON` (docs/engine/actor-resolution.md).
+    /// `Weapon` and `WEAPON` (docs/skyrim/actors/actor-resolution.md).
     public func transform(forBoneNamed name: String) -> float4x4? {
         if let exact = boneTransforms[name] {
             return exact

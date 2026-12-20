@@ -1,6 +1,7 @@
 // The sun and sky natives: `Game.GetSunPositionX`, `Y`, and `Z`, `Weather.GetSkyMode`,
 // `Game.IsPlayerSungazing`, and `Game.SetSunGazeImageSpaceModifier`, whose modifier plays
-// after half a second of looking at the sun. See docs/engine/papyrus-session-natives.md#the-sun.
+// after half a second of looking at the sun. See
+// docs/skyrim/scripting/papyrus-session-natives.md#the-sun.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -38,7 +39,7 @@ extension PapyrusNativeFunctions.SkyNatives {
     }
 }
 
-/// The game's sun-gaze test (docs/engine/papyrus-session-natives.md#the-sun).
+/// The game's sun-gaze test (docs/skyrim/scripting/papyrus-session-natives.md#the-sun).
 nonisolated public enum PapyrusSunGaze: Sendable {
     /// cos 10 degrees: the facing must be within 10 degrees of the sun.
     public static let minimumCosine: Float = 0.98480803

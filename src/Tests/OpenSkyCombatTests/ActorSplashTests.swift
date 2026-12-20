@@ -1,4 +1,4 @@
-// A living actor's fall into water (docs/engine/walk-mode.md#other-water-reactions).
+// A living actor's fall into water (docs/skyrim/world/walk-mode.md#other-water-reactions).
 
 import OpenSkyCombat
 import OpenSkyCombatInterface

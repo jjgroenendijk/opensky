@@ -1,5 +1,6 @@
 // The collision of a sequence door or a graph object, kept out of the static set so each
-// moving part's shapes move with it. See docs/engine/object-animation.md#moving-collision.
+// moving part's shapes move with it. See
+// docs/skyrim/animation/object-animation.md#moving-collision.
 
 import OpenSkyBehavior
 import OpenSkyFormatsAnimation

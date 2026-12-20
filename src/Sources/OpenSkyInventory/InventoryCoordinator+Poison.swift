@@ -1,7 +1,7 @@
 // Weapon poison: using a poison puts it on the wielded copy of the weapon in the right
 // hand, for as many hits as Mod Poison Dose Count gives. The hit side lives in the magic feature.
 // CK wiki "Perk Entry Point": <https://ck.uesp.net/wiki/Perk_Entry_Point>.
-// See docs/engine/alchemy.md.
+// See docs/skyrim/items/alchemy.md.
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

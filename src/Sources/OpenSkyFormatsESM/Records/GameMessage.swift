@@ -1,6 +1,6 @@
 // MESG messages (notifications and message boxes with buttons) and LSCR
-// loading screens. Layout and sources: docs/formats/messages.md and
-// docs/formats/loading-screens.md.
+// loading screens. Layout and sources: docs/skyrim/formats/messages.md and
+// docs/skyrim/formats/loading-screens.md.
 
 import Foundation
 public import OpenSkyFormatsCore

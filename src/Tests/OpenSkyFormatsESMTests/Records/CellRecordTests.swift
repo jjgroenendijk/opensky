@@ -251,7 +251,7 @@ struct CellRecordTests {
         #expect(plain.isOffLimits)
     }
 
-    /// The CELL DATA bits docs/formats/world-records.md lists.
+    /// The CELL DATA bits docs/skyrim/formats/world-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Cell.Flags, UInt16)] = [
             (.interior, 0x01), (.hasWater, 0x02), (.noLODWater, 0x08), (.showSky, 0x80)

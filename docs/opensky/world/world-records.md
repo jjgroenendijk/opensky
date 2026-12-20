@@ -1,0 +1,35 @@
+---
+type: Subsystem
+title: World records in OpenSky
+description: How OpenSky builds a cell from WRLD, CELL, and STAT, follows parent worldspaces, and
+  draws a city world from its parent.
+tags: [format, plugin, records, worldspace, cell, reference]
+---
+
+# World records
+
+The record layouts and the game's rules are on [the Skyrim page](../../skyrim/formats/world-records.md).
+How a cell becomes a scene is on [cell scene](cell-scene.md).
+
+## WRLD
+
+OpenSky builds no terrain in a world with `DATA` flag `0x10`.
+
+OpenSky walks up the parents while the `PNAM` flag is set, and stops at a cycle.
+
+The cells of the `0x7F` cities (and `RiftenWorld`) have no `LAND` record, observed with
+`openskycli cell` on the install. OpenSky draws the parent's `LAND` at the same grid cell when
+a cell has none.
+
+## CELL
+
+OpenSky looks for an interior cell in its block and sub-block first, then in all other type-2
+and type-3 groups.
+
+## STAT
+
+The decoder reads `OBND`, the `MODT` and `MODS` that follow `MODL`, `DNAM`, and `MNAM`.
+
+## How the game uses the worldspace extras
+
+OpenSky centres the loaded grid on `WCTR`.

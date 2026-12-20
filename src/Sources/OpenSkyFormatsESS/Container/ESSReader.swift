@@ -1,6 +1,6 @@
 // A cursor over save bytes with the save's own types: `wstring`, `vsval`, and the
 // three-byte ref id. Every read failure becomes `ESSError.truncated` naming the
-// structure. See docs/formats/ess.md.
+// structure. See docs/skyrim/formats/ess.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

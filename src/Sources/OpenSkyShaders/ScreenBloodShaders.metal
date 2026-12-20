@@ -1,7 +1,7 @@
 #include "ShaderCommon.h"
 
 // Screen blood, drawn over the world and under the menus and the UI
-// (docs/rendering/visual-effects.md#blood). The CPU builds the quads in clip
+// (docs/opensky/rendering/visual-effects.md#blood). The CPU builds the quads in clip
 // space, so the vertex stage only passes them on. color.rgb is a tint and
 // color.a the opacity; the output is premultiplied for the over blend.
 

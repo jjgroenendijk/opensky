@@ -1,5 +1,5 @@
 // The runtime's side of the block loop: what the target does, whether the actor can
-// block or bash, and a bash's pick, line, and reach. See docs/engine/combat-blocking.md.
+// block or bash, and a bash's pick, line, and reach. See docs/skyrim/combat/blocking.md.
 
 import Foundation
 import OpenSkyActorsInterface

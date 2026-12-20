@@ -120,7 +120,8 @@ extension RuntimeStateWorldAdapter {
     }
 
     /// The start-game pass then starts the quests the save lacks, such as those of a plugin
-    /// added since, and those whose start failed (docs/engine/story-manager.md#start-game-pass).
+    /// added since, and those whose start failed
+    /// (docs/skyrim/quests/story-manager.md#start-game-pass).
     public func loadSession(slot: String, checksLoadOrder: Bool) async throws {
         try await sessionLoad.loadSession(slot: slot, checksLoadOrder: checksLoadOrder)
         game.storyWorld.runSessionStart()

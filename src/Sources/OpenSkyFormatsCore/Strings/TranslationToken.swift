@@ -1,6 +1,6 @@
 // `$KEY{argument}` tokens: menu scripts build text such as `"$Hits for {" + damage + "}"`.
 // The key is the token with each argument emptied to `{}`, and each `{}` of the value
-// takes the next argument. Rules and sources: docs/formats/translation-strings.md.
+// takes the next argument. Rules and sources: docs/skyrim/formats/translation-strings.md.
 
 import Foundation
 

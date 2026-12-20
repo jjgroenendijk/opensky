@@ -1,6 +1,6 @@
 // What a hit does through the body part it struck: the limb's actor value takes
 // damage, and the part's blood impact sprays one decal on a nearby surface.
-// See docs/formats/body-parts.md#in-the-game.
+// See docs/skyrim/formats/body-parts.md#in-the-game.
 
 import OpenSkyCombatInterface
 import OpenSkyConditions

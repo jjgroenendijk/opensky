@@ -1,5 +1,5 @@
 // The music the game plays when the player discovers a map marker, picked by the marker's
-// type. See docs/engine/music.md#discovery-music.
+// type. See docs/skyrim/audio/music.md#discovery-music.
 
 nonisolated public enum DiscoveryMusic {
     /// The `MUSC` editor ID for a marker of `TNAM` type `markerType`. Location keywords

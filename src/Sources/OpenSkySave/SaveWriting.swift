@@ -1,5 +1,5 @@
 // The byte layouts every save chunk encoder shares: chunk framing, keys, cells, and
-// strings. Layout: docs/formats/opensky-save.md.
+// strings. Layout: docs/skyrim/saves/backups.md.
 
 import Foundation
 public import OpenSkyFormatsCore

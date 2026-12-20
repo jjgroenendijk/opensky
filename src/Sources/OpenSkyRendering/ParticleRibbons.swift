@@ -1,6 +1,6 @@
 // Ribbon particle shapes: a camera-facing band between two points. A strip particle
 // system joins its particles in birth order.
-// See docs/rendering/particles.md#ribbons.
+// See docs/opensky/rendering/particles.md#ribbons.
 
 import OpenSkyFormatsCore
 import simd

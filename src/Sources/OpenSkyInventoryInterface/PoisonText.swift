@@ -1,5 +1,5 @@
 // The notices of a poison the player cannot put on a weapon. The texts are string
-// settings. See docs/engine/alchemy.md#poison-on-a-weapon.
+// settings. See docs/skyrim/items/alchemy.md#poison-on-a-weapon.
 
 public import OpenSkyGameData
 

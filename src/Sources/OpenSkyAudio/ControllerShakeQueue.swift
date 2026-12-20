@@ -1,5 +1,6 @@
 // `Game.ShakeController`: each call adds one timed entry per motor, and a motor runs at the
-// strongest live entry (docs/engine/papyrus-world-reads.md#usinggamepad-and-shakecontroller).
+// strongest live entry
+// (docs/skyrim/scripting/papyrus-world-reads.md#usinggamepad-and-shakecontroller).
 
 import Foundation
 

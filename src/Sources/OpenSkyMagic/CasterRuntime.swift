@@ -3,7 +3,7 @@
 // `advance` reaches ready, `release` pays and applies; magicka is checked at
 // begin and release (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>).
 // Concentration charges continuously and applies once per second.
-// See docs/engine/spellcasting.md.
+// See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyActorsInterface

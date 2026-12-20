@@ -1,7 +1,7 @@
 // ACHR actors build and evict with their cell on the build queue. Worldspace-
 // persistent ACHRs live under the worldspace persistent CELL and map into cells
 // by position. Per cell: discovered = rendered + intentional skips + failures.
-// Resolution documented in docs/engine/actor-resolution.md.
+// Resolution documented in docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyActorPresentation

@@ -1,5 +1,5 @@
 // `debug.view`: puts the player at a whole view in one command, such as the Windows
-// reference game's view (docs/tools/reference-game.md).
+// reference game's view (docs/opensky/tools/reference-game.md).
 
 nonisolated public struct AgentViewTarget: Equatable, Sendable {
     public var feet: SIMD3<Float>

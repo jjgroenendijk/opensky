@@ -1,7 +1,7 @@
 // A global wildcard in a referenced behaviour file moves the machines of the file
 // that refers to it. The cart exit depends on it: the event that binds a prisoner's
 // arms lives in the locomotion file and takes the top machine out of the cart state.
-// See docs/engine/behavior-state-machines.md#global-wildcards.
+// See docs/skyrim/animation/behavior-state-machines.md#global-wildcards.
 
 import Foundation
 @testable import OpenSkyBehavior

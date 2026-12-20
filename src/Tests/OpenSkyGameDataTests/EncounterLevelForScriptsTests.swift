@@ -1,5 +1,5 @@
 // `CalculateEncounterLevel`: the encounter level of a place times the difficulty's
-// multiplier (docs/engine/leveled-lists.md#encounter-level-for-scripts).
+// multiplier (docs/skyrim/items/leveled-lists.md#encounter-level-for-scripts).
 
 import Foundation
 import OpenSkyFormatsCore

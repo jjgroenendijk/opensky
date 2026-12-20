@@ -1,5 +1,5 @@
 // A beam projectile's display: its fade, stretch, relaunch count, and how the coordinator
-// ages it (docs/engine/lightning-beams.md).
+// ages it (docs/skyrim/magic/lightning-beams.md).
 
 import Foundation
 @testable import OpenSkyEffects

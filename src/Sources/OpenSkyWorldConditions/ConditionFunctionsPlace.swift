@@ -1,7 +1,7 @@
 // Place condition functions, indices from xEdit wbDefinitionsTES5.pas: 84 GetDeadCount,
 // 117 IsPlayerInRegion, 491 GetMapMarkerVisible, 563 LocationHasRefType, 592
 // GetRefTypeAliveCount, 601 GetLocAliasRefTypeAliveCount, 625 IsLocationLoaded.
-// See docs/engine/condition-functions-world.md#locations.
+// See docs/skyrim/scripting/condition-functions-world.md#locations.
 
 import Foundation
 public import OpenSkyConditions

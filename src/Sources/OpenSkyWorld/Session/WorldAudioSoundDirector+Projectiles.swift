@@ -1,6 +1,7 @@
 // The sound each projectile plays in flight, its `PROJ` `DATA` sound. It follows the
 // projectile; one the player did not fire plays at the nearest point of each frame's flight
-// line for a fly-by, and starts again there when it had ended. See docs/formats/projectiles.md.
+// line for a fly-by, and starts again there when it had ended. See
+// docs/skyrim/formats/projectiles.md.
 
 public import OpenSkyAudio
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The structural rules. Each one names the decision page that holds its reason; the
-// classification of every rule is on docs/decisions/code-health-automation.md.
+// classification of every rule is on docs/opensky/decisions/code-health-automation.md.
 
 import SwiftSyntax
 
@@ -28,7 +28,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "late_attached_world",
-        message: "Take the world port in the initializer and return commands (docs/engine/coordinators.md)",
+        message: "Take the world port in the initializer and return commands (docs/opensky/core/coordinators.md)",
         included: sourcesOnly
     ) { tree in
         Finder<FunctionDeclSyntax>.run(tree) { function in
@@ -38,7 +38,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "late_setter_method",
-        message: "Take the dependency in the initializer; no wire or install method (docs/decisions/session-scope.md)",
+        message: "Take the dependency in the initializer; no wire or install method (docs/opensky/decisions/session-scope.md)",
         included: sourcesOnly
     ) { tree in
         let allowed: Set = [
@@ -51,7 +51,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "connection_step_type",
-        message: "An adapter registers as it is built over the session stage; no connection step type (docs/decisions/session-scope.md)",
+        message: "An adapter registers as it is built over the session stage; no connection step type (docs/opensky/decisions/session-scope.md)",
         included: sourcesOnly
     ) { tree in
         let allowed: Set = ["public", "package", "internal", "final", "nonisolated"]
@@ -67,14 +67,14 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "late_setter_property",
-        message: "Take the dependency in the initializer, or make the property private(set) (docs/decisions/session-scope.md)",
+        message: "Take the dependency in the initializer, or make the property private(set) (docs/opensky/decisions/session-scope.md)",
         included: "src/Sources/OpenSky([A-Z][A-Za-z]*)?/(.*/)?[A-Za-z]*Coordinator(\\+[A-Za-z]+)?\\.swift$"
     ) { tree in
         Finder<VariableDeclSyntax>.run(tree, isLateSetterProperty)
     },
     Rule(
         id: "coordinator_outside_session_scope",
-        message: "Only the session scope builds a game coordinator; the app shell builds app-scope ones (docs/decisions/session-scope.md)",
+        message: "Only the session scope builds a game coordinator; the app shell builds app-scope ones (docs/opensky/decisions/session-scope.md)",
         included: "src/Sources/OpenSky/.*\\.swift$",
         excluded: "src/Sources/OpenSky/(Shell/.*|Launcher/.*|GameView/GameSessionScope[^/]*)\\.swift$"
     ) { tree in
@@ -84,7 +84,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "controller_outside_composition_root",
-        message: "Only the composition root names GameViewController; reach the session through a host protocol (docs/engine/coordinators.md)",
+        message: "Only the composition root names GameViewController; reach the session through a host protocol (docs/opensky/core/coordinators.md)",
         included: "src/Sources/.*\\.swift$",
         excluded: "src/Sources/OpenSky/(Shell/.*|GameView/GameViewController[A-Za-z]*)\\.swift$"
     ) { tree in
@@ -92,7 +92,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "action_returns_text",
-        message: "Return a typed outcome and build its line in a formatter (docs/engine/coordinators.md)",
+        message: "Return a typed outcome and build its line in a formatter (docs/opensky/core/coordinators.md)",
         excluded: "(src/Sources/OpenSky/|src/Tests/).*$"
     ) { tree in
         let allowed: Set = ["public", "internal", "package"]
@@ -104,7 +104,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "pure_core_side_effect",
-        message: "A core is pure: no AppKit, Metal, audio, or clock; the shell passes the time in (docs/engine/coordinators.md)",
+        message: "A core is pure: no AppKit, Metal, audio, or clock; the shell passes the time in (docs/opensky/core/coordinators.md)",
         included: "src/Sources/OpenSky([A-Z][A-Za-z]*)?/(.*/)?[A-Za-z]+Core(\\+[A-Za-z]+)?\\.swift$"
     ) { tree in
         union(
@@ -124,14 +124,14 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "renderer_downcast",
-        message: "Read game state from RenderFrameInput, never by casting the renderer or its driver (docs/engine/architecture.md)",
+        message: "Read game state from RenderFrameInput, never by casting the renderer or its driver (docs/opensky/core/architecture.md)",
         included: "src/Sources/.*\\.swift$"
     ) { tree in
         Finder<SequenceExprSyntax>.run(tree, castsRenderer)
     },
     Rule(
         id: "papyrus_loose_closure",
-        message: "Give the bridge a collaborator through a native family value, not a closure property (docs/engine/coordinators.md)",
+        message: "Give the bridge a collaborator through a native family value, not a closure property (docs/opensky/core/coordinators.md)",
         included: "src/Sources/OpenSkyScripting/PapyrusWorld[A-Za-z]*Bridge[^/]*\\.swift$"
     ) { tree in
         Finder<VariableDeclSyntax>.run(tree) { variable in
@@ -142,7 +142,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "frame_callback_property",
-        message: "Join the frame through a phase of a FrameSchedule, not a callback (docs/engine/architecture.md)",
+        message: "Join the frame through a phase of a FrameSchedule, not a callback (docs/opensky/core/architecture.md)",
         included: "src/Sources/.*\\.swift$",
         excluded: "src/Sources/OpenSky(GameData/FrameSchedule|/(Shell|Launcher)/.*)\\.swift$"
     ) { tree in
@@ -156,7 +156,7 @@ let architectureRules: [Rule] = [
     },
     Rule(
         id: "adapter_unowned_reference",
-        message: "An adapter holds its host strongly and no reference to its owner (docs/decisions/ports-and-adapters.md, rule 9)",
+        message: "An adapter holds its host strongly and no reference to its owner (docs/opensky/decisions/ports-and-adapters.md, rule 9)",
         included: "^src/Sources/[A-Za-z]*Adapters/.*\\.swift$"
     ) { tree in
         Finder<TokenSyntax>.run(tree) { $0.tokenKind == .keyword(.unowned) }

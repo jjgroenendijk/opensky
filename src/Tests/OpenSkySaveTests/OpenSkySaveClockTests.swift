@@ -1,6 +1,6 @@
 // CLOK chunk: round trip, deterministic bytes, an absent chunk means the
 // vanilla start clock, and corrupt payloads throw.
-// See docs/formats/opensky-save-world-chunks.md.
+// See docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 @testable import OpenSkyFormatsTesting

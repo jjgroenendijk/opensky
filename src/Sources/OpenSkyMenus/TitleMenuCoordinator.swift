@@ -1,5 +1,5 @@
 // The title menu: Continue, New, Load, and Quit over a held world. It shows
-// the vanilla main menu movie when it loads; see docs/engine/main-menu.md.
+// the vanilla main menu movie when it loads; see docs/skyrim/ui/main-menu.md.
 
 import Foundation
 public import OpenSkyGameData

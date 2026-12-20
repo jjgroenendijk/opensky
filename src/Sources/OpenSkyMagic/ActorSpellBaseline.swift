@@ -2,7 +2,7 @@
 // (ACBS `Use Spell List`) plus its traits race's `SPLO`. Record-side and immutable.
 // LVSP entries roll for the actor's base through the template resolver's
 // `LeveledListRoller`, because vanilla casters keep their attack spells there
-// (`LvlBanditWizard`). See docs/engine/ai-spell-use.md and docs/engine/leveled-lists.md.
+// (`LvlBanditWizard`). See docs/skyrim/ai/ai-spell-use.md and docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsCore

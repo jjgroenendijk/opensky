@@ -1,8 +1,8 @@
 // One actor's ragdoll: a body per skeleton bone, the joints between them, and bind-pose
-// frames. Built from `bhkRigidBody` and constraint blocks (docs/formats/nif-collision.md).
+// frames. Built from `bhkRigidBody` and constraint blocks (docs/skyrim/formats/nif-collision.md).
 // Pivots move from entity space to centre-of-mass space; axes take only the rotation.
 // `animatedBoneMatrix * bindInverse` carries a body from bind pose to the animation.
-// See docs/engine/ragdoll-solver.md.
+// See docs/skyrim/physics/ragdoll-solver.md.
 
 public import simd
 
@@ -61,7 +61,7 @@ nonisolated public struct RagdollJointFrame: Sendable {
 }
 
 /// What a joint constrains besides its pivots. Only ragdoll cones, limited hinges and
-/// hinges carry limits (docs/formats/nif-collision.md); others are `.point` and tallied.
+/// hinges carry limits (docs/skyrim/formats/nif-collision.md); others are `.point` and tallied.
 nonisolated public enum RagdollJointLimits: Sendable {
     /// Pivots held together, rotation free.
     case point
@@ -92,7 +92,7 @@ nonisolated public struct RagdollJointDefinition: Sendable {
     public let frameB: RagdollJointFrame
     public let limits: RagdollJointLimits
     /// Raw `maxFriction`. The unit is unpublished, so it is read as the fraction of
-    /// relative spin removed per second (docs/engine/ragdoll-solver.md). A wrong scale
+    /// relative spin removed per second (docs/skyrim/physics/ragdoll-solver.md). A wrong scale
     /// changes stiffness, never stability.
     public let maxFriction: Float
 

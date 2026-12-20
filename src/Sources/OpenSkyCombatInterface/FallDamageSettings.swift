@@ -1,5 +1,5 @@
 // How much a fall hurts, from the `fJumpFall*` settings. The formula and the vanilla
-// values are UESP "Skyrim:Damage", Fall Damage (docs/engine/combat.md#fall-damage).
+// values are UESP "Skyrim:Damage", Fall Damage (docs/opensky/combat/loop.md#fall-damage).
 
 import Foundation
 public import OpenSkyGameData

@@ -1,5 +1,5 @@
 // Movie-level tags with no display role: FileAttributes (69), Metadata (77), and
-// DefineScalingGrid (78). Layout: docs/formats/swf.md, "Movie attributes".
+// DefineScalingGrid (78). Layout: docs/skyrim/formats/swf.md, "Movie attributes".
 
 import Foundation
 import OpenSkyFormatsCore

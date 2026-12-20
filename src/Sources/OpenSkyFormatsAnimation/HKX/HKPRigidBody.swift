@@ -1,12 +1,12 @@
 // hkpRigidBody and hkpConstraintInstance decode: the bone bodies and joints of a
 // skeleton's ragdoll. Offsets from HKX2Library (MIT). Byte map:
-// docs/formats/hkx-physics.md.
+// docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 import simd
 
 /// `hkHalf`: the upper 16 bits of a 32-bit float. The real files confirm it:
-/// `m_gravityFactor` reads `0x3F80`, which is 1.0 (docs/formats/hkx-physics.md).
+/// `m_gravityFactor` reads `0x3F80`, which is 1.0 (docs/skyrim/formats/hkx-physics.md).
 nonisolated public enum HKHalf {
     public static func value(_ raw: Int) -> Float {
         Float(bitPattern: UInt32(truncatingIfNeeded: raw) << 16)

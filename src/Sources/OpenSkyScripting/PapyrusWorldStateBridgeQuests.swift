@@ -1,7 +1,7 @@
 // The session's `PapyrusWorldQuestBridge`. Every change goes through
 // `QuestRuntime`. This file adds the script side: start makes scripts, stop
 // retires them, and a stage change queues its fragments. Unlike the game,
-// `SetStage` and `Start` do not wait (docs/engine/papyrus-quests.md).
+// `SetStage` and `Start` do not wait (docs/skyrim/scripting/papyrus-quests.md).
 
 import Foundation
 import OpenSkyConditions
@@ -157,7 +157,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
     /// Instantiates the scripts of every running quest, at wire-up and after a load.
     /// Only a quest running from its plugin baseline, with no state yet, fills its
     /// aliases first: a started or saved quest keeps the fills it has, empty ones too
-    /// (docs/engine/quest-state.md#when-aliases-fill). A fill failure is counted in
+    /// (docs/skyrim/quests/state.md#when-aliases-fill). A fill failure is counted in
     /// `questAliasFillFailures`, and the quest keeps running.
     /// - Returns: instances created.
     @discardableResult

@@ -1,7 +1,7 @@
 // The archetype half of the active-effect runtime: target checks, the effects
 // that act once (dispels, cures, absorb, world actions), the growing value of
 // Accumulate Magnitude, and the influence the combat loop reads.
-// See docs/engine/magic-archetypes.md.
+// See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 import OpenSkyActorsInterface

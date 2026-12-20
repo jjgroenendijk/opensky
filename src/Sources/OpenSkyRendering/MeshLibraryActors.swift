@@ -84,7 +84,7 @@ nonisolated extension MeshLibrary {
     }
 
     /// The `Prn` bone of a worn model with no skin, such as the vampire lord's cape: it
-    /// hangs from that bone as a weapon does (docs/engine/actor-resolution.md). The file
+    /// hangs from that bone as a weapon does (docs/skyrim/actors/actor-resolution.md). The file
     /// read here is kept for the decode, so a worn model is read from its archive once.
     func rigidParentBone(path: String) -> String? {
         guard let key = attempt({ try meshKey(for: path) }) else { return nil }

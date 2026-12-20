@@ -1,6 +1,6 @@
 // A template's procedure tree, rebuilt from its flat branch list. Each branch that
 // is not a procedure is followed by `PRCB` branch-count children, in pre-order.
-// docs/formats/packages.md#procedure-tree; branch rules on the Creation Kit wiki
+// docs/skyrim/formats/packages.md#procedure-tree; branch rules on the Creation Kit wiki
 // page "Category:Package Templates".
 
 import OpenSkyFormatsCore

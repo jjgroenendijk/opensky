@@ -1,6 +1,6 @@
 // SMBN branch, SMQN quest, and SMEN event nodes of the story manager. Each node
 // names its parent and its previous sibling, so the tree is rebuilt from links.
-// Layout and sources: docs/formats/story-manager.md.
+// Layout and sources: docs/skyrim/formats/story-manager.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -38,7 +38,7 @@ nonisolated public struct StoryManagerNode: Equatable, Sendable {
         static let fullDayHours: Float = 24
 
         /// Game hours before the node may start the quest again; 0 is no wait
-        /// (docs/engine/story-manager.md#the-walk).
+        /// (docs/skyrim/quests/story-manager.md#the-walk).
         public var resetHours: Float {
             hoursUntilReset ?? (resetsAfterFullDay == true ? Self.fullDayHours : 0)
         }

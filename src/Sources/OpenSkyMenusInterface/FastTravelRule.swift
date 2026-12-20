@@ -1,6 +1,6 @@
 // Whether the player may fast travel, and how much game time a trip costs.
 // Each refusal names the game setting whose text vanilla shows.
-// See docs/engine/world-map.md.
+// See docs/skyrim/ui/world-map.md.
 
 import Foundation
 
@@ -9,7 +9,7 @@ nonisolated public enum FastTravelRefusal: String, Equatable, Sendable, CaseIter
     case overencumbered = "sNoFastTravelOverencumbered"
     case inAir = "sNoFastTravelInAir"
     case alarm = "sNoFastTravelAlarm"
-    /// The cell or the worldspace forbids it: see `CELL DATA` 0x04 in docs/engine/world-map.md.
+    /// The cell or the worldspace forbids it: see `CELL DATA` 0x04 in docs/skyrim/ui/world-map.md.
     case noFastTravelHere = "sNoFastTravelCell"
     case scriptBlock = "sNoFastTravelScriptBlock"
     case undiscovered = "sNoFastTravelUndiscovered"
@@ -60,7 +60,7 @@ nonisolated public enum FastTravelRule {
 
     /// Game seconds the trip takes: the straight line walked at `walkSpeed` units per
     /// second, sped up by `fFastTravelSpeedMult`, in game time at `timeScale`. Fitted to
-    /// measured trips in docs/engine/world-map.md.
+    /// measured trips in docs/skyrim/ui/world-map.md.
     public static func gameSeconds(
         distance: Float, walkSpeed: Float, speedMultiplier: Float, timeScale: Float
     ) -> Double {

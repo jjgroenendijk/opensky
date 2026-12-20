@@ -2,7 +2,7 @@
 // the first-person arms, and rebuilds them when the equipped set changes. A race with its
 // own project, such as a beast form, swaps in that graph alone. A load failure is recorded
 // and shown, not retried, because it is a fact about the install. See
-// docs/engine/coordinators.md and docs/engine/beast-forms.md.
+// docs/opensky/core/coordinators.md and docs/skyrim/actors/beast-forms.md.
 
 import Foundation
 import OpenSkyBehavior
@@ -274,7 +274,7 @@ public final class PlayerCoordinator {
 
 extension PlayerCoordinator {
     /// Clips read on the shared play-time queue; a state whose clip is still
-    /// loading keeps the current pose (docs/decisions/concurrency.md).
+    /// loading keeps the current pose (docs/opensky/decisions/concurrency.md).
     private static func clipWorker(
         _ fileSystem: any GameFileSource
     ) -> SerialAssetLoadWorker<String, SplineBehaviorClip> {

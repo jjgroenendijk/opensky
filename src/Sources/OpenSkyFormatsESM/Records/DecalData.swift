@@ -1,5 +1,5 @@
 // DODT decal data, shared by IPCT and TXST. 36 bytes in xEdit dev-4.1.6
-// `wbDODT`. Layout and sources: docs/formats/records.md.
+// `wbDODT`. Layout and sources: docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -32,7 +32,7 @@ nonisolated public struct DecalData: Equatable, Sendable {
     public let color: SIMD3<UInt8>
 
     /// The decal an impact gets when its `DATA` flag sends it to a texture set with no
-    /// `DODT` (docs/formats/footstep.md).
+    /// `DODT` (docs/skyrim/formats/footstep.md).
     public static let defaults = DecalData(
         width: 8 ... 32, height: 8 ... 32, depth: 32, shininess: 4,
         parallax: (scale: 1, passes: 4)

@@ -1,6 +1,6 @@
 // The HTML text a script assigns to `htmlText`. `<img>` draws inline in the line of
 // text, as GFx does; the styles are in SWFHTMLStyles.swift. See
-// docs/engine/as2-display-runtime.md#text.
+// docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 

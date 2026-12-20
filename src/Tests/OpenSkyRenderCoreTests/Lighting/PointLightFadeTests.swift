@@ -1,4 +1,4 @@
-// A placed light fades by the camera's distance to its sphere (docs/formats/lighting.md).
+// A placed light fades by the camera's distance to its sphere (docs/skyrim/formats/lighting.md).
 
 import OpenSkyRenderCore
 import Testing

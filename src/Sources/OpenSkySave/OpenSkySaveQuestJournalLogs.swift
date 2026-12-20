@@ -1,5 +1,5 @@
 // QJLG chunk: the journal's newest log entry per quest, laid onto the QSTS states.
-// Layout: docs/formats/opensky-save-world-chunks.md.
+// Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

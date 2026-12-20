@@ -1,5 +1,6 @@
 // A damage effect with no duration and a taper, as Firebolt's fire damage: the hit takes
-// the whole magnitude at once, and the taper burns on (docs/engine/magic.md#tapering).
+// the whole magnitude at once, and the taper burns on
+// (docs/skyrim/magic/active-effects.md#tapering).
 
 import Foundation
 @testable import OpenSkyActors

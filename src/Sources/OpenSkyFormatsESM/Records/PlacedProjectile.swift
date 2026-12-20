@@ -1,6 +1,6 @@
 // PHZD placed hazard and PGRE placed projectile: a HAZD or PROJ base at a world
 // position. They sit in cell children next to REFR and ACHR.
-// Layout and sources: docs/formats/placed-references.md.
+// Layout and sources: docs/skyrim/formats/placed-references.md.
 
 import Foundation
 public import OpenSkyFormatsCore

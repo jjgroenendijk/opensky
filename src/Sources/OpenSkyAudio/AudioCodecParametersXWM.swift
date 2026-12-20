@@ -2,7 +2,7 @@
 // `cbSize == 0`, but ffmpeg's WMAv2 decoder reads flags from extradata, so this
 // synthesizes the six-byte block with byte 4 = 31, as ffmpeg's xwma.c demuxer does.
 // With it every vanilla file decodes to its `dpds` frame count.
-// See docs/formats/xwm.md and docs/engine/audio-decoding.md.
+// See docs/skyrim/formats/xwm.md and docs/skyrim/audio/audio-decoding.md.
 
 public import Foundation
 public import OpenSkyFormatsAudio

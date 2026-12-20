@@ -1,6 +1,7 @@
 // The fader `Game.FadeOutGame` drives: wait, then fade the frame to black or white, or
 // back. The overlay is open from the start to the end of the fade, and a fade out does not
-// hold; a fade with no duration never ends. Pure. See docs/engine/papyrus-session-natives.md.
+// hold; a fade with no duration never ends. Pure. See
+// docs/skyrim/scripting/papyrus-session-natives.md.
 
 import simd
 

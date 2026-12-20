@@ -1,5 +1,5 @@
 // A living actor's ragdoll: the push of a knockdown, the test that it lies still enough to
-// get up, and the pose it gets up from (docs/engine/ragdoll.md#knockdown).
+// get up, and the pose it gets up from (docs/skyrim/physics/ragdoll.md#knockdown).
 
 import OpenSkyFormatsMesh
 import simd

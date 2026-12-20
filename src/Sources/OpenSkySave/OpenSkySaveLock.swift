@@ -1,5 +1,5 @@
 // LOCK chunk: runtime lock state of doors and containers. Merged into the `RDLT`
-// deltas by key. Layout: docs/formats/opensky-save-world-chunks.md.
+// deltas by key. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

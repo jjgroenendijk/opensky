@@ -1,6 +1,6 @@
 // App side of `MoviePlayerCoordinator`: the renderer draws the picture, the audio
 // engine plays the sound, and `Game.PlayBink` waits on the movie. See
-// docs/engine/movies.md.
+// docs/skyrim/ui/movies.md.
 
 import Foundation
 public import OpenSkyAudio

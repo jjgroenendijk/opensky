@@ -1,4 +1,4 @@
-// The 3D book's state, for `state menu`. See docs/engine/books.md#the-3d-book.
+// The 3D book's state, for `state menu`. See docs/skyrim/ui/books.md#the-3d-book.
 
 /// What the 3D book is doing.
 nonisolated public struct BookModelReadout: Equatable, Sendable {
