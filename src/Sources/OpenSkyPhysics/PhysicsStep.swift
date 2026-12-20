@@ -1,8 +1,9 @@
 // The fixed-step clock and the world constants every physics integrator shares.
 
 nonisolated public enum PhysicsStep {
-    /// Downward acceleration in game units per second squared.
-    public static let gravity: Float = 1400
+    /// Downward acceleration in game units per second squared: the game's 9.81 Havok
+    /// units per second squared, in game units.
+    public static let gravity: Float = 9.81 * havokToGameUnits
     /// Game units in one Havok unit.
     public static let havokToGameUnits: Float = 69.99125
     /// The steepest surface a capsule still stands on, going up or down.
