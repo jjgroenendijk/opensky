@@ -77,10 +77,9 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             // XAPD: only an activate parent or a script may activate the reference.
             interaction.parentActivateOnly = ref.details.parentActivateOnly == true
             if base.isAutomaticDoor {
-                let area = interaction.parentActivateOnly
-                    ? nil : Self.automaticArea(of: base, at: ref)
-                guard let area else { continue }
-                interaction.automaticArea = area
+                guard !interaction.parentActivateOnly else { continue }
+                interaction.isAutomaticDoor = true
+                interaction.isInaccessibleDoor = ref.isInaccessible
             }
             interactions[ref.formID] = interaction
         }
@@ -117,21 +116,6 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
         default:
             ModelBase.itemTypes.contains(recordType) ? .take : nil
         }
-    }
-
-    /// An automatic door without bounds covers no space, so it is left out.
-    nonisolated private static func automaticArea(
-        of base: ModelBase, at ref: PlacedReference
-    ) -> AutomaticDoorArea? {
-        guard let bounds = base.details.bounds, !bounds.isEmpty else { return nil }
-        let transform = MatrixMath.placement(
-            position: ref.placement.position, rotation: ref.placement.rotation, scale: ref.scale
-        )
-        return AutomaticDoorArea(
-            worldToLocal: transform.inverse,
-            minimum: SIMD3<Float>(bounds.minimum),
-            maximum: SIMD3<Float>(bounds.maximum)
-        )
     }
 
     /// A load door shows where it leads: the interior cell's name, or else the name of

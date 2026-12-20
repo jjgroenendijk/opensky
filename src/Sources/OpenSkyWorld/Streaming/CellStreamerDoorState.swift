@@ -37,9 +37,14 @@ public final class CellStreamerDoorState {
     /// moved further than a capsule radius can be swept rather than sampled
     /// only at its destination. Nil outside walk mode.
     var lastTriggerFeetPosition: SIMD3<Float>?
-    /// Automatic doors whose area held the player's feet last frame. Nil until the first
-    /// frame in a scene, so arriving inside a door's area does not send the player back.
-    public var automaticDoorOccupancy: Set<FormID>?
+    /// Last frame's distance from the player to each automatic door. A door with no
+    /// entry is new this frame, so arriving near it does not send the player back.
+    public var automaticDoorDistances: [FormID: Float] = [:]
+    /// The automatic door whose To line shows.
+    public var shownAutomaticDoor: FormID?
+    /// True while automatic doors may not react to the player: Activate locked and
+    /// fighting free. The app sets it each frame from the player's control locks.
+    public var automaticDoorsLocked = false
     /// Automatic door distances and the teleport delay; the app sets the install's values.
     public var doors = DoorSettings.vanilla
     /// Seconds a used load door still waits before its finished build is shown.

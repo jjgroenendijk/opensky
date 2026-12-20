@@ -26,9 +26,7 @@ struct ActivationPromptTests {
     @Test func anAutomaticDoorReadsTo() {
         var door = interaction(.open)
         #expect(ActivationPrompt.text(for: door, context: .init()) == .open)
-        door.automaticArea = AutomaticDoorArea(
-            worldToLocal: matrix_identity_float4x4, minimum: .zero, maximum: .one
-        )
+        door.isAutomaticDoor = true
         #expect(ActivationPrompt.text(for: door, context: .init()) == .to)
     }
 

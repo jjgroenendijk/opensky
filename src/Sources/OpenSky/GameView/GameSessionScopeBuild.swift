@@ -402,6 +402,10 @@ extension GameSessionScopeBuild {
         scope.playerGrab.advanceUseKey(
             by: gameSession.lastCameraDelta, isDown: input.isActivationHeld
         )
+        let locks = scope.playerControlLocks.disabled
+        scope.streamer.doorState.automaticDoorsLocked = !AutomaticDoorCrossing.allowsPlayer(
+            activateLocked: locks.contains(.activate), fightingLocked: locks.contains(.fighting)
+        )
         scope.streamer.update(
             cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
             // While activation is disabled the game runs no pick and clears the target

@@ -17,7 +17,9 @@ extension CellStreamer.ResidentSteps {
     public func updateInteractionTarget(ray: InteractionRay?) {
         let hit = ray.flatMap(streamer.collision.nearestCollisionHit(ray:))
         streamer.interactionRayHit = hit
-        let pick = ray.map { pickInteraction(ray: $0, hit: hit) } ?? (target: nil, speaker: nil)
+        // With no pick the To line of an automatic door still shows (#2920 tracks its own line).
+        let pick = ray.map { pickInteraction(ray: $0, hit: hit) }
+            ?? (target: streamer.transitions.shownAutomaticDoor(), speaker: nil)
         streamer.talk.speaker = pick.speaker
         guard pick.target != streamer.interactionTarget else { return }
         streamer.interactionTarget = pick.target
@@ -32,7 +34,7 @@ extension CellStreamer.ResidentSteps {
     ) -> (target: InteractionTarget?, speaker: ReferenceKey?) {
         let solid = hit.flatMap { hit in
             activeInteraction(reference: hit.reference).flatMap {
-                $0.automaticArea == nil ? $0 : nil
+                $0.isAutomaticDoor ? nil : $0
             }.map {
                 InteractionTarget(
                     interaction: $0, hitPosition: hit.position, distance: hit.distance
@@ -45,7 +47,7 @@ extension CellStreamer.ResidentSteps {
             ),
             actor.distance < (hit?.distance ?? .greatestFiniteMagnitude)
         else {
-            return (solid ?? streamer.transitions.nearestAutomaticDoor(to: ray.origin), nil)
+            return (solid ?? streamer.transitions.shownAutomaticDoor(), nil)
         }
         return (Self.talkTarget(actor), actor.candidate.key)
     }
@@ -309,7 +311,7 @@ extension CellStreamer.Activation {
             streamer.talk.activations(event)
         }
         let doors = streamer.doorState.doors
-        let fade = target.interaction.automaticArea == nil ? doors.normalFade : doors.automaticFade
+        let fade = target.interaction.isAutomaticDoor ? doors.automaticFade : doors.normalFade
         guard
             target.interaction.action == .open,
             streamer.transitions.requestDoorTransition(

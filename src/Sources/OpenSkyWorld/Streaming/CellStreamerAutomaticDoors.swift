@@ -1,5 +1,5 @@
-// Automatic doors: the CK wiki "Door" page says such a door is activated when the
-// player enters its space rather than by the use key. See docs/engine/interaction.md.
+// Automatic doors react to the player's distance crossing `fAutoDoorDisplayDistance` and
+// `fAutoDoorActivateDistance` (docs/engine/doors.md#automatic-doors).
 
 import Foundation
 import OpenSkyCells
@@ -8,53 +8,55 @@ import OpenSkyWorldInterface
 import simd
 
 extension CellStreamer.TransitionSteps {
-    /// Activates each automatic door whose area the feet entered this frame. A door
-    /// fires once per entry and again only after the player leaves its area.
+    /// Measures each loaded automatic door against last frame's distance. Coming in past
+    /// 700 units shows its To line, past 350 uses it, and going out clears the line.
     func updateAutomaticDoors(feet: SIMD3<Float>?) {
-        guard let feet, streamer.transitionInFlight == nil else {
-            streamer.doorState.automaticDoorOccupancy = nil
+        let state = streamer.doorState
+        guard let feet else {
+            streamer.doorState.automaticDoorDistances = [:]
+            streamer.doorState.shownAutomaticDoor = nil
             return
         }
-        let inside = streamer.residents.residentScenes.flatMap { scene in
-            scene.interactions.values.filter {
-                $0.automaticArea?.contains(feet) == true
-                    && simd_distance($0.position, feet) <= streamer.doorState.doors
-                    .autoActivateDistance
+        let doors = streamer.residents.residentScenes.flatMap { scene in
+            scene.interactions.values.filter { $0.isAutomaticDoor && !$0.isInaccessibleDoor }
+        }.sorted { $0.reference.rawValue < $1.reference.rawValue }
+        var distances: [FormID: Float] = [:]
+        var used: PlacedInteraction?
+        for door in doors {
+            let distance = simd_distance(door.position, feet)
+            distances[door.reference] = distance
+            let crossing = AutomaticDoorCrossing.between(
+                state.automaticDoorDistances[door.reference], distance, settings: state.doors
+            )
+            guard streamer.transitionInFlight == nil, !state.automaticDoorsLocked else { continue }
+            if crossing.leaves, streamer.doorState.shownAutomaticDoor == door.reference {
+                streamer.doorState.shownAutomaticDoor = nil
+            }
+            if crossing.entersDisplay {
+                streamer.doorState.shownAutomaticDoor = door.reference
+            }
+            if crossing.entersActivate, used == nil {
+                used = door
             }
         }
-        let previous = streamer.doorState.automaticDoorOccupancy
-        streamer.doorState.automaticDoorOccupancy = Set(inside.map(\.reference))
-        guard
-            let previous,
-            let entered = inside.sorted(by: { $0.reference.rawValue < $1.reference.rawValue })
-                .first(where: { !previous.contains($0.reference) })
-        else { return }
+        streamer.doorState.automaticDoorDistances = distances
+        guard let used else { return }
+        streamer.doorState.shownAutomaticDoor = nil
         streamer.residents.activate(InteractionTarget(
-            interaction: entered,
+            interaction: used,
             hitPosition: feet,
             distance: 0
         ))
     }
 
-    /// The nearest automatic door within `fAutoDoorDisplayDistance`, which the HUD names
-    /// when the crosshair is on nothing else.
-    func nearestAutomaticDoor(to origin: SIMD3<Float>) -> InteractionTarget? {
-        let range = streamer.doorState.doors.autoDisplayDistance
-        let near = streamer.residents.residentScenes.flatMap { scene in
-            scene.interactions.values.filter {
-                $0.automaticArea != nil && simd_distance($0.position, origin) <= range
-            }
-        }
-        let nearest = near.min { lhs, rhs in
-            let left = simd_distance(lhs.position, origin)
-            let right = simd_distance(rhs.position, origin)
-            return left == right ? lhs.reference.rawValue < rhs.reference.rawValue : left < right
-        }
-        return nearest.map {
-            InteractionTarget(
-                interaction: $0, hitPosition: $0.position,
-                distance: simd_distance($0.position, origin)
-            )
+    /// The automatic door whose To line shows, as a target the HUD names.
+    func shownAutomaticDoor() -> InteractionTarget? {
+        guard let reference = streamer.doorState.shownAutomaticDoor else { return nil }
+        let door = streamer.residents.residentScenes.lazy.compactMap {
+            $0.interactions[reference]
+        }.first
+        return door.map {
+            InteractionTarget(interaction: $0, hitPosition: $0.position, distance: 0)
         }
     }
 }

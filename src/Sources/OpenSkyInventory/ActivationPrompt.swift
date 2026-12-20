@@ -89,7 +89,7 @@ nonisolated public enum ActivationPrompt {
             return context.isBook ? .read : .take
         case .search: return context.isTheft ? .stealFrom : .search
         case .open:
-            if interaction.automaticArea != nil {
+            if interaction.isAutomaticDoor {
                 return .to
             }
             return context.isOpen ? .close : .open
