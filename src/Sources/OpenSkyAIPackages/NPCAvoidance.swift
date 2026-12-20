@@ -1,5 +1,5 @@
-// Other actors' bodies as solid shapes for a walker, and the wait of a horse that tows a cart
-// behind a body (docs/engine/opening-cart-ride.md#tullius-at-the-gate).
+// Other actors' bodies as solid shapes for a walker
+// (docs/engine/opening-cart-ride.md#tullius-at-the-gate).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -40,29 +40,6 @@ nonisolated public struct NPCNeighbour: Equatable, Sendable {
 nonisolated enum NPCAvoidance {
     /// Space kept between two capsules, world units.
     static let margin: Float = 8
-    /// How far ahead, past touching, a neighbour starts to bend the walk.
-    static let lookahead: Float = 96
-
-    /// True when a body stands on the line ahead of a horse that tows a cart, within
-    /// `lookahead`. The horse waits there: sliding round the body would leave its cart behind
-    /// on the wrong side, and a cart may not overtake the actor it follows.
-    static func blocksTow(
-        direction: SIMD2<Float>,
-        from position: SIMD2<Float>,
-        radius: Float,
-        neighbours: [NPCNeighbour]
-    ) -> Bool {
-        guard simd_length_squared(direction) > 0 else { return false }
-        let forward = simd_normalize(direction)
-        let left = SIMD2(-forward.y, forward.x)
-        return neighbours.contains { neighbour in
-            let offset = neighbour.position - position
-            let clearance = radius + neighbour.radius + margin
-            let ahead = simd_dot(offset, forward)
-            return ahead > 0 && ahead < clearance + lookahead
-                && abs(simd_dot(offset, left)) < clearance
-        }
-    }
 
     /// True when a neighbour stands on `waypoint` and the mover is as close as it can get.
     /// A marker taken by another actor counts as reached, or both would wait forever.
