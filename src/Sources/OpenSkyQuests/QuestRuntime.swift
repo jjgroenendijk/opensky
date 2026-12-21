@@ -30,6 +30,9 @@ public struct QuestRuntime: QuestAccess {
     public var aliasDataChanged: (@MainActor ([QuestAliasDataChange]) -> Void)?
     /// The current value of a global. Nil gives a starting quest no copies.
     public var globalValue: (@MainActor (FormID) -> Float?)?
+    /// The value the plugins give a global, which a quest that runs from the start of the
+    /// game copied. Nil shows such a quest the current value.
+    public var authoredGlobalValue: (@MainActor (FormID) -> Float?)?
     /// The base object of a reference, a leveled actor resolved to its real base. Nil
     /// stores no alias text.
     public var aliasBaseObject: (@MainActor (ReferenceKey) -> FormID?)?
@@ -307,7 +310,7 @@ public struct QuestRuntime: QuestAccess {
             textGlobals(of: resolved.quest).contains(global),
             let value = globalValue?(global)
         else { return false }
-        let hadCopy = current.instanceGlobals[global] != nil
+        let hadCopy = instanceGlobal(global, of: resolved.quest, in: current) != nil
         store.set(current.settingInstanceGlobal(global, to: value), for: resolved.key)
         return hadCopy
     }

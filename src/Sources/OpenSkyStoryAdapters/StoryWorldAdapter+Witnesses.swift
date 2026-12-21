@@ -243,6 +243,10 @@ extension StoryWorldAdapter {
             runtime.globalValue = { [weak owner] global in
                 owner?.game.runtimeState.globalResolution().floatValue(for: global)
             }
+            runtime.authoredGlobalValue = { [weak owner] global in
+                GlobalResolution(defaults: owner?.game.runtimeState.globalStore)
+                    .floatValue(for: global)
+            }
             return runtime
         }
 

@@ -168,7 +168,22 @@ extension QuestRuntime {
         guard let quest = quests.quest(id), textGlobals(of: quest).contains(global) else {
             return nil
         }
-        return attempt { try state(of: id) }?.instanceGlobals[global] ?? globalValue?(global)
+        return attempt { try state(of: id) }.flatMap { instanceGlobal(global, of: quest, in: $0) }
+            ?? globalValue?(global)
+    }
+
+    /// The run's copy of a text global. A quest that runs from the start of the game made
+    /// its copies before any script ran, so they are the plugins' values.
+    func instanceGlobal(
+        _ global: FormID, of quest: Quest, in state: QuestRuntimeState
+    ) -> Float? {
+        if let copy = state.instanceGlobals[global] {
+            return copy
+        }
+        guard state.run == 0, state.isRunning, quest.flags.contains(.startGameEnabled) else {
+            return nil
+        }
+        return authoredGlobalValue?(global)
     }
 
     /// A journal entry that completes its quest queues the start of its next quest,
