@@ -363,16 +363,18 @@ struct ExplosionRuntimeTests {
 struct ExplosionScreenEffectTests {
     private typealias Blast = ExplosionRuntimeTests
 
-    @Test func aBlastThatReachesThePlayerStartsItsImageSpaceAtTheCamerasStrength() throws {
+    @Test func aBlastThatReachesThePlayerMeasuresItsImageSpaceToThePlayer() throws {
         let world = FakeExplosionWorld()
         world.targets = [MeleeTarget(key: .player, feet: SIMD3(100, 0, 0))]
         world.viewer = SIMD3(250, 0, 60)
         let runtime = try Blast.runtime(world: world)
         var spec = try #require(runtime.spec(for: Blast.key(0x900)))
-        let report = runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug)
-        #expect(report.imageSpaceStrength == 0.9375)
-        #expect(world.modifiers.map(\.1) == [0.9375])
-        #expect(world.modifierTargets.first == SIMD3<Float>(0, 0, 60))
+        world.isKillCamPlaying = true
+        // The player is 100 units away and the image-space radius is 1000: 1 - 0.01.
+        let report = runtime.detonate(spec, at: .zero, cause: .debug)
+        #expect(report.imageSpaceStrength == 0.99)
+        #expect(world.modifiers.map(\.1) == [0.99])
+        #expect(world.modifierTargets.first == SIMD3<Float>())
         #expect(world.modifierModels.first == "fx/blast.nif")
         // A blast with no damage and no enchantment still has targets.
         spec = ExplosionSpec(name: "Flash", radius: 200, imageSpaceModifier: Blast.key(0x950))

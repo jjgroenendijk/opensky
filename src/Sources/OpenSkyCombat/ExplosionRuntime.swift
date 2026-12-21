@@ -187,10 +187,10 @@ public final class ExplosionRuntime {
     }
 
     /// The explosion's own modifier, for a blast that reached the player. Its strength
-    /// is measured to the camera.
+    /// is measured to the player's feet, in the kill cam too.
     private func startImageSpace(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Float? {
         guard let modifier = spec.imageSpaceModifier, let world else { return nil }
-        let viewer = world.explosionViewer() ?? position
+        let viewer = playerFeet ?? world.explosionViewer() ?? position
         let strength = ExplosionFalloff.imageSpaceStrength(
             radius: spec.imageSpaceRadius, distance: simd_distance(viewer, position)
         )
@@ -205,8 +205,7 @@ public final class ExplosionRuntime {
     /// or to the camera while the kill cam plays.
     private func startImageSpaceSwap(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
         guard imageSpaceSwap.modifier != nil, let world else { return false }
-        let player = world.isKillCamPlaying
-            ? nil : world.explosionTargets().first { $0.key == .player }?.feet
+        let player = world.isKillCamPlaying ? nil : playerFeet
         let viewer = player ?? world.explosionViewer() ?? position
         let power = ExplosionFalloff.swapPower(
             radius: spec.radius, distance: simd_distance(viewer, position)
@@ -217,6 +216,10 @@ public final class ExplosionRuntime {
         else { return false }
         world.startExplosionImageSpace(modifier, strength: 1, target: nil, model: nil)
         return true
+    }
+
+    private var playerFeet: SIMD3<Float>? {
+        world?.explosionTargets().first { $0.key == .player }?.feet
     }
 
     private func placeHazard(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
