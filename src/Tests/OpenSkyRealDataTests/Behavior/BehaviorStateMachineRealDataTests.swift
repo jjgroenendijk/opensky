@@ -75,7 +75,6 @@ struct BehaviorStateMachineRealDataTests {
     private func assertGaps(_ instance: BehaviorGraphInstance, log: inout [String]) throws {
         let known: Set = [
             "blenderSubtractLastChild",
-            "clipPingPongAsLoop",
             "clipMirrored",
             "depthCapReached",
             "disabledNode",

@@ -47,12 +47,6 @@ struct BehaviorClipTests {
         #expect(abs(graph.update(deltaTime: 0.1).bones[1].translation.x - 18) < tolerance)
     }
 
-    @Test func pingPongPlaybackIsRunAsALoopAndTallied() throws {
-        let (graph, _) = try splineGraph(mode: 3)
-        graph.update(deltaTime: 0.5)
-        #expect(graph.tally.featureGaps["clipPingPongAsLoop"] == 1)
-    }
-
     @Test func anUnresolvedClipLeavesTheReferencePoseAndOneTallyEntry() {
         var table = BehaviorObjectTable()
         let root = table.add(
