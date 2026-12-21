@@ -65,6 +65,10 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
     /// Settings stored as text rather than as a number.
     public static let textSettingIDs: Set<PlayerSettingID> = [.assetOptimisationFolder]
 
+    /// Rows whose value belongs to the running game, so the save keeps it and the
+    /// settings file never does.
+    static let gameOwnedIDs: Set<PlayerSettingID> = [.survivalMode]
+
     public static let vanilla = PlayerSettingsCatalog(
         definitions: gameplay + display + audio + opensky + SurfaceShadingSetting.definitions
             + LoadingOptimisationSetting.definitions

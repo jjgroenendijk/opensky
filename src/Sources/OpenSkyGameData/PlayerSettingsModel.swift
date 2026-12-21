@@ -70,9 +70,10 @@ nonisolated public enum PlayerSettingsCodecError: Error, Equatable, Sendable {
 nonisolated extension PlayerSettingsModel {
     /// Sorted keys, so the same settings always write the same bytes.
     public func encoded() -> Data {
+        let stored = values.filter { !PlayerSettingsCatalog.gameOwnedIDs.contains($0.key) }
         let document: [String: Any] = [
             "schema": Self.schemaVersion,
-            "values": Dictionary(uniqueKeysWithValues: values.map { ($0.key.rawValue, $0.value) }),
+            "values": Dictionary(uniqueKeysWithValues: stored.map { ($0.key.rawValue, $0.value) }),
             "keyBindings": keyBindings,
             "texts": Dictionary(uniqueKeysWithValues: texts.map { ($0.key.rawValue, $0.value) })
         ]
@@ -100,8 +101,12 @@ nonisolated extension PlayerSettingsModel {
         let current = schema == 1 ? Self.migrateFromSchema1(document) : document
         let migrated = schema < 3 ? Self.migrateFromSchema2(current) : current
         for (key, raw) in migrated["values"] as? [String: Any] ?? [:] {
-            guard let number = (raw as? NSNumber)?.doubleValue else { continue }
-            set(PlayerSettingID(key), to: number, in: catalog)
+            let id = PlayerSettingID(key)
+            guard
+                !PlayerSettingsCatalog.gameOwnedIDs.contains(id),
+                let number = (raw as? NSNumber)?.doubleValue
+            else { continue }
+            set(id, to: number, in: catalog)
         }
         let bindings = migrated["keyBindings"]
         bindingsDamaged = bindings != nil && !(bindings is [String: Any])

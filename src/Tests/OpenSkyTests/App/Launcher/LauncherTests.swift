@@ -249,25 +249,6 @@ struct LauncherTests {
         #expect(shown == ["assetOptimisation"])
     }
 
-    @Test func survivalModeIsOffByDefaultAndTheMenuWritesBothSettings() throws {
-        let store = PlayerSettingsStore(persistence: nil)
-        let page = SettingsViewController()
-        page.playerSettings = { store }
-        page.loadViewIfNeeded()
-        let menu = try #require(
-            find("SettingsSurvivalModeControl", in: page.view) as? NSPopUpButton
-        )
-        #expect(menu.titleOfSelectedItem == "Off")
-        menu.selectItem(withTitle: "On")
-        menu.sendAction(menu.action, to: menu.target)
-        #expect(store.bool(.survivalMode))
-        #expect(!store.bool(.survivalModeAsk))
-        menu.selectItem(withTitle: "Ask in a new game")
-        menu.sendAction(menu.action, to: menu.target)
-        #expect(!store.bool(.survivalMode))
-        #expect(store.bool(.survivalModeAsk))
-    }
-
     @Test func theStartupLogoIsALaunchOption() throws {
         let store = PlayerSettingsStore(persistence: nil)
         let context = LauncherContext(actions: RecordingActions())

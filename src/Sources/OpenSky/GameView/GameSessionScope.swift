@@ -140,7 +140,7 @@ final class GameSessionScope {
 
     lazy var systemMenu = factories.makeSystemMenu()
 
-    /// Answers the Survival Mode plugin's prompt from the settings.
+    /// Keeps the Survival Mode menu row and the plugin's globals in step.
     lazy var survivalMode = SurvivalModeCoordinator(
         store: playerSettings.store, world: survivalModeWorld
     )

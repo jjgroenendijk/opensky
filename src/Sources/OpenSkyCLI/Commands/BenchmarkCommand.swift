@@ -112,7 +112,9 @@ enum BenchmarkCommand {
         var arguments = request.display == .hidden ? ["-W", "-n", "-g"] : ["-W", "-n"]
         arguments += [
             app.path(percentEncoded: false),
-            "--env", "OPENSKY_DATA_ROOT=\(context.root.installURL.path(percentEncoded: false))"
+            "--env", "OPENSKY_DATA_ROOT=\(context.root.installURL.path(percentEncoded: false))",
+            // The question would stop the tour.
+            "--env", "OPENSKY_SURVIVAL_MODE=off"
         ]
         if request.captureScene != nil {
             arguments += ["--env", "MTL_CAPTURE_ENABLED=1"]

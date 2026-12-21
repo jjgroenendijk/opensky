@@ -1,5 +1,5 @@
 // The Survival Mode answer: what is written to the plugin's globals, and when the
-// setting follows the session instead.
+// menu row follows the session instead.
 
 @testable import OpenSkyGameData
 @testable import OpenSkyMenus
@@ -27,15 +27,17 @@ struct SurvivalModeCoordinatorTests {
         prompted: false, toggle: false, enabled: false, canBeEnabled: true
     )
 
-    @Test func anOpenQuestionIsAnsweredUnlessThePlayerWantsToBeAsked() {
+    @Test func onlyALaunchAnswersAnOpenQuestion() {
         #expect(SurvivalModeCore.step(globals: unanswered, answer: .on, setting: true)
             == .answer(true))
         #expect(SurvivalModeCore.step(globals: unanswered, answer: .off, setting: false)
             == .answer(false))
         #expect(SurvivalModeCore.step(globals: unanswered, answer: .ask, setting: false) == .none)
+        #expect(SurvivalModeCore.step(globals: unanswered, answer: .ask, setting: true)
+            == .mirror(false))
     }
 
-    @Test func anAnsweredQuestionMovesTheSettingToTheSessionsChoice() {
+    @Test func anAnsweredQuestionMovesTheRowToTheSessionsChoice() {
         var answered = unanswered
         answered.prompted = true
         answered.toggle = true
@@ -44,9 +46,7 @@ struct SurvivalModeCoordinatorTests {
         #expect(SurvivalModeCore.step(globals: answered, answer: .ask, setting: true) == .none)
     }
 
-    @Test func theAskSettingAndTheEnvironmentPickTheAnswer() {
-        #expect(SurvivalModeCore.answer(ask: true, setting: true) == .ask)
-        #expect(SurvivalModeCore.answer(ask: false, setting: true) == .on)
+    @Test func theEnvironmentPicksTheAnswer() {
         #expect(SurvivalModeAnswer.forced(environment: ["OPENSKY_SURVIVAL_MODE": "OFF"]) == .off)
         #expect(SurvivalModeAnswer.forced(environment: ["OPENSKY_SURVIVAL_MODE": "maybe"]) == nil)
         #expect(SurvivalModeAnswer.forced(environment: [:]) == nil)
@@ -56,7 +56,7 @@ struct SurvivalModeCoordinatorTests {
     func aTickWritesWhatPressingNoWrites() {
         let world = FakeSurvivalWorld()
         let store = PlayerSettingsStore(persistence: nil)
-        let coordinator = SurvivalModeCoordinator(store: store, world: world, forcedAnswer: nil)
+        let coordinator = SurvivalModeCoordinator(store: store, world: world, forcedAnswer: .off)
         coordinator.tick()
         #expect(world.writes == ["Survival_ModeToggle=0", "Survival_PlayerHasBeenPrompted=1"])
         coordinator.tick()
@@ -64,12 +64,14 @@ struct SurvivalModeCoordinatorTests {
     }
 
     @Test @MainActor
-    func theAskSettingLeavesTheQuestionToThePlugin() {
+    func aNewGameLeavesTheQuestionToThePlugin() {
         let world = FakeSurvivalWorld()
         let store = PlayerSettingsStore(persistence: nil)
-        store.set(.survivalModeAsk, to: 1)
+        // The row still shows the last session's answer.
+        store.set(.survivalMode, to: 1)
         let coordinator = SurvivalModeCoordinator(store: store, world: world, forcedAnswer: nil)
         coordinator.tick()
+        #expect(!store.bool(.survivalMode))
         #expect(world.writes.isEmpty)
         world.values[SurvivalModeCore.promptedEditorID] = 1
         world.values[SurvivalModeCore.toggleEditorID] = 1
@@ -79,16 +81,16 @@ struct SurvivalModeCoordinatorTests {
     }
 
     @Test @MainActor
-    func aForcedAnswerWinsOverTheSettings() {
+    func aForcedAnswerIsShownInTheRow() {
         let world = FakeSurvivalWorld()
         let store = PlayerSettingsStore(persistence: nil)
-        store.set(.survivalModeAsk, to: 1)
         let coordinator = SurvivalModeCoordinator(store: store, world: world, forcedAnswer: .on)
         coordinator.tick()
         #expect(world.values[SurvivalModeCore.toggleEditorID] == 1)
         #expect(world.values[SurvivalModeCore.promptedEditorID] == 1)
         #expect(coordinator.survivalModeSnapshot.lines.first == "Answer: on (launch option)")
-        #expect(!store.bool(.survivalMode))
+        coordinator.tick()
+        #expect(store.bool(.survivalMode))
     }
 
     @Test @MainActor
