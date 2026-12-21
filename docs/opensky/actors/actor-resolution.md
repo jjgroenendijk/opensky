@@ -90,8 +90,9 @@ The vampire lord's cape rides the upper spine and stays rigid. The quiver draws 
 `ArrowQuiver` branch, so no loose arrow hangs at the back. The sheath node comes from the WEAP
 `DNAM` animation type. A weapon whose equip slot is the left hand, or a second one-handed weapon,
 rides `Shield`. The player draws on the `BeginWeaponDraw` and `BeginWeaponSheathe` clip annotations
-([melee combat](../combat/melee.md)). An NPC has no graph with a draw state, so it draws while its
-combat activity is "fighting".
+([melee combat](../combat/melee.md)). An NPC's graph
+hears a draw when its fight starts or its package holds the weapon drawn, and its weapon moves on
+the same annotations.
 
 A dual-wielded pair of the same type shares one sheath node and overlaps.
 A scene bakes placement transforms when it is built. The only transform that changes each

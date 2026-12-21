@@ -62,11 +62,10 @@ activation already sends that event. When a package seats the AI-driven player, 
 opening's walk to the chopping block, the package sends it instead. The block's script waits
 for that event before the scene goes on.
 
-OpenSky puts the eye on the seat
-idle's head bone, as on a [cart seat](vehicles.md). After the entry clip ends, the eye stays
-where that clip left the head. The seat holds the player while no clip plays, because a
-walking step there would drop the player and the graph would leave the seat state. On sitting
-down, the first-person view turns the way the seat faces.
+In first person the eye is the first-person pose's `Camera1st`, on the seat's root, as on a [cart
+seat](vehicles.md) ([first person](../camera/first-person.md#anchoring-the-rig)). The seat holds the
+player while no clip plays, because a walking step there would drop the player and the graph would
+leave the seat state. On sitting down, the first-person view turns the way the seat faces.
 
 An exit clip without motion data leaves the actor
 `FurnitureSeat.standDistance` (48 units) out on the entry side, or on the root for the up

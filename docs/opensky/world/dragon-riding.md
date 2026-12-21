@@ -1,7 +1,8 @@
 ---
 type: Subsystem
 title: Dragon riding
-description: How OpenSky limits Switch Target and the spells a dragon rider may cast.
+description: How OpenSky flies a ridden dragon to a map marker, speaks its order lines, limits
+  Switch Target, and checks the spells a dragon rider may cast.
 tags: [engine, actors, riding]
 ---
 
@@ -9,12 +10,14 @@ tags: [engine, actors, riding]
 
 The game's rules are on [the Skyrim page](../../skyrim/world/dragon-riding.md).
 
-Switch Target steps through the living actors within 60° of the view. The 60° cone is OpenSky's.
+A world-map fast travel while the ridden dragon flies starts a trip instead of the teleport. The
+trip keeps one point that the dragon's flight circles. It waits at the marker `00039102`, then
+moves toward the destination at the game's rate. Its loading factor counts the references the
+cell streamer still has queued. In the recovery step the point snaps back to the player.
+`openskycli game state mount` shows the trip's stage and point.
 
-OpenSky's rule for a rider's spells follows the UESP list and its note "Area of effect spells or
-summons cannot be used". It refuses:
+The land order, calling it off, a lock with no candidate, an accepted or rejected target, and the
+arrival make the dragon say its line through the dialogue system. Calling a landing off starts
+the 3 s land timer.
 
-- a spell with target-location delivery, such as a rune;
-- a summon, reanimation, bound weapon, hazard, cloak, telekinesis, detect life, guide, or
-  invisibility effect;
-- a self-delivered hostile effect with an area, such as Fire Storm.
+Switch Target steps through

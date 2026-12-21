@@ -28,14 +28,26 @@ that listen on the actor.
 
 ## Ending a pair
 
-- OpenSky learns whether a graph handled `PairEnd` after the graph's next update, so it sends
-  `PairedStop` one update later than the game. The player's graph always counts as handling it.
-- [WARNING] A pair whose synchronized clips never stop ends after
-  `PairedAnimationCore.maximumSeconds` (30 s). The game has no time limit.
-- OpenSky counts the 3 s mark limit from the start of the pair, because both actors join it in the
-  same frame. [WARNING] Whether the game's 3 s clock stops while a menu is open is not known.
-  `IsInKillMove` is true when the pair's event starts with `pa_KillMove`. [WARNING] This is
-  OpenSky's reading of the event names.
+When the first synchronized clip stops, each actor gets `PairEnd`. OpenSky asks the graph
+whether it would take the event before it is raised, so `PairedStop` goes out in the same
+update. A pair has no time limit. The 3 s mark limit counts on the real-time clock from the last
+actor to join. `IsInKillMove` is true when the pair's event starts with `pa_Kill`.
+
+## Kill-move deaths
+
+The idle coordinator keeps a hold for each actor of a kill move: the partner, whether a death
+was tried, and the 15 s timer. The zero-health check asks the hold first, so a killing blow
+during the move only notes the death. `KillActor` and `KillMoveEnd`, from the actor's graph or
+its idle clip, end the hold and ask for the death with the killer the game records. The timer
+counts on the idle clock and waits while the actor flies.
+
+## Synced movement
+
+A partner on its way to the mark keeps its own height while it moves, because the ground drops
+the vertical part of the synced motion. A dead partner is placed on the mark whole. The root's X
+and Y turns of a paired clip add to the actor's tilt, and the end of the pair clears each axis
+its race does not tilt ([actor tilt](../actors/actor-tilt.md)). While the graph's `bIsSynced`
+is true, an NPC graph refuses the draw and sheathe events, and the player's weapon toggle waits.
 
 ## Clips that store a NaN
 

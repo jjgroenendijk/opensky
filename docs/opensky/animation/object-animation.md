@@ -12,7 +12,7 @@ The game's rules are on [the Skyrim page](../../skyrim/animation/object-animatio
 
 ## Finding the graph
 
-A cell build looks only at `ACTI` and `DOOR` references.
+A cell build looks at `ACTI`, `DOOR`, `FURN`, `CONT`, and `MSTT` references.
 
 The build decodes the set on the build queue and keeps it per project. A failed set is logged
 once and the object stays static.

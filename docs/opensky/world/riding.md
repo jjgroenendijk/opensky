@@ -26,7 +26,7 @@ the dismount. A mount that dies or unloads drops the rider at once.
 - [INFO] A dragon rider locks the nearest actor within 7500 units
   ([combat assist](../../skyrim/combat/assist.md#flying-mount-lock)); Switch Target looks 60 degrees
   off the view centre. A driven actor slower than 0.5 units per second
-  stands. A race without mount data dismounts 50 units left of the saddle and 65 up. All
-  are OpenSky's values.
+  stands. A race without mount data dismounts at the mount's feet; the height of a
+  dismount offset is not used. All are OpenSky's values.
 
 The game's value for the mount's body and the camera is in [the Skyrim page](../../skyrim/world/riding.md).

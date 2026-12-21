@@ -25,8 +25,9 @@ so the math has no AppKit and can be unit tested:
 - Boost: hold Shift.
 - Activate: E. In walk mode it uses the [interaction](../world/interaction.md) target. Fly mode has
   no target.
-- Mode: F (Toggle POV) cycles fly, [walk mode](../world/walk-mode.md), and third person. Fly is
-  the default. X and V work only in fly mode.
+- Mode: F (Toggle POV) leaves fly for [walk mode](../world/walk-mode.md). In walk mode it switches
+  first and third person as in the game, and never goes back to fly. Fly is the default. X and V
+  work only in fly mode.
 - Capture: a click in the view hides the pointer and freezes it
   (`CGAssociateMouseAndMouseCursorPosition(0)`), so only raw movement arrives. Esc, or the view
   losing focus, releases it and clears all keys, so no key stays stuck.

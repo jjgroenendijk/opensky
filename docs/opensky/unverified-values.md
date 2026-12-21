@@ -91,8 +91,13 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Vehicle trailer and gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
 | Cart tow line | Wheel friction of half of gravity on a free cart; front axle swing 7 rad/s at damping 0.5. The play of 8 units is the lag seen in the game | [vehicles](world/vehicles.md#towing) |
 | When a towed cart counts as standing | Speed under 1 unit/s and front axle swing under 0.01 rad/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
-| Dragon animation | A guess; its graph does not run | [actor animation](animation/actor-animation.md) |
-| Dragon flight steering | The dragon steers at the curve point 0.25 s of flight ahead; an orbit curve takes 6 points 45 degrees apart; after the fly stop it moves straight to the landing point, at no less than 300 units per second | [dragon flight](world/dragon-flight.md) |
+| Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
+| Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
+| Dragon orbit curve length | An orbit curve is cut into pieces of 6 points, the most one curve holds less its two ends | [dragon flight](world/dragon-flight.md) |
+| Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |
+| Dragon landing markers | The land and crash zone markers are the bases `DragonMarker` and `DragonMarkerCrashStrip`, matched by their editor IDs; only an injured dragon takes the combat land step | [dragon flight](world/dragon-flight.md) |
+| Ridden dragon recovery step | The point snaps to the player at once, because a trip is under way | [dragon riding](world/dragon-riding.md) |
+| Far tilt view cone | A far walker counts as seen within 55 degrees either side of the camera's forward axis | [actor tilt](actors/actor-tilt.md) |
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | 50 units left of the saddle, 65 up | [riding](../skyrim/world/riding.md#mounting-and-dismounting) |
 | Mount or dismount without its end event | Ends after 8 s, or 45 s for an NPC mounting a flying mount; the game has no limit | [riding](../skyrim/world/riding.md#mounting-and-dismounting) |
