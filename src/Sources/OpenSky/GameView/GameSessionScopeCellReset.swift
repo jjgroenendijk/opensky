@@ -69,6 +69,9 @@ enum GameSessionScopeCellReset {
         registerLeveledRolls(store: store, provider: provider, streamer: streamer) { resetKeys }
         streamer.events.onCellAttached.register(.resetEnqueue) { [weak scope] _ in
             scope?.scripts.runtime?.lifecycle.enqueueReset(of: resetKeys)
+            for key in resetKeys {
+                scope?.scripts.bridge?.checkLocation(afterRevivalOf: key)
+            }
             resetKeys = []
         }
         streamer.events.onCellDetached.register(.reset) { [weak reset, weak store] location in

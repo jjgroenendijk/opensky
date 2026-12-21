@@ -40,6 +40,18 @@ struct LocationClearingTests {
         #expect(store.clearedState(of: Self.barrow) { _ in .disabled } == nil)
     }
 
+    @Test func aDeathAgesOnlyForACheckWithAStamp() {
+        func state(_ hour: Int?, _ stamp: Int?, cleared: Bool = false) -> LocationBossState {
+            .afterDeath(at: hour, stamp: stamp, isCleared: cleared)
+        }
+        #expect(state(10, 250) == .dead)
+        #expect(state(10, 251) == .alive)
+        #expect(state(10, 730, cleared: true) == .dead)
+        #expect(state(10, 731, cleared: true) == .alive)
+        #expect(state(nil, 9999) == .dead)
+        #expect(state(10, nil) == .dead)
+    }
+
     @Test func theClearableKeywordMustBeOnTheLocationItself() throws {
         #expect(try Self.store(keywords: [Self.clearable]).isClearable(Self.barrow))
         #expect(try !Self.store(keywords: []).isClearable(Self.barrow))

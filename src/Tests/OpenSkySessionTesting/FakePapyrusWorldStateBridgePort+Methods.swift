@@ -172,6 +172,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         checkLocationCalls.append(victim)
     }
 
+    public func isClearedThisHour(_ location: ResolvedFormID) -> Bool {
+        isClearedThisHourCalls.append(location)
+        return isClearedThisHourResult
+    }
+
     public func restoreTranslations(_ saved: [ReferenceKey: SavedTranslation]) {
         restoreTranslationsCalls.append(saved)
     }

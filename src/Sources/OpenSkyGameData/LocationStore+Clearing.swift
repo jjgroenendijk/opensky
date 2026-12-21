@@ -10,6 +10,17 @@ nonisolated public enum LocationBossState: Equatable, Sendable {
     case disabled
     case alive
     case dead
+
+    /// Game hours a death counts for a check with a stamp.
+    static let deathHours = 240
+    static let deathHoursWhenCleared = 720
+
+    /// A dead boss counts as alive once its death is too old for the check's `stamp`. A
+    /// check without a stamp, and a death without an hour, never age.
+    public static func afterDeath(at hour: Int?, stamp: Int?, isCleared: Bool) -> Self {
+        guard let hour, let stamp else { return .dead }
+        return stamp - hour <= (isCleared ? deathHoursWhenCleared : deathHours) ? .dead : .alive
+    }
 }
 
 nonisolated extension LocationStore {

@@ -45,6 +45,16 @@ OpenSky reads both `ACUN` and `LCUN`.
 Story-manager branches depend on this. Without an editor location no Riverwood conversation can
 start.
 
+## Cleared state
+
+The game's rules are on [the Skyrim page](../../skyrim/quests/cleared-locations.md). The cleared and
+ever cleared flags are script state on the location's key. The hour of a death is script state on
+the actor, `deathHour`. The bridge runs the boss check at a boss's death, after a resurrect, and for
+each boss that a cell reset brought back. The last case runs after the scripts attached.
+
+A quest's location fill calls `isClearedThisHour`. The bridge remembers the game hour of each
+location's last such check, and does not save it. So the first fill after a load checks again.
+
 ## Quest aliases
 
 OpenSky fills an alias that names one `LCTN` directly with that location. The save file stores
