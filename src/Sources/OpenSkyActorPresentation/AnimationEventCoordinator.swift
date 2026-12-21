@@ -14,8 +14,11 @@ public protocol AnimationEventWorld: AnyObject {
     /// Where the posed bone or node `node` of `source` is now. Nil when it has no such bone.
     func animationEventPosition(of source: ReferenceKey, node: String) -> SIMD3<Float>?
     /// False when no `SNDR` has the editor ID.
-    func playAnimationSound(editorID: String, source: ReferenceKey, at position: SIMD3<Float>)
-        -> Bool
+    /// Plays a sound that follows `node` of `source`, or its root for a nil node. A nil
+    /// `position` plays it with no position.
+    func playAnimationSound(
+        editorID: String, source: ReferenceKey, node: String?, at position: SIMD3<Float>?
+    ) -> Bool
     func stopAnimationSound(editorID: String, source: ReferenceKey)
     /// Lets the loop finish its current pass, then end.
     func releaseAnimationSound(editorID: String, source: ReferenceKey)
@@ -104,11 +107,20 @@ public final class AnimationEventCoordinator {
     private func runSound(_ action: AnimationEventAction, from source: ReferenceKey) -> Bool {
         switch action {
         case let .playSound(editorID, node):
-            // `SoundPlayAt` names a bone; a source without it plays at its feet.
-            let atNode = node.flatMap { world.animationEventPosition(of: source, node: $0) }
-            guard let position = atNode ?? world.animationEventPosition(of: source)
-            else { return false }
-            if !world.playAnimationSound(editorID: editorID, source: source, at: position) {
+            // A `SoundPlayAt` node that is missing still plays, with no position.
+            let position: SIMD3<Float>?
+            if let node {
+                position = world.animationEventPosition(of: source, node: node)
+            } else {
+                guard let root = world.animationEventPosition(of: source) else { return false }
+                position = root
+            }
+            let followed = position == nil ? nil : node
+            if
+                !world.playAnimationSound(
+                    editorID: editorID, source: source, node: followed, at: position
+                )
+            {
                 missingSounds.insert(editorID)
             }
         case let .stopSound(editorID):

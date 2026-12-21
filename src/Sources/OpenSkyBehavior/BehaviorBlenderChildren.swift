@@ -88,11 +88,14 @@ nonisolated extension BehaviorGraphInstance.Blenders {
             cycle = sharedCycle(blender, entries: entries, weights: weights, active: active)
         }
         let outer = graph.pendingClipPhase
+        let outerAnchor = graph.pendingSyncAnchor
         let outerMute = graph.nodeMemory.mutesClipAnnotations
         defer {
             graph.pendingClipPhase = outer
+            graph.pendingSyncAnchor = outerAnchor
             graph.nodeMemory.mutesClipAnnotations = outerMute
         }
+        let sharedSyncIDs = cycle.leader == nil ? [] : sharedSyncPoints(entries, active: active)
         var results = [BehaviorBlendChild?](repeating: nil, count: entries.count)
         for index in cycle.order(active) {
             guard let entry = entries[index] else { continue }
@@ -107,9 +110,28 @@ nonisolated extension BehaviorGraphInstance.Blenders {
             if index == cycle.leader {
                 let phase = graph.clipPlayback.clipPhase(under: entry.child.generator)
                 graph.pendingClipPhase = phase.map { ($0, false) } ?? outer
+                graph.pendingSyncAnchor = leaderAnchor(entry, ids: sharedSyncIDs) ?? outerAnchor
             }
         }
         return results.compactMap(\.self)
+    }
+
+    /// The sync points all active children share, additive children left out.
+    private func sharedSyncPoints(_ entries: [BehaviorBlenderEntry?], active: [Int]) -> [Int] {
+        let sets = active.compactMap { index -> BehaviorClipSyncPoints? in
+            guard let entry = entries[index] else { return nil }
+            return graph.clipPlayback.clipSyncPoints(under: entry.child.generator)
+        }
+        return BehaviorClipSyncPoints.shared(sets)
+    }
+
+    private func leaderAnchor(_ entry: BehaviorBlenderEntry, ids: [Int]) -> BehaviorSyncAnchor? {
+        guard
+            !ids.isEmpty,
+            let points = graph.clipPlayback.clipSyncPoints(under: entry.child.generator),
+            let time = graph.clipPlayback.clipLocalTime(under: entry.child.generator)
+        else { return nil }
+        return points.anchor(at: time, ids: ids)
     }
 
     private func blenderEntry(at target: HKXPointerTarget) -> BehaviorBlenderEntry? {

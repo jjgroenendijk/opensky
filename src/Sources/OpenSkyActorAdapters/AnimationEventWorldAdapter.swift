@@ -55,10 +55,12 @@ extension AnimationEventWorldAdapter: AnimationEventWorld {
     }
 
     public func playAnimationSound(
-        editorID: String, source: ReferenceKey, at position: SIMD3<Float>
+        editorID: String, source: ReferenceKey, node: String?, at position: SIMD3<Float>?
     ) -> Bool {
         guard let director = game.gameSession?.soundDirector else { return true }
-        return director.playAnimationSound(editorID: editorID, source: source, at: position)
+        return director.playAnimationSound(
+            editorID: editorID, source: source, node: node, at: position
+        )
     }
 
     public func stopAnimationSound(editorID: String, source: ReferenceKey) {

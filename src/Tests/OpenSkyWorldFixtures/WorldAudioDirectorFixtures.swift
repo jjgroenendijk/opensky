@@ -60,17 +60,19 @@ public enum WorldAudioDirectorFixture {
         return engine
     }
 
+    /// A stereo file plays without a position; `channelCount: 1` gives a placed sound.
     public static func makeDirector(
         engine: WorldAudioEngine,
         soundStore: SoundRecordStore?,
-        weatherStore: WeatherStore? = nil
+        weatherStore: WeatherStore? = nil,
+        channelCount: UInt16 = 2
     ) -> WorldAudioSoundDirector {
         WorldAudioSoundDirector(
             engine: engine,
             soundStore: soundStore,
             weatherStore: weatherStore,
             aspcStore: nil,
-            fileLoader: { _ in XWMFixture.file() }
+            fileLoader: { _ in XWMFixture.file(channelCount: channelCount) }
         )
     }
 

@@ -82,19 +82,12 @@ extension CombatSpellCastsAdapter {
         return runtime.begin(Self.castHand, on: holder).failure == nil
     }
 
-    /// A maintained cast under its SPIT minimum keeps running after release.
-    /// An NPC has no button still held, so that cast is dropped instead.
+    /// The spell leaves on the graph's spell-fire event, as the player's does.
     @discardableResult
     public func releaseCast(by key: ReferenceKey) -> Bool {
-        guard
-            let runtime = game.magic.caster,
-            let holder = game.actorWorld.actorValueHolder(for: key)
-        else { return false }
-        let outcome = runtime.release(Self.castHand, on: holder)
-        if runtime.phase(of: Self.castHand, on: key).isCasting {
-            runtime.cancel(Self.castHand, on: holder)
-        }
-        return outcome.isFinished
+        game.magic.releaseNPCSpell(
+            Self.castHand, by: key, hasGraph: game.actorGraphWorld.graphInstance(of: key) != nil
+        )
     }
 
     public func cancelCast(by key: ReferenceKey) {

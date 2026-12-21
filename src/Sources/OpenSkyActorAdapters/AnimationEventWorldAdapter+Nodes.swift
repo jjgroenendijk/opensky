@@ -52,7 +52,7 @@ extension AnimationEventWorldAdapter {
         let moved = streamer.npcTransform(for: actor)
         let actorToWorld = MatrixMath.actorPlacement(
             position: moved?.position ?? placed.placement.position,
-            rotation: moved?.rotation ?? placed.placement.rotation,
+            rotation: moved?.drawnRotation ?? placed.placement.rotation,
             scale: moved?.scale ?? placed.scale
         )
         return actorToWorld * bone.value

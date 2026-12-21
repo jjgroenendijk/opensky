@@ -44,6 +44,8 @@ public final class WorldAudioSoundDirector {
     /// Animation loops by source and descriptor, like the interaction loops above.
     var animationLoopTokens: [AnimationSoundKey: Int] = [:]
     var animationLoopSourceIDs: [AnimationSoundKey: Int] = [:]
+    /// The source and node each playing animation sound follows, by engine source id.
+    var animationSoundAnchors: [Int: AnimationSoundAnchor] = [:]
     /// The creature conscious loops that play, with where they play.
     public internal(set) var actorLoops: [ActorLoop: SIMD3<Float>] = [:]
     /// The sound types of the actors the last loop update saw, for their `enum_` events.

@@ -71,7 +71,9 @@ nonisolated public enum AnimationEventAction: Equatable, Sendable {
         case function.lowercased():
             return .raiseEvent(name: first)
         case soundPlayAt.lowercased():
-            return .playSound(editorID: first, node: parts.count > 1 ? parts[1] : nil)
+            // With no node part the game plays nothing.
+            guard parts.count > 1, !parts[1].isEmpty else { return nil }
+            return .playSound(editorID: first, node: parts[1])
         case soundStop.lowercased():
             return .stopSound(editorID: first)
         case soundRelease.lowercased():

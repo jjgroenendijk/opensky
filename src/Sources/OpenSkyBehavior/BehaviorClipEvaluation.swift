@@ -55,7 +55,12 @@ nonisolated extension BehaviorGraphInstance.Clips {
             ? 0 : step(generator, bound: bound, window: window, deltaTime: deltaTime)
         state.previousLocalTime = state.localTime
         var wrapped = advanceTime(&state, by: advance, play: play, bound: bound)
-        let jumped = !held && applySyncPhase(&state, window: window, justSeeded: !wasSeeded)
+        let jumped = !held && applySyncPhase(
+            &state, window: window, justSeeded: !wasSeeded,
+            anchored: graph.pendingSyncAnchor.flatMap {
+                graph.clipPlayback.syncPoints(of: clip, window: window).time(at: $0)
+            }
+        )
         if jumped {
             wrapped = false
         }
@@ -66,15 +71,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
         let samples = clip.samples(at: window.start + state.localTime)
         let mirror = clipMirror(for: generator)
-        let base = clip.isAdditive
-            ? BehaviorPoseMath.unchanged(boneCount: graph.skeleton.referencePose.count).bones
-            : graph.skeleton.referencePose
-        var pose = BehaviorPose(
-            bones: BehaviorPoseMath.applying(
-                mirror?.mirroring(samples, isAdditive: clip.isAdditive) ?? samples, to: base
-            ),
-            isAdditive: clip.isAdditive
-        )
+        var pose = clipPose(clip, samples: samples, mirror: mirror)
         let motion = clip.referenceFrame.map { frame in
             jumped ? .identity : frame.motion(
                 from: window.start + state.previousLocalTime,
@@ -86,7 +83,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         pose.rootMotion = mirror?.mirroring(motion) ?? motion
         if !state.isHeldAtStart {
             fireTriggers(generator, state: state, window: window, crossing: crossing)
-            fireAnnotations(clip, state: state, window: window, crossing: crossing)
+            fireAnnotations(play, state: state, crossing: crossing)
         }
         graph.nodeStates[target] = state
         return pose
@@ -196,12 +193,15 @@ nonisolated extension BehaviorGraphInstance.Clips {
     private func applySyncPhase(
         _ state: inout BehaviorNodeState,
         window: BehaviorClipWindow,
-        justSeeded: Bool
+        justSeeded: Bool,
+        anchored: Float? = nil
     ) -> Bool {
         guard
             let pending = graph.pendingClipPhase, pending.value.isFinite,
             !pending.seedOnly || justSeeded else { return false }
-        let target = min(max(pending.value, 0), 1) * window.length
+        // A follower that holds the shared sync points matches the leader's place between
+        // them; one that does not follows the phase.
+        let target = anchored ?? min(max(pending.value, 0), 1) * window.length
         // A synced clip that plays at the shared rate is already in step; a jump of
         // a rounding error would drop its root travel for the update.
         let gap = abs(target - state.localTime)
@@ -318,28 +318,53 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
     /// The game's match of an annotation against the clip's own graph: the whole text, or
     /// else the part before the first dot with the rest as its payload, which also reaches
-    /// the listeners through `unboundEvents` with its whole text. Any other name is dropped.
-    private func raiseAnnotation(_ text: String) {
+    /// the listeners through `unboundEvents` with its whole text. Any other name is dropped,
+    /// and kept in `unmatchedAnnotations`.
+    private func raiseAnnotation(_ text: String, clipGenerator: String) {
         if graph.events.raise(named: text) {
             return
         }
-        guard let dot = text.firstIndex(of: ".") else { return }
+        guard let dot = text.firstIndex(of: ".") else {
+            noteUnmatched(text, clipGenerator: clipGenerator)
+            return
+        }
         let head = String(text[..<dot])
         let payload = String(text[text.index(after: dot)...])
         if graph.events.raise(named: head, payload: payload) {
             graph.unboundEvents.append(text)
+        } else {
+            noteUnmatched(text, clipGenerator: clipGenerator)
         }
+    }
+
+    private func noteUnmatched(_ text: String, clipGenerator: String) {
+        graph.unmatchedAnnotations.append(BehaviorUnmatchedEvent(
+            clipGenerator: clipGenerator, name: text, graph: graph.graphName ?? ""
+        ))
     }
 
     /// Raises each clip annotation the update stepped over, by name, measured from the
     /// window start (`raiseAnnotation`). The seeding update is
     /// closed at its start, so `1HM_Equip.hkx`'s `BeginWeaponDraw` at 0.0 fires.
+    private func clipPose(
+        _ clip: any BehaviorClip, samples: [HKABoneTransformSample], mirror: BehaviorMirror?
+    ) -> BehaviorPose {
+        let base = clip.isAdditive
+            ? BehaviorPoseMath.unchanged(boneCount: graph.skeleton.referencePose.count).bones
+            : graph.skeleton.referencePose
+        return BehaviorPose(
+            bones: BehaviorPoseMath.applying(
+                mirror?.mirroring(samples, isAdditive: clip.isAdditive) ?? samples, to: base
+            ),
+            isAdditive: clip.isAdditive
+        )
+    }
+
     private func fireAnnotations(
-        _ clip: any BehaviorClip,
-        state: BehaviorNodeState,
-        window: BehaviorClipWindow,
-        crossing: BehaviorClipCrossing
+        _ play: BehaviorClipPlay, state: BehaviorNodeState, crossing: BehaviorClipCrossing
     ) {
+        let (clip, window) = (play.clip, play.window)
+        let clipGenerator = play.generator.node.name ?? ""
         let (wrapped, justSeeded) = (crossing.wrapped, crossing.justSeeded)
         guard !graph.nodeMemory.mutesClipAnnotations else { return }
         for annotation in clip.annotations {
@@ -355,7 +380,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
             if let prefix = graph.nodeMemory.syncTrackPrefix {
                 raiseSynchronized(annotation.text, prefix: prefix, payload: nil)
             } else {
-                raiseAnnotation(annotation.text)
+                raiseAnnotation(annotation.text, clipGenerator: clipGenerator)
             }
         }
     }

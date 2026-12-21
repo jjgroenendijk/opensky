@@ -49,6 +49,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         }
         graph.referencedResults[name] = result
         graph.unboundEvents += result.unboundEvents
+        graph.unmatchedAnnotations += result.unmatchedAnnotations
         pullEvents(from: child, key: key)
         pullVariables(from: child)
         graph.activeStatesThisUpdate += child.activeStates

@@ -16,17 +16,25 @@ struct AnimationSoundKey: Hashable {
 
 extension WorldAudioSoundDirector {
     /// Plays the named sound at `position`. False when no sound has the name.
+    /// Plays an animation sound that follows `node` of `source`, or its root when `node`
+    /// is nil. A nil `position` plays it with no position, following nothing.
     @discardableResult
     public func playAnimationSound(
-        editorID: String, source: ReferenceKey, at position: SIMD3<Float>
+        editorID: String, source: ReferenceKey, node: String?, at position: SIMD3<Float>?
     ) -> Bool {
         guard let descriptor = descriptor(editorID: editorID) else {
             lastSFXError = "no sound named \(editorID)"
             return false
         }
         guard sfxEnabled, engine.isRunning else { return true }
+        let anchor = position.map { _ in AnimationSoundAnchor(source: source, node: node) }
         guard descriptor.playsAsLoop else {
-            playback.playResolved(id: descriptor.formID, at: position, kind: "animation sound")
+            playback.playResolved(
+                id: descriptor.formID, at: position, kind: "animation sound"
+            ) { [weak self] sourceID in
+                self?.animationSoundAnchors[sourceID] = anchor
+                return true
+            }
             return true
         }
         let key = AnimationSoundKey(source: source, editorID: editorID.lowercased())
@@ -39,9 +47,24 @@ extension WorldAudioSoundDirector {
         ) { [weak self] sourceID in
             guard let self, animationLoopTokens[key] == token else { return false }
             animationLoopSourceIDs[key] = sourceID
+            animationSoundAnchors[sourceID] = anchor
             return true
         }
         return true
+    }
+
+    /// Moves each playing animation sound to its node. A sound that ended, or whose node
+    /// has no place now, is no longer followed.
+    public func followAnimationSounds(_ position: (ReferenceKey, String?) -> SIMD3<Float>?) {
+        for (sourceID, anchor) in animationSoundAnchors.sorted(by: { $0.key < $1.key }) {
+            guard
+                let point = position(anchor.source, anchor.node),
+                engine.moveSource(id: sourceID, to: point)
+            else {
+                animationSoundAnchors[sourceID] = nil
+                continue
+            }
+        }
     }
 
     /// Plays the named one-shot at `position` at `volume`, 0 to 1, such as an actor's fall
@@ -75,6 +98,14 @@ extension WorldAudioSoundDirector {
             return false
         }
         return playAnimationSound(editorID: editorID, source: source, at: position)
+    }
+
+    /// An animation sound that follows the root of `source`.
+    @discardableResult
+    public func playAnimationSound(
+        editorID: String, source: ReferenceKey, at position: SIMD3<Float>
+    ) -> Bool {
+        playAnimationSound(editorID: editorID, source: source, node: nil, at: position)
     }
 
     public func stopSound(formID: FormID, source: ReferenceKey) {
@@ -122,4 +153,10 @@ extension SoundDescriptor {
         default: false
         }
     }
+}
+
+/// What an animation sound follows: the source's node, or its root when `node` is nil.
+nonisolated struct AnimationSoundAnchor: Equatable, Sendable {
+    let source: ReferenceKey
+    let node: String?
 }

@@ -58,12 +58,14 @@ extension FakeWorldAudioSoundDirectorPort {
     nonisolated public struct PlayAnimationSoundCall: CustomStringConvertible {
         public let editorID: String
         public let source: ReferenceKey
-        public let position: SIMD3<Float>
+        public let node: String?
+        public let position: SIMD3<Float>?
 
         public var description: String {
             [
                 "editorID: " + String(describing: editorID),
                 "source: " + String(describing: source),
+                "node: " + String(describing: node),
                 "position: " + String(describing: position)
             ].joined(separator: ", ")
         }
@@ -164,11 +166,13 @@ nonisolated extension FakeWorldAudioSoundDirectorPort {
     public func playAnimationSound(
         editorID: String,
         source: ReferenceKey,
-        at position: SIMD3<Float>
+        node: String?,
+        at position: SIMD3<Float>?
     ) -> Bool {
         playAnimationSoundCalls.append(PlayAnimationSoundCall(
             editorID: editorID,
             source: source,
+            node: node,
             position: position
         ))
         return playAnimationSoundResult

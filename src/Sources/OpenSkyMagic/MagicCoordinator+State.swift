@@ -22,6 +22,9 @@ extension MagicCoordinator {
         /// The last graph event a cast raised, for the readout.
         var lastGraphEvent: String?
         var releaseLatch = SpellReleaseLatch()
+        /// NPC hands whose release waits for the spell-fire event.
+        var npcReleases: Set<CastSlot> = []
+        var npcFired: Set<CastSlot> = []
         /// Hands pressed while the hands were away; each stays still until released.
         var sheathedPress: Set<SpellHand> = []
         var wasWeaponsDrawn: Bool?
