@@ -15,8 +15,8 @@ the tag plans, coverage, and sanitizers work is on the [test runs](tools/test-ru
 ## Targets
 
 - `OpenSkyFormatsCoreTests`, `OpenSkyGameDataTests`, and the other `<Module>Tests`: package test
-  targets, one per library module in `src/Package.swift`. A change to engine code does not rebuild them
-  ([Swift modules](tools/modules.md)).
+  targets for the library modules in `src/Package.swift` that have tests. A change to engine code
+  does not rebuild them ([Swift modules](tools/modules.md)).
 - `OpenSkyTests`: unit tests with Swift Testing for what a package test target cannot hold: the
   app module and the acceptance chains. None of it needs game data.
 - `OpenSkyRealDataTests`: the suites that read the user's install and skip without a data root. They
@@ -79,8 +79,8 @@ make test PLAN=RealDataAll
 family and subsystem, through the `RealData` plan. `PLAN=RealDataAll` runs the whole bundle, for a
 milestone acceptance.
 
-`-only-testing` accepts a misspelled Swift Testing name and exits 0 after running nothing. Nothing
-checks this, so read the test count in the output.
+`xcodebuild` accepts a misspelled Swift Testing name in `-only-testing` and exits 0 after running
+nothing. `tools/xcodebuild.sh` fails such a run (`tools/test-selectors.sh`).
 
 `make test PLAN=Perf` runs the Perf plan, which selects the real-data tests tagged `.perf`, so a new
 perf gate joins by its tag alone. It builds with optimization, because a physics step is a few

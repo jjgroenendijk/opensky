@@ -48,7 +48,6 @@ rows are used.
 | Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |
 | Light fade default | Lights fade from 3500 to 4000 units when the cell gives no light fade distances | [lighting](lighting.md) |
 | Light choice order | A draw keeps the 7 reaching lights that cover it most | [surface shading](surface-shading.md#lights) |
-| Water sky reflection | Exterior water without a cube map reflects the far fog colour | [water](water.md#surface) |
 | Water sun visibility | The sun's share above the horizon; interior water has no sun | [water](water.md#surface) |
 | Water without the scene copy | A path of 0.7 x fog far, and straight-alpha blending by the colour chain's shares | [water](water.md#depth) |
 | Rain ripple placement | The ripple mesh stands unturned and unscaled 5 units above the activator, dimmed only by the current weather | [water](water.md) |
@@ -61,7 +60,6 @@ rows are used.
 | Directional material overlay | Drawn inside the shape, lit by the shape's terms; texture frame across the direction, with world y as its first axis | [surface shading](surface-shading.md#directional-materials) |
 | Skin decal size and per-actor cap | At most 16 units; past 25 on one actor the oldest goes, rather than the new one being refused | [decals](decals.md#skin-decals) |
 | Decal specular strength | A decal with specular on adds the sun colour times the highlight, at full strength, with no gloss map | [decals](decals.md) |
-| Shallow projectile decal | A shot that meets the surface at a cosine of 0.2 or less lays its decal flat on the surface instead of stretching it along the shot | [decals](decals.md) |
 | Sky gradient heights | Horizon colour at 0 degrees, sky-lower at 17.5, sky-upper from 35 | [celestial sky](../sky/celestial-sky.md#drawing) |
 | Depth of field target focus ring | 8 points 5 percent of the screen from the centre; the centre weight times 8 against them | [post effects](../../skyrim/rendering/post-effects.md#focus-on-the-view-centre) |
 | Character light luminance | Eye adaptation luminance as the scene value `L` | [surface shading](../../skyrim/rendering/surface-shading.md#character-light) |

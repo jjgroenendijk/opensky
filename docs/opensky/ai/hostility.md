@@ -20,16 +20,15 @@ Asked what `observer` makes of `target`, the derivation takes the first term tha
 | --- | --- | --- |
 | 1 | Session override | The stored hostility: `StartCombat` or the player's blow |
 | 2 | Crime | Guards and a bounty ([guard response](../crime/guard-response.md)) |
-| 3 | Relationship | A rank a script set, else the `RELA` rank between the two `NPC_` bases |
-| 4 | Faction | The `FACT` relations between the two actors' memberships |
-| 5 | Default | Neutral |
+| 3 | Relationship and factions | The rank (script-set, else `RELA`), merged with the `FACT` relations |
+| 4 | Default | Neutral |
 
-Only row 3's place comes from a source. The rest of the order is OpenSky's:
+Row 3 merges [as the game does](../../skyrim/ai/hostility.md#how-the-game-combines-rank-and-factions).
+The rest of the order is OpenSky's:
 
 - The override is first because it records something that happened this session. An actor the
   player stabbed does not calm down because the records say they are friends.
 - Crime is next, because a bounty is also something the player did.
-- Faction comes before the default.
 
 A raw value outside either named range gives no reaction, not a guessed one, and the relation index
 counts the `XNAM` entries it dropped. The vanilla install has none.

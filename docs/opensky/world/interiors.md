@@ -17,7 +17,8 @@ The builder finds the interior `CELL` through its block and sub-block groups (se
 [finding an interior cell](world-records.md#cell)), then reads its
 persistent and temporary children the same way as an exterior cell.
 
-An interior scene has no terrain, no sky, and no distant LOD.
+An interior scene has no terrain and no distant LOD. It draws a sky only when the cell asks for one
+([sky modes](../sky/modes.md)).
 
 The room markers and portals become a graph, and the renderer skips the rooms the camera
 cannot see ([room and portal culling](../rendering/room-portal-culling.md)).

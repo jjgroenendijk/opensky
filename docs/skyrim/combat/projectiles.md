@@ -90,8 +90,8 @@ And UESP says most projectile ranges are "measured in the tens of thousands": ev
 has `range` 60000, so `fVisibleNavmeshMoveDist` is what really limits a shot.
 
 A crossbow bolt tilts up by its own two settings instead. UESP gives `f1PBoltTiltUpAngle` a default
-of 1 and names `f3PBoltTiltUpAngle` without one. Neither is a `GMST` on the local install, so both
-fall back to 1 unless a mod adds one.
+of 1 and names `f3PBoltTiltUpAngle` without one. Neither is a `GMST` on the local install. The
+game uses 1 in first person and 2.5 in third person unless a mod adds one.
 
 The impact sound uses the same `IPCT` chain as footsteps and melee. In the game the impact set
 comes from the shot's source: a projectile fired from a weapon uses that weapon's `INAM`, so an

@@ -122,8 +122,7 @@ unless it counts that target an Ally or a Friend.
   ([Confidence and Assistance](behavior.md#confidence-and-assistance)).
 - An actor that fights the player picks the nearest of the player, the player's allies it has seen,
   and its NPC foe. While it has a foe, a player it has not detected does not pull it away.
-- The player is in combat only while an actor fights the player or the player's allies. A fight
-  between two NPCs plays no combat music.
+- The player is in combat only while an actor fights the player or the player's allies.
 - `openskycli game state actors` shows each actor's combat `target`.
 
 The range is an OpenSky value.
@@ -158,7 +157,8 @@ The melee, projectile, and combat loop paths all report hits the same way. A hit
 exactly the seven `OnHit` parameters the Creation Kit documents. Each path reports after the damage
 is applied, so a handler that reads the target's health sees the blow. The player's swing sets
 `abPowerAttack`, `abSneakAttack`, and `abBashAttack` for a power attack, a sneak attack, and a bash,
-and an arrow sets `abSneakAttack`. An NPC's blow is a plain swing, so it sets none. The `akSource`
+and an arrow sets `abSneakAttack`. An NPC's blow sets `abPowerAttack` for a power attack and
+`abHitBlocked` for a blocked one, but not `abSneakAttack` or `abBashAttack`. The `akSource`
 and `akProjectile` handles name base records with no script instance: a handler can compare and log
 them, but cannot call a method on them.
 
@@ -189,16 +189,14 @@ not position.
 
 ## Combat music
 
-Combat is a game system state, not a location. So entering combat selects a `MUSC` directly and
-leaves the [music](../audio/music.md) precedence chain below it alone.
+The [strength rule](../../skyrim/combat/strength.md) decides about once a second whether battle
+music plays. It reads each fighter's strength and group, so a fight between two NPCs can play it
+too. OpenSky has no combat group object: the actors that fight the player form one group, and each
+NPC that fights another NPC forms a group of its own.
 
-- Entering combat picks the first `MUSC` whose editor ID starts with `MUSCombat` (ignoring case),
-  ordered by form ID so it is the same on every run. It remembers what it interrupted.
-- Leaving combat restores exactly that, so a fight that started in a town ends in the town's
-  playlist.
-- Crossing a cell mid-fight updates what leaving will return to, and does not interrupt the fight
-  music.
-- A load order with no combat playlist leaves the music as it was and says why.
+When the rule turns the music on, the [music](../audio/music.md) director adds the battle music to
+its list, and removes it when the rule turns it off. `openskycli game state music` shows the last
+decision.
 
 ## What a save keeps
 

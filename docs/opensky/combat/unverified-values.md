@@ -48,7 +48,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Kill camera timing | OpenSky's numbers | [kill camera](../camera/kill-cam.md) |
 | Projectile settings | Formulas read from the setting names | [projectiles](projectiles.md) |
 | Arrow gravity unit | Read as the record value with no scale | [projectiles format](projectile-records.md) |
-| Third-person bolt tilt | `f3PBoltTiltUpAngle` falls back to 1 degree, the first-person default | [projectiles](projectiles.md#range-settings) |
 | Trap scales, speed, repeat interval | OpenSky's numbers | [traps](../physics/traps.md) |
 | Combat style choice | Not confirmed against the game | [combat style](combat-style.md) |
 | Body parts on the head side of a cut | 30, 31, 41 to 44, 50, 55, 130 to 132, 141 to 143, 150 | [ragdoll](../physics/ragdoll.md#decapitation) |

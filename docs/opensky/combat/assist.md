@@ -44,7 +44,8 @@ the `target`, `heading`, and `pitch` of the last turn, in radians.
 - [INFO] The look input is the angle the pointer turned the view in this frame. The turning
   speed in its scale is 2π radians a second, the general actor turn speed. Example: at 60
   frames a second the pitch of a look at an actor grows by 10 × 2 / 60, one third.
-- [INFO] The look term fades in the same range as the strafe term: it stops at 750 units.
+- [INFO] The look term does not fade with distance. It stops at 750 units, where the strafe term's
+  fade reaches 0.
 - [INFO] An object counts as a target only when the crosshair can activate it.
 - [INFO] The order of the lock's candidates is OpenSky's: nearest to the centre of the range
   first. The game's order was not read.

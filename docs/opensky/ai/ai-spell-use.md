@@ -28,7 +28,8 @@ their records say. Doing it twice changes nothing.
 
 ## Which spells become options
 
-A known spell becomes a combat option only if it passes four checks:
+A known spell becomes a combat option only if it passes four checks. Self healing and shouts are
+separate choices of the fight ([combat behavior](../combat/behavior.md)).
 
 | Check | Refuses |
 | --- | --- |

@@ -14,7 +14,8 @@ One path covers both directions: outside to inside, and inside to outside. The r
 
 The `DATA` interior flag must be set.
 
-An interior scene has no terrain, no sky, and no distant LOD. Its lighting comes from `XCLL`
+An interior scene has no terrain and no distant LOD. It shows a sky only when its cell flags ask
+for one ([sky modes](../sky/modes.md)). Its lighting comes from `XCLL`
 and the lighting template, plus its own lights (see [lighting](../formats/lighting.md)).
 
 Water in an interior is mostly placed water meshes. A cell water plane is drawn only for a
