@@ -29,14 +29,20 @@ reach it two ways:
   actor's graph.
 
 A graph that does not declare the event ignores it. Only the event name passes. At the attach the
-game sets these variables once on the sub-graph:
+game sets the first three variables once on the sub-graph. The fourth is a live channel that the
+graph reads again on each update:
 
 | Variable | Value |
 | --- | --- |
 | `bRightHand` | True for the right hand |
 | `bLeftHand` | True for the left hand |
 | `iHandType` | The actor's `iRightHandType` or `iLeftHandType` |
-| `fCastStrength` | Bound to a value of the actor, which looks like ward strength |
+| `fCastStrength` | The actor's current `WardPower` divided by its ward cap, 0 when the cap is 0 |
+
+The ward cap is the largest magnitude among the actor's active ward effects. It is set when a ward
+starts or ends. Example: a ward of magnitude 60 that has taken 15 points of damage leaves
+`WardPower` at 45, so `fCastStrength` is 45 / 60 = 0.75. Both the casting-hand art and the art
+effects placed on the actor read the channel.
 
 The caster also hears the events the art graph raises:
 a sound event plays a sound at the actor, and `Imod` and `Rimod` seem to add and remove an
@@ -131,3 +137,11 @@ example, `meshes\actors\character\character assets\maletailargonian.nif` names
 `AuxBones\Tail\TailProject.hkx` and holds `NPC Pelvis` and `TailBone01` to `TailBone05`. On the
 install, 112 armour addon meshes name a graph. Most are skin effects of dragons and vampire lords;
 four are the Argonian and Khajiit tails.
+
+The mesh's graph data has a "controls base skeleton" flag; the Argonian tail sets it. With the
+flag set, the graph drives the actor's whole model; without it, only the addon's own model. Each
+bone of the graph's skeleton, such as `TailBone01` to `TailBone05`, is matched by its exact name
+anywhere in that model. On the beast skeleton these are the real tail nodes. A bone with no
+matching node is skipped, with no error. Nodes of the mesh that are not in the graph's skeleton,
+such as `NPC Pelvis`, `NPC Spine`, and the thighs, are not driven by this graph. For the tail
+slot the game copies the actor's `SpeedSampled` and `HorseSpeedSampled` into the tail graph.

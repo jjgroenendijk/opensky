@@ -119,13 +119,14 @@ measures ground heights at four probe points instead of using a normal.
 ```text
 span         = body length - 2 × end radius         (126.9 for a horse)
 pitch target = atan((back height - front height) / span)
-roll  target = atan((left height - right height) / span)
+roll  target = atan((right height - left height) / span)
 ```
 
 Each target is clamped to plus or minus 47 degrees, and only an axis whose flag is set is used.
 Example: a horse whose front probe is 20 units higher than its back probe has a pitch target of
-atan(-20 / 126.9) = -0.156 rad, 8.9 degrees nose up. In the air the rays still look 175 units
-down.
+atan(-20 / 126.9) = -0.156 rad, 8.9 degrees nose up. A horse whose left probe is 20 units
+higher than its right probe has a roll target of atan(-20 / 126.9) = -0.156 rad: the right side
+goes down, so the body follows the ground. In the air the rays still look 175 units down.
 
 ## Other sources of the target
 
@@ -160,10 +161,14 @@ Who runs the update:
 - A ridden horse and a horse that tows a cart run the normal update.
 - Seated and mounted actors (riders, cart passengers, people on furniture) get a short
   controller update with no tilt update. Their tilt stays as it was, normally 0.
-- A far NPC on the ground, not seated, with navmesh movement on (the default), snaps to the
-  navmesh when it is more than 4096 units away and visible, or 2048 units away and not visible.
-  Its tilt then moves 30% of the way to the navmesh target at each update, for flagged axes
-  only. A horse the player controls is left out.
+- Far mode runs only for an actor at the highest AI process level, once each frame in its
+  movement update. It needs navmesh movement (the default), the actor on the ground and not
+  driven by its animation, and a squared distance to the camera above 4096² when the actor is
+  visible, or above 2048² when it is not. It never runs for the player, a seated or mounted
+  actor, or the horse the player rides. With n the navmesh normal, the pitch target is
+  n · forward and the roll target is −(n · right), each clamped to plus or minus 47 degrees,
+  for flagged axes only. Each frame the tilt moves 30% of the way: value += (target − value) ×
+  0.3. The step is not scaled by the frame time.
 - An actor without 3D or without a controller has no tilt.
 
 ## When the tilt is reset
@@ -174,14 +179,20 @@ Who runs the update:
 | Start of a get-up after a ragdoll | Pitch and roll become 0 |
 | Resurrect | Pitch and roll become 0 |
 | End of a paired animation | Each axis whose race flag is off becomes 0 |
-| The animation event that turns character pitch off | The front/back flag is off and the pitch becomes 0 until the event that turns it on |
+| `DisableCharacterPitch` from the graph | The front/back flag is off and the pitch becomes 0; the roll is left alone |
+| `EnableCharacterPitch` from the graph | The front/back flag is on, even for a race without it |
 | Loading a dead or knocked-down actor with saved ragdoll data | Pitch and roll become 0 |
+
+Only the werewolf and vampire lord graphs send the two pitch events. No horse, dragon, or other
+creature graph does, and no graph variable, jump, ragdoll, or attack switches the pitch. The
+kill-move states whose names contain `DisablePitch` send no pitch event.
 
 The tilt pitch, the tilt roll, the blend rate, and the controller flags are saved with the
 actor's movement data and restored on load. So a load keeps the tilt.
 
-During a paired or synchronised animation, the animation's X and Y turns are added to the pitch
-and roll each frame, with no clamp. This is the only way the tilt builds up, and it ends with
+During a paired or synchronised animation, the clip's root rotation for the frame is split into
+angles. The X part is added to the pitch and the Y part to the roll, with no clamp, and the Z
+part goes to the heading. This is the only way the tilt builds up, and it ends with
 the animation.
 
 ## Riders and passengers

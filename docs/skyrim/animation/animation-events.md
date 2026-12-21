@@ -37,8 +37,10 @@ holds the names that only a nested behaviour file of the project declares:
 3. Otherwise the annotation is dropped, with no message.
 
 When the clip starts, the event is mapped through the clip's own graph's event table. A graph that
-does not know it drops it, with a warning in the game's log. The warning names the behaviour
-project by its root file, or prints "unknown" when it has none. So a name that only another file
+does not know it drops it, with a warning in the game's log. The text is
+`<clip generator>: Could not find event <number> (<event name>) in graph <graph name>`, followed
+by one space. The event name reads "unknown" when the number is out of range, and the graph
+name is empty when there is none. So a name that only another file
 of the project declares is dropped too: a listener hears only events the clip's own graph
 declares, and an annotation that graph does not declare does nothing
 ([behavior clips](behavior-clips.md)). Example: a graph that declares `SoundPlay` but
@@ -71,8 +73,9 @@ A door mesh's sequences write a sound as `Sound: <editor ID>` instead, which pla
 ([sequence doors](object-animation.md#sequence-doors)).
 A `SoundPlay` sound is attached to the source's root, so it follows the source as it moves. A
 `SoundPlayAt` payload is split at its dot: the first part is the descriptor, the second a node
-in the source's 3D. The sound attaches to that node and follows it, for example the end of a
-bridge as it lowers. With no node part the root is used.
+searched in the source's whole model. The sound attaches to that node and follows it, for
+example the end of a bridge as it lowers. A payload with no dot plays nothing. When the node is
+missing, the sound still plays, but it follows nothing and gets no position.
 
 The game tracks these sounds per source and per exact event text. The same event on the same
 source replaces the sound it tracked before, and `SoundStop` and `SoundRelease` act on the
@@ -106,8 +109,8 @@ node can wait for it, and the graph acts without the game code. Examples on the 
 
 ## Release events
 
-The player's cast and shout release wait for their annotation, so the spell leaves on the frame
-the clip throws it:
+A cast and a shout release wait for their annotation, the player's and an NPC's alike, so the
+spell leaves on the frame the clip throws it:
 
 - `MLh_SpellFire_Event` and `MRh_SpellFire_Event` release a fire-and-forget spell from the left or
   right hand, and `Spellfire` on the staff release clips releases a staff
@@ -178,8 +181,8 @@ Some events reach no graph listener and no game system. The game takes no action
   ([graph outputs](actor-state-graph.md#outputs-the-graph-publishes)).
 
 - The sync markers `SyncLeft`, `SyncRight`, `SyncPoint`, `SyncRun`, `SyncB_Right`, and
-  `SyncF_Left`. They mark points in the clip for
-  the graph's own clip sync.
+  `SyncF_Left`. An event counts as a sync point only when the graph flags it as one, up to 8 per
+  clip ([clip synchronization](behavior-clips.md#clip-synchronization)).
 
 - Creature sound cues with no `SoundPlay` prefix, such as `NPCScribAttack1`, `NPCDogIdleSniff`,
   and `BenthicAOE`, and the storm atronach's `L1_Start`, `L1_Stop`, `R1_Start`, and `R1_Stop`.

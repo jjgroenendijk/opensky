@@ -74,7 +74,8 @@ direction first turns in place until it is within 5 degrees. Then it walks. The 
 every path the standard path follower gets, navmesh paths included, but not again during a walk,
 and not when the walker already stands at the path's end. A standing navmesh walker turns at any
 angle above 5 degrees. Before the turn, the game tries a start-moving animation whose motion ends
-nearest the path, and plays it instead when one fits. The turn has no time limit: it ends within
+nearest the path, and plays it instead when one fits ([start-moving
+animation](#start-moving-animation)). The turn has no time limit: it ends within
 5 degrees, or when a new path replaces it. A walker moves only along its facing and turns
 at its movement type's rotate speed ([NPC path following](navigation.md#npc-path-following)), so a
 horse cannot step sideways.
@@ -88,6 +89,44 @@ a later segment wins. This is a side effect of the search rule, not a rule to av
 
 A static patrol runs at any AI process level. A walker whose 3D is not loaded, or that is not in
 full AI mode, is placed along the curve without collision.
+
+## Start-moving animation
+
+Only an actor at the highest AI process level that has the movement parts tries it. The others,
+and an actor whose test fails, use the normal turn.
+
+1. The candidates come from the Path Start action. The game walks its idle tree depth first, and
+   every idle whose conditions pass is a candidate. Before the walk it fills in the values the
+   pathing-target conditions read: offset, angle offset, speed, and speed angle. It sets them back
+   to 0 after the walk.
+2. For each candidate the game reads its clips ahead of time: travel, turn, length, end speed,
+   and two event times. It moves the clip's end point into the world with the walker's position,
+   rotation, and scale.
+3. It finds the path point closest to that end point. The candidate fits when all of these hold:
+   - the signed turn to that path point has the same sign as the clip's turn;
+   - with d = path left − |clip travel|, deceleration a and goal speed v0: when a ≥ 5,
+     (0.8 × |clip end speed|)² < 2·a·d + v0²;
+   - the distance along the path to the closest point is below 2 × |clip travel|.
+4. The score is the squared flat distance from the end point to its path point. The lowest score
+   wins. Then |clip travel| must be at most the path left. If it is not, the walker turns in
+   place; the game does not try the next candidate.
+5. The clips must be loaded or queued; while they load the walker waits. Then the game plays the
+   chosen idle and adds a short link from the clip's end to the closest path point. The link
+   leaves at walk speed along the path.
+
+Example: a clip that travels 120 units on a path with 400 units left passes the last test.
+Its closest path point must lie less than 240 units along the path.
+
+The vanilla Path Start trees:
+
+| Actor | Idles |
+| --- | --- |
+| Human | Under `NPCStartNoSpeed` (movement speed < 24): `NPCTurnToWalk` (target speed > 24, not sneaking, angle 22.5° to 337.5°) and `NPCTurnInPlace` (target speed ≤ 24) |
+| Horse | `HorseTurnInPlace` (target speed ≤ 5, not in combat, movement speed ≤ 50) |
+| Wolf | `WolfTurnInPlace` and `WolfTurnToRun` |
+| Dragon | `DragonTurnInPlace` |
+
+About 20 other creatures have Path Start roots too.
 
 ## What the walk leaves out
 

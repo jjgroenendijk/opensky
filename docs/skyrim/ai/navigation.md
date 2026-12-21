@@ -123,6 +123,8 @@ first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-e
 - A walker moves only along its facing, so a horse cannot step sideways. It turns at its movement
   type's rotate speed (`Horse_Default_MT`: 90 degrees a second in place at a walk, 270 at a run),
   else `fActorDefaultTurningSpeed` (6.2832).
+- At the start of a path a walker may play a start-moving idle in place of the turn in place
+  ([start-moving animation](static-pathing-patrols.md#start-moving-animation)).
 - A package whose "preferred speed" flag (`PKDT` general flag `0x2000`) is set picks the gait: walk
   and fast walk walk, jog and run run. Example: Lokir's escape package in the opening sets the flag
   and run.

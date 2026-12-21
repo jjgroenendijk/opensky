@@ -125,6 +125,12 @@ Each result goes back at its own index, so the blend still adds up in declared o
 leader raises its clips' annotations. The vanilla speed blenders play one clip file at several
 speeds, so every follower would repeat the leader's `FootLeft` and `FootRight`.
 
+A clip's sync points are the times of its events that the graph flags as sync points, at most 8
+per clip. A synced blender keeps the sync points that all its active children share, in the
+first child's order, and lines their phases up on them. With none shared, it matches only the
+cycle rates: f = Σw / Σ(w / fᵢ), which is the weighted mean loop above. Additive children are
+left out.
+
 A `hkbBlendingTransitionEffect` with the sync bit set copies the old state's phase onto the new one
 once, when the new clip starts. A new clip tied to the old state forever would never advance on its
 own.
