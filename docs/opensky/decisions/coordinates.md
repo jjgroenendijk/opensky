@@ -69,9 +69,9 @@ Defaults: near = 10 units (~14 cm), far = 350,000 units (about 85 cells, ~5 km).
 - The far plane lies past the distant LOD reach, `fBlockMaximumDistance` 250,000 units, plus
   half the diagonal of a level-32 block (about 92,700 units). A nearer far plane clipped the
   far mountains, so the horizon showed sky behind the nearer ridges.
-- Depth attachment is `depth32Float`. With the standard 0-to-1 depth, stored depth is about
-  `1 - near / z`, so precision depends on the near plane, not the far one. At 20,000 units
-  one depth step is about 2.4 units. Do not shrink near below ~1 unit.
+- The view's depth attachment is `depth32Float_stencil8`. With the standard 0-to-1 depth, stored
+  depth is about `1 - near / z`, so precision depends on the near plane, not the far one. At 20,000
+  units one depth step is about 2.4 units. Do not shrink near below ~1 unit.
 - Reverse-Z would give more precision far away. It is not built, because nothing shows
   depth fighting at the distances LOD draws.
 

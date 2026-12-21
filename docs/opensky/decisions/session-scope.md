@@ -119,9 +119,9 @@ A setter is never the way out of a cycle.
 A frame hook is a `FrameSchedule` over a phase enum, and the enum order is the run order
 ([architecture](../core/architecture.md#isolation-per-subsystem)).
 
-Each multicast event uses the same type with its own phase enum. A handler registers in its
-phase, and the enum order is the delivery order. One phase takes one handler, so a second
-registration is a wiring bug and traps. So the session scope may register handlers in any
+Each multicast event uses the same type with its own phase enum. A handler registers in its phase,
+and the enum order is the delivery order. One phase takes one handler, so a second registration is a
+wiring bug. It is logged as a fault and dropped. So the session scope may register handlers in any
 order. Examples:
 
 - The streamer's interaction event (`InteractionStep`) reaches audio first, then the scripts,

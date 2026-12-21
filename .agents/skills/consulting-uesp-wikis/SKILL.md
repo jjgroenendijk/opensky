@@ -52,7 +52,7 @@ its namespace. Common title patterns:
 | A Papyrus script object | `ck-wiki/Actor Script.md` |
 | A condition function | `ck-wiki/GetIsID.md` (no script suffix); all of them: `ck-wiki/Condition Functions.md` |
 | A form type or editor window | `ck-wiki/Armor.md`, `ck-wiki/AI Data Tab.md` |
-| A record or file layout | `uesp-wiki/Skyrim Mod/Mod File Format.md`, `uesp-wiki/Skyrim Mod/Mod File Format/NPC_.md` |
+| A record or file layout | `uesp-wiki/Skyrim Mod/Mod File Format.md`, `uesp-wiki/Skyrim Mod/Mod File Format/NPC.md` |
 | A game rule, skill, or item | `uesp-wiki/Skyrim/Alchemy.md`, `uesp-wiki/Skyrim/Lydia.md` |
 | Everything in a category | `Category/<Name>.md` lists its member pages, such as `uesp-wiki/Category/Skyrim-NPCs.md` |
 
@@ -92,4 +92,4 @@ settings are in `sites.py`, and the conversion steps and their reasons are in
 3. Search both mirrors for the fault, not only the page you saw, for example
    `grep -rlF --include='*.md' '[TABLE]' "$cache/ck-wiki" "$cache/uesp-wiki"`. Fix and repeat
    until none is left.
-4. Run `make format py-lint` and fix what it reports.
+4. Run `make fix` and fix what it reports.

@@ -75,6 +75,9 @@ smaller plan runs sooner:
 | `UnitTests` | everything; CI runs it on every push |
 | `UITests` | `OpenSkyUITests` alone |
 | `RealData`, `RealDataAll` | the `.smoke` real-data suites, or the whole real-data bundle |
+| `Perf` | the real-data bundle, only the `.perf` tests, built optimized |
+| `Sanitizers` | the unit targets under one sanitizer, `SAN=thread` or `SAN=address`; weekly in CI |
+| `AgentControl` | `OpenSkyAgentControlTests`; `make build-app` and `make build-cli` build through it |
 
 No plan puts the UI bundle beside an app-hosted one, because the two deadlock (gate:
 `tools/lint/test-plans.sh`, `docs/opensky/tools/test-runs.md`).

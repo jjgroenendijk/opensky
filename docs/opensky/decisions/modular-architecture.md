@@ -112,7 +112,7 @@ Some fixtures need the feature's own implementation. Two examples: `FakeCombatWo
 `CombatLoopWorld`, a seam that `OpenSkyCombat` declares, and `CellStreamerFixture` builds a
 real cell streamer. The feature's tests and the acceptance chains in the Xcode bundles both use
 them, and a test target cannot import another test target. TMA has no target for this, so
-OpenSky adds one: `FeatureFixtures`, in `src/Tests/FeatureFixtures/`.
+OpenSky adds one: `FeatureFixtures`, such as `src/Tests/OpenSkyCombatFixtures/`.
 
 Rules 4 and 5 keep it narrow. A `Fixtures` library may build only its own feature, and only
 `FeatureTests` and the Xcode bundles link it. So another feature's tests still reach the
@@ -124,20 +124,16 @@ A fixture that needs two implementations is integration support. It goes in
 ## The layers
 
 The lower modules sit in layers, and the one list of them is `LAYERS` at the top of
-`tools/lint/module-graph.sh`, lowest layer first. A new lower module goes into that list.
+`tools/lint/module_layers.py`, lowest layer first. A new lower module goes into that list.
 
 A target outside it is an Interface, a world domain, a feature, or a composition module. The
-script tells them apart by name: an Interface ends in `Interface`, a domain is listed in
-`DOMAINS`, and a composition module is listed in `COMPOSITION`
-([world domains](../tools/modules.md#world-domains)). Anything else is a feature, so a new
-module must bring its full set or an exception.
+module-graph check tells them apart by name: an Interface ends in `Interface`, a domain is listed in
+`DOMAINS` in the same file, and a composition module ends in `Adapters` or is listed in
+`COMPOSITION` in `tools/lint/module-graph.sh` ([world domains](../tools/modules.md#world-domains)).
+Anything else is a feature, so a new module must bring its full set or an exception.
 
 ## Exceptions
 
-| Missing target | Reason |
-| --- | --- |
-| `OpenSkyMenusInterface` | Nothing depends on menus |
-| `OpenSkySaveInterface` | Nothing depends on saves |
-
-The list is `MISSING` in the script. An exception whose target now exists fails the check, so
-the list never goes stale.
+A feature that lacks a target of its set needs an entry in `MISSING` in
+`tools/lint/module-graph.sh`, with the reason. The list is empty: every feature has its full set.
+An exception whose target now exists fails the check, so the list never goes stale.

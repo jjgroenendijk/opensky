@@ -62,7 +62,8 @@ a one-line why. The spec links and the evidence go in the page, not in the code.
 
 ## 4. Test it
 
-- Build fixtures in code in the family's testing library, `src/Tests/Formats<Family>Testing/`.
+- Build fixtures in code in the family's folder of the shared testing library,
+  `src/Tests/OpenSkyFormatsTesting/<Family>/`.
   An extracted game file is never a fixture, not even a tiny one, and not a cut-down copy
   of a mod file.
 - Put the suite in `src/Tests/OpenSkyFormats<Family>Tests/<Format>/` with

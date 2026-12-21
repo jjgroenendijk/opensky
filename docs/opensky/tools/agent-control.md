@@ -182,8 +182,8 @@ one core busy the whole time.
   city worlds such as `WindhelmWorld` do, the player stands on the top collision surface
   there, which can be a roof.
 - `debug teleport --ref` with a loaded reference stays in the current cell. A form ID that is
-  not loaded is looked up in the exterior worldspaces of the load order, and its worldspace
-  and cell load first.
+  not loaded is looked up in the load order. An exterior one loads its worldspace and cell first.
+  An interior one enters its cell through a door first.
 - `debug teleport --cell` searches the whole load order. An exterior cell loads its own
   worldspace. An interior is entered through one of its doors. Without a marker in the
   interior, the player stays at that door's teleport marker.

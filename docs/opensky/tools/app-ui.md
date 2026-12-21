@@ -55,8 +55,8 @@ The app opens on the launcher. The launcher holds:
   - Reference Game starts OpenSky and the Windows game side by side, from one save if asked,
     exports OpenSky's view to it, captures both, imports its newest save, and
     shows the newest comparison pair ([reference game](reference-game.md)).
-  - Diagnostics opens the logs folder, copies a system report with the newest benchmark result,
-    and opens the Benchmark page.
+  - Diagnostics writes this run's log to a file and shows it in the Finder, copies a system report
+    with the newest benchmark result, and opens the Benchmark page.
 
 The rules live in `OpenSkyLaunch`, a package module, so they are tested without AppKit:
 `LaunchStart`, `LaunchPlan`, `LaunchPreferences`, and `GameFolderStatus`. The app only draws them.

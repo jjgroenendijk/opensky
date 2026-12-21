@@ -37,13 +37,15 @@ Everything lives in one folder, the prefix, on the external disk:
 - **DXVK, not D3DMetal.** The game's frames come from DXVK's translation, not from
   Apple's. "Why not D3DMetal or DXMT" below gives the reasons.
 
-Every write goes into the prefix or `.logs/`: the `SkyrimPrefs.ini` edit, the console batch file,
-the Wine logs, and the captures. Wine's default breaks this in two ways, and setup undoes both. It
-links the Wine user's `Desktop`, `Documents`, and other folders to the macOS home folder, so the
-game's ini and saves would land in `~/Documents/My Games`; setup replaces the links with real
-folders, and the launcher refuses to write through a link that leaves the prefix. `winemenubuilder`
-writes `.desktop` files to `~/Desktop` and `~/.local/share`; setup and the launcher turn it off. A
-capture shows game assets, so it never leaves `.logs/` (root `AGENTS.md`, Legal & IP boundary).
+A command writes only into the prefix or `.logs/`: the `SkyrimPrefs.ini` edit, the console batch
+file, the Wine logs, and the captures. The launcher has no checkout, so its logs and captures go to
+`~/Library/Application Support/OpenSky/Reference/`. Wine's default breaks this in two ways, and
+setup undoes both. It links the Wine user's `Desktop`, `Documents`, and other folders to the macOS
+home folder, so the game's ini and saves would land in `~/Documents/My Games`; setup replaces the
+links with real folders, and the launcher refuses to write through a link that leaves the prefix.
+`winemenubuilder` writes `.desktop` files to `~/Desktop` and `~/.local/share`; setup and the
+launcher turn it off. A capture shows game assets, so it never enters the repository (root
+`AGENTS.md`, Legal & IP boundary).
 
 ## Why Steam needs repairs under Wine
 

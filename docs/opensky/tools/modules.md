@@ -202,6 +202,7 @@ OpenSkyLoading            asset cache coordinator, loading screens, load timelin
   ^
 OpenSkyWorld              cell streaming, the game session, audio directors, benchmark
   ^
+OpenSkySession            the port conformances of the feature types; its Interface has the ports (composition)
 OpenSkyPreview            asset catalog, record text dumps, reference inspector (composition)
   ^
 OpenSky...Adapters        the world adapters, one module per feature group (composition)
