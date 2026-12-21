@@ -19,9 +19,8 @@ player's teammate:
 - A warning actor stops, turns, draws, and holds its head on the target. With a bow or a
   crossbow it turns to where its arrow would meet the target. It sheathes when the target
   leaves without a fight.
-- The warned target has its own look slot, below a dialogue target and above a script target.
-  When the warning ends, the slot keeps the target for 5 s more. The target then moves to the
-  default slot, unless another default target is there, so any other look target wins.
+- The warned target has the highest look slot, above a dialogue target. When it leaves, it moves
+  to the lowest slot for 5 s, so any other look target wins at once.
 - An NPC target that the actor attacks becomes its foe, so the two fight. The actor stays
   neutral to the player.
 - At each interval it says a Trespass line (`TRES`) when it faces the target within 20 degrees

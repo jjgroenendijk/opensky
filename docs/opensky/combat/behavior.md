@@ -247,8 +247,10 @@ The actor compares its strength with its target's:
   so a crowd of one record does not run at one moment. A nudged confidence between two levels
   blends their strengths
 
-An actor whose Confidence breaks it off flees as soon as it detects its enemy, instead of
-starting a fight. Without actor values, the flee health fraction below is the rule.
+An actor whose Confidence breaks it off starts the fight and flees on the next step. Only an actor
+with Aggression 0 and Confidence 0 flees at once and starts no fight: when its aggro radius would
+make another actor attack, or when its race has the "non-hostile" flag. Without actor values, the
+flee health fraction below is the rule.
 
 Assistance: a calm living actor within 2,048 units of an engaged one joins
 the fight on that actor's side when it helps it. The radius is

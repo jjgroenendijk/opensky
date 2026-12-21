@@ -119,6 +119,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var foePairs: Set<CombatFoePair> = []
     /// NPC pairs an aggro radius turned into a fight: the observer attacks its target.
     var aggroFoePairs: Set<CombatFoePair> = []
+    /// Actors that flee at once where their aggro radius would make another attack.
+    var aggroFleers: Set<ReferenceKey> = []
     /// The pairs each NPC's own detection pass found, by observer.
     var scannedFoes: [ReferenceKey: Set<CombatFoePair>] = [:]
     /// Seconds until each NPC's next detection pass.

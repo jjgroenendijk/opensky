@@ -75,7 +75,7 @@ extension CombatFightJoining {
                     by: CombatLoopRuntime.fixedStepSeconds
                 )
                 if step.outcome == .attacks {
-                    attack(seen.target, by: actor.key, hostility: &hostility)
+                    attack(seen.target, by: actor.key, hostility: &hostility, world: world)
                     attackers.insert(actor.key)
                     owner.aggroWatches[actor.key] = step.watch
                     continue
@@ -102,13 +102,18 @@ extension CombatFightJoining {
                 )
             }
             owner.aggroWatches = live
+            owner.aggroFleers = owner.aggroFleers.intersection(actors.map(\.key))
+                .subtracting(live.keys)
         }
 
         /// The player's side provokes the actor; an NPC target becomes its foe.
         private func attack(
             _ target: AggroTarget, by key: ReferenceKey,
-            hostility: inout [ReferenceKey: ActorHostility]
+            hostility: inout [ReferenceKey: ActorHostility], world: any CombatLoopWorld
         ) {
+            if fleesAtOnce(key, from: target.key, world: world) {
+                owner.aggroFleers.insert(key)
+            }
             guard target.isPlayerSide else {
                 owner.aggroFoePairs.insert(CombatFoePair(observer: key, target: target.key))
                 owner.foePairs.insert(CombatFoePair(observer: key, target: target.key))
@@ -117,6 +122,18 @@ extension CombatFightJoining {
             if owner.provoke(key) {
                 hostility[key] = .hostile
             }
+        }
+
+        /// Only Aggression 0 with Confidence 0 flees at once; any other coward starts the
+        /// fight and breaks off by its strength.
+        private func fleesAtOnce(
+            _ key: ReferenceKey, from target: ReferenceKey, world: any CombatLoopWorld
+        ) -> Bool {
+            guard let temperament = world.combatTemperament(of: key, toward: target)
+            else { return false }
+            return CombatTemperament.fleesInsteadOfFighting(
+                aggression: world.combatAggression(of: key), confidence: temperament.confidence
+            )
         }
 
         /// A bow or crossbow turns the body to where its arrow would meet the target;
