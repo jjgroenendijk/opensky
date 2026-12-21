@@ -43,6 +43,10 @@ extension InventoryWorldAdapter {
         readouts.dropPlacement(of: item)
     }
 
+    public func holderDropPlacement(of holder: ReferenceKey) -> DropPlacement? {
+        readouts.holderDropPlacement(of: holder)
+    }
+
     public func nearestActorEntry() -> RuntimeReferenceEntry? {
         readouts.nearestActorEntry()
     }

@@ -116,6 +116,10 @@ extension InventoryWorldAdapter: InventoryWorld {
         pickpocket.pickpocketSkill(of: key)
     }
 
+    public func actorValue(_ index: Int32, of key: ReferenceKey) -> Float? {
+        pickpocket.actorValue(index, of: key)
+    }
+
     public func carryWeight(of key: ReferenceKey) -> Float? {
         pickpocket.carryWeight(of: key)
     }
@@ -172,6 +176,7 @@ public struct InventorySessionBuilder {
         data.rules.barterPricing = provider.rules.barterPricing
         data.rules.cellReset = provider.rules.cellResetSettings
         data.rules.pickpocket = PickpocketSettings.resolve(store: settings)
+        data.rules.gearScore = GearScoreSettings.resolve(store: settings)
         data.rules.craftingSkillUse = CraftingSkillUseSettings.resolve(store: settings)
         data.texts = texts(provider: provider)
         data.alchemy.effects = provider.magicEffectStore

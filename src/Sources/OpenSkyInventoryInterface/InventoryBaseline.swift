@@ -195,19 +195,35 @@ nonisolated public struct InventoryBaselineResolver {
             expand(entry.item, count: entry.count, roll: Roll(roll), into: &carriedStacks)
         }
         let outfit = worn.map(\.item)
-        let style = attempt { try templates.resolveCombatStyle(base: base) }?.value
-            .flatMap { combatStyles[$0.rawValue] }
-        let rule = resolved.race.value.flatMap { races[$0.rawValue] }.map {
-            RaceWeaponRule(race: $0, style: style, slots: equipment.equipSlots)
-        } ?? .any
+        let choice = weaponChoice(ofActor: base, templates: templates)
         let picks = equipment.weaponPicks(
             worn: outfit,
-            held: carriedStacks.filter { $0.count >= 1 }.map(\.item),
-            preference: style.map(WeaponPreference.init(style:)), rule: rule
+            held: carriedStacks.filter { $0.count >= 1 }.map { HeldGear($0.item) },
+            preference: choice.preference, rule: choice.rule
         )
         return ReferenceInventoryState(
             stacks: worn + sleepwear + carriedStacks, equipped: outfit + picks
         )
+    }
+
+    /// The style that weighs an actor's weapons and the race that limits them, its template
+    /// chain walked by `roll`.
+    public func weaponChoice(
+        ofActor base: FormID, roll: LeveledRoll
+    ) -> (preference: WeaponPreference?, rule: RaceWeaponRule) {
+        weaponChoice(ofActor: base, templates: actors.rolling(roll))
+    }
+
+    private func weaponChoice(
+        ofActor base: FormID, templates: ActorTemplateResolver
+    ) -> (preference: WeaponPreference?, rule: RaceWeaponRule) {
+        let style = attempt { try templates.resolveCombatStyle(base: base) }?.value
+            .flatMap { combatStyles[$0.rawValue] }
+        let race = attempt { try templates.resolve(base: base) }?.race.value
+        let rule = race.flatMap { races[$0.rawValue] }.map {
+            RaceWeaponRule(race: $0, style: style, slots: equipment.equipSlots)
+        } ?? .any
+        return (style.map(WeaponPreference.init(style:)), rule)
     }
 
     /// One of each `OTFT` item, leveled entries rolled by `roll`, as

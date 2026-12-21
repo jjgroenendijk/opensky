@@ -15,7 +15,7 @@ public final class FakeWorldItemRuntimePort: WorldItemRuntimePort {
     public var shownOwnerResult: ReferenceKey?
     public var playerValue: InventoryHolder?
     public var dropDistance: Float = 0
-    public var dropTurn: Float = 0
+    public var keptDropTurn: Float?
 
     public init() {}
 }

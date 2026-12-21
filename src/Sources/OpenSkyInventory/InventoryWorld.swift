@@ -18,10 +18,11 @@ public import OpenSkyWorldState
 public protocol InventoryWorld: AnyObject {
     /// The interaction under the crosshair, which every item action acts on.
     var crosshairInteraction: PlacedInteraction? { get }
-    /// A step in front of the camera, in the player's cell. Nil when no cell
-    /// is resident, because an object needs a cell to exist in.
-    /// Where the player's drop of `item` lands; nil `item` asks only whether one can.
+    /// Where the player's drop of `item` lands; nil `item` asks only whether one can. Nil
+    /// when no cell is resident, because an object needs a cell to exist in.
     func dropPlacement(of item: FormID?) -> DropPlacement?
+    /// Where a drop by `holder` lands, loaded or not. Nil for a holder with no known place.
+    func holderDropPlacement(of holder: ReferenceKey) -> DropPlacement?
     /// The resident ACHR nearest the camera.
     func nearestActorEntry() -> RuntimeReferenceEntry?
     /// What the actor's cell build could not draw, tagged by its ACHR FormID.
@@ -40,6 +41,8 @@ public protocol InventoryWorld: AnyObject {
     func playerSpeechSkill() -> Float?
     /// `key`'s current Pickpocket skill. Nil without actor values.
     func pickpocketSkill(of key: ReferenceKey) -> Float?
+    /// `key`'s current value of the actor value `index`. Nil without actor values.
+    func actorValue(_ index: Int32, of key: ReferenceKey) -> Float?
     /// `key`'s current `CarryWeight`. Nil without actor values.
     func carryWeight(of key: ReferenceKey) -> Float?
     /// The game day `key` last caught the player pickpocketing, kept in the save.

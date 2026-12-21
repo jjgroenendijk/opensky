@@ -155,9 +155,10 @@ in brackets when it is more than one, and then the word: "Iron Arrow (12) added"
 - `RemoveItem` takes at most what is held. A request for more is not an error.
 - `RemoveItem` and `RemoveAllItems` move the items into the reference in their container argument,
   when the script names one. Otherwise the items are gone.
-- `DropObject(akObject, aiCount = 1)` drops at most what the player carries, as one stack in front
-  of the player, and returns the new reference. Only the player drops, because OpenSky places a
-  drop only in front of the player's camera. A drop from another holder fails with that reason.
+- `DropObject(akObject, aiCount = 1)` drops at most what the holder has, as one stack, and returns
+  the new reference. It works for the player, an NPC, and a container, loaded or not
+  ([dropped items](dropped-items.md)). It writes an error and returns `None` for a `None` object,
+  an object with no model, and an object the holder does not have.
 
 `SetOutfit` replaces an actor's outfit. The pieces of the actor's current outfit leave its
 inventory, then one of each new piece is given and worn. A leveled entry rolls for the actor's base,

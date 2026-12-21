@@ -126,6 +126,7 @@ extension GapsGatherer {
             _ = SkillAdvancementSettings.resolve(store: store)
             _ = SocialSettings.resolve(store: store)
             _ = SpeechCheckSettings.resolve(store: store)
+            _ = GearScoreSettings.resolve(store: store)
             _ = PickpocketSettings.resolve(store: store)
             _ = LockpickingSettings.resolve(store: store)
             _ = DetectionSettings.resolve(store: store)

@@ -46,7 +46,7 @@ nonisolated extension ActorOutfitResolver {
             RaceWeaponRule(race: $0, style: style, slots: equipment.equipSlots)
         } ?? .any
         let picks = equipment.weaponPicks(
-            worn: outfit.map(\.formID), held: items,
+            worn: outfit.map(\.formID), held: items.map(HeldGear.init),
             preference: style.map(WeaponPreference.init(style:)), rule: rule
         )
         let extra = wornEquipment(picks, skips: &skips)

@@ -46,11 +46,11 @@ An NPC also holds a weapon it carries in its `CNTO` list, beside its outfit. Out
 OpenSky picks it once at load:
 
 1. One weapon that fits the hands the outfit leaves free. A shield in the outfit leaves room for a
-   one-handed weapon only. The weapon with the highest damage times its speed, a bow or crossbow at
-   a fifth, times its `CSGD` melee, ranged, or staff multiplier wins. Faendal's `csHumanMissile`
+   one-handed weapon only. The weapon with the highest score wins, by [the game's
+   rules](../../skyrim/items/inventory-equipment.md#what-an-npc-wears). Faendal's `csHumanMissile`
    has melee 0.83 and ranged 3.2, so he holds his hunting bow, not his dagger. An NPC with no
-   combat style takes a melee weapon before a bow, crossbow, or staff.
-2. A bow brings its best carried arrows, and a crossbow its best bolts (`AMMO` damage). Arrows
+   combat style counts both multipliers as 1. A staff is never picked here.
+2. A bow brings the first carried arrows in the list, and a crossbow the first bolts. Arrows
    without a bow stay carried.
 3. Carried armour stays in the pack. Only a teammate wears it, after a trade with the player
    ([what an NPC wears](../items/inventory-equipment.md#what-an-npc-wears)).

@@ -104,6 +104,11 @@ map per actor would be a second structure to keep in step, for no gain.
 OpenSky runs the routine after a trade with a follower, and builds every NPC's starting set from it:
 its outfit and its best carried weapon ([carried items](../actors/actor-resolution.md#carried-items)).
 
+After a trade, `TeammateGearScorer` gives each held item its numbers for that follower: the armour
+rating with temper, skill, and perks, the skill factor of a weapon, and the gold value. The catalog
+then only compares numbers. The items of the follower's own records come first; anything else counts
+as given.
+
 ## Budgets
 
 The loop adds no budget of its own. The cell build and fly budgets check a cell whose actor wears

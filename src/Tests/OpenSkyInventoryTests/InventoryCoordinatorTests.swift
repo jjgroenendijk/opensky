@@ -333,25 +333,6 @@ extension InventoryCoordinatorTests {
         #expect(coordinator.scriptItems.scriptItemCount(Fixture.sword, in: .player) == 0)
     }
 
-    @Test func dropObjectDropsOnlyWhatThePlayerCarries() throws {
-        let harness = try Self.harness()
-        let coordinator = harness.coordinator
-        #expect(coordinator.scriptItems.scriptAddItem(Fixture.sword, count: 2, to: .player))
-        #expect(coordinator.scriptItems.scriptDropObject(Fixture.sword, count: 1, from: .player)
-            .value == nil)
-        harness.world.placement = DropPlacement(
-            location: Items.cell, position: .zero, rotation: .zero
-        )
-        #expect(coordinator.scriptItems.scriptDropObject(Fixture.sword, count: 5, from: .player)
-            .value != nil)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.sword, in: .player) == 0)
-        #expect(coordinator.scriptItems.scriptDropObject(Fixture.sword, count: 1, from: .player)
-            .value == nil)
-        let chest = ReferenceKey.plugin(name: "test.esp", objectID: 0x99)
-        #expect(coordinator.scriptItems.scriptDropObject(Fixture.sword, count: 1, from: chest)
-            .value == nil)
-    }
-
     @Test func unequipSlotTakesOffWhatCoversTheSlot() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
@@ -497,6 +478,8 @@ extension InventoryCoordinatorTests {
         var activateLabel: String?
         var crosshairInteraction: PlacedInteraction?
         var placement: DropPlacement?
+        var actorValues: [Int32: Float] = [:]
+        var holderPlacements: [ReferenceKey: DropPlacement] = [:]
         var itemSounds: [FormID] = []
         var bounty: Int32 = 0
         var gameDaysPassed: Float?
@@ -531,6 +514,14 @@ extension InventoryCoordinatorTests {
 
         func dropPlacement(of _: FormID?) -> DropPlacement? {
             placement
+        }
+
+        func actorValue(_ index: Int32, of _: ReferenceKey) -> Float? {
+            actorValues[index]
+        }
+
+        func holderDropPlacement(of holder: ReferenceKey) -> DropPlacement? {
+            holderPlacements[holder]
         }
 
         func playItemSound(_ sound: FormID, at _: SIMD3<Float>) {

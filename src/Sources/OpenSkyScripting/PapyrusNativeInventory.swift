@@ -254,7 +254,10 @@ extension PapyrusNativeFunctions.InventoryNatives {
         withItem(script, "DropObject", into: &registry) { call, world, bridge, holder, item in
             let count = integer(call, at: 1) ?? 1
             guard let dropped = bridge.dropItem(item, count: count, from: holder) else {
-                return failure(call, "DropObject drops only an item the player carries")
+                return failure(
+                    call,
+                    "DropObject needs a held item with a model and a holder with a place"
+                )
             }
             return .returned(world.objectHandle(for: dropped).map { .object($0) } ?? .none)
         }

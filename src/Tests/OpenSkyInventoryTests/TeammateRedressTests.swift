@@ -29,6 +29,40 @@ struct TeammateRedressTests {
         #expect(worn == [Fixture.helmet, Fixture.cuirass, Fixture.sword])
     }
 
+    /// The dearer of two equal cuirasses wins, but not over one a script locked on.
+    @Test func aLockedPieceStaysOnAndABetterGoldValueWinsATie() throws {
+        let harness = try InventoryCoordinatorTests.harness()
+        let coordinator = harness.coordinator
+        let equipment = try #require(coordinator.equipment)
+        let follower = InventoryHolder(key: .generated(44), owner: .generated)
+        for item in [Fixture.cuirass, Fixture.leatherCuirass, Fixture.helmet] {
+            try equipment.inventory.add(item, count: 1, to: follower)
+        }
+        try equipment.equip(Fixture.leatherCuirass, on: follower)
+        coordinator.teammateTrades.redress(follower, after: Fixture.cuirass)
+        #expect(Set(equipment.equipped(on: follower)) == [Fixture.cuirass, Fixture.helmet])
+        try equipment.equip(Fixture.leatherCuirass, on: follower, preventRemoval: true)
+        coordinator.teammateTrades.redress(follower, after: Fixture.cuirass)
+        #expect(Set(equipment.equipped(on: follower)) == [Fixture.leatherCuirass, Fixture.helmet])
+        #expect(equipment.removalLocks(on: follower) == [Fixture.leatherCuirass])
+    }
+
+    /// A follower with an actor base keeps the weapon choice of its records.
+    @Test func aPlacedFollowerPutsItsOutfitAndBestWeaponOn() throws {
+        let harness = try InventoryCoordinatorTests.harness()
+        let coordinator = harness.coordinator
+        let equipment = try #require(coordinator.equipment)
+        let follower = InventoryHolder(
+            key: .plugin(name: "skyrim.esm", objectID: 0x0BAD),
+            owner: .actor(base: Fixture.armedActor)
+        )
+        try equipment.inventory.add(Fixture.gauntlets, count: 1, to: follower)
+        #expect(coordinator.teammateTrades.redress(follower, after: Fixture.gauntlets))
+        let worn = Set(equipment.equipped(on: follower))
+        #expect(worn.isSuperset(of: [Fixture.cuirass, Fixture.gauntlets, Fixture.greatsword]))
+        #expect(!worn.contains(Fixture.sword))
+    }
+
     @Test func takingEverythingDressesWhatIsLeft() throws {
         let harness = try InventoryCoordinatorTests.harness()
         let coordinator = harness.coordinator
