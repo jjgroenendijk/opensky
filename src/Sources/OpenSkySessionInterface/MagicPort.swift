@@ -57,6 +57,10 @@ public protocol MagicPort: AnyObject {
     var timeScales: MagicTimeScales { get }
 
     func wantsCast(_ hand: SpellHand) -> Bool
+    /// Lets an NPC's graph throw the spell in `hand`; it leaves on the spell-fire event.
+    @discardableResult func releaseNPCSpell(
+        _ hand: SpellHand, by key: ReferenceKey, hasGraph: Bool
+    ) -> Bool
 }
 
 /// The frame step: effects, casting, and the commands they leave.
@@ -183,6 +187,8 @@ public protocol MagicWorldArchetypesPort {
 /// What the running effects do to an actor.
 public protocol MagicArchetypeActionsPort {
     func cloakIsRunning(on holder: ActorValueHolder) -> Bool?
+    /// Ward Power over the strongest running ward's magnitude; 0 with no ward.
+    func castStrength(on holder: ActorValueHolder) -> Float
     func influence(of key: ReferenceKey) -> ActorMagicInfluence
 }
 

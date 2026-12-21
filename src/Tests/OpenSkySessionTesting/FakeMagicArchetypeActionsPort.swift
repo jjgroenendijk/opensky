@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMagicArchetypeActionsPort: MagicArchetypeActionsPort {
     public var cloakIsRunningCalls: [ActorValueHolder] = []
     public var cloakIsRunningResult: Bool?
+    public var castStrengthCalls: [ActorValueHolder] = []
+    public var castStrengthResult: Float = 0
     public var influenceCalls: [ReferenceKey] = []
     public var influenceResult: ActorMagicInfluence?
 
@@ -19,6 +21,11 @@ nonisolated extension FakeMagicArchetypeActionsPort {
     public func cloakIsRunning(on holder: ActorValueHolder) -> Bool? {
         cloakIsRunningCalls.append(holder)
         return cloakIsRunningResult
+    }
+
+    public func castStrength(on holder: ActorValueHolder) -> Float {
+        castStrengthCalls.append(holder)
+        return castStrengthResult
     }
 
     public func influence(of key: ReferenceKey) -> ActorMagicInfluence {

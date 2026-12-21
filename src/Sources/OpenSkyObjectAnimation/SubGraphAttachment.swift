@@ -14,17 +14,39 @@ nonisolated public struct AttachedSubGraph: Equatable, Sendable {
     public let anchor: SubGraphAnchor
     public let name: String
     public let modelPath: String
+    /// The casting hand the model is on; nil for a model on no hand.
+    public let hand: SubGraphHand?
 
-    public init(id: SubGraphID, anchor: SubGraphAnchor, name: String, modelPath: String) {
+    public init(
+        id: SubGraphID, anchor: SubGraphAnchor, name: String, modelPath: String,
+        hand: SubGraphHand? = nil
+    ) {
         self.id = id
         self.anchor = anchor
         self.name = name
         self.modelPath = modelPath
+        self.hand = hand
     }
 
     public var actor: ReferenceKey? {
         guard case let .actor(key) = anchor else { return nil }
         return key
+    }
+}
+
+nonisolated public enum SubGraphHand: Equatable, Sendable {
+    case left
+    case right
+
+    /// The hand whose magic node is `node`, such as `NPC R MagicNode [RMag]`.
+    public init?(magicNode node: String) {
+        if node.contains("[RMag]") {
+            self = .right
+        } else if node.contains("[LMag]") {
+            self = .left
+        } else {
+            return nil
+        }
     }
 }
 
@@ -35,15 +57,19 @@ public struct SubGraphCharacter {
     public let variables: BehaviorVariableStore?
     /// The rig and pose buffer an armour addon's graph moves; nil when no graph poses it.
     public let rig: SubGraphActorRig?
+    /// The live `fCastStrength` channel: Ward Power over the ward cap, 0 with no ward.
+    public let castStrength: Float
 
     public init(
         context: BehaviorCharacterContext,
         variables: BehaviorVariableStore?,
-        rig: SubGraphActorRig? = nil
+        rig: SubGraphActorRig? = nil,
+        castStrength: Float = 0
     ) {
         self.context = context
         self.variables = variables
         self.rig = rig
+        self.castStrength = castStrength
     }
 }
 

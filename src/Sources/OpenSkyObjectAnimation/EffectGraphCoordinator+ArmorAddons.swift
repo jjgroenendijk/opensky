@@ -1,5 +1,6 @@
-// An armour addon's graph moves the bones of its actor that share its bone names, such as
-// a worn tail's bones. See docs/skyrim/animation/effect-graphs.md#armour-addon-poses.
+// An armour addon's graph whose mesh controls the base skeleton moves the bones of its actor
+// that share its bone names, such as a worn tail's bones. See
+// docs/skyrim/animation/effect-graphs.md#armour-addon-poses.
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior
@@ -7,8 +8,8 @@ import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
-/// The sub-graph bones that move actor bones: a bone matches when its name and its
-/// parent's name both match, so the local pose means the same in both rigs.
+/// The sub-graph bones that move actor bones: each graph bone moves the actor bone of
+/// exactly its name; one with no such bone is skipped.
 struct SubGraphBoneMap {
     let actorBoneCount: Int
     let pairs: [(graph: Int, actor: Int)]
@@ -16,26 +17,12 @@ struct SubGraphBoneMap {
     init(graph: BehaviorSkeleton, actor: BehaviorSkeleton) {
         actorBoneCount = actor.boneNames.count
         let actorIndex = Dictionary(
-            actor.boneNames.enumerated().map { ($1.lowercased(), $0) },
+            actor.boneNames.enumerated().map { ($1, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         pairs = graph.boneNames.indices.compactMap { index in
-            guard
-                let parent = Self.parentName(of: index, in: graph),
-                let match = actorIndex[graph.boneNames[index].lowercased()],
-                Self.parentName(of: match, in: actor) == parent
-            else { return nil }
-            return (index, match)
+            actorIndex[graph.boneNames[index]].map { (index, $0) }
         }
-    }
-
-    /// Nil for a root, which has no frame to share.
-    private static func parentName(of index: Int, in skeleton: BehaviorSkeleton) -> String? {
-        guard
-            skeleton.parentIndices.indices.contains(index),
-            skeleton.boneNames.indices.contains(skeleton.parentIndices[index])
-        else { return nil }
-        return skeleton.boneNames[skeleton.parentIndices[index]].lowercased()
     }
 }
 
@@ -47,7 +34,7 @@ extension EffectGraphCoordinator {
         for id in running.keys.sorted() {
             guard
                 case let .armorAddon(actor, _) = id, let entry = running[id],
-                !entry.bones.isEmpty, let rig = entry.actorRig
+                entry.controlsBaseSkeleton, !entry.bones.isEmpty, let rig = entry.actorRig
             else { continue }
             let map = boneMap(of: entry, on: rig)
             var overlay = overlays[actor]?.bones ?? [:]

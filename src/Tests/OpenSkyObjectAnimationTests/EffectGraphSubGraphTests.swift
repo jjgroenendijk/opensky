@@ -32,17 +32,68 @@ struct EffectGraphSubGraphTests {
         effects.running[id]?.instance.variable(named: "Speed")?.realValue
     }
 
-    @Test func aSubGraphReadsItsActorsVariablesAndPlacement() {
+    /// The actor's own values are not copied each step: only the three attach values,
+    /// once, and a value the sub-graph holds stays its own. The cast strength is a live
+    /// channel: the actor graph's own `fCastStrength` is not read.
+    @Test func aSubGraphGetsTheAttachValuesOnceAndReadsItsPlacement() {
         let world = FakeEffectWorld()
-        world.characters[Fixture.caster] = Self.character(speed: 250, at: SIMD3(1, 2, 3))
-        let graph = Fixture.graph(events: [], variables: [BehaviorVariableSpec("Speed", .real, 0)])
-        let (effects, _) = Fixture.running(
-            [(Fixture.effect(1, on: Fixture.caster), graph)],
-            world: world
+        world.characters[Fixture.caster] = SubGraphCharacter(
+            context: BehaviorCharacterContext(worldPosition: SIMD3(1, 2, 3)),
+            variables: BehaviorVariableStore(data: BehaviorFixture.graphData(variables: [
+                BehaviorVariableSpec("Speed", .real, 250),
+                BehaviorVariableSpec("iRightHandType", .int32, 9),
+                BehaviorVariableSpec("iLeftHandType", .int32, 4),
+                BehaviorVariableSpec("fCastStrength", .real, 0.5)
+            ])),
+            castStrength: 0.75
         )
-        #expect(Self.speed(effects, .effect(1)) == 250)
+        let graph = Fixture.graph(events: [], variables: [
+            BehaviorVariableSpec("Speed", .real, 0),
+            BehaviorVariableSpec("bRightHand", .bool, 0),
+            BehaviorVariableSpec("bLeftHand", .bool, 1),
+            BehaviorVariableSpec("iHandType", .int32, 0),
+            BehaviorVariableSpec("fCastStrength", .real, 0)
+        ])
+        let attachment = AttachedSubGraph(
+            id: .effect(1), anchor: .actor(Fixture.caster), name: "FireHand",
+            modelPath: "magic\\firehand.nif",
+            hand: SubGraphHand(magicNode: "NPC R MagicNode [RMag]")
+        )
+        let (effects, _) = Fixture.running([(attachment, graph)], world: world)
+        #expect(Self.speed(effects, .effect(1)) == 0)
+        #expect(graph.variable(named: "bRightHand") == .bool(true))
+        #expect(graph.variable(named: "bLeftHand") == .bool(false))
+        #expect(graph.variable(named: "iHandType")?.realValue == 9)
+        #expect(graph.variable(named: "fCastStrength")?.realValue == 0.75)
         #expect(graph.characterContext.worldPosition == SIMD3(1, 2, 3))
-        #expect(graph.variable(named: "iActorOnly") == nil)
+        graph.setVariable(.int(2), named: "iHandType")
+        world.characters[Fixture.caster] = SubGraphCharacter(
+            context: BehaviorCharacterContext(worldPosition: SIMD3(1, 2, 3)), variables: nil,
+            castStrength: 0.25
+        )
+        effects.tick(deltaTime: 0.1)
+        #expect(graph.variable(named: "iHandType")?.realValue == 2)
+        #expect(graph.variable(named: "fCastStrength")?.realValue == 0.25)
+    }
+
+    /// A worn tail reads its actor's two sampled speeds at each step.
+    @Test func aTailGraphCopiesTheSampledSpeeds() {
+        let actor = BehaviorVariableStore(data: BehaviorFixture.graphData(variables: [
+            BehaviorVariableSpec("SpeedSampled", .real, 120),
+            BehaviorVariableSpec("HorseSpeedSampled", .real, 0)
+        ]))
+        let graph = Fixture.graph(events: [], variables: [
+            BehaviorVariableSpec("SpeedSampled", .real, 0),
+            BehaviorVariableSpec("HorseSpeedSampled", .real, 3)
+        ])
+        EffectGraphCoordinator.copyTailSpeeds(from: actor, into: graph)
+        #expect(graph.variable(named: "SpeedSampled")?.realValue == 120)
+        #expect(graph.variable(named: "HorseSpeedSampled")?.realValue == 0)
+    }
+
+    @Test func aMagicNodeNamesItsHand() {
+        #expect(SubGraphHand(magicNode: "NPC L MagicNode [LMag]") == .left)
+        #expect(SubGraphHand(magicNode: "NPC Head [Head]") == nil)
     }
 
     @Test func scriptSubGraphCallsReachEveryGraphOnTheActor() {
@@ -64,7 +115,6 @@ struct EffectGraphSubGraphTests {
         #expect(!effects.setSubGraphVariable(7, named: "fMissing", on: Fixture.caster))
         effects.tick(deltaTime: 0.1)
         #expect(effects.rows.map(\.activeState) == ["Fire", "Wait"])
-        // The script's value holds; the actor's own value no longer overwrites it.
         #expect(Self.speed(effects, .effect(1)) == 7)
         #expect(Self.speed(effects, .effect(2)) == 0)
     }
@@ -113,14 +163,40 @@ struct EffectGraphArmorAddonPoseTests {
         )
     }
 
-    @Test func onlyBonesWhoseParentAlsoMatchesAreMapped() {
-        let graph = Self.skeleton(["NPC Pelvis", "TailBone01", "Loose"], parents: [-1, 0, -1])
+    /// The match is by exact name anywhere in the rig; a missing bone is skipped.
+    @Test func eachGraphBoneMovesTheActorBoneOfExactlyItsName() {
+        let graph = Self.skeleton(["NPC Pelvis", "TailBone01", "Missing"], parents: [-1, 0, -1])
         let actor = Self.skeleton(
-            ["NPC Root", "NPC Pelvis", "TAILBONE01", "Loose"], parents: [-1, 0, 1, 0]
+            ["NPC Root", "TailBone01", "tailbone02", "NPC Pelvis"], parents: [-1, 0, 1, 0]
         )
         let map = SubGraphBoneMap(graph: graph, actor: actor)
-        #expect(map.pairs.map(\.graph) == [1])
-        #expect(map.pairs.map(\.actor) == [2])
+        #expect(map.pairs.map(\.graph) == [0, 1])
+        #expect(map.pairs.map(\.actor) == [3, 1])
+    }
+
+    /// A mesh without the controls-base-skeleton flag leaves its actor's bones alone.
+    @Test func anAddonWithoutTheFlagMovesNoActorBone() {
+        let pose = SkinnedPoseBuffer()
+        pose.publish([Self.rest, Self.rest])
+        let effects = EffectGraphCoordinator(world: FakeEffectWorld(), files: { nil })
+        let addon = AttachedSubGraph(
+            id: .armorAddon(Fixture.caster, armature: 1), anchor: .actor(Fixture.caster),
+            name: "skin", modelPath: "skin.nif"
+        )
+        effects.start(
+            addon, project: "skin.hkx", instance: Fixture.graph(events: []),
+            controlsBaseSkeleton: false
+        )
+        let entry = effects.running[addon.id]
+        let names = ["NPC Pelvis", "TailBone01"]
+        entry?.actorRig = SubGraphActorRig(
+            skeleton: Self.skeleton(names, parents: [-1, 0]), pose: pose
+        )
+        entry?.bones = [Self.rest, HKABonePose(
+            translation: SIMD3(0, 5, 0), rotation: Self.rest.rotation, scale: .one
+        )]
+        effects.poseArmorAddons()
+        #expect(pose.bones.last?.translation == Self.rest.translation)
     }
 
     @Test func anAddonGraphsBonesReachItsActorsPoseUntilItEnds() {

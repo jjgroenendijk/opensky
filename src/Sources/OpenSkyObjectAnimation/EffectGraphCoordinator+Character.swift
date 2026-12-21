@@ -1,5 +1,6 @@
-// What a sub-graph reads before each step: its actor's placement and the variables it
-// shares with the actor's own graph. See docs/skyrim/animation/effect-graphs.md.
+// What a sub-graph reads from its actor: the placement and the cast strength before each
+// step, three variables once, at the attach, and a worn tail's two speeds at each step. See
+// docs/skyrim/animation/effect-graphs.md.
 
 import OpenSkyBehavior
 import OpenSkyWorldInterface
@@ -14,22 +15,54 @@ extension EffectGraphCoordinator {
             guard let character = world.character(of: actor) else { return }
             entry.actorRig = character.rig
             entry.instance.characterContext = character.context
-            if let variables = character.variables {
-                Self.share(variables, into: entry.instance, except: entry.scriptHeld)
+            entry.instance.setVariable(
+                .real(character.castStrength), named: SubGraphNames.castStrength
+            )
+            if !entry.hasAttachValues {
+                entry.hasAttachValues = true
+                Self.setAttachValues(
+                    hand: entry.attachment.hand, actor: character.variables,
+                    into: entry.instance
+                )
+            }
+            if case .armorAddon = entry.attachment.id, entry.controlsBaseSkeleton {
+                Self.copyTailSpeeds(from: character.variables, into: entry.instance)
             }
         }
     }
 
-    /// Copies each variable both graphs declare, by name, from the actor's graph.
-    static func share(
-        _ actor: BehaviorVariableStore,
-        into graph: BehaviorGraphInstance,
-        except held: Set<String>
+    static func copyTailSpeeds(
+        from actor: BehaviorVariableStore?, into graph: BehaviorGraphInstance
     ) {
-        for case let name? in graph.variables.names where !held.contains(name.lowercased()) {
-            if let value = actor.value(of: name) {
+        for name in SubGraphNames.tailSpeeds {
+            if let value = actor?.value(of: name) {
                 graph.setVariable(value, named: name)
             }
         }
     }
+
+    /// The values the game sets on a sub-graph once, at the attach. A value the sub-graph
+    /// writes later stays in the sub-graph.
+    static func setAttachValues(
+        hand: SubGraphHand?, actor: BehaviorVariableStore?, into graph: BehaviorGraphInstance
+    ) {
+        graph.setVariable(.bool(hand == .right), named: SubGraphNames.rightHand)
+        graph.setVariable(.bool(hand == .left), named: SubGraphNames.leftHand)
+        let handType = hand == .left ? SubGraphNames.actorLeftHandType
+            : SubGraphNames.actorRightHandType
+        if hand != nil, let value = actor?.value(of: handType) {
+            graph.setVariable(value, named: SubGraphNames.handType)
+        }
+    }
+}
+
+/// The variables a sub-graph gets at the attach, and its live cast-strength channel.
+nonisolated enum SubGraphNames {
+    static let rightHand = "bRightHand"
+    static let leftHand = "bLeftHand"
+    static let handType = "iHandType"
+    static let castStrength = "fCastStrength"
+    static let actorRightHandType = "iRightHandType"
+    static let actorLeftHandType = "iLeftHandType"
+    static let tailSpeeds = ["SpeedSampled", "HorseSpeedSampled"]
 }
