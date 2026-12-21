@@ -13,6 +13,8 @@ nonisolated struct RandomDoorTarget {
     let door: PlacedReference
     let arrival: PlacedReference.Placement
     let links: [(key: ReferenceKey, link: ReferenceDoorLink)]
+    /// Nil when the door followed a saved link.
+    let search: RandomDoorSearch?
 }
 
 nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
@@ -40,9 +42,8 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                 let door = reference(linked, in: index)
             {
                 return RandomDoorTarget(
-                    door: door,
-                    arrival: arrival(at: door, in: index),
-                    links: []
+                    door: door, arrival: arrival(at: door, bases: bases, in: index),
+                    links: [], search: nil
                 )
             }
             guard
@@ -50,39 +51,39 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                     .interiorCell(holding: source.formID)
                     ?? index.worldFormID(containing: source.formID)
             else {
-                throw CellSceneError.randomDoorLeadsNowhere(formID: source.formID)
+                throw CellSceneError.randomDoorLeadsNowhere(formID: source.formID, search: nil)
             }
+            let baseKey = ReferenceKey.resolve(source.base, using: owner.formIDResolver)
             var random = SplitMix64(
                 seed: RandomDoorRules.seed(door: source.formID, sequence: state.sequence)
             )
-            let destinations = base.details.randomTeleports
-            for choice in RandomDoorRules.tryOrder(
-                count: destinations.count, lastUsed: saved?.destinationIndex, using: &random
-            ) {
-                let doors = references(at: destinations[choice], in: index)
-                let candidates = doors.filter { candidate in
-                    candidate.formID != source.formID
-                        && isFreeRandomDoor(
-                            candidate,
-                            listing: sourceLocation,
-                            bases: bases,
-                            state: state
-                        )
+            let query = RandomDoorRules.Query(
+                destinations: base.details.randomTeleports, location: sourceLocation,
+                lastIndex: baseKey.flatMap { state[$0]?.component(RandomDoorMemory.self) }?
+                    .lastIndex
+            )
+            let found = RandomDoorRules.search(query, using: &random) { destination in
+                references(at: destination, in: index).filter { door in
+                    door.formID != source.formID && isFreeRandomDoor(
+                        door, listing: sourceLocation, bases: bases, state: state
+                    )
                 }
-                guard
-                    let door = RandomDoorRules.pick(candidates, using: &random),
-                    let doorKey = ReferenceKey.resolve(door.formID, using: owner.formIDResolver)
-                else { continue }
-                return RandomDoorTarget(
-                    door: door,
-                    arrival: arrival(at: door, in: index),
-                    links: [
-                        (sourceKey, ReferenceDoorLink(door: doorKey, destinationIndex: choice)),
-                        (doorKey, ReferenceDoorLink(door: sourceKey))
-                    ]
-                )
             }
-            throw CellSceneError.randomDoorLeadsNowhere(formID: source.formID)
+            let memory = found.tried.flatMap { tried in
+                baseKey.map { RandomDoorSearch(base: $0, lastIndex: tried) }
+            }
+            guard
+                let door = found.door,
+                let doorKey = ReferenceKey.resolve(door.formID, using: owner.formIDResolver)
+            else {
+                throw CellSceneError.randomDoorLeadsNowhere(formID: source.formID, search: memory)
+            }
+            return RandomDoorTarget(
+                door: door,
+                arrival: arrival(at: door, bases: bases, in: index),
+                links: saved == nil ? RandomDoorRules.links(sourceKey, doorKey) : [],
+                search: memory
+            )
         }
 
         /// A random door that lists `location`, has no link yet, and is enabled.
@@ -107,6 +108,8 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                 delta?.component(ReferenceDeletionState.self)?.isDeleted != true
             else { return false }
             let records = owner.referenceBuilder.states.placedRecords
+            // The game's parent sets the disabled mark on its children; OpenSky reads that
+            // mark through the parent.
             let resolver = EnableParentResolver(delta: { state[$0] }, parent: { parent in
                 records.referenceKey(of: parent).flatMap(records.entry(for:))
             })
@@ -150,12 +153,22 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
         /// The door's teleport marker when it has one, else in front of the door.
         private func arrival(
             at door: PlacedReference,
+            bases: [UInt32: ModelBase],
             in index: LoadOrderRecordIndex
         ) -> PlacedReference.Placement {
             if let marker = door.details.links["XRTM"].flatMap({ reference($0, in: index) }) {
                 return marker.placement
             }
-            return RandomDoorRules.landing(before: door.placement)
+            let isAutomatic = bases[door.base.rawValue]?.isAutomaticDoor == true
+            let settings = isAutomatic
+                ? DoorSettings.resolve(store: GameSettingStore(plugins: owner.loadOrderPlugins))
+                : nil
+            return RandomDoorRules.landing(
+                before: door.placement,
+                distance: RandomDoorRules.landingDistance(
+                    autoActivateDistance: settings?.autoActivateDistance
+                )
+            )
         }
 
         private func reference(

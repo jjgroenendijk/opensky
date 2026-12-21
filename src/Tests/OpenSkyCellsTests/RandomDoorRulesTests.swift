@@ -4,6 +4,7 @@
 @testable import OpenSkyCells
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -21,13 +22,10 @@ struct RandomDoorRulesTests {
             == RandomDoorRules.tryOrder(Array(0 ..< 8), using: &second))
     }
 
-    @Test func theLastUsedDestinationIsTriedAfterEveryOther() {
-        for seed in UInt64(0) ..< 20 {
-            var random = SplitMix64(seed: seed)
-            let order = RandomDoorRules.tryOrder(count: 4, lastUsed: 1, using: &random)
-            #expect(order.last == 1)
-            #expect(order.sorted() == [0, 1, 2, 3])
-        }
+    @Test func anAutomaticDoorLandsThePlayerOutsideItsOwnDistance() {
+        #expect(RandomDoorRules.landingDistance(autoActivateDistance: nil) == 150)
+        #expect(RandomDoorRules.landingDistance(autoActivateDistance: 350) == 450)
+        #expect(RandomDoorRules.landingDistance(autoActivateDistance: 20) == 150)
     }
 
     @Test func noCandidatePicksNothing() {
@@ -36,12 +34,47 @@ struct RandomDoorRulesTests {
         #expect(RandomDoorRules.pick([9], using: &random) == 9)
     }
 
+    private static func search(
+        _ destinations: [FormID], lastIndex: Int?, doors: [FormID: [Int]]
+    ) -> (door: Int?, tried: Int?) {
+        var random = SplitMix64(seed: 3)
+        let query = RandomDoorRules.Query(
+            destinations: destinations, location: FormID(1), lastIndex: lastIndex
+        )
+        return RandomDoorRules.search(query, using: &random) { doors[$0] ?? [] }
+    }
+
+    @Test func theSearchFindsTheOneDestinationWithADoor() {
+        let found = Self.search(
+            [FormID(2), FormID(3)], lastIndex: nil, doors: [FormID(3): [9]]
+        )
+        #expect(found.door == 9)
+        #expect(found.tried == 1)
+    }
+
+    @Test func theSearchSkipsItsOwnCellAndTheDestinationUsedLast() {
+        let own = Self.search([FormID(1)], lastIndex: nil, doors: [FormID(1): [9]])
+        #expect(own.door == nil)
+        #expect(own.tried == nil)
+        let used = Self.search([FormID(2)], lastIndex: 0, doors: [FormID(2): [9]])
+        #expect(used.door == nil)
+        #expect(used.tried == 0)
+    }
+
+    @Test func aNewPairLinksBothWays() {
+        let near = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x300)
+        let far = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x400)
+        let links = RandomDoorRules.links(near, far)
+        #expect(links.map(\.key) == [near, far])
+        #expect(links.map(\.link.door) == [far, near])
+    }
+
     @Test func thePlayerLandsInFrontOfTheDoorFacingAway() {
         let door = PlacedReference.Placement(
             position: SIMD3(100, 100, 50), rotation: SIMD3(0, 0, 0)
         )
         let landing = RandomDoorRules.landing(before: door)
-        #expect(simd_distance(landing.position, SIMD3(100, 250, 50)) < 0.001)
-        #expect(landing.rotation.z == 0)
+        #expect(simd_distance(landing.position, SIMD3(100, -50, 50)) < 0.001)
+        #expect(abs(landing.rotation.z - .pi) < 0.001)
     }
 }

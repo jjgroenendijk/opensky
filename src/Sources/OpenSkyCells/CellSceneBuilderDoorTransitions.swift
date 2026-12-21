@@ -17,6 +17,8 @@ nonisolated public struct DoorTransition: Sendable {
     public var worldspaceEditorID: String?
     /// The links a random door made on this use, both ways; empty for any other use.
     public var newDoorLinks: [(key: ReferenceKey, link: ReferenceDoorLink)] = []
+    /// What a random door's base remembers of this use; nil when it did not search.
+    public var randomDoorSearch: RandomDoorSearch?
 }
 
 nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
@@ -135,6 +137,7 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                 state: state
             )
             transition.newDoorLinks = target.links
+            transition.randomDoorSearch = target.search
             return transition
         }
         let destinationID = teleport.door

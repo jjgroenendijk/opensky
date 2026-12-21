@@ -7,32 +7,43 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldState
 
-/// One saved link, before it is merged back into the delta.
+/// One saved link or search memory, before it is merged back into the delta.
 nonisolated struct SaveDoorLinkEntry: Equatable, Sendable {
     let key: ReferenceKey
-    let cell: CellSceneLocation?
-    let link: ReferenceDoorLink
+    var cell: CellSceneLocation?
+    let content: Content
+
+    nonisolated enum Content: Equatable, Sendable {
+        case link(ReferenceDoorLink)
+        case memory(RandomDoorMemory)
+    }
 }
 
 nonisolated enum OpenSkySaveDoorLinkWriter {
-    /// Every linked door, in snapshot order. No link writes no chunk.
+    /// Every linked door, then every base with a search memory, in snapshot order. With
+    /// neither, no chunk is written.
     static func writeDoorLinks(
         _ entries: [WorldStateSnapshotEntry],
         into writer: inout BinaryWriter
     ) {
-        let saved = entries.compactMap { entry in
+        let links = entries.compactMap { entry in
             entry.delta.component(ReferenceDoorLink.self).map { (entry, $0) }
         }
-        guard !saved.isEmpty else { return }
+        let memories = entries.compactMap { entry in
+            entry.delta.component(RandomDoorMemory.self).map { (entry.key, $0) }
+        }
+        guard !links.isEmpty || !memories.isEmpty else { return }
         writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.doorLinks) { payload in
-            payload.writeUInt32(UInt32(clamping: saved.count))
-            for (entry, link) in saved {
+            payload.writeUInt32(UInt32(clamping: links.count))
+            for (entry, link) in links {
                 payload.writeKey(entry.key)
                 payload.writeCell(entry.delta.cell)
                 payload.writeKey(link.door)
             }
-            for (_, link) in saved {
-                payload.writeUInt32(link.destinationIndex.map { UInt32(clamping: $0 + 1) } ?? 0)
+            payload.writeUInt32(UInt32(clamping: memories.count))
+            for (key, memory) in memories {
+                payload.writeKey(key)
+                payload.writeUInt32(UInt32(clamping: memory.lastIndex))
             }
         }
     }
@@ -57,22 +68,26 @@ nonisolated enum OpenSkySaveDoorLinkDecoder: Sendable {
             entries.append(SaveDoorLinkEntry(
                 key: key,
                 cell: cell,
-                link: ReferenceDoorLink(door: door)
+                content: .link(ReferenceDoorLink(door: door))
             ))
         }
-        // A save from before the index ends here.
+        // A save from before the search memory ends here.
         guard !reader.isAtEnd else { return entries }
-        return try entries.map { entry in
-            let stored = try reader.uint32("RDLK destination index")
-            return SaveDoorLinkEntry(
-                key: entry.key,
-                cell: entry.cell,
-                link: ReferenceDoorLink(
-                    door: entry.link.door,
-                    destinationIndex: stored == 0 ? nil : Int(stored) - 1
-                )
-            )
+        let memoryCount = try reader.uint32("RDLK memory count")
+        try SaveCountCheck.validate(
+            count: memoryCount,
+            minimumElementSize: OpenSkySaveFormat.minimumRandomDoorMemorySize,
+            remaining: reader.bytesRemaining,
+            chunk: OpenSkySaveFormat.ChunkTag.doorLinks
+        )
+        for _ in 0 ..< memoryCount {
+            let key = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+            let index = try reader.uint32("RDLK destination index")
+            entries.append(SaveDoorLinkEntry(
+                key: key, content: .memory(RandomDoorMemory(lastIndex: Int(index)))
+            ))
         }
+        return entries
     }
 }
 
@@ -82,6 +97,9 @@ nonisolated extension SaveDoorLinkEntry: SaveDeltaComponentEntry {
     }
 
     var deltaComponent: WorldStateComponentValue? {
-        link.erased
+        switch content {
+        case let .link(link): link.erased
+        case let .memory(memory): memory.erased
+        }
     }
 }

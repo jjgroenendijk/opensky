@@ -23,7 +23,8 @@ struct WorldStateComponentKindOrderTests {
         .playerIdentity, .mapMarker, .localMapFog, .actorPresentation, .itemCopies,
         .relocation, .vehicleLink, .miscStats, .questTracking, .scriptedState, .cellReset,
         .createdPotions, .ingredientKnowledge, .favourites, .vendorRestock,
-        .enchanting, .playerSetMapMarker, .doorLink, .lastExteriorPlace
+        .enchanting, .playerSetMapMarker, .doorLink, .lastExteriorPlace,
+        .randomDoorMemory
     ]
 
     @Test func everyKindHasItsOwnOrder() {
