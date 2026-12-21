@@ -165,8 +165,8 @@ severable and explodable explosions, the debris counts and scales, the gore offs
 rotation, the gore target bone (`NAM4`), the explodable impact data set, and both decal counts
 change nothing in play.
 
-The INI switch that disables all gore stops all of this, and also blood decals, hit splatter,
-and decapitation.
+The INI switch that disables all gore stops all of this, and also blood decals and hit splatter.
+It also stops the cut, the throw, and the blood of a [decapitation](#decapitation).
 
 ### Blood around a hit
 
@@ -202,8 +202,10 @@ A decapitation is not a dismember roll. The `Decapitate` animation event starts 
 send. It needs a head that is still on and a race decapitation item for the actor's sex, with an
 armature that fits the race and has a model for that sex
 ([idle runtime](../animation/idle-runtime.md#playback)). It does not read `BPTD`. The game equips
-that item, marks the head as gone, and throws the head from its parent node toward it at 250 units
-a second. The blood effect after it lasts 5 seconds.
+that item, marks the head as gone, and throws the head at 250 units a second. The throw direction,
+the blood from the race's `NAM7` on the body, and the second cut on a model reload are on the
+[decapitation](../physics/ragdoll.md#decapitation) page. With the gore switch off, the item is
+still put on.
 
 ### Vanilla data
 

@@ -214,8 +214,10 @@ reader of the dueling, charging, or retarget bits is known.
 `CSGD` drives most combat choices through two values:
 
 - The offensive value `O` is the offensive multiplier. When the group offensive multiplier is
-  below 1 and `n` actors, more than one, fight the player, an attacker of the player uses
-  `O = offensive * max(groupOffensive^(n - 1), fCombatGroupOffensiveMultMin (0.1))`.
+  below 1 and the group has `n` actors, more than one, an attacker of the player uses
+  `O = offensive * max(groupOffensive^(n - 1), fCombatGroupOffensiveMultMin (0.1))`. The group
+  is every actor in combat that has the player as its current target, saw the target in the last
+  5 s, and is within its own attack range plus 512 units of the player.
 - The defensive value `Df` is the defensive multiplier.
 
 | Uses `O` | Uses `Df` |
@@ -244,7 +246,10 @@ Avoid threat chance is the dodge chance: `lerp(v, fCombatDodgeChanceMin 0, fComb
 
 ## Actors
 
-An actor's combat style is its `NPC_` `ZNAM`. xEdit ties `ZNAM` to no template flag. The
+An actor's combat style is its `NPC_` `ZNAM`. A style set on the reference by a script comes
+first, then the style of the running package, then the `NPC_` style. An actor with none of them
+gets `DefaultCombatstyle` (`0000003D` in `Skyrim.esm`), which the default object list names.
+xEdit ties `ZNAM` to no template flag. The
 Creation Kit shows Combat Style on the AI Data tab of the actor window.
 
 In `Skyrim.esm`, 3,787 of the 5,118 `NPC_` records reach a combat style, directly or

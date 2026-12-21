@@ -60,6 +60,18 @@ UESP says "you may be held responsible for the crime".
 The UESP Followers page says a zone change (a loading screen) brings followers to the player
 (<https://en.uesp.net/wiki/Skyrim:Followers>).
 
+## Drawn weapon
+
+A follower draws its weapon, and keeps it drawn, when all of these are true:
+
+- it is marked as a teammate of the player;
+- the player's weapon is drawn, or is just going away;
+- the 3D distance to the player is below 2,000 units, a value built into the program.
+
+When one of them fails, the follower puts the weapon away. It keeps it when it has another reason:
+a combat target, or a package with the Weapon Drawn flag. When the follower has no weapon out at
+the moment it draws, the game first equips the best one.
+
 ## Settings
 
 The Creation Kit wiki settings table lists three `fFavorRequest*` settings without a use:

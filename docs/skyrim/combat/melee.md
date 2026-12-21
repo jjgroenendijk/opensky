@@ -68,9 +68,11 @@ each attack against a cone from its [attack data](attack-data.md#the-hit-cone): 
 
 ## Targets
 
-A swing hits the nearest target only. The CK wiki "Perk Entry Point" page says the game's default
-swing is "akin to firing a single invisible bullet". The `Set Sweep Attack` perk entry point (the
-Sweep perk) makes a swing hit every target it reaches, nearest first, then the lower reference.
+A swing hits one target. The CK wiki "Perk Entry Point" page says the game's default swing is
+"akin to firing a single invisible bullet". An NPC hits only its combat target. An attacker with
+no combat target, normally the player, hits the actor with the smallest angle from its heading,
+not the nearest one. The `Set Sweep Attack` perk entry point (the Sweep perk) adds every other
+actor in reach and within twice the cone ([the hit cone](attack-data.md#the-hit-cone)).
 
 ## Damage
 

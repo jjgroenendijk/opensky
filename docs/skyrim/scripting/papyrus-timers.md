@@ -12,8 +12,8 @@ tags: [engine, papyrus, game-clock]
 
 The [`RegisterForUpdate - Form`](https://ck.uesp.net/wiki/RegisterForUpdate_-_Form) page says this
 for real time: "Subsequent calls to `RegisterForUpdate` will override previous ones ... It does not
-interfere with updates registered via `RegisterForSingleUpdate`". The wiki does not describe the
-game-time family separately, and does not say whether unregistering reaches the single slot.
+interfere with updates registered via `RegisterForSingleUpdate`". The second sentence does not
+hold in the game: both calls use one timer, and the first call decides its kind.
 
 Each object has at most one real-time timer and one game-time timer. All scripts on the object
 share them. A repeating timer and a single timer use the same place.

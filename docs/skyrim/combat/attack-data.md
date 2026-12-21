@@ -91,8 +91,10 @@ At the hit frame the attack first pays its stamina, then finds what it hits:
 - An NPC can hit only its current combat target. The target must be in the cone, with
   `mult` 1, and within reach. An attack without attack data uses a 35 degree strike angle.
 - Reach is the weapon's reach times the actor's scale, or `fCombatBashReach` (141) during a bash.
-  The distance runs from centre to centre, less both actors' radii. It is measured flat when the
-  two overlap in height, else in 3D.
+  The distance runs from centre to centre, less both actors' radii. It is measured in 3D. It is
+  measured flat only when the two overlap in height and one of these is true: both actors swim,
+  or it is a fighter's test against its own combat target and their feet differ in height by 48
+  units or more.
 - With a melee weapon the reach is the weapon's reach times `fCombatDistance` times the scale.
   With no weapon it is the race's unarmed reach. A bow or staff uses 128, a value built into the
   program. For an attacker on a mount, the pick of a target uses a reach of 135 units, also

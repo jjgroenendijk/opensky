@@ -77,7 +77,15 @@ projectile's explosion, so the effect itself carries nothing.
     actor's current Ward Power. Early in the cast the ward is weaker because it is still
     building up.
 - Invisibility holds the `Invisibility` actor value at 1, which detection reads. "This effect
-  is automatically dispelled when the invisibility is broken". Casting a spell breaks it.
+  is automatically dispelled when the invisibility is broken". These actions of the invisible
+  actor break it:
+  - a successful activation of a reference;
+  - a cast of any spell without an Invisibility effect;
+  - a melee swing that finds an actor (a swing in empty air does not);
+  - the release of an arrow or bolt;
+  - the start of a dialogue with the player, for the NPC who is talked to.
+
+  Being hit does not break it.
 
 - Value and Parts: "A Fallout leftover used for stimpaks." It changes the related actor value by the
   magnitude times `fMagicVACPartTargetedMult`, and each of the seven body-part conditions
@@ -87,6 +95,8 @@ projectile's explosion, so the effect itself carries nothing.
 - Paralysis holds the `Paralysis` actor value at 1, as the wiki says, and is also an influence.
   "This archetype only works if the 'Recover' flag is set", so an effect without Recover is
   counted and does nothing.
+  A living actor falls as a ragdoll at once and gets up when the effect ends
+  ([paralysis on the body](../physics/ragdoll.md#paralysis)).
 
 A held flag is always +1. The Detrimental flag does not make it -1.
 
@@ -113,7 +123,14 @@ Calm also stops combat. Frenzy on an actor in combat first stops that combat. Th
 stops the actor's fights and the fights of others against it. The actions that break
 invisibility also end Etherealize.
 
-Calm and Frenzy at once: in the game the later effect wins, because both set one value.
+Calm and Frenzy at once: each effect adds its own share to Aggression when it starts. The share
+is the wanted value minus the Aggression at that moment; Calm wants -1 and Frenzy wants 3. So the
+later one wins while both run. When one ends, only its own share is taken away. So when the later
+one ends first, the result of the earlier one is back. When the earlier one ends first, the sum
+can fall below -1 or rise above 3.
+
+Example: Aggression is 1. Frenzy adds 2, so it is 3. Calm then adds -4, so it is -1. Frenzy ends
+and takes away 2, so it is -3. Calm ends, and it is 1 again.
 
 ## Effect list
 

@@ -23,10 +23,13 @@ The game works out an inner and an outer advance radius for each fighter.
    - D is the Defensive Mult of the combat style.
      Against a staggered target D is multiplied by `fCombatAdvanceRadiusStaggerMult`, which is
      0. So every fighter is fully offensive against a staggered target.
-   - O is the style's Offensive Mult. When the style's Group Offensive Mult is below 1 and the
-     group has n members, n above 1, O is multiplied by the larger of GroupOffensive^(n − 1)
-     and `fCombatGroupOffensiveMultMin`, 0.1. Which group is counted was not confirmed; most
-     likely the actors that fight the same target.
+   - O is the style's Offensive Mult. When the fighter's combat target is the player, the style's
+     Group Offensive Mult is below 1, and the group has n members, n above 1, O is multiplied by
+     the larger of GroupOffensive^(n − 1) and `fCombatGroupOffensiveMultMin`, 0.1. For any other
+     target the factor is not used.
+   - The group is every actor in combat that has the player as its current target, saw the
+     target in the last 5 s, and is within its own attack range plus 512 units of the player.
+     The 5 s and the 512 units are built into the program.
 2. Each radius is a blend over x: x = −1 gives `Min`, x = 0 gives `Mid`, and x = 1 gives `Max`.
    The blend is a straight line on each side of 0.
 3. When x is above 0, both radii fall back to `Mid` in two cases: the fighter was last damaged

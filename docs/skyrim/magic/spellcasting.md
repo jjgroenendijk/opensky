@@ -150,11 +150,12 @@ charge". So a staff cast:
   `sMagicCastInsufficientItemCharge`, as an enchanted weapon does. An unmetered staff never runs
   dry.
 - costs less with a higher skill in the enchantment's school. UESP says a higher skill lowers the
-  charge cost, to about 1.7 times the uses at 100; that is the spell skill multiplier below. Each
+  charge cost, to about 1.7 times the uses at 100. That number is the player's, from the
+  [skill multiplier](#skill-and-cost) below; an NPC that holds the staff uses the NPC formula. Each
   effect's base cost is lowered by the caster's skill in that effect's school, and the costs are
   added. A manual-cost enchantment costs its authored cost, which skill does not change. Then the
   caster's `Mod Spell Cost` perk entry point applies, as for any magic item that has a caster,
-  when the perk's own conditions pass. The rule is the same for an NPC and the player.
+  when the perk's own conditions pass.
 - gives no skill experience, and cannot be dual cast.
 
 ### Which hand holds a staff
@@ -319,6 +320,22 @@ A caster's skill in the spell's school lowers the cost before any perk acts. UES
 "Skyrim:Magic Overview" (Spell Cost) gives the player's multiplier as `1 − (skill / 400)^0.65`,
 about 0.5939 at skill 100. The two numbers are `fMagicCasterPCSkillCostBase` (0.0025, so 1/400)
 and `fMagicPCSkillCostScale` (0.65).
+
+An NPC has its own multiplier: `0.5 × (1 − (0.005 × skill)^0.5)`. The first 0.5 is
+`fMagicCasterSkillCostMult` and multiplies the whole bracket. The power 0.5 is
+`fMagicSkillCostScale`. The 0.005 is built into the program.
+
+| Skill | NPC pays, of the base cost | Player pays |
+| --- | --- | --- |
+| 0 | 0.5 | 1 |
+| 25 | 0.323 | 0.835 |
+| 50 | 0.25 | 0.741 |
+| 100 | 0.146 | 0.594 |
+
+So an NPC pays half even with a skill of 0. The skill is cut to a whole number. A skill below 0
+counts as 0, and a cost below 0 becomes 0. The skill is that of each effect's own school, and the
+costs of the effects are then added. An effect whose school is not a skill keeps its full base
+cost, also for an NPC.
 
 Two more settings change the base cost before the skill term. `fMagicAreaBaseCostMult` (0 in
 `Skyrim.esm`) adds cost per foot of area, with the area clamped between `fMagicAreaScaleMin` (2.5)

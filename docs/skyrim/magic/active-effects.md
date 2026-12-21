@@ -122,9 +122,10 @@ rules change that:
 - No Recast: "Once the magic effect is applied to a target, it cannot be cast again on the same
   target until it has worn off or been dispelled." A second application while the first runs is
   refused and counted.
-- Peak Value Modifier keywords: "If there are two PVMs with the same keyword active at the same
-  time, the one with the lower `<mag>` will be dispelled automatically?" The question mark is the
-  wiki's own.
+- Peak Value Modifier keywords: peak effects with the same actor value and the same keyword
+  form one group, and only the one with the largest size acts. The weaker one is not dispelled.
+  It stays on the actor, and when the stronger one ends, it acts again at once, if it still has
+  time left.
 
 The same spell cast again by the same caster replaces the older cast. Between two peak effects of
 equal size, the newer one acts.
@@ -140,8 +141,7 @@ The keyword is the `MGEF`'s associated item, not its `KWDA` list. The install sh
 
 UESP agrees on the result for armour spells: "Armor spells do not stack. They are concurrent with
 the effect of the strongest spell taking precedence over other armor spells"
-(<https://en.uesp.net/wiki/Skyrim:Armor_(spells)>). "Concurrent" may mean the weaker one keeps
-running under the stronger and takes over when the stronger ends first.
+(<https://en.uesp.net/wiki/Skyrim:Armor_(spells)>).
 
 ## Tapering
 
@@ -176,7 +176,8 @@ When the player's spell lands on a named actor:
   Reanimate) that meets a target above its level shows `sMagicEffectResisted`, filled with the
   target and the spell: "Bandit is too powerful for Calm.".
 - Otherwise, when the target refused every entry it got, the HUD shows
-  `sMagicEffectNotApplied`: "Bandit resisted Calm.". A touch spell never shows this line.
+  `sMagicEffectNotApplied`: "Bandit resisted Calm.". A touch spell of the ordinary spell type
+  never shows this line. A touch power still shows it.
 
 The first line shows once for each effect entry that the level cap refuses; it is not a count.
 For the second line, the game counts the entries tried on the target and the entries refused. The

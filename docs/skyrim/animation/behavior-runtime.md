@@ -126,7 +126,9 @@ translation `-I(parent(b)) t`, and the scale stays. Root travel is mirrored with
 
 A clip whose `m_extractedMotion` is an `hkaDefaultAnimatedReferenceFrame` travels by that frame:
 samples spread evenly over its duration, each a position and a heading about `m_up`, linear
-between samples. A user-controlled clip sits at `m_cropStartAmountLocalTime` plus
+between samples. It is the only class of reference frame that can move a clip. The three position
+numbers and the angle are each mixed linearly; the angle is mixed as a plain number, with no
+shortest way. A user-controlled clip sits at `m_cropStartAmountLocalTime` plus
 `m_userControlledTimeFraction` of the cropped length; the fraction is clamped to 0 to 1, and
 speed, time step, and looping do not apply. A playback speed between -0.001 and 0.001 becomes
 0.001, or -0.001 when it is 0 or less.
@@ -136,6 +138,9 @@ gives the first sample, and a time at or after the duration gives the last one. 
 always 1. The travel of one update is the change from the sample at the old time to the sample at
 the new time, seen from the old one. It is then multiplied by the character's scale, and a
 mirrored clip mirrors it. For example, 5 samples over 2 s lie 0.5 s apart.
+
+When the clip loops, the game joins the part to the end of the window, one full window for each
+extra loop, and the part from the start of the window.
 
 A clip gives no travel when it has no frame, when its flag to ignore motion is set, or when it
 plays once and has ended.

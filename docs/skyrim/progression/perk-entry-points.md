@@ -142,7 +142,10 @@ movement noise of detection. A carried piece that is not worn keeps its record w
 | Mod Spell Casting Sound Event | 55 | a factor on a cast's action sound, spell bound |
 | Apply Sneaking Spell | 69 | the chosen spell, cast on the player on the frame sneak starts |
 
-Quiet Casting sets Mod Spell Casting Sound Event to 0.
+Quiet Casting sets Mod Spell Casting Sound Event to 0. The entry point does not change the sound
+that plays; the player hears the same cast sound. It decides only whether the cast makes a noise
+that others can detect. With 0 there is no noise. With any other value there is the full noise, so
+0.5 does not halve it.
 
 ## Activation
 

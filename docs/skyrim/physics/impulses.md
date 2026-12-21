@@ -81,8 +81,11 @@ setting exists, so large debris moves as clutter.
 A loose body hurts an actor when the physics simulation reports a collision between the body and
 the actor's collision. Nearness alone does nothing: the test runs only on a real contact event.
 
-The damage depends on the body's mass and speed. The speed is the length of the body's whole
-velocity, not only the part along the contact normal.
+The damage depends on the body's mass and speed. The speed is the length of the body's velocity,
+not only the part along the contact normal, in game units per second. The actor's own movement in
+the same direction is taken away first, so an actor that runs away from the body is hit less hard.
+An actor that moves toward the body adds no speed. For example, a body moves at 700 and the actor
+at 300 in the same direction. The speed is 400, so there is no damage.
 
 | Body mass | Tier damage |
 | --- | --- |
@@ -125,7 +128,7 @@ flowchart TD
     C[Physics contact event] --> A{Struck reference is an actor?}
     A -- yes --> O{Body is the actor's own, or another actor's?}
     O -- yes --> N[No damage]
-    O -- no --> S{Whole speed above 500?}
+    O -- no --> S{Speed above 500?}
     S -- no --> N
     S -- yes --> D[Tier damage times 1 + 0.0001 x speed]
     A -- no --> F{Struck reference has the flag?}

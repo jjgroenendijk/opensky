@@ -76,9 +76,14 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
   door on the other side of a load door is unlocked too. A dead actor unlocks nothing.
 - **Offers services and continue if the player is near (`0x1` and `0x200`).** The game reads
   these two bits only together, on the running copy, and acts only when both are set:
-  - Each actor update ends the package, so the actor picks again, when the actor stands in a
-    cell it owns. The cell's owner is then the actor's own `NPC_` base, or a faction in which the
-    actor has the needed rank. A package of the game's own kind 21 is not ended this way.
+  - They work on a package that runs in a cell the actor owns. The cell's owner is then the
+    actor's own `NPC_` base, or a faction in which the actor has the needed rank.
+  - While the actor stays at the High [AI process level](../ai/ai-process-levels.md), so near the
+    player, the flag ends nothing and the package goes on. When the actor goes to the Middle High
+    level, the package ends once and the actor picks again. That happens when the player goes
+    away, and also when the actor comes up from a lower level. The pick is an ordinary one, so
+    the same package can win and start again from its beginning. A package of the game's own kind
+    21 is not ended this way.
   - A procedure step in such a cell, with an actor as its target, can end at that target.
   - The game does not give the actor a package of its own making while one with both bits runs.
     Such a package has a radius of 200, or 3,000 in a second mode, and copies the weapon drawn
@@ -268,7 +273,9 @@ style (`CNAM`), and the owner quest (`QNAM`).
 An actor's combat style comes from the first of these that has one: a combat style set on the
 reference itself, the `CNAM` of the package it runs now, then the `NPC_` `ZNAM` through its
 template. So a package's style counts only while that package is current; nothing stores it
-on the actor. Some packages the game builds from another package copy its combat style.
+on the actor. Some packages the game builds from another package copy its combat style. An actor
+with none of the three gets `DefaultCombatstyle`
+([combat style records](combat-style.md#actors)).
 
 ## Whiterun example
 

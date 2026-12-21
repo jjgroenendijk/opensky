@@ -47,9 +47,12 @@ are 8 bytes.
 
 ### Data blocks
 
-An instance or reference block is: id, `uint8` flag, type name, 4 bytes (8 when flag bit
+An instance or reference block is: id, `uint8` flag, a string, 4 bytes (8 when flag bit
 `0x04` is set), `uint32` member count, then the values. The id must match the list entry
 it belongs to; a mismatch is an error.
+
+UESP calls the string "Type". In an instance block it is the name of the script's state, and an
+empty string is the empty state.
 
 ### Values
 
@@ -77,7 +80,8 @@ frames with the function's opcodes and arguments.
 
 A frame is read up to its opcodes. Each opcode's argument count comes from the Papyrus
 opcode table; a call opcode adds a variadic count. A stack owner of type `QuestStage`,
-`ScenePhaseResults`, `SceneActionResults`, or `SceneResults` has a fixed tail.
+`ScenePhaseResults`, `SceneActionResults`, or `SceneResults` has a fixed tail. The
+`QuestStage` tail is 6 bytes.
 
 ## Confirmed on real data
 
