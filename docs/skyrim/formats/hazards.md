@@ -87,7 +87,7 @@ covers 110 units and lasts its `HAZD` lifetime.
 Rules for a new launched hazard:
 
 - The count limit applies only to a hazard whose creator is the player. When the player already
-  has that many live copies of the `HAZD`, the oldest is removed first. A limit of 0 means none.
+  has that many live copies of the `HAZD`, the oldest is removed first. A limit of 0 means no limit.
   An NPC's hazards have no limit.
 - A projectile's impact makes no hazard when the same creator already has the same `HAZD` whose
   centre is closer than 22 x radius x sqrt(`fHazardSpacingMult`) (0.8).

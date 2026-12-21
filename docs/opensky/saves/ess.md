@@ -41,8 +41,8 @@ OpenSky decodes the types the import uses and keeps the others as bytes.
 
 ## Confirmed on real data
 
-No Skyrim save exists on the development machine
-([environment](../tools/environment.md)). The layouts come from UESP and are checked
-only against synthetic saves built from the same tables. `make test PLAN=RealData` with
-`OPENSKY_SKYRIM_SAVES` set runs `ESSRealDataTests`, which decodes every save in the folder
-and imports the newest.
+The reference game's saves are on the development machine
+([environment](../tools/environment.md)). `openskycli ess show` reads one, and what the saves
+confirm is on [the Skyrim page](../../skyrim/formats/ess.md#confirmed-on-real-data). `make test
+PLAN=RealData` with `OPENSKY_SKYRIM_SAVES` set runs `ESSRealDataTests`, which decodes every save
+in the folder and imports the newest.

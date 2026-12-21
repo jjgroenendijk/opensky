@@ -142,8 +142,8 @@ Inaccessible flag (`0x100`), and is not disabled, and one of these holds:
 
 A lock requires a key when its level is above `iLockLevelMaxVeryHard` (100). The other classes
 end at `iLockLevelMaxVeryEasy` (1), `iLockLevelMaxEasy` (25), `iLockLevelMaxAverage` (50), and
-`iLockLevelMaxHard` (75). A leveled lock's level is its base level plus the level times
-`fLeveledLockMult` (1.5), at most 99, unless the base level is 255. Teleport doors are
+`iLockLevelMaxHard` (75). A leveled lock's level follows the
+[leveled lock](../world/locks.md#leveled-locks) rule. Teleport doors are
 persistent, so a destination cell that is not loaded does not matter.
 
 The game plans the routes again at these moments, and on no timer:

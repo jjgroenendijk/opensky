@@ -20,8 +20,8 @@ The active curve count of the header is kept, not checked. Nothing needs it.
 
 ## Sampling
 
-Between rows, OpenSky interpolates linearly, and it holds the first and last rows outside the
-grid.
+Playback shows one row at a time, 30 rows per second, with no blend between rows. It holds the last
+row past the end of the grid.
 
 ## Slots
 

@@ -113,8 +113,8 @@ effect ([particles](particles.md#mesh-particles)).
 ## Not read
 
 - Skin and material data. Particles do not need them.
-- Shader properties other than `BSEffectShaderProperty`. For example, a lit particle
-  system that uses `BSLightingShaderProperty` gets its material from the mesh material path.
+- Shader properties other than `BSEffectShaderProperty`. A lit particle
+  system that uses `BSLightingShaderProperty` has no effect shader, so it gets no material.
 - An unknown modifier type is marked unsupported and skipped. Vanilla has none. Broken
   bytes inside a known block are an error, and the caller skips the file.
 

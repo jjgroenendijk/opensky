@@ -25,7 +25,7 @@ Minimum size: 12 bytes per entry.
 
 ## PCPX: player complexion
 
-One entry for the player: the key, the cell, and the uint32 FormID of the chosen complexion,
+One entry for the player: the key and the uint32 FormID of the chosen complexion,
 a `TXST` from the race's `FTSM` or `FTSF`. A save without it keeps the race default face
 texture. It merges onto the `PIDN` face of the same key. Minimum size: 11 bytes per entry.
 

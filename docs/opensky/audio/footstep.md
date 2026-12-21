@@ -19,7 +19,7 @@ has a pair, OpenSky uses the set's most common impact. Ties go to record order. 
 a set where every entry is the same, which UESP calls "generally the same for all", this is
 exactly that impact. For the vanilla humanoid sets, it is the solid stone impact.
 
-A duration of 0 keeps the impact model's own lifetime. A bash that strikes no block uses the
+A duration of 0 shows the impact model for 2 s. A bash that strikes no block uses the
 race's `NAM4` as the struck material.
 
 `openskycli footstep` shows these records.

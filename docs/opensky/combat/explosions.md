@@ -11,17 +11,20 @@ The record layouts and the game's rules are on [the Skyrim page](../../skyrim/fo
 
 ## Runtime
 
-The game's own rules, and where OpenSky differs from them, are on the
+The game's own rules are on the
 [explosions](../../skyrim/combat/explosions.md) page. On detonation OpenSky:
 
-1. Damages every actor whose capsule axis is within the radius. Damage is the full `DATA`
-   damage times `1 - (d / R)^2`, at distance `d` in radius `R`
-   ([impulses](../../skyrim/physics/impulses.md#explosions)).
+1. Damages every actor but the shooter whose capsule axis is within the radius. A wall between
+   the blast and the actor shields it, unless the record has Ignore LOS. Damage is the full
+   `DATA` damage times `1 - (d / R)^2`, at distance `d` in radius `R`
+   ([impulses](../../skyrim/physics/impulses.md#explosions)). It also grows with the shooter's
+   skill: times `1 + 0.5 x skill / 100` for the player, `1 + 2 x skill / 100` for an NPC.
 2. Plays sound 1 and sound 2 at the center.
 3. Shows the `MODL` model at the center for 2 s.
 4. Starts the `MNAM` image-space modifier. Its strength is `1 - (d / r)^2`, 0 at the
    image-space radius `r`, measured to the camera.
-5. Casts the `EITM` enchantment on every actor it reached, from the shooter
+5. Casts the `EITM` enchantment on every actor it reached, from the shooter. The
+   shooter can be one of them, unless the enchantment is hostile
    ([explosions in the game](../../skyrim/combat/explosions.md#damage)).
 6. Places the placed object at the center, with the explosion's rotation: a `HAZD` spawns a
    hazard and a `PROJ` is launched as one projectile along that rotation, with no shooter. A

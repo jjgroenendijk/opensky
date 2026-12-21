@@ -31,8 +31,8 @@ OpenSky reads the record's own `EPFT`, so a record that disagrees still decodes 
 
 ## EPFD function data
 
-OpenSky keeps `EPFD` raw until the section ends, then reads it. Data with the wrong length for
-its shape stays raw.
+OpenSky keeps `EPFD` raw until the section ends, then reads it. Data too short for its shape
+stays raw. Bytes past the end of a fixed-size shape are ignored.
 
 ## The actor value is stored as a float
 

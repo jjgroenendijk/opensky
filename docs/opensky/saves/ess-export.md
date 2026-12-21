@@ -74,9 +74,8 @@ The export report counts each left-out part with its reason.
 
 ## Unconfirmed choices
 
-There is no real save and no Skyrim SE runner on the development machine
-([environment](../tools/environment.md)), so no export has been loaded in the game yet.
-These choices follow UESP and ReSaver, and wait for that check:
+No export has been loaded in the [reference game](../tools/reference-game.md) yet. These choices
+follow UESP and ReSaver, and wait for that check:
 
 - the location table offsets on the uncompressed base ([ESS](ess.md));
 - form version 78 and change form version 74;

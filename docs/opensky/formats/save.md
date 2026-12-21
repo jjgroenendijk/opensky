@@ -103,16 +103,34 @@ chunk cannot read into the next.
 | `PSCR` | Papyrus script instance state | world |
 | `PTMR` | pending Papyrus update timers | world |
 | `PCAL` | Papyrus calls that were running or waiting | world |
+| `SCRS` | form changes a script made through natives | world |
 | `INVN` | inventories | world |
 | `SPWN` | spawned references | world |
 | `QSTS` | quest running, stages, objectives | world |
+| `QJLG` | journal log entries | world |
+| `QTRK` | quests the journal has shown, and the tracked ones | world |
 | `QALS` | filled reference aliases | world |
 | `QLOC` | filled location aliases | world |
+| `SCNS` | playing scenes | world |
+| `SCNP` | paused scenes | world |
+| `SMQS` | quests the story manager started | world |
+| `DLBS` | speakers in an exclusive dialogue branch | world |
+| `IDLP` | playing idles | world |
+| `TRNS` | running `TranslateTo` moves | world |
+| `SOCL` | social timers and marks of actors | world |
+| `HELP` | help messages shown per input event | world |
+| `PRUL` | god mode and crime-report rules | world |
+| `MSTS` | the journal's stats | world |
+| `CRST` | pending cell resets | world |
+| `VRST` | merchant chest restock times | world |
 | `AVAL` | current health, magicka, stamina | actors |
 | `AVOV` | actor-value offsets and modifiers | actors |
+| `AVDM` | damage an imported Skyrim save left | actors |
+| `TILT` | ground tilt of actors | below |
 | `DETH` | deaths, corpse positions, and cut heads with where they rest | actors |
 | `CBTS` | hostility | actors |
 | `DLGS` | dialogue said counts | actors |
+| `DLGT` | game days that said lines reset | actors |
 | `AEFF` | active magic effects | actors |
 | `ECHG` | enchantment charge and worn effects | actors |
 | `SPLB` | spellbooks: known spells, read books, readied hands, spent powers | actors |
@@ -133,23 +151,27 @@ chunk cannot read into the next.
 | `INGK` | known ingredient effects | actors |
 | `FAVS` | favourites and hotkeys | actors |
 | `ENCK` | known and made enchantments | actors |
-| `HRVS` | harvested flora and trees | world |
-| `HRVD` | game day of each timed harvest | world |
-| `LOCK` | changed locks | world |
-| `RLOC` | references moved into another cell | world |
-| `RMOT` | motion types scripts set | world |
-| `RDMG` | models and damage stages destruction set | world |
-| `RDLK` | doors random doors linked to | world |
-| `EQLK` | worn items scripts locked on with prevent removal | world |
-| `LVRL` | player level each leveled roll froze | world |
-| `QDNM` | display names quest aliases gave references | world |
+| `HRVS` | harvested flora and trees | below |
+| `HRVD` | game day of each timed harvest | below |
+| `LOCK` | changed locks | below |
+| `RLOC` | references moved into another cell | below |
+| `RMOT` | motion types scripts set | below |
+| `RDMG` | models and damage stages destruction set | below |
+| `RDLK` | doors random doors linked to | below |
+| `EQLK` | worn items scripts locked on with prevent removal | below |
+| `LVRL` | player level each leveled roll froze | below |
+| `QDNM` | display names quest aliases gave references | below |
 | `SUMM` | save list row: name, level, race, location, play time | below |
 | `THMB` | save list picture | below |
-| `PIDN` | the player's race, sex, name, and face | world |
-| `PCPX` | the player's complexion | world |
-| `MRKS` | changed map markers | world |
-| `FOGS` | local map fog | world |
-| `PMRK` | the player's custom map marker | world |
+| `PIDN` | the player's race, sex, name, and face | player |
+| `PCPX` | the player's complexion | player |
+| `MRKS` | changed map markers | player |
+| `FOGS` | local map fog | player |
+| `PMRK` | the player's custom map marker | player |
+| `PEXT` | the player's last place outside | player |
+
+`TILT` is a uint32 entry count, then per tilted actor its key and two float32 values, pitch and
+roll. An actor on level ground writes no entry.
 
 `HRVS` is a uint32 entry count, then one key and one cell per harvested reference. An entry
 means harvested, so it has no other field. `HRVD` is a uint32 entry count, then one key and a

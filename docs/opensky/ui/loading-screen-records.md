@@ -11,8 +11,9 @@ The record fields and the game's selection rules are on
 [the Skyrim page](../../skyrim/formats/loading-screens.md). How a screen shows during a
 transition is on the [loading screens](loading-screens.md) page.
 
-OpenSky follows these rules. A session start counts as "before a game is loaded". The later
-tips come from the same candidates as the screen. OpenSky adds these choices:
+OpenSky picks a screen by these rules, with the no-repeat option off. A session start counts as
+"before a game is loaded". The later tips come from the same candidates as the screen. OpenSky adds
+these choices:
 
 - The conditions run on the player.
 - While the screen is chosen, the player's current location is the destination's `XLCN`

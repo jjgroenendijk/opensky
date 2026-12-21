@@ -21,8 +21,9 @@ bytes than the file has, make the file malformed.
 
 ## Body
 
-Every vertex, UV, and scale must be a finite number. Every index must be below its vertex
-count. The body must end exactly at the end of the file. Extra bytes make it malformed.
+Every vertex, UV, and scale must be a finite number. Every vertex index must be below its vertex
+count. The UV indices of the faces are skipped without this check. The body must end exactly at the
+end of the file. Extra bytes make it malformed.
 
 ## Named morph target
 

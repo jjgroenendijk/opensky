@@ -76,9 +76,9 @@ stop angle, start opacity, and stop opacity, 5 alpha, 6 U offset, 7 U scale, 8 V
 
 ## Text keys
 
-`NiTextKeyExtraData` holds a count, then a float time and a string index per key. Every
-perk sequence has `start` and `end`. A key named `SoundPlay.<editor ID>` plays that sound
-descriptor: the star's `Unlock` and `Own` sequences play `UISkillsPerkSelectA` at 0 s and
+`NiTextKeyExtraData` holds a string index of its name, a count, then a float time and a string index
+per key. Every perk sequence has `start` and `end`. A key named `SoundPlay.<editor ID>` plays that
+sound descriptor: the star's `Unlock` and `Own` sequences play `UISkillsPerkSelectA` at 0 s and
 `UISkillsPerkSelectB` at 0.633 s.
 
 ## Billboard nodes

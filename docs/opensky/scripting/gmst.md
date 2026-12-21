@@ -18,11 +18,10 @@ plugin.
 | --- | --- | --- |
 | Walk speed | `fMoveCharWalkBase` | 100 |
 | Run speed | `fMoveCharRunBase` | 370 |
-| Step height | none found | 36 |
+| Step height | none | 31 |
 
-`Skyrim.esm` has no `fMoveCharRunBase`, so OpenSky uses the documented default. No source gives a
-GMST for step height. So OpenSky uses 36 and labels it as its own fallback. It does not guess a
-name.
+`Skyrim.esm` has no `fMoveCharRunBase`, so OpenSky uses the documented default. The
+step height is a fixed value in the game's program, so no `GMST` sets it.
 
 In one physics step, the player moves `(running ? runSpeed : walkSpeed) * fixedTimeStep`.
 

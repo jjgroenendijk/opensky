@@ -13,8 +13,8 @@ OpenSky reads `EDID`, `MNAM`, `PNAM`, `HNAM`, `BNAM`, and `FNAM`. Steps are desc
 [steps](../../skyrim/physics/ground-and-water-contact.md#steps) page.
 
 An impact lookup that finds no `IPCT` for a material tries its parent, then the parent's
-parent, and so on. A loop or a chain longer than 16 ends the walk. The game's own limit is
-not known.
+parent, and so on. The walk has no depth limit. A loop ends it at the first
+repeated material.
 
 The unit tests pin 32 pairs of name and hash.
 
