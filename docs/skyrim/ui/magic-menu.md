@@ -84,8 +84,17 @@ Tag names ignore upper and lower case.
 
 For example, `Heals <mag> points over <dur> s.` on a 10-point, 1-second entry reads
 `Heals 10 points over 1 s.`. The magnitude and duration are the values after the player's
-Mod Spell Magnitude and Mod Spell Duration perks, because the player is the caster. A whole
-number shows no decimals.
+Mod Spell Magnitude and Mod Spell Duration perks, because the player is the caster.
+
+Every number is a whole number: the part after the point is cut off, not rounded, so 7.9 shows as
+7. This holds for `<global=...>` too, so a global of 12.7 shows 12. Some actor values are kept as
+a fraction. For these the magnitude is multiplied by 100 first.
+
+Every tag that is filled in gets the same markup around the number only: font
+`$EverywhereMediumFont`, size 20, colour white (`#FFFFFF`). This holds for magnitude, duration,
+area, `<global=...>`, and any unknown tag. The font is the medium one, not the bold one. The rest
+of the text keeps the style of the movie's field. In the text made for an effect without a
+description, only the magnitude has this markup.
 
 An effect shows only when the effect is not flagged Hide in UI and the entry's conditions
 hold for the player, so a perk's extra effect shows only with the perk. An effect with no

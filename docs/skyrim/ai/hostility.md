@@ -125,12 +125,26 @@ Two resets clear the stored reactions:
 
 - A full reset for one actor works only when that actor is at the High level. It clears its
   records, every High-level actor's record about it, and the player's record about it. Each of
-  them then runs detection again at once. Leaving all factions (`RemoveFromAllFactions`) is one
-  of its callers; the others are not known.
-- Setting a relationship rank from a script clears that one pair, and runs that actor's next
-  detection pass at once.
+  them then runs detection again at once.
+- A smaller reset clears only some records, as in the table below.
 
-Whether faction relation changes, crime, or the player's factions reach these resets is not known.
+A full reset of an actor happens when:
+
+- its faction membership or rank changes, by script or by console, for example through
+  `RemoveFromAllFactions`;
+- the actor is the player, and the "player is an enemy" mark of a crime faction is set, cleared,
+  or runs out;
+- the actor is the player, and an actor's own "angry with the player" mark changes. That happens
+  when combat with the player or an alarm about the player starts or stops, and when the marked
+  actor dies or is resurrected;
+- the actor is the player, and a Disguise effect on the player starts or ends.
+
+| Cause | What is cleared |
+| --- | --- |
+| Papyrus `SetAlly` or `SetEnemy` between two factions | All records held by all High-level actors and by the player |
+| Papyrus `SetPlayerEnemy` on a faction | A full reset of the player |
+| Papyrus `SetRelationshipRank` | Only the record of the first actor about the second. That actor's next detection pass runs at once |
+| Papyrus `SetReaction` on a faction | Nothing. Stored reactions stay old |
 
 ## Friendly fire
 

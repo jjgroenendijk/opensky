@@ -46,8 +46,10 @@ The math is UESP's "Function Types" table:
 | 0E | Multiply 1 + AV Mult | `Value * (1 + AV * FACTOR)` |
 | 0F | Set Text | a text |
 
-Neither UESP nor xEdit gives the
-random distribution or the seed of `Add Range to Value`.
+`Add Range to Value` adds one random number between `MIN` and `MAX`. The distribution is uniform,
+and the number is not rounded. A new number is drawn at each evaluation. It comes from one random
+generator that many parts of the game share, seeded once from the clock. So a result cannot be
+repeated from a save or a record.
 
 ### Order
 

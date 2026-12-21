@@ -41,16 +41,15 @@ Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.
   random time between `fSandboxBreakfastMin` and `fSandboxBreakfastMax` (then Lunch, then
   Dinner), and lasts between `fSandboxMealDurationMin` and `fSandboxMealDurationMax`. The
   times are rolled once per game day. A meal that starts cuts the current activity short.
-  Inside a meal, each activity is EatStanding, which asks for the eat loop.
+  Inside a meal with a free seat found, the actor almost always eats on a seat. EatStanding asks
+  for the eat loop.
 - When the Allow Idle Markers input is false, the idle runtime gives the actor no marker.
-- After an activity that did not use furniture, the actor looks for a free seat in the
-  place: the nearest one that its inputs allow. Allow Sitting (default true) admits sit and
-  lean markers, Allow Sleeping admits beds, and Allow Special Furniture admits crafting
-  stations. Furniture flagged Ignored By Sandbox, furniture owned by someone else, and the
-  furniture the actor used last are skipped. The actor walks to the seat and sits for a
-  Sitting, Sleeping, or Furniture activity, then stands and walks on. With no seat, it walks
-  to a random point. The wiki gives the object just used a chance of zero, so the actor
-  never takes furniture twice in a row.
+- Each pick uses the whole list of [candidates](#candidates), and is random by weight. Allow
+  Sitting (default true) admits sit and lean markers, Allow Sleeping admits beds, and Allow
+  Special Furniture admits crafting stations. Furniture flagged Ignored By Sandbox and furniture
+  owned by someone else are skipped. The actor walks to the seat and sits for a Sitting,
+  Sleeping, or Furniture activity, then stands and walks on. Only the seat just used is left
+  out, so the actor can go from one seat to another.
 
 ## Candidates
 
@@ -86,6 +85,7 @@ The pick is random by weight. Distance has no weight.
 - Each candidate has the full weight of its kind. So ten chairs count ten times.
 - In a meal time with a seat found, eat sitting weighs 100,000, eat standing 100, and every
   other kind 1.
+- In a sleep time with a bed found, sleeping weighs 100,000 and every other kind 1.
 - A meal or sleep time that starts cuts the current activity short.
 
 ## Duration values

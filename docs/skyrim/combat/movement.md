@@ -36,6 +36,11 @@ only when it starts again. While a move runs, it does not test the case again.
 Each move ends when its path ends or fails, or when the NPC's combat target changes. Then the loop
 starts again from the top.
 
+Circle, fall back, and back off ask for one straight path on the navmesh to a point. They have
+no arrival distance of their own and no time limit: the move ends when the path walker ends its
+path. Moving away uses fast walk, level 1.33, with the backward or sideways speeds of the
+movement type.
+
 The move is checked every 0.1 s; the first check of a fall back comes after 0.5 s. A path fails
 when its end is further from the wanted point than the larger of the actor's radius and 64
 units. A failed path is tried again after 0.25 s.

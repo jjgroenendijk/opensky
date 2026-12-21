@@ -62,7 +62,8 @@ flowchart TD
     P -- yes --> Notice[Notice with the disease name,<br/>Diseases Contracted + 1]
 ```
 
-Whether a blocked hit still rolls was not found.
+A blocked hit still rolls. The spell is applied after both the blocked and the unblocked result,
+and nothing tests the block.
 
 ## Which sources show the notice
 

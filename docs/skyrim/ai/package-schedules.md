@@ -91,7 +91,9 @@ Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fla
   package with a duration has run when its time is over. The day changes at midnight, so a
   package that ran at 23:00 can be picked again one hour later.
 - Continue if the player is near (`0x200`): it acts only together with offers services (`0x1`),
-  in a cell the actor owns ([package flags](../formats/packages.md#flags)).
+  in a cell the actor owns ([package flags](../formats/packages.md#flags)). Near the player, at
+  the High process level, the flag ends nothing. When the actor goes to the Middle High level,
+  the package ends once and the actor picks again.
 
 ## Procedure machines
 

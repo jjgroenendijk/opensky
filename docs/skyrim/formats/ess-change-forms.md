@@ -97,7 +97,7 @@ A refID here is the usual 3 bytes, and 3 zero bytes mean none.
 | Crime and combat | `int32` critical stage, `int32` thief crime stamp, `int32` the time combat last saw its target. With combat data, combat stops on load when this stamp plus a fixed time limit is past |
 | Weight | `float32`, the `NPC_` weight (`NAM7`). A value other than the base's sets the base's weight on load |
 | Killer | `refID` |
-| Actor state | `uint16` (low 14 bits used); `uint8` each: sit or bed state (3 sitting, 7 in bed), fly state, life state (1 dying, 3 unconscious, 5 recycle, 7 essential down), knock state, attack state; then 9 flag bytes |
+| Actor state | `uint16` (low 14 bits used); `uint8` each: sit or bed state (3 sitting, 7 in bed), fly state, life state (1 dying, 3 unconscious, 5 recycle, 7 essential down), knock state, attack state; then 11 flag bytes |
 | Support | `refID`, the moving reference the actor stands on, or none |
 | Spell casters | `uint8` mask of 4 casters. For each set bit: `uint32`, `refID` spell, `uint32`, `uint32`, `refID` target, `uint32`, `uint32`, `refID`, `uint32`, then a `vsval` length and that many bytes |
 | Selected spells | 4 `refID`s, then the `refID` of the selected power |
@@ -166,7 +166,7 @@ The player's base form is `Skyrim.esm` `0x7`. Its face block holds no tint layer
 | 0x4 | Script delay | `float32` |
 | 0x80000000 | Stages | `vsval` count of `int16` stage and `uint8` done |
 | 0x20000000 | Objectives | `vsval` count of two `uint32`s. UESP does not name them |
-| 0x10000000 | Run data | Read to find its end, not mapped |
+| 0x10000000 | Run data | Read to find its end, not mapped. A typed value of type 0 in it is a `refID` |
 | 0x8000000 | Instances | Read to find its end, not mapped |
 | 0x4000000 | Already run | `uint8` |
 

@@ -79,10 +79,18 @@ In the install, a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitio
 (154 triangles), 130 (1,466), and 143 (74). `DecapitatedNeck_1.nif` is all 51, and
 `DecapitatedHeadGoreHumanoidMale_1.nif` is all 150.
 
-The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second, from the head's
-parent node toward the head, with a share of the direction from the killer, and lets it bleed for 5
-s. The head is not thrown when the actor sits or lies on furniture; it only drops. When the game
-restores the actor, it takes one decapitation armour off and puts the head back.
+The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second. The direction is
+the sum of two directions of equal weight: from the head's parent node to the head, and the way
+the killer's weapon moves. Without a killer, only the first counts. The head is not thrown when
+the actor sits or lies on furniture; it only drops. When the game restores the actor, it takes one
+decapitation armour off and puts the head back.
+
+The blood is the decapitation effect of the actor's race (`RACE` `NAM7`), for example
+`BloodSprayDecap01` for `NordRace`. It plays on the actor's body, not on the flying head, for 5 s,
+a time built into the program. A race without that field gives no blood. When the model of an
+actor with a cut head loads again, the game cuts the head again. The head is not thrown that time,
+but the blood plays again. An INI setting that turns off all gore stops the cut of the head, the
+throw, and the blood. The decapitation armour is still put on.
 
 ## Bleedout
 
@@ -131,6 +139,7 @@ install's character graph. Every knockdown goes
 through one path: a melee or explosion knockdown ([impulses](impulses.md)),
 `PushActorAway`, a cloak knock such as Shield Charge
 ([magic archetypes](../magic/archetypes.md#cloak-knock)), and a Grab Actor throw.
+[Paralysis](#paralysis) is one more way in.
 `KnockAreaEffect` is not a knockdown: it staggers
 ([papyrus session natives](../scripting/papyrus-session-natives.md)).
 
@@ -149,3 +158,19 @@ through one path: a melee or explosion knockdown ([impulses](impulses.md)),
 - The ragdoll pose fades into the get-up clip over the `hkbGetUpModifier` duration, or over
   1 second when the graph runs none. Then the ragdoll ends and the hold lets the actor go.
 - An actor that dies while down stays a corpse.
+
+## Paralysis
+
+A paralysed living actor falls as a ragdoll at once. The body starts from the pose it has, and no
+push is added. An actor on furniture leaves it first. An actor that already lies or falls from a
+knockdown gets no second fall and stays down. An actor that is getting up falls again.
+
+The actor stays down as long as it is paralysed. The 15 s limit of a knockdown does not raise it.
+After the effect ends, the actor gets up when it is alive and the player does not hold it with
+Grab Actor. The wait for a still body belongs to a knockdown timer, and a paralysis does not start
+that timer. So the actor normally gets up at once, even while the body still slides. It gets up
+the same way as after a knockdown, with the same get-up clip.
+
+When a downed actor leaves the High AI level, for example because the player goes away, it is put
+back on its feet at once. This does not happen while it is paralysed. A paralysed actor that dies
+stays a corpse.

@@ -86,6 +86,8 @@ While it warns:
   This applies at two moments: when a warning turns into an attack, and when a shot of the player
   lands near the actor inside its warn radius. At an ordinary start of combat it also needs race
   flag `0x2` ([race data](../formats/race-data.md)) and a target.
+  Confidence 0 alone also makes an actor flee, but later, by the
+  [strength ratio](../combat/behavior.md#confidence-and-assistance) of the fight.
 - When a warning turns into an attack on the player, the actor is also marked as angry with the
   player.
 - A warning actor can change to a nearer actor that it detects now, or detected in the last 5 s,
@@ -97,5 +99,5 @@ While it warns:
   gone or dead, or when the actor has not detected it for more than 5 s.
 - An actor that is attacked while it warns attacks (the wiki).
 
-The line has the Trespass subtype (`TRES`) and is aimed at the target. A package can give its
-own warning count in place of 2; that part is not confirmed.
+The line has the Trespass subtype (`TRES`) and is aimed at the target. A running package of the
+guard kind with its own warning data replaces the 2 by its own number.

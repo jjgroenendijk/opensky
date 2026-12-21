@@ -62,8 +62,10 @@ weight.
 A clip tells the rest of the graph where it is with events. They come from two places.
 
 `hkbClipTriggerArray` holds the authored triggers. A trigger fires when the update steps over it,
-on the half-open interval `(previous, current]`. `m_acyclic` fires on the first cycle only.
-Clip-done events are triggers, not a separate mechanism.
+when its time is at or after the earlier time of the update and before the later time, the
+half-open interval `[previous, current)`. So the start counts and the end does not. At a loop, a
+turn, or the end of a play-once clip, the end counts too. `m_acyclic` fires on the first cycle
+only. Clip-done events are triggers, not a separate mechanism.
 
 The animation's own `hkaAnnotationTrack`s are the second source. They are not the same thing,
 even though the `m_isAnnotation` flag suggests it. Skyrim's movement clip generators have an empty
@@ -92,11 +94,10 @@ such as `SoundPlay` for `SoundPlay.<editor ID>` ([animation events](animation-ev
 Any other annotation is dropped. A child graph's event that its parent does not declare reaches the
 listeners by the same test.
 
-One exception to the half-open interval applies to annotations only. The update that starts a clip
-covers the closed interval from its start time. Vanilla places marks on the first frame and means
-them: `1HM_Equip.hkx` has `BeginWeaponDraw` at 0.0. Under the half-open rule such a mark could never
-fire, and [melee combat](../combat/melee.md) could not see a drawn weapon reach the hand. Later
-updates stay half-open, so a mark is never fired twice.
+Because the start counts, a mark on the first frame fires on the update that starts the clip.
+Vanilla places such marks: `1HM_Equip.hkx` has `BeginWeaponDraw` at 0.0, and
+[melee combat](../combat/melee.md) needs it to see a drawn weapon reach the hand. The same rule
+holds for triggers and annotations.
 
 `m_relativeToEndOfClip` applies to authored triggers only. It holds an offset from the end, not a
 distance back from it, and vanilla writes it negative. Example: in `0_master.hkx`, the

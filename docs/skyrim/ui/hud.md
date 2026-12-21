@@ -36,11 +36,21 @@ zero centers the movie's north marker, and that publishing a prompt does not mov
 `SetCrosshairTarget` takes ten arguments: `abActivate, aName, abShowButton, abTextOnly,
 abFavorMode, abShowCrosshair, aWeight, aCost, aFieldValue, aFieldText`. The movie adds a field
 line only when `aFieldValue` is not `undefined`, and formats it as the rounded number and the
-label. The crosshair on a loose weapon sends its damage and
-`sHUDDamage` ("DAMAGE"), and on loose armour its rating and `sHUDArmorRating`
-("ARMOR RATING"). Every other target leaves the field `undefined`.
-The game sends the damage and rating the player would get with their skill and perks, and a damage
-for ammunition.
+label. The labels are `sHUDDamage` ("DAMAGE") and `sHUDArmorRating` ("ARMOR RATING").
+
+| Item | Number | Label |
+| --- | --- | --- |
+| Weapon | The damage the player would do with it, with skill, tempering, and perks | `sHUDDamage` |
+| Ammunition | The damage by the same rule, for the ammunition alone; the equipped bow is not added | `sHUDDamage` |
+| Armour and shields | The rating for the player, with the skill for its weight class, tempering, and perks | `sHUDArmorRating` |
+| Clothing and jewellery | 0 | `sHUDArmorRating` |
+| Anything else | No number: the field is `undefined` | None |
+
+The weapon and ammunition number is also multiplied by the player's attack damage multiplier. The
+numbers do not depend on what the player has equipped.
+
+The "To" line of an [automatic door](../world/doors.md#automatic-doors) is a separate HUD line, not
+the crosshair prompt.
 
 ## Authored placeholder clips
 
