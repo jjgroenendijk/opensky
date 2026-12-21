@@ -22,6 +22,8 @@ public protocol RagdollPort: AnyObject {
         downTime: Float
     ) -> Bool
     var knockdowns: KnockdownTracker { get }
+    /// The hit that just landed on `key`, for the death it causes.
+    func lastHit(on key: ReferenceKey) -> CombatHitRecord?
     func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey)
     var playerDeath: PlayerDeath { get set }
     func publishPoses() -> [RagdollCommand]

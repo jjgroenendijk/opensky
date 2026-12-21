@@ -2,10 +2,12 @@
 // charge, and worn constant effects going on and coming off. Melee and arrows
 // share `applyWeaponEnchantment(_:)`. The worn reconcile is idempotent.
 
+import OpenSkyActorsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
+import OpenSkyProgressionInterface
 import OpenSkyWorldState
 
 extension MagicCoordinator.WeaponEnchantments {
@@ -120,9 +122,11 @@ extension MagicCoordinator.WeaponEnchantments.HitEffects {
         let wielder = owner.coordinator.world.actorValueHolder(for: hit.attacker)
         let holders = owner.coordinator.casterBridge.residentHolders(of: hit.targets)
         let inventory = owner.coordinator.world.inventory
+        let cost = wielder.map { useCost(of: hit.profile, by: $0) }
         let report = owner.coordinator.withEffects { runtime in
             WeaponEnchantmentApplication.apply(
-                hit, owner: wielder, holders: holders, using: &runtime, inventory: inventory
+                hit, owner: wielder, cost: cost, holders: holders, using: &runtime,
+                inventory: inventory
             )
         }.flatMap(\.self)
         if let notice = CastNoticeText.notice(after: report, by: hit.attacker) {
@@ -130,6 +134,29 @@ extension MagicCoordinator.WeaponEnchantments.HitEffects {
                 .append(.notice(owner.coordinator.texts.castNotices[notice]))
         }
         return report
+    }
+
+    /// What one hit takes from the charge: the cost at the wielder's skills, then its
+    /// Mod Spell Cost perks (docs/skyrim/magic/item-enchantments.md#charge).
+    func useCost(of profile: ItemEnchantmentProfile, by wielder: ActorValueHolder) -> Float {
+        let coordinator = owner.coordinator
+        let settings = coordinator.rules.spellCost
+        let values = coordinator.effects?.values
+        let cost = profile.cost { skill in
+            settings.enchantmentMultiplier(
+                skill: values?.value(at: skill, on: wielder) ?? 0, isPlayer: wielder.key == .player
+            )
+        }
+        var subjects = PerkEvaluationSubjects(owner: wielder.key)
+        if
+            let store = coordinator.enchantmentStore,
+            let enchantment = store.enchantment(key: profile.enchantment)
+        {
+            subjects = subjects.binding(.spell, to: store.conditionSubject(of: enchantment))
+        }
+        return max(0, coordinator.world.perkModified(
+            cost, at: .modSpellCost, on: wielder.key, subjects: subjects
+        ))
     }
 
     /// Spends one dose of the poison on the striking weapon and applies the poison's

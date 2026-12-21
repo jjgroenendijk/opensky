@@ -54,6 +54,8 @@ public final class MenuMovieSession {
     public private(set) var error: String?
     /// The characters a typed name may use in the shown movie; nil keeps every name.
     public private(set) var validNameCharacters: String?
+    /// The language whose characters a typed name may also use.
+    public private(set) var nameLanguage = ""
     /// The movie requested last, loaded or not; nil after `stop()`.
     public private(set) var path: String?
     public private(set) var holdsLayer = false
@@ -190,6 +192,7 @@ public final class MenuMovieSession {
         do {
             let scene = try movie.adaptScene(result.get())
             validNameCharacters = scene.validNameCharacters
+            nameLanguage = scene.nameLanguage
             guard try renderer.startMenuMovie(scene, prepare: movie.prepare) else {
                 isLoaded = false
                 error = "SWF runtime unavailable."

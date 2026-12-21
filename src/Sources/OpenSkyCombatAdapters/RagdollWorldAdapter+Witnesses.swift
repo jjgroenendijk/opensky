@@ -120,7 +120,10 @@ extension RagdollWorldAdapter {
     }
 
     public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
-        deaths.queueActorDeathEvents(for: key, killer: killer)
+        let hit = game.ragdoll.lastHit(on: key)
+        return deaths.queueActorDeathEvents(
+            for: key, killer: killer, weapon: hit?.attacker == killer ? hit?.weapon : nil
+        )
     }
 
     public var selectedRagdollActor: ReferenceKey? {

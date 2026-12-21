@@ -47,6 +47,9 @@ struct CraftingMenuEnchantingTests {
         enchanting.rename("Blade", allowed: "Blade")
         enchanting.rename("Bläde", allowed: "Blade")
         #expect(enchanting.selection.name == "Blade", "a refused character keeps the name")
+        enchanting.rename("\u{5263}", allowed: "Blade", language: "japanese")
+        #expect(enchanting.selection.name == "\u{5263}")
+        enchanting.rename("Blade", allowed: "Blade", language: "japanese")
         enchanting.rename(nil)
         #expect(enchanting.selection.name == "Blade")
         _ = enchanting.choose(tabs[0].rows[0], alternate: false, world: world) {}

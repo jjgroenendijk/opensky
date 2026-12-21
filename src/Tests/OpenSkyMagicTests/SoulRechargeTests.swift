@@ -34,7 +34,7 @@ struct SoulRechargeTests {
     /// The player wields the blade after `hits` hits and carries `gems`; `souls` fills
     /// one copy of a gem with a soul of that size.
     private func session(
-        hits: Int, gems: [FormID], souls: [FormID: UInt8] = [:]
+        hits: Int, gems: [FormID], souls: [FormID: UInt8] = [:], skill: Float? = nil
     ) throws -> Session {
         let file = try Gems.rechargePlugin()
         let plugin = ActiveEffectFixture.pluginName
@@ -59,7 +59,7 @@ struct SoulRechargeTests {
         )
         var data = MagicSessionData()
         data.effects = MagicEffectsData(
-            values: FixedActorValues(),
+            values: FixedActorValues(indexedValue: skill),
             store: MagicEffectStore(plugins: [(plugin, file)]),
             pluginName: plugin,
             conditionRegistry: ConditionFunctionRegistry()
@@ -136,11 +136,35 @@ struct SoulRechargeTests {
     /// A level 1 creature has a petty soul of 250; Soul Siphon's 0.05 of it is 12.5.
     @Test func soulSiphonFeedsTheKillersWeapon() throws {
         let trial = try session(hits: 10, gems: [])
-        trial.coordinator.soulTrapping.noteDeath(of: Self.victim, killer: .player)
+        let traps = trial.coordinator.soulTrapping
+        let blade = Gems.enchantedBlade
+        traps.noteDeath(of: Self.victim, killer: .player, weapon: blade)
         #expect(trial.charge == 900)
         trial.world.perkValues[.modSoulPctCapturedToWeapon] = 0.05
-        trial.coordinator.soulTrapping.noteDeath(of: Self.victim, killer: .player)
+        traps.noteDeath(of: Self.victim, killer: .player)
+        traps.noteDeath(of: Self.victim, killer: .player, weapon: FormID(0x0ABC))
+        #expect(trial.charge == 900, "only the weapon that dealt the blow is fed")
+        traps.noteDeath(of: Self.victim, killer: .player, weapon: blade)
         #expect(trial.charge == 912.5)
         #expect(trial.world.perkOwners[.modSoulPctCapturedToWeapon] == .player)
+    }
+
+    /// The blade's cost is manual, so skill leaves it at 60. An auto-calculated cost of
+    /// 40 + 20 pays 0.5939 of the part with a school, then the perk halves the sum.
+    @Test func skillAndPerksLowerAnAutoCalculatedCharge() throws {
+        let trial = try session(hits: 0, gems: [], skill: 100)
+        let weapons = trial.coordinator.weaponEnchantments
+        let hits = MagicCoordinator.WeaponEnchantments.HitEffects(owner: weapons)
+        var profile = try #require(weapons.enchantmentProfile(of: Gems.enchantedBlade))
+        #expect(profile.effectCosts.isEmpty)
+        #expect(hits.useCost(of: profile, by: .player) == Gems.bladeCostPerUse)
+        profile.effectCosts = [
+            ItemEnchantmentEffectCost(cost: 40, skill: 20),
+            ItemEnchantmentEffectCost(cost: 20, skill: nil)
+        ]
+        #expect(abs(hits.useCost(of: profile, by: .player) - 43.756) < 0.01)
+        trial.world.perkFactors[.modSpellCost] = 0.5
+        #expect(abs(hits.useCost(of: profile, by: .player) - 21.878) < 0.01)
+        #expect(trial.world.perkOwners[.modSpellCost] == .player)
     }
 }

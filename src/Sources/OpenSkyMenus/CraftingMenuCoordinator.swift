@@ -314,7 +314,11 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
             nameEntry?.open(
                 title: title, limit: CraftingMenuEnchanting.nameLimit
             ) { [weak self] name in
-                self?.enchanting.rename(name, allowed: self?.movie.session.validNameCharacters)
+                guard let self else { return }
+                let session = movie.session
+                enchanting.rename(
+                    name, allowed: session.validNameCharacters, language: session.nameLanguage
+                )
             }
             return "Naming the item"
         case .create, .improve:

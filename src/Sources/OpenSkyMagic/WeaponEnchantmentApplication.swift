@@ -17,10 +17,12 @@ public enum WeaponEnchantmentApplication {
     /// - Parameters:
     ///   - owner: whoever swung, whose weapon copy holds the charge. A trap is nil: it
     ///     holds no copy, so its charge never runs out.
+    ///   - cost: what the hit takes from the charge, or nil for the full cost.
     ///   - holders: each target's holder. A target with none is no longer resident.
     public static func apply(
         _ hit: WeaponEnchantmentHit,
         owner: ActorValueHolder?,
+        cost: Float? = nil,
         holders: [ReferenceKey: ActorValueHolder],
         using runtime: inout ActiveEffectRuntime,
         settings: MagicAreaSettings = .documentedDefaults,
@@ -31,7 +33,7 @@ public enum WeaponEnchantmentApplication {
         let ledger = EnchantmentLedger(store: runtime.store, inventory: inventory)
         let charge: EnchantmentCharge
         if let owner {
-            guard let spent = ledger.spend(profile, on: owner) else {
+            guard let spent = ledger.spend(profile, cost: cost, on: owner) else {
                 return unfired(profile, charge: ledger.charge(of: profile, on: owner))
             }
             charge = spent

@@ -26,7 +26,8 @@ extension CombatLoopWorldPart {
                 attacker: blow.attacker
             )
             return damage.applyHealthDamage(
-                amount, to: key, attacker: blow.attacker, kind: .melee, canSever: severs
+                amount, to: key, attacker: blow.attacker, kind: .melee, canSever: severs,
+                weapon: blow.weapon
             )
         }
 

@@ -45,12 +45,15 @@ public struct RagdollDeathsAdapter {
 }
 
 extension RagdollDeathsAdapter {
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
+    /// - Parameter weapon: what dealt the killing hit, when the killer dealt it.
+    func queueActorDeathEvents(
+        for key: ReferenceKey, killer: ReferenceKey?, weapon: FormID?
+    ) -> Int {
         if game.scripts.bridge?.silentDeath != key {
             game.storyWorld.reportKill(victim: key, killer: killer)
         }
         game.scripts.bridge?.recordKill(victim: key, killer: killer)
-        game.magic.soulTrapping.noteDeath(of: key, killer: killer)
+        game.magic.soulTrapping.noteDeath(of: key, killer: killer, weapon: weapon)
         if killer == .player {
             countKill(of: key)
         }

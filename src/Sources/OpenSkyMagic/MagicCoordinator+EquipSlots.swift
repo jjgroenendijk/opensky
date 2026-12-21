@@ -20,12 +20,24 @@ extension MagicCoordinator.WeaponEnchantments {
                 reconcileEquipAbilities(on: holder)
             }
         }
+        applyOutfits(of: coordinator.world.residentActorKeys())
         let residents = Set([ReferenceKey.player] + coordinator.world.residentActorKeys())
             .union(coordinator.castingState.weaponEnchantVisuals.keys)
         for key in residents.sorted() {
             let drawn = key == .player
                 ? playerWeaponsDrawn == true : coordinator.world.weaponsDrawn(of: key)
             showWeaponEnchant(drawn ? weaponEnchantVisual(of: key) : nil, on: key)
+        }
+    }
+
+    /// Puts on the worn enchantments of each actor that just loaded: the game equips an
+    /// outfit when it sets up the actor's inventory (docs/skyrim/magic/item-enchantments.md).
+    private func applyOutfits(of loaded: [ReferenceKey]) {
+        coordinator.castingState.outfitted.formIntersection(loaded)
+        for key in loaded where !coordinator.castingState.outfitted.contains(key) {
+            guard let holder = coordinator.world.actorValueHolder(for: key) else { continue }
+            coordinator.castingState.outfitted.insert(key)
+            refreshWornEnchantments(on: InventoryHolder(actor: holder))
         }
     }
 

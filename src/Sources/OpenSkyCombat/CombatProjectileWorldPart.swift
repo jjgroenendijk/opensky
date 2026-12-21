@@ -220,7 +220,7 @@ extension CombatProjectileWorldPart {
             strikes.reportCriticalStrike(strike, blow: blow, on: target)
             let landed = damage.applyHealthDamage(
                 strike.damage(base: amount), to: target, attacker: shooter, kind: .ranged,
-                at: point
+                weapon: weapon?.formID, at: point
             )
             if landed {
                 owner.shared.perks.applyPerkHitSpell(blow, on: target)

@@ -19,6 +19,8 @@ nonisolated public struct CombatHitRecord: Equatable, Sendable {
     /// A standing power attack with an edged or heavy weapon, by an attacker with the
     /// decapitation perk of its weapon's skill.
     public var canSever: Bool
+    /// The weapon that struck; nil for a fist, a spell, or a hit without a weapon.
+    public var weapon: FormID?
 
     public init(
         damage: Float,

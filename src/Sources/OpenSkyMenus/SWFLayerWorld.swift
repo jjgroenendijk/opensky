@@ -20,6 +20,9 @@ public protocol SWFLayerWorld: AnyObject {
 public final class SWFMovieSource {
     public typealias Use = (Result<SWFMovieScene, AssetLoadFailure>) -> Void
 
+    /// The game's language, for the movies loaded after `fileSystem` is set.
+    public var language = ""
+
     /// Set by the app; nil without game data.
     public var fileSystem: (any GameFileSource)? {
         didSet {
@@ -110,9 +113,12 @@ public final class SWFMovieSource {
         }
         guard let fileSystem else { return nil }
         let box = SWFMovieLoaderBox()
+        let language = language
         let load: @Sendable (String) throws -> SWFMovieScene = { path in
             try box.loader.withLock { loader in
-                let movies = loader ?? SWFMovieLoader(fileSystem: fileSystem)
+                let movies = loader ?? SWFMovieLoader(
+                    fileSystem: fileSystem, language: language
+                )
                 loader = movies
                 return try movies.load(path: path)
             }

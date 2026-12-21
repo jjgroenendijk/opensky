@@ -22,14 +22,16 @@ nonisolated public final class SWFMovieLoader {
     }
 
     private let fileSystem: any GameFileSource
+    private let language: String
     private var cachedFonts: FontEnvironment?
     /// Movies decoded to answer an ImportAssets URL, kept for the loader's
     /// lifetime: sibling menus import the same component movies, and a source
     /// nobody can provide is cached as a miss too.
     private var cachedSources: [String: SWFMovie?] = [:]
 
-    public init(fileSystem: any GameFileSource) {
+    public init(fileSystem: any GameFileSource, language: String = "") {
         self.fileSystem = fileSystem
+        self.language = language
     }
 
     /// Every `Interface\*.swf` movie in the mounted archives, path-sorted so a
@@ -63,6 +65,7 @@ nonisolated public final class SWFMovieLoader {
         var scene = SWFMovieScene(movie: merged)
         let fonts = fontEnvironment()
         scene.resolveExternalFonts(config: fonts.config, library: fonts.library)
+        scene.nameLanguage = language
         return scene
     }
 
