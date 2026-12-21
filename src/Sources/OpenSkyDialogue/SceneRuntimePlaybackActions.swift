@@ -95,26 +95,24 @@ extension SceneRuntime.Playback {
     }
 
     /// False while the speaker still turns to its listener: the look target of the
-    /// line, else the other partner of a conversation scene. The wait has a limit.
+    /// line, else the other partner of a conversation scene. The wait has no limit.
     private mutating func speakerFaces(_ index: UInt32, _ line: SceneLine) -> Bool {
         let lines = runtime.pendingLines
-        let listener = line.lookAt ?? conversationPartner(of: line.speaker)
+        let partner = conversationPartner(of: line.speaker)
         guard
             line.facesTarget,
-            let listener, listener != line.speaker,
-            runtime.host?.sceneSpeakerFaces(line.speaker, listener) == false
+            let listener = line.lookAt ?? partner, listener != line.speaker,
+            runtime.host?.sceneSpeakerFaces(
+                line.speaker, listener, isPartner: listener == partner
+            ) == false
         else {
-            lines.facingSince[owner(index)] = nil
+            lines.turningLines.remove(owner(index))
             return true
         }
-        guard let since = lines.facingSince[owner(index)] else {
-            lines.facingSince[owner(index)] = runtime.now
+        if lines.turningLines.insert(owner(index)).inserted {
             note(.turningToListener(index))
-            return false
         }
-        guard runtime.now - since > SceneRuntime.facingSeconds else { return false }
-        lines.facingSince[owner(index)] = nil
-        return true
+        return false
     }
 
     private func conversationPartner(of speaker: ReferenceKey) -> ReferenceKey? {

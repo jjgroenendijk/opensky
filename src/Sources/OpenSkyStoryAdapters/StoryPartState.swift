@@ -21,6 +21,8 @@ public final class StoryPartState {
     public private(set) var sceneSeconds: Double = 0
     /// The scene emotion each loaded face was given.
     var sceneFaces: [ReferenceKey: SceneEmotion] = [:]
+    /// The speakers whose body turns to a listener before a scene line.
+    var turningSpeakers: Set<ReferenceKey> = []
     /// The ambient speech pass's frame count.
     public var framesSinceAmbientSpeech = 0
     /// The dead actors of the last pass. Nil before the first pass, so bodies that lie

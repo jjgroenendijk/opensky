@@ -352,3 +352,30 @@ extension SocialEventCoreTests {
         #expect(state.conversation(of: first) == nil)
     }
 }
+
+extension SocialEventCoreTests {
+    /// The pair has met once the walker stands still within the talk distance, 200 units, or
+    /// where its walk ends. No test asks whether they face each other.
+    @Test func aWalkerMeetsItsPartnerWhereItStandsStill() {
+        var state = SocialState()
+        state.conversations = [SocialConversation(
+            speaker: first, partner: second, startedAt: 0, phase: .approaching,
+            goal: SIMD3(400, 0, 0)
+        )]
+        var walker = actor(first, x: 210, isInScene: true)
+        walker.isMoving = true
+        let waiting = actor(second, x: 400, isInScene: true)
+        let walking = pass([walker, waiting], now: 1, state: &state, canSee: false)
+        #expect(!walking.contains(.stopWalking(first)))
+        #expect(state.approachingSpeakers == [first])
+        walker.isMoving = false
+        let met = pass([walker, waiting], now: 2, state: &state, canSee: false)
+        #expect(met.contains(.stopWalking(first)))
+        #expect(state.conversations.first?.phase == .talking)
+
+        state.conversations = [SocialConversation(speaker: first, partner: second, startedAt: 2)]
+        walker.isMoving = true
+        let passing = pass([walker, waiting], now: 3, state: &state, canSee: false)
+        #expect(passing.contains(.walk(first, to: SIMD3(400, 0, 0))), "it has not stopped yet")
+    }
+}

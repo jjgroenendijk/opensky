@@ -15,6 +15,11 @@ public protocol HeadTrackingPort: AnyObject {
     /// The target the actor looks at when nothing stronger holds its eye; nil clears it.
     func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey)
     var isEnabled: Bool { get set }
+    /// How far the actor's head is turned on top of its clip, in radians. Positive is left.
+    func headTurn(of actor: ReferenceKey) -> Float
+    /// The actor's graph tracks with its head now, and a target `turn` radians from its body's
+    /// front is past what the neck reaches, so the body must turn.
+    func isLookOutOfRange(turn: Float, for actor: ReferenceKey) -> Bool
     func tick(deltaTime: Float)
 }
 

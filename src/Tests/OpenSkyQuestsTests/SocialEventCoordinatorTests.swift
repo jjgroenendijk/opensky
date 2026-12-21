@@ -102,7 +102,7 @@ struct SocialEventCoordinatorTests {
         #expect(social.state.conversations.isEmpty)
     }
 
-    @Test func theSpeakerWalksToAPartnerWithNoLoadedBodyAndNeverMeetsIt() {
+    @Test func theSpeakerWalksToAPartnerWithNoLoadedBodyAndMeetsItThere() {
         let world = World()
         let social = SocialEventCoordinator(world: world)
         func frame(speakerAt distance: Float, now: Double, place: SIMD3<Float>?) -> SocialFrame {
@@ -125,11 +125,15 @@ struct SocialEventCoordinatorTests {
         #expect(social.state.conversations.first?.phase == .approaching)
 
         #expect(!social.meetForScene(speaker: first, partner: second, now: 1))
-        world.frame = frame(speakerAt: 890, now: 1, place: place)
+        world.frame = frame(speakerAt: 300, now: 1, place: place)
         #expect(social.tick().isEmpty, "the walk is asked once")
         #expect(!social.meetForScene(speaker: first, partner: second, now: 1))
+        world.frame = frame(speakerAt: 890, now: 2, place: place)
+        #expect(social.tick() == [.stopWalking(first)])
+        #expect(social.meetForScene(speaker: first, partner: second, now: 2))
+        #expect(social.tick().isEmpty, "the pair stays together")
 
-        world.frame = frame(speakerAt: 890, now: 2, place: nil)
+        world.frame = frame(speakerAt: 890, now: 3, place: nil)
         _ = social.tick()
         #expect(social.state.conversations.isEmpty, "a partner with no known place ends it")
     }

@@ -87,7 +87,7 @@ nonisolated extension SocialEventCore {
         var commands: [SocialEventCommand] = []
         var kept: [SocialConversation] = []
         for var talk in state.conversations {
-            // A partner with no loaded body is walked to where it stands, and never met.
+            // A partner with no loaded body is walked to where it stands.
             let absent = byKey[talk.partner] == nil
             let stand = frame.absentPartners[talk.partner].map {
                 SocialActor(key: talk.partner, feet: $0, interruptFlags: nil)
@@ -99,15 +99,18 @@ nonisolated extension SocialEventCore {
                 commands += end(talk, settings: settings, state: &state)
                 continue
             }
+            let trigger = triggerDistance(speaker, partner, settings: settings) {
+                !absent && canSee($0, $1)
+            }
+            let inScene = speaker.isInScene || state.sceneMeetings.contains(speaker.key)
             if absent {
-                let asked = walkToAbsent(
-                    &talk, pair: (speaker, partner), now: frame.now, state: state
+                let asked = !inScene || speaker.isInCombat ? nil : walkToAbsent(
+                    &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
                 )
                 commands += asked ?? end(talk, settings: settings, state: &state)
                 kept += asked == nil ? [] : [talk]
                 continue
             }
-            let inScene = speaker.isInScene || state.sceneMeetings.contains(speaker.key)
             switch talk.phase {
             case .waitingForAnswer:
                 guard inScene else {
@@ -116,7 +119,6 @@ nonisolated extension SocialEventCore {
                     kept += waits ? [talk] : []
                     continue
                 }
-                let trigger = triggerDistance(speaker, partner, settings: settings, canSee: canSee)
                 commands += answer(
                     &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
                 )
@@ -125,13 +127,9 @@ nonisolated extension SocialEventCore {
                     commands += end(talk, settings: settings, state: &state)
                     continue
                 }
-                if simd_distance(speaker.feet, partner.feet) <= stopDistance(speaker, partner) {
-                    talk.phase = .talking
-                    commands.append(.stopWalking(speaker.key))
-                    commands += face(speaker.key, partner.key)
-                } else if needsNewWalk(talk, speaker: speaker, partner: partner, now: frame.now) {
-                    commands += walk(&talk, speaker: speaker, partner: partner, now: frame.now)
-                }
+                commands += approach(
+                    &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
+                )
             case .talking:
                 guard inScene || partner.isInScene else {
                     commands += end(talk, settings: settings, state: &state)
@@ -145,14 +143,36 @@ nonisolated extension SocialEventCore {
         return commands
     }
 
+    private static func approach(
+        _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
+        trigger: Float, now: Double
+    ) -> [SocialEventCommand] {
+        let (speaker, partner) = pair
+        if hasArrived(speaker, partner, trigger: trigger) {
+            talk.phase = .talking
+            return [.stopWalking(speaker.key)] + face(speaker.key, partner.key)
+        }
+        guard needsNewWalk(talk, speaker: speaker, partner: partner, now: now) else { return [] }
+        return walk(&talk, speaker: speaker, partner: partner, now: now)
+    }
+
+    /// The walk ended at its stop distance, or the speaker stands still within `trigger`.
+    private static func hasArrived(
+        _ speaker: SocialActor, _ partner: SocialActor, trigger: Float
+    ) -> Bool {
+        let distance = simd_distance(speaker.feet, partner.feet)
+        return distance <= stopDistance(speaker, partner)
+            || (!speaker.isMoving && distance <= trigger)
+    }
+
     /// The quest answered: the partner holds, and the speaker walks over when the pair
-    /// stands further apart than `trigger`.
+    /// stands further apart than `trigger`, or while the speaker still moves.
     private static func answer(
         _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
         trigger: Float, now: Double
     ) -> [SocialEventCommand] {
         var commands: [SocialEventCommand] = [.hold(pair.partner.key)]
-        guard simd_distance(pair.speaker.feet, pair.partner.feet) > trigger else {
+        guard !hasArrived(pair.speaker, pair.partner, trigger: trigger) else {
             talk.phase = .talking
             return commands + face(pair.speaker.key, pair.partner.key)
         }
@@ -205,14 +225,17 @@ nonisolated extension SocialEventCore {
             : SocialLimits.stopDistance
     }
 
-    /// The walk to a partner with no loaded body, asked once. Nil ends the conversation:
-    /// no scene asked for it, or the speaker fights.
+    /// The walk to a partner with no loaded body, asked once, and met by the same distance.
     private static func walkToAbsent(
         _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
-        now: Double, state: SocialState
-    ) -> [SocialEventCommand]? {
+        trigger: Float, now: Double
+    ) -> [SocialEventCommand] {
         let (speaker, partner) = pair
-        guard state.sceneMeetings.contains(speaker.key), !speaker.isInCombat else { return nil }
+        guard talk.phase != .talking else { return [] }
+        if hasArrived(speaker, partner, trigger: trigger) {
+            talk.phase = .talking
+            return [.stopWalking(speaker.key)]
+        }
         guard talk.phase != .approaching else { return [] }
         talk.phase = .approaching
         let stands = speaker.posture == .standing

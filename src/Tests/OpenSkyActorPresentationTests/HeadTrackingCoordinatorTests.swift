@@ -172,6 +172,32 @@ struct HeadTrackingCoordinatorTests {
         #expect(!turned)
     }
 
+    /// Only a race with graph head tracking reports a target its neck cannot reach.
+    @Test func aTargetPastTheNeckIsOutOfRangeForAGraphTrackedHead() throws {
+        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        try setSubject(tracksPath: true)
+        #expect(tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        #expect(tracking.isLookOutOfRange(turn: -2, for: Self.actor))
+        #expect(!tracking.isLookOutOfRange(turn: 1, for: Self.actor), "60 degrees is the limit")
+        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.other))
+        world.script = HeadScriptLook(isOff: true)
+        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        world.script = .none
+        tracking.setHeadTracking(false, for: Self.actor)
+        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        tracking.setHeadTracking(true, for: Self.actor)
+        tracking.isEnabled = false
+        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+    }
+
+    @Test func theHeadTurnIsTheLookOnTopOfTheClip() {
+        #expect(tracking.headTurn(of: Self.actor) == 0)
+        world.heads[.player] = Self.beside
+        tracking.setDefaultLookTarget(.player, for: Self.actor)
+        run(seconds: 2)
+        #expect(tracking.headTurn(of: Self.actor) < -0.5, "the target is on its right")
+    }
+
     @Test func onlyAPathTrackingActorLooksAlongItsPath() throws {
         world.path = HeadPathAhead(speed: 100, points: [.zero, SIMD3(150, 150, 0)])
         run(seconds: 2)

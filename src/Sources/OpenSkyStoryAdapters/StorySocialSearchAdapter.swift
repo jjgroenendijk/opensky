@@ -124,6 +124,7 @@ extension StorySocialSearchAdapter {
                 combatTarget: combat?.combatTarget(of: actor.key)
             )
             social.heading = game.streamer.npcTransform(for: actor.key)?.placement.rotation.z ?? 0
+            social.isMoving = game.streamer.isActorWalking(actor.key)
             social.posture = Self.posture(of: seats[actor.key])
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
             social.isLargeCreature = sceneCast.isLargeCreature(actor.key)

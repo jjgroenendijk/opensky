@@ -10,6 +10,10 @@ nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var setWarningLookTargetCalls: [SetWarningLookTargetCall] = []
     public var setDefaultLookTargetCalls: [(target: ReferenceKey?, actor: ReferenceKey)] = []
     public var isEnabled = false
+    public var headTurnCalls: [ReferenceKey] = []
+    public var headTurnResult: Float = 0
+    public var isLookOutOfRangeCalls: [(turn: Float, actor: ReferenceKey)] = []
+    public var isLookOutOfRangeResult = false
     public var tickCalls: [Float] = []
 
     public init() {}
@@ -80,6 +84,16 @@ nonisolated extension FakeHeadTrackingPort {
 
     public func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
         setDefaultLookTargetCalls.append((target: target, actor: actor))
+    }
+
+    public func headTurn(of actor: ReferenceKey) -> Float {
+        headTurnCalls.append(actor)
+        return headTurnResult
+    }
+
+    public func isLookOutOfRange(turn: Float, for actor: ReferenceKey) -> Bool {
+        isLookOutOfRangeCalls.append((turn: turn, actor: actor))
+        return isLookOutOfRangeResult
     }
 
     public func tick(deltaTime: Float) {

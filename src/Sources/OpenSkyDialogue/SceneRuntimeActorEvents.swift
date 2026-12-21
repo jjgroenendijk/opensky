@@ -51,8 +51,8 @@ extension SceneRuntime.Playback {
                 ended.formUnion(reason)
             }
         }
-        if !ended.isEmpty {
-            state.pauses.subtract(ended)
+        state.pauses.subtract(ended)
+        if !ended.isEmpty || entry.isConversation {
             resume()
         }
     }
@@ -86,7 +86,7 @@ extension SceneRuntime.Playback {
     /// Lifts the pause when no reason is left, also a pause by death. A timer keeps the time
     /// it counted, a package starts at the top of its list, and a line is left alone.
     private mutating func resume() {
-        guard state.pauses.isEmpty, let pausedAt = state.pausedAt else { return }
+        guard state.pauses.isEmpty, let pausedAt = state.pausedAt, partnersMet() else { return }
         state.pausedAt = nil
         note(.resumed)
         state.walkAwayAt = state.walkAwayAt.map { $0 + runtime.now - pausedAt }

@@ -28,11 +28,15 @@ public protocol SceneHost: AnyObject {
     /// The actor has a loaded body, so it can walk to a partner and face it.
     func hasLoadedBody(_ actor: ReferenceKey) -> Bool
     /// Brings the two partners of a conversation scene together before its first
-    /// phase. Asked each tick. True once they stand near each other.
+    /// phase. Asked each tick. True once the walker stands still near the other.
     func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool
-    /// Turns `speaker` toward `listener` before a line. True once it faces it
-    /// closely enough, or cannot turn.
-    func sceneSpeakerFaces(_ speaker: ReferenceKey, _ listener: ReferenceKey) -> Bool
+    /// Turns `speaker` toward `listener` before a line. True once its head faces it closely
+    /// enough, or the game does not wait for it. `isPartner`: its own conversation partner.
+    func sceneSpeakerFaces(
+        _ speaker: ReferenceKey, _ listener: ReferenceKey, isPartner: Bool
+    ) -> Bool
+    /// The package the actor runs now. Nil when it runs none.
+    func currentPackage(of actor: ReferenceKey) -> FormID?
 }
 
 /// The scene action that holds an actor's packages.
@@ -71,8 +75,8 @@ public struct SceneRuntime {
         return { stream.float(in: $0) }
     }()
 
-    /// `fRandomSceneAgainMinTime` to `...MaxTime`: the gap after a conversation scene before
-    /// the next one may begin. Drawn through `loopPause`.
+    /// `fRandomSceneAgainMinTime` to `...MaxTime`: the gap a conversation scene draws as it
+    /// begins, and which ends with it. Drawn through `loopPause`.
     var conversationGap: ClosedRange<Float> = 10 ... 30
 
     init(

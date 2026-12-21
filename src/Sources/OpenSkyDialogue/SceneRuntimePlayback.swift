@@ -71,7 +71,7 @@ extension SceneRuntime {
                 guard conversationMayBegin(), claimActors() else { return }
                 hold()
             case .held:
-                guard fragmentsReturned() else { return }
+                guard fragmentsReturned(), pairIsReady() else { return }
                 state.stage = .conditions
                 if state.pauses.isEmpty {
                     state.pausedAt = nil
@@ -107,6 +107,7 @@ extension SceneRuntime {
             state.stage = .held
             runFragment(slot: 0x01)
             joinActors()
+            beginConversation()
         }
 
         /// A phase whose start conditions fail is skipped and costs this one frame.
