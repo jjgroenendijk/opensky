@@ -9,7 +9,7 @@ import OpenSkyWorldState
 /// Not saved. A load or a new game restores the store, and a restore drops every entry.
 @MainActor
 final class QuestAliasFillMemo {
-    private struct Run: Equatable {
+    private struct Run: Hashable {
         let number: UInt32
         let restoreRevision: UInt64
     }

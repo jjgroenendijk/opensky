@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// The behavior files of one actor folder variant, with the skeleton and clips they use.
+/// The behavior files of one actor folder variant, with the skeleton they use.
 nonisolated public struct BehaviorFileSet: Equatable, Sendable {
     /// The actor folder plus the `behaviors` folder suffix, such as `meshes\actors\canine wolf`.
     public let name: String
@@ -12,7 +12,6 @@ nonisolated public struct BehaviorFileSet: Equatable, Sendable {
     public let folder: String
     public let behaviors: [String]
     public let skeleton: String?
-    public let animations: [String]
     /// The `characters...` file whose properties the graphs' bindings read.
     public var character: String?
 }
@@ -41,7 +40,6 @@ nonisolated extension BehaviorGapSweep {
                 folder: folder,
                 behaviors: behaviorsByKey[key]?.sorted() ?? [],
                 skeleton: asset(among: inside, folder: folder, variant: variant, kind: .skeleton),
-                animations: inside.filter { $0.contains("\\animations\\") },
                 character: asset(among: inside, folder: folder, variant: variant, kind: .character)
             )
         }

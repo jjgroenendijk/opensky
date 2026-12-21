@@ -8,9 +8,7 @@ import OpenSkyWorldInterface
 import simd
 
 extension NPCMover {
-    mutating func avoidActors(
-        frameTime: Float, world: NPCMovementWorld, emissions: inout NPCMoverEmissions
-    ) {
+    mutating func avoidActors(world: NPCMovementWorld, emissions: inout NPCMoverEmissions) {
         let feet = controller.feetPosition
         let flat = SIMD2(feet.x, feet.y)
         let remaining = path.waypoints.dropFirst(waypointIndex).map { SIMD2($0.x, $0.y) }

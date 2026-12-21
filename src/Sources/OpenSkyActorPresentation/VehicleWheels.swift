@@ -3,7 +3,7 @@
 
 public import OpenSkyFormatsMesh
 public import OpenSkyWorldInterface
-public import simd
+import simd
 
 nonisolated public enum VehicleWheels {
     /// The model-frame x and y of each wheel node. A wheel touches the ground below
@@ -90,8 +90,6 @@ nonisolated public enum VehicleWheels {
         let height: Float
         /// The ground plane's normal.
         let up: SIMD3<Float>
-        /// Turns the level cart's up axis onto the ground plane's normal.
-        let tilt: float4x4
     }
 
     /// How far above last frame's ground plane a wheel looks for ground. A wheel pushed
@@ -130,11 +128,7 @@ nonisolated public enum VehicleWheels {
         guard points.count >= 3, let plane = Plane(fitting: points) else { return nil }
         let lift = points.map { $0.z - plane.height(at: $0) }.max() ?? 0
         let normal = simd_normalize(SIMD3(-plane.slope.x, -plane.slope.y, 1))
-        return Rest(
-            height: plane.origin + lift,
-            up: normal,
-            tilt: float4x4(simd_quatf(from: SIMD3(0, 0, 1), to: normal))
-        )
+        return Rest(height: plane.origin + lift, up: normal)
     }
 
     /// `orientation` with its up axis turned straight up, keeping its heading.

@@ -60,8 +60,6 @@ nonisolated public enum SwimRule {
 
     /// A water walker's feet rest this far under the surface: deeper, gravity pushes them up.
     public static let waterWalkerDepth: Float = 10
-    /// A water walker counts as at the surface for a jump while its feet are this far under.
-    public static let waterWalkerJumpDepth: Float = 350
 
     /// The height a water walker stands on: the ground, or the rest depth under the surface
     /// when that is higher. Example: a lake surface at 0 over a bed at -300 gives -10.

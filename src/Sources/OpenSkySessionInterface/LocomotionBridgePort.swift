@@ -25,8 +25,6 @@ public protocol LocomotionBridgePort: AnyObject {
     func write(_ value: BehaviorVariableValue, to name: String)
     /// A real variable of the third-person graph; nil when it has none.
     func realVariable(named name: String) -> Float?
-    /// Steps the graphs on the real frame time while a pausing menu animates the player.
-    func advanceInPausedMenu(deltaTime: Float)
 }
 
 extension LocomotionBridgePort {

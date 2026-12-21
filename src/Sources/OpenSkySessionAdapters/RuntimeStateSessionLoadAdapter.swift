@@ -57,13 +57,9 @@ public struct RuntimeStateSessionLoadAdapter {
 
 extension RuntimeStateSessionLoadAdapter {
     /// A missing install skips fingerprint verification instead of blocking the
-    /// load; the file's own contents are still checked.
-    public func loadSession(slot: String) async throws {
-        try await loadSession(slot: slot, checksLoadOrder: true)
-    }
-
-    /// A changed load order throws `SaveFailure.contentMissing`, or `.noMasterFiles` when
-    /// no plugin of the save is loaded; `checksLoadOrder: false` loads it anyway.
+    /// load; the file's own contents are still checked. A changed load order throws
+    /// `SaveFailure.contentMissing`, or `.noMasterFiles` when no plugin of the save is
+    /// loaded; `checksLoadOrder: false` loads it anyway.
     public func loadSession(slot: String, checksLoadOrder: Bool) async throws {
         let current = checksLoadOrder ? await attempt { try await core.pluginFingerprint() } : nil
         let file: OpenSkySaveFile

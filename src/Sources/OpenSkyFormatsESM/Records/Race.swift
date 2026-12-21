@@ -24,8 +24,6 @@ nonisolated public struct Race: Sendable {
         var maleSkeletonPath: String?
         var femaleSkeletonPath: String?
         var gender: Gender?
-        var headDataStarted = false
-        var headGender: Gender?
 
         mutating func consumeMetadata(_ field: ESMField, localized: Bool) throws -> Bool {
             var reader = BinaryReader(field.data)
@@ -48,11 +46,8 @@ nonisolated public struct Race: Sendable {
         mutating func consumeHeadData(_ field: ESMField) throws {
             var reader = BinaryReader(field.data)
             switch field.type {
-            case "MNAM": setGender(.male)
-            case "FNAM": setGender(.female)
-            case "NAM0":
-                headDataStarted = true
-                headGender = nil
+            case "MNAM": gender = .male
+            case "FNAM": gender = .female
             case "ANAM":
                 let path = try reader.readZString()
                 (maleSkeletonPath, femaleSkeletonPath) = Race.assignSkeleton(
@@ -62,13 +57,6 @@ nonisolated public struct Race: Sendable {
                     female: femaleSkeletonPath
                 )
             default: break
-            }
-        }
-
-        private mutating func setGender(_ value: Gender) {
-            gender = value
-            if headDataStarted {
-                headGender = value
             }
         }
     }
