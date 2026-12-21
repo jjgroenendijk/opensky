@@ -139,6 +139,10 @@ extension CrimeRealDataTests {
         func crimeActor(_: ReferenceKey) -> CrimeActor {
             CrimeActor()
         }
+
+        func letsPickpocketGo(_: ReferenceKey) -> Bool {
+            false
+        }
     }
 
     /// A fixed reference index over the built scene, so the take path resolves

@@ -149,6 +149,7 @@ extension CrimeCoordinator {
                 world.resumePackage(for: guardKey)
             }
             owner.guards.resist(faction, now: world.gameSeconds ?? 0)
+            owner.alarm.theftMark.clear()
             owner.lastGuard = .resisted(faction: owner.factionName(faction))
             owner.refreshGuardHostility()
         }

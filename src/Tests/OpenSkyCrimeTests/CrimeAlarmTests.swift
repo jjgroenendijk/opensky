@@ -164,20 +164,7 @@ struct CrimeAlarmTests {
 
         #expect(coordinator.takeCommands().contains(.sayTopic("PICC", by: Self.owner)))
         #expect(coordinator.alarm.theftMark.isSet)
-    }
-
-    @Test func aFactionThatIgnoresPickpocketingLetsTheThiefGo() throws {
-        let world = FakeCrimeSessionWorld()
-        let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
-        let event = CrimeEvent(kind: .pickpocket, perpetrator: .player, victim: Self.owner)
-        coordinator.reactToPickpocket(event, outcome: .refused(.factionIgnoresKind))
-        coordinator.reactToPickpocket(
-            CrimeEvent(kind: .theft, perpetrator: .player, victim: Self.owner),
-            outcome: .refused(.factionIgnoresKind)
-        )
-
-        #expect(coordinator.takeCommands() == [.sayTopic("PICN", by: Self.owner)])
-        #expect(!coordinator.alarm.theftMark.isSet)
+        #expect(coordinator.alarm.fighters[Self.owner] == [.player])
     }
 
     @Test func aWitnessInCombatOrFollowingThePlayerHearsNothing() throws {

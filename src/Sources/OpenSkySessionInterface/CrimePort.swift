@@ -6,6 +6,8 @@ public import OpenSkyFormatsESM
 public protocol CrimePort: CrimeArrestSession {
     associatedtype CrimeReporter: CrimeReporterPort
     func clearPrison()
+    /// A script stopped the combat of `key`, which ends its anger at the player.
+    func endAlert(of key: ReferenceKey)
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?

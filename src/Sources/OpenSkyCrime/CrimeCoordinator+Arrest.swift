@@ -29,6 +29,16 @@ extension CrimeCoordinator: CrimeArrestSession {
     }
 }
 
+nonisolated extension ArrestOutcome {
+    /// Whether the guard takes the stolen goods back.
+    var takesStolenGoods: Bool {
+        switch self {
+        case let .pay(removeStolen, _): removeStolen
+        case .jail: true
+        }
+    }
+}
+
 extension StoryEventReporting {
     /// `ARRT`, and `JAIL` when the player serves time. Without a known crime, `ARRT`
     /// names theft.
@@ -78,6 +88,9 @@ extension CrimeCoordinator {
                 if case let .jail(removeInventory, realJail) = outcome {
                     owner.keepsBelongings = !removeInventory
                     owner.hidesQuestItems = realJail
+                }
+                if outcome.takesStolenGoods {
+                    owner.alarm.theftMark.clear()
                 }
                 reportArrest(settlement)
                 serve(settlement, owed: owed)

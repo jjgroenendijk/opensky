@@ -48,6 +48,10 @@ struct FavourAllowanceTests {
         func favourAllowance(in _: ReferenceKey) -> Int32? {
             allowance
         }
+
+        func letsPickpocketGo(_: ReferenceKey) -> Bool {
+            false
+        }
     }
 
     private static func gold(_ state: ActorRelationshipState, member: Bool = true) -> Int32? {

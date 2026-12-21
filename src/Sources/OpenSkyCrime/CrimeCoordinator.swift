@@ -183,6 +183,12 @@ public final class CrimeCoordinator {
         reporter.onCrimeRecorded = { [weak self] event, outcome in
             self?.recorded(event, outcome: outcome)
         }
+        reporter.onPrisonerPickpocket = { [weak self] in
+            self?.escapeByPickpocket() ?? false
+        }
+        reporter.onPickpocketLetGo = { [weak self] target in
+            self?.pendingCommands.append(.sayTopic("PICN", by: target))
+        }
         self.reporter = reporter
     }
 

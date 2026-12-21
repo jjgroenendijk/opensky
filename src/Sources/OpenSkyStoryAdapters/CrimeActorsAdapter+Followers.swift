@@ -2,6 +2,7 @@
 // again afterwards. See docs/skyrim/crime/jail.md#followers.
 
 import OpenSkyActorsInterface
+import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
@@ -11,6 +12,19 @@ import simd
 extension CrimeActorsAdapter {
     public func isInCombat(_ key: ReferenceKey) -> Bool {
         game.actorWorld.isInCombat(key)
+    }
+
+    public func canTakeCrime(_ key: ReferenceKey) -> Bool {
+        guard !isInCombat(key), !isHeldByAScript(key) else { return false }
+        guard let id = game.scenes.scene(holding: key) else { return true }
+        return game.scenes.catalog.byFormID[id.rawValue]?.scene.flags
+            .contains(.interruptible) == true
+    }
+
+    private func isHeldByAScript(_ key: ReferenceKey) -> Bool {
+        let state = game.worldState.component(ScriptedReferenceState.self, for: key)
+        return state?.flag(ScriptedStateName.unconscious) == true
+            || state?.flag(ScriptedStateName.restrained) == true
     }
 
     /// Living teammates whose package still runs, so they are with the player.

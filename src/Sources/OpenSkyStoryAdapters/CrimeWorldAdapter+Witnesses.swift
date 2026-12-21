@@ -113,6 +113,10 @@ extension CrimeWorldAdapter {
         actors.isInCombat(key)
     }
 
+    public func canTakeCrime(_ key: ReferenceKey) -> Bool {
+        actors.canTakeCrime(key)
+    }
+
     public func alarmReaction(
         of observer: ReferenceKey, toward target: ReferenceKey
     ) -> AlarmReactionTerms? {

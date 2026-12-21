@@ -18,6 +18,8 @@ public struct PapyrusActorNatives {
     public var ragdollRuntime: (() -> (any DeathReporting)?)?
     /// The combat loop behind `StartCombat`, `StopCombat` and `IsInCombat`.
     public var combatRuntime: (() -> (any CombatControlling)?)?
+    /// `StopCombat` and `StopCombatAlarm` end the anger a caught pickpocket left.
+    public var endAlert: ((ReferenceKey) -> Void)?
     /// Whether a boss reference is enabled, with its enable parents, for the boss check
     /// of a location. Nil counts every boss as enabled.
     public var isBossEnabled: ((ReferenceKey) -> Bool)?

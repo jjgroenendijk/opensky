@@ -59,6 +59,10 @@ struct PapyrusNativeCrimeTests {
         func crimeActor(_: ReferenceKey) -> CrimeActor {
             CrimeActor()
         }
+
+        func letsPickpocketGo(_: ReferenceKey) -> Bool {
+            false
+        }
     }
 
     private static func fixture(wireReporter: Bool = true) throws -> Fixture {

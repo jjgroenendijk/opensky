@@ -4,7 +4,7 @@
 
 public import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import simd
 
@@ -48,10 +48,17 @@ extension CrimeCoordinator {
         AlarmSteps(owner: self).noteTheftMark()
     }
 
-    /// A caught pickpocket: the target says its line. A faction that ignores
-    /// pickpocketing charges nothing, and the target lets it go.
+    /// A caught pickpocket: the target says its line and fights, also when the crime
+    /// costs nothing.
     func reactToPickpocket(_ event: CrimeEvent, outcome: CrimeOutcome) {
         AlarmSteps(owner: self).reactToPickpocket(event, outcome: outcome)
+    }
+
+    /// A script stopped the combat of `key`, which ends its anger at the player.
+    public func endAlert(of key: ReferenceKey) {
+        if alarm.endAlert(of: key) {
+            refreshGuardHostility()
+        }
     }
 }
 
@@ -186,7 +193,10 @@ extension CrimeCoordinator {
             crime id: Int,
             policing faction: ReferenceKey
         ) {
-            guard var crime = owner.alarm.crimes[id], crime.takenBy == nil else { return }
+            guard
+                var crime = owner.alarm.crimes[id], crime.takenBy == nil,
+                crime.kind != .pickpocket || owner.world.canTakeCrime(guardKey)
+            else { return }
             let answering = owner.alarm.answering[crime.criminal, default: []]
             guard answering.contains(guardKey) || answering.count < CrimeAlarmRules.guardCap else {
                 return
@@ -258,7 +268,9 @@ extension CrimeCoordinator {
                             toward: crime.criminal,
                             profile: world.socialProfile(of: key)
                         )
-                        : crime.victim == key
+                        : crime.victim == key,
+                    alerts: crime.criminal == .player && crime.kind == .pickpocket
+                        && crime.victim == key
                 )
             }
             let decision = CrimeAlarmRules.decide(
@@ -270,15 +282,14 @@ extension CrimeCoordinator {
 }
 
 extension CrimeCoordinator.AlarmSteps {
-    /// The pickpocket target, the item's owner, or a member of the owning faction.
+    /// The item's owner, or a member of the owning faction.
     func mayTakeBack(_ key: ReferenceKey, _ crime: AlarmCrime) -> Bool {
         let world = owner.world
         guard
-            crime.criminal == .player, crime.kind == .theft || crime.kind == .pickpocket,
-            let owner = crime.victim
+            crime.criminal == .player, crime.kind == .theft, let owner = crime.victim
         else { return false }
-        if owner == key || crime.kind == .pickpocket {
-            return owner == key
+        if owner == key {
+            return true
         }
         let profile = world.socialProfile(of: key)
         return profile?.base.map(ReferenceKey.init(resolved:)) == owner
@@ -298,9 +309,11 @@ extension CrimeCoordinator.AlarmSteps {
         owner.alarm.witnesses[key] = witness
         switch decision.role {
         case .fight:
-            owner.alarm.fight(key, against: criminal)
             if decision.angry {
-                owner.alarm.angry.insert(key)
+                let owed = witness.crimes.contains { (owner.alarm.crimes[$0]?.gold ?? 0) > 0 }
+                owner.alarm.alert(key, owesGold: owed)
+            } else {
+                owner.alarm.fight(key, against: criminal)
             }
             owner.refreshGuardHostility()
         case .takeBack:
@@ -408,15 +421,21 @@ extension CrimeCoordinator.AlarmSteps {
         owner.alarm.releaseAnswering()
     }
 
-    /// A fight ends when either side is gone, or for the player once nothing is owed.
+    /// A fight ends when either side is gone, or for the player once nothing is owed. A
+    /// target angry about a crime that cost nothing fights on.
     func dropSettledFights(living: [ReferenceKey: SIMD3<Float>]) {
         let owesNothing = (owner.reporter?.runtime.ledger().totalGold ?? 0) <= 0
         var changed = false
         for (witness, criminals) in owner.alarm.fighters {
             let kept = criminals.filter { criminal in
-                criminal == .player ? !owesNothing : living[criminal] != nil
+                criminal == .player
+                    ? !owesNothing || owner.alarm.unpaidAngry.contains(witness)
+                    : living[criminal] != nil
             }
             guard living[witness] == nil || kept != criminals || kept.isEmpty else { continue }
+            if living[witness] == nil || !kept.contains(.player) {
+                _ = owner.alarm.endAlert(of: witness)
+            }
             owner.alarm.fighters[witness] = living[witness] == nil || kept.isEmpty ? nil : kept
             changed = true
         }
@@ -441,12 +460,16 @@ extension CrimeCoordinator.AlarmSteps {
     func reactToPickpocket(_ event: CrimeEvent, outcome: CrimeOutcome) {
         guard event.kind == .pickpocket, event.perpetrator == .player, let target = event.victim
         else { return }
-        if outcome.refusal == .factionIgnoresKind {
-            owner.pendingCommands.append(.sayTopic("PICN", by: target))
-            return
-        }
         owner.pendingCommands.append(.sayTopic("PICC", by: target))
         owner.noteTheftMark()
+        // A crime that cost gold raises its alarm as its report opens.
+        guard outcome.gold <= 0 else { return }
+        if let faction = outcome.faction, outcome.refusal != .playerCrimesNotReported {
+            owner.raiseAlarm(event, faction: faction, gold: 0, direct: [target])
+        } else if owner.policedFaction(of: target) == nil {
+            owner.alarm.alert(target, owesGold: false)
+            owner.refreshGuardHostility()
+        }
     }
 
     var alarmReadout: CrimeAlarmReadout {

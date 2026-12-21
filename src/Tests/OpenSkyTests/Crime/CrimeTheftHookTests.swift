@@ -47,6 +47,10 @@ struct CrimeTheftHookTests {
         func crimeActor(_ key: ReferenceKey) -> CrimeActor {
             actor
         }
+
+        func letsPickpocketGo(_: ReferenceKey) -> Bool {
+            false
+        }
     }
 
     /// The chain with a crime reporter attached, a live witness, and the loose

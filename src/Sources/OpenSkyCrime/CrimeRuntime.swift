@@ -253,7 +253,12 @@ public struct CrimeRuntime {
         }
         guard faction.tracksCrime else { return .factionIgnoresCrime }
         if let flag = event.kind.ignoreFlag, faction.flags.contains(flag) {
-            return .factionIgnoresKind
+            // The faction still minds a pickpocket against one of its members.
+            let isMinded = event.kind == .pickpocket
+                && event.victim.map { isMember($0, of: key) } == true
+            if !isMinded {
+                return .factionIgnoresKind
+            }
         }
         if
             faction.flags.contains(.doNotReportCrimesAgainstMembers),

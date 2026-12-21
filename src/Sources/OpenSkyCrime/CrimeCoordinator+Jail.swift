@@ -87,6 +87,16 @@ extension CrimeCoordinator {
         return true
     }
 
+    /// A jailed player caught pickpocketing counts as escaping, where the faction prices
+    /// an escape.
+    func escapeByPickpocket() -> Bool {
+        guard let stay = jailStay, let runtime = reporter?.runtime else { return false }
+        let escape = CrimeEvent(kind: .escape, perpetrator: .player, crimeFaction: stay.faction)
+        guard runtime.quote(escape) > 0 else { return false }
+        self.escape(stay)
+        return true
+    }
+
     /// The bounty taken at the arrest is owed again, with the faction's escape price.
     func escape(_ stay: JailStay) {
         jailStay = nil

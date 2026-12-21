@@ -320,6 +320,21 @@ extension CrimeReportingTests {
         #expect(coordinator.jailStay?.hidesQuestItems == true)
     }
 
+    @Test func aJailedPlayerCaughtPickpocketingEscapesInstead() throws {
+        let (world, _) = try Self.jailedWorld()
+        let coordinator = try Self.coordinator(world)
+        let runtime = try #require(coordinator.reporter?.runtime)
+        runtime.setCrimeGold(300, of: Self.hold)
+        _ = coordinator.settleArrest(with: Self.hold, .jail())
+
+        let outcome = coordinator.reporter?.reportPickpocket(of: Self.victim)
+
+        #expect(outcome?.refusal == .countsAsEscape)
+        #expect(coordinator.jailStay == nil)
+        #expect(runtime.crimeCounts(of: Self.hold).escape == 1)
+        #expect(runtime.crimeCounts(of: Self.hold).pickpocket == 0)
+    }
+
     @Test func leavingTheCellIsAnEscapeThatOwesTheBountyAgain() throws {
         let (world, _) = try Self.jailedWorld()
         let recorder = StoryEventRecorder()

@@ -60,6 +60,13 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         fighting.contains(key)
     }
 
+    /// Guards a scene or a script holds.
+    var held: Set<ReferenceKey> = []
+
+    func canTakeCrime(_ key: ReferenceKey) -> Bool {
+        !fighting.contains(key) && !held.contains(key)
+    }
+
     func alarmReaction(of observer: ReferenceKey, toward _: ReferenceKey) -> AlarmReactionTerms? {
         reactions[observer]
     }

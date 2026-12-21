@@ -112,6 +112,13 @@ struct CrimeAlarmRulesTests {
         #expect(marked.angry)
     }
 
+    @Test func aPickpocketsTargetFightsAlsoWhenAGuardTookTheCrime() {
+        let target = AlarmCrimeView(isTaken: true, mayTakeBack: false, fights: false, alerts: true)
+        let decision = CrimeAlarmRules.decide(isGuard: false, crimes: [target], theftMark: false)
+        #expect(decision.role == .fight)
+        #expect(decision.angry)
+    }
+
     @Test func aFleeingCriminalRunsStraightAwayOnTheGround() {
         let point = CrimeAlarmRules.fleePoint(
             criminal: SIMD3(100, 0, 50), from: SIMD3(0, 0, 0), distance: 2000
@@ -132,5 +139,7 @@ struct CrimeAlarmRulesTests {
         #expect(!mark.isSet)
         mark.note(day: 4)
         #expect(mark.day == 4)
+        mark.clear()
+        #expect(!mark.isSet)
     }
 }
