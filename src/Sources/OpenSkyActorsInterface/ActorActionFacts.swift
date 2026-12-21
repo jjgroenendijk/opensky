@@ -36,11 +36,8 @@ nonisolated public struct ActorActionFacts: Equatable, Sendable {
     /// outside death, so `isRecoiling` stays false.
     public var isPowerAttacking = false
     public var isRecoiling = false
-    /// The editor ID of the attack's type keyword, such as `PowerAttackTypeSide`, which
-    /// `IsAttackType` reads. Nil for a plain swing.
-    public var attackTypeKeyword: String?
-    /// An NPC attack's type keyword (`ATKD`), in load-order space; `IsAttackType` compares it
-    /// with its keyword.
+    /// The type keyword of the race attack in progress (`ATKD`), in load-order space;
+    /// `IsAttackType` compares it with its keyword.
     public var attackType: FormID?
 
     public init(

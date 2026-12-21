@@ -58,7 +58,8 @@ extension AIDetectionSenseAdapter {
             return loudest
         }
 
-        /// Quiet Casting sets Mod Spell Casting Sound Event to 0, which silences the cast.
+        /// Quiet Casting sets Mod Spell Casting Sound Event to 0, so nobody detects the cast.
+        /// The sound the player hears stays the same.
         func castingSoundFactor(
             _ spell: ReferenceKey?,
             caster: any CasterRuntimePort
@@ -78,7 +79,12 @@ extension AIDetectionSenseAdapter {
                 },
                 seams: seams
             )
-            return factor.isFinite ? max(0, factor) : 1
+            return Self.castMakesNoise(factor) ? 1 : 0
+        }
+
+        /// The entry point answers yes or no: any value but 0 leaves the full noise.
+        static func castMakesNoise(_ value: Float) -> Bool {
+            value != 0
         }
 
         func castingSoundLevel(

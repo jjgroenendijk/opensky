@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyPerception
 import OpenSkyPerceptionInterface
+import OpenSkyProgressionInterface
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -38,6 +39,30 @@ struct AIAdapterPartsTests {
             .selectedForm(Package.Target(rawKind: 2, value: 10, countOrDistance: 0)) == nil)
         #expect(references
             .selectedForm(Package.Target(rawKind: 1, value: 10, countOrDistance: 0)) == nil)
+    }
+
+    /// An NPC seen by others is as hard to detect as its own perks make it.
+    @Test func anNPCsOwnPerksChangeItsDetectionTraits() {
+        host.fakePerks.modifiedValueAtOnGivenResult = 0.25
+
+        let traits = AIDetectionSenseAdapter(game: host)
+            .actorDetectionTraits(of: Self.actor, torso: .zero)
+
+        #expect(traits.lightLevel == 0.25)
+        #expect(traits.sneakSkill == 0.25)
+        #expect(traits.movementMultiplier == 0.25)
+        let calls = host.fakePerks.modifiedValueAtOnGivenCalls
+        #expect(calls.map(\.entryPoint) == [
+            .modDetectionLight, .modDetectionSneakSkill, .modDetectionMovement
+        ])
+        #expect(calls.allSatisfy { $0.key == Self.actor })
+    }
+
+    /// Mod Spell Casting Sound Event answers yes or no, so 0.5 does not halve the noise.
+    @Test func onlyZeroSilencesACastForDetection() {
+        #expect(!AIDetectionSenseAdapter.Sound.castMakesNoise(0))
+        #expect(AIDetectionSenseAdapter.Sound.castMakesNoise(0.5))
+        #expect(AIDetectionSenseAdapter.Sound.castMakesNoise(1))
     }
 
     @Test func withoutScriptsAPackageTargetHasNoKey() {

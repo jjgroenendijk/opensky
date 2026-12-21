@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyFormatsESM
 
 nonisolated extension MeleeCombatState {
     var actionFacts: ActorActionFacts {
@@ -31,25 +32,8 @@ extension MeleeCombatRuntime {
             facts.attackState = .bash
         }
         facts.isPowerAttacking = strikeKind.isPowerAttack
-        facts.attackTypeKeyword = switch strikeKind {
-        case .power: powerDirection?.attackTypeKeyword
-        case .powerBash: "PowerAttackBash"
-        case .normal, .bash: nil
-        }
+        facts.attackType = strikeAttack?.attackType
         return facts
-    }
-}
-
-nonisolated extension MeleePowerDirection {
-    /// The vanilla attack-type keyword of a power attack this way. A sideways
-    /// attack is one keyword for both sides.
-    var attackTypeKeyword: String {
-        switch self {
-        case .inPlace: "PowerAttackTypeStanding"
-        case .forward: "PowerAttackTypeForward"
-        case .backward: "PowerAttackTypeBack"
-        case .left, .right: "PowerAttackTypeSide"
-        }
     }
 }
 

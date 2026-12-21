@@ -60,10 +60,11 @@ extension AIDetectionSenseAdapter {
     /// The player rule on the Sneak skill, then the sneak skill perks.
     private func playerEffectiveSneak() -> Float? {
         guard let settings = game.perception.runtime?.settings else { return nil }
-        return playerPerk(
+        return perk(
             settings.playerSneakBase.value
                 + settings.playerSneakMult.value * sneakSkill(of: .player),
-            at: .modDetectionSneakSkill
+            at: .modDetectionSneakSkill,
+            of: .player
         )
     }
 
@@ -83,15 +84,16 @@ extension AIDetectionSenseAdapter {
     ) -> DetectionTargetTraits {
         var traits = DetectionTargetTraits(
             equippedWeight: game.inventory.armourWeights.playerWornArmourWeight,
-            lightLevel: playerPerk(
+            lightLevel: perk(
                 lightLevel(at: feet + SIMD3(0, 0, PlayerCapsule.torsoHeight(eyeHeight: eyeHeight))),
-                at: .modDetectionLight
+                at: .modDetectionLight,
+                of: .player
             ),
             muffle: actorValue(Self.movementNoiseMultIndex, of: .player) ?? 0,
             actionSound: sound.playerActionSound(),
             sneakSkill: sneakSkill(of: .player),
             isInvisible: (actorValue(Self.invisibilityIndex, of: .player) ?? 0) > 0,
-            movementMultiplier: playerPerk(1, at: .modDetectionMovement)
+            movementMultiplier: perk(1, at: .modDetectionMovement, of: .player)
         )
         traits.castingSound = sound.playerCastingSound()
         traits.effectiveSneakSkill = playerEffectiveSneak()
@@ -102,29 +104,32 @@ extension AIDetectionSenseAdapter {
         return traits
     }
 
-    private func playerPerk(_ value: Float, at entryPoint: PerkEntryPoint) -> Float {
+    /// `value` after the perks `actor` owns.
+    private func perk(
+        _ value: Float, at entryPoint: PerkEntryPoint, of actor: ReferenceKey
+    ) -> Float {
         game.perks.modified(
             value,
             at: entryPoint,
-            on: .player,
-            subjects: { _ in PerkEvaluationSubjects(owner: .player) },
+            on: actor,
+            subjects: { _ in PerkEvaluationSubjects(owner: actor) },
             seams: ConditionContext()
         )
     }
 
-    /// An NPC as a target: its light, muffle, Sneak skill, and invisibility. Its armour
-    /// weight is left out, because a target is seen standing still.
+    /// An NPC as a target, with its own stealth perks. Its armour weight is left out,
+    /// because a target is seen standing still.
     public func actorDetectionTraits(of actor: ReferenceKey, torso: SIMD3<Float>)
         -> DetectionTargetTraits
     {
         DetectionTargetTraits(
             equippedWeight: 0,
-            lightLevel: lightLevel(at: torso),
+            lightLevel: perk(lightLevel(at: torso), at: .modDetectionLight, of: actor),
             muffle: actorValue(Self.movementNoiseMultIndex, of: actor) ?? 0,
             actionSound: 0,
-            sneakSkill: sneakSkill(of: actor),
+            sneakSkill: perk(sneakSkill(of: actor), at: .modDetectionSneakSkill, of: actor),
             isInvisible: (actorValue(Self.invisibilityIndex, of: actor) ?? 0) > 0,
-            movementMultiplier: 1
+            movementMultiplier: perk(1, at: .modDetectionMovement, of: actor)
         )
     }
 

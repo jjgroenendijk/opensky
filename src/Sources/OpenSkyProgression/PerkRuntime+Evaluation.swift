@@ -32,11 +32,15 @@ extension PerkRuntime {
     ) -> PerkEntryPointOutcome {
         tally.noteEvaluation()
         let bound = inputs.subjects ?? PerkEvaluationSubjects(owner: holder.key)
+        let operands = operands(at: entryPoint, on: holder, subjects: bound)
+        var random = conditions.random
         let outcome = PerkEntryPointEvaluator.evaluate(
             value,
-            through: operands(at: entryPoint, on: holder, subjects: bound),
-            actorValue: inputs.actorValue
+            through: operands,
+            actorValue: inputs.actorValue,
+            unitRandom: { random.unit() }
         )
+        conditions.random = random
         for skip in outcome.skipped {
             // Once per distinct function, which is what the transition from
             // "never seen" to "seen" in the tally marks. A perk effect a

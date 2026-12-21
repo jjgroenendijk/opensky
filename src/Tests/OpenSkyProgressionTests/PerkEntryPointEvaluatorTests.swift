@@ -99,12 +99,10 @@ struct PerkEntryPointEvaluatorTests {
     }
 
     /// The five list-, spell-, button- and text-valued functions produce no
-    /// number, and the one numeric function whose randomness is undocumented is
-    /// refused with them.
+    /// number.
     @Test
-    func nonNumericFunctionsAndTheUndocumentedRangeAreCountedAndSkipped() {
+    func nonNumericFunctionsAreCountedAndSkipped() {
         let unsupported: [PerkEntryPointOperand] = [
-            operand(.addRangeToValue, .floatPair(1, 4)),
             operand(.addLeveledList, .leveledItem(FormID(0x10))),
             operand(.addActivateChoice, nil),
             operand(.selectSpell, .spell(FormID(0x11))),
@@ -124,6 +122,29 @@ struct PerkEntryPointEvaluatorTests {
             }
             return false
         })
+    }
+
+    /// 04 Add Range to Value -> Value + a number from MIN to MAX, not rounded and new for
+    /// each effect.
+    @Test
+    func addRangeToValueAddsAUniformNumberBetweenItsEnds() {
+        let range = operand(.addRangeToValue, .floatPair(1, 4))
+        var draws: [Float] = [0, 0.25, 0.5]
+        let first = PerkEntryPointEvaluator.evaluate(
+            10, through: [range], unitRandom: { draws.removeFirst() }
+        )
+        let nextTwo = PerkEntryPointEvaluator.evaluate(
+            10, through: [range, range], unitRandom: { draws.removeFirst() }
+        )
+
+        #expect(first.value == 11)
+        #expect(nextTwo.value == 14.25)
+        #expect(draws.isEmpty)
+        let bare = PerkEntryPointEvaluator.evaluate(
+            10, through: [operand(.addRangeToValue, .float(2))]
+        )
+        #expect(bare.value == 10)
+        #expect(bare.skipped == [.missingData(.addRangeToValue)])
     }
 
     @Test
@@ -192,7 +213,8 @@ struct PerkEntryPointEvaluatorTests {
     @Test
     func noComputedFunctionAnswersAConstant() {
         let computed: [PerkFunction] = [
-            .setValue, .addValue, .multiplyValue, .absoluteValue, .negativeAbsoluteValue,
+            .setValue, .addValue, .addRangeToValue, .multiplyValue, .absoluteValue,
+            .negativeAbsoluteValue,
             .addActorValueMultiplier, .setToActorValueMultiplier,
             .multiplyActorValueMultiplier, .multiplyOnePlusActorValueMultiplier
         ]

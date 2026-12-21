@@ -11,9 +11,9 @@ import Testing
 struct PerkGapCensusTests {
     /// `Calculate Mine Explode Chance`, a Fallout leftover no engine code reads.
     private static let mineExplodeChance: UInt8 = 3
-    /// Function raw values: 1 Set Value, 4 Add Range to Value.
+    /// Function raw values: 1 Set Value, 8 Add Level List.
     private static let setValue: UInt8 = 1
-    private static let addRangeToValue: UInt8 = 4
+    private static let addLeveledList: UInt8 = 8
 
     private func perk(_ effects: [Data]) throws -> Perk {
         let fields = PerkFixture.fields(editorID: "Fixture", effects: effects)
@@ -32,7 +32,7 @@ struct PerkGapCensusTests {
             ]),
             perk([
                 PerkFixture.entryPointEffect(
-                    entryPoint: Self.mineExplodeChance, function: Self.addRangeToValue
+                    entryPoint: Self.mineExplodeChance, function: Self.addLeveledList
                 ),
                 PerkFixture.abilityEffect(spell: 0x100)
             ])
@@ -45,7 +45,7 @@ struct PerkGapCensusTests {
         #expect(census.unreadEntryPoints.first?.name
             .hasPrefix("Calculate Mine Explode Chance") == true)
         #expect(census.unsupportedFunctions.map(\.count) == [1])
-        #expect(census.unsupportedFunctions.first?.name == PerkFunction.addRangeToValue
+        #expect(census.unsupportedFunctions.first?.name == PerkFunction.addLeveledList
             .description)
         #expect(census.computedFunctionCount == 1)
         #expect(!census.shallowFunctions.contains { $0.name == PerkFunction.setValue.description })

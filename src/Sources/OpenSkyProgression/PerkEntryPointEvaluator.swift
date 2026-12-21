@@ -11,19 +11,22 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
     /// Folds every operand into `value`, in the documented order.
     ///
     /// - Parameter actorValue: reads one of the owner's actor values by vanilla
-    ///   index, for the four `AV` functions. Answering nil is a counted skip
-    ///   rather than a zero, because a zero would silently turn
-    ///   `Value * AV * FACTOR` into a wipe.
+    ///   index, for the four `AV` functions. Nil is a counted skip: a zero would
+    ///   turn `Value * AV * FACTOR` into a wipe.
+    /// - Parameter unitRandom: a new number in `0..<1` for each Add Range to Value.
     public static func evaluate(
         _ value: Float,
         through operands: [PerkEntryPointOperand],
-        actorValue: (Int32) -> Float? = { _ in nil }
+        actorValue: (Int32) -> Float? = { _ in nil },
+        unitRandom: () -> Float = { 0 }
     ) -> PerkEntryPointOutcome {
         var current = value.isFinite ? value : 0
         var applied = 0
         var skipped: [PerkEntryPointSkip] = []
         for operand in ordered(operands) {
-            switch apply(operand, to: current, actorValue: actorValue) {
+            switch apply(
+                operand, to: current, actorValue: actorValue, unitRandom: unitRandom
+            ) {
             case let .success(result):
                 if result != current {
                     applied += 1
@@ -44,7 +47,8 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
     /// Whether `apply` computes `function` at all, whatever its payload.
     static func supports(_ function: PerkFunction) -> Bool {
         let probe = PerkEntryPointOperand(function: function, data: nil)
-        return apply(probe, to: 0) { _ in nil } != .failure(.unsupportedFunction(function))
+        return apply(probe, to: 0, actorValue: { _ in nil }) !=
+            .failure(.unsupportedFunction(function))
     }
 
     /// Whether `function` is computed but its result changes with neither the value nor the
@@ -89,7 +93,8 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
     public static func apply(
         _ operand: PerkEntryPointOperand,
         to value: Float,
-        actorValue: (Int32) -> Float?
+        actorValue: (Int32) -> Float?,
+        unitRandom: () -> Float = { 0 }
     ) -> Result<Float, PerkEntryPointSkip> {
         switch operand.function {
         case .setValue:
@@ -107,8 +112,11 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
              .multiplyActorValueMultiplier,
              .multiplyOnePlusActorValueMultiplier:
             actorValueResult(operand, value: value, actorValue: actorValue)
-        case .addRangeToValue,
-             .addLeveledList,
+        case .addRangeToValue:
+            finite(operand, range(operand).map { range in
+                value + range.minimum + (range.maximum - range.minimum) * unitRandom()
+            })
+        case .addLeveledList,
              .addActivateChoice,
              .selectSpell,
              .selectText,
@@ -151,6 +159,14 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
         case let .floatPair(first, _): first
         default: nil
         }
+    }
+
+    /// The two ends of Add Range to Value, or nil for another payload.
+    private static func range(
+        _ operand: PerkEntryPointOperand
+    ) -> (minimum: Float, maximum: Float)? {
+        guard case let .floatPair(minimum, maximum) = operand.data else { return nil }
+        return (minimum, maximum)
     }
 
     private static func finite(

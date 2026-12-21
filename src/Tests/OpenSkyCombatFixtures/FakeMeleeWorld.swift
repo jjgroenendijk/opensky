@@ -27,6 +27,8 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
     /// Whether the attacker's perks make a swing hit every actor it reaches.
     public var sweeps = false
     public var shieldRating: Float?
+    /// The race attack data by start event.
+    public var attacks: [String: RaceAttack.Properties] = [:]
 
     /// Skill uses the runtime reported, recorded rather than
     /// converted.
@@ -141,6 +143,10 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         }
         staminaPaid.append(cost)
         return true
+    }
+
+    public func meleeAttackData(event: String) -> RaceAttack.Properties? {
+        attacks[event]
     }
 
     public func canPowerBash() -> Bool {

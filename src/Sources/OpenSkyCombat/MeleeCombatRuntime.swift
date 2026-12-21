@@ -76,6 +76,8 @@ public final class MeleeCombatRuntime {
     public internal(set) var strikeKind = MeleeStrikeKind.normal
     /// The direction of the power attack in progress, nil for any other strike.
     public internal(set) var powerDirection: MeleePowerDirection?
+    /// The race attack data (`ATKD`) of the strike in progress, nil without any.
+    var strikeAttack: RaceAttack.Properties?
     var hold = MeleeHold()
     var pendingPower = false
     /// A press resolved mid-swing, waiting for the combo window.
@@ -203,6 +205,7 @@ public final class MeleeCombatRuntime {
         resetHands()
         strikeKind = .normal
         powerDirection = nil
+        strikeAttack = nil
     }
 
     // MARK: - Private

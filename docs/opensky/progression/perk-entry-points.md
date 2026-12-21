@@ -23,14 +23,13 @@ Rules that are a reading of the wiki, not a measured fact:
   priority one applies. This matches the known game limit that one combat-hit spell applies per
   hit, which no primary source states.
 
-- `IsAttackType` compares the keyword's editor ID with the attack in progress. A power attack
-  has `PowerAttackTypeStanding`, `PowerAttackTypeForward`, `PowerAttackTypeBack`, or
-  `PowerAttackTypeSide` for either side, and a power bash `PowerAttackBash`.
+`IsAttackType` compares its keyword with the attack type in the race's attack data (`ATKD`), for
+the player and for NPCs. The start event of the attack picks the `ATKD` entry.
 
 That Fortify Smithing enters the same term is read from `PerkSkillBoosts`.
 
-The stealth perks are the player's perks, evaluated once a frame with no observer bound. No vanilla
-perk at these entry points tests the observer, so the result is the same as per pair.
+The stealth perks are those of the target, the player or an NPC, evaluated with no observer bound.
+No vanilla perk at these entry points tests the observer, so the result is the same as per pair.
 
-OpenSky reads the value as a factor on the
-cast's action sound, so 0 silences it, which is what the perk text says.
+Mod Spell Casting Sound Event answers yes or no. With 0 nobody detects the cast. Any other value
+leaves the full noise. The sound the player hears does not change.

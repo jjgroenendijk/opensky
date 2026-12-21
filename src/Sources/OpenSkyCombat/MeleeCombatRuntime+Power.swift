@@ -114,6 +114,7 @@ extension MeleeCombatRuntime {
         strikeKind = kind
         strikeHand = pendingHand
         powerDirection = kind == .power ? direction : nil
+        strikeAttack = world.meleeAttackData(event: event)
         if startsKillMove(world: world) {
             return
         }
