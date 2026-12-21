@@ -216,27 +216,46 @@ extension MapQuestsAdapter {
         mutating func state(of door: TeleportDoorRecord?) -> QuestRouteDoorState {
             guard let door else { return QuestRouteDoorState(isEnabled: false, mayPass: false) }
             let world = adapter.game.worldState
-            var lock = ReferenceLockState.resolve(
-                baseline: door.reference.lock,
-                delta: world.component(ReferenceLockState.self, for: door.key)
-            )
-            if let stored = door.reference.lock, stored.level.rawValue == lock?.level {
-                lock?.level = QuestRouteDoorState.lockLevel(
-                    stored.level.rawValue, isLeveled: stored.isLeveled, playerLevel: playerLevel
-                )
-            }
             return QuestRouteDoorState(
                 isEnabled: world.component(ReferenceEnableState.self, for: door.key)?.isEnabled
                     ?? !door.reference.isInitiallyDisabled,
                 isInaccessible: door.reference.isInaccessible,
                 isOwnedByPlayer: isOwnedByPlayer(door),
-                lock: lock
+                lock: lock(of: door)
             ) { item in
                 switch item {
                 case let .key(key): carried(key)
                 case .lockpick: adapter.game.menuRecords?.lockpickItem.map { carried($0) } ?? false
                 }
             }
+        }
+
+        /// The door's lock with the level the running game shows for it.
+        func lock(of door: TeleportDoorRecord) -> ReferenceLockState? {
+            let baseline = door.reference.lock
+            guard
+                var lock = ReferenceLockState.resolve(
+                    baseline: baseline,
+                    delta: adapter.game.worldState.component(
+                        ReferenceLockState.self, for: door.key
+                    )
+                )
+            else { return nil }
+            lock.level = LeveledLockRule.shownLevel(of: lock, baseline: baseline) {
+                encounterLevel(of: door)
+            }
+            return lock
+        }
+
+        /// A loaded door has the zone its cell build recorded; any other reads the records.
+        private func encounterLevel(of door: TeleportDoorRecord) -> Int {
+            guard let leveling = adapter.game.actorValues.runtime?.baselines.leveling else {
+                return playerLevel
+            }
+            if let cell = adapter.game.streamer.cellLocation(of: door.key) {
+                return leveling.lockLevel(of: door.key, cell: cell)
+            }
+            return leveling.lockLevel(in: lookup.encounterZone(of: door))
         }
 
         /// The player owns the door or its cell, or is in the owning faction with the rank.

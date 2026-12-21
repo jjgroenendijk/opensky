@@ -5,6 +5,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 @testable import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
@@ -132,6 +133,41 @@ struct MapQuestRoutesTests {
         records.lockpickItem = FormID(0xA)
         _ = MapQuestsAdapter(game: host).routed(target, from: .zero)
         #expect(host.fakeRuntimeState.conditionContextCalls.count == 1)
+    }
+
+    /// A leveled lock of 25 in a zone from level 30 shows 55, loaded or not.
+    @Test(arguments: [true, false])
+    func aLeveledLockTakesTheLevelOfItsEncounterZone(isLoaded: Bool) throws {
+        var lock = Data([25, 0, 0, 0])
+        lock.appendUInt32(0)
+        lock.append(4)
+        lock.append(Data(count: 11))
+        var link = Data()
+        link.appendUInt32(0x900)
+        let zone = ESMFixture.record("ECZN", formID: 0x900, data: ESMFixture.field(
+            "DATA", Data(count: 8) + Data([0xFF, 30, 0, 0])
+        ))
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin(
+            lock: lock, houseDoorFields: ESMFixture.field("XEZN", link)
+        ) + ESMFixture.topGroup("ECZN", contents: zone))
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let door = try #require(lookup.teleportDoor(Self.key(0x210)))
+        let baselines = ActorValueBaselineResolver(playerLevel: PlayerLevelSource(5))
+        let runtime = FakeActorValueRuntimePort()
+        runtime.baselinesValue = baselines
+        host.fakeActorValues.runtime = runtime
+        if isLoaded {
+            let cell = CellSceneLocation.interior(FormID(0x1000))
+            host.fakeStreamer.cellLocationResult = cell
+            let recorded = try #require(lookup.encounterZone(of: door))
+            baselines.leveling.placements.record(cell: cell, zone: recorded)
+        }
+        let check = MapQuestsAdapter.DoorPassCheck(
+            adapter: MapQuestsAdapter(game: host), lookup: lookup
+        )
+        #expect(check.lock(of: door)?.level == 55)
     }
 
     /// The house's navmesh lists the house door; its route map place is off the plugin's,
