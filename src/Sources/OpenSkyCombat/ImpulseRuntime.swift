@@ -89,6 +89,9 @@ public final class ImpulseRuntime {
     private var collisions = BodyCollisionTracker()
     /// Bodies the player threw with telekinesis that have hit nothing yet.
     private var thrownByPlayer: Set<ReferenceKey> = []
+    private var actorFeet: [ReferenceKey: SIMD3<Float>] = [:]
+    /// How each actor moved over the last step, units per second.
+    private var actorVelocities: [ReferenceKey: SIMD3<Float>] = [:]
 
     public init(
         settings: ImpulseSettings = .vanilla,
@@ -105,6 +108,7 @@ public final class ImpulseRuntime {
         let actors = world.impulseActors()
         let bodies = world.impulseBodies()
         splash(actors: actors, bodies: bodies, deltaTime: deltaTime, world: world)
+        noteMovement(of: actors, deltaTime: deltaTime)
         strike(actors: actors, bodies: bodies, world: world)
         for collision in collisions.update(bodies) {
             thrownByPlayer.remove(collision.body)
@@ -112,6 +116,15 @@ public final class ImpulseRuntime {
             record(.collision(collision))
         }
         knockInFastWater(actors, world: world)
+    }
+
+    private func noteMovement(of actors: [MeleeTarget], deltaTime: Float) {
+        let before = actorFeet
+        actorFeet = Dictionary(actors.map { ($0.key, $0.feet) }) { first, _ in first }
+        actorVelocities = deltaTime > 0
+            ? actorFeet.reduce(into: [:]) { velocities, actor in
+                velocities[actor.key] = before[actor.key].map { (actor.value - $0) / deltaTime }
+            } : [:]
     }
 
     /// Marks a body so it cannot hurt the player until its first hit.
@@ -200,13 +213,16 @@ public final class ImpulseRuntime {
         world: any ImpulseWorld
     ) {
         guard body.kind != .biped else { return }
-        let damage = PhysicsDamage.damage(
-            mass: body.mass, speed: simd_length(body.velocity), settings: settings
-        )
-        guard damage > 0 else { return }
+        // An actor can only make the hit softer, so a body too slow at rest hurts no one.
+        guard simd_length(body.velocity) > settings.physicsDamageSpeedMin else { return }
         let sparesPlayer = thrownByPlayer.contains(body.key)
         for actor in actors where actor.key != body.key && Self.touches(body, actor) {
             if sparesPlayer, actor.key == .player { continue }
+            let speed = PhysicsDamage.strikeSpeed(
+                body: body.velocity, actor: actorVelocities[actor.key] ?? SIMD3()
+            )
+            let damage = PhysicsDamage.damage(mass: body.mass, speed: speed, settings: settings)
+            guard damage > 0 else { continue }
             let pair = [body.key, actor.key]
             nowTouching.insert(pair)
             guard !touching.contains(pair), world.applyPhysicsDamage(damage, to: actor.key)

@@ -223,6 +223,26 @@ struct ImpulseRuntimeTests {
         #expect(abs((world.damage[.player] ?? 0) - 5.5) < 0.0001)
     }
 
+    /// The game's example: a body at 700 and an actor at 300 the same way meet at 400.
+    @Test func anActorThatRunsAwayFromABodyIsHitLessHard() {
+        let body = SIMD3<Float>(700, 0, 0)
+        #expect(PhysicsDamage.strikeSpeed(body: body, actor: SIMD3(300, 50, 0)) == 400)
+        #expect(PhysicsDamage.strikeSpeed(body: body, actor: SIMD3(-300, 0, 0)) == 700)
+        #expect(PhysicsDamage.strikeSpeed(body: .zero, actor: SIMD3(300, 0, 0)) == 0)
+
+        let runtime = ImpulseRuntime(world: world)
+        world.surface = nil
+        world.actors = [MeleeTarget(key: .player, feet: SIMD3(-30, 0, 0))]
+        runtime.advance(deltaTime: 0.1)
+        world.actors = [MeleeTarget(key: .player, feet: SIMD3(0, 0, 0))]
+        world.bodies = [self.body(at: SIMD3(10, 0, 50), mass: 60, speed: 700)]
+        runtime.advance(deltaTime: 0.1)
+        #expect(world.damage.isEmpty)
+        // The actor stands still now, so the same body hurts.
+        runtime.advance(deltaTime: 0.1)
+        #expect((world.damage[.player] ?? 0) > 0)
+    }
+
     @Test func aContactDamagesADestructibleObjectOnceByTheContactSpeed() {
         let runtime = ImpulseRuntime(world: world)
         world.surface = nil

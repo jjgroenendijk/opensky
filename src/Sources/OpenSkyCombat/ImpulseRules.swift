@@ -279,6 +279,14 @@ nonisolated public enum PhysicsDamage {
         return damage.isFinite ? max(damage, 0) : 0
     }
 
+    /// How fast a body strikes an actor, units per second: the body's speed less the actor's
+    /// own along the same way. An actor that moves toward the body adds nothing.
+    public static func strikeSpeed(body: SIMD3<Float>, actor: SIMD3<Float>) -> Float {
+        let speed = simd_length(body)
+        guard speed > 0 else { return 0 }
+        return speed - max(simd_dot(actor, body / speed), 0)
+    }
+
     /// The damage an object that is not an actor takes from a contact: the separating
     /// speed and the other side's mass, where no mass counts as the top tier. The settings
     /// read this speed in physics units, so the game-unit `speed` is converted.
