@@ -23,6 +23,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var dismemberResult = false
     public var decapitateCalls: [ReferenceKey] = []
     public var decapitateResult = false
+    public var closestHitNodesCalls: [(key: ReferenceKey, point: SIMD3<Float>)] = []
+    public var closestHitNodesResult: [String] = []
     public var dropPlayerBodyCallCount = 0
     public var knockDownCalls: [KnockDownCall] = []
     public var knockDownResult = false
@@ -124,6 +126,11 @@ nonisolated extension FakeRagdollPort {
     public func decapitate(_ key: ReferenceKey) -> Bool {
         decapitateCalls.append(key)
         return decapitateResult
+    }
+
+    public func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String] {
+        closestHitNodesCalls.append((key: key, point: point))
+        return closestHitNodesResult
     }
 
     public func dropPlayerBody() {

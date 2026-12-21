@@ -1,5 +1,5 @@
-// The struck part of a hit: the race's BPTD part whose posed node lies nearest the
-// hit point. Rules: docs/skyrim/formats/body-parts.md#in-the-game.
+// The struck part of a hit: the race's BPTD part whose node holds the struck hit body, or
+// a parent of it. Rules: docs/skyrim/formats/body-parts.md#in-the-game.
 
 import Foundation
 import OpenSkyCombat
@@ -92,20 +92,49 @@ struct CombatBodyPartsTests {
         #expect(combat.raceBehaviourFlags(of: Self.actor).isEmpty)
     }
 
-    @Test func theNearestNodeGivesThePartAndItsValues() throws {
+    @Test func theStruckBodysNodeGivesThePartAndItsValues() throws {
         let combat = CombatWorldAdapter(game: host)
+        host.fakeRagdoll.closestHitNodesResult = ["NPC Head", "NPC Spine"]
         let head = try #require(combat.struckBodyPart(
-            of: Self.actor, at: SIMD3(0, 0, 110), from: nil
+            of: Self.actor, closestTo: SIMD3(0, 0, 110)
         ))
+        #expect(host.fakeRagdoll.closestHitNodesCalls.map(\.key) == [Self.actor])
+        #expect(host.fakeRagdoll.closestHitNodesCalls.map(\.point) == [SIMD3(0, 0, 110)])
         #expect(head.partType == 1)
         #expect(head.node == "NPC Head")
-        #expect(head.damageMultiplier == 2)
+        #expect(head.position == SIMD3(0, 0, 120))
         #expect(head.healthPercent == 10)
         #expect(head.actorValue == 25)
-        let torso = combat.struckBodyPart(of: Self.actor, at: SIMD3(0, 0, 70), from: nil)
+        host.fakeRagdoll.closestHitNodesResult = ["NPC L Hand", "NPC Spine"]
+        let torso = combat.struckBodyPart(of: Self.actor, closestTo: .zero)
         #expect(torso?.partType == 0)
         #expect(torso?.actorValue == nil)
-        #expect(combat.struckBodyPart(of: Self.actor, at: SIMD3(0, -40, 40), from: nil) == nil)
+        host.fakeRagdoll.closestHitNodesResult = ["NPC Tail", "NPC Spine"]
+        #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
+        host.fakeRagdoll.closestHitNodesResult = []
+        #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
+    }
+
+    @Test func aMarkOfAProjectileShowsOnlyNearTheCamera() throws {
+        let combat = CombatWorldAdapter(game: host)
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("IPCT", formID: 0x300, data: Data())
+        ])
+        var impact = try ResolvedMeleeImpact(
+            sound: FormID(0x10),
+            impact: Impact(record: ESMFixture.firstRecord(type: "IPCT", in: file))
+        )
+        impact.isProjectileMark = true
+        host.fakeEffects.showsProjectileMarkResult = false
+        combat.run([.playImpact(impact, at: .zero)])
+        combat.run([.showDefaultBlood(on: Self.actor, at: .zero, melee: false)])
+        #expect(host.fakeEffects.showImpactCalls.isEmpty)
+        #expect(host.fakeEffects.showDefaultBloodCalls.isEmpty)
+        host.fakeEffects.showsProjectileMarkResult = true
+        combat.run([.playImpact(impact, at: .zero)])
+        combat.run([.showDefaultBlood(on: Self.actor, at: .zero, melee: false)])
+        #expect(host.fakeEffects.showImpactCalls.count == 1)
+        #expect(host.fakeEffects.showDefaultBloodCalls.count == 1)
     }
 
     @Test func withoutActorValuesALimbTakesNothingAndNoDecalNeedsAStore() throws {
@@ -131,14 +160,6 @@ struct CombatBodyPartsTests {
         ))
         #expect(abs(hit.position.z) < 0.1)
         #expect(abs(hit.distance - 40) < 0.1)
-    }
-
-    @Test func withNoPointTheAttackersTorsoAims() {
-        let combat = CombatWorldAdapter(game: host)
-        // The attacker shares the race, so its torso stands at the spine node.
-        #expect(combat.struckBodyPart(of: Self.actor, at: nil, from: Self.actor)?.partType == 0)
-        host.fakeMenuWorld.raceOfResult = nil
-        #expect(combat.struckBodyPart(of: Self.actor, at: nil, from: .player) == nil)
     }
 
     /// An AI archer's arrow leaves the posed `Weapon` node, whatever its case.

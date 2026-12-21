@@ -37,6 +37,7 @@ struct MeleeLeftHandTests {
         #expect(world.raised.contains(CombatGraphNames.attackStartLeftHand))
         #expect(!world.raised.contains(CombatGraphNames.blockStart))
         #expect(runtime.strikeHand == .left)
+        #expect(runtime.landingHand == .left)
         #expect(world.damage == [Self.target: 4])
     }
 
@@ -67,6 +68,7 @@ struct MeleeLeftHandTests {
         #expect(runtime.strikeHand == .dual)
         #expect(hits.map(\.damage.applied) == [10, 4])
         #expect(world.damage == [Self.target: 14])
+        #expect(runtime.landingHand == .left, "the left weapon lands last")
     }
 
     @Test func aDualHoldPaysForBothWeapons() {

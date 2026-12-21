@@ -21,10 +21,14 @@ struct RagdollCoordinatorTests {
     private final class Loader {
         var calls = 0
         var resolves = true
+        /// The biped part numbers of the bones; empty for the plain limb.
+        var parts: [UInt8?] = []
 
         func load(_: String, _: HKASkeleton, _: Float) -> RagdollDefinition? {
             calls += 1
-            return resolves ? RagdollFixture.limb().definition : nil
+            guard resolves else { return nil }
+            return parts.isEmpty ? RagdollFixture.limb().definition
+                : RagdollFixture.definition(boneCount: 3, joints: [], parts: parts)
         }
     }
 
@@ -67,6 +71,19 @@ struct RagdollCoordinatorTests {
         let runtime = try #require(coordinator.runtime)
         #expect(runtime.deathEventsQueued == 2)
         #expect(runtime.fallbackDeathCount == 1)
+    }
+
+    @Test
+    func theClosestHitBodyNamesItsNodeAndTheParents() {
+        let point = SIMD3<Float>(0, 0, 100)
+        let plain = Self.session()
+        #expect(plain.coordinator.closestHitNodes(of: Self.near, to: point).isEmpty)
+        let session = Self.session()
+        session.loader.parts = [nil, nil, 3]
+        #expect(
+            session.coordinator.closestHitNodes(of: Self.near, to: point)
+                == ["Bone2", "Bone1", "Bone0"]
+        )
     }
 
     /// An essential actor kneels once, does not die, and stands after `fEssentialDeathTime`.

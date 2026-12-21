@@ -66,6 +66,12 @@ extension EffectsCoordinator {
         }
     }
 
+    /// Past `fGunParticleCameraDistance` from the camera a projectile leaves no effect at all.
+    public func showsProjectileMark(at position: SIMD3<Float>) -> Bool {
+        guard let eye = world?.effectCamera?.eye else { return true }
+        return simd_distance(eye, position) <= bloodSettings.projectileMarkDistance
+    }
+
     /// `decal` alone on a world surface, as blood sprayed around a hit leaves it. Blood
     /// reaches the blood depth, and its placement radius is the spacing divisor.
     @discardableResult

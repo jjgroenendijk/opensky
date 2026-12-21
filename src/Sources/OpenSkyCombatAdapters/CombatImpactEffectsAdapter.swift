@@ -20,6 +20,7 @@ public protocol CombatImpactEffectsHost: AnyObject, SendableMetatype {
     var effectsWorld: any EffectsWorldPort { get }
     var idleWorld: any IdleWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
+    var ragdoll: any RagdollPort { get }
     var ragdollWorld: any RagdollWorldPort { get }
     var combatRecords: (any CombatRecordsPort)? { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -32,7 +33,10 @@ public struct CombatImpactEffectsAdapter {
 
 extension CombatImpactEffectsAdapter {
     public func showImpact(_ resolved: ResolvedMeleeImpact, at position: SIMD3<Float>) {
-        guard let impact = resolved.impact else { return }
+        guard
+            let impact = resolved.impact,
+            !resolved.isProjectileMark || game.effects.showsProjectileMark(at: position)
+        else { return }
         let store = game.combatRecords?.footstepStore
         let surface: ImpactSurface = if let target = resolved.target {
             .actor(target)
@@ -100,9 +104,10 @@ extension CombatImpactEffectsAdapter {
 
     /// The race flags keep a bloodless body, such as a skeleton's, clean.
     public func showDefaultBlood(on target: ReferenceKey, at position: SIMD3<Float>, melee: Bool) {
-        guard bleeds(target), raceFlags(of: target)?.contains(.noBloodDecal) != true else {
-            return
-        }
+        guard
+            bleeds(target), raceFlags(of: target)?.contains(.noBloodDecal) != true,
+            melee || game.effects.showsProjectileMark(at: position)
+        else { return }
         game.effects.showDefaultBlood(on: target, at: position, melee: melee)
     }
 

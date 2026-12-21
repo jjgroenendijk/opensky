@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Body part data in OpenSky
-description: How OpenSky checks BPTD node names and uses body parts in hits.
+description: How OpenSky checks BPTD node names, finds the part a hit strikes, and sprays blood.
 tags: [format, plugin, actor]
 ---
 
@@ -13,3 +13,33 @@ The record layout and the game's rules are on [the Skyrim page](../../skyrim/for
 
 OpenSky checks each `BPNN` name against the string table of a skeleton mesh, without case, as a
 hit or a miss. A miss is reported, never a crash.
+
+## The struck part
+
+OpenSky finds the struck part from the hit bodies of the target's ragdoll, posed where the
+animation holds them:
+
+1. A swing or bash takes the point of the attacker's `Weapon` node, or of its `Shield` node when the
+   left hand strikes. In a dual strike each weapon uses its own node. An arrow uses the point it
+   touched.
+2. The closest hit body is the one whose shape is nearest that point. A body with part number 0, or
+   without one, is left out.
+3. The walk goes from that body's bone up to the root. The first bone that a part of the `BPTD`
+   names gives the part.
+
+Example: a sword ends next to the left hand of a guard. No part names `NPC L Hand`, so the walk goes
+up the arm to the spine, and the hit strikes the torso.
+
+An arrow that strikes a part with an actor value damages that value, after the attacker's
+`Adjust Limb Damage` perks. A swing never does. Vanilla parts have no actor value, so only a mod
+shows this.
+
+## Blood around a hit
+
+A hit may spray one decal on a nearby surface. The player's hit starts it at the point the swing
+touched, and an NPC's blow 32 units from the middle of its target, on the attacker's side. The
+middle is that of the actor's capsule. The spray runs from the attacker's middle to the target's, or
+to the point an arrow touched.
+
+A mark a projectile leaves shows no model and no decal past `fGunParticleCameraDistance` from the
+camera. Its sound still plays.

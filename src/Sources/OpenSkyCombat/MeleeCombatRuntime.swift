@@ -49,6 +49,8 @@ public final class MeleeCombatRuntime {
     public internal(set) var strikeHand = MeleeStrikeHand.right
     /// The weapon of the blow that lands now, for the hit record.
     private(set) var landingWeapon: FormID?
+    /// The hand that holds it.
+    private(set) var landingHand = MeleeStrikeHand.right
     /// The hand of the press the hold clock is timing.
     var pendingHand = MeleeStrikeHand.right
     var pendingLeftAttack = false
@@ -321,7 +323,10 @@ public final class MeleeCombatRuntime {
         let hits = struckActors(world: world)
         strikeObjects(in: strikeVolume(of: attacker), near: attacker, world: world)
         return hits.flatMap { hit in
-            strikeWeapons.map { apply(hit, weapon: $0, world: world) }
+            strikeWeapons.enumerated().map { index, weapon in
+                landingHand = strikeHand.hand(ofWeapon: index)
+                return apply(hit, weapon: weapon, world: world)
+            }
         }
     }
 

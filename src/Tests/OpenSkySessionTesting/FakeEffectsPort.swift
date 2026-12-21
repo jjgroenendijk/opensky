@@ -26,6 +26,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var showImpactCalls: [ShowImpactCall] = []
     public var placeImpactDecalCalls: [PlaceImpactDecalCall] = []
     public var placeImpactDecalResult = false
+    public var showsProjectileMarkCalls: [SIMD3<Float>] = []
+    public var showsProjectileMarkResult = false
     public var skinDecalsValue: SkinDecalRuntime?
     public var decalsValue: DecalRuntime?
     public var splatterScreenDamageCalls: [Float] = []
@@ -337,6 +339,11 @@ nonisolated extension FakeEffectsPort {
             normal: normal
         ))
         return placeImpactDecalResult
+    }
+
+    public func showsProjectileMark(at position: SIMD3<Float>) -> Bool {
+        showsProjectileMarkCalls.append(position)
+        return showsProjectileMarkResult
     }
 
     public var skinDecals: SkinDecalRuntime {

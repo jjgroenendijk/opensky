@@ -73,8 +73,9 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | `CSCR` flank defaults | A style without a flank distance or stalk time reads 0.2 for each | [combat movement](movement.md#in-opensky) |
 | Flank goal | The free place nearest the NPC's bearing; the stalk jogs to `reach + 128` | [combat movement](movement.md#in-opensky) |
 | Final advance | Within 256 units of the place distance, the advance walks at the target | [combat movement](movement.md#in-opensky) |
-| Struck part | The part whose node lies nearest the hit point; an NPC blow uses the attacker's torso | [body parts](body-parts.md#where-opensky-differs) |
-| Attacker torso | With no torso part, the middle of the attacker's posed bones | [body parts](body-parts.md#where-opensky-differs) |
-| Blood spray ray | A sphere of radius 1 swept against static collision; the hit direction is flat | [body parts](body-parts.md#where-opensky-differs) |
+| Hit body number | A hit body with part number 0 (`P_OTHER`, such as the neck) counts as a body without a number, so no hit strikes it | [body parts](body-parts.md#the-struck-part) |
+| Attacker without a weapon node | The struck body is the one closest to the point of contact, or without one to the middle of the attacker | [body parts](body-parts.md#the-struck-part) |
+| Middle of an actor | The middle of its capsule, not of its model's bounds | [body parts](body-parts.md#blood-around-a-hit) |
+| Blood spray ray | A sphere of radius 1 swept against static collision; the direction runs between the two middles | [body parts](body-parts.md#blood-around-a-hit) |
 | Player detects an actor for battle music | Every fighting actor counts as detected by the player | [combat strength](strength.md#in-opensky) |
 | Sprint speed of a race | The sprint setting, but never slower than the race's run | [combat approach](approach.md#in-opensky) |

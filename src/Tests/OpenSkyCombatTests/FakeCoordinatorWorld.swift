@@ -298,13 +298,10 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     }
 
     var struckParts: [ReferenceKey: StruckBodyPart] = [:]
+    var struckAims: [SIMD3<Float>] = []
+    /// Every actor's posed nodes by name.
+    var nodePoints: [String: SIMD3<Float>] = [:]
     private(set) var limbDamage: [LimbDamageCall] = []
-
-    func struckBodyPart(
-        of target: ReferenceKey, at _: SIMD3<Float>?, from _: ReferenceKey?
-    ) -> StruckBodyPart? {
-        struckParts[target]
-    }
 
     func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {
         values[key]?[index]
@@ -359,6 +356,17 @@ struct CoordinatorCallLog {
 }
 
 extension FakeCoordinatorWorld {
+    func struckBodyPart(
+        of target: ReferenceKey, closestTo point: SIMD3<Float>
+    ) -> StruckBodyPart? {
+        struckAims.append(point)
+        return struckParts[target]
+    }
+
+    func launchNodePoint(of _: ReferenceKey, named name: String) -> SIMD3<Float>? {
+        nodePoints[name]
+    }
+
     func feelsNoPain(_ key: ReferenceKey) -> Bool {
         painless.contains(key)
     }

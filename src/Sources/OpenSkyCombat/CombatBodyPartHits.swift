@@ -1,5 +1,5 @@
-// What a hit does through the body part it struck: the limb's actor value takes
-// damage, and the part's blood impact sprays one decal on a nearby surface.
+// The body part a hit struck and what follows: a projectile damages the limb's actor
+// value, and the part's blood impact sprays one decal on a nearby surface.
 // See docs/skyrim/formats/body-parts.md#in-the-game.
 
 import OpenSkyCombatInterface
@@ -17,12 +17,33 @@ extension CombatShared {
         /// AVIF index 24, Health.
         static let healthIndex: Int32 = 24
 
+        /// The part a hit struck. A projectile's is on the body its contact point touches.
+        /// Any other hit's is on the body closest to the attacker's weapon node, or to the
+        /// contact point or the attacker's middle when its model has no such node.
+        func struckPart(
+            of target: ReferenceKey, by blow: (attacker: ReferenceKey?, hand: MeleeStrikeHand),
+            kind: CombatHitKind, at point: SIMD3<Float>?
+        ) -> StruckBodyPart? {
+            guard kind != .other else { return nil }
+            var aim = point
+            if kind == .melee, let attacker = blow.attacker {
+                let node = NPCLaunchNode.weapon(in: blow.hand)
+                aim = shared.world.launchNodePoint(of: attacker, named: node) ?? point
+                    ?? middle(of: attacker)
+            }
+            guard let aim else { return nil }
+            return shared.world.struckBodyPart(of: target, closestTo: aim)
+        }
+
         func land(
             _ hit: CombatHitRecord, on part: StruckBodyPart, target: ReferenceKey,
             at point: SIMD3<Float>?
         ) {
             damageLimb(hit, part: part, target: target)
-            sprayBlood(hit, part: part, target: target, at: point ?? part.position)
+            sprayBlood(
+                hit, part: part, target: target,
+                at: point ?? blowPoint(hit, on: target) ?? part.position
+            )
         }
 
         private func damageLimb(
@@ -30,15 +51,17 @@ extension CombatShared {
             part: StruckBodyPart,
             target: ReferenceKey
         ) {
-            guard let index = part.actorValue else { return }
+            guard hit.kind == .ranged, let index = part.actorValue else { return }
             let world = shared.world
-            let limb = BodyPartHitRules.limbDamage(
+            var damage = BodyPartHitRules.limbDamage(
                 hit.damage, part: part,
-                baseHealth: world.baseActorValue(at: Self.healthIndex, of: target) ?? 0,
-                playerMultiplier: target == .player ? shared.weaponDamage.playerLimbDamageMult : nil
+                baseHealth: world.baseActorValue(at: Self.healthIndex, of: target) ?? 0
             )
-            guard limb > 0 else { return }
-            world.damageActorValue(at: index, by: limb, of: target)
+            if let attacker = hit.attacker {
+                damage = shared.perks.limbDamage(damage, of: hit, by: attacker, on: target)
+            }
+            guard damage > 0 else { return }
+            world.damageActorValue(at: index, by: damage, of: target)
         }
 
         /// The roll, then a ray from the hit point along the spray; the first world
@@ -51,10 +74,10 @@ extension CombatShared {
             guard
                 let dataSet = part.bloodImpactDataSet,
                 Float(shared.bloodRandom.percent()) < BodyPartHitRules.bloodSprayChance * 100,
-                let source = hit.attacker.flatMap(sourcePosition(of:)) ?? hit.origin
+                let source = hit.attacker.flatMap(middle(of:)) ?? hit.origin
             else { return }
-            var away = point - source
-            away.z = 0
+            // A blow runs from middle to middle, a shot to where it touched.
+            let away = (hit.kind == .melee ? middle(of: target) ?? point : point) - source
             let jitter = SIMD3(draw(), draw(), draw())
             guard
                 let ray = BodyPartHitRules.bloodRay(hitDirection: away, jitter: jitter),
@@ -88,9 +111,23 @@ extension CombatShared {
             return [swept, ground].compactMap(\.self).min { $0.distance < $1.distance }
         }
 
-        private func sourcePosition(of key: ReferenceKey) -> SIMD3<Float>? {
-            key == .player ? shared.world.playerAttacker?.feet
-                : shared.world.residentActor(key: key)?.feet
+        /// Where an NPC's blow bleeds; nil for another hit.
+        private func blowPoint(
+            _ hit: CombatHitRecord, on target: ReferenceKey
+        ) -> SIMD3<Float>? {
+            guard
+                hit.kind == .melee, let attacker = hit.attacker.flatMap(middle(of:)),
+                let target = middle(of: target)
+            else { return nil }
+            return BodyPartHitRules.blowPoint(target: target, attacker: attacker)
+        }
+
+        /// The middle of the body, from its capsule.
+        private func middle(of key: ReferenceKey) -> SIMD3<Float>? {
+            let body = key == .player
+                ? shared.world.playerAttacker.map { ($0.feet, $0.capsule.height) }
+                : shared.world.residentActor(key: key).map { ($0.feet, $0.capsule.height) }
+            return body.map { $0 + SIMD3(0, 0, $1 / 2) }
         }
 
         /// One draw from -1 to 1.

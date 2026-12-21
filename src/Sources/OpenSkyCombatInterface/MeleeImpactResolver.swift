@@ -18,6 +18,9 @@ nonisolated public struct ResolvedMeleeImpact: Equatable, Sendable {
     /// A projectile's flight direction, which its decal projects along.
     public var direction: SIMD3<Float>?
 
+    /// A projectile left the mark, which then shows only near the camera.
+    public var isProjectileMark = false
+
     /// The impact as the player's own normal hit plays it: the `IPCT` `NAM1` second sound
     /// in place of the main one, when it has one (docs/skyrim/formats/footstep.md#ipct).
     public func playedByThePlayer() -> ResolvedMeleeImpact {

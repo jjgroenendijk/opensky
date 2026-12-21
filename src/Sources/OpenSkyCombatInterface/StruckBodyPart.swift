@@ -1,6 +1,7 @@
 // The body part a hit struck, and what its `BPND` values do to the hit.
 // See docs/skyrim/formats/body-parts.md#in-the-game.
 
+import Foundation
 public import OpenSkyFormatsESM
 import simd
 
@@ -11,7 +12,6 @@ nonisolated public struct StruckBodyPart: Equatable, Sendable {
     public var node: String
     /// The node's place in the world when the hit landed.
     public var position: SIMD3<Float>
-    public var damageMultiplier: Float
     public var healthPercent: UInt8
     /// An AVIF index, or nil for none.
     public var actorValue: Int32?
@@ -22,7 +22,6 @@ nonisolated public struct StruckBodyPart: Equatable, Sendable {
         partType: UInt8,
         node: String,
         position: SIMD3<Float> = .zero,
-        damageMultiplier: Float = 1,
         healthPercent: UInt8 = 0,
         actorValue: Int32? = nil,
         bloodImpactDataSet: FormID? = nil
@@ -30,7 +29,6 @@ nonisolated public struct StruckBodyPart: Equatable, Sendable {
         self.partType = partType
         self.node = node
         self.position = position
-        self.damageMultiplier = damageMultiplier
         self.healthPercent = healthPercent
         self.actorValue = actorValue
         self.bloodImpactDataSet = bloodImpactDataSet
@@ -40,49 +38,57 @@ nonisolated public struct StruckBodyPart: Equatable, Sendable {
 /// Where a part sits in the world, for the pick.
 nonisolated public struct BodyPartPlacement: Equatable, Sendable {
     public var partType: UInt8
+    /// The part's skeleton node.
+    public var node: String
     public var position: SIMD3<Float>
     /// The `BPND` to-hit chance. A part at 0 is never noted.
     public var toHitChance: UInt8
 
-    public init(partType: UInt8, position: SIMD3<Float>, toHitChance: UInt8) {
+    public init(partType: UInt8, node: String, position: SIMD3<Float>, toHitChance: UInt8) {
         self.partType = partType
+        self.node = node
         self.position = position
         self.toHitChance = toHitChance
     }
 }
 
 nonisolated public enum BodyPartHitRules {
-    /// The pick of the part a hit at `point` struck: the part whose node lies nearest.
-    /// A part with a to-hit chance of 0 gives none.
+    /// The part a hit struck: `nodes` runs from the struck body's node up to the root, and
+    /// the first one that is a part's node decides. A part with a to-hit chance of 0 gives
+    /// none.
     public static func struckPart(
-        _ parts: [BodyPartPlacement], at point: SIMD3<Float>
+        _ parts: [BodyPartPlacement], along nodes: [String]
     ) -> BodyPartPlacement? {
-        guard
-            let nearest = parts.min(by: {
-                simd_distance_squared($0.position, point)
-                    < simd_distance_squared($1.position, point)
-            }),
-            nearest.toHitChance > 0
-        else { return nil }
-        return nearest
+        for node in nodes {
+            if
+                let part = parts.first(where: {
+                    $0.node.caseInsensitiveCompare(node) == .orderedSame
+                })
+            {
+                return part.toHitChance > 0 ? part : nil
+            }
+        }
+        return nil
     }
 
-    /// The part's multiplier counts only for a ranged weapon, and never lowers a hit.
-    public static func damageMultiplier(of part: StruckBodyPart?, kind: CombatHitKind) -> Float {
-        guard let part, kind == .ranged, part.damageMultiplier.isFinite else { return 1 }
-        return max(1, part.damageMultiplier)
+    /// How far from the middle of the target an NPC's blow bleeds, toward the attacker.
+    public static let blowPointDistance: Float = 32
+
+    /// Where an NPC's blow bleeds: `target` and `attacker` are the middles of the two bodies.
+    public static func blowPoint(target: SIMD3<Float>, attacker: SIMD3<Float>) -> SIMD3<Float> {
+        let toAttacker = attacker - target
+        guard simd_length_squared(toAttacker) > 1e-8 else { return target }
+        return target + simd_normalize(toAttacker) * blowPointDistance
     }
 
-    /// `damage / (base Health * health percent / 100) * 100`, then the player's limb
-    /// multiplier. A health percent of 0 gives none; a base Health of 0 or less gives
-    /// the raw damage.
+    /// `damage / (base Health * health percent / 100) * 100`. A health percent of 0 gives
+    /// none; a base Health of 0 or less gives the raw damage.
     public static func limbDamage(
-        _ damage: Float, part: StruckBodyPart, baseHealth: Float, playerMultiplier: Float?
+        _ damage: Float, part: StruckBodyPart, baseHealth: Float
     ) -> Float {
         guard part.healthPercent > 0, damage > 0 else { return 0 }
-        let share = baseHealth > 0
+        return baseHealth > 0
             ? damage / (baseHealth * Float(part.healthPercent) / 100) * 100 : damage
-        return share * (playerMultiplier ?? 1)
     }
 
     /// Blood around a hit sprays along twice the hit direction plus a jitter of up to

@@ -32,6 +32,8 @@ public protocol EffectsPort: AnyObject {
     @discardableResult func placeImpactDecal(
         _ decal: ImpactDecal, at position: SIMD3<Float>, normal: SIMD3<Float>
     ) -> Bool
+    /// Whether the mark a projectile leaves at `position` is near enough to the camera to show.
+    func showsProjectileMark(at position: SIMD3<Float>) -> Bool
     var skinDecals: SkinDecalRuntime { get }
     /// The decals placed in the world, such as blood on the ground.
     var decals: DecalRuntime { get }

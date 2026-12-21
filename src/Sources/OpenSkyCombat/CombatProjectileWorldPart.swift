@@ -83,7 +83,9 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
     }
 
     func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {
-        shared.pendingCommands.append(.playImpact(impact, at: position))
+        var mark = impact
+        mark.isProjectileMark = true
+        shared.pendingCommands.append(.playImpact(mark, at: position))
     }
 
     func placeImpactHazard(_ hazard: FormID, at position: SIMD3<Float>, launch: HazardLaunch) {

@@ -49,6 +49,17 @@ final class CombatPerkTerms {
             .binding(.weapon, to: items?.conditionSubject(of: blow.weapon))
     }
 
+    /// The attacker's perks on the damage `hit` deals to one limb.
+    func limbDamage(
+        _ damage: Float, of hit: CombatHitRecord, by attacker: ReferenceKey, on target: ReferenceKey
+    ) -> Float {
+        perkValue(
+            damage, at: .adjustLimbDamage, on: attacker,
+            subjects: PerkEvaluationSubjects(owner: attacker, target: target)
+                .binding(.weapon, to: items?.conditionSubject(of: hit.weapon))
+        )
+    }
+
     /// The struck actor owns the perk; the attacker and its weapon are bound.
     func defenceSubjects(_ blow: CombatBlow, on target: ReferenceKey) -> PerkEvaluationSubjects {
         PerkEvaluationSubjects(owner: target, attacker: blow.attacker)

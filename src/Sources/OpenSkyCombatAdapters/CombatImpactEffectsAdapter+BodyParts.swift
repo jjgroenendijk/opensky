@@ -1,5 +1,5 @@
-// The body part a hit struck: the part of the race's `BPTD` whose node, in the actor's
-// current pose, lies nearest the hit point. See docs/skyrim/formats/body-parts.md#in-the-game.
+// The body part a hit struck: the part of the race's `BPTD` whose node holds the struck hit
+// body, or a parent of it. See docs/skyrim/formats/body-parts.md#in-the-game.
 
 import Foundation
 import OpenSkyActorPresentation
@@ -11,12 +11,11 @@ import OpenSkySessionInterface
 import simd
 
 extension CombatImpactEffectsAdapter {
-    /// The part a hit at `point` struck. With no point the line from the attacker's torso
-    /// decides: the part nearest that torso.
+    /// The part on the hit body of `target` closest to `point`.
     public func struckBodyPart(
-        of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
+        of target: ReferenceKey, closestTo point: SIMD3<Float>
     ) -> StruckBodyPart? {
-        BodyPartHits(owner: self).struckBodyPart(of: target, at: point, from: attacker)
+        BodyPartHits(owner: self).struckBodyPart(of: target, closestTo: point)
     }
 
     /// Where the posed node `name` of the actor's 3D is, matched in any case; nil without it.
@@ -38,16 +37,16 @@ extension CombatImpactEffectsAdapter {
 }
 
 extension CombatImpactEffectsAdapter.BodyPartHits {
-    /// The part a hit at `point` struck. With no point the line from the attacker's torso
-    /// decides: the part nearest that torso.
     func struckBodyPart(
-        of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
+        of target: ReferenceKey, closestTo point: SIMD3<Float>
     ) -> StruckBodyPart? {
         guard let resolved = bodyParts(of: target) else { return nil }
         let placed = placements(of: target, parts: resolved.record)
         guard
-            let aim = point ?? attacker.flatMap(torso(of:)),
-            let hit = BodyPartHitRules.struckPart(placed.map(\.placement), at: aim),
+            let hit = BodyPartHitRules.struckPart(
+                placed.map(\.placement),
+                along: owner.game.ragdoll.closestHitNodes(of: target, to: point)
+            ),
             let part = placed.first(where: { $0.placement.partType == hit.partType })?.part,
             let node = part.nodeName, let data = part.nodeData
         else { return nil }
@@ -59,7 +58,7 @@ extension CombatImpactEffectsAdapter.BodyPartHits {
         .flatMap { records.loadOrderFormID($0) }
         return StruckBodyPart(
             partType: data.partType, node: node, position: hit.position,
-            damageMultiplier: data.damageMultiplier, healthPercent: data.healthPercent,
+            healthPercent: data.healthPercent,
             actorValue: data.actorValue < 0 ? nil : Int32(data.actorValue),
             bloodImpactDataSet: bloodSet
         )
@@ -83,28 +82,12 @@ extension CombatImpactEffectsAdapter.BodyPartHits {
             let position = SIMD3(bone.columns.3.x, bone.columns.3.y, bone.columns.3.z)
             return (
                 BodyPartPlacement(
-                    partType: data.partType, position: position, toHitChance: data.toHitChance
+                    partType: data.partType, node: node, position: position,
+                    toHitChance: data.toHitChance
                 ),
                 part
             )
         }
-    }
-
-    private func torso(of key: ReferenceKey) -> SIMD3<Float>? {
-        if
-            let parts = bodyParts(of: key)?.record,
-            let torso = placements(of: key, parts: parts)
-                .first(where: { $0.placement.partType == 0 })
-        {
-            return torso.placement.position
-        }
-        // Without a torso part, the middle of the posed bones stands in.
-        let bones = owner.game.effectsWorld.effectBones(of: key).values
-        guard !bones.isEmpty else { return nil }
-        let sum = bones.reduce(SIMD3<Float>.zero) {
-            $0 + SIMD3($1.columns.3.x, $1.columns.3.y, $1.columns.3.z)
-        }
-        return sum / Float(bones.count)
     }
 
     private func bodyParts(of key: ReferenceKey) -> ResolvedRecord<BodyPartData>? {
