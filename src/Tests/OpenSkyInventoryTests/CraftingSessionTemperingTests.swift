@@ -73,6 +73,10 @@ struct TemperingTests {
         #expect(Tempering.maximumLevel(smithing: 15) == 1)
         #expect(Tempering.maximumLevel(smithing: 100) == 4)
         #expect(Tempering.maximumLevel(smithing: 100, perk: 1) == 6)
+        // 1.1 + 0.005 × (1 + 0.5825 × 16) = 1.152 rounds up; at skill 30 it is 1.149.
+        #expect(Tempering.maximumLevel(smithing: 30) == 1)
+        #expect(Tempering.maximumLevel(smithing: 31) == 2)
+        #expect(Tempering.maximumLevel(smithing: 0) == 1)
         #expect(Tempering.maximumLevel(smithing: .nan) == 0)
     }
 

@@ -5,7 +5,7 @@ import Foundation
 
 nonisolated public struct CraftingSkillUseSettings: Equatable, Sendable {
     /// `fConstructibleSkillUseConst`, `...Mult`, and `fConstructibleSkilluseExp`:
-    /// one made item gives `const + mult × value^exp`.
+    /// a craft gives `const + mult × (value × count)^exp`.
     public var constructConst: Float = 25
     public var constructMult: Float = 3
     public var constructExponent: Float = 0.65
@@ -25,8 +25,8 @@ nonisolated public struct CraftingSkillUseSettings: Equatable, Sendable {
 
     /// Experience for making `count` items of base value `value`.
     public func constructed(value: Float, count: Int) -> Float {
-        let each = constructConst + constructMult * pow(max(0, value), constructExponent)
-        return each * Float(max(0, count))
+        let total = value * Float(count)
+        return constructConst + constructMult * pow(total > 0 ? total : 1, constructExponent)
     }
 
     /// Experience for raising an item of base value `value` by `levels` quality levels:

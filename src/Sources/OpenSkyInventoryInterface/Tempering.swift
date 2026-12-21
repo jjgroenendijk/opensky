@@ -1,5 +1,6 @@
-// The tempering formulas from UESP "Skyrim:Smithing": the quality a skill reaches
-// and the bonus a quality gives. See docs/skyrim/items/crafting.md.
+// The tempering formulas: the quality a skill reaches and the bonus a quality gives.
+// A level is a tenth of an item's condition over the plain 1.0, so level 1 is 1.1.
+// See docs/skyrim/items/crafting.md.
 
 import Foundation
 
@@ -7,15 +8,14 @@ nonisolated public enum Tempering {
     /// UESP names for levels 1 to 6. Higher levels exist past Legendary.
     public static let names = ["Fine", "Superior", "Exquisite", "Flawless", "Epic", "Legendary"]
 
-    /// The skill offset in the UESP effective-skill formula.
-    static let skillOffset: Float = 13.29
-
-    /// `floor((effective skill + 38) * 3 / 103)`. `perk` is 1 with the matching
-    /// smithing perk, which doubles the skill above the offset.
+    /// The best condition is `1.1 + 0.005 * (1 + 0.5825 * (skill - 15))`, rounded to a
+    /// tenth. `perk` is 1 with the matching smithing perk, which doubles the part above 1.1.
     public static func maximumLevel(smithing: Float, perk: Float = 0) -> Int32 {
         guard smithing.isFinite, perk.isFinite else { return 0 }
-        let effective = (smithing - skillOffset) * (1 + max(0, perk)) + skillOffset
-        return Int32(clamping: Int(max(0, ((effective + 38) * 3 / 103).rounded(.down))))
+        // Counted in tenths over 1.1, so level 1 is zero.
+        let gain = 0.05 * (1 + 0.5825 * (smithing - 15))
+        let scaled = gain > 0 ? gain * max(0, 1 + perk) : gain
+        return Int32(clamping: Int(max(0, 1 + min(scaled, 1_000_000)).rounded()))
     }
 
     /// `(3.6 * level - 1.6) * factor`. The factor is 1 for body armor and 0.5 for
