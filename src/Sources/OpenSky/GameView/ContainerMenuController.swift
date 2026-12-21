@@ -223,12 +223,15 @@ final class ContainerMenuController {
     /// Brings the mode's vanilla movie up in place of the gameplay HUD.
     private func startMovie() {
         let mode = mode
+        let tradeTexts = game.inventory.containerTrade.tradeTexts
         movie.start(MenuMovie(
             path: ContainerMenuMovieBridge.moviePath(for: mode),
             activationTicks: Self.activationTicks,
             prepare: ContainerMenuMovieBridge.prepare(runtime:),
             activate: { [weak self] runtime in
-                ContainerMenuMovieBridge.activate(runtime: runtime, mode: mode) { [weak self] in
+                ContainerMenuMovieBridge.activate(
+                    runtime: runtime, mode: mode, tradeTexts: tradeTexts
+                ) { [weak self] in
                     self?.apply($0)
                 }
             },
@@ -439,7 +442,7 @@ extension ContainerMenuTransfers {
             }
             if reply.merchantShort {
                 owner.pendingSale = (entry, count)
-                if !owner.showMovieConfirm(reply.text, count: count) {
+                if !owner.showMovieRawDeal(count: count) {
                     owner.note(
                         reply
                             .text + " Accept sells for the merchant's gold; cancel keeps the item."

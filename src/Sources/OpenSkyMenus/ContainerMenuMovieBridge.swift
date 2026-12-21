@@ -7,6 +7,7 @@
 
 import Foundation
 public import OpenSkyFormatsSWF
+public import OpenSkyGameData
 
 /// What the movie asked the engine to do.
 nonisolated public enum ContainerMenuAction: Equatable, Sendable {
@@ -79,11 +80,9 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     public static let sinkHostFunctions = [
         "myLog", "PlaySound", "RequestItemCardInfo", "UpdateItem3D", "ShowRawDealWarning"
     ]
-    /// `GetRawDealWarningString` is the barter menu's "are you sure" text. Its
-    /// only vanilla string is `sNotEnoughVendorGold` — the sell-for-less
-    /// warning — and this engine refuses such a sale instead, so it answers the
-    /// empty string rather than being left unanswered (docs/skyrim/items/barter.md).
-    public static let emptyStringHostFunctions = ["GetRawDealWarningString"]
+    /// The barter movie asks for this text when a sale is worth more than `iVendorGold`,
+    /// and shows the answer as its confirm message (docs/skyrim/items/barter.md).
+    public static let rawDealFunction = "GetRawDealWarningString"
 
     /// The calls that reach an engine action, per mode. `ItemTransfer`,
     /// `TakeAllItems` and `EquipItem` are in `containermenu.swf`'s pool and not
@@ -105,9 +104,6 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
         for name in sinkHostFunctions {
             runtime.registerHostFunction(name) { _ in .undefined }
         }
-        for name in emptyStringHostFunctions {
-            runtime.registerHostFunction(name) { _ in .string("") }
-        }
         let global = runtime.runtime.globalObject
         for name in globalSinkFunctions {
             AS2Runtime.method(runtime.runtime, on: global, name: name) { _ in .undefined }
@@ -120,6 +116,7 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     public static func activate(
         runtime: SWFMovieRuntime,
         mode: ContainerMenuModel.Mode,
+        tradeTexts: TradeTexts = .vanilla,
         onAction: @escaping @MainActor @Sendable (ContainerMenuAction) -> Void
     ) {
         for name in actionHostFunctions(for: mode) {
@@ -129,6 +126,13 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
                 let resolved = action(named: name, arguments: call.arguments)
                 MainActor.assumeIsolated { onAction(resolved) }
                 return .undefined
+            }
+        }
+        if mode == .barter {
+            runtime.registerHostFunction(rawDealFunction) { call in
+                .string(rawDealText(
+                    arguments: call.arguments, texts: tradeTexts, runtime: call.movie
+                ))
             }
         }
         runtime.callMovie("SetPlatform", arguments: [.number(pcPlatform)])
@@ -154,10 +158,9 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     /// through `SetBarterInfo`.
     public static func publish(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
         let pane = model.active
-        let categories = pane.categoryLabels
         let entries = pane.entries
         InventoryMenuMovieBridge.publish(
-            rows: InventoryMenuMovieBridge.categoryRows(pane),
+            rows: categoryRows(model),
             atPath: categoryListPath,
             runtime: runtime
         )
@@ -169,10 +172,7 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
             runtime: runtime
         )
         InventoryMenuMovieBridge.invalidate(runtime: runtime)
-        InventoryMenuMovieBridge.select(
-            pane.selectedCategoryIndex, count: categories.count,
-            atPath: categoryListPath, runtime: runtime
-        )
+        selectCategory(of: model, runtime: runtime)
         InventoryMenuMovieBridge.select(
             pane.selectedIndex, count: entries.count,
             atPath: itemListPath, runtime: runtime

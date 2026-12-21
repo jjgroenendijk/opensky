@@ -99,10 +99,15 @@ extension ContainerMenuController {
     // MARK: - Transactions
 
     /// Take, store, buy or sell, according to the mode and the side. A stack of
-    /// more than five asks how many first, as the vanilla movies do.
+    /// more than five asks how many first, as the vanilla movies do. A weightless stack
+    /// leaves a container whole.
     func activateSelection() {
         guard let entry = model.selectedEntry else {
             note("No row selected.")
+            return
+        }
+        if model.takesWholeStack {
+            move(entry, count: entry.count)
             return
         }
         if
