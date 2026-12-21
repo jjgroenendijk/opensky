@@ -16,14 +16,10 @@ nonisolated public protocol BehaviorClip {
     /// clip by the implementation. Never throws: a sampling failure comes back
     /// as an empty sample list, which leaves every bone at the reference pose.
     func samples(at time: Float) -> [HKABoneTransformSample]
-    /// True when the clip's own data says it carries authored travel
-    /// (`hkaAnimation.m_extractedMotion`). False means the clip animates in
-    /// place, and the evaluator reports no root motion for it at all rather
-    /// than differencing a root bone that only jitters.
-    var carriesExtractedMotion: Bool { get }
     /// Sampled frames in the clip; 0 when unknown.
     var frameCount: Int { get }
-    /// The decoded travel path when the clip carries an even-sampled one.
+    /// The clip's travel path. A clip without one animates in place, however far its root
+    /// bone moves.
     var referenceFrame: HKADefaultAnimatedReferenceFrame? { get }
     /// The clip's own annotations, earliest first, in seconds from clip start.
     /// Each one names an event the evaluator raises as playback passes it —
@@ -38,12 +34,6 @@ nonisolated public protocol BehaviorClip {
 }
 
 nonisolated extension BehaviorClip {
-    /// In place unless the clip says otherwise. A clip built in code carries no
-    /// reference frame, and neither does any vanilla animation.
-    public var carriesExtractedMotion: Bool {
-        false
-    }
-
     public var referenceFrame: HKADefaultAnimatedReferenceFrame? {
         nil
     }
@@ -120,10 +110,6 @@ nonisolated public struct SplineBehaviorClip: BehaviorClip, Sendable {
 
     public var duration: Float {
         animation.duration
-    }
-
-    public var carriesExtractedMotion: Bool {
-        animation.carriesExtractedMotion
     }
 
     public var frameCount: Int {

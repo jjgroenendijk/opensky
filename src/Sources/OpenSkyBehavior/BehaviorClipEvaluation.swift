@@ -72,14 +72,15 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let samples = clip.samples(at: window.start + state.localTime)
         let mirror = clipMirror(for: generator)
         var pose = clipPose(clip, samples: samples, mirror: mirror)
-        let motion = clip.referenceFrame.map { frame in
-            jumped ? .identity : frame.motion(
-                from: window.start + state.previousLocalTime,
-                to: window.start + state.localTime,
-                wrapped: crossing.wrapped,
-                window: window.start ... window.start + window.length
-            )
-        } ?? rootMotion(&state, clip: clip, samples: samples, crossing: crossing)
+        // A clip without a reference frame animates in place, and a jump in time is not
+        // walking either.
+        let frame = jumped ? nil : clip.referenceFrame
+        let motion = frame?.motion(
+            from: window.start + state.previousLocalTime,
+            to: window.start + state.localTime,
+            loops: crossing.loops,
+            window: window.start ... window.start + window.length
+        ) ?? .identity
         pose.rootMotion = mirror?.mirroring(motion) ?? motion
         if !state.isHeldAtStart {
             fireTriggers(generator, state: state, window: window, crossing: crossing)
@@ -120,31 +121,19 @@ nonisolated extension BehaviorGraphInstance.Clips {
         return graph.mirror
     }
 
-    /// Places a freshly activated clip at `m_startTime` and records the root
-    /// bone at both window edges, so a wrap can report the travel across the
-    /// seam without sampling twice every update. A bound start time wins: the
+    /// Places a freshly activated clip at `m_startTime`. A bound start time wins: the
     /// sword swings author 0.333 but bind `attackIntroLength`, whose starting value is 0.
     private func seedIfNeeded(
         _ state: inout BehaviorNodeState,
         play: BehaviorClipPlay,
         bound: [String: BehaviorVariableValue]
     ) {
-        let (clip, window, generator) = (play.clip, play.window, play.generator)
-        // Keyed on `hasSeeded` rather than on a sampled root pose, because a
-        // clip that animates no root bone would otherwise reseed every update
-        // and never advance.
+        let (window, generator) = (play.window, play.generator)
         guard !state.hasSeeded else { return }
         state.hasSeeded = true
         let start = bound.float("m_startTime", or: generator.startTime)
         state.localTime = min(max(start.isFinite ? start : 0, 0), window.length)
         state.previousLocalTime = state.localTime
-        state.windowStartRootPose = rootPose(of: clip.samples(at: window.start))
-        state.windowEndRootPose = rootPose(
-            of: clip.samples(at: window.start + window.length)
-        )
-        state.previousRootPose = rootPose(
-            of: clip.samples(at: window.start + state.localTime)
-        )
     }
 
     /// Applies `advance` under the generator's playback mode, and returns the way the clip
@@ -163,11 +152,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
             if state.localTime < 0 {
                 state.localTime += window.length
             }
-            let wrapped = raw >= window.length || raw < 0
-            if wrapped {
-                state.cycleCount += 1
-            }
-            return wrapped ? .wrapped : .direct
+            let loops = Int(((raw - state.localTime) / window.length).rounded())
+            state.cycleCount += abs(loops)
+            return loops == 0 ? .direct : .looped(loops)
         case 2:
             let fraction = bound.float(
                 "m_userControlledTimeFraction", or: generator.userControlledTimeFraction
@@ -214,50 +201,6 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         state.localTime = target
         return true
-    }
-
-    // MARK: - Root motion
-
-    /// This update's root travel, or identity. A clip without `m_extractedMotion`
-    /// animates in place, and differencing its root wander moved the capsule; a phase
-    /// jump is not walking either. The previous root pose is still tracked.
-    private func rootMotion(
-        _ state: inout BehaviorNodeState,
-        clip: any BehaviorClip,
-        samples: [HKABoneTransformSample],
-        crossing: BehaviorClipCrossing
-    ) -> BehaviorRootMotion {
-        let (wrapped, jumped) = (crossing.wrapped, crossing.jumped)
-        guard
-            let current = rootPose(of: samples),
-            let previous = state.previousRootPose
-        else {
-            state.previousRootPose = rootPose(of: samples) ?? state.previousRootPose
-            return .identity
-        }
-        defer { state.previousRootPose = current }
-        guard clip.carriesExtractedMotion else { return .identity }
-        // A reference frame that is not the even-sampled kind is approximated
-        // from the root bone, and tallied.
-        graph.tally.note(.clipExtractedMotionApproximated)
-        guard !jumped else { return .identity }
-        guard
-            wrapped,
-            let windowEnd = state.windowEndRootPose,
-            let windowStart = state.windowStartRootPose
-        else {
-            return BehaviorPoseMath.rootMotion(
-                from: previous, to: current, isExtracted: true
-            )
-        }
-        return BehaviorPoseMath.concatenating(
-            BehaviorPoseMath.rootMotion(from: previous, to: windowEnd, isExtracted: true),
-            BehaviorPoseMath.rootMotion(from: windowStart, to: current, isExtracted: true)
-        )
-    }
-
-    private func rootPose(of samples: [HKABoneTransformSample]) -> HKABonePose? {
-        samples.first { $0.boneIndex == graph.skeleton.rootBoneIndex }?.pose
     }
 
     // MARK: - Triggers
@@ -396,7 +339,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let afterStart = includingStart
             ? point >= state.previousLocalTime
             : point > state.previousLocalTime
-        guard crossing.wrapped else {
+        guard crossing.loops != 0 else {
             return afterStart && point <= state.localTime
         }
         return afterStart || point <= state.localTime
@@ -416,8 +359,12 @@ nonisolated struct BehaviorClipCrossing {
     let jumped: Bool
     let justSeeded: Bool
 
-    var wrapped: Bool {
-        travel == .wrapped
+    /// The window edges a looping clip passed, below 0 when it plays backwards.
+    var loops: Int {
+        if case let .looped(count) = travel {
+            return count
+        }
+        return 0
     }
 }
 
@@ -425,8 +372,9 @@ nonisolated struct BehaviorClipCrossing {
 nonisolated enum BehaviorClipTravel: Equatable {
     /// Straight on, or a jump to a time set from outside.
     case direct
-    /// Past one window edge and in again at the other.
-    case wrapped
+    /// Past one window edge and in again at the other, this many times. Below 0 when the
+    /// clip plays backwards.
+    case looped(Int)
     /// A ping-pong clip's stretches, with a turn between each two.
     case turned([BehaviorClipLeg])
 }

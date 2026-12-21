@@ -233,8 +233,8 @@ struct BehaviorClipTests {
         #expect(wrapped.rootMotion.isExtracted)
     }
 
-    /// The same ramp clip with `m_extractedMotion` null, as in every vanilla
-    /// animation, reports no travel however far its root bone moves.
+    /// The same ramp clip without a reference frame reports no travel however far its root bone
+    /// moves.
     @Test func anInPlaceClipReportsNoRootMotion() throws {
         let graph = try rootMotionGraph(carriesExtractedMotion: false)
         let result = graph.update(deltaTime: 0.5)
@@ -244,17 +244,12 @@ struct BehaviorClipTests {
         #expect(result.bones[0] == BehaviorFixture.skeleton().referencePose[0])
     }
 
-    /// Approximating an extracted-motion clip's travel from the root bone is
-    /// tallied, because `hkaAnimatedReferenceFrame` itself is not decoded.
-    @Test func extractedMotionApproximationIsTallied() throws {
-        let extracted = try rootMotionGraph(carriesExtractedMotion: true)
-        extracted.update(deltaTime: 0.5)
-        let gap = BehaviorTally.Gap.clipExtractedMotionApproximated.rawValue
-        #expect(extracted.tally.featureGaps[gap] != nil)
-
-        let inPlace = try rootMotionGraph(carriesExtractedMotion: false)
-        inPlace.update(deltaTime: 0.5)
-        #expect(inPlace.tally.featureGaps[gap] == nil)
+    @Test func eachExtraLoopInOneUpdateTravelsTheWholeClip() throws {
+        let graph = try rootMotionGraph(carriesExtractedMotion: true)
+        graph.update(deltaTime: 0.5)
+        // 0.5 to 1.0 is 15 units, one whole clip is 30, and 0.0 to 0.25 is 7.5.
+        let motion = graph.update(deltaTime: 1.75).rootMotion
+        #expect(abs(motion.translation.x - 52.5) < tolerance)
     }
 
     /// One clip generator over the ramp clip, bound to the root bone.

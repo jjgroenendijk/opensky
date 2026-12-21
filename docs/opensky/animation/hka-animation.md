@@ -13,8 +13,9 @@ masks, block layout, vector packing, and 40-bit quaternions in Swift. No code wa
 
 `openskycli animation <hkx-key>` prints a clip (see [CLI](../tools/cli.md)).
 
-OpenSky still reads whether the `m_extractedMotion` pointer is set. A clip with that pointer
-set is a root motion clip.
+OpenSky reads whether the `m_extractedMotion` pointer is set. A clip moves its actor only when
+the file also holds an `hkaDefaultAnimatedReferenceFrame`
+([behaviour runtime](behavior-runtime.md#output)).
 
 OpenSky merges all annotation tracks and sorts by time. A bad entry is skipped, because a clip
 with no annotations still animates.

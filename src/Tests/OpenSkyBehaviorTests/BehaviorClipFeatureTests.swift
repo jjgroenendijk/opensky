@@ -84,12 +84,16 @@ struct BehaviorClipFeatureTests {
 
     /// A wrap travels to the end and on from the start: 0.5 + 0.5.
     @Test func aWrapAddsTheRunToTheEndAndFromTheStart() {
-        let straight = Self.frame.motion(from: 0.25, to: 0.75, wrapped: false, window: 0 ... 2)
+        let straight = Self.frame.motion(from: 0.25, to: 0.75, loops: 0, window: 0 ... 2)
         #expect(Self.close(straight.translation, SIMD3(0.5, 0, 0)))
         #expect(straight.isExtracted)
-        let wrapped = Self.frame.motion(from: 1.5, to: 0.5, wrapped: true, window: 0 ... 2)
-        // The run to the end turns by the heading change, 0.25 rad, before the second run.
-        #expect(abs(wrapped.translation.x - (0.5 + 0.5 * cos(0.25))) < 1e-4)
+        let wrapped = Self.frame.motion(from: 1.5, to: 0.5, loops: 1, window: 0 ... 2)
+        // The clip faces 0.25 rad at 1.5 s, so its travel along x is seen turned by that.
+        // The second run is turned back by the 0.25 rad of the first.
+        #expect(abs(wrapped.translation.x - cos(0.25)) < 1e-4)
+        #expect(abs(wrapped.translation.y) < 1e-4)
+        let backward = Self.frame.motion(from: 0.5, to: 1.5, loops: -1, window: 0 ... 1.5)
+        #expect(Self.close(backward.translation, SIMD3(-0.5, 0, 0)))
     }
 
     // MARK: - Pose matching

@@ -62,10 +62,6 @@ nonisolated public struct PairedBehaviorClip: BehaviorClip {
         base.duration
     }
 
-    public var carriesExtractedMotion: Bool {
-        base.carriesExtractedMotion
-    }
-
     public var isAdditive: Bool {
         base.isAdditive
     }
