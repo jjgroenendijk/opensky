@@ -93,8 +93,9 @@ frame time, so it goes on while the world is paused. `openskycli game debug fade
   engine itself names. Activating the pile activates the actor too, so the player searches the
   dead actor's inventory through the pile.
 - `UnLockOwnedDoorsInCell` unlocks the doors of the actor's cell that its base owns.
-- `KnockAreaEffect(afMagnitude, afRadius)` staggers the actors in the radius by the rule on the
-  Skyrim page.
+- `KnockAreaEffect(afMagnitude, afRadius)` staggers each loaded actor in the radius except the
+  caller. The strength is the one on the Skyrim page, after the "Mod Incoming Stagger" perk entry
+  point, at most 1.
 - `ForceAddRagdollToWorld` starts a ragdoll at once.
 - `PlayImpactEffect` casts a line from the reference, or from the named node, along the given
   direction and length. The direction turns with the node when `abApplyNodeRotation` is set:
@@ -162,7 +163,8 @@ and a node name on each. Each end is one of three kinds:
 | A loose body | the key in `HangingKeyAttachOnLoad` | The whole body is held; the node name is not checked |
 | Any other reference's node | the rope's `JointHelper01`, the peg's `AttachDummy` | A fixed point, read from the model |
 
-Two ragdoll ends make a link. A ragdoll or loose end with a fixed end makes a pin. Any other
+Two ragdoll ends, two loose ends, or one of each make a link. A ragdoll or loose end with a
+fixed end makes a pin. Any other
 pair, and a living actor that is not ragdolling, answers false, as the CK wiki says the game
 does. The add waits while the fixed end's model loads, because the wiki lists both natives as
 latent. [Ragdoll solver](../physics/ragdoll-solver.md#script-links) has the solve.
