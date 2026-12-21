@@ -128,6 +128,7 @@ extension RuntimeStateCoreAdapter {
         let swimmers = game.streamer.npcMovement.swimmingActors()
         for key in states.keys {
             states[key]?.isSwimming = swimmers.contains(key)
+            states[key]?.isSneaking = game.actorWorld.isSneaking(key)
         }
         states[.player] = player
         return ActorStateResolution.fight(

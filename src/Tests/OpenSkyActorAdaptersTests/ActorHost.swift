@@ -15,7 +15,7 @@ import simd
 final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGraphVoiceHost,
     ActorGraphWorldHost,
     ActorBreathHost,
-    ActorNamesHost,
+    ActorNamesHost, ActorStanceHost,
     ActorWorldHost,
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,
     DragonFlightWorldHost,
