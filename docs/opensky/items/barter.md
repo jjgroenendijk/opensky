@@ -73,7 +73,8 @@ hands: the gold part of the exchange is skipped, not refused.
 
 ## Quantity and selling for less
 
-Moving a stack of more than five opens the quantity slider. A smaller stack moves one item. The
+Moving a stack of more than five opens the quantity slider. A smaller stack moves one item. A
+weightless stack leaves a container whole, with no slider. The
 same slider places items into pockets.
 With a movie, both questions are drawn on the item card, at
 `/Menu_mc/ItemCardFadeHolder_mc/ItemCard_mc`, the same path as in the inventory movie. The engine
@@ -81,8 +82,9 @@ decides when to ask, and the card asks:
 
 - The count: `ShowQuantityMenu(count)`. The slider starts at the whole stack, and left and right
   move it by one ([inventory quantity](../ui/inventory-menu.md#quantity)).
-- The sale: `ShowConfirmMessage(text)` with the `sNotEnoughVendorGold` text. The engine first
-  writes the count to the barter menu's `iConfirmAmount`, which `onTransactionConfirm` sells.
+- The sale: the barter movie asks its own raw deal question. A sale of one item goes to the
+  movie's `onQuantityMenuSelect`, as an answer of the slider does. A sale the movie sends back
+  pays at most the merchant's gold.
 
 The engine reads only the amount, and takes the side from its own model. The engine sends keys to
 the movie while one is open.
@@ -118,14 +120,17 @@ Measured on the user's installed movies with `openskycli swf action-run --movie 
 `--movie bartermenu`. The lists are written the same way as in the inventory menu: rows, then
 `InvalidateListData`, then the selection.
 
+The category list holds the container's tabs, a divider, and the player's tabs. The movie reads
+the side from the divider: a selected tab before it is the container's.
+
 OpenSky sets both multipliers from the price factor and writes both purses. The engine's prices
 never come from the movie.
 
 `VendorGoldValue` is placed by the `Barter` frame and does not exist before it. That is why the
 container movie has no vendor gold field at all.
 
-`GetRawDealWarningString` returns the empty string. When a sale is refused, OpenSky shows the
-`sNotEnoughVendorGold` text, because it states both numbers. Without game data, both refusals use
+`GetRawDealWarningString` returns the `sNotEnoughVendorGold` text, with the value the movie passes
+and the movie's `iVendorGold`. Without game data, both refusals use
 OpenSky's English lines.
 
 Measured on one full run of each movie at 1280x720, with a real two-sided inventory, one

@@ -52,6 +52,24 @@ struct ContainerMenuModelTests {
         #expect(model.transferLabel == "Take")
     }
 
+    @Test func onlyAWeightlessStackLeavesAContainerWhole() {
+        var gold = entry("Gold", item: 0xF, value: 1, count: 40)
+        #expect(!model(mode: .container).takesWholeStack)
+        gold = InventoryMenuEntry(
+            item: gold.item, name: gold.name, count: gold.count, weight: 0, value: gold.value,
+            isEquipped: false, family: .miscellaneous
+        )
+        for mode in [ContainerMenuModel.Mode.container, .barter] {
+            var model = ContainerMenuModel(
+                mode: mode, container: list([gold], gold: 0), player: list([gold], gold: 0),
+                pricing: .vanilla, containerName: "Chest"
+            )
+            #expect(model.takesWholeStack == (mode == .container))
+            model.switchSide()
+            #expect(!model.takesWholeStack)
+        }
+    }
+
     @Test func aPartnerWithNoVendorFactionShowsOnlyThePlayersRows() {
         var model = model(mode: .barter)
         let playerRows = model.player.allEntries

@@ -13,13 +13,15 @@ extension ContainerMenuController {
         return movieSubMenuOpen
     }
 
-    /// Opens the movie's confirm message for a sale the merchant cannot pay.
-    func showMovieConfirm(_ text: String, count: Int32) -> Bool {
-        movie.publish { ItemCardSubMenuBridge.showConfirm(text, amount: Int(count), runtime: $0) }
+    /// Hands the barter movie a sale the merchant cannot pay, so the movie asks its own
+    /// raw deal question. False without a movie.
+    func showMovieRawDeal(count: Int32) -> Bool {
+        movie.publish { ContainerMenuMovieBridge.offer(count: Int(count), runtime: $0) }
         return movieSubMenuOpen
     }
 
-    /// The movie's answer: the slider's amount, or a confirmed sale.
+    /// The movie's answer: the slider's amount, or a confirmed sale. The barter movie has
+    /// asked its raw deal question by now, so a sale takes the gold the merchant has.
     func transferFromMovie(count: Int32) {
         movieSubMenuOpen = false
         if let sale = pendingSale {
@@ -28,7 +30,7 @@ extension ContainerMenuController {
             return
         }
         guard let entry = model.selectedEntry else { return }
-        move(entry, count: count)
+        move(entry, count: count, acceptingLess: mode == .barter)
     }
 
     /// Keys for the movie's slider or confirm message. Cancel keeps the item.

@@ -110,6 +110,12 @@ nonisolated public struct ContainerMenuModel: Equatable, Sendable {
         }
     }
 
+    /// Whether a take moves the whole stack at once, with no quantity slider: the
+    /// container movie does so for a weightless item on the container's side.
+    public var takesWholeStack: Bool {
+        mode == .container && side == .container && selectedEntry?.weight == 0
+    }
+
     /// Whether the price of the selected row can actually be paid, so the menu
     /// can disable a row rather than offer a transaction that will be refused.
     /// True in container mode, where nothing is paid for.
