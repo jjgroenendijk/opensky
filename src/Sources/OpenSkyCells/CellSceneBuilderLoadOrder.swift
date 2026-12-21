@@ -122,6 +122,16 @@ nonisolated extension CellSceneBuilder.CellRecordIndex {
             return index
         }
     }
+
+    nonisolated func loadOrderWorldspaces() -> [UInt32: Worldspace] {
+        let loadOrder = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder
+        return owner.loadPhases.measure(.recordIndex) {
+            var skipped = SkippedRecords()
+            let worlds = loadOrder.worldspaces(skipped: &skipped)
+            owner.records.noteSkipped(skipped)
+            return worlds
+        }
+    }
 }
 
 nonisolated extension CellSceneBuilder {

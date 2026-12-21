@@ -20,7 +20,7 @@ public enum NavmeshFixture: Sendable {
     public static func geometry(
         version: UInt32 = 12,
         world: UInt32 = 0,
-        cell: UInt32 = 0x1234,
+        cell: UInt32? = 0x1234,
         grid: (x: Int16, y: Int16) = (0, 0),
         vertices: [SIMD3<Float>] = [],
         triangles: [Triangle] = [],
@@ -52,8 +52,10 @@ public enum NavmeshFixture: Sendable {
         data.appendUInt32(UInt32(doorLinks.count))
         for link in doorLinks {
             data.appendUInt16(UInt16(bitPattern: link.triangle))
-            data.appendUInt32(pathingDoorCRC)
-            data.appendUInt32(link.door)
+            data.appendUInt32(link.door == nil ? 0 : pathingDoorCRC)
+            if let door = link.door {
+                data.appendUInt32(door)
+            }
         }
         data.append(indexList(coverTriangles))
         data.append(navmeshGrid(divisor: divisor, squares: gridSquares))
@@ -80,7 +82,7 @@ public enum NavmeshFixture: Sendable {
         return ESMFixture.record("NAVM", formID: formID, flags: flags, data: fields)
     }
 
-    /// One NVMI entry.
+    /// One NVMI entry. A nil door writes type key 0 and no FormID.
     public static func info(
         navmesh: UInt32,
         flags: UInt32 = 0,
@@ -88,7 +90,7 @@ public enum NavmeshFixture: Sendable {
         preferredPercent: Float = 0,
         edgeLinks: [UInt32] = [],
         preferredEdgeLinks: [UInt32] = [],
-        doors: [UInt32] = [],
+        doors: [UInt32?] = [],
         island: Bool = false,
         world: UInt32 = 0,
         cell: UInt32 = 0x1234,
@@ -105,8 +107,10 @@ public enum NavmeshFixture: Sendable {
         data.append(formIDList(preferredEdgeLinks))
         data.appendUInt32(UInt32(doors.count))
         for door in doors {
-            data.appendUInt32(pathingDoorCRC)
-            data.appendUInt32(door)
+            data.appendUInt32(door == nil ? 0 : pathingDoorCRC)
+            if let door {
+                data.appendUInt32(door)
+            }
         }
         data.append(UInt8(island ? 1 : 0))
         if island {
@@ -183,12 +187,19 @@ public enum NavmeshFixture: Sendable {
     private static let pathingCellCRC: UInt32 = 0x1122_3344
     private static let pathingDoorCRC: UInt32 = 0x5566_7788
 
-    private static func location(world: UInt32, cell: UInt32, grid: (x: Int16, y: Int16)) -> Data {
+    /// No cell in no worldspace writes type key 0 and no parent.
+    private static func location(
+        world: UInt32, cell: UInt32?, grid: (x: Int16, y: Int16)
+    ) -> Data {
         var data = Data()
+        if world == 0, cell == nil {
+            data.appendUInt32(0)
+            return data
+        }
         data.appendUInt32(pathingCellCRC)
         data.appendUInt32(world)
         if world == 0 {
-            data.appendUInt32(cell)
+            data.appendUInt32(cell ?? 0)
         } else {
             data.appendUInt16(UInt16(bitPattern: grid.y))
             data.appendUInt16(UInt16(bitPattern: grid.x))

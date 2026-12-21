@@ -45,6 +45,22 @@ struct NavmeshIndexTests {
         #expect(map.infos[1].location == .interior(cell: FormID(0x50)))
     }
 
+    /// A door link with type key 0 has no FormID, so the entries after it only
+    /// decode when nothing extra is skipped.
+    @Test func doorTypeKeyZeroHasNoFormID() throws {
+        let record = try NavmeshFixture.record(NavmeshFixture.naviRecord(
+            infos: NavmeshFixture.info(
+                navmesh: 0x100, doors: [nil, 0x400], cell: 0x77
+            )
+        ))
+        let map = try NavmeshInfoMap(record: record)
+
+        let info = try #require(map.infos.first)
+        #expect(map.malformedInfoCount == 0)
+        #expect(info.doors == [FormID(0x400)])
+        #expect(info.location == .interior(cell: FormID(0x77)))
+    }
+
     /// The island summary block sits between the door links and the pathing
     /// cell, so getting the location right proves it was consumed exactly.
     @Test func skipsIslandDataAndStillReadsTheLocation() throws {

@@ -37,9 +37,10 @@ extension NavmeshFixture {
 
     public struct DoorLink: Sendable {
         public var triangle: Int16
-        public var door: UInt32
+        /// Nil writes type key 0 and no FormID.
+        public var door: UInt32?
 
-        public init(triangle: Int16, door: UInt32) {
+        public init(triangle: Int16, door: UInt32?) {
             self.triangle = triangle
             self.door = door
         }

@@ -164,7 +164,7 @@ struct NavmeshRecordTests {
     @Test func throwsOnImplausibleVertexCount() throws {
         var geometry = Data()
         geometry.appendUInt32(12)
-        geometry.appendUInt32(0) // pathing-cell CRC marker
+        geometry.appendUInt32(1) // type key of the parent
         geometry.appendUInt32(0) // interior: null worldspace
         geometry.appendUInt32(0x1234) // parent cell
         geometry.appendUInt32(0xFFFF_FF00) // vertex count, wildly past the end
@@ -221,6 +221,26 @@ struct NavmeshRecordTests {
         ))
 
         #expect(navmesh.geometry.edgeLinks.first?.triangle == 466)
+    }
+
+    /// Type key 0 has no FormID after it, so the lists after the links stay in step.
+    @Test func typeKeyZeroHasNoFormID() throws {
+        let geometry = NavmeshFixture.geometry(
+            cell: nil,
+            vertices: [SIMD3(0, 0, 0), SIMD3(1, 0, 0), SIMD3(0, 1, 0)],
+            triangles: [NavmeshFixture.Triangle(vertices: SIMD3(0, 1, 2))],
+            doorLinks: [
+                NavmeshFixture.DoorLink(triangle: 0, door: nil),
+                NavmeshFixture.DoorLink(triangle: 0, door: 0xDEF)
+            ],
+            coverTriangles: [0]
+        )
+        let navmesh = try Navmesh(record: NavmeshFixture.record(
+            NavmeshFixture.navmRecord(geometry: geometry)
+        ))
+        #expect(navmesh.geometry.location == .interior(cell: FormID(0)))
+        #expect(navmesh.geometry.doorLinks.map(\.door) == [FormID(0xDEF)])
+        #expect(navmesh.geometry.coverTriangles == [0])
     }
 
     @Test func throwsOnMissingGeometryField() throws {

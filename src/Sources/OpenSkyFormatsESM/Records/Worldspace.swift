@@ -70,7 +70,7 @@ nonisolated public struct Worldspace: Sendable {
     /// XEZN — default encounter zone for the worldspace.
     public let encounterZone: FormID?
     /// Map data, bounds, LOD water, large references, and the raw tables.
-    public let details: WorldspaceDetails
+    public internal(set) var details: WorldspaceDetails
     public let skipped: FieldTally
 
     /// - Parameter localized: TES4 localized flag of the owning plugin
