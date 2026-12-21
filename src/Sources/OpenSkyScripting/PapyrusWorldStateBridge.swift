@@ -529,5 +529,7 @@ extension PapyrusWorldStateBridge {
         /// What `SetActorCause` stored on each reference.
         public var actorCauses: [ReferenceKey: PapyrusActorCause] = [:]
         var lastActorCauseSerial: UInt32 = 0
+        /// The game hour of each location's last boss check for a quest's location fill.
+        var clearCheckHours: [ResolvedFormID: Int] = [:]
     }
 }

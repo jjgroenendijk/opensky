@@ -220,6 +220,14 @@ extension PapyrusWorldStateBridge {
         recordReads.checkLocation(afterDeathOf: victim)
     }
 
+    public func checkLocation(afterRevivalOf actor: ReferenceKey) {
+        recordReads.checkLocation(afterRevivalOf: actor)
+    }
+
+    public func isClearedThisHour(_ location: ResolvedFormID) -> Bool {
+        recordReads.isClearedThisHour(location)
+    }
+
     public func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool) {
         recordReads.recordHit(hit, targetWasHostile: targetWasHostile)
     }

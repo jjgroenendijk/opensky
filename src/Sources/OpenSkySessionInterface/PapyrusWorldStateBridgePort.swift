@@ -50,6 +50,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func localFormID(of key: ReferenceKey) -> FormID?
     func lockState(for key: ReferenceKey) -> ReferenceLockState?
     func checkLocation(afterDeathOf victim: ReferenceKey)
+    /// Runs the location's boss check when none ran for a fill in this game hour.
+    func isClearedThisHour(_ location: ResolvedFormID) -> Bool
     func restoreTranslations(_ saved: [ReferenceKey: SavedTranslation])
     /// Turns a resident reference as `SetAngle` does, and answers the angles written.
     @discardableResult func setAngle(

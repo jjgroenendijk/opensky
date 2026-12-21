@@ -14,35 +14,64 @@ import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge.RecordReads {
     /// `IsKiller` reads the link on the victim. A death with no known killer clears it.
+    /// The hour lets the boss check age the death.
     public func recordKill(victim: ReferenceKey, killer: ReferenceKey?) {
         bridge.updateScriptedState(of: victim) {
             $0.setForm(ScriptedStateName.killer, killer)
+            $0.setValue(ScriptedStateName.deathHour, wholeGameHour.map(Float.init))
         }
     }
 
-    /// After a boss died, the boss check runs on its location when the player is in that
-    /// location and it is not cleared. Another actor's death runs no check
+    private var wholeGameHour: Int? {
+        bridge.natives.session.clockSource?().map {
+            Int(($0.totalGameSeconds / GameClock.secondsPerHour).rounded(.down))
+        }
+    }
+
+    /// After a boss died, the boss check runs on its editor location when that is not
+    /// cleared. Another actor's death runs no check
     /// (docs/skyrim/quests/cleared-locations.md#checking-a-location).
     public func checkLocation(afterDeathOf victim: ReferenceKey) {
         guard
-            let data = bridge.natives.session.conditionData?(),
-            let location = data.currentLocation(of: victim),
-            location == data.currentLocation(of: .player),
-            data.locations?.locations(withBoss: victim).contains(location) == true,
+            let (location, store) = locationOfBoss(victim),
             !isCleared(location)
         else { return }
-        checkLocation(location, store: data.locations, dead: victim)
+        checkLocation(location, store: store, dead: victim)
     }
 
-    /// After `actor` came back to life, the boss check runs on its location when that
-    /// location is cleared, so a revived boss can turn it back.
+    /// After a boss came back to life, by a resurrect or a reset, the boss check runs on its
+    /// editor location when that is cleared, so the boss can turn it back.
     public func checkLocation(afterRevivalOf actor: ReferenceKey) {
         guard
-            let data = bridge.natives.session.conditionData?(),
-            let location = data.currentLocation(of: actor),
+            let (location, store) = locationOfBoss(actor),
             isCleared(location)
         else { return }
-        checkLocation(location, store: data.locations, dead: nil)
+        checkLocation(location, store: store, dead: nil)
+    }
+
+    /// The answer a quest's location fill gets: the boss check with the game hour as its
+    /// stamp, run once for each location and game hour.
+    public func isClearedThisHour(_ location: ResolvedFormID) -> Bool {
+        if
+            let hour = wholeGameHour, bridge.runState.clearCheckHours[location] != hour,
+            let store = bridge.natives.session.conditionData?().locations
+        {
+            bridge.runState.clearCheckHours[location] = hour
+            checkLocation(location, store: store, dead: nil, stamp: hour)
+        }
+        return isCleared(location)
+    }
+
+    /// The editor location of an actor with the Boss type; nil for any other actor.
+    private func locationOfBoss(
+        _ actor: ReferenceKey
+    ) -> (location: ResolvedFormID, store: LocationStore)? {
+        guard
+            let data = bridge.natives.session.conditionData?(),
+            let store = data.locations, !store.locations(withBoss: actor).isEmpty,
+            let location = data.editorLocation(of: actor)
+        else { return nil }
+        return (location, store)
     }
 
     private func isCleared(_ location: ResolvedFormID) -> Bool {
@@ -51,17 +80,20 @@ extension PapyrusWorldStateBridge.RecordReads {
     }
 
     private func checkLocation(
-        _ location: ResolvedFormID, store: LocationStore?, dead victim: ReferenceKey?
+        _ location: ResolvedFormID, store: LocationStore, dead victim: ReferenceKey?,
+        stamp: Int? = nil
     ) {
         let isEnabled = bridge.natives.actor.isBossEnabled
         let world = bridge.worldState
+        let wasCleared = isCleared(location)
         guard
-            let store,
             let cleared = store.clearedState(of: location, boss: { boss in
                 guard isEnabled?(boss) ?? true else { return .disabled }
                 let dead = boss == victim
                     || world.component(ActorDeathState.self, for: boss)?.isDead == true
-                return dead ? .dead : .alive
+                guard dead else { return .alive }
+                let hour = bridge.scriptedState(of: boss).value(ScriptedStateName.deathHour)
+                return .afterDeath(at: hour.map(Int.init), stamp: stamp, isCleared: wasCleared)
             })
         else { return }
         setLocationCleared(

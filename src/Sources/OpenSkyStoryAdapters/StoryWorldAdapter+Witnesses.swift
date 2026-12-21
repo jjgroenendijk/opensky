@@ -220,7 +220,10 @@ extension StoryWorldAdapter {
                     search = limited
                 }
                 search?.isDestroyed = { StoryWorldAdapter.isDestroyed($0, in: store) }
-                search?.isLocationCleared = { StoryWorldAdapter.isCleared($0, in: store) }
+                search?.isLocationCleared = { [weak owner] location in
+                    owner?.game.scripts.bridge?.isClearedThisHour(location)
+                        ?? StoryWorldAdapter.isCleared(location, in: store)
+                }
                 if owner != nil, let persistent {
                     let dead = StoryWorldAdapter.savedDead(in: store)
                     search?.savedDead = dead
