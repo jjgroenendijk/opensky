@@ -12,6 +12,8 @@ nonisolated struct LoadedEffectGraphProject: Sendable {
     let asset: BehaviorProjectAsset
     let referencePaths: [String: String]
     let sequenceTimings: [String: GamebryoSequenceTiming]
+    /// With the mesh's flag set, the graph drives the whole model it is worn on.
+    let controlsBaseSkeleton: Bool
 
     /// Nil when the model names no behaviour project, the common case.
     static func load(
@@ -21,6 +23,7 @@ nonisolated struct LoadedEffectGraphProject: Sendable {
             let key = modelPath.lowercased().replacingOccurrences(of: "/", with: "\\")
             let meshPath = key.hasPrefix("meshes\\") ? key : "meshes\\" + key
             let file = try NIFFile(data: files.contents(forPath: meshPath))
+            let extra = NIFBehaviorGraphExtraData.first(in: file)
             guard let projectPath = NIFBehaviorGraphExtraData.projectPath(in: file) else {
                 return nil
             }
@@ -33,7 +36,8 @@ nonisolated struct LoadedEffectGraphProject: Sendable {
             let timings = attempt { try file.sequences() } ?? []
             return Self(
                 asset: asset, referencePaths: references,
-                sequenceTimings: GamebryoSequenceTiming.byName(timings)
+                sequenceTimings: GamebryoSequenceTiming.byName(timings),
+                controlsBaseSkeleton: extra?.controlsBaseSkeleton ?? false
             )
         }
     }
@@ -62,6 +66,7 @@ nonisolated extension GamebryoSequenceTiming {
 final class EffectGraphProject {
     let asset: BehaviorProjectAsset
     let sequenceTimings: [String: GamebryoSequenceTiming]
+    let controlsBaseSkeleton: Bool
     let clips: InstallBehaviorClipSource
     let references: InstallBehaviorReferenceSource
     let skeleton: BehaviorSkeleton
@@ -72,6 +77,7 @@ final class EffectGraphProject {
     init(_ loaded: LoadedEffectGraphProject, files: any GameFileSource) {
         asset = loaded.asset
         sequenceTimings = loaded.sequenceTimings
+        controlsBaseSkeleton = loaded.controlsBaseSkeleton
         objects = SharedBehaviorObjectSource(graph: loaded.asset.objectGraph)
         let worker = SerialAssetLoadWorker<String, SplineBehaviorClip>(
             queue: AssetLoadQueue.background,

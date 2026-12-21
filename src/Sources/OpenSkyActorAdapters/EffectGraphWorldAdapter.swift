@@ -22,6 +22,7 @@ public protocol EffectGraphWorldHost: AnyObject, SendableMetatype {
     var actorGraphs: any ActorGraphPort { get }
     var actorWorld: any ActorWorldPort { get }
     var effects: any EffectsPort { get }
+    var magic: any MagicPort { get }
     var effectGraphs: any EffectGraphPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var audioFileSystem: (any GameFileSource)? { get }
@@ -50,7 +51,8 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
                 .pose(of: actor)
             return SubGraphCharacter(
                 context: graph.characterContext, variables: graph.variables,
-                rig: pose.map { SubGraphActorRig(skeleton: graph.skeleton, pose: $0) }
+                rig: pose.map { SubGraphActorRig(skeleton: graph.skeleton, pose: $0) },
+                castStrength: castStrength(of: actor)
             )
         }
         guard let observed = game.actorWorld.combatActor(key: actor) else { return nil }
@@ -58,7 +60,14 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
             worldPosition: observed.feet,
             worldRotation: ActorGraphCore.worldRotation(placementRotationZ: observed.heading)
         )
-        return SubGraphCharacter(context: context, variables: nil)
+        return SubGraphCharacter(
+            context: context, variables: nil, castStrength: castStrength(of: actor)
+        )
+    }
+
+    private func castStrength(of actor: ReferenceKey) -> Float {
+        guard let holder = game.actorWorld.actorValueHolder(for: actor) else { return 0 }
+        return game.magic.archetypeActions.castStrength(on: holder)
     }
 
     public func effectGraphFired(_ event: String, from actor: ReferenceKey) {
@@ -73,9 +82,13 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
             case let .point(position), let .surface(position, _), let .facing(position, _):
                 .point(position)
             }
+            var hand: SubGraphHand?
+            if case let .node(_, node) = instance.anchor {
+                hand = SubGraphHand(magicNode: node)
+            }
             return AttachedSubGraph(
                 id: .effect(instance.id), anchor: anchor, name: instance.spec.name,
-                modelPath: model
+                modelPath: model, hand: hand
             )
         }
     }

@@ -59,8 +59,26 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var timeScalesValue: MagicTimeScales?
     public var wantsCastCalls: [SpellHand] = []
     public var wantsCastResult = false
+    public var releaseNPCSpellCalls: [ReleaseNPCSpellCall] = []
+    public var releaseNPCSpellResult = false
 
     public init() {}
+}
+
+extension FakeMagicPort {
+    nonisolated public struct ReleaseNPCSpellCall: CustomStringConvertible {
+        public let hand: SpellHand
+        public let key: ReferenceKey
+        public let hasGraph: Bool
+
+        public var description: String {
+            [
+                "hand: " + String(describing: hand),
+                "key: " + String(describing: key),
+                "hasGraph: " + String(describing: hasGraph)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeMagicPort {
@@ -131,5 +149,13 @@ nonisolated extension FakeMagicPort {
     public func wantsCast(_ hand: SpellHand) -> Bool {
         wantsCastCalls.append(hand)
         return wantsCastResult
+    }
+
+    @discardableResult
+    public func releaseNPCSpell(
+        _ hand: SpellHand, by key: ReferenceKey, hasGraph: Bool
+    ) -> Bool {
+        releaseNPCSpellCalls.append(ReleaseNPCSpellCall(hand: hand, key: key, hasGraph: hasGraph))
+        return releaseNPCSpellResult
     }
 }

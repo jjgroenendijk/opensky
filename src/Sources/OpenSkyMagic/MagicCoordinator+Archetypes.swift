@@ -2,6 +2,7 @@
 // the world actions it queues, pulses cloaks, and answers the influence the
 // combat loop reads. See docs/skyrim/magic/archetypes.md.
 
+import OpenSkyActorsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
@@ -162,6 +163,14 @@ extension MagicCoordinator.ArchetypeActions {
         let cloaks = runtime.active(on: holder).filter { runtime.rule(of: $0) == .world(.cloak) }
         guard !cloaks.isEmpty else { return nil }
         return cloaks.contains { !$0.isSuspended }
+    }
+
+    public func castStrength(on holder: ActorValueHolder) -> Float {
+        guard let runtime = coordinator.effects else { return 0 }
+        let cap = runtime.wardCap(of: holder)
+        guard cap > 0 else { return 0 }
+        let power = runtime.values.value(at: WardPower.actorValue, on: holder) ?? 0
+        return power / cap
     }
 
     // MARK: - Source categories

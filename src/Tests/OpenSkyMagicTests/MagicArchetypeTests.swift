@@ -143,6 +143,13 @@ struct MagicArchetypeTests {
         #expect(outcome == .skip(.needsRecover(.paralysis)))
     }
 
+    /// With no ward up, a cast has no strength.
+    @Test func withoutAWardACastHasNoStrength() throws {
+        let coordinator = try makeCoordinator()
+        let holder = try #require(coordinator.world.actorValueHolder(for: .player))
+        #expect(coordinator.archetypeActions.castStrength(on: holder) == 0)
+    }
+
     // MARK: - Influence
 
     @Test func calmUpToItsLevelCalmsTheTarget() throws {

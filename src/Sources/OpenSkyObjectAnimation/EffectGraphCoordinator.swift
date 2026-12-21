@@ -31,16 +31,22 @@ public final class EffectGraphCoordinator {
         var takenCount = 0
         /// The graph's newest pose, in the bone order of `skeleton`.
         var bones: [HKABonePose] = []
-        /// Lower-case names a script set, which the actor's own values no longer overwrite.
-        var scriptHeld: Set<String> = []
+        /// The attach values are set once, at the first step the actor is loaded.
+        var hasAttachValues = false
         /// The actor's rig as the last step read it, and the bones this graph moves on it.
         var actorRig: SubGraphActorRig?
         var boneMap: SubGraphBoneMap?
+        /// An armour addon graph moves its actor's bones only with this flag of its mesh.
+        let controlsBaseSkeleton: Bool
 
-        init(attachment: AttachedSubGraph, project: String, instance: BehaviorGraphInstance) {
+        init(
+            attachment: AttachedSubGraph, project: String, instance: BehaviorGraphInstance,
+            controlsBaseSkeleton: Bool
+        ) {
             self.attachment = attachment
             self.project = project
             self.instance = instance
+            self.controlsBaseSkeleton = controlsBaseSkeleton
         }
     }
 
@@ -93,10 +99,7 @@ public final class EffectGraphCoordinator {
         -> Bool
     {
         var taken = false
-        for entry in graphs(on: actor)
-            where entry.instance.setVariable(.real(value), named: name)
-        {
-            entry.scriptHeld.insert(name.lowercased())
+        for entry in graphs(on: actor) where entry.instance.setVariable(.real(value), named: name) {
             taken = true
         }
         return taken
@@ -139,10 +142,12 @@ public final class EffectGraphCoordinator {
 
     /// Runs an activated graph for one model, such as a test's synthetic one.
     func start(
-        _ attachment: AttachedSubGraph, project: String, instance: BehaviorGraphInstance
+        _ attachment: AttachedSubGraph, project: String, instance: BehaviorGraphInstance,
+        controlsBaseSkeleton: Bool = true
     ) {
         running[attachment.id] = Running(
-            attachment: attachment, project: project, instance: instance
+            attachment: attachment, project: project, instance: instance,
+            controlsBaseSkeleton: controlsBaseSkeleton
         )
     }
 
@@ -189,7 +194,10 @@ public final class EffectGraphCoordinator {
             guard
                 running[attachment.id] == nil,
                 let project = project(forModel: attachment.modelPath) else { continue }
-            start(attachment, project: project.asset.projectPath, instance: project.instance())
+            start(
+                attachment, project: project.asset.projectPath, instance: project.instance(),
+                controlsBaseSkeleton: project.controlsBaseSkeleton
+            )
         }
         for id in running.keys where !seen.contains(id) {
             running.removeValue(forKey: id)?.instance.deactivate()
