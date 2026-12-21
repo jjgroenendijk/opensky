@@ -64,7 +64,7 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 | `0x400` | Once per day | Not picked again on the game day it ran |
 | `0x2000` | Use preferred speed | The speed byte applies |
 | `0x20000` | Always sneak | The actor sneaks while it is not in combat, and stands up when the package ends |
-| `0x40000` | Allow swimming | No reader is known |
+| `0x40000` | Allow swimming | Out of combat, an actor that can walk and swim enters water only with it ([navigation](../ai/navigation.md#search)) |
 | `0x100000` | Ignore combat | A combat package does not replace this one |
 | `0x200000` | Weapons unequipped | The actor puts its weapon away |
 | `0x800000` | Weapon drawn | The actor holds its weapon drawn |
@@ -100,7 +100,7 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 
 The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package runs. Nothing reads
 `0x10`, `0x20`, `0x100`, `0x1000`, or the wear sleep outfit flag `0x20000000`, so a package puts no
-outfit on. No reader is known for `0x8`, `0x40000`, and `0x8000000`. The use of `0x4000`, `0x80000`,
+outfit on. No reader is known for `0x8` and `0x8000000`. The use of `0x4000`, `0x80000`,
 `0x400000`, `0x1000000`, `0x2000000`, `0x4000000`, and `0x10000000` is not known.
 
 ### Preferred speed

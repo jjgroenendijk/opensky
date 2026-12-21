@@ -20,12 +20,14 @@ Types are listed in [ESS](ess.md#basic-types).
 | Field | Type |
 | --- | --- |
 | header | `uint16` |
-| strCount | `uint16` |
+| strCount | `uint16` in UESP, `uint32` in a save of form version 78 |
 | strings | `wstring` × strCount |
 
-After this, every string is a `uint16` index into the table.
+After this, every string is an index into the table. UESP gives a `uint16`. In a save of form
+version 78 it is a `uint32`.
 
-Object and array ids are 4 bytes in UESP. Some saves are said to use 8.
+Object and array ids are 4 bytes in UESP. In a save of form version 78 the ids of script instances
+are 8 bytes.
 
 ## Sections in order
 
@@ -79,5 +81,7 @@ opcode table; a call opcode adds a variadic count. A stack owner of type `QuestS
 
 ## Confirmed on real data
 
-Not yet: see [ESS](ess.md#confirmed-on-real-data). The first real-data run must
-check the id width and how often the stack read stops early.
+22 saves ([ESS](ess.md#confirmed-on-real-data)) have header 6, a `uint32` string count, `uint32`
+string indices, and 8-byte ids. With these widths, every name index of the script and script
+instance sections is inside the string table. One save has 28,136 strings, 4,726 scripts, and
+40,464 instances. The sections after the instances are not checked yet.

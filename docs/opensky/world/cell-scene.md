@@ -34,7 +34,7 @@ in the load-order FormID space ([FormID](../core/formid.md#load-order-space)): t
 keeps its FormIDs, and a record of a later plugin is decoded straight into that space.
 
 - The builder walks the first plugin's groups as above. Then each later plugin's `REFR`, `ACHR`,
-  `NAVM`, `PHZD`, and `LAND` records stored under the same `CELL` are laid over them, lowest
+  `NAVM`, `PHZD`, `PGRE`, and `LAND` records stored under the same `CELL` are laid over them, lowest
   priority first. An override that does not decode keeps the
   earlier version and is counted as malformed.
 - Base objects, `LTEX`, `GRAS`, `WATR`, `LGTM`, `MATT`, and the actor chain (`NPC_`, `RACE`,
@@ -57,11 +57,13 @@ skipped, and counted. It never crashes or stops the build.
 | Bucket | Cause |
 | --- | --- |
 | malformed | The `REFR` does not decode (no `NAME` or `DATA`) |
-| unsupported-base | The base is in neither index, such as `NPC_`, `MISC`, `FLOR`, or `SOUN` |
+| unsupported-base | The base is in neither index, such as `NPC_` or `SOUN` |
 | marker | The base has no model, has the `Is Marker` flag, or its mesh is only `EditorMarker` geometry with no particle system ([world records](world-records.md#stat), [NIF](../rendering/nif.md#from-scene-graph-to-meshes)) |
 | load-failed | The mesh is missing, does not parse, or is empty |
 | runtime-disabled | The world state disabled it ([runtime state](../saves/runtime-state.md)) |
 | runtime-deleted | The world state deleted it |
+| disabled | The plugin places it disabled, or its enable parent is disabled |
+| spawn-unaddressable | The world state placed it, but its number does not fit in a 24-bit object ID |
 
 A mesh with particle systems but no drawn shape, such as a siege fire, is not a marker. It
 builds particle playbacks and adds no draw placement.
@@ -87,10 +89,18 @@ One line is logged per cell:
 9 models, 19 textures (0 missing), 4 terrain quads (14 splat layers)
 ```
 
-Water cells add `, water`. A builder that has skipped records adds `, N malformed records`.
-Cells with actors add `, N actors (D drawn, S disabled, F failed)`,
-where N must equal D + S + F. Only nonzero skip buckets are listed. The sky is not counted,
-because it belongs to the worldspace, not the cell.
+The line then adds each part the cell has, in this order:
+
+- `, water`.
+- `, N grass placements (T types)`.
+- `, N point lights`.
+- `, N actors (D drawn, S disabled, F failed), A animated, X static`, where N must equal
+  D + S + F, and D must equal A + X.
+- `, N malformed records`, when the builder has skipped records.
+
+A count of 0 is left out for each skip bucket and for the disabled, failed, and static actors.
+Splat layers and grass types that did not fit show as `, N dropped` in their brackets. The sky is
+not counted, because it belongs to the worldspace, not the cell.
 
 ## Draw order
 

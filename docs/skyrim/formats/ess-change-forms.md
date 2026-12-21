@@ -181,6 +181,7 @@ Flag `0x80000000` marks a line as said once. It carries no data.
 
 ## Confirmed on real data
 
-Not yet: see [ESS](ess.md#confirmed-on-real-data). The first real-data run must
-check the reference initial data for each initial type, and which extra data types stop
-lists most often.
+In 22 saves ([ESS](ess.md#confirmed-on-real-data)), the layouts above read all but 9 or fewer of
+the `REFR` changes of each save to their last byte. They read no `ACHR` change to its end. Extra
+data type 45 stops most actor changes. Its layout is not known. A `PGRE` change has 141 more bytes
+than the layouts explain, and a `PHZD` change usually has 30 more.

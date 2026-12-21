@@ -97,7 +97,7 @@ to 0...1.
 | 100 | float32 x3 | Noise wind direction, one per layer, in degrees |
 | 112 | float32 x3 | Noise wind speed, one per layer |
 | 132 | float32 | Above-water fog amount, used as the fog power `max(4 x value, 1)` |
-| 140, 144, 148 | float32 | Under-water fog amount, near plane, far plane; the fog does not read the amount, and its colour is the shallow colour ([water](../rendering/water.md#under-the-water)) |
+| 140, 144, 148 | float32 | Under-water fog amount, near plane, far plane; the fog does not read the amount, and its colour is the shallow colour times the weather's water multiplier ([water](../rendering/water.md#under-the-water)) |
 | 152 | float32 | Refraction magnitude |
 | 172 | float32 x3 | Noise UV scale, one per layer |
 | 184 | float32 x3 | Noise amplitude scale, one per layer |

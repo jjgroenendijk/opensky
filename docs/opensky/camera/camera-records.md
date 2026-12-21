@@ -53,9 +53,9 @@ Other functions:
 
 | Index | Creation Kit number | Function | OpenSky |
 | --- | --- | --- | --- |
+| 36 | 4132 | `MenuMode` | Evaluated: 1 while a menu is open |
 | 69 | 4165 | `GetIsRace` | Evaluated from the target's race |
 | 313 | 4409 | `GetPairedAnimation` | Evaluated: 1 while the actor plays a paired animation |
 | 391 | 4487 | `IsPC1stPerson` | Evaluated from the player's camera mode |
-| 594 | 4690 | `GetIsFlying` | Evaluated, always 0: no actor flies yet |
-
-So a melee kill still ends at `ExitWeRanOutOfCams`.
+| 594 | 4690 | `GetIsFlying` | Evaluated from the actor's flight state |
+| 675 | 4771 | `GetGraphVariableInt` | Evaluated from the actor's behaviour graph |

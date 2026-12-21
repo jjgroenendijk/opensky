@@ -171,7 +171,7 @@ chunk.
 
 Stacks are sorted by FormID and equipped items ascend. A stack with a count of zero or less
 is dropped. Two stacks of one item are added together, stopping at the maximum instead of
-overflowing. Minimum sizes: 24 bytes per entry, 8 per stack, 4 per equipped item.
+overflowing. Minimum sizes: 29 bytes per entry, 8 per stack, 4 per equipped item.
 
 ## SPWN: spawned references
 
@@ -198,12 +198,12 @@ One entry per quest whose state differs from the plugins:
 | type | field | notes |
 | --- | --- | --- |
 | key | key | the QUST record |
-| uint8 | flags | bit 0 running, bit 1 completed, bit 2 failed |
+| uint8 | flags | bit 0 running, bit 1 completed, bit 2 failed, bit 3 has run before, bit 4 a start request follows |
 | uint32 | stageCount | stages reached |
 | uint16 | stage | one per `stageCount`, ascending |
 | uint32 | objectiveCount | objectives that follow |
 | bytes | objectives | per objective: uint16 index, uint8 flags (bit 0 displayed, bit 1 completed, bit 2 failed) |
-| bytes | start request | only with flag bit 4: the queued start |
+| bytes | start request | only with flag bit 4: uint8 phase, uint32 order, then two lists, the stages and the objectives set before the start, each a uint32 count and that many uint16 indices |
 | uint32 + bytes | globalCopies | a count, then per copy of a text global ([journal](../ui/journal.md#text-replacement)): uint32 load-order FormID of the `GLOB`, float32 value; ascending FormID |
 | uint32 + bytes | storedObjects | a count, then per base object of a "stores text" alias ([alias flags](../../skyrim/quests/flags.md#alias-flags)): uint32 alias ID, uint32 load-order FormID; ascending alias ID |
 | uint32 | run | the number of the quest's current run; each start adds one |

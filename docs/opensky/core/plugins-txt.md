@@ -58,8 +58,9 @@ sources are not shown. A missing master means the DLC is not owned.
 OpenSky stops with an error that names the plugin and the master, when a master is missing from
 `Data` or its `HEDR` version is above 1.71.
 
-OpenSky puts a newly active master that is not a master file at the end of the list. Where the
-game puts it is not known.
+OpenSky adds a newly active master right after the plugin that first names it. A master file then
+moves up with the other master files. A master that is not a master file keeps its place among the
+rest. Where the game puts it is not known.
 
 ## Settings
 

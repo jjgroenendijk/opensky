@@ -115,7 +115,7 @@ before it saved.
 
 ## Unconfirmed choices
 
-These follow the plugin formats and UESP, and wait for a real save to confirm:
+These follow the plugin formats and UESP, and nothing has checked them against the game yet:
 
 - quest flags `0x1` running and `0x2` completed, as in plugin `QUST DNAM`;
 - the exterior cell of a created reference, as its position divided by 4096;

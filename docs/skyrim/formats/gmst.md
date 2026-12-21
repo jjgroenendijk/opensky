@@ -69,12 +69,13 @@ The unused settings, with one reason each:
 | Replaced notices | `sQuestAddedText`, `sDungeonCleared`, `sSneakAttack` | The HUD shows these notices with `sHUDStarted`, `sHUDCompleted`, `sCleared`, and `sSuccessfulSneakAttackMain`. See [journal](../ui/journal.md) and [melee damage](../combat/melee-damage.md) |
 | Debug dialog | `sContinueText`, `sAbortText` | The developer assert box ("Continue Running Executable?", Abort, Retry, Ignore). A release build never opens it |
 | Favour points | `iFavorPointsRestore` | The wiki gives it no description, and its vanilla value is 0. UESP [Skyrim:Disposition](https://en.uesp.net/wiki/Skyrim:Disposition) says disposition "is no longer visible" and changes by relationship rank, -4 to 4, which quests set. No points exist to restore |
-| Ambush packages | `fSneakAmbushTargetMod`, `fSneakAmbushNonTargetMod` | The game adds them to the detection skill term of an NPC whose package has type 9 (Ambush) in `PKDT`. Every package in the three masters has type 18 or 19, the Creation Kit makes only these, and nothing makes a type 9 package at run time. The rule is on the [detection](../ai/detection.md#ambush-packages) page |
+| Sex words | `sSexFemale`, `sSexMalePronoun` | Lower-case words. The pronoun tags of the CK page "Text Replacement" read the `sPronoun` settings, and the race menu reads `sGenderMale` and `sGenderFemale` |
 | Ground flight | `fMoveFlyRunMult` | A flier's speed as a multiple of its ground gaits. Every vanilla flier has its own flying movement type, such as `Dragon_Flying_MT` |
 | Swim jump | `fJumpSwimmingMult` | A swimmer at the surface (submersion under 0.7) jumps `fJumpHeightMin` × scale × 2 high, which ends swimming ([swimming depth](../physics/ground-and-water-contact.md#swimming-depth)) |
 | Ingredient uses | `iIngredientAlchemyUses`, `iIngredientWortcraftUses` | The install adds 0 uses per brew and 0 per bite, so the count never teaches an effect |
 | Never read | `fConcussionTimer`, `sSeasonWinter`, `sArmorWeightHeavy` | The game holds them, but no code path reads them. Some sit in name tables (armour weights, seasons, spell and projectile types) that nothing reads |
 | Preload only | `sImpactParticleWoodDefault` | The game loads the model once at start and never places it |
+| Unused mark | `iCombatExplodePartChance` | A killing blow rolls this chance to mark an explodable part, but nothing acts on the mark ([body parts](body-parts.md)) |
 
 The rules of single settings that have no page of their own are on the
 [game setting rules](../scripting/game-setting-rules.md) page.

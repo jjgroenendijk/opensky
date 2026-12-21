@@ -167,7 +167,7 @@ is live and replaces them when the cell is rebuilt.
 | Radius | A placed hazard reaches an actor whose feet are within this 3D distance. A spawned one tests the capsule |
 | Target interval | A placed hazard tests every actor inside once per interval, on one clock. A spawned one hits an actor on entering, then once per interval while inside. At least 0.1 s |
 | Lifetime | Only a spawned hazard expires. A placed one lasts while its cell is live and enabled |
-| Limit | The most spawned copies at once; the oldest goes first |
+| Limit | The most live copies the player may have spawned; the oldest goes first. 0 is no limit |
 | Flag 0x01 | Affects the player only |
 | Spell | Applied through the spell-hit path, sourced to the hazard |
 
@@ -181,7 +181,8 @@ world time and stop while a menu pauses the world.
 
 ## Spawned hazards
 
-A spawned hazard expires after its lifetime and respects the record's limit. It draws its `MODL`
+A spawned hazard expires after its lifetime. The record's limit counts only the player's
+hazards. It draws its `MODL`
 model where it sits.
 
 ## Activate parents

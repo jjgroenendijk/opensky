@@ -10,8 +10,8 @@ tags: [format, plugin, records, magic]
 The record layout and the game's rules are on [the Skyrim page](../../skyrim/formats/art-objects.md).
 
 OpenSky keeps an unknown art type as its number. A field that is too short is counted as
-malformed and the rest of the record still decodes. OpenSky does not read `MODT`; no other field
-is left unread.
+malformed and the rest of the record still decodes. `MODT` is kept as raw
+bytes, and nothing uses it.
 
 OpenSky follows the order of the hit shader and the hit-effect art, and turns the hit art to
 face the caster. `openskycli game state` names what each effect faces under `facing`.

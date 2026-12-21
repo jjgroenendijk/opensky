@@ -129,8 +129,13 @@ Each entry is a `uint32` type, a `uint32` length, and that many bytes.
 
 ## Confirmed on real data
 
-Not yet. The layouts above come from UESP. The first run on real saves must confirm:
+22 saves of the game, all header version 12, form version 78, and LZ4, show:
 
-- the offset base of an LZ4 save, derived against expected;
-- that light plugin ids decode as `0xFE`, 12-bit index, 12-bit object id;
-- that every save's Papyrus table reads with 4-byte ids.
+- The offsets of a compressed save count from the start of the body in the file, as if the two
+  length words were not there.
+- The tables hold 9, 14, and 6 entries, and `globalDataTable3Count` says 5.
+- Every ref id has kind 0, 1, or 2. None has kind 3.
+- The Papyrus table uses 4-byte string indices and 8-byte ids
+  ([Papyrus](ess-papyrus.md#confirmed-on-real-data)).
+
+Not confirmed yet: that light plugin ids decode as `0xFE`, 12-bit index, 12-bit object id.
