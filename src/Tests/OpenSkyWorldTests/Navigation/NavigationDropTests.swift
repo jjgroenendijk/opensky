@@ -33,6 +33,20 @@ struct NavigationDropTests {
         #expect(graph.findPath(away) == .miss(.targetProjection))
     }
 
+    /// The flat grid's normal points up, under a point above it or just beside it.
+    @Test
+    func theGroundNormalUnderAPointIsTheTrianglesUpwardNormal() throws {
+        let mesh = try NavigationRuntimeFixture.grid(id: 0x100, columns: 2, rows: 2)
+        var graph = RuntimeNavigationGraph()
+        graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
+            location: .interior(FormID(1)), navmeshes: [mesh]
+        ))
+        let normal = try #require(graph.groundNormal(under: SIMD3(1, 1, 10)))
+        #expect(simd_distance(normal, SIMD3(0, 0, 1)) < 1e-5)
+        #expect(graph.groundNormal(under: SIMD3(1, 1, -40)) != nil)
+        #expect(graph.groundNormal(under: SIMD3(5000, 5000, 0)) == nil)
+    }
+
     private static func waypoints(_ result: NavigationPathResult) -> [SIMD3<Float>] {
         guard case let .path(path) = result else { return [] }
         return path.waypoints

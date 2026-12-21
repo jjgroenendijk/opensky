@@ -34,6 +34,7 @@ nonisolated enum OpenSkySaveActorChunks {
         OpenSkySaveActorValuesWriter.writeActorValueOverrides(entries, into: &writer)
         OpenSkySaveDeathsWriter.writeDeaths(entries, into: &writer)
         OpenSkySaveCombatWriter.writeCombatStates(entries, into: &writer)
+        OpenSkySaveTilt.write(entries, into: &writer)
         OpenSkySaveDialogueWriter.writeDialogueStates(entries, into: &writer)
         OpenSkySaveActiveEffectsWriter.writeActiveEffects(entries, into: &writer)
         OpenSkySaveSpellbookWriter.writeSpellbooks(entries, into: &writer)

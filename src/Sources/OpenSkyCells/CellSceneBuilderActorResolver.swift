@@ -142,7 +142,7 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
         else { return actor }
         return PlacedActor(
             copying: actor,
-            placement: transform.placement,
+            placement: transform.drawnPlacement,
             scale: transform.scale
         )
     }

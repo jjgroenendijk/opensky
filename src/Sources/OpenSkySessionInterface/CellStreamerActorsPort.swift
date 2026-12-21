@@ -44,7 +44,21 @@ public protocol CellStreamerActorsPort {
     @discardableResult func releaseRiddenActor(_ actor: ReferenceKey) -> Bool
     func restActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
     func riddenHold(of actor: ReferenceKey) -> NPCRiddenHold?
-    func steerRiddenActor(_ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float)
+    func steerRiddenActor(
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, flightAngles: SIMD2<Float>?
+    )
+    /// The tilt an actor of a tilting race takes at once after a teleport.
+    func navmeshTilt(
+        of actor: ReferenceKey, at position: SIMD3<Float>, heading: Float
+    ) -> SIMD2<Float>
+    /// Adds a paired clip's turn to the tilt, or clears the unflagged axes at its end.
+    func setCharacterPitch(_ enabled: Bool, of actor: ReferenceKey)
+    func characterPitch(of actor: ReferenceKey) -> Bool?
+    /// The half size of the actor's skeleton bound (`BBX`), before scale; nil until it loads.
+    func skeletonHalfExtents(of actor: ReferenceKey) -> SIMD3<Float>?
+    func adjustTilt(
+        of actor: ReferenceKey, adding turn: SIMD2<Float>, clearingUnflagged: Bool
+    )
     @discardableResult func stopActor(_ actor: ReferenceKey) -> Bool
     func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold?
     func turnActor(

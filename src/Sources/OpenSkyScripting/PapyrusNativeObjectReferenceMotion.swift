@@ -2,6 +2,7 @@
 // are in `PapyrusNativeTranslation.swift`.
 
 import Foundation
+import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 import OpenSkyWorldState
 
@@ -60,10 +61,12 @@ extension PapyrusNativeFunctions.ObjectReferenceMotionNatives {
                 return failure(call, "SetPosition needs at least one coordinate")
             }
             target.world.write(
-                ReferenceTransformOverride(
-                    position: position,
-                    rotation: target.world.scriptMoved(state.transform.rotation, of: target.key),
-                    scale: state.transform.scale
+                target.world.scriptMovedTransform(
+                    target.key,
+                    to: PlacedReference.Placement(
+                        position: position, rotation: state.transform.rotation
+                    ),
+                    previous: state.transform
                 ).erased,
                 for: target.key
             )

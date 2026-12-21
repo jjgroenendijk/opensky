@@ -87,7 +87,8 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
                 rotation[axis] = degrees * .pi / 180
             }
             return ReferenceTransformOverride(
-                position: transform.position, rotation: rotation, scale: transform.scale
+                position: transform.position, rotation: rotation, scale: transform.scale,
+                tilt: transform.tilt
             )
         }
     }
@@ -104,19 +105,16 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
             guard let state = bridge.referenceState(for: key) else {
                 return needsResidentReference(call)
             }
-            let transform = ReferenceTransformOverride(
-                position: state.transform.position,
-                rotation: state.transform.rotation,
-                scale: state.transform.scale
-            )
-            guard let changed = change(call, transform) else {
+            guard let changed = change(call, state.transform) else {
                 return failure(call, "\(name) needs finite numbers")
             }
-            let next = ReferenceTransformOverride(
-                position: changed.position,
-                rotation: bridge.scriptMoved(changed.rotation, of: key),
-                scale: changed.scale
-            )
+            var next = changed
+            if changed.rotation != state.transform.rotation || name == "SetAngle" {
+                next = bridge.scriptMovedTransform(
+                    key, to: changed.placement, previous: state.transform
+                )
+                next.scale = changed.scale
+            }
             bridge.write(next.erased, for: key)
             return .returned(.none)
         }

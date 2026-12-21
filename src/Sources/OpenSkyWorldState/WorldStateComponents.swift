@@ -146,9 +146,22 @@ nonisolated public struct ReferenceTransformOverride: WorldStateComponent, Senda
     public var placement: PlacedReference.Placement
     /// Uniform scale, matching XSCL semantics; 1 is "unscaled".
     public var scale: Float
+    /// An actor's ground tilt, pitch then roll in radians. It is apart from the stored X and
+    /// Y angles, which `GetAngleX` and `GetAngleY` read (docs/skyrim/actors/actor-tilt.md).
+    public var tilt: SIMD2<Float> = .zero
 
     public static var componentKind: WorldStateComponentKind {
         .transform
+    }
+
+    /// The angles an actor is drawn with: the tilt and the heading. The stored X and Y are
+    /// never drawn on an actor.
+    public var drawnRotation: SIMD3<Float> {
+        SIMD3(tilt.x, tilt.y, placement.rotation.z)
+    }
+
+    public var drawnPlacement: PlacedReference.Placement {
+        PlacedReference.Placement(position: placement.position, rotation: drawnRotation)
     }
 
     public var position: SIMD3<Float> {
@@ -159,15 +172,21 @@ nonisolated public struct ReferenceTransformOverride: WorldStateComponent, Senda
         placement.rotation
     }
 
-    public init(placement: PlacedReference.Placement, scale: Float = 1) {
+    public init(
+        placement: PlacedReference.Placement, scale: Float = 1, tilt: SIMD2<Float> = .zero
+    ) {
         self.placement = placement
         self.scale = scale
+        self.tilt = tilt
     }
 
-    public init(position: SIMD3<Float>, rotation: SIMD3<Float> = .zero, scale: Float = 1) {
+    public init(
+        position: SIMD3<Float>, rotation: SIMD3<Float> = .zero, scale: Float = 1,
+        tilt: SIMD2<Float> = .zero
+    ) {
         self.init(
             placement: PlacedReference.Placement(position: position, rotation: rotation),
-            scale: scale
+            scale: scale, tilt: tilt
         )
     }
 }

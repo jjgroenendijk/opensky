@@ -1,5 +1,6 @@
-// Moving or turning an actor by script clears its ground tilt and keeps its heading; other
-// references keep every angle (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
+// Moving or turning an actor by script takes the navmesh tilt, clears the look pitch, and keeps
+// its heading; other references keep every angle
+// (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
 
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -61,9 +62,15 @@ struct PapyrusNativeActorTiltTests {
 
         func tilt(_ rotation: SIMD3<Float>) {
             session.worldState.set(
-                ReferenceTransformOverride(position: .zero, rotation: rotation, scale: 1),
+                ReferenceTransformOverride(
+                    position: .zero, rotation: rotation, scale: 1, tilt: SIMD2(0.4, -0.2)
+                ),
                 for: key
             )
+        }
+
+        var groundTilt: SIMD2<Float>? {
+            session.worldState.component(ReferenceTransformOverride.self, for: key)?.tilt
         }
 
         var rotation: SIMD3<Float>? {
@@ -85,20 +92,37 @@ struct PapyrusNativeActorTiltTests {
         let actor = try Actor()
         actor.tilt(SIMD3(0.4, -0.2, 1))
         #expect(actor.call("SetPosition", [.float(5), .float(6), .float(7)]) == .returned(.none))
-        #expect(actor.rotation == SIMD3(0, 0, 1))
+        #expect(actor.rotation == SIMD3(0, -0.2, 1))
+        #expect(actor.groundTilt == .zero)
         actor.tilt(SIMD3(0.4, -0.2, 1))
         let here = actor.session.world.objectHandle(for: actor.key)
         #expect(actor.call("MoveTo", [.object(here)]) == .returned(.none))
-        #expect(actor.rotation == SIMD3(0, 0, 1))
+        #expect(actor.rotation == SIMD3(0, -0.2, 1))
+        #expect(actor.groundTilt == .zero)
     }
 
     @Test func theBridgeTurnsAnActorAndAnswersTheAnglesWritten() throws {
         let actor = try Actor()
         actor.tilt(SIMD3(0.4, -0.2, 1))
         let bridge = actor.session.bridge
-        #expect(bridge.setAngle(actor.key, to: SIMD3(0.3, 0.3, 2)) == SIMD3(0, 0, 2))
-        #expect(actor.rotation == SIMD3(0, 0, 2))
+        #expect(bridge.setAngle(actor.key, to: SIMD3(0.3, 0.3, 2)) == SIMD3(0, -0.2, 2))
+        #expect(actor.rotation == SIMD3(0, -0.2, 2))
         #expect(bridge.setAngle(.plugin(name: "none.esm", objectID: 1), to: .zero) == nil)
+    }
+
+    /// A tilting race takes the navmesh tilt under its new place and heading at once.
+    @Test func aScriptMoveTakesTheNavmeshTiltAtOnce() throws {
+        let actor = try Actor()
+        actor.tilt(SIMD3(0.4, -0.2, 1))
+        var asked: [(SIMD3<Float>, Float)] = []
+        actor.session.bridge.natives.actor.navmeshTilt = { _, position, heading in
+            asked.append((position, heading))
+            return SIMD2(0.1, 0.05)
+        }
+        #expect(actor.call("SetPosition", [.float(5), .float(6), .float(7)]) == .returned(.none))
+        #expect(actor.groundTilt == SIMD2(0.1, 0.05))
+        #expect(asked.first?.0 == SIMD3(5, 6, 7))
+        #expect(asked.first?.1 == 1)
     }
 
     @Test func setAngleOnAnObjectKeepsEveryAngle() throws {

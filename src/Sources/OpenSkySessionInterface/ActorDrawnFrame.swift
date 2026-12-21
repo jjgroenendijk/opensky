@@ -16,7 +16,7 @@ nonisolated public struct ActorDrawnFrame: Sendable {
         placed: PlacedReference.Placement, scale: Float,
         moved: ReferenceTransformOverride?, height: Float
     ) {
-        let placement = moved?.placement ?? placed
+        let placement = moved?.drawnPlacement ?? placed
         self.scale = (moved?.scale ?? scale) * height
         actorToWorld = MatrixMath.actorPlacement(
             position: placement.position, rotation: placement.rotation, scale: self.scale

@@ -56,6 +56,9 @@ nonisolated public struct WalkController: Sendable {
     public internal(set) var isSwimming = false
     /// The normal of the walkable ground the last step found; nil off the ground.
     public internal(set) var groundNormal: SIMD3<Float>?
+    /// Where the last move stepped up a step edge or a stair, nil when it took none. A
+    /// long body's tilt reads its height (docs/skyrim/actors/actor-tilt.md).
+    public internal(set) var stepContact: SIMD3<Float>?
     /// The MATT material of whatever the capsule is currently standing on:
     /// the terrain texture under the feet, or the material of the
     /// collision shape it rests against. Nil while airborne, and nil on a

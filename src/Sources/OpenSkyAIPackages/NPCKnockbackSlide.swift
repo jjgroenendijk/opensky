@@ -23,6 +23,8 @@ public struct NPCKnockbackSlide {
     public internal(set) var authoredPlacement: PlacedReference.Placement
     /// The tilt pitch and roll the actor held when it started; a turn does not change it.
     public let heldTilt: SIMD2<Float>
+    /// The stored X and Y angles, which a slide keeps.
+    public let storedAngles: SIMD2<Float>
     public let yaw: Float
     public private(set) var controller: WalkController
     private var elapsed: Float = 0
@@ -37,8 +39,9 @@ public struct NPCKnockbackSlide {
         actor = start.actor
         formID = start.formID
         scale = start.scale
-        authoredPlacement = drawnPlacement ?? start.placement
-        heldTilt = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
+        authoredPlacement = drawnPlacement ?? start.drawnPlacement
+        heldTilt = start.tilt
+        storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         self.yaw = yaw
         let capsule = PlayerCapsule.standard
         controller = WalkController(
@@ -85,10 +88,10 @@ public struct NPCKnockbackSlide {
         ReferenceTransformOverride(
             position: feet,
             rotation: SIMD3(
-                heldTilt.x, heldTilt.y,
+                storedAngles.x, storedAngles.y,
                 NPCYawMath.heading(fromYaw: yaw)
             ),
-            scale: scale
+            scale: scale, tilt: heldTilt
         )
     }
 

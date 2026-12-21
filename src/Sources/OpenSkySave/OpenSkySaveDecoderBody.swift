@@ -56,6 +56,8 @@ nonisolated extension OpenSkySaveDecoder {
         var deaths: [SaveDeathEntry] = []
         /// Absent `CBTS`: every actor restores neutral.
         var combatStates: [SaveCombatStateEntry] = []
+        /// Absent `TILT`: every actor loads level.
+        var tilts: [SaveTiltEntry] = []
         /// Absent `DLGS`: every response restores unsaid.
         var dialogue: [SaveDialogueEntry] = []
         /// Absent `DLGT`: no said response waits for its reset time.

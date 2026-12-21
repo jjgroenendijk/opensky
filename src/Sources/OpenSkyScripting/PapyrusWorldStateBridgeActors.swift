@@ -161,8 +161,17 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         }
         _ = bridge.worldState.reset(ActorDeathState.componentKind, for: key)
         _ = values.restoreAll(on: holder)
-        if let rotation = bridge.referenceState(for: key)?.transform.rotation {
-            bridge.setAngle(key, to: rotation)
+        if let transform = bridge.referenceState(for: key)?.transform {
+            // A resurrect sets the tilt to 0 (docs/skyrim/actors/actor-tilt.md).
+            var level = transform
+            level.placement = PlacedReference.Placement(
+                position: transform.position,
+                rotation: bridge.scriptMoved(
+                    transform.rotation, previous: transform.rotation, of: key
+                )
+            )
+            level.tilt = .zero
+            bridge.write(level.erased, for: key)
         }
         bridge.recordReads.checkLocation(afterRevivalOf: key)
         return true

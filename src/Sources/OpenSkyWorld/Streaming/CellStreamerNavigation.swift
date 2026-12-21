@@ -58,6 +58,10 @@ extension CellStreamer.NavigationSteps {
         streamer.navigationState.graph.openEdges(near: point, within: radius)
     }
 
+    func groundNormal(under point: SIMD3<Float>) -> SIMD3<Float>? {
+        streamer.navigationState.graph.groundNormal(under: point)
+    }
+
     func spots(near point: SIMD3<Float>, within radius: Float, largeActor: Bool) -> [SIMD3<Float>] {
         streamer.navigationState.graph.spots(near: point, within: radius, largeActor: largeActor)
     }
