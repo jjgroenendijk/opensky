@@ -33,6 +33,10 @@ private final class PointWorld: EffectsWorld {
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>) {
         detonations.append((explosion, position))
     }
+
+    func beamAim(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
 }
 
 @MainActor
@@ -53,6 +57,14 @@ struct EffectsCoordinatorShellTests {
     /// Without its own answer, an actor's centre is its effect transform's position.
     @Test func theCentreDefaultsToTheEffectTransform() {
         #expect(PointWorld().effectCentre(of: .player) == SIMD3(1, 2, 3))
+    }
+
+    /// A world that cannot aim leaves a beam on the direction it was launched in.
+    @Test func aWorldWithoutAimsLeavesABeamAsLaunched() {
+        let effects = EffectsCoordinator(world: PointWorld())
+        effects.showBeam(LightningBeamTests.beam())
+        effects.ageBeams(0.1)
+        #expect(effects.beams.first?.direction == SIMD3(0, 1, 0))
     }
 
     /// A world without a posed skeleton gives particles no bones to spawn on.

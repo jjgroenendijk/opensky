@@ -118,6 +118,21 @@ struct MapMenuPlayerMarkerTests {
         #expect(menu.lastResult == "The custom marker needs the world map")
     }
 
+    @Test @MainActor
+    func aClearedLocationSaysSoOnTheWorldMapOnly() {
+        let world = FakeMapWorld(sites: [])
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        let screen = MapMenuMovieScreen(map: menu)
+        var cleared = Self.site(1, at: 0, discovered: true)
+        cleared.wasCleared = true
+        menu.open(.world)
+        #expect(screen.clearedLine(of: cleared) == "Cleared")
+        #expect(screen.clearedLine(of: Self.site(2, at: 0, discovered: true)) == nil)
+        let local = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        local.open(.local)
+        #expect(MapMenuMovieScreen(map: local).clearedLine(of: cleared) == nil)
+    }
+
     @Test
     func theRuleAimsAtAMarkerOnlyNearTheCentre() {
         let near = Self.site(1, at: 400)

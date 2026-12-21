@@ -181,6 +181,23 @@ struct HUDMovieBridgeTests {
         #expect(arguments[5] == .boolean(true))
     }
 
+    @Test func aLoadDoorLineShowsWithItsFlagAndClearsWithout() throws {
+        let harness = try Self.makeRuntime()
+        AS2Runtime.method(
+            harness.runtime.runtime, on: harness.target.object, name: "SetLoadDoorInfo"
+        ) { context in
+            harness.log.append("SetLoadDoorInfo", arguments: context.arguments)
+            return .undefined
+        }
+
+        HUDMovieBridge.setLoadDoorLine("To Skyrim", runtime: harness.runtime)
+        HUDMovieBridge.setLoadDoorLine(nil, runtime: harness.runtime)
+
+        #expect(harness.log.calls["SetLoadDoorInfo"] == [
+            [.boolean(true), .string("To Skyrim")], [.boolean(false), .string("")]
+        ])
+    }
+
     // MARK: - Subtitles
 
     /// The holder and its field, in the shape `swf action-run --movie

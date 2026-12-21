@@ -1,0 +1,95 @@
+// The idle markers a sandbox is offered: free, inside its area, and with an idle to play.
+
+import Foundation
+@testable import OpenSkyActorPresentation
+import OpenSkyBehavior
+import OpenSkyConditions
+import OpenSkyEngineTesting
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
+import OpenSkyWorldInterface
+import Testing
+
+@MainActor
+struct IdleSandboxMarkersTests {
+    private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+    private static let near = ReferenceKey.plugin(name: "base.esm", objectID: 0x100)
+    private static let far = ReferenceKey.plugin(name: "base.esm", objectID: 0x101)
+    private static let empty = ReferenceKey.plugin(name: "base.esm", objectID: 0x102)
+    private static let area = IdleSearchArea(
+        center: .zero, radius: 500, height: -50 ... 50, minimumStep: 0
+    )
+
+    /// The coordinator holds its world weakly.
+    private let world = PairedIdleWorld()
+
+    private func idles() throws -> IdleCoordinator {
+        let records = [
+            ESMFixture.recordBytes("IDLE", formID: 0x11, fields: [
+                ("EDID", ESMFixture.zstring("IdleWarmHands")),
+                ("ENAM", ESMFixture.zstring("IdleWarmHands")),
+                ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+            ]),
+            ESMFixture.recordBytes("IDLM", formID: 0x30, fields: [
+                ("EDID", ESMFixture.zstring("FireMarker")),
+                ("IDLC", ESMFixture.u8(1)),
+                ("IDLA", ESMFixture.u32(0x11))
+            ]),
+            ESMFixture.recordBytes("IDLM", formID: 0x31, fields: [
+                ("EDID", ESMFixture.zstring("BareMarker"))
+            ])
+        ]
+        let store = try IdleStore(plugins: [("Base.esm", ESMFixture.plugin(records: records))])
+        let data = IdleSessionData(
+            store: store, files: InMemoryFileSource(),
+            clips: ActorClipLoader(worker: ImmediateAssetLoadWorker { _ in
+                let spline = try BehaviorFixture.splineClip(boneIndex: 0)
+                return ActorAnimationClip(
+                    skeleton: BehaviorProjectFixture.rig, animation: spline.animation,
+                    binding: spline.binding
+                )
+            }),
+            conditionFunctions: .empty
+        )
+        let idles = IdleCoordinator(world: world, data: data)
+        idles.markerClaims.refresh(now: 0, store: store) {
+            [
+                Self.placement(Self.near, base: 0x30, x: 100),
+                Self.placement(Self.far, base: 0x30, x: 900),
+                Self.placement(Self.empty, base: 0x31, x: 50)
+            ]
+        }
+        return idles
+    }
+
+    private static func placement(
+        _ reference: ReferenceKey, base: UInt32, x: Float
+    ) -> IdleReferencePlacement {
+        IdleReferencePlacement(
+            reference: reference, base: FormID(base), plugin: "Base.esm",
+            position: SIMD3(x, 0, 0)
+        )
+    }
+
+    @Test func onlyAMarkerInTheAreaWithAnIdleIsOffered() throws {
+        let idles = try idles()
+
+        #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area)
+            == [.idleMarker(Self.near, position: SIMD3(100, 0, 0))])
+        idles.usesIdleMarkers = false
+        #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area).isEmpty)
+    }
+
+    @Test func theMarkerJustLeftIsNotOfferedUntilAllowedAgain() throws {
+        let idles = try idles()
+        let left = try #require(idles.markers.first { $0.reference == Self.near })
+        idles.markerClaims.previous[Self.actor] = left
+
+        #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area).isEmpty)
+        idles.allowPreviousMarker(Self.actor)
+        #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area).count == 1)
+    }
+}

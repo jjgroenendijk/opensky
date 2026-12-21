@@ -50,7 +50,7 @@ final class FakePackageWorld: PackageWorld {
         point: place
     )
 
-    func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {
+    func packageActorPosition(_: ReferenceKey) -> SIMD3<Float>? {
         feet
     }
 
@@ -62,8 +62,27 @@ final class FakePackageWorld: PackageWorld {
         turnLeft
     }
 
+    var sandboxOffers: [SandboxOffer] = []
+    var sandboxSeat: PackageSeat?
+    private(set) var sandboxRequests: [(actor: ReferenceKey, request: SandboxSeatRequest)] = []
+    private(set) var reservedSeats: [(furniture: ReferenceKey, index: Int)] = []
+
+    func packageSandboxOffers(
+        for actor: ReferenceKey, in request: SandboxSeatRequest
+    ) -> [SandboxOffer] {
+        sandboxRequests.append((actor, request))
+        return sandboxOffers
+    }
+
+    func packageSandboxSeat(
+        for _: ReferenceKey, in furniture: ReferenceKey, index: Int
+    ) -> PackageSeat? {
+        reservedSeats.append((furniture, index))
+        return sandboxSeat
+    }
+
     func packagePlace(
-        of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
+        of location: Package.Location, actor _: ReferenceKey, aliasQuest _: FormID?
     ) -> PackagePlace? {
         location.formID == FormID(0x700) ? PackagePlace(point: Self.place, radius: 0) : nil
     }

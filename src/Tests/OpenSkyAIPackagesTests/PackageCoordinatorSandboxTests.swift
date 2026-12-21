@@ -1,0 +1,59 @@
+// A running sandbox package asks the world what is free and reserves the seat it picks.
+// Synthetic records only.
+
+@testable import OpenSkyAIPackages
+@testable import OpenSkyFormatsESM
+@testable import OpenSkyGameData
+import OpenSkyWorldConditions
+import OpenSkyWorldInterface
+@testable import OpenSkyWorldState
+import OpenSkyWorldTesting
+import simd
+import Testing
+
+@MainActor
+struct PackageCoordinatorSandboxTests {
+    private static let actor = PackageRuntimeFixture.key(0x500)
+    private static let chair = PackageRuntimeFixture.key(0x900)
+    private static let seat = PackageSeat(
+        furniture: chair, index: 0,
+        seat: FurnitureSeat(
+            position: SIMD3(100, 0, 0), heading: 0,
+            animationType: FurnitureSeat.sitAnimation, keyword: nil
+        )
+    )
+
+    @Test func aSandboxReservesASeatFromTheOfferAndWalksToIt() throws {
+        let packages = try [
+            PackageRuntimeFixture.package(
+                id: 0x130, editorID: "Lounge", procedureNames: ["Sandbox"]
+            )
+        ]
+        let actors: [UInt32: ActorBase] = try [
+            0x610: PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x130])
+        ]
+        let world = FakePackageWorld()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
+        // Many seats, so the weighted pick takes a seat and not the wander entry.
+        world.sandboxOffers = (0 ..< 500).map {
+            .seat(
+                furniture: Self.chair, index: $0, animation: FurnitureSeat.sitAnimation,
+                isSpecial: false
+            )
+        }
+        world.sandboxSeat = Self.seat
+        let coordinator = PackageCoordinator(
+            world: world,
+            data: PackageSessionData(store: PackageStore(
+                packages: packages,
+                actorTemplates: ActorTemplateResolver(actors: actors, leveledActors: [:])
+            ), conditionFunctions: .standard)
+        )
+
+        coordinator.advance()
+
+        #expect(world.sandboxRequests.map(\.actor) == [Self.actor])
+        #expect(world.reservedSeats.map(\.furniture) == [Self.chair])
+        #expect(world.moves.last == Self.seat.seat.root)
+    }
+}

@@ -235,6 +235,8 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         true
     }
 
+    var calls = CoordinatorCallLog()
+
     func stopActor(_: ReferenceKey) {}
 
     var looks: [ReferenceKey: (target: ReferenceKey?, seconds: Float?)] = [:]
@@ -341,6 +343,19 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     }
 }
 
+struct PaceCall {
+    let key: ReferenceKey
+    let point: SIMD3<Float>
+    let pace: CombatPace
+}
+
+/// The pace and charge calls, and the speeds the mover answers.
+struct CoordinatorCallLog {
+    var repaced: [PaceCall] = []
+    var walkRunSpeeds: [ReferenceKey: CombatWalkRunSpeeds] = [:]
+    var enchantmentPayers: [ReferenceKey] = []
+}
+
 struct LimbDamageCall {
     let key: ReferenceKey
     let index: Int32
@@ -354,5 +369,22 @@ extension FakeCoordinatorWorld {
 
     func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
         factionMembers[faction]?.contains(key) ?? false
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func repaceActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool {
+        calls.repaced.append(PaceCall(key: key, point: point, pace: pace))
+        return true
+    }
+
+    func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
+        calls.walkRunSpeeds[key]
+    }
+
+    /// This world's weapons never hold enough charge.
+    func payWeaponEnchantment(_: ItemEnchantmentProfile, by attacker: ReferenceKey) -> Bool {
+        calls.enchantmentPayers.append(attacker)
+        return false
     }
 }

@@ -12,6 +12,7 @@ import OpenSkyMagicInterface
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 @MainActor
@@ -37,6 +38,16 @@ struct MagicAimTests {
         #expect(aim.target == nil)
         #expect(abs(aim.position.x - 500) < 1)
         #expect(host.fakeEffectsWorld.effectBonesCalls == [.player])
+    }
+
+    @Test func thePlayerAimsAlongTheCamera() throws {
+        let session = FakeGameSessionPort()
+        session.freeFlyCameraValue = FreeFlyCamera(position: [0, 0, 120], yaw: 0, pitch: 0)
+        host.fakeGameSession = session
+
+        let direction = try #require(adapter.aimDirection(of: .player))
+
+        #expect(simd_distance(direction, SIMD3(1, 0, 0)) < 0.001)
     }
 
     @Test func aFailedCastHasNoSoundWithoutTheDefaults() {
