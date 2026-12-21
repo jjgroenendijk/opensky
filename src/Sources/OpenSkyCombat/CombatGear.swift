@@ -66,6 +66,11 @@ extension CombatShared {
             return CombatFortifyBonus.archery(reading: values)
         }
 
+        func weaponSpeedMultiplier() -> Float {
+            ActorValueIdentity.index(named: "Weapon Speed Mult")
+                .flatMap { shared.world.actorValues(of: .player)?($0) } ?? 1
+        }
+
         /// What the zoom reads this frame besides the keys.
         func bowZoomConditions(bow: FormID?) -> BowZoomInput {
             let stamina = ActorValueIdentity.index(named: "Stamina")

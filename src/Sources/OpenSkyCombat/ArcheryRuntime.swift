@@ -41,12 +41,15 @@ public final class ArcheryRuntime {
     /// The shooter's fortify multiplier, `ArcheryDamage`'s `bonusMultiplier`. Written by
     /// the session on the same frame as `bow` and `arrow`; 1 until then.
     public var attackMultiplier: Float = 1
+    /// The shooter's Weapon Speed Mult actor value; 0 or less counts as 1.
+    public var speedMultiplier: Float = 1
     /// What the zoom reads besides the keys: the perk share, stamina, and Slow Time.
     /// Written by the session each frame, like `attackMultiplier`.
     public var zoomConditions = BowZoomInput()
     public private(set) var zoom = BowZoom()
 
     private weak var world: (any ProjectileWorld)?
+    private var presses = DrawPresses()
     private var wasDrawing = false
     private var wasPressed = false
     /// A press made with the bow away only draws it, so it aims nothing until let go.
@@ -77,8 +80,12 @@ public final class ArcheryRuntime {
         }
         wasPressed = pressed
         let drawing = pressed && arrow != nil
+        let step = max(0, intent.deltaTime.isFinite ? intent.deltaTime : 0)
+        presses.advance(by: step)
         if drawing {
-            heldSeconds += max(0, intent.deltaTime.isFinite ? intent.deltaTime : 0)
+            heldSeconds = (wasDrawing ? heldSeconds : 0) + step
+        } else if wasDrawing {
+            presses.release(heldSeconds: heldSeconds)
         }
         raiseIntentEvents(drawing: drawing)
         wasDrawing = drawing
@@ -126,9 +133,11 @@ public final class ArcheryRuntime {
     @discardableResult
     public func loose(consumesArrow: Bool = true) -> LiveProjectile? {
         guard let arrow else { return nil }
-        lastHeldSeconds = heldSeconds
-        lastDrawFraction = bow.handType == .crossbow
-            ? 1 : ArcheryDamage.drawFraction(heldSeconds: heldSeconds, speed: bow.speed)
+        lastHeldSeconds = presses.take()
+        let multiplier = speedMultiplier.isFinite && speedMultiplier > 0 ? speedMultiplier : 1
+        lastDrawFraction = bow.handType == .crossbow ? 1 : ArcheryDamage.drawFraction(
+            heldSeconds: lastHeldSeconds, speed: bow.speed * multiplier
+        )
         var shot = ProjectileShot.arrow(
             profile: arrow.profile,
             damage: ArcheryDamage.resolve(
@@ -163,6 +172,7 @@ public final class ArcheryRuntime {
         heldSeconds = 0
         lastHeldSeconds = 0
         drawRequestCount = 0
+        presses = DrawPresses()
         wasDrawing = false
         wasPressed = false
         pressedWhileAway = false

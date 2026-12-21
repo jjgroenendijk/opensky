@@ -73,8 +73,9 @@ keeps the multiplier and the bow's enchantment from the moment it was loosed, so
 applies what the bow had then. An enchanted bow's arrow casts the enchantment on the actor it hits
 and uses the bow's charge ([magic](../magic/active-effects.md)).
 
-`WeaponSpeedMult` is the graph variable melee writes from the weapon speed. With no extra multiplier
-they are the same number, so the draw fraction takes one speed value.
+The speed in the curve is the bow's `DNAM` speed times the player's Weapon Speed Mult actor value,
+which counts as 1 when it is 0 or less. `DrawPresses` keeps each press for 0.867 s after its release,
+and a shot takes the oldest one left. A shot with none left has the lowest power, 0.35.
 
 ## Stuck arrows
 
