@@ -13,6 +13,9 @@ sweeping. Each idle is an `IDLE` record. An idle marker (`IDLM`) is a placed obj
 lists the idles an actor may play there. The record layouts are in
 [Idle records](../formats/idle.md).
 
+The game plays an idle only by sending the idle's event to the actor's behaviour graph. There is
+no other path, so an actor without a graph plays no idle.
+
 ## Marker claim
 
 The game turns an actor on the spot to the marker's facing, the Z rotation of the marker reference.
@@ -165,16 +168,28 @@ A prop is a held object, such as a broom or a tankard. It is an `ANIO` record.
   object shows when the annotation passes, and leaves at its unload event
   ([animation objects](animation-events.md#animation-objects)).
 
-On the install, 48 idles of `0_Master.hkx` show a prop. The lute's prop event is
-outside its target state.
+On the install, 48 idles of `0_Master.hkx` show a prop. The lute state in `mt_behavior.hkx`
+sends `AnimObjLoad` and `AnimObjDraw` with the payload `AnimObjectLute`. That is the `ANIO`
+`AnimObjectLute` (`00093643`), whose mesh is `AnimObjects\AnimObjectLute.nif`; it unloads on
+`AnimObjectUnequip`. A payload that names no `ANIO` editor ID does nothing.
 
 ## What a save keeps
 
 The game saves each loaded reference's animation part: for each behaviour graph, the project name
-and the graph's state. A reference whose model is not loaded keeps the animation part it had in
-the save. An actor near the player also saves the idle it plays and the idle's target. On load
-the game plays that idle again on the target
-([actor process data](../formats/ess-actor-process.md#high-block)).
+and the graph's state. The state holds:
+
+- the current state of each state machine, with any transition under way (an INI switch, on by
+  default, saves every machine);
+- the local time of each clip, written only in a real save game;
+- the time of each mesh-sequence player;
+- the flags of the event-driven modifiers;
+- the limb IK and look-at values;
+- the graph variables.
+
+So a loaded graph can go on in the middle of a clip. A reference whose model is not loaded keeps the
+animation part it had in the save. An actor near the player also saves the idle it plays and the
+idle's target. On load the game plays that idle again on the target ([actor process
+data](../formats/ess-actor-process.md#high-block)).
 
 The save keeps the furniture an actor uses, with its marker index, and the sit or bed state. On
 load, an actor that sits or lies in bed but has no marker index stands up. The animation part

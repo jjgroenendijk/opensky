@@ -56,7 +56,11 @@ the object's own mesh, such as `AnimIdle` of the windmill fan
 `architecture\farmhouse\farmhousewindmill\farmhousewindmillfan.nif`. Confirmed on the install:
 91 behaviour files use the generator, among them windmills, forges, wayshrines, and traps.
 A generator plays its sequence at the sequence's own `NiControllerSequence`
-frequency, on the graph's clock. The game advances an object's graph once per frame by the world
+frequency, on the graph's clock. It always plays at full weight: the generator's blend mode
+(0 none, 1 percent, 2 one minus percent) and its percent are never read. The time starts at the
+generator's own time and wraps at the sequence length when the sequence loops. The generator's
+own events fire when the time passes them. A "delayed activate" flag puts the start off until
+the first update. The game advances an object's graph once per frame by the world
 frame time times the target time multiplier, and by a kill-camera factor while that camera is on.
 The mesh's controller manager is off, so a sequence is never advanced twice in a frame. A clamp
 sequence plays once. A mesh

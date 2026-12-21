@@ -202,7 +202,8 @@ hand; it releases the right hand when that hand holds a staff.
 In the game the spell-fire event is also where the magicka cost is checked. A cast that cannot pay
 then fails with the not-enough-magicka notice and the hand resets. A concentration spell enters its
 held state at the same event, not at the press. `BeginCastLeft` and `BeginCastRight` only start the
-charge. NPCs use the same events.
+charge. NPCs use the same events. There is no time-out and no fallback: when the release event
+never comes, the spell does not leave, and a refused release action interrupts the cast.
 
 The spell's main effect, defined under hand art below, gives the hand its sounds. CK wiki "Magic
 Effect":

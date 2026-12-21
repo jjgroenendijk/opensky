@@ -36,3 +36,6 @@ FadeOut
 IdleMarker
 MeleeDamage
 ActiveEffects
+
+# Actor values
+WardPower

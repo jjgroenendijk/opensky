@@ -32,6 +32,15 @@ counts as flying.
 `SetAllowFlying(false)` and an interior keep a dragon on the ground. A dead dragon on the ground
 does not take off again.
 
+A death in phases 1 to 5 is held back, the same way as in a
+[kill move](../animation/paired-animations.md#the-player-as-the-victim). When the phase goes from 0
+to a flying phase, the hold starts, and a death asked for in flight is only noted. Its 15 s timer
+is paused while the dragon flies. The hold ends when the phase goes to 0 from any phase other
+than 4, at `FlightLandEnd` after a landing, and on a resurrect or a reload. If a death was tried,
+the dragon then dies, on the ground, with the player as killer, through the normal death path.
+No rule sets a land request or a crash request because of a death; the dragon comes down
+through its normal combat landing.
+
 `GetIsInjured` is 1 when health is below the race's injured health share
 (<https://ck.uesp.net/wiki/GetIsInjured>). `DragonRace` sets it to 0.35.
 
@@ -82,12 +91,39 @@ Under each perch idle the default child comes before the vertical one, so
 
 A landing request (hasty or crash) runs the fly stop at once, without a landing path.
 `GetIsHastyLandRequest` and `GetIsCrashLandRequest` are 1 for that dragon until it touches down.
+A land request has a type: 0 normal, 1 hasty, 2 crash, 3 ridden mount. The two conditions read
+only the current request:
+
+- Crash: the landing reference's base is the Dragon Crash Zone Marker. The combat land step and
+  the package land-at step set it.
+- Hasty: only the combat ground attack sets it. The dragon lands at its target's position.
+
+No other cause, such as a Dragonrend shout, a death, or a script, sets either request. The
+program never reads the Dragonrend actor value, so any effect of Dragonrend comes from data:
+magic effects, scripts, and conditions.
+
+The combat ground attack requests a landing path to its target's position. Its chance is the
+combat style's flight ground attack chance. Its time is random between `fCombatGroundAttackTimeMin`
+and lerp(style ground attack time, `fCombatGroundAttackTimeMin`, `fCombatGroundAttackTimeMax`).
+Skyrim.esm sets the two settings to 8 and 17; without the file they are 7.5 and 15.
+
+The `Safe` names, such as `FlyStopDefaultSafe` and `FlyStopInjuredSafe`, are only the vertical
+approach clips (default, injured, and hover). The game picks them with its clearance test and
+does not search for a safe spot. The combat land step uses a forced landing marker if there is
+one, at any distance. Only the script native `SetForcedLandingMarker` sets that marker. Otherwise
+it uses the nearest Land Zone or Crash Zone marker in range that is not disabled or deleted. In
+range means a flat (x, y) distance below 6000, the combat landing-zone distance, a setting that
+Skyrim.esm does not hold. The land-far branch has no limit, and land-nearby uses the landing
+search distance, also 6000 by default. It searches from the player's position when the dragon is
+injured, and from the dragon's own position when it is not. Land-nearby uses the navmesh
+point under the dragon, or
+the player's position when the dragon is injured.
 
 ## Numbers
 
 | Number | Value | Source |
 | --- | --- | --- |
-| Cruise speed | 2,000 units/s | `Dragon_Flying_MT` forward walk speed (`MOVT` `SPED`) |
+| Cruise speed | 7,400 units/s | `Dragon_Flying_MT` forward run speed (`MOVT` `SPED`), the `TargetSpeed` with no path gait |
 | Turn rate in flight | π/2 rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
 | Turn rate in a hover | π/4 rad/s | `Dragon_Hovering_MT` rotate in place |
 | Take-off time | 5 s | Length of the clip `mttakeoff45.hkx` |
@@ -139,12 +175,18 @@ smoothed before it is written:
 | Variable | Value |
 | --- | --- |
 | `Speed` | The current speed in units/s; crossing 5 sends a start or stop notice |
-| `TargetSpeed` | The speed the AI wants, in units/s, not smoothed |
+| `TargetSpeed` | The speed the AI wants, in units/s, not smoothed (below) |
 | `Pitch`, `Roll` | The body's pitch and roll, in degrees |
 | `PitchDelta` | The pitch rate, in degrees/s |
 | `TurnDelta` | Minus the heading rate, in degrees/s, so positive turns left; crossing 1 sends a turn-left, turn-right, or turn-stop notice |
 | `Direction` | The heading of travel against the facing, 0 to 1 |
 | `TimeDelta` | The frame time |
+
+In flight `TargetSpeed` comes from the movement type's forward speeds and the path gait g. With
+no gait it is the forward run speed, 7,400 for `Dragon_Flying_MT`. With a gait it is g × walk
+speed for g ≤ 1, a blend from walk to run for 1 < g ≤ 2, and (g − 1) × run above 2. The speed
+along the flight curve is the actor's movement speed: the graph's `Speed` × the actor scale when
+the graph sets `bSpeedSynced`, else what the movement controller works out.
 
 In every flight state except 0 (not flying) and 5, the game also writes `MovementDirection`, the
 unit vector of the current velocity. The program never writes `MoveDirZ`. The graph works it out
@@ -193,7 +235,23 @@ without one uses `fFlyingActorDefaultTurningSpeed` in flight. In phases 1 to 4 t
 controller flies; in phases 0 and 5 it walks, so a perched dragon stands on the perch's collision.
 
 A path's goal is raised to at least the highest ground or obstacle at the goal plus the radius.
-An orbit path puts its points on a circle round the centre.
+An orbit path puts its points on a circle round the centre. For an orbit radius R and a flight
+radius r (the flight radius × the scale):
+
+- There are n = max(3, ceil(R / r)) points. They start from the centre reference's facing and go
+  clockwise as seen from above.
+- Each point's height is the higher of the centre's height and the ground + r. Then every point
+  is raised to at least the mean height.
+- When the dragon is farther than R + 2r from the centre, the path starts at the nearest point
+  farther than 3r from the dragon. Otherwise it starts at the point with the smallest turn among
+  the points farther than 3r. The order reverses when that turn is negative.
+
+Example: R = 3,000 and r = 1,000 give 3 points, 120° apart.
+
+The normal flight package circles its centre at a random radius from 3,000 to 3,500, at the
+centre's height + 1,000, unless the package data sets other values. When the player's mount is
+farther than √2 × the largest radius from the centre, its travel height comes from two INI values,
+200 (lowest) and 400 (highest).
 
 ```mermaid
 flowchart TD

@@ -89,7 +89,9 @@ these lists.
 | 0x78 | `m_stringData` | pointer to `hkbBehaviorGraphStringData` |
 
 Elements: `hkbVariableInfo` is 6 bytes (a 4-byte `hkbRoleAttribute`, int8 `m_type`, one
-padding byte). `hkbEventInfo` is uint32 `m_flags`. `hkbVariableValue` is int32 `m_value`.
+padding byte). `hkbEventInfo` is uint32 `m_flags`; bit `0x2` marks a sync point. In
+`0_master.hkx`, `SyncLeft`, `SyncRight`, `FootLeft`, and `FootRight` carry it.
+`hkbVariableValue` is int32 `m_value`.
 
 `VariableType`: -1 invalid, 0 bool, 1 int8, 2 int16, 3 int32, 4 real, 5 pointer, 6 vector3,
 7 vector4, 8 quaternion. The vanilla names confirm this. In `mt_behavior.hkx`,

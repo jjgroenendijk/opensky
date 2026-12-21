@@ -73,22 +73,26 @@ come from the vanilla idle tree.
    ([ShouldAttackKill](https://ck.uesp.net/wiki/ShouldAttackKill)) suggests the reverse for a
    dead target; the game answers false.
 4. The idle tree runs under `ActionRightPowerAttack` for a power attack, else under
-   `ActionRightAttack`, with that answer as `ShouldAttackKill`. A left or dual strike uses its
-   own action ([attack input](../combat/attack-input.md#kill-moves)). The subject is the actor of
-   the action and the target is the action's target. A condition with a null reference reads
-   that target ([the other reference](../scripting/conditions.md#the-other-reference)). The kill-move
-   roots sit before the attack idles, and their other conditions test the angle, the target's
-   height, the `KillMove` global, and the last-enemy rule for the player.
+   `ActionRightAttack`, with that answer as `ShouldAttackKill`. A left or dual strike uses its own
+   action ([attack input](../combat/attack-input.md#kill-moves)). The subject is the actor of the
+   action and the target is the action's target. A condition with a null reference reads that target
+   ([the other reference](../scripting/conditions.md#the-other-reference)). The kill-move roots sit
+   before the attack idles, and their other conditions test the angle, the target's height, the
+   `KillMove` global, and the last-enemy rule for the player.
 5. When the chosen idle is paired, the pair starts and the swing does not. Otherwise the swing
    plays as usual.
 6. The victim dies when its half sends `2_KillActor`.
 
-An NPC reaches the idle tree by another way. Its normal melee swing carries its own animation
-event and no target, so the swing skips the idle tree. Instead, a combat behaviour checks
-whether the next hit would kill the combat target. If so, the NPC closes in and performs
-`ActionRightPowerAttack` with the combat target as the action's target. The target can be the
-player. No chance roll, cooldown, camera rule, or first-person rule was found that stops an NPC
-kill move on the player; the target must be able to die and the hit must kill.
+An NPC on the ground reaches a kill move only through the idle search of the attack it picks
+the normal way; no behaviour walks it toward a kill. The "next hit kills" test passes when the
+target is not dead, the attacker may kill it (the essential and protected rules apply), and a test
+hit with the attacker's current weapon would kill. No test that the weapon is drawn was found.
+Three things use the test: the `ShouldAttackKill` condition, the kill cam, and a combat behaviour
+for flying attackers. That behaviour flies a path to the target and locks it, and turns off the
+normal attack choice. Every 0.5 s it fails again when the target has moved more than 256 units
+from where it was. The target can be the player. No chance roll, cooldown, camera rule, or
+first-person rule was found that stops an NPC kill move on the player; the target must be able to
+die and the hit must kill.
 
 While either actor plays a kill
 move, it leaves the fight, and any other hit on it deals ten times its damage. A player kill
@@ -111,18 +115,27 @@ move always shows the [kill cam](../camera/kill-cam.md).
 - When the player is the victim and the camera is in first person, the game switches to the
   third-person camera.
 
-For the victim's side:
+For the death of either actor:
 
-- At the start, the victim's death waits. A safety timer of 15 seconds (`fBetaDeferredKillTimer`,
-  INI section `General`) runs beside the 10 second kill move timer (`fKillMoveMaxDuration`).
+- At the start, the death of both actors waits, the killer's too. A death asked for while it
+  waits does not happen; the game only notes that a death was tried. A safety timer of 15
+  seconds (`fBetaDeferredKillTimer`, INI section `General`) runs beside the 10 second kill move
+  timer (`fKillMoveMaxDuration`). The 15 s timer counts only while the actor is not flying.
+- Three things end the wait. `KillActor` on the victim ends it and then asks for the victim's
+  death, with the partner as killer. `KillMoveEnd` asks for the death again when a partner is
+  recorded, and then ends it. The 15 s timer ends it too.
+- When a death was tried during the wait, ending the wait first asks for that death with the
+  player as killer. The partner's request that follows waits behind it and is dropped, so the
+  player is recorded as killer. At the end of the 15 s, an actor whose death was never tried
+  stays alive.
+- A script's own deferred kill also makes the timer wait. That hold never times out, and a kill
+  move does not end it.
 - The weapon kill moves keep their victim states, such as `NPC_KillMoveShieldBashSlash`, only in
   `1hm_behavior.hkx`, next to the lead's `Player_KillMove_...` states. That file runs while the
   weapon is out. So the victim takes the event only with its weapon drawn; with it sheathed, the
   graph is in `mt_behavior.hkx`, which has no such state.
 - The camera switch happens only when the killer is known, the kill camera is not playing, and the
   camera is in one of the basic modes, such as first person.
-- At the end of the pair, the flag clears. When the kill was set off during the move, the victim
-  dies now.
 - There is no death menu. Once the player is dying or dead, a 5 second timer runs, and then the last
   save loads. So the reload comes about 5 seconds after the death, at or after the end of the pair.
 - No code was found that locks the player's movement, look, attack, or menus during the move.
@@ -136,7 +149,8 @@ sequenceDiagram
     Note over N,P: both in kill move state, 10 s failsafe
     P->>C: first person? switch to third person
     N->>P: the clip's hit, damage × 10
-    Note over P: player dies
+    P->>P: KillActor ends the wait
+    Note over P: player dies, killer = NPC
     N->>P: KillMoveEnd
     Note over N,P: kill move state cleared
     Note over N,P: first synchronized clip stops, pair ends
@@ -199,8 +213,10 @@ does not end the pair. Example: a kill move whose victim needs 0.3 s to reach th
 actors in their first pose for 0.3 s, then both clips play.
 
 The wait has a limit. 3 s after the last actor joins the pair, every actor counts as in place,
-wherever it stands. The INI default sets the 3 s. Example: a partner with a get-to-mark time of
-10 s starts its clip after 3 s, short of the mark.
+wherever it stands. The INI default sets the 3 s. The 3 s run on a real-time clock in milliseconds:
+it keeps running in menus, so a menu can use up the wait. It stops only while the game window is not
+active, unless an INI "always active" switch is on. Example: a partner with a get-to-mark time of 10
+s starts its clip after 3 s, short of the mark.
 
 The game waits until every actor has joined the pair. Then it picks the lead. Each other actor's
 target is the lead's whole world transform, height included, combined with the clip's start
@@ -211,14 +227,23 @@ is in the pair, the player's heading is set to match.
 
 An actor that joins a pair is marked as synced, and so is its character controller. The
 controller is not frozen and not keyframed. Each frame, while the actor's graph bool `bIsSynced`
-is true, the game takes the frame's motion from the synced clip, the height and the turn
-included. It hands that motion to the controller as a velocity. When the pair ends, the marks
-clear and the controller's stored velocity is set to zero.
+is true, the game takes the frame's root motion from the graph and turns it into the actor's own
+frame. The controller turns it back by the heading and divides it by the frame time, so the
+velocity is the world displacement divided by the frame time. On the ground the vertical part is
+set to zero, so the height is not included. The turn goes to the heading directly. When the pair
+ends, the marks clear and the controller's stored velocity is set to zero.
 
-The game asks for the actions `Jump`, `Fall`, and `Land`, and the idle data turns them into
-graph events. It refuses every such action while `bIsSynced` is true and the actor is in a pair.
-So a victim that drops a little on the mark does not fall, and its graph stays in the paired
-state. `bAnimationDriven` plays no part in this.
+The move to the mark takes the same path: the generator writes its blended mark transform as the
+graph's world transform, and the frame's change becomes the velocity. The position is set
+directly only for an actor that is dead, ragdolled, or knocked down in a pair, or whose cell is
+not attached. Then its position, heading, pitch, and roll come from the pair's transform each
+frame.
+
+The game refuses every action an actor asks for while `bIsSynced` is true and the actor is in a
+pair: `Jump`, `Fall`, and `Land`, and also drawing and sheathing a weapon. So a victim that drops
+a little on the mark does not fall, its graph stays in the paired state, and a killer told to
+sheathe keeps its weapon out until the half ends. A refused sheathe leaves the weapon state as it
+was. `bAnimationDriven` plays no part in this.
 
 In the vanilla graphs, `bIsSynced` is the output of each kill move machine in
 `1hm_behavior.hkx`, such as `NPC_KillMoveBehavior` and `Player_KillMove_SneakBackA_Behavior`.
