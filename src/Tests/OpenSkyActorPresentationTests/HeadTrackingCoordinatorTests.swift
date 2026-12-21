@@ -143,35 +143,33 @@ struct HeadTrackingCoordinatorTests {
         #expect(!turned)
     }
 
-    /// A script target does not take the eye off a warned stranger, and neither does a later
-    /// look; five seconds after the warning, either one wins.
-    @Test func aWarnedStrangerHoldsTheEyeThenGivesWayToAnyOtherTarget() throws {
+    /// Nothing takes the eye off a stranger the actor warns, dialogue included.
+    @Test func aWarnedStrangerBeatsEveryOtherTarget() throws {
         world.heads[Self.other] = Self.beside
         world.heads[.player] = SIMD3(-200, 200, 120)
         tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: nil)
         run(seconds: 2)
         let side = try #require(tracking.looks[Self.actor]).yaw.sign
         #expect(turned)
-        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 5)
-        tracking.setLookTarget(.player, for: Self.actor)
+        tracking.setLookTarget(.player, for: Self.actor, dialogue: true)
         world.script = HeadScriptLook(target: .player)
-        run(seconds: 4.5)
+        run(seconds: 4)
         #expect(tracking.looks[Self.actor]?.yaw.sign == side)
-        run(seconds: 3)
-        #expect(tracking.looks[Self.actor]?.yaw.sign != side)
-        #expect(tracking.defaultTargets[Self.actor] == Self.other)
-        tracking.setLookTarget(nil, for: Self.actor)
-        world.script = .none
-        run(seconds: tracking.settings.holdDefault + 3)
-        #expect(turned)
-        #expect(tracking.looks[Self.actor]?.yaw.sign == side, "only the lowest target is left")
+
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 5)
+        run(seconds: 2)
+        #expect(tracking.looks[Self.actor]?.yaw.sign != side, "any other target wins at once")
     }
 
-    @Test func aFinishedWarningKeepsTheDefaultTargetThatIsThere() {
-        tracking.setDefaultLookTarget(.player, for: Self.actor)
-        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 1)
+    @Test func aStrangerThatLeftIsHeldForItsTimeOnly() {
+        world.heads[Self.other] = Self.beside
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: nil)
         run(seconds: 2)
-        #expect(tracking.defaultTargets[Self.actor] == .player)
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 5)
+        run(seconds: 4.5)
+        #expect(turned)
+        run(seconds: 3)
+        #expect(!turned)
     }
 
     @Test func onlyAPathTrackingActorLooksAlongItsPath() throws {

@@ -59,12 +59,21 @@ struct CombatTemperamentTests {
         #expect(CombatTemperament.modifierRange.contains(modifier))
     }
 
-    @Test func aCowardFleesOnSightInsteadOfStartingAFight() {
+    /// Confidence 0 alone breaks a fight off; with Aggression 0 there is no fight at all.
+    @Test func aCowardFleesFromTheFightItStarts() {
         var machine = Fixture.machine()
         var inputs = Fixture.inputs()
         inputs.temperament = temperament(0, strength: 5)
-        let step = machine.step(seconds: Fixture.step, inputs: inputs)
-        #expect(step.phase == .fleeing)
+        let first = machine.step(seconds: Fixture.step, inputs: inputs)
+        #expect(first.startedFight)
+        #expect(first.phase == .approaching)
+        #expect(machine.step(seconds: Fixture.step, inputs: inputs).phase == .fleeing)
+
+        var timid = Fixture.machine()
+        inputs.fleesAtOnce = true
+        let fled = timid.step(seconds: Fixture.step, inputs: inputs)
+        #expect(fled.phase == .fleeing)
+        #expect(!fled.startedFight)
     }
 
     @Test func aFoolhardyActorFightsOnWhenNearlyDead() {

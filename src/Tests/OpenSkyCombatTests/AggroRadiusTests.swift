@@ -95,6 +95,20 @@ struct AggroRadiusTests {
         #expect(runtime.aggroWatches[Fixture.opponent]?.warnings == 1)
     }
 
+    /// Only Aggression 0 with Confidence 0 flees at once.
+    @Test(arguments: [Float(0), 1])
+    func onlyAnUnaggressiveCowardFleesAtOnce(aggression: Float) {
+        let (runtime, world) = Fixture.session(feet: SIMD3(100, 0, 0))
+        world.aggroRadii[Fixture.opponent] = radius
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        world.temperaments[Fixture.opponent] = CombatTemperament(confidence: 0, strengthRatio: 1)
+        world.aggressions[Fixture.opponent] = aggression
+
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroFleers.contains(Fixture.opponent) == (aggression == 0))
+        #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
+    }
+
     /// A cowardly actor is provoked like any other, and its Confidence then makes it flee.
     @Test func aCowardlyActorFleesWhereAnotherWouldAttack() {
         let (runtime, world) = Fixture.session(feet: SIMD3(100, 0, 0))

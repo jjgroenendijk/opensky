@@ -145,6 +145,9 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var isForced: Bool
     /// False for a ridden mount the start-combat gate refuses: it starts no fight.
     var mayStartCombat = true
+    /// The actor flees where another would start the fight: Aggression 0 and Confidence 0,
+    /// at an aggro radius attack or with the race flag.
+    var fleesAtOnce = false
     /// What the actor could cast and what it can pay for.
     var casting: CombatCastingProfile
     /// What running magic effects force on the actor, such as fear.

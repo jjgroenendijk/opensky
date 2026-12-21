@@ -156,13 +156,13 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// Not in a fight: engage when the target is perceived or a script says so.
     /// Hostility itself is still entered only by a blow, the readout, or a script. An
     /// actor under the flee threshold does not start a fight. A frightened actor
-    /// "will not flee until combat begins", and then runs at once; so does an actor
-    /// whose Confidence breaks it off, such as a coward.
+    /// "will not flee until combat begins", and then runs at once. Any other actor whose
+    /// Confidence breaks it off starts the fight first and flees on the next step.
     private mutating func advanceWaiting(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        let isAfraid = inputs.influence.flees
-            || (inputs.temperament != nil && inputs.shouldFlee(settings: settings))
+        let isAfraid = inputs.influence.flees || inputs.fleesAtOnce
         guard
-            inputs.mayStartCombat, isAfraid || !inputs.shouldFlee(settings: settings),
+            inputs.mayStartCombat,
+            isAfraid || inputs.temperament != nil || !inputs.shouldFlee(settings: settings),
             inputs.isForced || inputs.awareness.isDetected else { return unchanged() }
         fightCount += 1
         flight.reset()
