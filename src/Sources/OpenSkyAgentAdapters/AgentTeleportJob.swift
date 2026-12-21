@@ -45,6 +45,11 @@ public final class AgentTeleportJob {
     private var exactPitch: Float?
     /// The exterior worldspace to stand in; nil keeps the current one.
     private var worldspace: String?
+    /// Where a `coc` outside a fixed-dimensions world's area ends instead of its cell.
+    private var areaCorner: SIMD2<Float>?
+    /// A loaded save goes to the fallback spot when its cell is missing or does not load.
+    private var fallsBack = false
+    private var searchesFallbackSpot = false
 
     private var game: any AgentWorldHost {
         hub.game
@@ -102,8 +107,9 @@ public final class AgentTeleportJob {
     }
 
     /// A loaded save's place: its cell loads first, then the player stands where the save was made.
+    /// With `fallsBack`, a missing cell sends the player to the fallback spot.
     public init(
-        hub: AgentHub, place: SavePlayerPlace, pitch: Float? = nil
+        hub: AgentHub, place: SavePlayerPlace, pitch: Float? = nil, fallsBack: Bool = false
     ) throws(AgentFailure) {
         self.hub = hub
         let streamer = hub.game.streamer
@@ -116,7 +122,12 @@ public final class AgentTeleportJob {
         exactYaw = place.yaw
         exactPitch = pitch
         worldspace = place.worldspace
+        self.fallsBack = fallsBack
         phase = .lookingUp
+        if fallsBack, Self.worldIsMissing(for: place, in: streamer.placedRecords) {
+            try startFallback()
+            return
+        }
         switch place.cell {
         case .exterior:
             enterGrid(CellCoordinate(containing: place.feet))
@@ -157,10 +168,14 @@ public final class AgentTeleportJob {
             snapToGround(in: grid)
             phase = settling()
         case let .loadingInterior(cell):
-            guard
-                streamer.transitionInFlight == nil,
-                streamer.interiorScene?.location == .interior(cell)
-            else { return .wait }
+            guard streamer.transitionInFlight == nil else { return .wait }
+            guard streamer.interiorScene?.location == .interior(cell) else {
+                guard fallsBack else {
+                    throw AgentFailure(.failed, "the cell could not be loaded")
+                }
+                try startFallback()
+                return .wait
+            }
             useCOCMarker(in: streamer.interiorScene?.references, grid: nil)
             useLoadedReference()
             if let exactFeet, let gameSession = game.gameSession {
@@ -207,7 +222,14 @@ public final class AgentTeleportJob {
             self.referenceLookup = nil
             switch try referenceLookup.get() {
             case nil:
-                throw AgentFailure(.notFound, "no reference with that FormID in the load order")
+                guard searchesFallbackSpot else {
+                    throw AgentFailure(
+                        .notFound, "no reference with that FormID in the load order"
+                    )
+                }
+                worldspace = Self.fallbackWorldspace
+                centreOnExteriorCell(CellCoordinate(x: 0, y: 0))
+                return
             case let .exterior(found):
                 exactFeet = found.placement.position
                 worldspace = found.worldspace
@@ -220,12 +242,20 @@ public final class AgentTeleportJob {
         }
         guard let lookup else { return }
         guard let entry = try lookup.get() else {
-            throw AgentFailure(.notFound, "no such cell in the load order")
+            guard fallsBack else {
+                throw AgentFailure(.notFound, "no such cell in the load order")
+            }
+            try startFallback()
+            return
         }
         switch entry {
         case let .exterior(_, world, grid):
             worldspace = world
-            enterGrid(grid)
+            if exactFeet == nil {
+                centreOnExteriorCell(grid)
+            } else {
+                enterGrid(grid)
+            }
         case let .interior(cell, entryDoor):
             game.streamer.isHeld = false
             // Without a door leading in, the cell itself is the way in.
@@ -235,13 +265,15 @@ public final class AgentTeleportJob {
             phase = .loadingInterior(cell)
         }
     }
+}
 
-    // MARK: - Moving the player
+// MARK: - Moving the player
 
+extension AgentTeleportJob {
     private func enterGrid(_ grid: CellCoordinate) {
         let streamer = game.streamer
         guard let gameSession = game.gameSession else { return }
-        let center = Self.center(of: grid)
+        let center = areaCorner ?? Self.center(of: grid)
         // The height is a guess until the cell's terrain loads; then the
         // player is put on the ground.
         let height = streamer.sampleTerrain(at: center)?.height ?? 0
@@ -252,13 +284,15 @@ public final class AgentTeleportJob {
     private func snapToGround(in grid: CellCoordinate) {
         let streamer = game.streamer
         guard let gameSession = game.gameSession else { return }
-        useCOCMarker(in: streamer.composition.cells[grid]?.references, grid: grid)
+        if areaCorner == nil {
+            useCOCMarker(in: streamer.composition.cells[grid]?.references, grid: grid)
+        }
         useLoadedReference()
         if let exactFeet {
             place(at: exactFeet, gameSession: gameSession, streamer: streamer)
             return
         }
-        let center = Self.center(of: grid)
+        let center = areaCorner ?? Self.center(of: grid)
         guard let height = Self.gridGround(at: center, in: streamer.collision) else { return }
         place(at: SIMD3(center, height), gameSession: gameSession, streamer: streamer)
     }
@@ -293,6 +327,53 @@ public final class AgentTeleportJob {
             renderer.camera = camera
             gameSession.reseedMovement(camera: camera)
         }
+    }
+}
+
+/// The fixed area of a `WCTR` world and the fallback spot of a save
+/// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+extension AgentTeleportJob {
+    /// `RiverwoodInnCenterMarker` in `Skyrim.esm`, the first plugin of every load order.
+    static let fallbackSpot = FormID(0x1DC0A)
+    /// Without the marker, the game centres on cell 0, 0 of this world.
+    static let fallbackWorldspace = "Tamriel"
+
+    /// The corner a `coc` to `grid` ends at when the cell lies outside the world's area;
+    /// nil when the player may stand in the cell.
+    static func areaCorner(outside grid: CellCoordinate, centre: SIMD2<Int16>?) -> SIMD2<Float>? {
+        let middle = SIMD3<Float>(grid.centre, 0)
+        let moved = Worldspace.clamped(middle, centre: centre)
+        return moved == middle ? nil : SIMD2(moved.x, moved.y)
+    }
+
+    /// True for a place in a worldspace no plugin has any more.
+    static func worldIsMissing(
+        for place: SavePlayerPlace,
+        in records: PlacedRecordLookup?
+    ) -> Bool {
+        guard case .exterior = place.cell, let world = place.worldspace, let records else {
+            return false
+        }
+        return records.worldspace(editorID: world) == nil
+    }
+
+    private func centreOnExteriorCell(_ grid: CellCoordinate) {
+        let streamer = game.streamer
+        let world = streamer.placedRecords?
+            .worldspace(editorID: worldspace ?? streamer.worldspaceEditorID)
+        areaCorner = Self.areaCorner(outside: grid, centre: world?.fixedAreaCentre)
+        enterGrid(areaCorner.map { CellCoordinate(containing: SIMD3($0, 0)) } ?? grid)
+    }
+
+    private func startFallback() throws(AgentFailure) {
+        fallsBack = false
+        searchesFallbackSpot = true
+        lookup = nil
+        exactFeet = nil
+        exactYaw = nil
+        worldspace = nil
+        phase = .lookingUp
+        try startReferenceLookup(Self.fallbackSpot)
     }
 }
 

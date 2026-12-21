@@ -44,6 +44,32 @@ struct PlacedRecordLookupWorldspacesTests {
         #expect(tree.editorID(of: FormID(0x500)) == "WhiterunWorld")
     }
 
+    @Test
+    func aWorldspaceIsFoundByItsEditorID() throws {
+        let fixtures = try CellSceneFixture()
+        let base = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "WRLD", contents: fixtures.worldRecord(formID: 0x600, editorID: "SmallWorld")
+                )
+        )
+        let mod = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup(
+                    "WRLD",
+                    contents: fixtures.worldRecord(
+                        formID: 0x600, editorID: "SmallWorld", flags: 0x40
+                    )
+                )
+        )
+        let lookup = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", base), ("Mod.esp", mod)])
+        )
+        // The last plugin wins the record.
+        #expect(lookup.worldspace(editorID: "smallworld")?.flags.contains(.fixedDimensions) == true)
+        #expect(lookup.worldspace(editorID: "GoneWorld") == nil)
+    }
+
     /// The door's own owner wins; a door without one takes its cell's owner.
     @Test
     func aDoorTakesItsOwnOwnerOrElseItsCells() throws {
@@ -72,5 +98,44 @@ struct PlacedRecordLookupWorldspacesTests {
         #expect(lookup.owner(of: own) == DoorOwner(owner: key(0x7), requiredRank: nil))
         #expect(lookup.owner(of: cells) == DoorOwner(owner: key(0x900), requiredRank: 2))
         #expect(lookup.referenceKey(of: FormID(0x210)) == key(0x210))
+    }
+
+    /// A door whose own record and cell name no zone takes its worldspace's.
+    @Test
+    func anExteriorDoorTakesItsWorldspacesEncounterZone() throws {
+        let fixtures = try CellSceneFixture()
+        var link = Data()
+        link.appendUInt32(0x900)
+        let world = ESMFixture.record(
+            "WRLD", formID: 0x3C,
+            data: ESMFixture.field("EDID", ESMFixture.zstring("Tamriel"))
+                + ESMFixture.field("XEZN", link)
+        )
+        let door = fixtures.refrRecord(
+            formID: 0x210, base: 0x100,
+            teleport: TeleportFixture(door: 0x211, position: .zero, rotation: .zero)
+        )
+        let cell = ESMFixture.record("CELL", formID: 0x3D, data: Data())
+            + ESMFixture.childGroup(parent: 0x3D, groupType: 6, contents: ESMFixture.childGroup(
+                parent: 0x3D, groupType: 8, contents: door
+            ))
+        let zone = ESMFixture.record("ECZN", formID: 0x900, data: ESMFixture.field(
+            "DATA", Data(count: 8) + Data([0xFF, 30, 0, 0])
+        ))
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("WRLD", contents: world + ESMFixture.childGroup(
+                    parent: 0x3C, groupType: 1, contents: cell
+                ))
+                + ESMFixture.topGroup("ECZN", contents: zone)
+        )
+        let lookup = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", plugin)])
+        )
+        let record = try #require(lookup.teleportDoor(
+            .plugin(name: "skyrim.esm", objectID: 0x210)
+        ))
+
+        #expect(lookup.encounterZone(of: record)?.formID == FormID(0x900))
     }
 }
