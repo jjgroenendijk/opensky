@@ -140,21 +140,33 @@ These read what a native or the dialogue stored on the actor:
 `GetPos` (6), `GetVelocity` (446), and the path functions take an axis. `ptAxis` stores the
 letter: 88 X, 89 Y, 90 Z.
 
-- Angles are degrees in -180 to 180, rounded to a thousandth. A heading of 0 faces north
-  (+Y) and grows clockwise, as a placement's Z rotation does.
+- Angles are degrees in -180 to 180, rounded to a thousandth, except for the pathing-target
+  functions below. A heading of 0 faces north (+Y) and grows clockwise, as a placement's Z
+  rotation does.
 - `GetMovementDirection` (589) answers 0 standing, 1 forward, 2 right, 3 back, 4 left. A
   body slower than 5 units per second stands. Otherwise `a` is the move's angle from the facing,
   0 straight ahead and growing clockwise, and the answer is `floor((a / 90 + 0.5) mod 4) + 1`:
   -45 to 45 degrees is 1, 45 to 135 is 2, 135 to 225 is 3, and 225 to 315 is 4. An exact 45
   degree boundary goes clockwise. Example: a strafe
   60 degrees right of the facing at 200 units per second answers 2.
-- `GetPathingTargetAngleOffset` (620) and the current-speed angle read the next waypoint.
-  The turn speed about Z is 0 once the actor faces its waypoint. X and Y are always 0.
+- The pathing-target functions answer real values only while the game checks a list of
+  movement idles, such as Path Start. At any other time they answer 0, even while the actor
+  walks. They are `GetPathingTargetAngleOffset` (620), `GetPathingTargetSpeed` (621),
+  `GetPathingTargetSpeedAngle` (622), `GetPathingCurrentSpeed` (683), and
+  `GetPathingCurrentSpeedAngle` (684). An actor that is not in high process gives no value.
+- Their angles are degrees from 0 to 360, growing clockwise; 360 itself can occur.
+  - 620 about Z is the path's direction where the actor stands minus its heading. Example:
+    facing north with the path going west gives 270, and going east gives 90. About X it is 0;
+    about Y it is minus the actor's roll.
+  - 622 about Z is 0, because the target velocity points straight ahead.
+  - 684 about Z is the world heading of the actor's velocity, 0 for north.
+  - A zero velocity points to 270, so a standing actor gives 270 for 684, and a target speed
+    of 0 gives 270 for 622.
 - `IsMoving` (25) is 1 when `GetMovementDirection` is not 0.
-- `GetMovementSpeed` (623) and `GetPathingCurrentSpeed` (683) both answer the body's speed in
-  units per second.
-- `IsPathing` (704) is 1 while the actor walks to a waypoint. `GetPathingTargetSpeed` (621) is
-  the speed it walks there at, and 0 with no waypoint.
+- `GetMovementSpeed` (623) answers the body's speed in units per second. During an idle check,
+  `GetPathingCurrentSpeed` (683) answers the same.
+- `IsPathing` (704) is 1 while the actor walks to a waypoint. During an idle check,
+  `GetPathingTargetSpeed` (621) is the walk or run speed of the actor's movement type.
 - `GetHeadingAngle` (99) is the angle from the run-on's heading to the direction of the
   parameter reference, from −180 to 180.
 - `GetWithinDistance` (639) takes the distance as a float in parameter 2. It is 1 when the

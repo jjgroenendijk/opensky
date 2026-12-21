@@ -97,8 +97,13 @@ and an actor whose test fails, use the normal turn.
 
 1. The candidates come from the Path Start action. The game walks its idle tree depth first, and
    every idle whose conditions pass is a candidate. Before the walk it fills in the values the
-   pathing-target conditions read: offset, angle offset, speed, and speed angle. It sets them back
-   to 0 after the walk.
+   pathing-target conditions read, and it sets them back to 0 after the walk:
+   - the offset is 0;
+   - the angle offset is the path's direction where the actor stands minus its heading, from 0
+     to 360 and growing clockwise;
+   - the target speed is the walk or run speed of the actor's movement type, in units per
+     second;
+   - the current speed is the actor's speed along its facing, normally 0, because it stands.
 2. For each candidate the game reads its clips ahead of time: travel, turn, length, end speed,
    and two event times. It moves the clip's end point into the world with the walker's position,
    rotation, and scale.
@@ -113,6 +118,9 @@ and an actor whose test fails, use the normal turn.
 5. The clips must be loaded or queued; while they load the walker waits. Then the game plays the
    chosen idle and adds a short link from the clip's end to the closest path point. The link
    leaves at walk speed along the path.
+
+A turn-in-place idle has no root travel, so its limit is 0 and it never fits. When only
+turn-in-place idles pass their conditions, nothing from the list plays and the normal turn runs.
 
 Example: a clip that travels 120 units on a path with 400 units left passes the last test.
 Its closest path point must lie less than 240 units along the path.

@@ -152,11 +152,60 @@ itself as the goal.
 ### Path to the approach point
 
 In high or middle-high processing, once the clip is chosen, the path from the dragon to the
-approach point is rebuilt as a curve. It goes in steps of `2r` and turns at the dragon's turn
-rate, by default π/2 radians per second. Each curve point is raised to at least the highest
-stored maximum height around it plus `r`, with the same square as the clearance test; a point
-is raised, never refused. One more point lies `2r` past the approach point along the last leg,
-raised the same way.
+approach point is rebuilt as a curve of steps. Each step is `L = 2r` long, where `r` is the
+request radius: the race's flight radius times the scale for a cruising dragon, 400 for Alduin.
+A dragon within 0.1 units of the approach point gets no curve.
+
+The most one step turns is `T = turn rate × L / max(L, speed)`:
+
+- The turn rate is the rotate speed of the flight movement type, π/2 per second for
+  `Dragon_Flying_MT` at walk and run. A dragon with no turn rate, or a rate of 0, uses π/2.
+- The speed is the larger of the movement type's forward speed at the dragon's speed level
+  (2,000 at walk, 7,400 at run for `Dragon_Flying_MT`) and the dragon's current speed.
+- Heading and pitch share `T`. The larger error is limited to ±`T`. The other is limited to
+  ±(`T` minus what the first used), but never to less than ±`T`/4.
+
+Example: with `r` = 400, `T` is 36° per step at a speed of 2,000, and about 9.7° at 7,400.
+
+```mermaid
+flowchart TD
+    A[Start at the dragon, facing its heading and pitch] --> B[First step straight ahead]
+    B --> C[Away steps: turn toward the direction from the approach point to the start]
+    C --> D[Steps that turn toward the approach point]
+    D --> E{Within 4r of the approach point and turning toward it?}
+    E -- yes --> OK[Keep the curve]
+    E -- no --> F{Past the approach point, or a third step that comes no closer?}
+    F -- no --> D
+    F -- yes --> G{Was this the attempt with 10 away steps?}
+    G -- no --> H[One more away step, speed × 0.75 but at least L] --> A
+    G -- yes --> X[Give up: one point L straight ahead]
+```
+
+- Each point is raised to at least the ground height plus `r`, and the facing is then aimed at
+  the raised point.
+- An attempt starts with no away step. It starts with one when the straight distance to the
+  approach point is at most `4r` and the dragon faces away from it by more than `T`.
+- An attempt fails when a point crosses the plane through the approach point at right angles to
+  the line from the start to the approach point. It also fails when, after the flat distance has
+  shrunk once, a third step does not shrink it. These steps are counted in total.
+- A curve that ends closer than `2r` to the approach point loses its last point, as long as one
+  point stays. A curve stops growing at more than 8,192 points.
+- When the dragon gives up, the path flies a straight line from the one point to the approach
+  point.
+- When the approach point is lower than the start, a smoothing pass runs from the end back to the
+  start. A point lower than the point after it takes the mean height of its two neighbours.
+
+The finished path is the dragon's position, the curve points, the approach point, and one more
+point `2r` past the approach point along the last leg, at least `r` above the ground. A landing
+path uses neither the random extra height nor the sideways move toward lower ground that a
+cruising path can use. A perch landing and a ground landing use the same rules; only the
+approach point and its heading differ.
+
+The landing hands over to the approach clip when the dragon has flown the whole curve that ends
+on the approach point (phase 4, `ActionFlyStop`). There is no arrival radius, and nothing checks
+that the dragon is at the approach point. While it follows the path there is no time limit,
+distance rule, or lap count, and the path is never planned again. The land-at step builds a new
+path only when the path is gone or failed, or a new land order cleared it.
 
 ### Approach clips
 

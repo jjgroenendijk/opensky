@@ -220,13 +220,16 @@ The curve is one Bezier curve over all of its control points, at most 8:
 2. a lead point, `2 × radius` ahead along its forward direction, so the curve leaves along the
    heading. The radius is the race's flight radius times the actor's scale
    ([race data](../formats/race-data.md));
-3. the next points of the path, up to the path's last point.
+3. at most 6 next points of the path. A curve stops at a landing path's approach point, so it
+   never runs on into the point past it.
 
 The curve is measured at 256 even steps, and a distance along it is looked up in that table. Each
 frame the distance grows by speed times frame time. The chord of the curve at that distance gives
 the wanted heading, `atan2(x, y)`, and the wanted pitch, `-atan2(z, flat length)`, with roll 0.
 A new curve is built only when the dragon has flown the whole length of the old one, from where it
-is then, with the next points.
+is then, with the next points. A path is complete when the dragon has flown the whole curve that
+ends on its last point; there is no arrival radius. The follower never fails a path and never
+asks for it to be planned again.
 
 The orientation turns toward the wanted one along the shortest arc by the fraction
 `min(speed / top speed, 1) × 9 × frame time`, at most 1. So it closes in at 9 per second at
