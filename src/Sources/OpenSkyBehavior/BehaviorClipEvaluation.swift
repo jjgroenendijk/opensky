@@ -54,7 +54,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let advance = held
             ? 0 : step(generator, bound: bound, window: window, deltaTime: deltaTime)
         state.previousLocalTime = state.localTime
-        var wrapped = advanceTime(&state, by: advance, play: play, bound: bound)
+        var travel = advanceTime(&state, by: advance, play: play, bound: bound)
         let jumped = !held && applySyncPhase(
             &state, window: window, justSeeded: !wasSeeded,
             anchored: graph.pendingSyncAnchor.flatMap {
@@ -62,10 +62,10 @@ nonisolated extension BehaviorGraphInstance.Clips {
             }
         )
         if jumped {
-            wrapped = false
+            travel = .direct
         }
         let crossing = BehaviorClipCrossing(
-            wrapped: wrapped, jumped: jumped, justSeeded: !wasSeeded
+            travel: travel, jumped: jumped, justSeeded: !wasSeeded
         )
         state.phase = state.localTime / window.length
 
@@ -76,7 +76,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
             jumped ? .identity : frame.motion(
                 from: window.start + state.previousLocalTime,
                 to: window.start + state.localTime,
-                wrapped: wrapped,
+                wrapped: crossing.wrapped,
                 window: window.start ... window.start + window.length
             )
         } ?? rootMotion(&state, clip: clip, samples: samples, crossing: crossing)
@@ -147,22 +147,17 @@ nonisolated extension BehaviorGraphInstance.Clips {
         )
     }
 
-    /// Applies `advance` under the generator's playback mode. Returns true when
-    /// the clip wrapped past a window edge during this update.
+    /// Applies `advance` under the generator's playback mode, and returns the way the clip
+    /// took to its new time.
     private func advanceTime(
         _ state: inout BehaviorNodeState,
         by advance: Float,
         play: BehaviorClipPlay,
         bound: [String: BehaviorVariableValue]
-    ) -> Bool {
+    ) -> BehaviorClipTravel {
         let (window, generator) = (play.window, play.generator)
         switch generator.mode {
-        case 1, 3:
-            // 3 is ping pong, which reverses at each edge. It runs as a loop and is
-            // tallied.
-            if generator.mode == 3 {
-                graph.tally.note(.clipPingPongAsLoop)
-            }
+        case 1:
             let raw = state.localTime + advance
             state.localTime = raw.truncatingRemainder(dividingBy: window.length)
             if state.localTime < 0 {
@@ -172,16 +167,25 @@ nonisolated extension BehaviorGraphInstance.Clips {
             if wrapped {
                 state.cycleCount += 1
             }
-            return wrapped
+            return wrapped ? .wrapped : .direct
         case 2:
             let fraction = bound.float(
                 "m_userControlledTimeFraction", or: generator.userControlledTimeFraction
             )
             state.localTime = min(max(fraction, 0), 1) * window.length
-            return false
+            return .direct
+        case 3:
+            let step = BehaviorPingPongStep(
+                from: state.localTime, playsBack: state.playsBack, advance: advance,
+                length: window.length
+            )
+            state.localTime = step.time
+            state.playsBack = step.playsBack
+            state.cycleCount += step.turns
+            return .turned(step.legs)
         default:
             state.localTime = min(max(state.localTime + advance, 0), window.length)
-            return false
+            return .direct
         }
     }
 
@@ -267,7 +271,6 @@ nonisolated extension BehaviorGraphInstance.Clips {
         window: BehaviorClipWindow,
         crossing: BehaviorClipCrossing
     ) {
-        let (wrapped, justSeeded) = (crossing.wrapped, crossing.justSeeded)
         guard
             let arrayTarget = generator.triggers,
             let array = graph.object(at: arrayTarget, as: HKBClipTriggerArray.self)
@@ -285,12 +288,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
                 : trigger.localTime
             // Like an annotation, a trigger at the clip start fires on the seeding update,
             // so the bridge's `SoundPlay` at 0.0 plays.
-            guard
-                crossed(
-                    at, state: state, window: window,
-                    wrapped: wrapped, includingStart: justSeeded
-                )
-            else {
+            guard crossed(at, state: state, window: window, crossing: crossing) else {
                 continue
             }
             let payload = graph.payload(at: trigger.event.payload)
@@ -365,16 +363,10 @@ nonisolated extension BehaviorGraphInstance.Clips {
     ) {
         let (clip, window) = (play.clip, play.window)
         let clipGenerator = play.generator.node.name ?? ""
-        let (wrapped, justSeeded) = (crossing.wrapped, crossing.justSeeded)
         guard !graph.nodeMemory.mutesClipAnnotations else { return }
         for annotation in clip.annotations {
             let at = annotation.time - window.start
-            guard
-                crossed(
-                    at, state: state, window: window,
-                    wrapped: wrapped, includingStart: justSeeded
-                )
-            else {
+            guard crossed(at, state: state, window: window, crossing: crossing) else {
                 continue
             }
             if let prefix = graph.nodeMemory.syncTrackPrefix {
@@ -387,20 +379,24 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
     /// True when `point` lies in the interval the update covered.
     ///
-    /// `includingStart` closes the interval's left edge, which only the update
-    /// that seeded the clip asks for.
+    /// The update that seeded the clip closes the interval's left edge.
     private func crossed(
         _ point: Float,
         state: BehaviorNodeState,
         window: BehaviorClipWindow,
-        wrapped: Bool,
-        includingStart: Bool = false
+        crossing: BehaviorClipCrossing
     ) -> Bool {
         guard point.isFinite, point >= 0, point <= window.length else { return false }
+        let includingStart = crossing.justSeeded
+        if case let .turned(legs) = crossing.travel {
+            return legs.enumerated().contains { index, leg in
+                leg.crosses(point, includingStart: includingStart && index == 0)
+            }
+        }
         let afterStart = includingStart
             ? point >= state.previousLocalTime
             : point > state.previousLocalTime
-        guard wrapped else {
+        guard crossing.wrapped else {
             return afterStart && point <= state.localTime
         }
         return afterStart || point <= state.localTime
@@ -416,7 +412,21 @@ nonisolated struct BehaviorClipPlay {
 
 /// What one update's step crossed: a window edge, a sync jump, or the seeding.
 nonisolated struct BehaviorClipCrossing {
-    let wrapped: Bool
+    let travel: BehaviorClipTravel
     let jumped: Bool
     let justSeeded: Bool
+
+    var wrapped: Bool {
+        travel == .wrapped
+    }
+}
+
+/// The way a clip took from its last time to its new one.
+nonisolated enum BehaviorClipTravel: Equatable {
+    /// Straight on, or a jump to a time set from outside.
+    case direct
+    /// Past one window edge and in again at the other.
+    case wrapped
+    /// A ping-pong clip's stretches, with a turn between each two.
+    case turned([BehaviorClipLeg])
 }

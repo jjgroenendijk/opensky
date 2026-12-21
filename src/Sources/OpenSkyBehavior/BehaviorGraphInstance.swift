@@ -59,6 +59,8 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
     var localTime: Float = 0
     /// `localTime` before the update in progress advanced it.
     var previousLocalTime: Float = 0
+    /// A ping-pong clip runs from its end toward its start.
+    var playsBack = false
     /// How many times the clip has wrapped since activation, so an acyclic
     /// trigger can fire on the first cycle only.
     var cycleCount = 0

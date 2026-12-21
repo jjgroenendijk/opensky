@@ -11,6 +11,9 @@ The game's rules are on [the Skyrim page](../../skyrim/animation/behavior-clips.
 
 ## Clips
 
+A ping-pong clip (mode 3) turns at each edge of its window. `BehaviorPingPongStep` splits an update
+into the stretches between turns, so a mark at an edge is raised once.
+
 Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
 not care who loads the bytes.
 

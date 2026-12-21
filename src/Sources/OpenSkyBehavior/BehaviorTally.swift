@@ -45,7 +45,7 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
 
     /// Named feature slug -> times the evaluator took a documented shortcut
     /// rather than the full semantics. Slugs are the `Gap` cases below, so the
-    /// report reads as `transitionConditionUnresolved`, `clipPingPongAsLoop`,
+    /// report reads as `transitionConditionUnresolved`, `clipMirrored`,
     /// and so on.
     public private(set) var featureGaps: [String: Int] = [:]
     public private(set) var featureGapTotal = 0
@@ -82,8 +82,6 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         case transitionTimeIntervalIgnored
         /// `m_toGeneratorStartTimeFraction` was non-zero and ignored.
         case transitionStartFractionIgnored
-        /// `hkbClipGenerator` ping-pong playback was run as a plain loop.
-        case clipPingPongAsLoop
         /// A mirrored clip played unmirrored, because the character file has no
         /// `hkbMirroredSkeletonInfo`.
         case clipMirrored
