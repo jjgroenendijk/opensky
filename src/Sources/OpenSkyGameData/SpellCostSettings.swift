@@ -34,22 +34,42 @@ nonisolated public struct SpellCostSettings: Equatable, Sendable {
 
     public init() {}
 
-    /// The share of the base cost a caster pays at `skill`, between 0 and 1.
+    /// The share of the base cost a caster pays at `skill`, 0 or more. The skill counts in
+    /// whole numbers. An NPC pays at most `actorMult` of the cost, even at skill 0.
     public func skillMultiplier(skill: Float, isPlayer: Bool) -> Float {
-        let reduction = isPlayer
-            ? pow(max(0, skill * playerBase), playerScale)
-            : actorMult * pow(max(0, skill * actorBase), actorScale)
-        return min(1, max(0, 1 - reduction))
+        let whole = skill.isFinite ? max(0, skill.rounded(.down)) : 0
+        let share = isPlayer
+            ? 1 - pow(max(0, whole * playerBase), playerScale)
+            : actorMult * (1 - pow(max(0, whole * actorBase), actorScale))
+        return max(0, share)
+    }
+
+    /// The share of `spell`'s base cost a caster pays: each effect at the skill of its own
+    /// school, weighted by its cost. An effect whose school is not a skill keeps its full cost.
+    public func skillShare(
+        of spell: ResolvedSpell, isPlayer: Bool, skill: (Int32) -> Float?
+    ) -> Float {
+        let parts = spell.effects.filter(\.countsTowardCost).map { effect in
+            let school = effect.effect?.effect.data?.magicSkill
+            let share = school.flatMap { school in
+                ActorValueIdentity.isSkill(index: school)
+                    ? skillMultiplier(skill: skill(school) ?? 0, isPlayer: isPlayer) : nil
+            }
+            return (weight: SpellCost.contribution(effect.cost), share: share ?? 1)
+        }
+        guard let first = parts.first else { return 1 }
+        let total = parts.reduce(0) { $0 + $1.weight }
+        guard total > 0, parts.contains(where: { $0.share != first.share }) else {
+            return first.share
+        }
+        return parts.reduce(0) { $0 + $1.weight * $1.share } / total
     }
 
     /// The share of an effect's cost that a hit with an enchanted weapon takes from the
     /// charge, at the wielder's skill in the effect's school.
     public func enchantmentMultiplier(skill: Float, isPlayer: Bool) -> Float {
         let skill = skill.isFinite ? min(max(skill, 0), 100) : 0
-        let share = isPlayer
-            ? 1 - pow(max(0, skill * playerBase), playerScale)
-            : actorMult * (1 - pow(max(0, skill * actorBase), actorScale))
-        return max(0, share)
+        return skillMultiplier(skill: skill, isPlayer: isPlayer)
     }
 
     public static func resolve(store: GameSettingStore) -> Self {

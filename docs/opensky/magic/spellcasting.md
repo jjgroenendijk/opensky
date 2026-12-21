@@ -155,10 +155,13 @@ Without a string table, the record's own enum names stay.
 
 ## Skill and cost
 
-For an NPC, OpenSky uses the same shape with the NPC settings: `1 − fMagicCasterSkillCostMult ×
-(skill × fMagicCasterSkillCostBase)^fMagicSkillCostScale`. `Skyrim.esm` has no
-`fMagicCasterSkillCostBase` record, so the Creation Kit default 0.005 applies. No source states the
-NPC formula; this is OpenSky's reading of the setting names.
+An NPC pays `fMagicCasterSkillCostMult × (1 − (skill × fMagicCasterSkillCostBase)^fMagicSkillCostScale)`
+of the base cost. `Skyrim.esm` has no `fMagicCasterSkillCostBase` record, so the program default
+0.005 applies. At skill 0 an NPC pays half, and at skill 100 about 0.146. A staff takes its charge by
+the same formula, unless its enchantment has a manual cost.
+
+`SpellCostSettings.skillShare` takes the skill of each effect's own school. An effect whose school
+is not a skill keeps its full cost.
 
 No source gives either form of the area and range cost terms; it is OpenSky's reading of the
 names. At the vanilla values neither changes a cost, so a stored cost stays as it is. A manual cost
