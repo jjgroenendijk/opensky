@@ -37,7 +37,6 @@ public protocol CombatActorFactsHost: AnyObject, SendableMetatype {
     var cinematicCamera: any CinematicCameraPort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
-    var magic: any MagicPort { get }
     var mountWorld: any MountWorldPort { get }
     var perception: any PerceptionPort { get }
     var perks: any PerkPort { get }
@@ -67,11 +66,6 @@ extension CombatActorFactsAdapter {
             .variable(named: SyncedActionRefusal.syncedVariable)?.boolValue ?? false
         attacker.refusesDrawAndSheathe = isSynced
         return attacker
-    }
-
-    func feelsNoPain(_ key: ReferenceKey) -> Bool {
-        game.ragdoll.isDownedEssential(key)
-            || game.magic.commanded.contains { $0.actor == key && $0.kind == .reanimated }
     }
 
     func takesDamage(_ key: ReferenceKey) -> Bool {
