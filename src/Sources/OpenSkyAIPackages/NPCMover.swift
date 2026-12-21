@@ -66,6 +66,8 @@ public struct NPCMover {
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
+    /// Slows down at the harder combat rate, when the race has ramps.
+    var brakesHard = false
     let longBody: LongBodyShape?
     let heightScale: Float
     /// Started by a fighter, so no other fighter takes its slot.

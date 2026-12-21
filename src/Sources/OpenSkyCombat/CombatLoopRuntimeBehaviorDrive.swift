@@ -70,6 +70,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
         if let command = step.command {
             route(command, pace: step.pace, actor: actor.key, world: world)
+        } else if let point = step.repaces, let pace = step.pace {
+            world.repaceCombatActor(actor.key, to: point, pace: pace)
         }
     }
 

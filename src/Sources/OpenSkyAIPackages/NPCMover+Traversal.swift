@@ -72,7 +72,9 @@ extension NPCMover {
             nextGait = .walk
         }
         var speed = speed(of: nextGait)
-        if let walkRunBlend, !isSwimming, movementSpeeds.canRun {
+        if let walkRunBlend, walkRunBlend < 0, !isSwimming {
+            speed = self.speed(of: .walk) * max(1 + walkRunBlend, 0)
+        } else if let walkRunBlend, !isSwimming, movementSpeeds.canRun {
             let walk = self.speed(of: .walk)
             speed = walk + (self.speed(of: .run) - walk) * walkRunBlend
         }
@@ -94,7 +96,8 @@ extension NPCMover {
         if startTurn.holds(yaw: yaw, toward: targetYaw, startAngle: gate) {
             speed = 0
         }
-        guard let ramp = movementSpeeds.ramp, !isSwimming else {
+        let combatBrakes = brakesHard ? movementSpeeds.brakingRamp : nil
+        guard let ramp = combatBrakes ?? movementSpeeds.ramp, !isSwimming else {
             raceRamp.speed = speed
             let turnedYaw = NPCYawMath.turn(
                 from: yaw,
@@ -270,7 +273,9 @@ extension NPCMover {
             let base = switch gait {
             case .swim: owner.configuration.swimSpeed.value
             case .run: speeds?.forwardRun ?? owner.configuration.runSpeed.value
-            case .sprint: owner.configuration.sprintSpeed.value
+            case .sprint: max(
+                    owner.configuration.sprintSpeed.value, speeds?.forwardRun ?? 0
+                )
             case .sneak: owner.configuration.sneakSpeed.value
             case .walk: walk
             }

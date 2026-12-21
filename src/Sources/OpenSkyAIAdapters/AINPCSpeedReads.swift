@@ -46,13 +46,15 @@ struct AINPCSpeedReads {
                 decelerationTime: properties.decelerationRate,
                 angularAccelerationTime: properties.angularAccelerationRate
             )
-            result.ramp = fighting
-                ? ramp.inCombat(
-                    acceleration: settings.combatAccelerationMult,
-                    deceleration: settings.combatDecelerationMult,
+            func inCombat(deceleration: Float) -> MovementRamp {
+                ramp.inCombat(
+                    acceleration: settings.combatAccelerationMult, deceleration: deceleration,
                     rotation: settings.combatRotationMult
                 )
-                : ramp
+            }
+            result.ramp = fighting ? inCombat(deceleration: settings.combatDecelerationMult) : ramp
+            result.brakingRamp = fighting
+                ? inCombat(deceleration: settings.combatSlowdownDecelerationMult) : nil
         }
         return result
     }

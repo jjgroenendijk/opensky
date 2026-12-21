@@ -29,7 +29,8 @@ nonisolated extension CombatBehaviorMachine {
         var step = unchanged()
         step.command = command(.approach(advancePoint(inputs)))
         step.booksPlace = placeGoal(inputs)?.bearing
-        step.pace = settings.approachPace(inputs)
+        step.pace = approachPace(inputs)
+        step.pacesByDistance = true
         return step
     }
 
@@ -47,11 +48,12 @@ nonisolated extension CombatBehaviorMachine {
     /// A caster too close to its target steps back to the back-off radius first, for at
     /// most `backOffSeconds` of the approach. Nil when it may cast now.
     mutating func backOff(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
-        guard inputs.distance < settings.backOffRadius, phaseSeconds < settings.backOffSeconds
+        let radius = advanceRadii(inputs).inner
+        guard inputs.distance < radius, phaseSeconds < settings.backOffSeconds
         else { return nil }
         guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
         var step = unchanged()
-        step.command = command(.flee(inputs.retreatPoint(to: settings.backOffRadius)))
+        step.command = command(.flee(inputs.retreatPoint(to: radius)))
         return step
     }
 
@@ -108,16 +110,5 @@ nonisolated extension CombatBehaviorMachine {
             step.command = command(.approach(point))
         }
         return step
-    }
-}
-
-nonisolated extension CombatBehaviorSettings {
-    /// How fast an actor closes in at its distance and reach.
-    func approachPace(_ inputs: CombatBehaviorInputs) -> CombatPace {
-        CombatApproachRule.pace(
-            distance: inputs.distance, inner: backOffRadius + inputs.reach,
-            outer: walkRadius + inputs.reach,
-            slowdownDistance: slowdownDistance
-        )
     }
 }

@@ -15,6 +15,8 @@ nonisolated public struct ActorMovementSpeeds: Equatable, Sendable {
     public var canRun = true
     /// The race's speed and turn ramps; nil changes speed and turns at once.
     public var ramp: MovementRamp?
+    /// The ramps of a fighter that slows down at its target, or nil outside a fight.
+    public var brakingRamp: MovementRamp?
     /// The race's tilt flags `0x8` (front and back) and `0x10` (left and right).
     public var tiltsFrontBack = false
     public var tiltsLeftRight = false

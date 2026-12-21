@@ -20,6 +20,9 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
 
     public var offensiveMultiplier: Float
     public var defensiveMultiplier: Float
+    /// `CSGD` Group Offensive Mult: below 1 a fighter holds back in a group. The Creation
+    /// Kit's default is 1.
+    public var groupOffensiveMultiplier: Float = 1
     public var meleeScoreMultiplier: Float
     public var magicScoreMultiplier: Float
     /// `CSGD` ranged multiplier: how a bow or crossbow weighs against a melee weapon.
@@ -89,6 +92,8 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
                 ?? neutral.magicScoreMultiplier,
             name: style.editorID
         )
+        groupOffensiveMultiplier = style.value(.groupOffensiveMultiplier)
+            ?? groupOffensiveMultiplier
         rangedScoreMultiplier = style.value(.rangedScoreMultiplier) ?? rangedScoreMultiplier
         avoidThreatChance = style.value(.avoidThreatChance) ?? avoidThreatChance
         attackWeights = NPCAttackWeights(style: style)

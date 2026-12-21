@@ -173,6 +173,12 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// The target's yaw, or nil when unknown; its velocity, from its track.
     var targetYaw: Float?
     var targetVelocity = SIMD3<Float>.zero
+    /// The fighter's own velocity, from its track, and its walk and run speeds, or nil when
+    /// they do not matter.
+    var actorVelocity = SIMD3<Float>.zero
+    var walkRunSpeeds: CombatWalkRunSpeeds?
+    /// The fighters on the same target, this one included.
+    var groupSize = 1
     /// The target is the player, against whom the circle angle is smaller.
     var targetIsPlayer = false
     /// What the target does, which the block loop reads.
@@ -283,6 +289,10 @@ nonisolated struct CombatBehaviorStep: Equatable, Sendable {
     var command: CombatMovementCommand?
     /// The pace of the command's approach; nil lets the mover pick its gait.
     var pace: CombatPace?
+    /// The pace is the approach's, so the machine works it out again on the way.
+    var pacesByDistance = false
+    /// Where the running approach walks to, on a step that only gives it a new `pace`.
+    var repaces: SIMD3<Float>?
     /// The bearing from the target, in radians, of the place the actor books this step.
     var booksPlace: Float?
     /// The hand whose roll started the attack, for an actor that rolls per hand.

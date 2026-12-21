@@ -11,12 +11,13 @@ nonisolated extension CombatBehaviorMachine {
         let rules = CombatFlankLoop.Rules(
             settings: flank, strikingDistance: inputs.strikingDistance(settings: settings),
             isAttacking: phase.isMeleeAttack, goal: placeGoal(inputs),
-            chasePoint: advancePoint(inputs), approachPace: settings.approachPace(inputs)
+            chasePoint: advancePoint(inputs), approachPace: approachPace(inputs)
         )
         var step = unchanged()
         if let order = flankLoop.advance(inputs, rules: rules) {
             step.command = command(order.command)
             step.pace = order.pace
+            step.pacesByDistance = order.pacesByDistance
             step.booksPlace = order.booksPlace
         }
         return step

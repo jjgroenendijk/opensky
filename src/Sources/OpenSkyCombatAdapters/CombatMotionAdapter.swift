@@ -89,13 +89,9 @@ extension CombatMotionAdapter {
         pace: CombatPace?
     ) -> Bool {
         guard let pace else { return moveActor(key, to: point) }
-        // A whole level needs no blend: the gait alone gives the walk or the run speed.
-        let blend = pace == .walk || pace == .run ? nil : pace.walkRunBlend
-        var request = ActorMoveRequest(key, to: point)
-        request.gait = pace.runs ? .run : .walk
-        request.walkRunBlend = blend
-        request.isCombat = true
-        return recorded(game.streamer.actors.moveActor(request), for: key)
+        return recorded(
+            game.streamer.actors.moveActor(Self.request(key, to: point, pace: pace)), for: key
+        )
     }
 
     /// `state packages` shows a combat move's result as `lastMove`, as it does a package's.

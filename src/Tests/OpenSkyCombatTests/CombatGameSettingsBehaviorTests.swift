@@ -34,7 +34,7 @@ struct CombatGameSettingsBehaviorTests {
         var far = Self.engaged(settings, inputs: Fixture.inputs(distance: 1000))
         #expect(far.phase == .approaching)
         let running = Fixture.run(&far, seconds: 1, inputs: Fixture.inputs(distance: 1000))
-        #expect(running.contains { $0.command != nil && $0.pace == .run })
+        #expect(running.contains { $0.command != nil && $0.pace == .sprint })
         let slower = Fixture.run(&far, seconds: 1, inputs: Fixture.inputs(distance: 300))
         #expect(slower.contains { $0.command != nil && $0.pace == .fastWalk })
     }
