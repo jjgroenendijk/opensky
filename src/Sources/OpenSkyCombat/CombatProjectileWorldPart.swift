@@ -60,6 +60,9 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
     }
 
     func projectileLaunched(_ projectile: LiveProjectile) {
+        if projectile.payload.arrow != nil {
+            shared.world.gearReads.breakConcealment(of: projectile.shooter)
+        }
         if let weapon = projectile.payload.arrow?.weapon {
             shared.pendingCommands.append(.weaponFired(
                 weapon, by: projectile.shooter, at: projectile.launchPosition,

@@ -7,6 +7,7 @@ import OpenSkyCombatFixtures
 import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import simd
 import Testing
 
@@ -42,6 +43,20 @@ struct CombatNPCFoeTests {
         #expect(!runtime.isPlayerInCombat)
         #expect(runtime.activity(of: .player) == .notFighting)
         #expect(!runtime.state.isPlayerInCombat)
+    }
+
+    /// A frenzied actor attacks an NPC it is not hostile to, and a friend fights back.
+    @Test func aFrenziedActorFightsAnNPCItIsNotHostileTo() {
+        let (runtime, world) = Self.session()
+        world.hostilePairs = []
+        world.influences[Self.guardKey] = ActorMagicInfluence(isFrenzied: true)
+        world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
+        world.reactions[Self.bandit] = .friend
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
+
+        #expect(runtime.foePairs == [Self.guardSeesBandit])
+        #expect(runtime.combatTarget(of: Self.guardKey) == Self.bandit)
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
     }
 
     /// A calm helper beside the guard takes on the bandit, and stays calm toward the player.

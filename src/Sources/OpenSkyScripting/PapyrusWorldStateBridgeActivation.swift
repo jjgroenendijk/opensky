@@ -64,6 +64,7 @@ extension PapyrusWorldStateBridge.Activations {
     ) -> PapyrusActivationOutcome {
         let outcome = activateOne(target, by: activator, togglesOpen: togglesOpen)
         guard !outcome.cappedByRecursion else { return outcome }
+        bridge.natives.magic.breakConcealment?(activator)
         var queuedEvents = outcome.queuedEvents
         var visited: Set = [target]
         if let actor = ashPileOwner(of: target), visited.insert(actor).inserted {

@@ -74,32 +74,57 @@ struct ActiveEffectStackingTests {
             .temporary == 40)
     }
 
-    /// "If there are two PVMs with the same keyword active at the same time,
-    /// the one with the lower <mag> will be dispelled automatically" — Creation
-    /// Kit wiki, Effect Archetypes.
-    @Test func peakValueModifiersWithOneKeywordKeepOnlyTheStronger() throws {
-        var (runtime, _) = try runtime()
-        ActiveEffectFixture.apply(
-            &runtime,
-            [ActiveEffectFixture.entry(ActiveEffectFixture.peakResist, magnitude: 10, duration: 20)]
+    /// Applies a peak modifier over resist fire from its own spell.
+    private func applyPeak(
+        _ magnitude: Float, seconds: UInt32, spell: UInt32, to runtime: inout ActiveEffectRuntime
+    ) {
+        runtime.apply(
+            [ActiveEffectFixture.entry(
+                ActiveEffectFixture.peakResist, magnitude: magnitude, duration: seconds
+            )],
+            fromPlugin: ActiveEffectFixture.pluginName,
+            source: ActiveEffectSource(
+                kind: .spell, record: .plugin(name: "base.esm", objectID: spell)
+            ),
+            caster: .player,
+            on: .player
         )
-        ActiveEffectFixture.apply(
-            &runtime,
-            [ActiveEffectFixture.entry(ActiveEffectFixture.peakResist, magnitude: 25, duration: 20)]
-        )
-        #expect(runtime.active(on: .player).count == 1)
-        #expect(runtime.values.entry(at: ActorValueIndex.resistFire, on: .player)?
-            .temporary == 25)
+    }
 
-        // A weaker one arriving afterwards is refused rather than displacing it.
-        ActiveEffectFixture.apply(
-            &runtime,
-            [ActiveEffectFixture.entry(ActiveEffectFixture.peakResist, magnitude: 5, duration: 20)]
-        )
-        #expect(runtime.active(on: .player).count == 1)
-        #expect(runtime.values.entry(at: ActorValueIndex.resistFire, on: .player)?
-            .temporary == 25)
+    private func resistFire(_ runtime: ActiveEffectRuntime) -> Float? {
+        runtime.values.entry(at: ActorValueIndex.resistFire, on: .player)?.temporary
+    }
+
+    /// Of two peak modifiers with one keyword and one value only the stronger acts. The
+    /// weaker stays, its time runs on, and it takes over when the stronger ends.
+    @Test func theWeakerPeakWaitsAndTakesOver() throws {
+        var (runtime, _) = try runtime()
+        applyPeak(10, seconds: 20, spell: 0x51, to: &runtime)
+        applyPeak(25, seconds: 2, spell: 0x52, to: &runtime)
+        #expect(runtime.active(on: .player).count == 2)
+        #expect(resistFire(runtime) == 25)
+
+        // A weaker one arriving afterwards waits too.
+        applyPeak(5, seconds: 20, spell: 0x53, to: &runtime)
+        #expect(runtime.active(on: .player).count == 3)
+        #expect(resistFire(runtime) == 25)
         #expect(runtime.tally.peakStackResolved == 2)
+
+        step(&runtime, seconds: 2)
+        #expect(resistFire(runtime) == 10)
+        #expect(abs((runtime.active(on: .player).first?.elapsed ?? 0) - 2) < 0.01)
+        runtime.dispelAll(on: .player)
+        #expect(resistFire(runtime) == 0)
+    }
+
+    @Test func theSameSpellByTheSameCasterReplacesItsOlderCast() throws {
+        var (runtime, _) = try runtime()
+        applyPeak(10, seconds: 20, spell: 0x51, to: &runtime)
+        step(&runtime, seconds: 1)
+        applyPeak(10, seconds: 20, spell: 0x51, to: &runtime)
+        #expect(runtime.active(on: .player).count == 1)
+        #expect(runtime.active(on: .player).first?.elapsed == 0)
+        #expect(resistFire(runtime) == 10)
     }
 
     /// No Recast: the effect cannot be applied again while it is running.

@@ -30,8 +30,12 @@ extension CombatShared {
             weapon: FormID? = nil,
             at point: SIMD3<Float>? = nil
         ) -> Bool {
-            guard amount > 0, !isEthereal(target), !(attacker.map(isEthereal) ?? false)
-            else { return false }
+            // Read first: the swing that ends the attacker's Etherealize deals no damage.
+            let attackerIsEthereal = attacker.map(isEthereal) ?? false
+            if kind == .melee, let attacker, !isEthereal(target) {
+                shared.world.gearReads.breakConcealment(of: attacker)
+            }
+            guard amount > 0, !isEthereal(target), !attackerIsEthereal else { return false }
             let part = kind == .other ? nil
                 : shared.world.struckBodyPart(of: target, at: point, from: attacker)
             let scaled = DifficultyDamage.scaled(

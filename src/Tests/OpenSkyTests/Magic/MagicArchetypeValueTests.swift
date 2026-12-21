@@ -50,8 +50,46 @@ struct MagicArchetypeValueTests {
             &runtime, [entry(Archetype.invisibility, magnitude: 0, duration: 30)]
         )
         #expect(runtime.values.value(at: 54, on: .player) == 1)
-        #expect(runtime.breakInvisibility(on: .player) == 1)
+        #expect(runtime.breakConcealment(on: .player) == 1)
         #expect(runtime.values.value(at: 54, on: .player) == 0)
+    }
+
+    /// Calm wants Aggression -1 and Frenzy 3. Each adds the share that is missing when it
+    /// starts and takes only that share back.
+    @Test func calmAndFrenzyEachHoldAShareOfAggression() throws {
+        var runtime = try runtime()
+        runtime.values.setBase(at: 0, to: 1, on: .player)
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.frenzy, magnitude: 50, duration: 2)]
+        )
+        #expect(runtime.values.value(at: 0, on: .player) == 3)
+        #expect(runtime.influence(on: .player).isFrenzied)
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.calm, magnitude: 50, duration: 4)]
+        )
+        #expect(runtime.values.value(at: 0, on: .player) == -1)
+        #expect(runtime.influence(on: .player).refusesCombat)
+        #expect(!runtime.influence(on: .player).isFrenzied)
+        step(&runtime, seconds: 2)
+        #expect(runtime.values.value(at: 0, on: .player) == -3)
+        #expect(runtime.influence(on: .player).isCalmed)
+        step(&runtime, seconds: 2)
+        #expect(runtime.values.value(at: 0, on: .player) == 1)
+    }
+
+    @Test func aFrenzyAfterACalmWinsUntilItEnds() throws {
+        var runtime = try runtime()
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.calm, magnitude: 50, duration: 4)]
+        )
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.frenzy, magnitude: 50, duration: 1)]
+        )
+        #expect(runtime.influence(on: .player).isFrenzied)
+        #expect(!runtime.influence(on: .player).refusesCombat)
+        step(&runtime, seconds: 1)
+        #expect(runtime.influence(on: .player).isCalmed)
+        #expect(runtime.values.value(at: 0, on: .player) == -1)
     }
 
     /// "Does up to <MAG> damage to the target's attribute, and restores the

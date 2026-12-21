@@ -14,7 +14,7 @@ struct ShoutMenuTextTests {
 
     @Test func aRefusedTargetIsListedInTheReport() {
         var report = SpellHitReport()
-        let refusal = SpellTargetRefusal(target: .player, aboveLevelCap: true, nothingLanded: true)
+        let refusal = SpellTargetRefusal(target: .player, levelCapRefusals: 1, refusedAll: true)
         report.noteRefusal(refusal)
         #expect(report.refusals == [refusal])
     }

@@ -6,9 +6,9 @@ import Foundation
 
 /// The behaviour one actor's running effects force on it.
 nonisolated public struct ActorMagicInfluence: Equatable, Sendable {
-    /// Calm: the actor does not fight.
+    /// Calm, with no later Frenzy: the actor does not fight.
     public var isCalmed = false
-    /// Frenzy: the actor attacks.
+    /// Frenzy, with no later Calm: the actor attacks.
     public var isFrenzied = false
     /// Demoralize or Turn Undead: the actor runs away.
     public var isFrightened = false
@@ -43,9 +43,7 @@ nonisolated public struct ActorMagicInfluence: Equatable, Sendable {
         isFrightened && !isRallied
     }
 
-    /// Whether the actor refuses to fight. Frenzy raises the aggression Calm
-    /// lowers, so the later effect would win in the game; OpenSky lets Calm win,
-    /// because a calmed actor that attacks is the more harmful mistake.
+    /// Whether the actor refuses to fight.
     public var refusesCombat: Bool {
         isCalmed || isParalysed
     }

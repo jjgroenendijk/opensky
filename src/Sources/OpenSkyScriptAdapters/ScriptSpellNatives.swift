@@ -43,6 +43,9 @@ extension ScriptPerkBindingsAdapter {
         bridge.natives.magic.dispelEffects = { [weak game = self.game] holder, predicate in
             game?.magic.itemUse.dispelEffects(on: holder, where: predicate) ?? 0
         }
+        bridge.natives.magic.breakConcealment = { [weak game = self.game] key in
+            _ = game?.magic.archetypeActions.breakConcealment(of: key)
+        }
         bridge.natives.magic.applySpellHit = { [weak game = self.game] hit in
             game?.magicWorld.applySpellHit(hit) ?? .none
         }

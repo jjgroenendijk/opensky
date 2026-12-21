@@ -142,7 +142,7 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
     /// The actor values this effect acts on, in the order the MGEF names them.
     public private(set) var values: [ActiveEffectValue]
     /// Peak Value Modifier's second associated item: the keyword two effects
-    /// must share before the weaker of them is dispelled.
+    /// must share before the weaker of them waits.
     public let stackKeyword: ReferenceKey?
     /// The entry's conditions failed at the last check, so the effect holds no
     /// slot and pays nothing until they pass. Not saved: the next check sets it.

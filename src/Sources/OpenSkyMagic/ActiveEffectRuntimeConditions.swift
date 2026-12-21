@@ -43,6 +43,7 @@ extension ActiveEffectRuntime {
         }
         guard !changed.isEmpty else { return 0 }
         write(self.state(of: holder).replacing(changed), for: holder)
+        settlePeaks(on: holder)
         return changed.count
     }
 
@@ -57,7 +58,7 @@ extension ActiveEffectRuntime {
         -> ActiveEffect
     {
         var resumed = effect.suspended(false)
-        if effect.mode.ownsModifierSlot, rule(of: effect) != .accumulate {
+        if holdsSlot(effect), rule(of: effect) != .accumulate {
             resumed = resumed.owningModifiers(claim(resumed, on: holder))
         }
         if let action = worldAction(.began, of: resumed, on: holder) {

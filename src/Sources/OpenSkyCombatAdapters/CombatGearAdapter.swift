@@ -51,6 +51,10 @@ extension CombatGearAdapter {
         game.magic.archetypeActions.influence(of: key)
     }
 
+    public func breakConcealment(of key: ReferenceKey) {
+        game.magic.archetypeActions.breakConcealment(of: key)
+    }
+
     public func enchantmentProfile(of item: FormID) -> ItemEnchantmentProfile? {
         game.magic.weaponEnchantments.enchantmentProfile(of: item, on: .player)
     }

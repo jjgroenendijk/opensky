@@ -62,11 +62,15 @@ extension MagicCoordinator.CasterBridge {
         coordinator.world.aimedSpellTarget(within: range, for: caster)
     }
 
-    /// Casting breaks the caster's invisibility. The wiki says only the player's
-    /// casts count as a story event.
+    /// Casting breaks the caster's invisibility, unless the spell itself has an Invisibility
+    /// effect. The wiki says only the player's casts count as a story event.
     func spellWasCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
         coordinator.world.noteSpellCast(spell, by: caster)
-        coordinator.archetypeActions.breakInvisibility(of: caster)
+        let conceals = coordinator.caster?.spellbook.spells.spell(key: spell)?.effects
+            .contains { $0.effect?.effect.data?.archetype == .invisibility } ?? false
+        if !conceals {
+            coordinator.archetypeActions.breakConcealment(of: caster)
+        }
         if
             caster == .player,
             let type = coordinator.caster?.spellbook.spells.spell(key: spell)?.spellType,
@@ -155,18 +159,20 @@ struct PlayerRefusalNotices {
         _ refusals: [SpellTargetRefusal], of payload: SpellPayload,
         holders: [ReferenceKey: ActorValueHolder]
     ) {
-        let delivery = coordinator.caster?.spellbook.spells.spell(key: payload.spell)?.data?
-            .delivery
+        let spell = coordinator.caster?.spellbook.spells.spell(key: payload.spell)
+        let isTouch = spell?.data?.delivery == .touch && spell?.spellType == .spell
         for refusal in refusals where refusal.target != .player {
             guard
                 let holder = holders[refusal.target],
-                let name = coordinator.world.displayName(of: holder),
-                let text = MagicHitNoticeText.notice(
-                    for: refusal, names: (name, payload.name),
-                    isTouch: delivery == .touch, texts: coordinator.texts.hitNotices
-                )
+                let name = coordinator.world.displayName(of: holder)
             else { continue }
-            coordinator.pendingCommands.append(.notice(text))
+            let lines = MagicHitNoticeText.notices(
+                for: refusal, names: (name, payload.name),
+                isTouch: isTouch, texts: coordinator.texts.hitNotices
+            )
+            for line in lines {
+                coordinator.pendingCommands.append(.notice(line))
+            }
         }
     }
 }

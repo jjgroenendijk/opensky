@@ -22,11 +22,11 @@ extension MagicCoordinator.ArchetypeActions {
         return influence
     }
 
-    /// Ends `key`'s invisibility, because it acted. Returns how many effects ended.
+    /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
     @discardableResult
-    func breakInvisibility(of key: ReferenceKey) -> Int {
+    public func breakConcealment(of key: ReferenceKey) -> Int {
         guard let holder = coordinator.world.actorValueHolder(for: key) else { return 0 }
-        return coordinator.withEffects { $0.breakInvisibility(on: holder) } ?? 0
+        return coordinator.withEffects { $0.breakConcealment(on: holder) } ?? 0
     }
 
     // MARK: - World actions

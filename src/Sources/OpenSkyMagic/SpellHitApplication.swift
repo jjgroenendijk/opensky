@@ -81,8 +81,8 @@ public enum SpellHitApplication {
             )
             if tally.refused > 0 {
                 report.noteRefusal(SpellTargetRefusal(
-                    target: target.key, aboveLevelCap: tally.aboveLevelCap,
-                    nothingLanded: tally.landed == 0
+                    target: target.key, levelCapRefusals: tally.levelCapRefusals,
+                    refusedAll: tally.refusedAll
                 ))
             }
         }

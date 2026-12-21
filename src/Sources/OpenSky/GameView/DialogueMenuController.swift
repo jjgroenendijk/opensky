@@ -36,6 +36,7 @@ protocol DialogueMenuHost: MenuInputConsumer, SendableMetatype {
     var menuMode: any MenuModePort { get }
     var storyWorld: any StoryWorldPort { get }
     var journalMenu: any JournalMenuPort { get }
+    var magic: any MagicPort { get }
     var streamer: any CellStreamerPort { get }
     var swfMovies: any SWFMovieSourcePort { get }
     var worldRecords: (any WorldRecordsPort)? { get }
@@ -221,6 +222,7 @@ extension DialogueMenuController {
             guard let runtime = owner.dialogue.begin(with: speaker) else { return }
             let resumes = !continues && owner.dialogue.resumesConversation(with: speaker)
             game.furniture.greet(speaker)
+            game.magic.archetypeActions.breakConcealment(of: speaker)
             owner.model = DialogueMenuModel.build(
                 speaker: speaker,
                 name: game.dialogueWorld.speakerLabel(for: speaker),

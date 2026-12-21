@@ -411,14 +411,14 @@ nonisolated public struct SpellWardHit: Equatable, Sendable {
 /// A target that refused some of a spell's entries.
 nonisolated public struct SpellTargetRefusal: Equatable, Sendable {
     public let target: ReferenceKey
-    /// A level-capped entry, such as Calm, met a target above its level.
-    public let aboveLevelCap: Bool
-    /// No entry acted on the target.
-    public let nothingLanded: Bool
+    /// Level-capped entries, such as Calm, that met a target above their level.
+    public let levelCapRefusals: Int
+    /// The target refused every entry tried on it.
+    public let refusedAll: Bool
 
-    public init(target: ReferenceKey, aboveLevelCap: Bool, nothingLanded: Bool) {
+    public init(target: ReferenceKey, levelCapRefusals: Int, refusedAll: Bool) {
         self.target = target
-        self.aboveLevelCap = aboveLevelCap
-        self.nothingLanded = nothingLanded
+        self.levelCapRefusals = levelCapRefusals
+        self.refusedAll = refusedAll
     }
 }

@@ -42,12 +42,20 @@ The combat loop reads `ActorMagicInfluence` for each actor every step.
 | Archetype | Combat loop |
 | --- | --- |
 | Calm | Leaves the fight and stands still |
-| Frenzy | Fights the player even when neutral |
-| Demoralize | Flees once it perceives the player |
+| Frenzy | Fights the player and every NPC it detects, even when neutral |
+| Demoralize | Flees once it perceives the one it fights |
 | Turn Undead | As Demoralize |
 | Rally | Never flees, not even when hurt |
 | Paralysis | Leaves the fight and stands still; the player cannot move |
 | Etherealize | No blow lands from it or on it |
+
+Calm and Frenzy each hold a share of Aggression: the wanted value (-1 or 3) less the value when the
+effect starts. An effect takes only its own share back when it ends. The one that started last
+decides the behaviour while both run.
+
+`breakConcealment` ends Invisibility and Etherealize on an actor that acts. These call it: a cast of
+a spell without an Invisibility effect, a melee swing that finds an actor, a shot arrow or bolt, an
+activation, and the start of a dialogue with the player, for the NPC.
 
 ## World
 

@@ -192,6 +192,8 @@ public protocol MagicArchetypeActionsPort {
     /// Ward Power over the strongest running ward's magnitude; 0 with no ward.
     func castStrength(on holder: ActorValueHolder) -> Float
     func influence(of key: ReferenceKey) -> ActorMagicInfluence
+    /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
+    @discardableResult func breakConcealment(of key: ReferenceKey) -> Int
 }
 
 /// The default arguments a protocol requirement cannot carry.

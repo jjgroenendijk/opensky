@@ -237,6 +237,12 @@ nonisolated public enum MagicEffectPlanner: Sendable {
         case .world(.enhanceWeapon)
             where ActorValueIdentity.isVanilla(index: data.relatedActorValue):
             actorValues(of: data, magnitude: magnitude)
+        case .influence(.calm), .influence(.frenzy):
+            // The share of Aggression is known only when the effect starts.
+            .success([
+                ActiveEffectValue(index: ActorValueIdentity.noneIndex, magnitude: magnitude),
+                ActiveEffectValue(index: MagicArchetypeRule.aggressionActorValue, magnitude: 0)
+            ])
         case .influence, .dispel, .carrier, .world:
             .success([
                 ActiveEffectValue(index: ActorValueIdentity.noneIndex, magnitude: magnitude)

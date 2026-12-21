@@ -20,20 +20,19 @@ nonisolated public enum MagicHitNoticeText: String, GameSettingTextKey {
         }
     }
 
-    /// The notice for one refusal of a player's spell; nil when the game shows none.
-    /// A touch spell never shows the "resisted" line.
-    public static func notice(
+    /// The notices for one target's refusals of a player's spell: one line for each entry a
+    /// level cap refused, else one "resisted" line when the target refused every entry.
+    /// `isTouch` is an ordinary touch spell, which never shows the "resisted" line.
+    public static func notices(
         for refusal: SpellTargetRefusal, names: (target: String, spell: String), isTouch: Bool,
         texts: GameSettingTexts<Self>
-    ) -> String? {
-        let text: Self
-        if refusal.aboveLevelCap {
-            text = .tooPowerful
-        } else if refusal.nothingLanded, !isTouch {
-            text = .resisted
-        } else {
-            return nil
+    ) -> [String] {
+        func line(_ text: Self) -> String {
+            SettingTextFormat.fill(texts[text], [names.target, names.spell])
         }
-        return SettingTextFormat.fill(texts[text], [names.target, names.spell])
+        if refusal.levelCapRefusals > 0 {
+            return Array(repeating: line(.tooPowerful), count: refusal.levelCapRefusals)
+        }
+        return refusal.refusedAll && !isTouch ? [line(.resisted)] : []
     }
 }

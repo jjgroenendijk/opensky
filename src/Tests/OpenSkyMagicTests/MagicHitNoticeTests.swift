@@ -12,21 +12,46 @@ import Testing
 struct MagicHitNoticeTests {
     private let texts = GameSettingTexts<MagicHitNoticeText>.vanilla
 
-    private func notice(capped: Bool, nothing: Bool, touch: Bool = false) -> String? {
-        MagicHitNoticeText.notice(
-            for: SpellTargetRefusal(target: .player, aboveLevelCap: capped, nothingLanded: nothing),
+    private func notices(capped: Int, all: Bool, touch: Bool = false) -> [String] {
+        MagicHitNoticeText.notices(
+            for: SpellTargetRefusal(target: .player, levelCapRefusals: capped, refusedAll: all),
             names: ("Bandit", "Calm"), isTouch: touch, texts: texts
         )
     }
 
     @Test func aLevelCapSaysTheTargetIsTooPowerful() {
-        #expect(notice(capped: true, nothing: true) == "Bandit is too powerful for Calm.")
+        #expect(notices(capped: 1, all: true) == ["Bandit is too powerful for Calm."])
+    }
+
+    /// One line for each entry the cap refused, also when another entry landed.
+    @Test func eachCappedEntryShowsItsOwnLine() {
+        #expect(notices(capped: 2, all: false)
+            == Array(repeating: "Bandit is too powerful for Calm.", count: 2))
     }
 
     @Test func aWholeRefusalSaysResistedExceptByTouch() {
-        #expect(notice(capped: false, nothing: true) == "Bandit resisted Calm.")
-        #expect(notice(capped: false, nothing: true, touch: true) == nil)
-        #expect(notice(capped: false, nothing: false) == nil)
+        #expect(notices(capped: 0, all: true) == ["Bandit resisted Calm."])
+        #expect(notices(capped: 0, all: true, touch: true).isEmpty)
+        #expect(notices(capped: 0, all: false).isEmpty)
+    }
+
+    /// An entry OpenSky does not carry out was still tried, so the target did not refuse all.
+    @Test func anUnimplementedEntryCountsAsTried() {
+        var tally = ActiveEffectRuntime.ApplicationTally()
+        tally.refused = 1
+        #expect(tally.refusedAll)
+        tally.unimplemented = 1
+        #expect(!tally.refusedAll)
+        #expect(!ActiveEffectRuntime.ApplicationTally().refusedAll)
+    }
+
+    @Test func aSkippedPlanIsTalliedWithItsReason() {
+        var tally = ActiveEffectRuntime.ApplicationTally()
+        tally.noteUnimplemented(.unimplementedArchetype(.unknown13))
+        #expect(tally.unimplemented == 1)
+        #expect(tally.refused == 0)
+        let reason = MagicEffectPlanFailure.unimplementedArchetype(.unknown13)
+        #expect(tally.outcomes == ["planSkip: \(reason)"])
     }
 
     @Test func aSelfInvisibilitySpellWaitsForTheOtherHand() throws {

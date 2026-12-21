@@ -91,6 +91,8 @@ public protocol CombatGearReads {
     func removeOne(_ item: FormID, from key: ReferenceKey) -> Bool
     /// What `key`'s running magic effects force on it, such as Calm or Etherealize.
     func magicInfluence(of key: ReferenceKey) -> ActorMagicInfluence
+    /// `key` attacked, which ends its Invisibility and Etherealize.
+    func breakConcealment(of key: ReferenceKey)
     /// Adds `count` of `item` to `key`'s inventory. False where it holds none.
     @discardableResult
     func addItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool
@@ -337,6 +339,8 @@ extension CombatGearReads {
     public func magicInfluence(of _: ReferenceKey) -> ActorMagicInfluence {
         .none
     }
+
+    public func breakConcealment(of _: ReferenceKey) {}
 
     @discardableResult
     public func addItem(_: FormID, count _: Int32, to _: ReferenceKey) -> Bool {
