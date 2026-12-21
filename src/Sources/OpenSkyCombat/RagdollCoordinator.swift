@@ -237,9 +237,12 @@ public final class RagdollCoordinator {
         for key in unloaded {
             bleedout.remove(key)
         }
-        let regen = deathSettings.bleedoutRegenPercent / 100 * max(delta, 0)
-        for key in bleedout.seconds.keys.sorted() where regen > 0 {
-            world.restoreHealthShare(regen, of: key)
+        for key in bleedout.seconds.keys.sorted() {
+            let ratio = world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold
+            let regen = deathSettings.bleedoutRefill(threshold: ratio, delta: delta)
+            if regen > 0 {
+                world.restoreHealthShare(regen, of: key)
+            }
         }
         let recovered = bleedout.advance(
             by: delta, settings: deathSettings,
@@ -325,6 +328,16 @@ extension RagdollCoordinator: RagdollWorldSeam {
 
     public func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation? {
         world.unloadedActorHome(of: key)
+    }
+
+    public func storeDyingAngles(of key: ReferenceKey, in cell: CellSceneLocation) {
+        guard var transform = store.component(ReferenceTransformOverride.self, for: key)
+        else { return }
+        transform.placement = PlacedReference.Placement(
+            position: transform.position,
+            rotation: SIMD3(transform.tilt.x, 0, transform.rotation.z)
+        )
+        store.set(transform, for: key, in: cell)
     }
 }
 

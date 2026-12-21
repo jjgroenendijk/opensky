@@ -48,8 +48,8 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
     public var bleedoutThreshold: Float = 0.15
     /// `fBleedoutMin`: seconds an actor kneels before it may stand.
     public var bleedoutMinSeconds: Float = 5
-    /// `fBleedoutRate`: health percent a kneeling actor regains each second.
-    public var bleedoutRegenPercent: Float = 15
+    /// `fBleedoutRate`: seconds a kneeling actor takes to refill to its threshold.
+    public var bleedoutRefillSeconds: Float = 15
     /// `fBleedoutRecover`: the health share above the kneel ratio at which it stands.
     public var bleedoutRecoverMargin: Float = 0.05
     /// `fCombatPlayerBleedoutHealthDamageMult`: what a hit on the kneeling player keeps.
@@ -77,7 +77,7 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
             ("fEssentialDeathTime", \.bleedoutSeconds),
             ("fBleedoutDefault", \.bleedoutThreshold),
             ("fBleedoutMin", \.bleedoutMinSeconds),
-            ("fBleedoutRate", \.bleedoutRegenPercent),
+            ("fBleedoutRate", \.bleedoutRefillSeconds),
             ("fBleedoutRecover", \.bleedoutRecoverMargin),
             ("fCombatPlayerBleedoutHealthDamageMult", \.playerBleedoutDamageMult),
             ("fPlayerDeathReloadTime", \.playerReloadSeconds)
@@ -104,5 +104,14 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
 
     private var spellMult: Float {
         spellImpactMult.isFinite ? max(spellImpactMult, 0) : 0
+    }
+}
+
+nonisolated extension DeathSettings {
+    /// The health share a kneeling actor with kneel ratio `threshold` regains over `delta`
+    /// seconds: `threshold / fBleedoutRate` a second (docs/skyrim/physics/ragdoll.md).
+    public func bleedoutRefill(threshold: Float, delta: Float) -> Float {
+        guard bleedoutRefillSeconds > 0, delta > 0 else { return 0 }
+        return max(threshold, 0) / bleedoutRefillSeconds * delta
     }
 }
