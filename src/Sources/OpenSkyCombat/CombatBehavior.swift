@@ -193,6 +193,10 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var place: CombatPlaceInputs?
     /// A one-handed melee weapon in each hand, so each hand rolls its own attack chance.
     var holdsTwoWeapons = false
+    /// The point the actor's walk heads for now. Nil once the walk has ended.
+    var pathPoint: SIMD3<Float>?
+    /// Set while no path reaches the target: a weapon or spell must reach past it.
+    var unreachableDistance: Float?
 
     init(
         actorPosition: SIMD3<Float>,
@@ -226,6 +230,17 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var distance: Float {
         let offset = targetPosition - actorPosition
         return simd_length(SIMD2(offset.x, offset.y))
+    }
+
+    /// The distance to where the target will be in half a second.
+    var distanceAhead: Float {
+        let offset = targetPosition + targetVelocity * 0.5 - actorPosition
+        return simd_length(SIMD2(offset.x, offset.y))
+    }
+
+    /// Both bodies' radii, which the game adds to its close-range distances.
+    var fighterRadii: Float {
+        actorRadius + target.radius
     }
 }
 
@@ -300,4 +315,6 @@ nonisolated struct CombatBehaviorStep: Equatable, Sendable {
     var booksPlace: Float?
     /// The hand whose roll started the attack, for an actor that rolls per hand.
     var attackHand: MeleeStrikeHand?
+    /// On a step whose advance has failed: the distance a weapon must reach past.
+    var failedAdvanceDistance: Float?
 }

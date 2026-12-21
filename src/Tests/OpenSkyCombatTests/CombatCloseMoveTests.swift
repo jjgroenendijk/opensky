@@ -40,11 +40,11 @@ struct CombatCloseMoveTests {
         #expect(CombatBehaviorSettings.standard.closeRange == nil)
     }
 
-    @Test func aBackOffWalksOutToTheBackOffDistanceAndEndsThere() throws {
+    @Test func aBackOffWalksOutToTheBackOffDistanceAndEndsWithItsPath() throws {
         var loop = Loop()
         var random = ConditionRandom(seed: 1)
         let rules = Self.rules(backOff: 1)
-        let near = Fixture.inputs(distance: 50)
+        var near = Fixture.inputs(distance: 50)
         let issued1 = loop.advance(
             now: 0, inputs: near, rules: rules, random: &random
         )
@@ -52,10 +52,11 @@ struct CombatCloseMoveTests {
         #expect(simd_distance(target, SIMD3(100, 0, 0)) < 0.001)
         #expect(loop.move?.kind == .backOff)
         #expect(loop.startedCount == 1)
-        let waiting = loop.advance(now: 0.05, inputs: near, rules: rules, random: &random)
-        #expect(waiting == nil)
+        near.pathPoint = target
+        let waiting = loop.advance(now: 60, inputs: near, rules: rules, random: &random)
+        #expect(waiting == nil, "no time limit ends a move that still walks")
         let there = loop.advance(
-            now: 0.2, inputs: Fixture.inputs(distance: 100), rules: rules, random: &random
+            now: 60.2, inputs: Fixture.inputs(distance: 100), rules: rules, random: &random
         )
         #expect(there == .hold)
         #expect(loop.move == nil)
@@ -139,6 +140,7 @@ struct CombatCloseMoveTests {
         )
         let point = try #require(Self.point(issued4))
         #expect(abs(point.x - (Fixture.reach + 128)) < 0.01)
+        inputs.pathPoint = point
         let early = loop.advance(now: 0.3, inputs: inputs, rules: rules, random: &random)
         #expect(early == nil)
         let ended = loop.advance(
@@ -151,33 +153,6 @@ struct CombatCloseMoveTests {
         loop = Loop()
         let unseen = loop.advance(now: 0, inputs: inputs, rules: rules, random: &random)
         #expect(unseen == nil)
-    }
-
-    @Test func aFallbackIsCancelledWhenTheActorClosesInAndAMoveTimesOut() throws {
-        var random = ConditionRandom(seed: 6)
-        var loop = Loop()
-        let rules = Self.rules(fallback: 1)
-        let start = Fixture.inputs(distance: 150)
-        let issued5 = loop.advance(
-            now: 0, inputs: start, rules: rules, random: &random
-        )
-        _ = try #require(Self.point(issued5))
-        let closer = loop.advance(
-            now: 0.5, inputs: Fixture.inputs(distance: 100), rules: rules, random: &random
-        )
-        #expect(closer == .hold)
-        #expect(loop.nextPass == 0.5 + 0.75)
-        loop = Loop()
-        let circle = Self.rules(circle: 1)
-        let issued6 = loop.advance(
-            now: 0, inputs: Fixture.inputs(distance: 200), rules: circle, random: &random
-        )
-        _ = try #require(Self.point(issued6))
-        let stuck = loop.advance(
-            now: Loop.timeoutSeconds, inputs: Fixture.inputs(distance: 200), rules: circle,
-            random: &random
-        )
-        #expect(stuck == .hold)
     }
 
     /// A move no path reaches is refused, and a circle asks for its other side.
@@ -211,7 +186,7 @@ struct CombatCloseMoveTests {
         Fixture.run(&machine, until: { $0.phase == .spacing }, inputs: inputs)
         let step = machine.step(seconds: Fixture.step, inputs: inputs)
         #expect(Self.point(step.command) != nil)
-        #expect(step.pace == .walk)
+        #expect(step.pace == .fastWalk)
         #expect(machine.closeMoveKind == "circle")
         #expect(machine.closeMoveCount == 1)
         let otherSide = machine.refuseCloseMove()

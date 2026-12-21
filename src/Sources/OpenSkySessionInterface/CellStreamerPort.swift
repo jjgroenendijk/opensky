@@ -83,6 +83,8 @@ public struct ActorMoveRequest {
     public var isCombat = false
     /// A fighter that slows down at its target loses speed at the harder rate.
     public var brakesHard = false
+    /// A fighter's path that ends further than this from `point` is refused.
+    public var endTolerance: Float?
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor

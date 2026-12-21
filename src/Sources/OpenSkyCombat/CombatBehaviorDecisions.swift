@@ -59,6 +59,7 @@ nonisolated extension CombatBehaviorInputs {
     func castableSpell(settings: CombatBehaviorSettings) -> CombatSpellOption? {
         Self.strongest(casting.options.filter {
             $0.cost <= casting.magicka && distance <= min($0.range, settings.spellRangeCap)
+                && $0.range > unreachableDistance ?? -1
         })
     }
 

@@ -11,7 +11,8 @@ extension CellStreamer.ActorSteps {
         let result = moveActor(
             request.actor, to: request.point, staticVia: request.staticVia, gait: request.gait,
             runSlowdown: request.runSlowdown, walkRunBlend: request.walkRunBlend,
-            targetInterior: request.targetInterior, isCombat: request.isCombat
+            targetInterior: request.targetInterior, isCombat: request.isCombat,
+            endTolerance: request.endTolerance
         )
         npcMovement.setHardBraking(request.brakesHard, of: request.actor)
         return result

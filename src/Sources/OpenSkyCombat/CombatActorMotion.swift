@@ -19,6 +19,15 @@ public protocol CombatActorMotion {
     /// The same with a pace; nil picks the gait by the length of each leg.
     @discardableResult
     func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
+    /// The same, refused when the path ends further than `tolerance` from `point`.
+    @discardableResult
+    func moveActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within tolerance: Float
+    ) -> Bool
+    /// The point `key`'s walk heads for now, or nil when it does not walk.
+    func pathPoint(of key: ReferenceKey) -> SIMD3<Float>?
+    /// Where a combat path from `key` to `point` would end, or nil without one.
+    func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// Gives the walk `key` already has to `point` a new pace. False when no such walk runs.
     @discardableResult
     func repaceActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
@@ -90,6 +99,21 @@ extension CombatActorMotion {
         _ key: ReferenceKey, to point: SIMD3<Float>, pace _: CombatPace?
     ) -> Bool {
         moveActor(key, to: point)
+    }
+
+    @discardableResult
+    public func moveActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within _: Float
+    ) -> Bool {
+        moveActor(key, to: point, pace: pace)
+    }
+
+    public func pathPoint(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func pathEnd(of _: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
+        nil
     }
 
     public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}

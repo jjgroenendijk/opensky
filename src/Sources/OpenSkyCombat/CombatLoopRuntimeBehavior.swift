@@ -299,6 +299,9 @@ extension CombatLoopRuntime {
                     ?? CombatBehaviorSettings.standard.reachSlack
                 inputs.reach = range.preferred + slack
             }
+            BehaviorStrikes(owner: owner).fillPathInputs(
+                &inputs, of: actor.key, toward: target.key, world: world
+            )
             inputs.facingError = BehaviorStrikes(owner: owner).facingError(
                 of: actor,
                 toward: target.feet
@@ -338,5 +341,6 @@ extension CombatLoopRuntime {
         let kept = Set(driven)
         targetPicks = targetPicks.filter { kept.contains($0.key) }
         groupFighters = groupFighters.filter { kept.contains($0.key) }
+        unreachables = unreachables.filter { kept.contains($0.key) }
     }
 }

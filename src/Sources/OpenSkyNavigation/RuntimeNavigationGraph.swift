@@ -354,6 +354,11 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         return mesh(containing: projection.triangle)?.cell
     }
 
+    /// Whether `cell` is loaded and holds navmesh data.
+    public func hasNavmesh(in cell: CellSceneLocation) -> Bool {
+        cellNavmeshes[cell]?.isEmpty == false
+    }
+
     public mutating func findPath(_ query: NavigationPathQuery) -> NavigationPathResult {
         var workspace = NavigationQueryScratch()
         swap(&workspace, &scratch)

@@ -10,10 +10,12 @@ public import OpenSkyFormatsESM
 
 nonisolated public struct PresentationRecordStore: Sendable {
     public static let recordTypes: Set<FourCC> = CameraPathStore.types
-        .union(["CSTY", "MESG", "LSCR", "STAT", "BPTD"])
+        .union(["CSTY", "DOBJ", "MESG", "LSCR", "STAT", "BPTD"])
 
     public let cameras: CameraPathStore
     public let combatStyles: TypedRecordStore<CombatStyle>
+    /// The style of an actor that names none: the default object `CSTY`.
+    public let defaultCombatStyle: ResolvedRecord<CombatStyle>?
     public let messages: TypedRecordStore<GameMessage>
     public let loadScreens: TypedRecordStore<LoadScreen>
     /// The index the STAT records are read from, one at a time, for a loading screen's
@@ -29,6 +31,7 @@ nonisolated public struct PresentationRecordStore: Sendable {
             index: index, types: ["CSTY"],
             decode: { try CombatStyle(record: $0.record) }, editorID: \.editorID
         )
+        defaultCombatStyle = Self.defaultStyle(in: combatStyles)
         messages = TypedRecordStore(
             index: index, types: ["MESG"],
             decode: { try GameMessage(record: $0.record, localized: $0.localized) },
@@ -49,6 +52,19 @@ nonisolated public struct PresentationRecordStore: Sendable {
 
     public init(plugins: [(name: String, file: ESMFile)]) {
         self.init(index: RecordIndex(plugins: plugins, recordTypes: Self.recordTypes))
+    }
+
+    /// The last plugin that names a default style wins.
+    private static func defaultStyle(
+        in styles: TypedRecordStore<CombatStyle>
+    ) -> ResolvedRecord<CombatStyle>? {
+        let objects = TypedRecordStore(
+            index: styles.index, types: ["DOBJ"],
+            decode: { try DefaultObjects(record: $0.record) }, editorID: \.editorID
+        )
+        return objects.records.reversed().lazy.compactMap {
+            styles.resolve($0.record.entry(tag: "CSTY")?.object, fromPlugin: $0.sourcePlugin)
+        }.first
     }
 
     /// The model path a loading screen shows, or nil when its STAT is missing.

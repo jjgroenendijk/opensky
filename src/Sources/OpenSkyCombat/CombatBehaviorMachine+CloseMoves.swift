@@ -23,7 +23,7 @@ nonisolated extension CombatBehaviorMachine {
             now: phaseSeconds, inputs: inputs, rules: rules, random: &random
         ) {
             step.command = command(issued)
-            step.pace = issued == .hold ? nil : .walk
+            step.pace = issued == .hold ? nil : .fastWalk
         }
         return step
     }

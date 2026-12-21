@@ -39,6 +39,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
         let step = CombatLoopRuntime.FightSteps(owner: owner)
             .stepBehavior(of: actor.key, inputs: inputs)
+        markReach(of: (actor, target), failedAdvance: step.failedAdvanceDistance, world: world)
         reads.bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
         let bashing = owner.behaviors[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
@@ -209,7 +210,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
     }
 
     /// Hands one movement decision to the mover, which owns the path and the capsule. A
-    /// point no navmesh reaches is refused, and the advance asks again a second later.
+    /// point no navmesh reaches is refused, and the advance asks again after a wait.
     func route(
         _ command: CombatMovementCommand,
         pace: CombatPace?,
@@ -221,16 +222,33 @@ extension CombatLoopRuntime.BehaviorStrikes {
             return
         }
         if case .approach = command, !owner.asksAdvancePath(of: actor) {
+            owner.skipAdvance(of: actor)
+            return
+        }
+        if case .reposition = command {
+            reposition(actor, to: destination, pace: pace, world: world)
             return
         }
         let moved = world.moveCombatActor(actor, to: destination, pace: pace)
         if case .approach = command {
             owner.noteAdvance(of: actor, reached: moved)
         }
-        guard !moved, case .reposition = command else { return }
-        if let other = owner.refuseCloseMove(of: actor) {
-            world.moveCombatActor(actor, to: other, pace: pace)
-        }
+    }
+
+    /// Walks to a point near the target. A circle tries its other side once.
+    private func reposition(
+        _ actor: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?,
+        world: any CombatLoopWorld
+    ) {
+        let tolerance = CombatPathTolerance.distance(
+            radius: world.combatActor(key: actor).map { $0.capsule.radius * $0.scale } ?? 0
+        )
+        guard
+            !world.moveCombatActor(actor, to: point, pace: pace, within: tolerance),
+            let other = owner.refuseCloseMove(of: actor),
+            !world.moveCombatActor(actor, to: other, pace: pace, within: tolerance)
+        else { return }
+        _ = owner.refuseCloseMove(of: actor)
     }
 
     /// The contact step: test the actor's own target against the swing's cone. An ethereal

@@ -25,6 +25,20 @@ struct PresentationRecordStoreTests {
         )
     }
 
+    /// A list that names no style leaves the store without a default.
+    @Test(arguments: [("CSTY", UInt32(0x3D)), ("CSTY", 0x99), ("PVMA", 0x3D)])
+    func theDefaultStyleIsTheDefaultObjects(tag: String, object: UInt32) throws {
+        var entry = Data(tag.utf8)
+        entry.appendUInt32(object)
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("CSTY", formID: 0x3D, data: Data()),
+            ESMFixture.record("DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", entry))
+        ])
+        let store = PresentationRecordStore(plugins: [("Base.esm", file)])
+        let named = store.defaultCombatStyle?.record.formID
+        #expect(named == (tag == "CSTY" && object == 0x3D ? FormID(0x3D) : nil))
+    }
+
     @Test func aLoadingScreenReadsTheModelOfItsStatic() throws {
         let file = try ESMFixture.plugin(records: [
             Self.screen(0x10, model: 0x20), Self.screen(0x11, model: 0x30),

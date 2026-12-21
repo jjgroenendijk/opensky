@@ -12,26 +12,39 @@ nonisolated extension CombatBehaviorMachine {
     mutating func advanceOutOfRange(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
         guard let movement = settings.movement, inputs.archery == nil else { return nil }
         if paths.move != nil {
-            var step = unchanged()
-            if let issued = paths.check(actorPosition: inputs.actorPosition) {
-                step.command = command(issued)
-            }
-            return step
+            paths.check(isWalking: inputs.pathPoint != nil)
+            return unchanged()
         }
         guard paths.isPassDue else { return unchanged() }
         guard paths.advanceFailed(after: movement.advanceFailSeconds) else { return nil }
         paths.beginPass([.surround, .distantCircle])
+        var step = unchanged()
+        step.failedAdvanceDistance = failedAdvanceDistance(inputs)
         while let kind = paths.nextChoice() {
             let points = outOfRangePoints(kind, inputs: inputs, settings: movement)
             if let issued = paths.start(kind, points: points) {
-                var step = unchanged()
                 step.command = command(issued)
                 step.pace = kind == .surround ? .run : .fastWalk
                 return step
             }
         }
         paths.wait(movement.waitSeconds)
-        return unchanged()
+        return step
+    }
+
+    /// Where the failed advance would have stood: the inner radius plus the weapon's reach.
+    /// Nil while the advance has not failed.
+    func failedAdvanceDistance(_ inputs: CombatBehaviorInputs) -> Float? {
+        guard
+            let movement = settings.movement, inputs.archery == nil,
+            paths.advanceFailed(after: movement.advanceFailSeconds) else { return nil }
+        return inputs.reach + advanceRadii(inputs).inner
+    }
+
+    /// The approach asks again this often: sooner after its path failed.
+    var approachInterval: Float {
+        paths.lastRefusal == nil ? settings.commandIntervalSeconds
+            : min(settings.commandIntervalSeconds, CombatPathMoves.pathRetrySeconds)
     }
 
     private mutating func outOfRangePoints(
@@ -67,7 +80,8 @@ nonisolated extension CombatBehaviorMachine {
     ) -> (command: CombatMovementCommand, pace: CombatPace?)? {
         guard let strafe = settings.strafe, inputs.archery != nil else { return nil }
         if paths.move != nil {
-            return paths.check(actorPosition: inputs.actorPosition).map { ($0, nil) }
+            paths.check(isWalking: inputs.pathPoint != nil)
+            return nil
         }
         guard paths.isPassDue else { return nil }
         paths.wait(strafe.passSeconds)
@@ -113,7 +127,7 @@ nonisolated extension CombatBehaviorMachine {
         guard let goal = placeGoal(inputs) else { return nil }
         step.booksPlace = goal.bearing
         step.command = command(closeMoves.startReposition(
-            to: goal.point, now: phaseSeconds, inputs: inputs, settings: close
+            to: goal.point, now: phaseSeconds, settings: close
         ))
         step.pace = approachPace(inputs)
         step.pacesByDistance = true
@@ -151,16 +165,23 @@ nonisolated extension CombatBehaviorMachine {
             .targetPosition
     }
 
-    /// False for a second after the advance's path failed, so no new path is asked.
-    public var asksAdvancePath: Bool {
-        paths.asksAdvancePath
+    /// False for a short wait after the advance's path failed, so no new path is asked.
+    public func asksAdvancePath(isMarked: Bool) -> Bool {
+        paths.asksAdvancePath(isMarked: isMarked)
+    }
+
+    /// The advance asked for no path in its wait, so a chase fails as with a refused one.
+    public mutating func skipAdvance() {
+        if flankLoop.move?.kind == .chase {
+            flankLoop.refused()
+        }
     }
 
     /// The mover took or refused the advance's path.
     public mutating func noteAdvance(reached: Bool) {
         paths.noteAdvance(reached: reached)
-        if !reached, flankLoop.move?.kind == .chase {
-            flankLoop.refused()
+        if !reached {
+            skipAdvance()
         }
     }
 

@@ -70,7 +70,9 @@ struct CombatFlankingTests {
         Fixture.run(&short, until: { $0.closeMoveKind == "flank" }, limit: 2, inputs: near)
         var outside = near
         outside.actorPosition = point * 1.2
-        Fixture.run(&short, seconds: 0.05, inputs: outside)
+        Fixture.run(
+            &short, until: { $0.closeMoveKind == "chase" }, limit: 0.1, inputs: outside
+        )
         #expect(short.closeMoveKind == "chase")
     }
 
@@ -96,7 +98,9 @@ struct CombatFlankingTests {
             return
         }
         machine.noteAdvance(reached: false)
-        let distant = Fixture.run(&machine, seconds: 0.05, inputs: far)
+        let distant = Fixture.run(
+            &machine, until: { $0.closeMoveKind == "flankDistant" }, limit: 0.1, inputs: far
+        )
         #expect(machine.closeMoveKind == "flankDistant")
         #expect(distant.contains { $0.pace == .run })
         #expect(machine.refuseCloseMove() == nil)
@@ -105,6 +109,18 @@ struct CombatFlankingTests {
         #expect(watch.contains { $0.command == .hold })
         Fixture.run(&machine, seconds: 1.1, inputs: far)
         #expect(machine.closeMoveCount >= 4)
+    }
+
+    /// A chase whose advance waits for its next path fails as a refused one does.
+    @Test func aChaseThatMayNotAskAPathGoesToTheDistantFlank() {
+        var machine = Self.flanker()
+        let far = Self.inputs(distance: Fixture.reach + 1000, goal: 1)
+        Fixture.run(&machine, until: { $0.closeMoveKind == "chase" }, inputs: far)
+        machine.skipAdvance()
+        Fixture.run(
+            &machine, until: { $0.closeMoveKind == "flankDistant" }, limit: 0.1, inputs: far
+        )
+        #expect(machine.closeMoveKind == "flankDistant")
     }
 
     @Test func aFleeEndsTheLoop() {

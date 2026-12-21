@@ -12,4 +12,12 @@ extension FakeCombatWorld {
         repaces.append((key, pace))
         return movementSucceeds
     }
+
+    public func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        pathPoints[key]
+    }
+
+    public func combatPathEnd(of key: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
+        pathEnds[key]
+    }
 }

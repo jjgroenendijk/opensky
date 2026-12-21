@@ -14,6 +14,7 @@ nonisolated extension CombatBehaviorMachine {
             chasePoint: advancePoint(inputs), approachPace: approachPace(inputs)
         )
         var step = unchanged()
+        step.failedAdvanceDistance = failedAdvanceDistance(inputs)
         if let order = flankLoop.advance(inputs, rules: rules) {
             step.command = command(order.command)
             step.pace = order.pace

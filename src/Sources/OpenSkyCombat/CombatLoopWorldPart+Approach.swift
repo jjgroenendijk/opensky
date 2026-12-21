@@ -11,6 +11,21 @@ extension CombatLoopWorldPart {
         shared.world.movement.repaceActor(key, to: point, pace: pace)
     }
 
+    @discardableResult
+    func moveCombatActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within tolerance: Float
+    ) -> Bool {
+        shared.world.movement.moveActor(key, to: point, pace: pace, within: tolerance)
+    }
+
+    func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        shared.world.movement.pathPoint(of: key)
+    }
+
+    func combatPathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
+        shared.world.movement.pathEnd(of: key, to: point)
+    }
+
     func combatWalkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
         shared.world.movement.walkRunSpeeds(of: key)
     }

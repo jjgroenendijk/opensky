@@ -61,6 +61,10 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var turnActorResult: Float?
     public var isActorWalkingCalls: [ReferenceKey] = []
     public var isActorWalkingResult = false
+    public var npcPathPointCalls: [ReferenceKey] = []
+    public var npcPathPointResult: SIMD3<Float>?
+    public var npcCombatPathEndCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
+    public var npcCombatPathEndResult: SIMD3<Float>?
 
     public init() {}
 }
@@ -318,5 +322,15 @@ nonisolated extension FakeCellStreamerActorsPort {
     public func isActorWalking(_ actor: ReferenceKey) -> Bool {
         isActorWalkingCalls.append(actor)
         return isActorWalkingResult
+    }
+
+    public func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
+        npcPathPointCalls.append(actor)
+        return npcPathPointResult
+    }
+
+    public func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
+        npcCombatPathEndCalls.append((actor: actor, point: point))
+        return npcCombatPathEndResult
     }
 }

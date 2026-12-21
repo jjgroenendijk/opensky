@@ -105,6 +105,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var strikes: [ReferenceKey: NPCStrikes] = [:]
     /// The places booked around each target, keyed by target.
     var places: [ReferenceKey: CombatPlaceBook] = [:]
+    /// The target each fighter found no path to, keyed by fighter.
+    var unreachables: [ReferenceKey: CombatUnreachableMark] = [:]
     /// When each NPC last started each attack event, lowercased, on the step clock.
     var attackUses: [ReferenceKey: [String: Double]] = [:]
     /// Allies walking back to their commander, with the point each walks to.
@@ -317,7 +319,11 @@ public final class CombatLoopRuntime: CombatControlling {
     }
 
     func asksAdvancePath(of key: ReferenceKey) -> Bool {
-        behaviors[key]?.asksAdvancePath ?? true
+        behaviors[key]?.asksAdvancePath(isMarked: unreachables[key] != nil) ?? true
+    }
+
+    func skipAdvance(of key: ReferenceKey) {
+        behaviors[key]?.skipAdvance()
     }
 
     /// The bash pick found nothing for `key`'s machine.

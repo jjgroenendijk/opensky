@@ -203,6 +203,15 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// Gives the walk `key` already has to `point` a new pace. False when no such walk runs.
     @discardableResult
     func repaceCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
+    /// The same, refused when the path ends further than `tolerance` from `point`.
+    @discardableResult
+    func moveCombatActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within tolerance: Float
+    ) -> Bool
+    /// The point `key`'s walk heads for now, or nil when it does not walk.
+    func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>?
+    /// Where a combat path from `key` to `point` would end, or nil without one.
+    func combatPathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// The walk and run speed of `key` before its reference scale, or nil when unknown.
     func combatWalkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds?
     /// Turns `key` in place towards `point`, such as to aim a shout.
