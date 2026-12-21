@@ -43,6 +43,12 @@ class CombatSharedPart {
         shared.world.reporter.applyWeaponEnchantment(hit)
     }
 
+    func payWeaponEnchantment(
+        _ profile: ItemEnchantmentProfile, by attacker: ReferenceKey
+    ) -> Bool {
+        shared.world.reporter.payWeaponEnchantment(profile, by: attacker)
+    }
+
     func applyWeaponPoison(_ hit: WeaponPoisonHit) {
         shared.world.reporter.applyWeaponPoison(hit)
     }

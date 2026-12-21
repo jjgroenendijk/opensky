@@ -12,11 +12,14 @@ The game's rules are on [the Skyrim page](../../skyrim/magic/item-enchantments.m
 
 ## Charge
 
-The charge is spent before the effects apply, and once. A hit that cannot pay applies nothing, and
-for the player it shows `sMagicCastInsufficientItemCharge` ("Your item has insufficient charge").
-UESP "Skyrim:Bound Weapon" names this notice for an empty enchanted weapon. A hit
-that can pay has paid, even if every entry is an archetype OpenSky does not run. The meter moves on
-the swing, not on the effect, and a weapon with an unsupported enchantment cannot fire forever.
+The charge is spent before the effects apply, and once. A blade pays when it hits, and a bow pays
+when the arrow leaves, so a missed arrow costs charge too. An arrow from a bow that cannot pay flies
+without the enchantment.
+
+A hit that cannot pay applies nothing. The player then sees `sMagicCastInsufficientItemCharge`
+("Your item has insufficient charge"). UESP "Skyrim:Bound Weapon" names this notice for an empty
+enchanted weapon. A hit that can pay has paid, even if every entry is an archetype OpenSky does not
+run, so a weapon with an unsupported enchantment cannot fire forever.
 
 Each hit works out its cost again. `ItemEnchantmentProfile` keeps the cost and the school of each
 effect, and the hit scales each share by the wielder's skill, then runs the Mod Spell Cost perks.

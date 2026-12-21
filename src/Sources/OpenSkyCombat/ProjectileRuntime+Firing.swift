@@ -45,7 +45,7 @@ extension ProjectileRuntime {
                 id: owner.nextID,
                 shooter: shooter.key,
                 profile: shot.flightProfile,
-                payload: shot.payload,
+                payload: paidPayload(of: shot, by: shooter.key, world: world),
                 launchPosition: shooter.origin,
                 launchDirection: direction,
                 location: shooter.location,
@@ -69,6 +69,19 @@ extension ProjectileRuntime {
             owner.live.append(projectile)
             world.projectileLaunched(projectile)
             return projectile
+        }
+
+        /// A bow pays its contact enchantment as the arrow leaves; without the charge the
+        /// arrow flies plain (docs/skyrim/magic/item-enchantments.md#charge).
+        private func paidPayload(
+            of shot: ProjectileShot, by shooter: ReferenceKey, world: any ProjectileWorld
+        ) -> ProjectilePayload {
+            guard
+                var arrow = shot.payload.arrow, let profile = arrow.enchantment,
+                profile.isContact, !world.payWeaponEnchantment(profile, by: shooter)
+            else { return shot.payload }
+            arrow.enchantment = nil
+            return .arrow(arrow)
         }
 
         /// One ray along the whole range: the hit point's distance, or the range on a miss.

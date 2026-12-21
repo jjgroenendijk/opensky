@@ -13,10 +13,9 @@ import simd
 /// a tally the readout never sees.
 @MainActor
 public enum WeaponEnchantmentApplication {
-    /// Spends `hit`'s charge once, then applies its effects to every actor it reached.
+    /// Spends `hit`'s charge unless it is paid, then applies its effects to each actor.
     /// - Parameters:
-    ///   - owner: whoever swung, whose weapon copy holds the charge. A trap is nil: it
-    ///     holds no copy, so its charge never runs out.
+    ///   - owner: whoever swung, whose weapon copy holds the charge. Nil for a trap.
     ///   - cost: what the hit takes from the charge, or nil for the full cost.
     ///   - holders: each target's holder. A target with none is no longer resident.
     public static func apply(
@@ -32,7 +31,9 @@ public enum WeaponEnchantmentApplication {
         let profile = hit.profile
         let ledger = EnchantmentLedger(store: runtime.store, inventory: inventory)
         let charge: EnchantmentCharge
-        if let owner {
+        if let owner, hit.isPaid {
+            charge = ledger.charge(of: profile, on: owner)
+        } else if let owner {
             guard let spent = ledger.spend(profile, cost: cost, on: owner) else {
                 return unfired(profile, charge: ledger.charge(of: profile, on: owner))
             }

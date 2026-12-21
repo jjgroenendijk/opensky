@@ -92,8 +92,9 @@ nonisolated public struct ArrowPayload: Equatable, Sendable {
     /// spawn control fires with so that a developer inspecting a trajectory
     /// does not have to keep a quiver stocked.
     public let ammunition: FormID?
-    /// The bow's resolved enchantment, or nil. Fixed at launch like `damage`.
-    public let enchantment: ItemEnchantmentProfile?
+    /// The bow's resolved enchantment, or nil. Fixed at launch like `damage`, and dropped
+    /// there when the bow cannot pay its charge.
+    public var enchantment: ItemEnchantmentProfile?
     /// False for a shot a script fires: it spends no arrow, but one still sticks.
     public var spendsAmmunition = true
     /// The stagger value and the kind of the weapon that fired it, for the hit reaction.

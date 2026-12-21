@@ -73,6 +73,9 @@ final class FakeProjectileWorld: ProjectileWorld {
 
     /// Enchanted hits the runtime handed out.
     private(set) var enchantedHits: [WeaponEnchantmentHit] = []
+    /// Whether the bow can pay its charge at launch.
+    var paysEnchantments = true
+    private(set) var enchantmentPayers: [ReferenceKey] = []
     private var nextSpawnID: UInt64 = 1
 
     /// Stuck arrows still in the world, which is what the cap and the eviction
@@ -252,6 +255,12 @@ final class FakeProjectileWorld: ProjectileWorld {
     /// position, and `EnchantmentRuntimeTests` asks what applying it does against a
     /// real effect runtime. The charge is reported unspent, because nothing here
     /// owns a world-state store to spend it in.
+    @discardableResult
+    func payWeaponEnchantment(_: ItemEnchantmentProfile, by attacker: ReferenceKey) -> Bool {
+        enchantmentPayers.append(attacker)
+        return paysEnchantments
+    }
+
     @discardableResult
     func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit) -> WeaponEnchantmentReport? {
         enchantedHits.append(hit)

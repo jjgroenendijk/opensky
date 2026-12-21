@@ -118,6 +118,12 @@ extension CombatReportsAdapter {
         game.magic.weaponEnchantments.applyWeaponEnchantment(hit)
     }
 
+    public func payWeaponEnchantment(
+        _ profile: ItemEnchantmentProfile, by attacker: ReferenceKey
+    ) -> Bool {
+        game.magic.weaponEnchantments.payWeaponEnchantment(profile, by: attacker)
+    }
+
     public func applyWeaponPoison(_ hit: WeaponPoisonHit) {
         game.magic.weaponEnchantments.applyWeaponPoison(hit)
     }

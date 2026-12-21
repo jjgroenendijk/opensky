@@ -97,6 +97,7 @@ public protocol MagicWeaponEnchantmentsPort {
     ) -> Int?
     @discardableResult func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit)
         -> WeaponEnchantmentReport?
+    func payWeaponEnchantment(_ profile: ItemEnchantmentProfile, by attacker: ReferenceKey) -> Bool
     func applyWeaponPoison(_ hit: WeaponPoisonHit)
     var enchantmentCacheReadout: EnchantmentCacheReadout { get }
     func enchantmentLine(of item: FormID, on holder: ActorValueHolder?) -> String?
