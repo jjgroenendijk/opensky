@@ -14,6 +14,12 @@ import Testing
 
 @MainActor
 final class PairedIdleWorld: IdleWorld {
+    var graphFlags: Set<String> = []
+
+    func idleGraphFlag(_ name: String, on _: ReferenceKey) -> Bool {
+        graphFlags.contains(name)
+    }
+
     var takesEvent: Set<ReferenceKey> = []
     var ownGraphs: Set<ReferenceKey> = []
     var raised: [(event: String, actor: ReferenceKey)] = []
@@ -46,6 +52,12 @@ final class PairedIdleWorld: IdleWorld {
         0
     }
 
+    var realSeconds: Double?
+
+    var idleRealSeconds: Double? {
+        realSeconds
+    }
+
     func moveActor(_: ReferenceKey, to _: SIMD3<Float>) -> NPCMoveCommandResult {
         .started
     }
@@ -64,8 +76,8 @@ final class PairedIdleWorld: IdleWorld {
 
     var handles: [ReferenceKey: Bool] = [:]
 
-    func idleEventHandled(_: String, on actor: ReferenceKey) -> Bool? {
-        handles[actor]
+    func idleEventWouldBeTaken(_: String, on actor: ReferenceKey) -> Bool {
+        handles[actor] ?? true
     }
 
     func pairedActorPose(of actor: ReferenceKey) -> PairedActorPose? {
@@ -86,6 +98,18 @@ final class PairedIdleWorld: IdleWorld {
         } else {
             held.remove(actor)
         }
+    }
+
+    private(set) var heldKills: [ReferenceKey] = []
+
+    func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?) {
+        heldKills.append(actor)
+    }
+
+    private(set) var pairedTiltEnds: [ReferenceKey] = []
+
+    func endPairedTilt(of actor: ReferenceKey) {
+        pairedTiltEnds.append(actor)
     }
 
     func cancelKillCam() {
@@ -180,6 +204,7 @@ struct PairedAnimationTests {
         #expect(idles.pairs.isEmpty)
         #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd"])
         #expect(world.raised.map(\.actor) == [Self.killer, Self.victim])
+        #expect(world.pairedTiltEnds == [Self.killer, Self.victim])
     }
 
     @Test func aGraphWithoutPairEndGetsPairedStopUnlessSomebodyIsDead() {
@@ -191,12 +216,11 @@ struct PairedAnimationTests {
         idles.finishPair(Self.play(), actors: [:])
         #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd", "PairedStop"])
         world.raised = []
-        idles.settlePairEnds()
-        #expect(world.raised.isEmpty)
+        // A graph that takes the name but has no transition on it gets `PairedStop` at once.
         world.handles[Self.killer] = false
-        idles.settlePairEnds()
-        #expect(world.raised.map(\.event) == ["PairedStop"])
-        #expect(world.raised.map(\.actor) == [Self.killer])
+        idles.finishPair(Self.play(), actors: [:])
+        #expect(world.raised.map(\.event) == ["PairEnd", "PairedStop", "PairEnd", "PairedStop"])
+        #expect(world.raised.map(\.actor) == [Self.killer, Self.killer, Self.victim, Self.victim])
         world.raised = []
         let dead = IdleActorPresence(
             key: Self.victim, feet: .zero, procedure: nil, isDead: true
@@ -205,15 +229,13 @@ struct PairedAnimationTests {
         #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd"])
     }
 
-    @Test func aPairWithoutAStoppedClipEndsOnTheTimeout() {
+    @Test func aPairWithoutAStoppedClipHasNoTimeLimit() {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer, Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
         IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
-        idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds - 1)
+        idles.endFinishedPairs(now: 600)
         #expect(idles.pairs.count == 1)
-        idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds)
-        #expect(idles.pairs.isEmpty)
     }
 
     @Test func thePartnerTakesTheEventWithPaToggled() {
@@ -293,6 +315,28 @@ struct PairedAnimationTests {
         #expect(idles.pairs.first?.isAtMark == true)
     }
 
+    /// The 3 s run on the real-time clock from the last joiner, so a menu that stops the
+    /// game clock uses them up.
+    @Test func theMarkWaitRunsOnTheRealTimeClock() {
+        let world = PairedIdleWorld()
+        world.realSeconds = 100
+        world.takesEvent = [Self.killer, Self.victim]
+        world.poses = [
+            Self.killer: PairedActorPose(feet: SIMD3(100, 0, 0), heading: 0),
+            Self.victim: PairedActorPose(feet: .zero, heading: 0)
+        ]
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 10, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: rule, Self.victim: rule]
+        let idles = IdleCoordinator(world: world, data: nil)
+        IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
+        world.realSeconds = 102.9
+        idles.approachMarks(now: 0)
+        #expect(idles.pairs.first?.isAtMark == false)
+        world.realSeconds = 103
+        idles.approachMarks(now: 0)
+        #expect(idles.pairs.first?.isAtMark == true)
+    }
+
     @Test func aPartnerWithTheOnlyLeadFlagLeadsAndTheStarterMoves() {
         let (world, idles) = Self.startedPair(
             killer: PairedActorPose(feet: .zero, heading: 0),
@@ -326,7 +370,9 @@ struct PairedAnimationTests {
         idles.approachMarks(now: 0.1)
         #expect(world.poses[.player]?.heading == 1.5)
     }
+}
 
+extension PairedAnimationTests {
     @Test func aClipThatStopsEarlyWithThePlayerCancelsTheKillCam() {
         let play = PairedAnimationPlay(
             lead: .player, partner: Self.victim, idle: "KillMove", event: "pa_KillMoveC", start: 0

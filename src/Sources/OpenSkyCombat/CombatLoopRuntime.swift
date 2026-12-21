@@ -337,7 +337,6 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Forgets one machine outright, for an actor that is no longer resident.
     public func retireBehavior(of key: ReferenceKey) {
         behaviors.removeValue(forKey: key)
-        swings.killMoveSeekers.removeValue(forKey: key)
         forcedTargets.removeValue(forKey: key)
         provoked.remove(key)
         targets.removeValue(forKey: key)

@@ -67,6 +67,8 @@ nonisolated public struct IdleActorPresence: Sendable {
     /// The idle list of the actor's current package, played while it stands still.
     public var packageIdles: IdlePackageList?
     public var isStill = false
+    /// A kill-move hold's timer waits while the actor flies.
+    public var isFlying = false
 
     public init(
         key: ReferenceKey,
@@ -110,9 +112,6 @@ nonisolated public enum IdleCore {
     static let claimRadius: Float = 1024
     /// How far from the marker's facing an actor may stand when its idle starts.
     static let facingTolerance: Float = .pi / 180
-    /// The clip event that kills the actor playing it, as the executionee's chop clip
-    /// raises it. OpenSky's reading of the name; no source documents it.
-    public static let killEvent = "KillActor"
     /// Cuts the head of the actor that plays the clip. It does not kill.
     public static let decapitateEvent = "Decapitate"
     /// The trigger that takes a seated actor's graph back to its top state, which ends the

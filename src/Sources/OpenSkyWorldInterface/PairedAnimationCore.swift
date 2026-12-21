@@ -24,6 +24,8 @@ nonisolated public struct PairedAnimationPlay: Equatable, Sendable {
     public package(set) var moverStart: PairedActorPose?
     /// True once the mover stands on the mark: the synchronized clips then play.
     public package(set) var isAtMark = false
+    /// The real-time clock when the last actor joined the pair, for the mark wait.
+    public package(set) var joinedRealSeconds: Double?
     /// How much of its clip each actor's generator had played, at the last update.
     package var clipProgress: [ReferenceKey: Float] = [:]
     /// True once an update ran without the partner's graph showing a synchronized clip.

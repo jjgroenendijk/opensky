@@ -62,6 +62,9 @@ extension CombatActorFactsAdapter {
             unarmedReach: game.actorValues.runtime?.baseline(of: .player).unarmedReach
         )
         attacker.inKillCamera = game.cinematicCamera.isPlaying
+        let isSynced = gameSession.locomotion.graph?
+            .variable(named: SyncedActionRefusal.syncedVariable)?.boolValue ?? false
+        attacker.refusesDrawAndSheathe = isSynced
         return attacker
     }
 

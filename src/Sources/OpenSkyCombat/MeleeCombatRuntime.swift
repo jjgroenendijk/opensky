@@ -23,7 +23,7 @@ public final class MeleeCombatRuntime {
     static let traceLimit = 16
 
     let settings: CombatSettings
-    public private(set) var state = MeleeCombatState()
+    public internal(set) var state = MeleeCombatState()
     /// The most recent landed hits, oldest first.
     private(set) var trace: [MeleeHitRecord] = []
     /// Swings that reached their contact frame, and hits those swings landed.
@@ -77,7 +77,7 @@ public final class MeleeCombatRuntime {
     /// A press resolved mid-swing, waiting for the combo window.
     var queuedOutcome: MeleeHoldOutcome?
 
-    private weak var world: (any MeleeCombatWorld)?
+    weak var world: (any MeleeCombatWorld)?
     /// Targets this swing has already landed on, cleared when the swing id
     /// changes. Keyed by reference rather than by index, so a target that
     /// leaves and re-enters the list mid-swing is still only hit once.
@@ -199,18 +199,6 @@ public final class MeleeCombatRuntime {
         powerDirection = nil
     }
 
-    // MARK: - Readout
-
-    /// Where the swing would reach right now, for the readout and the tests.
-    var currentReach: Float {
-        MeleeSwing.reach(
-            weapon: weapon,
-            settings: settings,
-            actorScale: world?.meleeAttacker.scale ?? 1,
-            unarmedReach: world?.meleeAttacker.unarmedReach
-        )
-    }
-
     // MARK: - Private
 
     /// Raises the events this frame's intent edges imply, in a fixed order so
@@ -221,8 +209,10 @@ public final class MeleeCombatRuntime {
         drawOnSheathedPress(blockPressed: blocking && !wasBlocking)
         if pendingToggle {
             pendingToggle = false
-            redraw = nil
-            raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
+            if !world.meleeAttacker.refusesDrawAndSheathe {
+                redraw = nil
+                raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
+            }
         } else if
             state.drawState == .drawn, let drawnRightHand,
             drawnRightHand != weapon.handType
@@ -374,10 +364,6 @@ public final class MeleeCombatRuntime {
             trace.removeFirst(trace.count - Self.traceLimit)
         }
         return record
-    }
-
-    func clearAttackState() {
-        state.clearAttack()
     }
 }
 

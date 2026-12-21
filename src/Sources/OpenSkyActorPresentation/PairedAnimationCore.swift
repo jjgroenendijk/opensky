@@ -16,9 +16,6 @@ nonisolated public enum PairedAnimationCore {
     public static let pairEnd = "PairEnd"
     /// A living pair's actor whose graph lacks `PairEnd` gets this instead.
     public static let pairedStop = "PairedStop"
-    /// A pair whose synchronized clips never stop ends after this long. [WARNING] OpenSky's
-    /// choice: the game has no limit, and the longest vanilla paired clip found is shorter.
-    static let maximumSeconds: Float = 30
 
     /// True when an `IDLE` with this event plays on two actors.
     public static func isPaired(event: String) -> Bool {
@@ -47,13 +44,20 @@ nonisolated public enum PairedAnimationCore {
         }
         return false
     }
-
-    static func hasExpired(_ play: PairedAnimationPlay, now: Float) -> Bool {
-        now - play.start >= maximumSeconds || now < play.start
-    }
 }
 
 nonisolated extension PairedAnimationCore {
+    /// The synced motion reaches a living actor as a velocity whose vertical part the
+    /// ground drops, so it keeps its own height. A dead actor is placed on the pose whole.
+    static func placedPose(
+        _ pose: PairedActorPose, current: PairedActorPose?, isPlacedWhole: Bool
+    ) -> PairedActorPose {
+        guard !isPlacedWhole, let current else { return pose }
+        return PairedActorPose(
+            feet: SIMD3(pose.feet.x, pose.feet.y, current.feet.z), heading: pose.heading
+        )
+    }
+
     /// The partner `seconds` after the pair started, on its way from `start` to `mark`.
     /// The move is linear in time (docs/skyrim/animation/paired-animations.md#reaching-the-mark).
     static func approach(
@@ -106,9 +110,9 @@ nonisolated extension PairedAnimationCore {
 }
 
 nonisolated extension PairedAnimationPlay {
-    /// The kill-move idles all send `pa_KillMove...`. [WARNING] OpenSky's reading of the
-    /// event names; `IsInKillMove` reads it.
+    /// A pair whose event begins with `pa_Kill` puts both actors in the kill move state;
+    /// `IsInKillMove` reads it.
     public var isKillMove: Bool {
-        event.lowercased().hasPrefix(PairedAnimationCore.pairedEventPrefix + "killmove")
+        event.lowercased().hasPrefix(PairedAnimationCore.pairedEventPrefix + "kill")
     }
 }
