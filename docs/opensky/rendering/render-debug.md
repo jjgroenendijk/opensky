@@ -44,8 +44,7 @@ also serves opaque groups. The water debug pipeline has no blending, because a d
 meant to find it. The shadow cascade mode uses the same cascade function as shading, so it shows the
 cascade shading really used.
 
-Two modes are left out on purpose. A LOD level mode would only show near or far, because there is no
-per-mesh LOD here (`NiLODNode` and `NiSwitchNode` are not traversed), and the layer mode already
+Two modes are left out on purpose. A LOD level mode is not there, because the layer mode already
 separates distant LOD. An overdraw mode needs a blending pipeline set and an always-pass depth
 state,
 and a stencil version would clash with the SWF layer's counting stencil in the same encoder.
@@ -55,8 +54,8 @@ and put the old value back, because a wireframe billboard is noise.
 
 ## Layer isolation
 
-The layers are statics, actors, distant LOD, terrain, water, sky, grass, and particles. The Swift
-option set and the shader's bits use the same values.
+The layers are statics, actors, distant LOD, terrain, water, sky, grass, particles, and tree LOD.
+The Swift option set and the shader's bits use the same values.
 
 The render scene already splits terrain, water, sky, grass, and particles, so those are filtered
 where they are drawn. Statics, actors, and distant LOD share the opaque and alpha-test lists, so

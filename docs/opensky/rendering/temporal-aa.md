@@ -40,7 +40,7 @@ scaler, which then also upscales. The inputs it takes, and their signs, are on t
   marks its cover ([upscaling](upscaling.md#reactive-mask)).
 - **Hold.** After MetalFX, OpenSky runs the game's weight on still pixels: 0.8 of the history,
   toward 0.99 for a thin detail, with the game's thin rule and count. OpenSky cuts the weight when
-  the pixel moves, by up to 1.28 output pixels, because MetalFX already handles motion
+  the pixel moves, down to 0 at 0.125 output pixels, because MetalFX already handles motion
   ([upscaling](upscaling.md#the-hold)).
 - **Order.** The scaler runs after the scene and its image-space pass and before the menus and the
   HUD.

@@ -123,8 +123,8 @@ grass.
 
 ## Renderer use
 
-The weather applies only to exteriors. Interiors keep their `CELL` and `LGTM` lighting. In the
-game the cell's sky mode decides which parts of the weather apply ([sky modes](modes.md)).
+The cell's sky mode decides which parts of the weather apply ([sky modes](modes.md)). An interior
+with no sky keeps its `CELL` and `LGTM` lighting. In an exterior or a full sky interior:
 
 - The weather sky colors drive the sky shader.
 - Weather fog, ambient, sun tint, and directional ambient replace the camera fallback values.

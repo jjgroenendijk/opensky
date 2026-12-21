@@ -159,9 +159,7 @@ reference that a mod adds or flags is drawn, and one that a mod deletes or unfla
 OpenSky tints a placed light with a region `XEMI` by the rule on the Skyrim page, without the
 lightning flash.
 
-Whiterun's street fires (`WRLightFireStreet01`) are such lights. OpenSky builds no placed
-lights in exterior cells yet, so no vanilla light shows the tint
-([issue](https://github.com/jjgroenendijk/opensky/issues/2753)).
+Whiterun's street fires (`WRLightFireStreet01`) are such lights.
 
 ## Generated terrain
 
