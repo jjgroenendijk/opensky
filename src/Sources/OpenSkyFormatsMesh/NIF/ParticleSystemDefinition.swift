@@ -10,7 +10,7 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     /// NiObjectNET name; nil when unnamed or the string index is junk.
     public let name: String?
     /// Accumulated parent transform times the system's own local transform.
-    public let worldTransform: float4x4
+    public internal(set) var worldTransform: float4x4
     /// nif.xml World Space: true = particles birth into world space, false =
     /// object space. Governs how playback treats worldTransform.
     public let worldSpace: Bool

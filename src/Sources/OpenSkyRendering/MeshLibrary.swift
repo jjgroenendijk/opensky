@@ -32,6 +32,8 @@ nonisolated public final class MeshLibrary {
     var cache: [String: RenderModel] = [:]
     /// The mesh pool of each mesh particle system, by model key and system index.
     var particleMeshModels: [String: RenderModel?] = [:]
+    /// The `BeamEnd` height of each beam model, by model key; nil inside for none.
+    var beamEnds: [String: Float?] = [:]
     /// Per-path count of shapes the flattener dropped (unsupported or empty), so
     /// scene build can report skips without re-parsing.
     var skippedShapes: [String: Int] = [:]

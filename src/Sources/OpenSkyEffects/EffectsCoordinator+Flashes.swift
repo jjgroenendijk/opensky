@@ -26,6 +26,7 @@ extension EffectsCoordinator {
         }
     }
 
+    /// Each frame a beam sits at its casting node and turns with its caster's aim.
     func ageBeams(_ seconds: Float) {
         guard seconds > 0 else { return }
         for index in beams.indices {
@@ -33,6 +34,9 @@ extension EffectsCoordinator {
             let beam = beams[index]
             if let node = beam.node, let bone = world?.effectBones(of: beam.caster)[node] {
                 beams[index].origin = SIMD3(bone.columns.3.x, bone.columns.3.y, bone.columns.3.z)
+            }
+            if let aim = world?.beamAim(of: beam.caster) {
+                beams[index].direction = aim
             }
         }
         beams.removeAll(where: \.isGone)

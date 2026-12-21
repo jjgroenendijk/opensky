@@ -319,7 +319,7 @@ extension AgentRenderStateReads.EffectReads {
             "beams": .array(owner.game.effects.beams.map { beam in
                 [
                     "model": .string(beam.model), "caster": .string(beam.caster.description),
-                    "length": .init(beam.length), "stretch": .init(beam.stretch),
+                    "length": .init(beam.length), "direction": .init(beam.direction),
                     "alpha": .init(beam.alpha), "age": .init(beam.elapsed)
                 ]
             }),

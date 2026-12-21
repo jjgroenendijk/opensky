@@ -30,6 +30,7 @@ import simd
 /// What `EffectsWorldAdapter` reads from the session. `GameViewController` conforms.
 @MainActor
 public protocol EffectsWorldHost: AnyObject, SendableMetatype {
+    var cinematicCamera: any CinematicCameraPort { get }
     var combat: any CombatPort { get }
     var effects: any EffectsPort { get }
     var combatRecords: (any CombatRecordsPort)? { get }

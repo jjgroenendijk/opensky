@@ -1,12 +1,11 @@
 public import OpenSkyFormatsESM
 
 /// One shown beam projectile, such as a lightning bolt: its model sits at the caster's hand,
-/// stretched along +Y to the hit point, and fades out (docs/skyrim/magic/lightning-beams.md).
+/// its shapes stretched along +Y to its length, and fades out
+/// (docs/skyrim/magic/lightning-beams.md).
 nonisolated public struct LightningBeam: Equatable, Sendable {
     /// A beam older than this is removed, whatever its alpha.
     static let longestLife: Float = 5
-    /// The `BeamEnd` node's Y in the vanilla beam models.
-    static let beamEndY: Float = 512
     /// The `AttachLight` node's Y in the vanilla beam models.
     public static let lightY: Float = 200
 
@@ -16,8 +15,9 @@ nonisolated public struct LightningBeam: Equatable, Sendable {
     /// The caster's casting node, which the beam follows; nil keeps it at `origin`.
     public let node: String?
     public var origin: SIMD3<Float>
-    public let direction: SIMD3<Float>
-    /// From the hand to the hit point, or the `PROJ` range on a miss.
+    /// Where the model's +Y points: the caster's aim.
+    public var direction: SIMD3<Float>
+    /// From the hand to the hit point at launch, or the `PROJ` range on a miss.
     public let length: Float
     /// Seconds at full alpha: twice the relaunch interval for a held spell, else 0.
     public let fullTime: Float
@@ -59,11 +59,6 @@ nonisolated public struct LightningBeam: Equatable, Sendable {
 
     public var isGone: Bool {
         alpha <= 0 || elapsed >= Self.longestLife
-    }
-
-    /// How much the model's +Y is scaled so its `BeamEnd` reaches the hit point.
-    public var stretch: Float {
-        length / Self.beamEndY
     }
 
     /// A held spell's beam stays at full alpha for two relaunch intervals.

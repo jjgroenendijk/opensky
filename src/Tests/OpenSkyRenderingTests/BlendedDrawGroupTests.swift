@@ -63,6 +63,21 @@ struct BlendedDrawGroupTests {
         #expect(!blended.castsShadows)
     }
 
+    /// The stretch acts in the shape's own space, so the placement does not move.
+    @Test(.enabled(if: Self.hasDevice))
+    func aBeamsStretchScalesTheShapeAlongItsOwnY() throws {
+        let device = try #require(Self.device)
+        var placement = try Self.placement(
+            Self.material(blended: false), at: SIMD3(100, 0, 0), device: device
+        )
+        placement.shapeStretch = 2
+        let scene = RenderScene(instances: [placement])
+        let matrix = try #require(scene.opaque.first?.instances.first?.modelMatrix)
+        #expect(simd_length(matrix.columns.1) == 2)
+        #expect(simd_length(matrix.columns.0) == 1)
+        #expect(matrix.columns.3 == SIMD4(100, 0, 0, 1))
+    }
+
     @Test(.enabled(if: Self.hasDevice))
     func blendedGroupsDrawFarthestFirst() throws {
         let device = try #require(Self.device)

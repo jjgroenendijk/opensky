@@ -91,6 +91,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public var fadeOut: Float = 0
     /// What the effect hangs on; nil for a model no effect owns.
     public var anchor: EffectAnchor?
+    /// A beam's length, which stretches the model's shapes to it; nil for any other model.
+    public var beamLength: Float?
 
     public init(path: String, transform: float4x4, instanceID: Int? = nil) {
         self.path = path

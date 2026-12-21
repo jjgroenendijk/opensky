@@ -50,7 +50,7 @@ extension MagicHeldMagicAdapter {
             let aim = owner.spellDelivery.aimedSpellTarget(
                 within: profile.range, for: hand.caster, fromHand: true
             )
-            let toward = aim.position - origin
+            let toward = (aim.impactPoint ?? aim.position) - origin
             let length = simd_length(toward)
             guard length > 0 else { return }
             game.effectsWorld.effects.showBeam(LightningBeam(
@@ -59,7 +59,8 @@ extension MagicHeldMagicAdapter {
                     profile.visuals.light, fromPlugin: game.combat.explosions.itemPlugin
                 ),
                 caster: hand.caster, node: hand.hand.magicNode, origin: origin,
-                direction: toward / length, length: length,
+                direction: owner.aimRay(of: hand.caster)?.direction ?? toward / length,
+                length: length,
                 fullTime: LightningBeam.heldFullTime(relaunch: relaunch),
                 fade: profile.visuals.fadeDuration
             ))

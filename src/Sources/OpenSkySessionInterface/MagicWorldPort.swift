@@ -7,6 +7,8 @@ public protocol MagicWorldPort: AnyObject {
     func actorHasKeyword(_ editorID: String, on holder: ActorValueHolder) -> Bool
     func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder?
     @discardableResult func applySpellHit(_ hit: SpellHit) -> SpellHitReport
+    /// The unit direction the actor aims its spells in; nil when it is not resident.
+    func aimDirection(of key: ReferenceKey) -> SIMD3<Float>?
     func castReach(within range: Float) -> Float
     /// A shout word's cooldown: its recovery time scaled by `multiplier`.
     func shoutCooldown(recovery: Float, multiplier: Float) -> Float
