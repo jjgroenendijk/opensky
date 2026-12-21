@@ -10,7 +10,8 @@ import OpenSkyInventoryInterface
 import OpenSkyProgressionInterface
 
 extension CombatCoordinator {
-    /// `round((base + tempering) × skill factor × perks)` for the player holding `item`.
+    /// `round((base + tempering) × skill factor × perks)` for the player holding `item`,
+    /// a weapon or ammunition.
     public func shownDamage(of item: FormID, temperLevel: Int32) -> Int? {
         ShownStatRules(owner: self).shownDamage(of: item, temperLevel: temperLevel)
     }
@@ -40,17 +41,18 @@ extension CombatCoordinator {
 
         func shownDamage(of item: FormID, temperLevel: Int32) -> Int? {
             let shared = owner.shared
-            guard let weapon = shared.items?.weapon(item) else { return nil }
-            let profile = MeleeWeaponProfile(weapon: weapon).tempered(level: temperLevel)
+            guard let (base, handType) = baseDamage(of: item, temperLevel: temperLevel) else {
+                return nil
+            }
             let subjects = PerkEvaluationSubjects(owner: .player)
                 .binding(.weapon, to: shared.items?.conditionSubject(of: item))
             let perks = shared.perks
             var damage = perks.perkValue(
-                profile.damage, at: .calculateWeaponDamage, on: .player, subjects: subjects
+                base, at: .calculateWeaponDamage, on: .player, subjects: subjects
             )
             let values = shared.world.actorValues(of: .player)
             if
-                let index = SkillUseAction.weaponHit(profile.handType).skillIndex,
+                let index = SkillUseAction.weaponHit(handType).skillIndex,
                 let skill = values?(index)
             {
                 damage *= WeaponStrikeRules.playerSkillMultiplier(
@@ -60,6 +62,17 @@ extension CombatCoordinator {
             damage *= perks.perkValue(1, at: .modAttackDamage, on: .player, subjects: subjects)
             damage *= values?(ActorValueIndex.attackDamageMult) ?? 1
             return damage.isFinite ? Int(max(0, damage).rounded()) : nil
+        }
+
+        /// Ammunition counts alone, without the bow that shoots it.
+        private func baseDamage(
+            of item: FormID, temperLevel: Int32
+        ) -> (damage: Float, handType: CombatHandType)? {
+            if let weapon = owner.shared.items?.weapon(item) {
+                let profile = MeleeWeaponProfile(weapon: weapon).tempered(level: temperLevel)
+                return (profile.damage, profile.handType)
+            }
+            return owner.shared.items?.ammunition[item.rawValue].map { ($0.damage, .bow) }
         }
 
         func shownArmourRating(of item: FormID, temperLevel: Int32) -> Float? {

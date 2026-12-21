@@ -2,6 +2,7 @@
 // label from `sHUDDamage` or `sHUDArmorRating`. The movie formats the two values.
 // See docs/skyrim/ui/hud.md#crosshair-item-stat.
 
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 
@@ -22,14 +23,18 @@ nonisolated public struct HUDItemStat: Equatable, Sendable {
     public let value: Double
     public let label: String
 
-    /// A weapon's damage or an armour piece's rating; nil for every other item.
+    /// The damage of a weapon or ammunition, or an armour piece's rating, as the player
+    /// would get it. Nil for every other item.
     public static func of(
-        _ card: InventoryItemCard?, texts: GameSettingTexts<HUDItemStatText>
+        _ card: InventoryItemCard?, item: FormID, stats: ShownGearStats = .base,
+        texts: GameSettingTexts<HUDItemStatText>
     ) -> Self? {
-        if let damage = card?.damage {
+        guard let card else { return nil }
+        // Ammunition has a damage here, though its item card shows none.
+        if let damage = stats.damage(item, 0) ?? card.damage {
             return Self(value: Double(damage), label: texts[.damage])
         }
-        if let rating = card?.armourRating {
+        if let rating = card.armourRating.map({ stats.armour(item, 0) ?? $0 }) {
             return Self(value: Double(rating), label: texts[.armorRating])
         }
         return nil

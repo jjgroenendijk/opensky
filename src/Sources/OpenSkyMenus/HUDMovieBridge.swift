@@ -205,6 +205,14 @@ nonisolated public enum HUDMovieBridge: Sendable {
         )
     }
 
+    /// The line of an automatic door, such as "To Skyrim", with no button beside it. The
+    /// movie keeps the line and shows it again when the crosshair leaves its target.
+    static func setLoadDoorLine(_ line: String?, runtime: SWFMovieRuntime) {
+        call(
+            "SetLoadDoorInfo", [.boolean(line != nil), .string(line ?? "")], runtime: runtime
+        )
+    }
+
     public static func setCompassMarkers(
         _ markers: [HUDCompassMarker],
         runtime: SWFMovieRuntime

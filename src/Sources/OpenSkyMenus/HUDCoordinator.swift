@@ -95,7 +95,7 @@ public final class HUDCoordinator {
 
     private func updateModes(_ inputs: HUDModeInputs) {
         modeInputs = inputs
-        let modes = HUDModeRules.modes(inputs)
+        let modes = HUDModeRules.stacked(HUDModeRules.modes(inputs), after: shownModes)
         guard isLoaded, modes != shownModes else { return }
         callMovie { applyModes(modes, runtime: $0) }
     }
@@ -186,9 +186,7 @@ public final class HUDCoordinator {
         do {
             try renderer.updateSWFHUD { runtime in
                 if update.prompt {
-                    HUDMovieBridge.setActivationPrompt(
-                        effectivePrompt, stat: shownStat, runtime: runtime
-                    )
+                    publishPrompt(runtime: runtime)
                 }
                 if update.markers {
                     HUDMovieBridge.setCompassMarkers(
@@ -252,6 +250,9 @@ public final class HUDCoordinator {
     /// The crosshair item's damage or armour rating, shown under the prompt.
     public private(set) var targetStat: HUDItemStat?
 
+    /// The To line the movie keeps; it shows while no other target is under the crosshair.
+    private(set) var shownDoorLine: String?
+
     /// Text the crosshair shows with no target, such as command mode's Wait There.
     public private(set) var idlePrompt: String?
 
@@ -288,14 +289,13 @@ public final class HUDCoordinator {
                 HUDMovieBridge.initialize(
                     runtime: runtime,
                     headingDegrees: heading,
-                    markers: markers,
-                    activationPrompt: effectivePrompt
+                    markers: markers
                 )
+                shownDoorLine = nil
+                publishPrompt(runtime: runtime)
             } else {
                 HUDMovieBridge.setCompassMarkers(markers, runtime: runtime)
-                HUDMovieBridge.setActivationPrompt(
-                    effectivePrompt, stat: shownStat, runtime: runtime
-                )
+                publishPrompt(runtime: runtime)
             }
             HUDMovieBridge.setCrosshairEnabled(settings.crosshairEnabled, runtime: runtime)
             if initialize {
@@ -304,7 +304,10 @@ public final class HUDCoordinator {
             HUDMovieBridge.setCompassHeading(
                 heading, visible: settings.compassEnabled, runtime: runtime
             )
-            applyModes(HUDModeRules.modes(modeInputs), runtime: runtime)
+            applyModes(
+                HUDModeRules.stacked(HUDModeRules.modes(modeInputs), after: shownModes),
+                runtime: runtime
+            )
         }
         markSynced(cameraPosition: camera.position, heading: heading)
     }
@@ -398,13 +401,35 @@ extension HUDCoordinator {
         sync.markersNeedUpdate = true
     }
 
+    /// The To line first: clearing it also clears the crosshair text.
+    private func publishPrompt(runtime: SWFMovieRuntime) {
+        let line = doorLine
+        if line != shownDoorLine {
+            HUDMovieBridge.setLoadDoorLine(line, runtime: runtime)
+            shownDoorLine = line
+        }
+        HUDMovieBridge.setActivationPrompt(
+            line == nil ? effectivePrompt : nil, stat: shownStat, runtime: runtime
+        )
+    }
+
     /// No stat shows without a prompt.
     var shownStat: HUDItemStat? {
         effectivePrompt == nil ? nil : targetStat
     }
 
+    /// The To line of an automatic door. The Activate lock does not hide it, because the
+    /// streamer already stops the door while only Activate is locked.
+    var doorLine: String? {
+        guard interactionTarget?.interaction.isAutomaticDoor == true else { return nil }
+        return HUDCore.effectivePrompt(settings, target: interactionTarget)
+    }
+
     public var effectivePrompt: String? {
-        isActivateLocked ? nil : HUDCore.effectivePrompt(settings, target: interactionTarget)
+        if let doorLine {
+            return doorLine
+        }
+        return isActivateLocked ? nil : HUDCore.effectivePrompt(settings, target: interactionTarget)
             ?? (interactionTarget == nil && settings.promptEnabled ? idlePrompt : nil)
     }
 
