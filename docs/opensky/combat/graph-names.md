@@ -29,7 +29,8 @@ OpenSky reads the left hand from the equipped set. It reads 10 for any equipped 
 the left hand or sits on biped slot 39, and 11 for a carried `LIGH` in the left hand. A weapon in
 the hand wins over both.
 
-Torches and true dual-wielding need the equipment runtime to track which hand an item went into.
+The player and an NPC share this rule. A torch leaves the block button to the guard, as an empty
+hand does.
 
 ## Commands
 
