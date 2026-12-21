@@ -72,6 +72,16 @@ apply once a plugin sets `fBarterMin` below 1.05.
 On the local install both settings come from `Skyrim.esm`, and the factor at Speech 15 is 3.105.
 An iron cuirass worth 125 costs 388 to buy and sells for 40.
 
+## Payment
+
+The total of a trade is the rounded unit price on the item card x the count. A buy is refused with
+`sItemTooExpensive` when the player has less gold than the total. A sale pays the total, but never
+more than the merchant has. Example: 3 items at 40 gold each cost 120 gold, and a player with 119
+gold cannot buy them.
+
+A trade gives Speech experience once
+([skill advancement](../progression/skill-advancement.md#trades)).
+
 ## Selling for less
 
 UESP "Skyrim:Merchants": "you'll be given the option to

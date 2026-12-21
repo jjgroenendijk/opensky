@@ -63,6 +63,16 @@ point, and one owed pick per level. Until then `GetLevel`, `PC Level Mult` scali
 condition read the old level. Owed picks queue, so the menu shows "if you gained 4 levels you will
 be prompted to make 4 choices in succession".
 
+No screen opens by itself when the experience is enough for the next level. Only the HUD notice
+`sLevelUpAvailable` ("Level up available.") shows. While a level waits, it shows again, at most once
+every 5 minutes. In beast form the level is not given, unless a special state of the player allows
+it.
+
+No screen opens by itself when the experience is enough for the next level. Only the HUD notice
+`sLevelUpAvailable` ("Level up available.") shows. While a level waits, it shows again, at most once
+every 5 minutes. In beast form the level is not given, unless a special state of the player allows
+it.
+
 ## The attribute pick
 
 One pick uses one owed choice and does three things, in this order:

@@ -84,6 +84,38 @@ unpaused real time. The condition function only tries again while no faction is 
 vendor can still offer services just after closing time, until another check, such as the
 barter item check, computes it again.
 
+The stored faction follows these rules:
+
+- A new choice is made only while no faction is stored. The first try has no wait, and a later try
+  needs 20 s since the last try.
+- A stored faction is not tested again.
+- The stored faction goes away when the actor changes cell. The 20 s do not start again then, so
+  the actor can be without a faction for up to 20 s.
+- A shop that has just opened can also be refused for up to 20 s after a failed try.
+
+Example: a vendor is asked at 19:59 and stores a faction open `8-20`. At 20:05, in the same cell,
+the vendor still offers services.
+
+The step that opens the barter menu tests neither whether the vendor is loaded nor the faction's
+conditions, so the menu opens. With no vendor faction there is no buy and sell list, and the item
+test passes for every item.
+
+The stored faction follows these rules:
+
+- A new choice is made only while no faction is stored. The first try has no wait, and a later try
+  needs 20 s since the last try.
+- A stored faction is not tested again.
+- The stored faction goes away when the actor changes cell. The 20 s do not start again then, so
+  the actor can be without a faction for up to 20 s.
+- A shop that has just opened can also be refused for up to 20 s after a failed try.
+
+Example: a vendor is asked at 19:59 and stores a faction open `8-20`. At 20:05, in the same cell,
+the vendor still offers services.
+
+The step that opens the barter menu tests neither whether the vendor is loaded nor the faction's
+conditions, so the menu opens. With no vendor faction there is no buy and sell list, and the item
+test passes for every item.
+
 ## Restocking
 
 A merchant chest restocks `iDaysToRespawnVendor` game days (2) after it was last stocked. The

@@ -87,6 +87,29 @@ The first power attack fires when the hold passes 0.3 seconds. Each next one fir
 the one before. So a held button sends power attacks at about 0.3, 2.3, and 4.3 seconds. The timer
 sends the Left, Right, or Dual Power Attack for the hand it was armed for. Release resets it.
 
+A power timer counts from the real press, not from the end of the 0.05 s wait. A right press while
+blocking is a bash. It has its own pair of delays, also 0.3 and 2 seconds. The dual press uses this
+second pair too.
+
+## The left hand punch
+
+The left button sends Left Attack, and the idle tree decides what it does.
+
+| Hands | Press | Event | Idle |
+| --- | --- | --- | --- |
+| Left empty, no one-handed melee weapon on the right | Left | `AttackStartH2HLeft` | `AttackLeftH2H` |
+| Left empty, one-handed weapon on the right | Left | `blockStart` | |
+| As the first row, not sneaking | Left power | `attackPowerStartForwardH2HLeftHand` | `H2HLeftHandPowerAttack` |
+| Two fists | Dual power | `attackPowerStartH2HCombo` | |
+
+Example: with two empty hands, a short left press punches with the left fist, and a held one does
+the left power punch.
+
+## After a dual press
+
+The first release of either button sends Dual Release. Then all attack input is ignored until the
+other button is released too. There is no time limit.
+
 ## Kill moves
 
 No kill move rule depends on the hand. Each hand's attack runs the idle tree under its own

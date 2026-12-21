@@ -59,6 +59,30 @@ for a rare screen, and `GetStage`, `GetStageDone`, `GetQuestCompleted`, or
 whose conditions pass. Whether a door checks them at the source or at the destination was not
 found.
 
+## A failed door transition
+
+A door move has no special "failed" case. The end of a load always runs after a queued move, also
+when the move goes nowhere. When the linked door cannot be found, the move has no cell and no
+worldspace. Nothing loads, no loading screen shows, no message shows, and the player is not moved.
+The load end still holds the black for 1.5 s and then fades in over 1.0 s, at the old place.
+
+One case has no end: during the fade, the used door itself goes away or loses its link. Then no
+move is queued, and nothing removes the black. The link is also tested before the fade starts, so
+this needs a change in that short time. A [random door](../world/random-doors.md) that finds no
+target fails before the fade, with no cover.
+
+## A failed door transition
+
+A door move has no special "failed" case. The end of a load always runs after a queued move, also
+when the move goes nowhere. When the linked door cannot be found, the move has no cell and no
+worldspace. Nothing loads, no loading screen shows, no message shows, and the player is not moved.
+The load end still holds the black for 1.5 s and then fades in over 1.0 s, at the old place.
+
+One case has no end: during the fade, the used door itself goes away or loses its link. Then no
+move is queued, and nothing removes the black. The link is also tested before the fade starts, so
+this needs a change in that short time. A [random door](../world/random-doors.md) that finds no
+target fails before the fade, with no cover.
+
 ## The game's scene
 
 The game draws the screen as a small scene of its own, apart from the world. The world's

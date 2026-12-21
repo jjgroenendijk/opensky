@@ -82,6 +82,15 @@ into account."
 | Speech check won | Speech | 75 times the player's base Speech |
 | Item pickpocketed | Pickpocket | The item's value times the count, or the gold taken |
 
+### Trades
+
+A buy and a sale work the same way. One confirmed trade gives one skill use. The amount is the game
+value of one copy of the item: the record value plus its enchantment, changed by its temper, and
+rounded to 0.1. The number of copies and the price paid do not matter. The normal rule then
+applies: `amount x Speech use mult + Speech use offset`.
+
+Example: selling 10 items of value 30 for 9 gold each gives a use of 30, not 90 or 300.
+
 - A weapon skill counts only when the blow hits something that has health ("against valid
   targets"), and always at base damage: "Boosting weapon damage via skill perks or equipment
   enchantments does not result in more XP per strike, nor does improving your weapons at a

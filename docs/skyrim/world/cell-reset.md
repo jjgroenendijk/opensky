@@ -48,6 +48,36 @@ These are kept, as the wiki lists:
 - A container whose base has no CONT "Respawns" flag (`DATA` flags bit 0x02). A plain chest
   keeps what the player put in it.
 
+A reference with its own encounter zone, different from the cell's, follows its own zone.
+
+## Quest items
+
+A quest item here is one that a quest alias holds. A container or actor that holds one still
+resets: its lock, state, and so on reset as normal. Only the inventory is different:
+
+- With a quest item inside, only the items that came from leveled lists are removed and rolled
+  again. Everything else stays, also the quest item.
+- Without one, the whole inventory is dropped and built again from the record.
+
+A dead actor that does not respawn, or a dropped item made at runtime, is not removed when it is a
+quest object or holds a quest item. Example: a chest holds a quest letter and gold from a leveled
+list. After a reset the letter is still there, and the gold is rolled again.
+
+A reference with its own encounter zone, different from the cell's, follows its own zone.
+
+## Quest items
+
+A quest item here is one that a quest alias holds. A container or actor that holds one still
+resets: its lock, state, and so on reset as normal. Only the inventory is different:
+
+- With a quest item inside, only the items that came from leveled lists are removed and rolled
+  again. Everything else stays, also the quest item.
+- Without one, the whole inventory is dropped and built again from the record.
+
+A dead actor that does not respawn, or a dropped item made at runtime, is not removed when it is a
+quest object or holds a quest item. Example: a chest holds a quest letter and gold from a leveled
+list. After a reset the letter is still there, and the gold is rolled again.
+
 ## A script reset
 
 Papyrus `Cell.Reset` flags a cell, interior or exterior, loaded or not. The cell resets on

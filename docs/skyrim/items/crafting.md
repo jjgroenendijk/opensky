@@ -59,6 +59,71 @@ Fine and skill 100 reaches Flawless. The names come from the string settings
 `sHealthDataPrefixWeap1` to `6` for weapons and `sHealthDataPrefixArmo1` to `6` for armour. A level
 past the sixth reads as the sixth name with the extra levels, such as `Legendary +1`.
 
+### Temper skill use
+
+```text
+use = (new quality - old quality) x fTemperingSkillUseMult
+      x (value ^ fTemperingSkillUseItemValExp x fTemperingSkillUseItemValMult
+         + fTemperingSkillUseItemValConst)
+```
+
+`Update.esm` gives 1, 0.6, 8, and 25 for the four settings, in that order. Quality is the item's
+condition number: 1.0 plain, 1.1 Fine, up to 1.6 Legendary. The value is the record's own value, at
+least 1. The enchantment and the old temper are not counted. The old quality is the quality of the
+copy that is improved.
+
+Example: one step (0.1) on an item of value 100 gives `0.1 x (100^0.6 x 8 + 25) = 15.18`.
+
+## The enchanter's card
+
+The game tries these rules in order:
+
+1. An item is chosen, at least one enchantment is chosen, and the item list or the enchantment list
+   is open: the card shows the finished item with its new enchantment. The same happens in every
+   list but Disenchant when item, enchantment, and gem are all chosen.
+2. The enchantment list is open and the highlighted row is already chosen: a magic card of the new
+   enchantment, with its real strength.
+3. Any other enchantment row: a magic card of the base enchantment, with name, effect text, cost,
+   cast time, school, and level.
+4. An item row: the normal item card.
+
+In the Disenchant list the card is the normal one. In every other list it is the special
+enchanting card, with the number of uses and the charge percentage left after one use:
+
+```text
+uses       = floor(full charge / cost of one use)
+percentage = (charge - cost) x 100 / charge
+```
+
+Both are 0 for apparel. Example: a charge of 3000 and a cost of 31 give 96 uses and 98.97 percent.
+
+A mark tells the card to show the [magnitude slider](enchanting.md#the-magnitude-slider-in-the-game)
+while the slider is open. The slider shows only for a weapon enchantment with a maximum above 1.
+Each change builds the preview again, so the effect text, uses, and charge follow the chosen
+strength. When one use costs more than the full charge, `sEnchantInsufficientCharge` shows, the
+cancel sound plays, and the slider goes back to its last value.
+
+## The alchemy lab's card
+
+Until the chosen ingredients make a potion, the card shows the highlighted ingredient. Once they
+make a potion, the card shows that potion, whatever row is highlighted.
+
+## The line under the card
+
+The line starts with `sRequirementsText` ("Requires"). Each entry has a name, a needed count, and an
+owned count.
+
+| Station | Entries |
+| --- | --- |
+| Enchanter | `sItem`, one `sEnchantment` for each allowed enchantment, `sSoulGem` |
+| Alchemy lab | `sIngredient`, `sIngredient`, `sOptional` |
+| Forge, workbench, grindstone, and others | The real parts, with the needed and owned counts |
+
+At the enchanter and the lab each entry needs 1, and has 0 or 1. The name of the chosen thing
+replaces the general word. With the Extra Effect perk there are two enchantment entries. Example:
+at the enchanter with only an Iron Sword chosen, the entries are Iron Sword 1 of 1, the
+enchantment 0 of 1, and the soul gem 0 of 1.
+
 ## Refused crafts
 
 A craft that fails shows a string setting on the HUD:

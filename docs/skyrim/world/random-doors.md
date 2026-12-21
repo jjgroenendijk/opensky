@@ -46,8 +46,48 @@ flowchart TD
     I --> J[Teleport the player]
 ```
 
+### Checks on the target door
+
+The target door passes when all of these hold:
+
+- it is a door with a destination list, and the list has the source;
+- it has no teleport link;
+- it is not disabled, not deleted, and not marked as destroyed or taken.
+
+The enable parent is not asked by itself. Only the door's own current disabled mark counts, and the
+parent sets that mark on its children. In a worldspace only the persistent cell is searched. One
+door is picked at random among those that pass. The two doors are linked only when neither has a
+link and they are not the same door. Nothing removes a link once it is made.
+
+The failure message is `sRandomDoorTeleportFailureMessage`, "This door leads nowhere.". It shows
+before any fade, with no cover.
+
+A rider is refused only by an automatic door, with `sNotAllowedToUseAutoDoorsWhileonHorse`.
+
+### Checks on the target door
+
+The target door passes when all of these hold:
+
+- it is a door with a destination list, and the list has the source;
+- it has no teleport link;
+- it is not disabled, not deleted, and not marked as destroyed or taken.
+
+The enable parent is not asked by itself. Only the door's own current disabled mark counts, and the
+parent sets that mark on its children. In a worldspace only the persistent cell is searched. One
+door is picked at random among those that pass. The two doors are linked only when neither has a
+link and they are not the same door. Nothing removes a link once it is made.
+
+The failure message is `sRandomDoorTeleportFailureMessage`, "This door leads nowhere.". It shows
+before any fade, with no cover.
+
+A rider is refused only by an automatic door, with `sNotAllowedToUseAutoDoorsWhileonHorse`.
+
 ## Where the player lands
 
 The player lands at the target door's random teleport marker (`XRTM`) when it has one. Otherwise
 the player lands a fixed distance in front of the door, 150 units by default and more for an
 automatic door, and faces away from it.
+
+The way back uses the same rule at the first door.
+
+The way back uses the same rule at the first door.

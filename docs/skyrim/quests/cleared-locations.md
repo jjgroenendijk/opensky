@@ -70,6 +70,32 @@ flowchart TD
     H -- yes --> Y[Cleared]
 ```
 
+### How a death ages out
+
+A death is stored with its whole game hour. When a quest looks for a location, the check takes the
+current whole hour as its stamp. A death counts while 240 hours or less have passed, or 720 or less
+when the location is cleared now. So at 241 (or 721) hours the boss counts as alive again. A death
+with no stored hour never ages out. A check can therefore turn a cleared location back to not
+cleared, while "ever cleared" stays set.
+
+Example: a boss dies at hour 1000. A check at hour 1240 on a location that is not cleared counts it
+as dead. A check at hour 1241 counts it as alive.
+
+A reset of an actor runs the resurrect step, which clears the dead mark.
+
+### How a death ages out
+
+A death is stored with its whole game hour. When a quest looks for a location, the check takes the
+current whole hour as its stamp. A death counts while 240 hours or less have passed, or 720 or less
+when the location is cleared now. So at 241 (or 721) hours the boss counts as alive again. A death
+with no stored hour never ages out. A check can therefore turn a cleared location back to not
+cleared, while "ever cleared" stays set.
+
+Example: a boss dies at hour 1000. A check at hour 1240 on a location that is not cleared counts it
+as dead. A check at hour 1241 counts it as alive.
+
+A reset of an actor runs the resurrect step, which clears the dead mark.
+
 ## Turning cleared
 
 When the state goes from not cleared to cleared:

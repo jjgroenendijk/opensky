@@ -148,6 +148,33 @@ have a draw power; NPC shots and crossbows fly at power 1.
 The draw fraction scales the launch speed as well as the damage. A quick shot is slower and drops
 more, as well as hitting softer.
 
+## Draw time and draw power
+
+- The hold time is the seconds the attack button was down, from press to release. It is not read
+  from the animation.
+- The speed is the `WEAP` speed x the shooter's `WeaponSpeedMult` actor value. An actor value of 0
+  or less counts as 1. A final speed of 0 or less also counts as 1.
+- A hold of 0.8 s or less gives a power of 0.35. After that,
+  `power = 0.35 + 0.65 x (hold time − 0.8) x speed / 0.8667`, up to 1. There is no jump and no
+  rounding. The numbers are built into the game, and no master changes them.
+
+| Speed | Hold time | Power |
+| --- | --- | --- |
+| 1 | 0.8 s | 0.35 |
+| 1 | 1.3 s | 0.725 |
+| 1 | 1.667 s | 1 |
+| 0.5 | 1.667 s | 0.675 |
+
+The power changes three things:
+
+- The arrow's weapon damage is multiplied by it, after the other multipliers.
+- The launch speed is multiplied by `0.2 + 0.8 x (power − 0.35) / 0.65`.
+- The player's bow kill camera needs a power of 0.8 or more.
+
+Only the player's bow has a draw power. Crossbows, spells, all NPC shots, and a shot shown by the
+kill camera use 1. The game remembers each press. At launch it takes the oldest press that was
+released in the last 0.867 s. With no such press, the hold time is 0 and the power is 0.35.
+
 ## Arrow limit
 
 The limit is UESP's: "Only 15 missed arrows or bolts can be present at once, once a 16th has been
