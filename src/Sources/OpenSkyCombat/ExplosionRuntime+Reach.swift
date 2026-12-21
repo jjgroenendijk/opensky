@@ -12,7 +12,10 @@ extension ExplosionRuntime {
     func reach(
         _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
     ) -> (reached: [MeleeTarget], shielded: [ReferenceKey]) {
-        guard spec.damage > 0 || spec.enchantment != nil, let world else { return ([], []) }
+        guard
+            spec.damage > 0 || spec.enchantment != nil || spec.imageSpaceModifier != nil,
+            let world
+        else { return ([], []) }
         let start = ExplosionSight.start(center: position, direction: origin.direction)
         var reached: [MeleeTarget] = []
         var shielded: [ReferenceKey] = []

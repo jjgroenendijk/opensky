@@ -18,6 +18,7 @@ import Testing
 final class FakeExplosionWorld: ExplosionWorld {
     var targets: [MeleeTarget] = []
     var viewer: SIMD3<Float>?
+    var isKillCamPlaying = false
     private(set) var damage: [ReferenceKey: Float] = [:]
     private(set) var sounds: [ReferenceKey] = []
     private(set) var modifiers: [(ReferenceKey, Float)] = []
@@ -196,9 +197,9 @@ struct ExplosionRuntimeTests {
         #expect(world.models == ["fx/blast.nif"])
         #expect(world.lights == [Self.key(0x903)])
         #expect(world.impacts == [Self.key(0x904)])
-        #expect(world.modifiers.first?.1 == 0.9375)
-        #expect(world.modifierTargets.first == SIMD3<Float>(0, 0, 60))
-        #expect(world.modifierModels.first == "fx/blast.nif")
+        // The player stands outside the radius of 200, so no screen effect starts.
+        #expect(world.modifiers.isEmpty)
+        #expect(report.imageSpaceStrength == nil)
         #expect(report.hazardPlaced)
         #expect(!report.swapApplied)
         #expect(runtime.detonationTotal == 1)
@@ -233,26 +234,6 @@ struct ExplosionRuntimeTests {
         #expect(world.enchantments.first?.targets == [shooter, Self.npc])
         #expect(report.enchanted == [shooter, Self.npc])
         #expect(world.damage.isEmpty)
-    }
-
-    @Test func aCloseBlastSwapsInTheFixedModifierAtFullStrength() throws {
-        let world = FakeExplosionWorld()
-        let runtime = try Self.runtime(world: world)
-        runtime.imageSpaceSwap = ExplosionImageSpaceSwap(modifier: Self.key(0x9FF))
-        let spec = try #require(runtime.spec(for: Self.key(0x900)))
-        // Radius 200: at 80 units the power is 0.84, above 0.75.
-        world.viewer = SIMD3(80, 0, 60)
-        #expect(runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
-        #expect(world.modifiers.last?.0 == Self.key(0x9FF))
-        #expect(world.modifiers.last?.1 == 1)
-        #expect(world.modifierTargets.last == .some(nil))
-        // At 100 units the power is exactly 0.75, which is not above it.
-        world.viewer = SIMD3(100, 0, 60)
-        #expect(!runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
-        var ignoring = spec
-        ignoring.ignoresImageSpaceSwap = true
-        world.viewer = SIMD3(10, 0, 60)
-        #expect(!runtime.detonate(ignoring, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
     }
 
     /// An explosion whose placed object is a DEBR throws nothing; the DEBR is placed as a
@@ -373,6 +354,67 @@ struct ExplosionRuntimeTests {
             _ = runtime.advance(by: 1.0 / 60)
             elapsed += 1.0 / 60
         }
+    }
+}
+
+/// The explosion's own screen effect and the fixed swap effect
+/// (docs/skyrim/combat/explosion-effects.md).
+@MainActor
+struct ExplosionScreenEffectTests {
+    private typealias Blast = ExplosionRuntimeTests
+
+    @Test func aBlastThatReachesThePlayerStartsItsImageSpaceAtTheCamerasStrength() throws {
+        let world = FakeExplosionWorld()
+        world.targets = [MeleeTarget(key: .player, feet: SIMD3(100, 0, 0))]
+        world.viewer = SIMD3(250, 0, 60)
+        let runtime = try Blast.runtime(world: world)
+        var spec = try #require(runtime.spec(for: Blast.key(0x900)))
+        let report = runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug)
+        #expect(report.imageSpaceStrength == 0.9375)
+        #expect(world.modifiers.map(\.1) == [0.9375])
+        #expect(world.modifierTargets.first == SIMD3<Float>(0, 0, 60))
+        #expect(world.modifierModels.first == "fx/blast.nif")
+        // A blast with no damage and no enchantment still has targets.
+        spec = ExplosionSpec(name: "Flash", radius: 200, imageSpaceModifier: Blast.key(0x950))
+        #expect(runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug)
+            .imageSpaceStrength == 1)
+    }
+
+    /// The launch scale is already in the radius: at 100 units the plain radius of 200 has a
+    /// power of 0.75, and twice the radius 0.9375.
+    @Test func theSwapIsMeasuredFromThePlayerWithTheScaledRadius() throws {
+        let world = FakeExplosionWorld()
+        world.targets = [MeleeTarget(key: .player, feet: SIMD3(100, 0, 0))]
+        world.viewer = .zero
+        let runtime = try Blast.runtime(world: world)
+        runtime.imageSpaceSwap = ExplosionImageSpaceSwap(modifier: Blast.key(0x9FF))
+        var spec = try #require(runtime.spec(for: Blast.key(0x900)))
+        #expect(!runtime.detonate(spec, at: .zero, cause: .debug).swapApplied)
+        world.isKillCamPlaying = true
+        #expect(runtime.detonate(spec, at: .zero, cause: .debug).swapApplied)
+        world.isKillCamPlaying = false
+        spec.radius *= 2
+        #expect(runtime.detonate(spec, at: .zero, cause: .debug).swapApplied)
+    }
+
+    @Test func aCloseBlastSwapsInTheFixedModifierAtFullStrength() throws {
+        let world = FakeExplosionWorld()
+        let runtime = try Blast.runtime(world: world)
+        runtime.imageSpaceSwap = ExplosionImageSpaceSwap(modifier: Blast.key(0x9FF))
+        let spec = try #require(runtime.spec(for: Blast.key(0x900)))
+        // Radius 200: at 80 units the power is 0.84, above 0.75.
+        world.viewer = SIMD3(80, 0, 60)
+        #expect(runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
+        #expect(world.modifiers.last?.0 == Blast.key(0x9FF))
+        #expect(world.modifiers.last?.1 == 1)
+        #expect(world.modifierTargets.last == .some(nil))
+        // At 100 units the power is exactly 0.75, which is not above it.
+        world.viewer = SIMD3(100, 0, 60)
+        #expect(!runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
+        var ignoring = spec
+        ignoring.ignoresImageSpaceSwap = true
+        world.viewer = SIMD3(10, 0, 60)
+        #expect(!runtime.detonate(ignoring, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
     }
 }
 

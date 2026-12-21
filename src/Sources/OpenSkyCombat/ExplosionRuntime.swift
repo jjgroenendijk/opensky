@@ -1,5 +1,5 @@
 // Detonates explosions: damage with falloff, both sounds, the image-space
-// modifier at the viewer's strength, and a placed hazard. One
+// modifier when the blast reaches the player, and a placed hazard. One
 // entry point serves projectiles, area spells, and agent control.
 // See docs/skyrim/formats/explosions.md, section "Runtime".
 
@@ -100,7 +100,8 @@ public final class ExplosionRuntime {
             world?.playExplosionImpact(dataSet, at: position)
         }
         push(spec, radius: radius, at: position, source: origin.struck)
-        let strength = startImageSpace(spec, at: position)
+        let strength = reached.contains { $0.key == .player }
+            ? startImageSpace(spec, at: position) : nil
         let swapped = startImageSpaceSwap(spec, at: position)
         let hazard = placeHazard(spec, at: position)
         let objectPlaced = placeObject(spec, at: position, origin: origin)
@@ -185,6 +186,8 @@ public final class ExplosionRuntime {
         return true
     }
 
+    /// The explosion's own modifier, for a blast that reached the player. Its strength
+    /// is measured to the camera.
     private func startImageSpace(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Float? {
         guard let modifier = spec.imageSpaceModifier, let world else { return nil }
         let viewer = world.explosionViewer() ?? position
@@ -198,10 +201,13 @@ public final class ExplosionRuntime {
         return strength
     }
 
-    /// The fixed modifier at full strength when the blast is close enough.
+    /// The fixed modifier at full strength when the blast is close enough to the player,
+    /// or to the camera while the kill cam plays.
     private func startImageSpaceSwap(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
-        guard let world else { return false }
-        let viewer = world.explosionViewer() ?? position
+        guard imageSpaceSwap.modifier != nil, let world else { return false }
+        let player = world.isKillCamPlaying
+            ? nil : world.explosionTargets().first { $0.key == .player }?.feet
+        let viewer = player ?? world.explosionViewer() ?? position
         let power = ExplosionFalloff.swapPower(
             radius: spec.radius, distance: simd_distance(viewer, position)
         )

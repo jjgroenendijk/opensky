@@ -13,6 +13,10 @@ OpenSky builds all three effects.
 
 ## In OpenSky
 
+- The explosion's own modifier starts when the player is among the actors the blast reached, a blast
+  without damage included. A wall that shields the player stops it too.
+- The swap power uses the blast's radius in game units, with the spawner's scale already in it. The
+  distance runs to the player's feet, or to the camera while the kill cam plays.
 - The swap modifier is looked up by its fixed FormID in the load order. Like the game, a load
   order without that record shows no swap effect.
 

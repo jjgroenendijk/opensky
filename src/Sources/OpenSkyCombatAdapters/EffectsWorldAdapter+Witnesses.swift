@@ -232,6 +232,10 @@ extension EffectsWorldAdapter {
         blasts.explosionViewer()
     }
 
+    public var isKillCamPlaying: Bool {
+        blasts.isKillCamPlaying
+    }
+
     public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
         blasts.applyExplosionDamage(amount, to: target)
     }
