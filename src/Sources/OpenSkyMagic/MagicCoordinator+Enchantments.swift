@@ -16,6 +16,13 @@ extension MagicCoordinator.WeaponEnchantments {
         HitEffects(owner: self).applyWeaponEnchantment(hit)
     }
 
+    /// Takes one use of charge at the launch of a bow's arrow.
+    public func payWeaponEnchantment(
+        _ profile: ItemEnchantmentProfile, by attacker: ReferenceKey
+    ) -> Bool {
+        HitEffects(owner: self).payWeaponEnchantment(profile, by: attacker)
+    }
+
     /// Spends one dose of the poison on the striking weapon and applies the poison's
     /// effects to the target, scaled by its resistances like a hostile spell.
     public func applyWeaponPoison(_ hit: WeaponPoisonHit) {
@@ -134,6 +141,24 @@ extension MagicCoordinator.WeaponEnchantments.HitEffects {
                 .append(.notice(owner.coordinator.texts.castNotices[notice]))
         }
         return report
+    }
+
+    func payWeaponEnchantment(
+        _ profile: ItemEnchantmentProfile, by attacker: ReferenceKey
+    ) -> Bool {
+        let coordinator = owner.coordinator
+        guard
+            let wielder = coordinator.world.actorValueHolder(for: attacker),
+            let runtime = coordinator.effects
+        else { return true }
+        let ledger = EnchantmentLedger(store: runtime.store, inventory: coordinator.world.inventory)
+        let cost = useCost(of: profile, by: wielder)
+        guard ledger.spend(profile, cost: cost, on: wielder) == nil else { return true }
+        if attacker == .player {
+            coordinator.pendingCommands
+                .append(.notice(coordinator.texts.castNotices[.itemOutOfCharge]))
+        }
+        return false
     }
 
     /// What one hit takes from the charge: the cost at the wielder's skills, then its

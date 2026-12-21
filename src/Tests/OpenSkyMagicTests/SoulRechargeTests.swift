@@ -17,6 +17,7 @@ import Testing
 @MainActor
 struct SoulRechargeTests {
     private typealias Gems = SoulGemFixture
+    private static let trap = ReferenceKey.plugin(name: "base.esm", objectID: 0x0901)
     private static let victim = ReferenceKey.plugin(name: "base.esm", objectID: 0x0900)
 
     @MainActor
@@ -147,6 +148,21 @@ struct SoulRechargeTests {
         traps.noteDeath(of: Self.victim, killer: .player, weapon: blade)
         #expect(trial.charge == 912.5)
         #expect(trial.world.perkOwners[.modSoulPctCapturedToWeapon] == .player)
+    }
+
+    /// A bow pays at launch, so its hit spends nothing more, and an empty one cannot pay.
+    @Test func aPaidHitSpendsNothingMore() throws {
+        let trial = try session(hits: 24, gems: [])
+        let weapons = trial.coordinator.weaponEnchantments
+        let profile = try #require(weapons.enchantmentProfile(of: Gems.enchantedBlade))
+        #expect(weapons.payWeaponEnchantment(profile, by: .player))
+        #expect(trial.charge == 0)
+        var hit = WeaponEnchantmentHit(profile: profile, attacker: .player, targets: [])
+        hit.isPaid = true
+        #expect(weapons.applyWeaponEnchantment(hit)?.didFire == true)
+        #expect(!weapons.payWeaponEnchantment(profile, by: .player))
+        #expect(trial.charge == 0)
+        #expect(weapons.payWeaponEnchantment(profile, by: Self.trap), "a trap holds no copy")
     }
 
     /// The blade's cost is manual, so skill leaves it at 60. An auto-calculated cost of

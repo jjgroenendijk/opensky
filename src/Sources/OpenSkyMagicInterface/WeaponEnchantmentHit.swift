@@ -1,7 +1,7 @@
 // An enchanted weapon landing a hit: the value the combat runtimes hand out,
 // the seam, and what applying it does. A contact enchantment applies through
-// `SpellHitApplication`, resistances included, and pays charge at impact. It
-// does not check the worn restriction or scale the charge by skill.
+// `SpellHitApplication`, resistances included. A blade pays charge at impact, a bow
+// when the arrow leaves. The worn restriction is not checked.
 // See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
@@ -19,6 +19,8 @@ nonisolated public struct WeaponEnchantmentHit: Equatable, Sendable {
     /// Every actor the hit reached, the struck one first. A bystander gets only
     /// the entries whose area covers its distance from the contact point.
     public let targets: [SpellHitTarget]
+    /// The charge was paid before the hit, as a bow does at launch.
+    public var isPaid = false
 
     public init(
         profile: ItemEnchantmentProfile,
@@ -109,6 +111,9 @@ public protocol WeaponEnchantmentApplying {
     ///   at all — every synthetic scene, which has no effect runtime.
     @discardableResult
     func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit) -> WeaponEnchantmentReport?
+    /// Takes one use of charge from `attacker`'s copy before the hit lands. False when it
+    /// cannot pay; an attacker that holds no copy, such as a trap, pays nothing.
+    func payWeaponEnchantment(_ profile: ItemEnchantmentProfile, by attacker: ReferenceKey) -> Bool
     /// Delivers one dose of the poison on the weapon, if it carries one.
     func applyWeaponPoison(_ hit: WeaponPoisonHit)
     /// Lands the attacker's running Enhance Weapon enchantments on the struck actor.
@@ -118,6 +123,12 @@ public protocol WeaponEnchantmentApplying {
 }
 
 extension WeaponEnchantmentApplying {
+    public func payWeaponEnchantment(
+        _: ItemEnchantmentProfile, by _: ReferenceKey
+    ) -> Bool {
+        true
+    }
+
     @discardableResult
     public func applyWeaponEnhancement(attacker _: ReferenceKey, target _: ReferenceKey) -> Int {
         0

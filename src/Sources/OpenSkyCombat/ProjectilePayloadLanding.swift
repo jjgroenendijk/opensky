@@ -105,7 +105,7 @@ struct ProjectilePayloadLanding {
     }
 
     /// Fires the bow's enchantment where an arrow struck an actor. Only a contact
-    /// enchantment fires. An arrow that hit geometry applies and spends nothing.
+    /// enchantment fires, and its charge was paid at launch.
     private func applyBowEnchantment(
         _ arrow: ArrowPayload,
         projectile: LiveProjectile,
@@ -116,14 +116,16 @@ struct ProjectilePayloadLanding {
             let profile = arrow.enchantment, profile.isContact,
             let target = impact.target
         else { return }
-        _ = world.applyWeaponEnchantment(WeaponEnchantmentHit(
+        var hit = WeaponEnchantmentHit(
             profile: profile,
             attacker: projectile.shooter,
             struck: target,
             at: impact.position,
             candidates: world.projectileTargets(),
             settings: areaSettings
-        ))
+        )
+        hit.isPaid = true
+        _ = world.applyWeaponEnchantment(hit)
     }
 
     /// One landed spell's effect list, applied to whatever it reached.

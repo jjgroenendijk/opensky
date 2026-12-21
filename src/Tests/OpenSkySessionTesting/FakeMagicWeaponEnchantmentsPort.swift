@@ -12,6 +12,11 @@ nonisolated public final class FakeMagicWeaponEnchantmentsPort: MagicWeaponEncha
     public var applyPlacedPoisonResult: Int?
     public var applyWeaponEnchantmentCalls: [WeaponEnchantmentHit] = []
     public var applyWeaponEnchantmentResult: WeaponEnchantmentReport?
+    public var payWeaponEnchantmentCalls: [(
+        profile: ItemEnchantmentProfile,
+        attacker: ReferenceKey
+    )] = []
+    public var payWeaponEnchantmentResult = false
     public var applyWeaponPoisonCalls: [WeaponPoisonHit] = []
     public var enchantmentCacheReadoutValue: EnchantmentCacheReadout?
     public var enchantmentLineCalls: [(item: FormID, holder: ActorValueHolder?)] = []
@@ -67,6 +72,14 @@ nonisolated extension FakeMagicWeaponEnchantmentsPort {
     {
         applyWeaponEnchantmentCalls.append(hit)
         return applyWeaponEnchantmentResult
+    }
+
+    public func payWeaponEnchantment(
+        _ profile: ItemEnchantmentProfile,
+        by attacker: ReferenceKey
+    ) -> Bool {
+        payWeaponEnchantmentCalls.append((profile: profile, attacker: attacker))
+        return payWeaponEnchantmentResult
     }
 
     public func applyWeaponPoison(_ hit: WeaponPoisonHit) {
