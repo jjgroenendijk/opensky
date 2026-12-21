@@ -32,6 +32,33 @@ struct CombatCoreTests {
         #expect(hands == CombatHands(weapon: .unarmed, offHand: .shield))
     }
 
+    @Test func aTorchFillsTheOffHandUnlessAWeaponIsThere() {
+        let torch = CombatCore.wornItem(
+            EquipmentOccupancy(slots: [], hands: .leftHand), isLight: true
+        )
+        #expect(torch == .torch)
+        let alone = CombatCore.hands(worn: [torch], readied: .none)
+        #expect(alone == CombatHands(weapon: .unarmed, offHand: .torch))
+        #expect(alone.offHand.rawValue == 11)
+        let withSword = CombatCore.hands(worn: [.weapon(Self.sword), torch], readied: .none)
+        #expect(withSword == CombatHands(weapon: Self.sword, offHand: .torch))
+        let armed = CombatCore.hands(worn: [torch, .leftWeapon(Self.dagger)], readied: .none)
+        #expect(armed.offHand == .dagger)
+        let spell = CombatCore.hands(
+            worn: [torch], readied: ReadiedHands(right: false, left: true)
+        )
+        #expect(spell.offHand == .spell)
+    }
+
+    @Test func onlyALightInTheLeftHandIsATorch() {
+        let shield = EquipmentOccupancy(slots: .shield, hands: [])
+        #expect(CombatCore.wornItem(shield, isLight: false) == .shield)
+        let ring = EquipmentOccupancy(slots: [], hands: [])
+        #expect(CombatCore.wornItem(ring, isLight: true) == .other)
+        let left = EquipmentOccupancy(slots: [], hands: .leftHand)
+        #expect(CombatCore.wornItem(left, isLight: false) == .other)
+    }
+
     @Test func aTwoHandedWeaponFillsBothHands() {
         let hands = CombatCore.hands(worn: [.weapon(Self.greatsword), .shield], readied: .none)
         #expect(hands == CombatHands(weapon: Self.greatsword, offHand: .greatsword))

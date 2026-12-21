@@ -14,6 +14,7 @@ nonisolated public enum CombatWornItem: Equatable, Sendable {
     /// A one-handed weapon equipped into the left hand.
     case leftWeapon(MeleeWeaponProfile)
     case shield
+    case torch
     case other
 }
 
@@ -82,7 +83,7 @@ nonisolated public enum CombatCore {
 
     /// A readied spell wins, because readying it unequipped that hand. A
     /// two-handed weapon fills both hands, a second weapon is the off-hand one,
-    /// and a shield is slot 39. Torches are not indexed, so a lit hand is empty.
+    /// and a shield is slot 39. A weapon in the left hand wins over a shield or a torch.
     public static func hands(worn: [CombatWornItem], readied: ReadiedHands) -> CombatHands {
         let held = wornHands(worn)
         return CombatHands(
@@ -92,12 +93,25 @@ nonisolated public enum CombatCore {
         )
     }
 
+    /// What an equipped item that is no weapon counts as. A torch is a `LIGH` that takes
+    /// the left hand.
+    static func wornItem(_ occupancy: EquipmentOccupancy, isLight: Bool) -> CombatWornItem {
+        if occupancy.slots.contains(.shield) {
+            return .shield
+        }
+        return isLight && occupancy.hands.contains(.leftHand) ? .torch : .other
+    }
+
     private static func wornHands(_ worn: [CombatWornItem]) -> CombatHands {
         let weapons = worn.compactMap { item -> MeleeWeaponProfile? in
             guard case let .weapon(profile) = item else { return nil }
             return profile
         }
-        let emptyOffHand: CombatHandType = worn.contains(.shield) ? .shield : .handToHand
+        let emptyOffHand: CombatHandType = if worn.contains(.shield) {
+            .shield
+        } else {
+            worn.contains(.torch) ? .torch : .handToHand
+        }
         let left = worn.lazy.compactMap { item -> MeleeWeaponProfile? in
             guard case let .leftWeapon(profile) = item else { return nil }
             return profile
