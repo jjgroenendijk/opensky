@@ -337,5 +337,6 @@ extension CombatLoopRuntime {
     func keepTargetPicks(of driven: [ReferenceKey]) {
         let kept = Set(driven)
         targetPicks = targetPicks.filter { kept.contains($0.key) }
+        groupFighters = groupFighters.filter { kept.contains($0.key) }
     }
 }

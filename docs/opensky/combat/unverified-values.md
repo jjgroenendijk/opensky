@@ -75,5 +75,4 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Attacker torso | With no torso part, the middle of the attacker's posed bones | [body parts](body-parts.md#where-opensky-differs) |
 | Blood spray ray | A sphere of radius 1 swept against static collision; the hit direction is flat | [body parts](body-parts.md#where-opensky-differs) |
 | Player detects an actor for battle music | Every fighting actor counts as detected by the player | [combat strength](strength.md#in-opensky) |
-| Retreat speed in the approach | Added in units a second, then turned into a level | [combat approach](approach.md#in-opensky) |
 | Sprint speed of a race | The sprint setting, but never slower than the race's run | [combat approach](approach.md#in-opensky) |

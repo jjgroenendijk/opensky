@@ -121,6 +121,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var aggroFoePairs: Set<CombatFoePair> = []
     /// Actors that flee at once where their aggro radius would make another attack.
     var aggroFleers: Set<ReferenceKey> = []
+    /// What the group on the player is counted from, one entry per driven fighter.
+    var groupFighters: [ReferenceKey: CombatGroupFighter] = [:]
     /// The pairs each NPC's own detection pass found, by observer.
     var scannedFoes: [ReferenceKey: Set<CombatFoePair>] = [:]
     /// Seconds until each NPC's next detection pass.
