@@ -7,7 +7,8 @@ tags: [engine, menu, input]
 
 # Text entry
 
-The movie's contents are on [the Skyrim page](../../skyrim/ui/text-entry.md).
+The movie's contents are on [the Skyrim page](../../skyrim/ui/text-entry.md). The arcane
+enchanter opens it to name an item ([crafting menu](crafting-menu.md)).
 
 ## Input
 
