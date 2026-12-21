@@ -87,13 +87,14 @@ extension AgentMenuReadoutAdapter {
             menu.setSkyEnabled(sky)
         }
         if levels > 0 {
-            guard menu.model == nil, let leveling = game.progression.leveling else {
+            guard
+                menu.model == nil, let leveling = game.progression.leveling,
+                leveling.experienceForNextLevel > 0
+            else {
                 throw AgentFailure(.notReady, "levels are earned before the menu opens")
             }
-            for _ in 0 ..< levels {
-                let missing = leveling.experienceForNextLevel - leveling.state.experience
-                game.progression.awardCharacterExperience(max(1, missing))
-                game.progression.applyEarnedLevels()
+            while leveling.levelsReady < levels {
+                game.progression.awardCharacterExperience(leveling.experienceForNextLevel)
             }
         }
         guard menu.model != nil || menu.open() else {

@@ -5,7 +5,6 @@ public import OpenSkyProgressionInterface
 public protocol ProgressionPort: AnyObject, SkillsMenuSource {
     associatedtype PlayerLevelRuntime: PlayerLevelRuntimePort
     @discardableResult func advanceSkill(_ index: Int32, byUse magnitude: Float) -> Bool
-    @discardableResult func applyEarnedLevels() -> PlayerLevelUpReport?
     @discardableResult func awardCharacterExperience(_ amount: Float) -> ProgressionActionOutcome
     @discardableResult func incrementSkill(_ index: Int32) -> Bool
     var leveling: PlayerLevelRuntime? { get }

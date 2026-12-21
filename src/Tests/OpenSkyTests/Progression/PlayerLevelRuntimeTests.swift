@@ -67,18 +67,21 @@ struct PlayerLevelRuntimeTests {
         #expect(!banked.didLevel)
         #expect(banked.levelsReady == 1)
         #expect(runtime.level == 1)
-        let applied = runtime.applyEarnedLevels()
+        let applied = runtime.applyNextLevel()
         #expect(applied.level == 2)
         #expect(runtime.state.experience == 30)
-        #expect(runtime.applyEarnedLevels().levelsGained == 0)
+        #expect(runtime.applyNextLevel().levelsGained == 0)
     }
 
-    /// Banks the experience and applies the levels it bought, as opening the skills
-    /// menu does.
+    /// Banks the experience and gives every level it bought, one after the other.
     @discardableResult
     private func earn(_ runtime: PlayerLevelRuntime, _ amount: Float) -> PlayerLevelUpReport {
         runtime.award(characterExperience: amount)
-        return runtime.applyEarnedLevels()
+        var report = runtime.applyNextLevel()
+        while runtime.levelsReady > 0 {
+            report = runtime.applyNextLevel()
+        }
+        return report
     }
 
     /// Crossing the threshold raises the level, grants one perk point and owes
@@ -116,14 +119,18 @@ struct PlayerLevelRuntimeTests {
         #expect(runtime.state.pendingAttributePicks == 2)
     }
 
-    /// One award may buy several levels, and each one owes its own pick — the
-    /// "if you gained 4 levels you will be prompted to make 4 choices" rule.
+    /// One award may buy several levels. Each is given alone and owes its own pick.
     @Test func oneAwardMayBuySeveralLevels() {
         let (runtime, _) = self.runtime()
 
-        let report = earn(runtime, 400)
+        #expect(runtime.award(characterExperience: 400).levelsReady == 3)
+        #expect(runtime.applyNextLevel().level == 2)
+        #expect(runtime.state.pendingAttributePicks == 1)
+        #expect(runtime.levelsReady == 2)
+        runtime.applyNextLevel()
+        let report = runtime.applyNextLevel()
 
-        #expect(report.levelsGained == 3)
+        #expect(report.levelsGained == 1)
         #expect(report.level == 4)
         #expect(report.perkPoints == 3)
         #expect(report.pendingAttributePicks == 3)

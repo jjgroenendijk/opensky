@@ -9,8 +9,6 @@ nonisolated public final class FakeProgressionPort: ProgressionPort {
     public typealias PlayerLevelRuntime = FakePlayerLevelRuntimePort
     public var advanceSkillCalls: [(index: Int32, magnitude: Float)] = []
     public var advanceSkillResult = false
-    public var applyEarnedLevelsCallCount = 0
-    public var applyEarnedLevelsResult: PlayerLevelUpReport?
     public var awardCharacterExperienceCalls: [Float] = []
     public var awardCharacterExperienceResult: ProgressionActionOutcome?
     public var incrementSkillCalls: [Int32] = []
@@ -47,12 +45,6 @@ nonisolated extension FakeProgressionPort {
     public func advanceSkill(_ index: Int32, byUse magnitude: Float) -> Bool {
         advanceSkillCalls.append((index: index, magnitude: magnitude))
         return advanceSkillResult
-    }
-
-    @discardableResult
-    public func applyEarnedLevels() -> PlayerLevelUpReport? {
-        applyEarnedLevelsCallCount += 1
-        return applyEarnedLevelsResult
     }
 
     @discardableResult

@@ -79,7 +79,9 @@ struct PapyrusNativeLevelTests {
         )
 
         fixture.levels.award(characterExperience: 400)
-        fixture.levels.applyEarnedLevels()
+        while fixture.levels.levelsReady > 0 {
+            fixture.levels.applyNextLevel()
+        }
 
         #expect(
             fixture.registry.invoke(PapyrusWorldFixture.methodCall(
@@ -104,7 +106,9 @@ struct PapyrusNativeLevelTests {
     @Test func getPerkPointsReadsThePool() {
         let fixture = Self.fixture()
         fixture.levels.award(characterExperience: 400)
-        fixture.levels.applyEarnedLevels()
+        while fixture.levels.levelsReady > 0 {
+            fixture.levels.applyNextLevel()
+        }
 
         #expect(
             game("GetPerkPoints", fixture, returnType: .integer) == .returned(.integer(3))

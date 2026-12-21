@@ -1,7 +1,7 @@
 // Character leveling: banking experience, crossing the threshold, attribute picks
 // and perk points, all written through `ActorValueRuntime` and `PerkRuntime`.
 // Nothing throws; an unowed pick is a refused answer. Experience banks at once, and
-// the level it buys applies when the skills menu opens, as `GetLevel` documents
+// a level it buys applies in the skills menu, as `GetLevel` documents
 // (<https://ck.uesp.net/wiki/GetLevel_-_Actor>). See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
@@ -73,7 +73,7 @@ public struct PlayerLevelRuntime {
     // MARK: - Writing
 
     /// Banks `amount` of character experience. The level it buys waits for
-    /// `applyEarnedLevels`, so the report's `levelsReady` says what is waiting.
+    /// `applyNextLevel`, so the report's `levelsReady` says what is waiting.
     @discardableResult
     public func award(characterExperience amount: Float) -> PlayerLevelUpReport {
         var report = write(state.banking(experience: amount))
@@ -81,15 +81,16 @@ public struct PlayerLevelRuntime {
         return report
     }
 
-    /// Spends the banked experience against the curve: the level, one perk point, and
-    /// one owed attribute pick per level. The skills menu calls it when it opens.
+    /// Gives one earned level: the level, one perk point, and one owed attribute pick.
+    /// The experience of any further level stays banked.
     @discardableResult
-    public func applyEarnedLevels() -> PlayerLevelUpReport {
+    public func applyNextLevel() -> PlayerLevelUpReport {
         let current = state
         let outcome = CharacterLeveling.advance(
             experience: current.experience,
             from: current.level,
-            settings: settings
+            settings: settings,
+            limit: 1
         )
         return write(current.leveled(outcome), from: current.level)
     }

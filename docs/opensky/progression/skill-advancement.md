@@ -72,8 +72,9 @@ Each point raises the base skill by one, stored as a distance from the record va
 skill survives a level change, a race change, or a new load order.
 
 A skill that gains a level shows a HUD notice from the `sSkillIncreased` setting, "%s Increased to
-%i", with the skill name and its new level. A character level gained the same way shows
-`sLevelUpAvailable`. This notice is OpenSky's reading of where that setting appears.
+%i", with the skill name and its new level. While an earned character level waits for the skills
+menu, the HUD shows `sLevelUpAvailable`, and again after every 5 minutes of play. Time in a paused
+game does not count.
 
 ## Experience multipliers
 

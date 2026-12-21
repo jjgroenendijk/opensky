@@ -161,6 +161,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Tab of a carried light (torch) | Misc | [inventory menu](ui/inventory-menu.md) |
 | When the skills menu text fades in | As the menu opens, with the camera rise | [perk sky](ui/perk-sky.md) |
 | `GetGoldValue` for a non-item | -1 | [inventory state](items/inventory-state.md) |
+| Level-up notice repeat | The 5 minutes between two notices count unpaused play time | [skill advancement](progression/skill-advancement.md) |
 | Kill stat of an actor | Its `ActorType*` keywords on the race or the base pick the stats; one kill can raise two | [statistics](progression/statistics.md) |
 | Potions Mixed per brew | One per brew, whatever number of potions it makes | [statistics](progression/statistics.md) |
 | Skill Increases from training | Training counts, one per level the skill rises | [statistics](progression/statistics.md) |
