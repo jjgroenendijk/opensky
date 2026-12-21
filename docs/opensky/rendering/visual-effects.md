@@ -29,8 +29,9 @@ The records are in [visual effect records](visual-effects-records.md),
 
 An `RFCT` is resolved to its `ARTO` model and its `EFSH` membrane. With its flag 0x01 (rotate
 to face target), a script's `VisualEffect.Play(akObject, afTime, akFacingObject)` turns the art
-each frame so its +Y points from the anchor to the facing object's origin
-([VisualEffect script](https://ck.uesp.net/wiki/VisualEffect_Script)). Without a facing object it
+each frame so its +Z points from the anchor's centre to the facing object's centre
+([VisualEffect script](https://ck.uesp.net/wiki/VisualEffect_Script)). A centre is an actor's feet
+plus half its height (the feet when dead), or an object's position. Without a facing object the art
 keeps the anchor's facing. Its flag 0x02 (attach to
 camera) draws the art at the camera eye instead of the target. With flag 0x04 (inherit
 rotation) the art also turns with the view: its +Y points along the view and +Z up. The
@@ -73,8 +74,10 @@ fill + edge * (1 - facing) ^ falloff
 ```
 
 `facing` is how directly the surface faces the camera, so the edge color shows at the
-silhouette. The colors are the `EFSH` fill color key 1 and edge color, converted from sRGB to
-linear, and scaled by the fill and edge alpha curves.
+silhouette. The colors are the `EFSH` fill color keys 1 to 3, blended over the effect's age, and
+the edge color, converted from sRGB to linear, and scaled by the fill and edge alpha curves. The
+fill texture scrolls over the mesh, and a palette texture can give the color or the alpha
+([how the game draws a membrane](../../skyrim/formats/effect-shaders.md#how-the-game-draws-a-membrane)).
 
 Each alpha curve fades in, holds at the full ratio, then fades out to the persistent ratio,
 with an optional sine pulse. A shader with the no-membrane flag (0x01) or without a fill color

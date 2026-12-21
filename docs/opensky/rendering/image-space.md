@@ -24,9 +24,10 @@ also runs when only they are on.
 
 ## HDR tone mapping
 
-OpenSky's pass first raises the linear scene colour to `1/2.2`, runs the game's steps, and makes the
-result linear again. OpenSky measures the eye adaptation by adding every 16th pixel in each
-direction to two GPU counters per frame slot.
+OpenSky's pass first raises the linear scene colour to `1/2.2`, runs the game's tone map,
+saturation, brightness, contrast, tint, and fade, and makes the result linear again. OpenSky
+measures the eye adaptation by adding every 16th pixel in each direction to two GPU counters per
+frame slot.
 
 The launcher's graphics page holds the tone mapping switch. It turns the curve off; the grade and
 the measurement still run.
