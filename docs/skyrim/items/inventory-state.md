@@ -34,6 +34,10 @@ and take everything off with `UnequipAll`. `UnequipItemSlot(aiSlot)` takes off e
 that covers biped slot `aiSlot`, 30 to 61; a slot outside that range fails.
 `Form.GetGoldValue` answers the item's `DATA` value.
 
+`ObjectReference.DropObject` works with every holder and returns the new reference. It writes an
+error to the script log and returns None in three cases: a None holder, a None object, and an
+object with no model. Where the object lands is on the [dropped items](dropped-items.md) page.
+
 - `EquipItem` gives the actor one copy first when it holds none. This is the one place an item is
   equipped "from nowhere". The wiki page says the game does the same, and the opening relies on
   it: stage 10 of `MQ101` removes all the player's items, then equips the prisoner clothes.

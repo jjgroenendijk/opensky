@@ -122,7 +122,10 @@ below ([locking as the owner](#locking-as-the-owner)).
   does not change.
 - When a listed actor leaves the cell and no other listed actor is still active there, the
   game locks every door of the cell that has a lock and that the actor owns again. The owner is
-  the actor's base, or a faction with a rank. Only enabled doors count. The level stays the
+  the actor's base, or a faction in which the actor has the rank on the door itself. The actor
+  first makes the [stranger scan](../crime/bounty.md#owners-lock-and-unlock): with a stranger
+  there, the doors are unlocked instead, and the step repeats until the stranger is gone. Only
+  enabled doors count. The level stays the
   same. The lock-list state of both cells is reset; a lock of the linked door on the far side is
   not confirmed.
 - While the list is active, each listed actor is checked against every loaded actor near the
@@ -138,11 +141,11 @@ below ([locking as the owner](#locking-as-the-owner)).
   it has detected. It picks a valid target in the same cell that is not the owner and that it
   detects or saw recently. The jailed player always qualifies.
 
-The cell's owner is its `XOWN` `NPC_`, or a faction with its rank. With no cell owner, the
-location's or the world's owner counts. A target matches when its base is the owner `NPC_` or when
-it is in the faction at the needed rank. The player also matches when the owner `NPC_`'s
-relationship rank with the player is 1 or more, or, for a faction owner, when the player faction
-test gives 1 or more.
+The cell's owner is its `XOWN` `NPC_`, or a faction with its rank. With no cell owner, the [owner of
+the encounter zone](../crime/bounty.md#who-owns-a-cell) counts. A target matches when its base is
+the owner `NPC_` or when it is in the faction at the needed rank. The player also matches when the
+owner `NPC_`'s relationship rank with the player is 1 or more, or, for a faction owner, when the
+player faction test gives 1 or more.
 
 Example: a shopkeeper on the lock list walks out of the shop in the morning. The shop's front
 door, which the shopkeeper owns, locks behind them. When the shop next loads, every locked
