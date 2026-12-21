@@ -43,6 +43,14 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var riddenHoldCalls: [ReferenceKey] = []
     public var riddenHoldResult: NPCRiddenHold?
     public var steerRiddenActorCalls: [SteerRiddenActorCall] = []
+    public var navmeshTiltCalls: [NavmeshTiltCall] = []
+    public var navmeshTiltResult: SIMD2<Float> = .zero
+    public var setCharacterPitchCalls: [(enabled: Bool, actor: ReferenceKey)] = []
+    public var characterPitchCalls: [ReferenceKey] = []
+    public var characterPitchResult: Bool?
+    public var skeletonHalfExtentsCalls: [ReferenceKey] = []
+    public var skeletonHalfExtentsResult: SIMD3<Float>?
+    public var adjustTiltCalls: [AdjustTiltCall] = []
     public var stopActorCalls: [ReferenceKey] = []
     public var stopActorResult = false
     public var takeRiddenActorCalls: [ReferenceKey] = []
@@ -88,12 +96,42 @@ extension FakeCellStreamerActorsPort {
         public let actor: ReferenceKey
         public let feet: SIMD3<Float>
         public let yaw: Float
+        public let flightAngles: SIMD2<Float>?
 
         public var description: String {
             [
                 "actor: " + String(describing: actor),
                 "feet: " + String(describing: feet),
-                "yaw: " + String(describing: yaw)
+                "yaw: " + String(describing: yaw),
+                "flightAngles: " + String(describing: flightAngles)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct NavmeshTiltCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let position: SIMD3<Float>
+        public let heading: Float
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "position: " + String(describing: position),
+                "heading: " + String(describing: heading)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct AdjustTiltCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let turn: SIMD2<Float>
+        public let clearingUnflagged: Bool
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "turn: " + String(describing: turn),
+                "clearingUnflagged: " + String(describing: clearingUnflagged)
             ].joined(separator: ", ")
         }
     }
@@ -207,8 +245,46 @@ nonisolated extension FakeCellStreamerActorsPort {
         return riddenHoldResult
     }
 
-    public func steerRiddenActor(_ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float) {
-        steerRiddenActorCalls.append(SteerRiddenActorCall(actor: actor, feet: feet, yaw: yaw))
+    public func steerRiddenActor(
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, flightAngles: SIMD2<Float>?
+    ) {
+        steerRiddenActorCalls.append(SteerRiddenActorCall(
+            actor: actor,
+            feet: feet,
+            yaw: yaw,
+            flightAngles: flightAngles
+        ))
+    }
+
+    public func navmeshTilt(
+        of actor: ReferenceKey, at position: SIMD3<Float>, heading: Float
+    ) -> SIMD2<Float> {
+        navmeshTiltCalls.append(NavmeshTiltCall(actor: actor, position: position, heading: heading))
+        return navmeshTiltResult
+    }
+
+    public func setCharacterPitch(_ enabled: Bool, of actor: ReferenceKey) {
+        setCharacterPitchCalls.append((enabled: enabled, actor: actor))
+    }
+
+    public func characterPitch(of actor: ReferenceKey) -> Bool? {
+        characterPitchCalls.append(actor)
+        return characterPitchResult
+    }
+
+    public func skeletonHalfExtents(of actor: ReferenceKey) -> SIMD3<Float>? {
+        skeletonHalfExtentsCalls.append(actor)
+        return skeletonHalfExtentsResult
+    }
+
+    public func adjustTilt(
+        of actor: ReferenceKey, adding turn: SIMD2<Float>, clearingUnflagged: Bool
+    ) {
+        adjustTiltCalls.append(AdjustTiltCall(
+            actor: actor,
+            turn: turn,
+            clearingUnflagged: clearingUnflagged
+        ))
     }
 
     @discardableResult

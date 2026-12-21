@@ -295,14 +295,19 @@ extension PapyrusWorldStateBridge {
     @discardableResult
     public func setAngle(_ key: ReferenceKey, to rotation: SIMD3<Float>) -> SIMD3<Float>? {
         guard let state = referenceState(for: key) else { return nil }
-        let written = scriptMoved(rotation, of: key)
-        write(
-            ReferenceTransformOverride(
-                position: state.transform.position, rotation: written, scale: state.transform.scale
-            ).erased,
-            for: key
+        let written = scriptMovedTransform(
+            key,
+            to: PlacedReference.Placement(position: state.transform.position, rotation: rotation),
+            previous: state.transform
         )
-        return written
+        write(written.erased, for: key)
+        return written.rotation
+    }
+
+    public func scriptMoveTilt(
+        of key: ReferenceKey, at position: SIMD3<Float>, heading: Float
+    ) -> SIMD2<Float> {
+        natives.actor.navmeshTilt?(key, position, heading) ?? .zero
     }
 
     public func isNonPlayerActor(_ key: ReferenceKey) -> Bool {

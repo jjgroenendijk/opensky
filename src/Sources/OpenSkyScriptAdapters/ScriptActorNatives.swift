@@ -48,6 +48,9 @@ extension ScriptActorBindingsAdapter {
         bridge.natives.actor
             .actorValueRuntime = { [weak game = self.game] in game?.actorValues.runtime }
         bridge.natives.actor.ragdollRuntime = { [weak game = self.game] in game?.ragdoll.runtime }
+        bridge.natives.actor.navmeshTilt = { [weak game = self.game] actor, position, heading in
+            game?.streamer.actors.navmeshTilt(of: actor, at: position, heading: heading) ?? .zero
+        }
         bridge.natives.actor.combatRuntime = { [weak game = self.game] in game?.combat.loop }
         // The same answer as the condition `IsWeaponMagicOut` reads.
         bridge.natives.actor.weaponDrawState = { [weak game = self.game] key in

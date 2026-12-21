@@ -21,8 +21,8 @@ extension NPCMover {
     private func transform(at feet: SIMD3<Float>) -> ReferenceTransformOverride {
         ReferenceTransformOverride(
             position: feet,
-            rotation: SIMD3(tilt.pitch, tilt.roll, NPCYawMath.heading(fromYaw: yaw)),
-            scale: scale
+            rotation: SIMD3(storedAngles.x, storedAngles.y, NPCYawMath.heading(fromYaw: yaw)),
+            scale: scale, tilt: SIMD2(tilt.pitch, tilt.roll)
         )
     }
 
@@ -47,9 +47,7 @@ extension NPCMover {
             position: transform.position,
             rotation: transform.rotation,
             velocity: SIMD3(sin(heading), cos(heading), 0) * (target == nil ? 0 : gaitSpeed),
-            pathTarget: target,
-            pathTargetSpeed: gaitSpeed,
-            pathTurnSpeed: turnRate
+            pathTarget: target
         )
     }
 
@@ -76,6 +74,7 @@ extension NPCMover {
         readout.doorsAhead = path.doorCrossings.filter { $0.waypointIndex >= waypointIndex }
             .map(\.door)
         readout.lastStep = lastStep
+        readout.startMove = startMoveCheck
         readout.steering = NPCSteeringReadout(
             usesVelocityObstacles: usesVelocityObstacles, heading: steeredHeading,
             blockedSeconds: secondsBlockedByActors

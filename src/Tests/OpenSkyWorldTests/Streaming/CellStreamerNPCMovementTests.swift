@@ -104,6 +104,15 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.actors.isActorWalking(Self.actor))
     }
 
+    /// The skeleton bound comes from the body-size read the session installs.
+    @Test
+    func theSkeletonHalfExtentsComeFromTheBodyRead() throws {
+        let streamer = try Self.streamerWithWalker()
+        #expect(streamer.actors.skeletonHalfExtents(of: Self.actor) == nil)
+        streamer.actors.npcBodyHalfExtents = { _ in SIMD3(20, 20, 60) }
+        #expect(streamer.actors.skeletonHalfExtents(of: Self.actor) == SIMD3(20, 20, 60))
+    }
+
     @Test
     func aStandingActorCanBeKnockedAndTakenForARide() throws {
         let streamer = try Self.streamerWithWalker()
@@ -177,6 +186,54 @@ struct CellStreamerNPCMovementTests {
         )]
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
         #expect(asked.doors == [FormID(0x40)])
+    }
+
+    /// A tilting race leans at once by the navmesh after a teleport, a paired clip's turn
+    /// adds to the tilt and its end clears the axes the race does not tilt, and the pitch
+    /// event's switch off clears the pitch alone.
+    @Test
+    func aStandingActorsTiltFollowsTheNavmeshPairsAndThePitchSwitch() throws {
+        let streamer = try Self.streamerWithWalker()
+        var speeds = ActorMovementSpeeds()
+        speeds.tiltsFrontBack = true
+        streamer.actors.npcMovementSpeeds = { _ in speeds }
+        #expect(streamer.actors.navmeshTilt(of: Self.actor, at: SIMD3(30, 30, 0), heading: 0)
+            == .zero)
+        #expect(streamer.actors.navmeshTilt(of: Self.actor, at: SIMD3(9e5, 9e5, 0), heading: 0)
+            == .zero)
+        streamer.actors.adjustTilt(
+            of: Self.actor,
+            adding: SIMD2(0.1, 0.2),
+            clearingUnflagged: false
+        )
+        #expect(try Self.tilt(in: streamer) == SIMD2(0.1, 0.2))
+        streamer.actors.adjustTilt(of: Self.actor, adding: .zero, clearingUnflagged: true)
+        #expect(try Self.tilt(in: streamer) == SIMD2(0.1, 0))
+        streamer.actors.setCharacterPitch(false, of: Self.actor)
+        #expect(streamer.actors.characterPitch(of: Self.actor) == false)
+        #expect(try Self.tilt(in: streamer) == .zero)
+        streamer.actors.setCharacterPitch(true, of: Self.actor)
+        #expect(streamer.actors.characterPitch(of: Self.actor) == true)
+        #expect(streamer.actors.npcStartMoves == nil)
+        streamer.actors.npcStartMoves = nil
+    }
+
+    /// A ridden actor is steered to the spot and heading it is given.
+    @Test
+    func aRiddenActorIsSteeredWhereItIsTold() throws {
+        let streamer = try Self.streamerWithWalker()
+        _ = streamer.actors.takeRiddenActor(Self.actor)
+        streamer.actors.steerRiddenActor(
+            Self.actor, to: SIMD3(60, 30, 0), yaw: 0.5, flightAngles: SIMD2(-0.2, 0)
+        )
+        #expect(streamer.actors.riddenHold(of: Self.actor) != nil)
+    }
+
+    private static func tilt(in streamer: CellStreamer) throws -> SIMD2<Float> {
+        let entry = try #require(streamer.residents.referenceEntry(key: actor))
+        return NPCStandingTransform(movement: streamer.actors.npcMovement).standingTransform(
+            of: entry, in: streamer.stateSource()
+        ).tilt
     }
 
     static func streamerWithWalker(

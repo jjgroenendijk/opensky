@@ -16,6 +16,8 @@ public import simd
 public struct CellStreamerNPCMovementState {
     var runtime = NPCMovementRuntime()
     public var swimBreadcrumbs = SwimBreadcrumbs()
+    /// The front/back tilt a graph event switched on or off, over the race flag.
+    var characterPitch: [ReferenceKey: Bool] = [:]
     var configuration = PlayerMovementConfiguration.synthetic
     var onPersist: ((NPCMovementPersistence) -> Void)?
     var onDrive: ((NPCLocomotionDriveUpdate) -> Void)?
@@ -37,6 +39,8 @@ public struct CellStreamerNPCMovementState {
     var usesVelocityObstacles: ((ReferenceKey) -> Bool)?
     /// True while the actor detects the player.
     var detectsPlayer: ((ReferenceKey) -> Bool)?
+    /// The start-moving animations a walker may play at the start of a path.
+    var startMoves: NPCStartMoveHooks?
     /// The game's `bUseVelocityObstacles` switch.
     var velocityObstaclesEnabled = true
     /// A walker pushed the player, units per second on the ground plane.
@@ -133,6 +137,28 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.movementSpeeds = newValue }
     }
 
+    /// The tilt an actor of a tilting race takes at once after a teleport to `position`
+    /// with `heading`: the navmesh triangle under it, by the upright-body rule
+    /// (docs/skyrim/actors/actor-tilt.md#other-sources-of-the-target).
+    public func navmeshTilt(
+        of actor: ReferenceKey, at position: SIMD3<Float>, heading: Float
+    ) -> SIMD2<Float> {
+        let speeds = npcMovementSpeeds?(actor) ?? ActorMovementSpeeds()
+        guard
+            speeds.tiltsFrontBack || speeds.tiltsLeftRight,
+            let normal = streamer.navigation.groundNormal(under: position)
+        else { return .zero }
+        let tilt = GroundTilt.target(
+            normal: normal, yaw: NPCYawMath.yaw(fromHeading: heading),
+            frontBack: speeds.tiltsFrontBack, leftRight: speeds.tiltsLeftRight
+        )
+        return SIMD2(tilt.pitch, tilt.roll)
+    }
+
+    public func skeletonHalfExtents(of actor: ReferenceKey) -> SIMD3<Float>? {
+        streamer.npcMovementState.bodyHalfExtents?(actor)
+    }
+
     public var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)? {
         get { streamer.npcMovementState.bodyHalfExtents }
         nonmutating set { streamer.npcMovementState.bodyHalfExtents = newValue }
@@ -207,6 +233,11 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.velocityObstaclesEnabled = newValue }
     }
 
+    public var npcStartMoves: NPCStartMoveHooks? {
+        get { streamer.npcMovementState.startMoves }
+        nonmutating set { streamer.npcMovementState.startMoves = newValue }
+    }
+
     public var npcDetectsPlayer: ((ReferenceKey) -> Bool)? {
         get { streamer.npcMovementState.detectsPlayer }
         nonmutating set { streamer.npcMovementState.detectsPlayer = newValue }
@@ -230,7 +261,7 @@ extension CellStreamer.ActorSteps {
         return npcMovement.push(
             NPCFaceStart(
                 actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, target: standing.position
+                scale: standing.scale, tilt: standing.tilt, target: standing.position
             ),
             velocity: velocity,
             configuration: npcMovementConfiguration
@@ -289,6 +320,7 @@ extension CellStreamer.ActorSteps {
             formID: entry.formID,
             placement: standing.placement,
             scale: standing.scale,
+            tilt: standing.tilt,
             target: point
         )
         if
@@ -315,9 +347,47 @@ extension CellStreamer.ActorSteps {
             var rotation = standing.rotation
             rotation.z += headingTurn
             return ReferenceTransformOverride(
-                position: position, rotation: rotation, scale: standing.scale
+                position: position, rotation: rotation, scale: standing.scale,
+                tilt: standing.tilt
             )
         }
+    }
+
+    /// Adds `turn` to a standing actor's tilt pitch and roll, as a paired clip does. With
+    /// `clearingUnflagged`, each axis its race does not tilt becomes 0, as at a pair's end
+    /// (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
+    public func adjustTilt(
+        of actor: ReferenceKey, adding turn: SIMD2<Float>, clearingUnflagged: Bool
+    ) {
+        let speeds = npcMovementSpeeds?(actor) ?? ActorMovementSpeeds()
+        placeStandingActor(actor) { standing in
+            var tilt = standing.tilt + turn
+            if clearingUnflagged {
+                tilt.x = speeds.tiltsFrontBack ? tilt.x : 0
+                tilt.y = speeds.tiltsLeftRight ? tilt.y : 0
+            }
+            return ReferenceTransformOverride(
+                position: standing.position, rotation: standing.rotation, scale: standing.scale,
+                tilt: tilt
+            )
+        }
+    }
+
+    /// The pitch event's switch: off also sets the pitch to 0 and leaves the roll.
+    public func setCharacterPitch(_ enabled: Bool, of actor: ReferenceKey) {
+        streamer.npcMovementState.characterPitch[actor] = enabled
+        guard !enabled else { return }
+        streamer.npcMovementState.runtime.clearPitch(of: actor)
+        placeStandingActor(actor) { standing in
+            ReferenceTransformOverride(
+                position: standing.position, rotation: standing.rotation, scale: standing.scale,
+                tilt: SIMD2(0, standing.tilt.y)
+            )
+        }
+    }
+
+    public func characterPitch(of actor: ReferenceKey) -> Bool? {
+        streamer.npcMovementState.characterPitch[actor]
     }
 
     /// Puts a standing actor at `transform`, as `TetherToHorse` puts the horse ahead of its
@@ -345,7 +415,7 @@ extension CellStreamer.ActorSteps {
         npcMovement.place(
             NPCFaceStart(
                 actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, target: target.position
+                scale: standing.scale, tilt: standing.tilt, target: target.position
             ),
             at: target
         )
@@ -409,7 +479,7 @@ extension CellStreamer.ActorSteps {
         let knocked = npcMovement.knock(
             NPCFaceStart(
                 actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, target: standing.position
+                scale: standing.scale, tilt: standing.tilt, target: standing.position
             ),
             velocity: velocity,
             configuration: npcMovementConfiguration
@@ -431,18 +501,23 @@ extension CellStreamer.ActorSteps {
         let hold = movers.holdingRests {
             npcMovement.takeRidden(NPCFaceStart(
                 actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, target: standing.position
+                scale: standing.scale, tilt: standing.tilt, target: standing.position
             ))
         }
         onNPCPosesChanged?(npcMovement.instanceDeltas())
         return hold
     }
 
-    public func steerRiddenActor(_ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float) {
+    public func steerRiddenActor(
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float,
+        flightAngles: SIMD2<Float>? = nil
+    ) {
         bindNPCMovementCallbacks()
         let cell = movers.navigationCell(at: feet)
         movers.holdingRests {
-            npcMovement.steerRidden(actor, to: feet, yaw: yaw, cell: cell)
+            npcMovement.steerRidden(
+                actor, to: feet, yaw: yaw, cell: cell, flightAngles: flightAngles
+            )
         }
         onNPCPosesChanged?(npcMovement.instanceDeltas())
     }

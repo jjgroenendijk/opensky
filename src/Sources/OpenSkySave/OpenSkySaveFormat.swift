@@ -72,6 +72,9 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         /// is derived, so it is not saved.
         static let combatStates = "CBTS"
 
+        /// Each actor's ground tilt, apart from its transform's stored angles.
+        static let tilts = "TILT"
+
         /// Dialogue said-state, one entry per said INFO. Offered topics are derived from
         /// records and quest state, so they are not saved.
         static let dialogueStates = "DLGS"

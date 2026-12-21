@@ -294,6 +294,26 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         return highest
     }
 
+    /// The upward unit normal of the walkable triangle under `point`: the highest one
+    /// below a point `rise` above it, else the nearest within `rise`. Nil off the navmesh.
+    public func groundNormal(under point: SIMD3<Float>, rise: Float = 64) -> SIMD3<Float>? {
+        let lifted = point + SIMD3(0, 0, rise)
+        let hit = dropProjection(of: lifted) ?? {
+            if case let .hit(near) = projection(of: point, searchRadius: rise) {
+                return near
+            }
+            return nil
+        }()
+        guard
+            let hit, let triangle = mesh(containing: hit.triangle)?.triangle(hit.triangle.triangle)
+        else { return nil }
+        let corners = triangle.vertices
+        let cross = simd_cross(corners.second - corners.first, corners.third - corners.first)
+        guard simd_length(cross) > .ulpOfOne else { return nil }
+        let normal = simd_normalize(cross)
+        return normal.z < 0 ? -normal : normal
+    }
+
     public func pathIsCurrent(
         _ path: NavigationPath,
         target: SIMD3<Float>,

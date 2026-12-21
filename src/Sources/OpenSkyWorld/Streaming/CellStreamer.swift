@@ -106,6 +106,8 @@ public final class CellStreamer {
     var hasSeededCamera = false
     /// The camera position of the last update; far NPC work runs less often.
     private(set) var viewerPosition: SIMD3<Float>?
+    /// The way the camera looked at the last update, from its interaction ray.
+    private(set) var viewerForward: SIMD3<Float>?
     /// While held, nothing loads: the main menu shows before the player picks a start.
     public var isHeld = false
     /// Times the streamer's own stages, such as the crosshair pick and physics.
@@ -461,6 +463,9 @@ extension CellStreamer.FrameUpdate {
         guard !owner.isHeld else { return }
         let profiler = owner.profiler
         owner.viewerPosition = cameraPosition
+        if let interactionRay {
+            owner.viewerForward = interactionRay.direction
+        }
         let completedLOD = profiler.measure("collectBuilds") {
             let completed = owner.runner.drainCompleted()
             if !completed.isEmpty {

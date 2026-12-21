@@ -189,3 +189,10 @@ extension NPCMovementRuntime {
         }
     }
 }
+
+extension NPCMovementRuntime {
+    /// A walker's pitch becomes 0 at once; its roll stays.
+    public mutating func clearPitch(of actor: ReferenceKey) {
+        movers[actor]?.tilt.pitch = 0
+    }
+}

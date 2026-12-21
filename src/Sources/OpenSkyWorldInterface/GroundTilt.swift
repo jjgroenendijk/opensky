@@ -55,6 +55,54 @@ nonisolated public struct GroundTilt: Equatable, Sendable {
         )
     }
 
+    /// A walker on the ground beyond this distance from the viewer, in view, or beyond
+    /// `farUnseenDistance` out of view, takes its tilt from the navmesh.
+    public static let farSeenDistance: Float = 4096
+    public static let farUnseenDistance: Float = 2048
+    /// The share of the way a far walker's tilt moves to its navmesh target each update.
+    public static let farShare: Float = 0.3
+    /// The cosine of the half angle of the view cone that counts as in view.
+    public static let viewConeCosine: Float = cos(55 * .pi / 180)
+
+    public static func isFar(distance: Float, seen: Bool) -> Bool {
+        distance > (seen ? farSeenDistance : farUnseenDistance)
+    }
+
+    /// True when `point` lies in the view cone from `viewer` along `forward`. With no
+    /// forward known, every point counts as in view.
+    public static func isInView(
+        _ point: SIMD3<Float>, viewer: SIMD3<Float>, forward: SIMD3<Float>?
+    ) -> Bool {
+        guard let forward, simd_length(forward) > 0 else { return true }
+        let offset = point - viewer
+        guard simd_length(offset) > 0 else { return true }
+        return simd_dot(simd_normalize(offset), simd_normalize(forward)) >= viewConeCosine
+    }
+
+    /// The body's forward and right axes at walk yaw `yaw`, tilted by `tilt`: the pitch
+    /// turns about the right axis, then the roll about the forward axis. A negative pitch
+    /// raises the nose; a positive roll raises the right side.
+    public static func bodyAxes(
+        yaw: Float, tilt: Self
+    ) -> (forward: SIMD3<Float>, right: SIMD3<Float>) {
+        let flatForward = SIMD3(cos(yaw), sin(yaw), 0)
+        let flatRight = SIMD3(sin(yaw), -cos(yaw), 0)
+        let forward = flatForward * cos(tilt.pitch) + SIMD3(0, 0, -sin(tilt.pitch))
+        let up = simd_cross(flatRight, forward)
+        let right = flatRight * cos(tilt.roll) + up * sin(tilt.roll)
+        return (forward, right)
+    }
+
+    /// Moves `farShare` of the way to `target`, on the flagged axes only.
+    public mutating func approachFar(_ target: Self, frontBack: Bool, leftRight: Bool) {
+        if frontBack {
+            pitch += (target.pitch - pitch) * Self.farShare
+        }
+        if leftRight {
+            roll += (target.roll - roll) * Self.farShare
+        }
+    }
+
     /// Moves `min(1, blendRate × frameTime)` of the way to `target`.
     public mutating func approach(_ target: Self, frameTime: Float) {
         let share = min(1, Self.blendRate * max(frameTime, 0))
@@ -79,5 +127,24 @@ nonisolated public struct LongBodyProbeHeights: Equatable, Sendable {
         self.back = back
         self.left = left
         self.right = right
+    }
+
+    /// A step contact at `contact` sets the height of the nearer front or back probe and
+    /// of the nearer left or right probe.
+    public mutating func setStep(
+        _ contact: SIMD3<Float>, feet: SIMD3<Float>,
+        axes: (forward: SIMD3<Float>, right: SIMD3<Float>)
+    ) {
+        let offset = contact - feet
+        if simd_dot(offset, axes.forward) >= 0 {
+            front = contact.z
+        } else {
+            back = contact.z
+        }
+        if simd_dot(offset, axes.right) >= 0 {
+            right = contact.z
+        } else {
+            left = contact.z
+        }
     }
 }

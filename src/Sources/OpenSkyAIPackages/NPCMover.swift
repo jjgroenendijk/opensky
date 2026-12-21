@@ -33,8 +33,8 @@ public struct NPCMover {
     public internal(set) var raceRamp = NPCRaceRamp()
     /// The body's lean to the ground, for a race with a tilt flag.
     public internal(set) var tilt = GroundTilt()
-    /// False until the first tilt, which applies at once.
-    var hasTilted = false
+    /// The stored X and Y angles: the look pitch and the unused Y, which a walk keeps.
+    let storedAngles: SIMD2<Float>
     /// Seconds the tilt keeps updating: moving or turning sets it to `GroundTilt.holdSeconds`.
     var tiltHoldSeconds: Float = 0
     /// The forward vector the last tilt update saw, to tell a turn.
@@ -83,6 +83,9 @@ public struct NPCMover {
     var curveDirection: SIMD2<Float>?
     /// A static walker turns in place at its start until it faces its way.
     var startTurn: NPCStartTurn = .done
+    var startMove: NPCStartMovePhase?
+    /// The outcome of the last start-moving check, for the state read.
+    var startMoveCheck: String?
     /// The turn away from a character an end touched.
     var turnAway: NPCTurnAway?
 
@@ -93,7 +96,10 @@ public struct NPCMover {
         formID = start.formID
         scale = start.scale
         capsule = start.capsule
-        authoredPlacement = drawnPlacement ?? start.placement
+        authoredPlacement = drawnPlacement ?? PlacedReference.Placement(
+            position: start.placement.position,
+            rotation: SIMD3(start.tilt.x, start.tilt.y, start.placement.rotation.z)
+        )
         configuration = start.configuration
         path = start.path
         followsStaticPath = start.followsStaticPath
@@ -109,9 +115,8 @@ public struct NPCMover {
         heightScale = start.heightScale
         isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
-        // An actor's stored X and Y are its held tilt, which the walk continues from.
-        tilt = GroundTilt(pitch: start.placement.rotation.x, roll: start.placement.rotation.y)
-        hasTilted = tilt != GroundTilt()
+        tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
+        storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         controller = WalkController(
             cameraPosition: start.placement.position + SIMD3(0, 0, start.capsule.eyeHeight),
             capsule: start.capsule,
@@ -282,6 +287,9 @@ extension NPCMover {
     mutating func steeredStep(
         frameTime: Float, world: NPCMovementWorld
     ) -> NPCMoverStepPlan {
+        if holdsForStartMove(frameTime: frameTime, world: world) {
+            return NPCMoverStepPlan(speed: 0, gait: .walk, yaw: yaw)
+        }
         let planned = stepPlan(frameTime: frameTime)
         return NPCMoverStepPlan(
             speed: steerByVelocityObstacles(

@@ -20,14 +20,17 @@ struct NPCMoverRampTests {
     private static let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
 
     private static func mover(
-        toward target: SIMD3<Float>, rotation: SIMD3<Float> = facingPlusX
+        toward target: SIMD3<Float>, rotation: SIMD3<Float> = facingPlusX,
+        tilt: SIMD2<Float> = .zero
     ) -> NPCMover {
         let path = NPCMovementRuntimeTests.path(waypoints: [target], target: target)
-        return NPCMover(start: NPCMoveStart(
+        var start = NPCMoveStart(
             actor: actor, formID: FormID(2),
             placement: PlacedReference.Placement(position: .zero, rotation: rotation),
             scale: 1, capsule: .standard, configuration: .synthetic, path: path, gait: .walk
-        ))
+        )
+        start.tilt = tilt
+        return NPCMover(start: start)
     }
 
     private static let ramp = MovementRamp(
@@ -59,13 +62,19 @@ struct NPCMoverRampTests {
         #expect(mover.raceRamp.turnController.rate != 0)
     }
 
-    @Test func aTiltingRaceLeansAtOnceWhenPlacedThenPartOfTheWay() {
+    /// Each update moves min(1, 10 × frame time) of the way: a sixth at 60 frames a second.
+    @Test func aTiltingRaceLeansPartOfTheWayEachUpdate() {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = simd_normalize(SIMD3<Float>(-0.3, 0, 1))
+        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.updateTilt(frameTime: 0.1, world: nil)
+        let full = mover.tilt
+        mover.tilt = GroundTilt()
         mover.updateTilt(frameTime: 1.0 / 60, world: nil)
         let placed = mover.tilt
         #expect(placed.pitch != 0)
+        #expect(abs(placed.pitch - full.pitch / 6) < 1e-4)
         #expect(placed.roll == 0)
         mover.controller.groundNormal = SIMD3(0, 0, 1)
         mover.lastStep = NPCMoveStepReadout()
@@ -83,11 +92,13 @@ struct NPCMoverRampTests {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = Self.slopeUpEast
-        mover.updateTilt(frameTime: 1.0 / 60, world: nil)
-        let rotation = mover.transform.rotation
-        #expect(rotation.x < -0.3)
-        #expect(rotation.y == 0)
-        #expect(abs(rotation.z - .pi / 2) < 1e-4)
+        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.updateTilt(frameTime: 0.1, world: nil)
+        let transform = mover.transform
+        #expect(transform.tilt.x < -0.3)
+        #expect(transform.tilt.y == 0)
+        #expect(abs(transform.rotation.z - .pi / 2) < 1e-4)
+        let rotation = SIMD3(transform.tilt.x, transform.tilt.y, transform.rotation.z)
         let drawn = MatrixMath.actorPlacement(position: .zero, rotation: rotation, scale: 1)
         #expect((drawn * SIMD4<Float>(0, 1, 0, 0)).z > 0.3)
         #expect(abs((drawn * SIMD4<Float>(1, 0, 0, 0)).z) < 1e-5)
@@ -96,26 +107,30 @@ struct NPCMoverRampTests {
     /// Each walk starts from where the last one rested. The tilt it held carries on, and
     /// the new walk does not add its tilt on top of it.
     @Test func aTiltDoesNotBuildUpAcrossWalks() {
-        var rotation = Self.facingPlusX
+        var held = SIMD2<Float>.zero
         var tilts: [Float] = []
         for _ in 0 ..< 10 {
-            var mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: rotation)
+            var mover = Self.mover(toward: SIMD3(2000, 0, 0), tilt: held)
             mover.movementSpeeds.tiltsFrontBack = true
             mover.controller.groundNormal = Self.slopeUpEast
-            mover.updateTilt(frameTime: 1.0 / 60, world: nil)
-            rotation = mover.transform.rotation
-            tilts.append(rotation.x)
+            mover.tiltHoldSeconds = GroundTilt.holdSeconds
+            mover.updateTilt(frameTime: 0.1, world: nil)
+            held = mover.transform.tilt
+            tilts.append(held.x)
+            #expect(mover.transform.rotation.x == 0)
         }
         let first = tilts[0]
         #expect(tilts.allSatisfy { abs($0 - first) < 1e-5 })
         #expect(abs(first) <= GroundTilt.limit)
     }
 
+    /// The held tilt carries on, apart from the stored angles, which the walk keeps.
     @Test func aWalkStartsFromTheTiltItsActorHeld() {
-        let held = SIMD3<Float>(-0.2, 0, .pi / 2)
-        let mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: held)
+        let stored = SIMD3<Float>(0.1, 0, .pi / 2)
+        let mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: stored, tilt: SIMD2(-0.2, 0))
         #expect(mover.tilt == GroundTilt(pitch: -0.2, roll: 0))
-        #expect(mover.transform.rotation == held)
+        #expect(mover.transform.rotation == stored)
+        #expect(mover.transform.tilt == SIMD2(-0.2, 0))
     }
 
     @Test func aRaceThatDoesNotTiltStaysUpright() {

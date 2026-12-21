@@ -26,19 +26,30 @@ nonisolated public struct NPCFaceStart: Equatable, Sendable {
     public let target: SIMD3<Float>
     /// Radians: the race's angular tolerance. Inside it the actor faces the target.
     public var angularTolerance = NPCFacingHold.settleTolerance
+    /// The ground tilt, pitch then roll, apart from the stored angles in `placement`.
+    public let tilt: SIMD2<Float>
 
     public init(
         actor: ReferenceKey,
         formID: FormID,
         placement: PlacedReference.Placement,
         scale: Float,
+        tilt: SIMD2<Float> = .zero,
         target: SIMD3<Float>
     ) {
         self.actor = actor
         self.formID = formID
         self.placement = placement
         self.scale = scale
+        self.tilt = tilt
         self.target = target
+    }
+
+    /// Where the actor is drawn: its heading and tilt, never its stored X and Y.
+    public var drawnPlacement: PlacedReference.Placement {
+        PlacedReference.Placement(
+            position: placement.position, rotation: SIMD3(tilt.x, tilt.y, placement.rotation.z)
+        )
     }
 }
 
@@ -52,6 +63,8 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
     public internal(set) var authoredPlacement: PlacedReference.Placement
     /// The tilt pitch and roll the actor held when it started; a turn does not change it.
     public let heldTilt: SIMD2<Float>
+    /// The stored X and Y angles, which a turn keeps.
+    public let storedAngles: SIMD2<Float>
     public let scale: Float
     /// Where the actor stands. Fixed for the life of the hold — this is a turn,
     /// not a move.
@@ -72,8 +85,9 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
     ) {
         actor = start.actor
         formID = start.formID
-        authoredPlacement = drawnPlacement ?? start.placement
-        heldTilt = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
+        authoredPlacement = drawnPlacement ?? start.drawnPlacement
+        heldTilt = start.tilt
+        storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         scale = start.scale
         self.feetPosition = feetPosition
         self.yaw = yaw
@@ -118,10 +132,10 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
         ReferenceTransformOverride(
             position: feetPosition,
             rotation: SIMD3(
-                heldTilt.x, heldTilt.y,
+                storedAngles.x, storedAngles.y,
                 NPCYawMath.heading(fromYaw: yaw)
             ),
-            scale: scale
+            scale: scale, tilt: heldTilt
         )
     }
 

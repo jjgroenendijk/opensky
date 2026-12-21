@@ -260,6 +260,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(actorValues, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.deaths, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.combatStates, into: entries)
+        entries = OpenSkySaveTilt.merge(body.tilts, into: entries)
         let dialogue = OpenSkySaveDecoder.DialogueDecoder.withSaidDays(
             body.dialogueSaidDays,
             in: body.dialogue
@@ -352,6 +353,8 @@ nonisolated extension OpenSkySaveDecoder.ActorChunks {
             body.deaths = try OpenSkySaveDeathDecoder.decodeDeaths(payload)
         case OpenSkySaveFormat.ChunkTag.combatStates:
             body.combatStates = try OpenSkySaveCombatDecoder.decodeCombatStates(payload)
+        case OpenSkySaveFormat.ChunkTag.tilts:
+            body.tilts = try OpenSkySaveTilt.decode(payload)
         case OpenSkySaveFormat.ChunkTag.dialogueStates:
             body.dialogue = try OpenSkySaveDecoder.DialogueDecoder.decodeDialogueStates(payload)
         case OpenSkySaveFormat.ChunkTag.dialogueSaidDays:

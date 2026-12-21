@@ -13,6 +13,8 @@ public import OpenSkyMagicInterface
 /// The `Actor` native collaborators. See `PapyrusWorldStateBridgeActors.swift`.
 public struct PapyrusActorNatives {
     public var actorValueRuntime: (() -> (any ActorValueAccess)?)?
+    /// The navmesh tilt of a tilting race after a script move: actor, position, heading.
+    public var navmeshTilt: ((ReferenceKey, SIMD3<Float>, Float) -> SIMD2<Float>)?
     public var ragdollRuntime: (() -> (any DeathReporting)?)?
     /// The combat loop behind `StartCombat`, `StopCombat` and `IsInCombat`.
     public var combatRuntime: (() -> (any CombatControlling)?)?

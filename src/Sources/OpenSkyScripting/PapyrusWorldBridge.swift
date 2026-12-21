@@ -109,15 +109,38 @@ public protocol PapyrusWorldBridge: PapyrusWorldBarterBridge, Sendable {
     /// The base form of a placed reference or a placed actor.
     func baseObject(of key: ReferenceKey) -> FormID?
 
-    /// True for an actor that is not the player. Moving or turning one by script clears its
-    /// ground tilt (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
+    /// True for an actor that is not the player. Moving or turning one by script resets its
+    /// angles and tilt (docs/skyrim/actors/actor-tilt.md#when-the-tilt-is-reset).
     func isNonPlayerActor(_ key: ReferenceKey) -> Bool
+
+    /// The ground tilt an actor of a tilting race takes at once after a script move to
+    /// `position` with `heading`: the navmesh triangle under it. Zero for any other.
+    func scriptMoveTilt(of key: ReferenceKey, at position: SIMD3<Float>, heading: Float)
+        -> SIMD2<Float>
 }
 
 extension PapyrusWorldBridge {
-    /// `rotation` with an actor's tilt cleared: only the heading stays.
-    public func scriptMoved(_ rotation: SIMD3<Float>, of key: ReferenceKey) -> SIMD3<Float> {
-        isNonPlayerActor(key) ? SIMD3(0, 0, rotation.z) : rotation
+    /// The stored angles after a script move: an NPC keeps only the new heading and its
+    /// old Y; X, the look pitch, becomes 0.
+    public func scriptMoved(
+        _ rotation: SIMD3<Float>, previous: SIMD3<Float>, of key: ReferenceKey
+    ) -> SIMD3<Float> {
+        isNonPlayerActor(key) ? SIMD3(0, previous.y, rotation.z) : rotation
+    }
+
+    /// The whole transform a script move writes, with an NPC's navmesh tilt.
+    public func scriptMovedTransform(
+        _ key: ReferenceKey,
+        to placement: PlacedReference.Placement,
+        previous: ReferenceTransformOverride
+    ) -> ReferenceTransformOverride {
+        let rotation = scriptMoved(placement.rotation, previous: previous.rotation, of: key)
+        let tilt = isNonPlayerActor(key)
+            ? scriptMoveTilt(of: key, at: placement.position, heading: rotation.z)
+            : previous.tilt
+        return ReferenceTransformOverride(
+            position: placement.position, rotation: rotation, scale: previous.scale, tilt: tilt
+        )
     }
 }
 

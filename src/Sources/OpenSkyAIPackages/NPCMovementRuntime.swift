@@ -24,6 +24,10 @@ public struct NPCMovementWorld {
     /// Where the camera is. A mover far from it steps less often; nil steps every mover
     /// every frame.
     public var viewer: SIMD3<Float>?
+    /// The way the camera looks, a unit vector, to tell whether an actor is in view.
+    public var viewerForward: SIMD3<Float>?
+    /// The upward normal of the navmesh triangle under a point, nil off the navmesh.
+    public var navmeshNormal: (SIMD3<Float>) -> SIMD3<Float>? = { _ in nil }
     /// The water at a point, or nil where there is none.
     public var sampleWater: (SIMD3<Float>) -> WaterReading? = { _ in nil }
     /// The size and movement facts of an actor's race that decide a current's push.
@@ -52,6 +56,8 @@ public struct NPCMovementWorld {
     public var detectsPlayer: (ReferenceKey) -> Bool = { _ in true }
     /// The open navmesh edges near a point, within a flat radius.
     public var openEdges: (SIMD3<Float>, Float) -> [VelocityObstacleEdge] = { _, _ in [] }
+    /// The Path Start idles a walker may play instead of a turn in place; nil turns.
+    public var startMoves: NPCStartMoveHooks?
 
     public init(
         sampleGround: @escaping WalkController.GroundSampler,
@@ -333,7 +339,7 @@ public struct NPCMovementRuntime {
     public mutating func takeRidden(_ start: NPCFaceStart) -> NPCRiddenHold {
         let settled = facings[start.actor]?.readout ?? parked[start.actor]?.readout
             ?? movers[start.actor]?.readout
-        let drawn = drawnPlacement(of: start.actor) ?? start.placement
+        let drawn = drawnPlacement(of: start.actor) ?? start.drawnPlacement
         stop(start.actor)
         facings[start.actor] = nil
         parked[start.actor] = nil
@@ -360,10 +366,10 @@ public struct NPCMovementRuntime {
                 ),
                 transform: ReferenceTransformOverride(
                     placement: start.placement,
-                    scale: start.scale
+                    scale: start.scale, tilt: start.tilt
                 ),
                 formID: start.formID, scale: start.scale,
-                drawnPlacement: drawnPlacement(of: start.actor) ?? start.placement
+                drawnPlacement: drawnPlacement(of: start.actor) ?? start.drawnPlacement
             )
         }
         rest(start.actor, at: transform)

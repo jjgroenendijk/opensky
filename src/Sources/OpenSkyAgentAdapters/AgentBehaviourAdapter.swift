@@ -227,6 +227,7 @@ struct AgentPackageReadout {
             "moverCommands": (mover?.commands?.text).map(AgentJSON.string) ?? .null,
             "moverStep": (mover?.lastStep?.text).map(AgentJSON.string) ?? .null,
             "moverSteering": (mover?.steering?.text).map(AgentJSON.string) ?? .null,
+            "moverStartMove": mover?.startMove.map(AgentJSON.string) ?? .null,
             "angles": anglesReadout(key),
             "movement": movementReadout(key),
             "vehicle": vehicleReadout(key),
@@ -253,13 +254,17 @@ struct AgentPackageReadout {
         ]
     }
 
-    /// An actor's heading and ground tilt in degrees (docs/skyrim/actors/actor-tilt.md).
+    /// An actor's stored angles, the look pitch X, Y, and the heading, and its ground tilt
+    /// apart from them, in degrees (docs/skyrim/actors/actor-tilt.md).
     func anglesReadout(_ key: ReferenceKey) -> AgentJSON {
-        guard let rotation = game.streamer.npcTransform(for: key)?.rotation else { return .null }
+        guard let transform = game.streamer.npcTransform(for: key) else { return .null }
+        let rotation = transform.rotation
         let degrees = SIMD3(rotation.indices.map { MatrixMath.degrees(fromRadians: rotation[$0]) })
         return [
-            "heading": .init(degrees.z), "tiltPitch": .init(degrees.x),
-            "tiltRoll": .init(degrees.y)
+            "heading": .init(degrees.z), "lookPitch": .init(degrees.x),
+            "angleY": .init(degrees.y),
+            "tiltPitch": .init(MatrixMath.degrees(fromRadians: transform.tilt.x)),
+            "tiltRoll": .init(MatrixMath.degrees(fromRadians: transform.tilt.y))
         ]
     }
 

@@ -171,6 +171,8 @@ nonisolated extension OpenSkySaveFormat {
     /// byte (1). A generated key or a named cell is longer, so this is a lower
     /// bound.
     static let minimumCombatStateEntrySize = 9
+    /// `TILT` entry: a plugin key with an empty name (1 + 2 + 4) and two floats.
+    static let minimumTiltEntrySize = 15
     /// Smallest number of bytes a single `DLGS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4) naming the INFO, and the said count (4).
     /// A generated key is longer, so this is a lower bound rather than the

@@ -71,6 +71,7 @@ extension CellNPCMovers {
         start.longBody = body.longBody
         start.heightScale = body.heightScale
         start.isCombat = isCombat
+        start.tilt = standing.tilt
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .moverCapReached
     }
@@ -286,6 +287,10 @@ extension CellNPCMovers {
                 }
             )
             world.viewer = streamer.viewerPosition
+            world.viewerForward = streamer.viewerForward
+            world.navmeshNormal = { [weak streamer] point in
+                streamer?.navigation.groundNormal(under: point)
+            }
             world.isPushable = { [weak streamer] actor in
                 lookups.isPushable(actor) { streamer?.npcMovementState.isPushable?($0) ?? true }
             }
@@ -314,6 +319,7 @@ extension CellNPCMovers {
             world.detectsPlayer = { [weak streamer] actor in
                 streamer?.npcMovementState.detectsPlayer?(actor) ?? true
             }
+            world.startMoves = streamer.npcMovementState.startMoves
             world.openEdges = { [weak streamer] point, radius in
                 streamer?.navigation.openEdges(near: point, within: radius)
                     .map { VelocityObstacleEdge(start: $0.start, end: $0.end) } ?? []

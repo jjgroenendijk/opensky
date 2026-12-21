@@ -122,12 +122,13 @@ extension PapyrusNativeFunctions.MenusNatives {
         ) }
         let matchRotation = boolean(call, at: 4, default: true)
         world.write(
-            ReferenceTransformOverride(
-                position: place.position + SIMD3<Float>(offsets),
-                rotation: world.scriptMoved(
-                    matchRotation ? place.rotation : moved.rotation, of: key
+            world.scriptMovedTransform(
+                key,
+                to: PlacedReference.Placement(
+                    position: place.position + SIMD3<Float>(offsets),
+                    rotation: matchRotation ? place.rotation : moved.rotation
                 ),
-                scale: moved.scale
+                previous: moved
             ).erased,
             for: key
         )
