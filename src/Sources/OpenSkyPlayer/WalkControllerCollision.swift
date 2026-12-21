@@ -13,6 +13,7 @@ nonisolated extension WalkController {
         collider: CapsuleWorldCollider,
         collisionQuery: CollisionQuery
     ) -> HorizontalMove {
+        stepContact = nil
         let direct = collider.move(from: start, displacement: displacement, query: collisionQuery)
         let maintained = maintainedStepSupport(
             from: start,
@@ -53,6 +54,13 @@ nonisolated extension WalkController {
         }
         var steppedPosition = across.position
         steppedPosition.z = support.height
+        let flat = SIMD2(displacement.x, displacement.y)
+        let ahead = simd_length(flat) > 0 ? simd_normalize(flat) * collider.capsule.radius : .zero
+        stepContact = SIMD3(
+            steppedPosition.x + ahead.x,
+            steppedPosition.y + ahead.y,
+            support.height
+        )
         return HorizontalMove(
             result: CapsuleMoveResult(
                 position: steppedPosition,

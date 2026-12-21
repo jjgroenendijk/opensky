@@ -5,6 +5,7 @@
 
 import Foundation
 @testable import OpenSkyBehavior
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
 import OpenSkyFormatsTesting
 import Testing
@@ -29,9 +30,10 @@ struct BehaviorLeavingTriggerTests {
     private static let exitTransitionElements = 0x5B0
     private static let idleName = 0x600
     private static let exitName = 0x620
+    private static let condition = 0x640
 
     /// Event ids: 0 `Enter`, 1 `Leave`, 2 `Global`, 3 `Other`.
-    private static func graph() throws -> HKXObjectGraph {
+    private static func graph(conditioned: Bool = false) throws -> HKXObjectGraph {
         var fixture = HKBNodeFixture(payloadSize: 0x680)
         fixture.addObject("hkbBehaviorGraph", at: behaviorGraph)
         fixture.addObject("hkbBehaviorGraphData", at: graphData)
@@ -78,6 +80,10 @@ struct BehaviorLeavingTriggerTests {
         )
         fixture.setArray(at: exitTransitions + 0x10, count: 1, dataOffset: exitTransitionElements)
         writeTransition(&fixture, at: exitTransitionElements, Transition(event: 1, to: 0, flags: 0))
+        if conditioned {
+            fixture.addObject("hkbStringCondition", at: condition)
+            fixture.setPointer(at: exitTransitionElements + 0x28, to: condition)
+        }
         return try fixture.buildGraph()
     }
 
@@ -112,8 +118,15 @@ struct BehaviorLeavingTriggerTests {
         fixture.setInt16(transition.flags, at: base + 0x42)
     }
 
-    private static func index() throws -> BehaviorEventClipIndex {
-        let graph = try Self.graph()
+    /// A selector with no variable binding keeps its authored index.
+    @Test func aSelectorWithoutABindingHasNoBoundSelection() throws {
+        let selector = BehaviorFixture.selector("pick", generators: [nil], selected: 0)
+        #expect(try Self.index().boundSelection(of: selector, file: "test.hkx") == nil)
+        #expect(try Self.index().boundSelection(of: selector, file: "missing.hkx") == nil)
+    }
+
+    private static func index(conditioned: Bool = false) throws -> BehaviorEventClipIndex {
+        let graph = try Self.graph(conditioned: conditioned)
         return BehaviorEventClipIndex { $0 == "test.hkx" ? graph : nil }
     }
 
@@ -135,5 +148,24 @@ struct BehaviorLeavingTriggerTests {
         #expect(clip.leavingEvents == ["enter", "global"])
         #expect(clip.leavingTriggers.isEmpty)
         #expect(index.parents.count == 1)
+    }
+
+    /// Without a graph the exit clip's `Leave` leads on to the idle clip, unless the
+    /// transition waits for a condition: then the exit clip holds.
+    @Test func aTransitionThatWaitsForAConditionEndsTheChain() throws {
+        let idle = BehaviorStatePosition(
+            file: "test.hkx",
+            machine: HKXPointerTarget(
+                sectionIndex: HKBNodeFixture.dataSection, dataOffset: Self.machine
+            ),
+            state: 0
+        )
+        let index = try Self.index()
+        let free = try #require(index.clip(forEvent: "enter", at: idle))
+        #expect(free.animationName == "exit.hkx")
+        #expect(index.chained(free).followUps.map(\.animationName) == ["idle.hkx"])
+        let conditioned = try Self.index(conditioned: true)
+        let held = try #require(conditioned.clip(forEvent: "enter", at: idle))
+        #expect(conditioned.chained(held).followUps.isEmpty)
     }
 }

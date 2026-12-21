@@ -127,6 +127,15 @@ enum HKXCommand {
                 .map { "\($0) : \(variable.type?.description ?? "raw \(variable.rawType)")" }
         })
         printNames("events", census.eventNames)
+        let flagged = census.eventFlags.enumerated().compactMap { index, flags -> String? in
+            guard flags != 0 else { return nil }
+            let name = census.eventNames.indices.contains(index)
+                ? census.eventNames[index] ?? "#\(index)" : "#\(index)"
+            return "\(name)=0x\(String(flags, radix: 16))"
+        }
+        if !flagged.isEmpty {
+            print("event flags: \(flagged.joined(separator: ", "))")
+        }
         printNames("character properties", census.characterPropertyNames)
         printNames("content paths", census.contentPaths)
         printNames("referenced behaviors", census.referencedBehaviorFiles)

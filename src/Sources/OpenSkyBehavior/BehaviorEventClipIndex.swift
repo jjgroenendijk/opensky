@@ -271,6 +271,8 @@ nonisolated public final class BehaviorEventClipIndex {
         let eventID: Int
         let generator: HKXPointerTarget
         let state: HKBStateMachineStateInfo
+        /// The transition waits until this condition holds.
+        var condition: HKXPointerTarget?
     }
 
     /// Each transition of one state machine, into the state it enters or the nested
@@ -315,12 +317,14 @@ nonisolated public final class BehaviorEventClipIndex {
                 else { return EventTransition(
                     eventID: transition.eventId,
                     generator: target,
-                    state: state
+                    state: state,
+                    condition: transition.condition
                 ) }
                 return EventTransition(
                     eventID: transition.eventId,
                     generator: inner,
-                    state: innerState
+                    state: innerState,
+                    condition: transition.condition
                 )
             }
     }

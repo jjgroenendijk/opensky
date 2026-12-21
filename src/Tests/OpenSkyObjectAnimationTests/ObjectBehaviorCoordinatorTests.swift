@@ -86,6 +86,10 @@ struct ObjectBehaviorCoordinatorTests {
         pose.publish(bones)
         let posed = try #require(objects.bone(of: 0x10, named: "wheel"))
         #expect(simd_distance(posed.model.columns.3, [5, 0, 0, 1]) < 1e-4)
+        // Its collision reads the same node from the bone matrices.
+        let matrices = try #require(objects.boneMatrices(of: 0x10))
+        #expect(matrices.count == rig.skeleton.bones.count)
+        #expect(simd_distance(matrices[wheel].columns.3, [5, 0, 0, 1]) < 1e-4)
     }
 
     @Test func anObjectWithoutAGraphTakesNoEventAndNoWait() {
