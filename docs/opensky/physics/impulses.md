@@ -24,6 +24,8 @@ contact hurts once, until the two stop touching.
 - An actor's capsule is not in the body solver, so the contact with an actor is the overlap of
   the body's bounding sphere and the actor's capsule. A body on a biped collision layer belongs
   to an actor, so it hurts no actor.
+- The speed against an actor is in game units per second, less the actor's own speed along the same
+  way. `ImpulseRuntime` takes the actor's speed from how far its feet moved since the last step.
 - A body the player throws with telekinesis is marked with `markThrownByPlayer`. It does not hurt the
   player until its first new contact, its first collision sound, or its first damaged actor.
 
