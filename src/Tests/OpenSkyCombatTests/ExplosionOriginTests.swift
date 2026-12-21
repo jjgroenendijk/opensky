@@ -197,3 +197,10 @@ struct ExplosionOriginTests {
         #expect(abs(up.x + .pi / 2) < 1e-5)
     }
 }
+
+@MainActor
+struct ExplosionWorldDefaultTests {
+    @Test func aWorldWithoutACinematicCameraPlaysNoKillCam() {
+        #expect(!FakeOriginExplosionWorld().isKillCamPlaying)
+    }
+}

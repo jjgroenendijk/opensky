@@ -1,6 +1,7 @@
 // The NPC movement hooks the AI adapter hangs on the cell streamer.
 
 import Foundation
+import OpenSkyActorsInterface
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyConditions
@@ -39,7 +40,7 @@ struct AINPCMovementStepsTests {
             self
         }
 
-        func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {
+        func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
             nil
         }
 
@@ -102,6 +103,30 @@ struct AINPCMovementStepsTests {
         #expect(speeds.ramp != nil)
         #expect(speeds.tiltsFrontBack)
         #expect(hooks.npcWater?(Self.actor) == .waterOnly)
+    }
+
+    /// Combat pathing divides each ramp time by its setting, and braking by the larger one.
+    @Test func aFighterRampsFasterAndBrakesFaster() throws {
+        var data = Data(count: 56)
+        data.appendUInt32(Float(2).bitPattern)
+        data.appendUInt32(Float(4).bitPattern)
+        data.append(Data(count: 116 - data.count))
+        data.appendUInt32(Float(8).bitPattern)
+        data.append(Data(count: 128 - data.count))
+        host.fakeEffectsWorld.raceResult = try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE", formID: 0x13746, data: ESMFixture.field("DATA", data)
+            )),
+            localized: false
+        )
+        let loop = FakeCombatLoopRuntimePort()
+        loop.activityResult = .fighting
+        host.fakeCombat.loop = loop
+        let speeds = try #require(hooks.npcMovementSpeeds?(Self.actor))
+        #expect(speeds.ramp == MovementRamp(
+            accelerationTime: 1, decelerationTime: 2, angularAccelerationTime: 4
+        ))
+        #expect(speeds.brakingRamp?.decelerationTime == 0.4)
     }
 
     @Test func everyMovementHookIsHung() {

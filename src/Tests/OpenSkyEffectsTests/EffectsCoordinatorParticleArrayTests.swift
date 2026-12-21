@@ -38,6 +38,10 @@ private final class SkeletonWorld: EffectsWorld {
             names: ["Root", "Hand", "MagicNode", "Foot"]
         )
     }
+
+    func beamAim(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
 }
 
 @MainActor

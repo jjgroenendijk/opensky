@@ -349,3 +349,16 @@ struct MeleeCombatRuntimeTests {
         ])
     }
 }
+
+extension MeleeCombatRuntimeTests {
+    /// A world that keeps no charges lets every enchanted hit land.
+    @Test func aWorldWithoutChargesAlwaysPaysAnEnchantment() {
+        let profile = ItemEnchantmentProfile(
+            item: FormID(0x800), enchantment: .plugin(name: "base.esm", objectID: 0x801),
+            parts: [], name: "Fiery Sword",
+            castingType: .fireAndForget, delivery: .touch, type: .enchantment,
+            capacity: 100, costPerUse: 10, wornRestriction: nil
+        )
+        #expect(FakeMeleeWorld().payWeaponEnchantment(profile, by: .player))
+    }
+}

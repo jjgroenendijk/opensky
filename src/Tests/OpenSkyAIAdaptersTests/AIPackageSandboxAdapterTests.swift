@@ -1,0 +1,63 @@
+// The AI adapter answers a sandbox's offers and a package actor's space.
+
+@testable import OpenSkyAIAdapters
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkySessionTesting
+import OpenSkyWorldInterface
+import simd
+import Testing
+
+@MainActor
+struct AIPackageSandboxAdapterTests {
+    private let host = AIHost()
+    private let adapter: AIWorldAdapter
+    private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+    private static let chair = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+    private static let marker = ReferenceKey.plugin(name: "base.esm", objectID: 0x40)
+    private static let seatOffer = SandboxOffer.seat(
+        furniture: chair, index: 0, animation: 1, isSpecial: false
+    )
+    private static let markerOffer = SandboxOffer.idleMarker(marker, position: SIMD3(10, 0, 0))
+
+    init() {
+        adapter = AIWorldAdapter(game: host)
+    }
+
+    private static func request(usesIdleMarkers: Bool) -> SandboxSeatRequest {
+        var request = SandboxSeatRequest(
+            center: SIMD3(1, 2, 3), radius: 500, height: -50 ... 60,
+            sits: true, sleeps: false, usesSpecialFurniture: false
+        )
+        request.usesIdleMarkers = usesIdleMarkers
+        request.markerStep = 90
+        return request
+    }
+
+    @Test func idleMarkersJoinTheSeatsOnlyWhenTheSandboxAllowsThem() throws {
+        host.fakeFurniture.sandboxOffersResult = [Self.seatOffer]
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        idles.sandboxMarkersResult = [Self.markerOffer]
+
+        let seatsOnly = adapter.worlds.packageSandboxOffers(
+            for: Self.actor, in: Self.request(usesIdleMarkers: false)
+        )
+        #expect(seatsOnly == [Self.seatOffer])
+        #expect(idles.sandboxMarkersCalls.isEmpty)
+
+        let both = adapter.worlds.packageSandboxOffers(
+            for: Self.actor, in: Self.request(usesIdleMarkers: true)
+        )
+        #expect(both == [Self.seatOffer, Self.markerOffer])
+        #expect(idles.sandboxMarkersCalls.map(\.area) == [IdleSearchArea(
+            center: SIMD3(1, 2, 3), radius: 500, height: -50 ... 60, minimumStep: 90
+        )])
+    }
+
+    @Test func aPackageActorStandsInItsInterior() {
+        #expect(adapter.worlds.packageActorSpace(Self.actor) == nil)
+        host.fakeStreamer.cellLocationResult = .interior(FormID(0x40))
+        #expect(adapter.worlds.packageActorSpace(Self.actor) == .interior(FormID(0x40)))
+    }
+}

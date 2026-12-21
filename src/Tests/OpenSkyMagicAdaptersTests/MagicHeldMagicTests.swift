@@ -43,6 +43,13 @@ struct MagicHeldMagicTests {
         adapter.markEaten(Self.actor)
     }
 
+    @Test func aBodyThrownByThePlayerIsMarkedForItsImpact() {
+        let impulses = FakeImpulseRuntimePort()
+        host.fakeCombat.impulses = impulses
+        adapter.markThrownByPlayer(Self.actor)
+        #expect(impulses.markThrownByPlayerCalls == [Self.actor])
+    }
+
     @Test func aLetGoActorIsSetDownAndReleased() {
         host.fakeStreamer.actors.npcTransformResult = Self.moved
         let adapter = adapter

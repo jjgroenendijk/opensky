@@ -258,6 +258,10 @@ final class GraphBackedMeleeWorld: MeleeCombatWorld {
         []
     }
 
+    func meleeHasClearLine(to _: MeleeTarget) -> Bool {
+        true
+    }
+
     /// No idle tree here, so every swing plays.
     func startMeleeKillMove(on _: ReferenceKey, damage _: Float, action _: String) -> Bool {
         false

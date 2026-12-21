@@ -355,3 +355,37 @@ extension MagicArchetypeTests {
         #expect(coordinator.effects?.store.miscStats.value("Weapons Disarmed") == 1)
     }
 }
+
+extension MagicArchetypeTests {
+    // MARK: - Stacking
+
+    /// Casts the peak modifier from `spell`, and answers the sequences left running.
+    private func castPeak(
+        spell: UInt32, by caster: ReferenceKey, on coordinator: MagicCoordinator
+    ) -> [UInt64] {
+        _ = coordinator.withEffects { runtime in
+            runtime.apply(
+                [Self.entry(ActiveEffectFixture.peakResist, magnitude: 10, duration: 20)],
+                fromPlugin: ActiveEffectFixture.pluginName,
+                source: ActiveEffectSource(
+                    kind: .spell, record: .plugin(name: "base.esm", objectID: spell)
+                ),
+                caster: caster,
+                on: .player
+            )
+        }
+        return coordinator.effects?.active(on: .player).map(\.sequence) ?? []
+    }
+
+    /// Only the same spell by the same caster replaces its older peak cast.
+    @Test func aRecastPeakSpellReplacesOnlyItsOwnOlderCast() throws {
+        let coordinator = try makeCoordinator()
+        let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x700)
+        let first = castPeak(spell: 0x51, by: .player, on: coordinator)
+        let again = castPeak(spell: 0x51, by: .player, on: coordinator)
+        #expect(again.count == 1)
+        #expect(again != first)
+        #expect(castPeak(spell: 0x52, by: .player, on: coordinator).count == 2)
+        #expect(castPeak(spell: 0x51, by: other, on: coordinator).count == 3)
+    }
+}

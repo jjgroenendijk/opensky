@@ -52,6 +52,11 @@ extension CombatAcceptanceChain: MeleeCombatWorld {
         [MeleeTarget(key: Self.opponent, feet: opponentFeet)]
     }
 
+    /// The arena has no walls.
+    func meleeHasClearLine(to _: MeleeTarget) -> Bool {
+        true
+    }
+
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind? {
         combatBlock(of: target)
     }

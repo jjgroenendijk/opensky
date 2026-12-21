@@ -33,6 +33,10 @@ private final class FeetWorld: EffectsWorld {
     func detonateEffectExplosion(_: ReferenceKey, at position: SIMD3<Float>) {
         blasts.append(position)
     }
+
+    func beamAim(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
 }
 
 @MainActor
