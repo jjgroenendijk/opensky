@@ -165,6 +165,18 @@ struct ConditionTests {
         #expect(list.conditions[1].parameter2Name == "SecondParam")
     }
 
+    @Test func dropsParameterNamesAfterASkippedCondition() throws {
+        var list = ConditionList()
+        try list.decode(field: ctda(parameter1: 1))
+        try list.decode(field: ESMField(type: "CTDA", data: Data(count: 20)))
+        try list.decode(field: cis1("Skipped"))
+        try list.decode(field: ctda(parameter1: 2))
+        try list.decode(field: cis2("Kept"))
+
+        #expect(list.conditions.map(\.parameter1Name) == [nil, nil])
+        #expect(list.conditions.map(\.parameter2Name) == [nil, "Kept"])
+    }
+
     @Test func dropsParameterNamesWithNoPrecedingCondition() throws {
         var list = ConditionList()
         try list.decode(field: cis1("Orphan"))
