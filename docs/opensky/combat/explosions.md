@@ -21,7 +21,7 @@ The game's own rules are on the
    skill: times `1 + 0.5 x skill / 100` for the player, `1 + 2 x skill / 100` for an NPC.
 2. Plays sound 1 and sound 2 at the center.
 3. Shows the `MODL` model at the center for 2 s.
-4. Starts the `MNAM` image-space modifier. Its strength is `1 - (d / r)^2`, 0 at the
+4. Starts the `MNAM` image-space modifier when step 1 reached the player. Its strength is `1 - (d / r)^2`, 0 at the
    image-space radius `r`, measured to the camera.
 5. Casts the `EITM` enchantment on every actor it reached, from the shooter. The
    shooter can be one of them, unless the enchantment is hostile

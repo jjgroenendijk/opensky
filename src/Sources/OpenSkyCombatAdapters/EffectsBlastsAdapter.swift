@@ -28,6 +28,7 @@ import simd
 public protocol EffectsBlastsHost: AnyObject, SendableMetatype {
     var effects: any EffectsPort { get }
     var audio: any AudioPort { get }
+    var cinematicCamera: any CinematicCameraPort { get }
     var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
     var crime: any CrimePort { get }
@@ -53,6 +54,10 @@ extension EffectsBlastsAdapter {
 
     public func explosionViewer() -> SIMD3<Float>? {
         state.cameraPosition
+    }
+
+    public var isKillCamPlaying: Bool {
+        game.cinematicCamera.isPlaying
     }
 
     public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {

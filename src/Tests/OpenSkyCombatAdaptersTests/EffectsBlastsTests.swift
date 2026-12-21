@@ -32,6 +32,9 @@ struct EffectsBlastsTests {
         host.fakeCombat.applyHealthDamageResult = true
         #expect(adapter.explosionTargets().map(\.key) == [Self.actor])
         #expect(adapter.explosionViewer() == nil)
+        #expect(!adapter.isKillCamPlaying)
+        host.fakeCinematicCamera.isPlaying = true
+        #expect(adapter.isKillCamPlaying)
         #expect(adapter.applyExplosionDamage(10, to: Self.actor))
         #expect(!adapter.placeExplosionHazard(Self.light, at: .zero))
         adapter.playExplosionSound(Self.light, at: .zero)

@@ -16,6 +16,8 @@ public protocol ExplosionWorld: AnyObject {
     func explosionTargets() -> [MeleeTarget]
     /// Where the camera is, which sets the image-space strength.
     func explosionViewer() -> SIMD3<Float>?
+    /// The swap effect is then measured from the camera instead of the player.
+    var isKillCamPlaying: Bool { get }
     @discardableResult
     func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool
     func playExplosionSound(_ sound: ReferenceKey, at position: SIMD3<Float>)
@@ -59,6 +61,10 @@ public protocol ExplosionWorld: AnyObject {
 }
 
 extension ExplosionWorld {
+    public var isKillCamPlaying: Bool {
+        false
+    }
+
     public func showExplosionLight(_: ReferenceKey, at _: SIMD3<Float>) {}
     public func playExplosionImpact(_: ReferenceKey, at _: SIMD3<Float>) {}
 
