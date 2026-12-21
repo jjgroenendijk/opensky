@@ -11,7 +11,9 @@ The game's rules are on [the Skyrim page](../../skyrim/magic/soul-trap.md).
 
 Every death reaches the magic session once, from the
 same place that raises `OnDying` and `OnDeath`. The session looks for a soul trap effect on the
-dying actor and fills a gem for its caster.
+dying actor and fills a gem its caster carries, the player or an NPC. Only the player's trap shows
+the HUD line and counts in the journal. When the player and an NPC both trapped the actor, the
+player's trap gets the soul. The death of a caster first ends the traps it cast on resident actors.
 
 OpenSky gives an actor a black soul when
 its base record or its race carries `ActorTypeNPC`.
