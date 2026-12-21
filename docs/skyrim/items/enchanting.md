@@ -158,3 +158,12 @@ menu.
 
 With the Japanese or Chinese language, the game also takes characters in fixed code-point
 ranges.
+
+| Language | Ranges, hexadecimal, both ends included |
+| --- | --- |
+| Japanese | 3040–309F, 30A0–30FF, 4E00–9FFF, 3400–4DBF |
+| Chinese | 4E00–9FFF, 3400–4DBF, 20000–2A6DF, 2A700–2B73F, 2B740–2B81F, 2B820–2CEAF, 2CEB0–2EBEF, F900–FAFF, 2F800–2FA1F |
+
+The language is the game's language setting, `Japanese` or `Chinese`, in any letter case. Other
+languages get no extra range. One bad character refuses the whole name. Example: with the Japanese
+setting, the hiragana character 3042 is allowed even when the font list lacks it.

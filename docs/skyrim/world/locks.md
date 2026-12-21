@@ -52,6 +52,28 @@ authored level. The vanilla masters hold 146 leveled locks: 142 in `Skyrim.esm` 
 `Dragonborn.esm`. Most are Thieves Guild strongboxes (`TGRStrongbox`), jail evidence chests,
 and city doors.
 
+### The zone and its level
+
+L comes from an encounter zone: the reference's own, else the cell's, else the worldspace's. A zone
+remembers the level it got when the player entered it, and that level is L. With no remembered
+level, the game works one out: in short, the player's level kept between the zone's minimum and
+maximum. A maximum of 0 is no maximum. A zone with the "match PC below minimum" flag uses the
+player's level when it is below the minimum. A result of 0 becomes 1.
+
+Example: the player is level 4 and first meets a zone with minimum 10, maximum 20, and no remembered
+level. L is 10. With the "match PC below minimum" flag, L is 4.
+
+### The zone and its level
+
+L comes from an encounter zone: the reference's own, else the cell's, else the worldspace's. A zone
+remembers the level it got when the player entered it, and that level is L. With no remembered
+level, the game works one out: in short, the player's level kept between the zone's minimum and
+maximum. A maximum of 0 is no maximum. A zone with the "match PC below minimum" flag uses the
+player's level when it is below the minimum. A result of 0 becomes 1.
+
+Example: the player is level 4 and first meets a zone with minimum 10, maximum 20, and no remembered
+level. L is 10. With the "match PC below minimum" flag, L is 4.
+
 ## Broken locks
 
 Bytes 12 to 15 of `XLOC` are a broken-lock counter. Every reference with `XLOC` starts locked
@@ -138,6 +160,50 @@ door, which the shopkeeper owns, locks behind them. When the shop next loads, ev
 door and container in it is locked again. A thief who is in the shop at the moment the
 shopkeeper sets off for the door gets a shopkeeper who pursues them; once the shopkeeper is out,
 the list is no longer active and nobody is chased.
+
+While the list is active in the player's cell, the player cannot wait (`sNoWaitWarnToLeave`) or
+sleep (`sNoSleepWarnToLeave`). The list also ends when the package step that makes the actor follow
+the player out comes to its end.
+
+## Locking "as the owner"
+
+The owner flag (`abAsOwner` in Papyrus) changes nothing for a chest, or for a door with no teleport
+link. For a teleport door, the game looks at the cell of the door and the cell of the linked door.
+In each cell that has an owner, the active lock list ends. An unlock also sets "opened by the
+owner", and a lock clears it. A cell's owner here is its own owner, else its encounter zone's
+owner. The flag does not change the lock level, and it reports no crime.
+
+The same happens for the console lock and unlock commands with their owner number above 0, for the
+lock and unlock package steps, and for the script call that unlocks owned doors in a cell.
+
+Example: a script unlocks a shop's front door as the owner. The shop has an owner and the street
+has none. So the shop's list ends and the shop is marked "opened by the owner", and nothing changes
+for the street.
+
+`Lock(true)` on a reference with no lock makes one. `Lock(false)` there does nothing. Locking an
+open door closes it first.
+
+While the list is active in the player's cell, the player cannot wait (`sNoWaitWarnToLeave`) or
+sleep (`sNoSleepWarnToLeave`). The list also ends when the package step that makes the actor follow
+the player out comes to its end.
+
+## Locking "as the owner"
+
+The owner flag (`abAsOwner` in Papyrus) changes nothing for a chest, or for a door with no teleport
+link. For a teleport door, the game looks at the cell of the door and the cell of the linked door.
+In each cell that has an owner, the active lock list ends. An unlock also sets "opened by the
+owner", and a lock clears it. A cell's owner here is its own owner, else its encounter zone's
+owner. The flag does not change the lock level, and it reports no crime.
+
+The same happens for the console lock and unlock commands with their owner number above 0, for the
+lock and unlock package steps, and for the script call that unlocks owned doors in a cell.
+
+Example: a script unlocks a shop's front door as the owner. The shop has an owner and the street
+has none. So the shop's list ends and the shop is marked "opened by the owner", and nothing changes
+for the street.
+
+`Lock(true)` on a reference with no lock makes one. `Lock(false)` there does nothing. Locking an
+open door closes it first.
 
 ## Papyrus
 

@@ -51,6 +51,32 @@ A filled gem is stored in one of two ways:
 
 The HUD shows `sSoulCaptured`, or `sSoulGemTooSmall` when no carried gem holds the soul.
 
+## Who fills a gem
+
+Any actor can fill a gem. The gem must be in the inventory of the caster of the effect. The effect
+ends when its target or its caster dies. At that moment the target must be dead and the caster
+alive. If the caster is dead, nothing is filled. A soul can be taken only once: a second trap on
+the same body does nothing and shows no message.
+
+The game picks the gem like this:
+
+1. Only a gem whose record has no soul, and a copy with no soul in it.
+2. Its capacity must be at least the size of the soul.
+3. A black soul needs a gem that is marked to hold a person's soul.
+4. The smallest capacity wins.
+5. For a normal soul, when two gems have the same capacity, one that cannot hold a person's soul is
+   preferred. Else the first one found stays.
+
+Example: a caster with an empty petty, grand, and black gem traps a common soul. The petty gem is
+too small. The grand and black gems have the same capacity, so the grand gem is filled.
+
+When the soul is exactly the gem's capacity and the gem names a filled record, one empty gem is
+removed and one filled gem is added. Else one gem of the stack keeps the soul on its own copy.
+
+When the caster is the player, the HUD shows `sSoulCaptured` with a sound, or `sSoulGemTooSmall`.
+The second also shows when the player has no gem at all. When an NPC fills a gem or fails, nothing
+shows, and the player's soul count does not change.
+
 ## Papyrus
 
 `bool TrapSoul(Actor akTarget)` runs the same fill for the calling actor

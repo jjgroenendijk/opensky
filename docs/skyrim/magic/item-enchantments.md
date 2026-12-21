@@ -85,6 +85,11 @@ people". The weapon gets that share of the victim's soul charge, sized as [soul 
 
 UESP says it does not work with staves.
 
+In the game, Soul Siphon recharges the weapon in the hand that gave the killing hit. That weapon
+must be enchanted and use charge. When the weapon's own enchantment kills, it is that same weapon,
+if it is still in that hand. The amount is the perk's value x the charge of the victim's soul, and
+the weapon never goes above full. Example: a wolf with a petty soul gives `0.05 x 250 = 12.5`.
+
 ## A landed hit
 
 `ENIT` has no "ignore resistance" flag like `SPIT`
@@ -97,6 +102,11 @@ constant-effect enchantments have an `EFIT` duration of zero.
 
 Worn effects are not scaled by resistance. Resistance is for a hostile magnitude arriving from
 outside.
+
+The game puts an NPC's outfit on by the normal equip step, when it first sets up the actor's
+inventory. Each piece's effects start when that piece is put on. So they work before the player
+sees the actor, with no hit, combat, or player action. Example: an outfit ring that fortifies
+health already raises the NPC's health when the player first meets the NPC.
 
 ## The worn restriction
 

@@ -67,6 +67,53 @@ The per-level spread is not a multiply and round. UESP states "the exact method"
 The Creation Kit's worked example breaks ties the other way (health first), but gets the same
 numbers on every documented case, because ties only matter when the leftover runs out mid-pass.
 
+## Skills and attributes in the game
+
+Without the `ACBS` auto-calc flag:
+
+- A skill is the base skill plus the skill mod, both from `NPC_` `DNAM`. Race, class, and level
+  add nothing.
+- Health, magicka, and stamina are the race's starting value plus the `ACBS` offset. The three
+  numbers in `DNAM` are ignored.
+
+With the flag, the actor needs a race and a class. The base skills, the skill mods, and the three
+attributes in `DNAM` are ignored. The calculated values replace them when the record loads:
+
+```text
+skill   = 15 + race bonuses for the skill + class share, at most 100
+health  = race start + offset + (level - 1) x fNPCHealthLevelBonus + class share
+magicka = race start + offset + class share
+stamina = race start + offset + class share
+```
+
+The 15 and the 100 are built into the game. The skill shares divide
+`iAVDSkillsLevelUp` (8) x (level − 1) points by the class skill weights. The attribute shares divide
+`iAVDhmsLevelUp` (10) x (level − 1) points by the class attribute weights. The player's health
+takes `fPCHealthLevelBonus`.
+
+The game divides points like this:
+
+1. Each value gets `floor(points / sum of weights)` x its weight.
+2. Skill points above the cap of 100 go back. They are divided again among the skills that are
+   below the cap and have a weight above 0.
+3. The points left over are given out in order of weight, highest first. Each value gets at most
+   as many as its weight.
+
+Example: an actor of level 5 whose class has attribute weights health 2, magicka 1, and stamina 3
+shares 40 points. Each value gets 6 x its weight: 12, 6, and 18. The 4 points left go to stamina
+(3) and then health (1). The shares are health 13, magicka 6, and stamina 21.
+
+The game calculates these values:
+
+- when the record loads;
+- when a template gives its stats. Use Stats copies the `DNAM` values, class, level, and offsets.
+  A template with PC Level Mult forces the calculated way;
+- when the level of a PC Level Mult actor is calculated again.
+
+The level of a PC Level Mult actor is `floor(player level x level word x 0.001)`. Then the minimum
+and the maximum apply, and 0 means no limit. Example: a player level of 25 and a level word of
+1100 give `floor(27.5)`, so 27.
+
 ## How the formula was checked
 
 The Creation Kit writes its own calculated health, magicka, and stamina into every `NPC_` `DNAM`.

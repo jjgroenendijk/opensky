@@ -152,6 +152,16 @@ charge". So a staff cast:
   when the perk's own conditions pass. The rule is the same for an NPC and the player.
 - gives no skill experience, and cannot be dual cast.
 
+### Which hand holds a staff
+
+The menu sends the hand of the button that was pressed. When the `ETYP` slot has parent slots and
+does not use all of them, the pressed hand is used. This is the case for `EitherHand`. Else the
+slot's own hand is used. But a weapon with `RightHand` or `LeftHand` also takes the pressed hand
+when the actor's race has the Can Dual Wield flag. So the player can hold any one-handed staff in
+the left hand. In the masters, 88 weapons have "Staff" in the editor ID: 70 use `RightHand` and 18
+use `EitherHand`. An NPC of a race without the flag holds a `RightHand` staff only in the right
+hand.
+
 ## What refuses a cast
 
 A player refusal also shows a HUD notice from a string setting: `sMagicCastInsufficientMagicka`
@@ -174,6 +184,15 @@ zero duration, meaning "as long as the actor has it".
 A greater power works once per game day, and a second cast that day is refused. Lesser powers have
 no limit: "Unlike Greater Powers, each Lesser Power can be used an unlimited number of times per
 day."
+
+## The voice slot
+
+An actor has one voice slot. It holds one shout, one greater power, or one lesser power, and a new
+one replaces the old one. Any other kind of spell is refused there. A spell goes to the voice slot
+when its `ETYP` is the Voice slot. The menu's equip button for either hand gives the same result,
+because the Voice slot has no hand to choose from. Equipping sends the unequip event of the old one
+and then the equip event of the new one. For the player, the "magic select" interface sound plays.
+Example: equipping a lesser power while a shout is equipped removes the shout from the slot.
 
 ## Input
 

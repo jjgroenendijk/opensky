@@ -97,3 +97,9 @@ fades its body out over 0.5 s, then moves. An NPC that is not loaded moves at on
 the `FNAM` "Minimal Use" flag (0x08) is left out of an NPC's path when another way exists. The
 open sound of a normal load door starts as it is used and plays over the fade, so most of an
 open animation is hidden by the black. Most automatic doors have no model and so no animation.
+
+A move whose linked door cannot be found still fades back in
+([a failed door transition](../ui/loading-screens.md#a-failed-door-transition)).
+
+A move whose linked door cannot be found still fades back in
+([a failed door transition](../ui/loading-screens.md#a-failed-door-transition)).

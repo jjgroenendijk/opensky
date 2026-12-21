@@ -114,6 +114,12 @@ physics engine's own units, which would make this damage rare. The same contact 
 event only when the separating speed times 69.99 is at least 60, except between some collision
 layer pairs.
 
+For the second rule, the struck reference must also not be destroyed and not be an actor. Neither
+side may be a projectile.
+
+For the second rule, the struck reference must also not be destroyed and not be an actor. Neither
+side may be a projectile.
+
 ```mermaid
 flowchart TD
     C[Physics contact event] --> A{Struck reference is an actor?}
