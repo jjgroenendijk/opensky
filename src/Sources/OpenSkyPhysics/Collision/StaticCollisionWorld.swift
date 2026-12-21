@@ -20,6 +20,8 @@ nonisolated public struct StaticCollisionShape: Sendable {
     /// Another character's controller body: a wall that never counts as ground
     /// (docs/skyrim/physics/character-contacts.md).
     public var isCharacterController = false
+    /// The Havok collision layer of the body, where the mesh gives one.
+    public var layer: UInt8?
 
     public init(
         reference: FormID,

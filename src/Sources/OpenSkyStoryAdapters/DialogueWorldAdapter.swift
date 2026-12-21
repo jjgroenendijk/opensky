@@ -42,8 +42,8 @@ public protocol DialogueWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `DialogueWorld` from the session systems `game` owns.
 /// Every host a `DialogueWorldAdapter` part reads, all one object.
-public typealias DialogueWorldHosts = DialogueAimHost & DialogueCameraFocusHost &
-    DialogueOutcomesHost & DialogueSpeakersHost & DialogueWorldHost
+public typealias DialogueWorldHosts = DialogueAimHost & DialogueBodiesHost &
+    DialogueCameraFocusHost & DialogueOutcomesHost & DialogueSpeakersHost & DialogueWorldHost
 
 public final class DialogueWorldAdapter {
     public let game: any DialogueWorldHost
@@ -60,7 +60,9 @@ public final class DialogueWorldAdapter {
     }
 
     public var speakers: DialogueSpeakersAdapter {
-        DialogueSpeakersAdapter(game: hosts, voiceTypes: voiceTypes)
+        DialogueSpeakersAdapter(
+            game: hosts, voiceTypes: voiceTypes, bodies: DialogueBodiesAdapter(game: hosts)
+        )
     }
 
     public var aim: DialogueAimAdapter {

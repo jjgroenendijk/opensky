@@ -12,7 +12,7 @@ nonisolated public enum PlayerViewRay {
         mode: CameraMovementMode,
         camera: FreeFlyCamera,
         feetPosition: SIMD3<Float>,
-        reach: Float = InteractionRay.defaultMaximumDistance
+        reach: InteractionReach = .normal
     ) -> InteractionRay? {
         let origin: SIMD3<Float>
         switch mode {
@@ -24,6 +24,9 @@ nonisolated public enum PlayerViewRay {
             origin = ThirdPersonCamera.pivot(feetPosition: feetPosition)
                 + camera.right * ThirdPersonCamera.shoulderOffset
         }
-        return InteractionRay(origin: origin, direction: camera.forward, maximumDistance: reach)
+        return InteractionRay(
+            origin: origin, direction: camera.forward, maximumDistance: reach.cast,
+            limit: reach.limit
+        )
     }
 }

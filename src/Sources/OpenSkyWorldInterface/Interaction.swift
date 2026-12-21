@@ -295,19 +295,42 @@ nonisolated public struct InteractionAnimationEvent: Equatable, Sendable {
     }
 }
 
+/// How far the crosshair's cast goes, and how far its target may be
+/// (docs/skyrim/world/interaction.md).
+nonisolated public struct InteractionReach: Equatable, Sendable {
+    public let cast: Float
+    public let limit: Float
+
+    public static let normal = Self(
+        cast: InteractionRay.defaultMaximumDistance, limit: InteractionRay.defaultMaximumDistance
+    )
+    /// The limit for an actor of an extra large race. It does not lengthen the cast.
+    public static let extraLargeLimit: Float = 500
+
+    public init(cast: Float, limit: Float) {
+        self.cast = cast
+        self.limit = limit
+    }
+}
+
 /// Finite normalized world-space ray. A nil ray means the current camera mode
 /// does not participate in interaction targeting (fly mode today).
 nonisolated public struct InteractionRay: Equatable, Sendable {
-    public static let defaultMaximumDistance: Float = 192
+    /// The program default of the use key's pick length.
+    public static let defaultMaximumDistance: Float = 180
 
     public let origin: SIMD3<Float>
     public let direction: SIMD3<Float>
+    /// How far the cast goes.
     public let maximumDistance: Float
+    /// How far a use-key target may be, which is less than the cast during Telekinesis.
+    public let limit: Float
 
     public init?(
         origin: SIMD3<Float>,
         direction: SIMD3<Float>,
-        maximumDistance: Float = defaultMaximumDistance
+        maximumDistance: Float = defaultMaximumDistance,
+        limit: Float? = nil
     ) {
         let length = simd_length(direction)
         guard length.isFinite, length > 1e-6, maximumDistance.isFinite, maximumDistance > 0 else {
@@ -316,6 +339,7 @@ nonisolated public struct InteractionRay: Equatable, Sendable {
         self.origin = origin
         self.direction = direction / length
         self.maximumDistance = maximumDistance
+        self.limit = limit ?? maximumDistance
     }
 
     public var bounds: ModelBounds {

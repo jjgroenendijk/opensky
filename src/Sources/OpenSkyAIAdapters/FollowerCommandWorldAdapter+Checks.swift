@@ -38,7 +38,7 @@ extension FollowerCommandWorldAdapter {
                 let camera = game.gameSession?.freeFlyCamera,
                 let ray = InteractionRay(
                     origin: camera.position, direction: camera.forward,
-                    maximumDistance: owner.pickReach
+                    maximumDistance: owner.pickReach.cast
                 )
             else { return nil }
             let hit = game.streamer.nearestCollisionHit(ray: ray)
@@ -55,6 +55,14 @@ extension FollowerCommandWorldAdapter {
             }
             guard let point = terrain ?? hit?.position else { return nil }
             return FollowerCommandTarget(key: nil, kind: .ground, position: point)
+        }
+
+        func playerHoldsTelekinesis() -> Bool {
+            guard
+                let index = ActorValueIdentity.index(named: "Telekinesis"),
+                let holder = game.actorWorld.actorValueHolder(for: .player)
+            else { return false }
+            return game.actorValues.runtime?.value(at: index, on: holder) ?? 0 > 0
         }
 
         func followerMorality(_ follower: ReferenceKey) -> Float {

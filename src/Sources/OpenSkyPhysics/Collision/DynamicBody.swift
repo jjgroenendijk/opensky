@@ -420,13 +420,15 @@ nonisolated public struct DynamicBody: Sendable {
         return definition.colliderShapes.compactMap { shape in
             let transform = matrix * shape.transform
             guard let local = NIFCollisionModel.bounds(of: shape.geometry) else { return nil }
-            return StaticCollisionShape(
+            var placed = StaticCollisionShape(
                 reference: reference,
                 transform: transform,
                 geometry: shape.geometry,
                 bounds: local.transformed(by: transform),
                 material: shape.material
             )
+            placed.layer = definition.collisionLayer
+            return placed
         }
     }
 

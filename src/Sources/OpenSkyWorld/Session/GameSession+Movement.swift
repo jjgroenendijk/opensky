@@ -383,7 +383,9 @@ extension GameSession.MovementSteps {
         frame.deltaTime = delta
         let ray = PlayerViewRay.make(
             mode: session.movementMode, camera: session.freeFlyCamera, feetPosition: feet,
-            reach: MeleeMagnetism.maximumDistance
+            reach: InteractionReach(
+                cast: MeleeMagnetism.maximumDistance, limit: MeleeMagnetism.maximumDistance
+            )
         )
         let sighting = ray.flatMap { session.motion.magnetismSighting?($0) }
         let change = session.motion.magnetism.step(

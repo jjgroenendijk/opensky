@@ -11,6 +11,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -75,11 +76,19 @@ public final class FollowerCommandWorldAdapter {
         favorStateChanged(follower, isDoingFavor: true)
     }
 
-    /// Command mode picks a target farther away than the use key reaches.
-    public var pickReach: Float {
+    /// Command mode picks a target farther away than the use key reaches. A Telekinesis
+    /// effect makes the cast longer, and the use key still reaches no farther.
+    public var pickReach: InteractionReach {
         let commands = game.followerCommands
-        return commands.isChoosing ? commands.settings.pickDistance
-            : InteractionRay.defaultMaximumDistance
+        if commands.isChoosing {
+            let distance = commands.settings.pickDistance
+            return InteractionReach(cast: distance, limit: distance)
+        }
+        guard checks.playerHoldsTelekinesis() else { return .normal }
+        return InteractionReach(
+            cast: max(InteractionReach.normal.cast, tasksHost.magic.holdSettings.telekinesisReach),
+            limit: InteractionReach.normal.limit
+        )
     }
 
     /// The use key in command mode commands the target under the crosshair, or the

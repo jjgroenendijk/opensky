@@ -45,18 +45,20 @@ public protocol DialogueSpeakersHost: AnyObject, SendableMetatype {
 public struct DialogueSpeakersAdapter {
     public let game: any DialogueSpeakersHost
     public let voiceTypes: DialogueVoiceTypeCache
+    let bodies: DialogueBodiesAdapter
 }
 
 extension DialogueSpeakersAdapter {
     /// Hostile actors are left out, and so are actors `ray` cannot reach and actors the
-    /// player may not talk to. A dead actor stays, to be searched. An actor with no passing
-    /// topic still opens an empty menu, so the condition trace can explain why.
+    /// player may not talk to, or whose furniture disables activation. A dead actor stays, to
+    /// be searched. An actor with no passing topic still opens an empty menu, so the
+    /// condition trace can explain why.
     public func talkCandidates(along ray: InteractionRay) -> [TalkCandidate] {
         let streamer = game.streamer
         return game.actorWorld.combatActors().compactMap { observation in
             // The reach test comes first: the mount prompt runs perk entry points, and only
             // actors near the ray need it.
-            guard TalkTargetPicker.mayReach(observation.feet, along: ray) else { return nil }
+            guard bodies.mayPick(observation, along: ray) else { return nil }
             let mountLabel = observation.isDead ? nil
                 : game.mountWorld.promptLabel(for: observation.key)
             guard
@@ -77,20 +79,13 @@ extension DialogueSpeakersAdapter {
                 actionLabel: mountLabel
             )
             candidate.isDead = observation.isDead
-            candidate.bodyParts = longBodyParts(of: observation)
+            bodies.fill(&candidate, from: observation)
+            candidate.isExtraLarge = game.effectsWorld.race(of: observation.key)?.details
+                .properties?.size == SocialLimits.largeCreatureRaceSize
             candidate.opensPockets = !observation.isDead
                 && activationRule(observation.key).opensPockets
             return candidate
         }
-    }
-
-    /// A long body, such as a horse's, from its skeleton's bound; empty for an upright one.
-    private func longBodyParts(of observation: CombatActorObservation) -> [TalkBodyPart] {
-        guard
-            let halfExtents = game.streamer.npcBodyHalfExtents?(observation.key),
-            let shape = LongBodyShape(halfExtents: halfExtents, scale: observation.scale)
-        else { return [] }
-        return TalkBodyPart.parts(of: shape, feet: observation.feet, yaw: observation.yaw)
     }
 
     private func mayTalk(to actor: ReferenceKey, mountLabel: String?) -> Bool {

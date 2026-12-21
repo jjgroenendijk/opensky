@@ -28,29 +28,39 @@ action words come from string settings ([HUD](#hud)).
 
 The game view gives a view ray in first and third person. In fly mode, and while the activate
 control is disabled, it gives none: no pick runs, the target is cleared, and no prompt shows.
-The ray is normalized, finite, 192 units long, and runs along the view direction. It starts at the
+The ray is normalized, finite, 180 units long, and runs along the view direction. It starts at the
 eye in first person. In third person it starts at the orbit pivot, the eye height above the feet,
 moved sideways by the shoulder offset, not at the camera 167 units behind: from there a door
 80 units ahead was out of reach. Grabbing a loose object aims along the same ray.
 
-- [WARNING] OpenSky picks an actor by its capsules, not by its hit bodies and drawn model. A long
-  body, such as a horse's, adds the capsule along its length and the two end balls from its
-  skeleton's `BBX` bound ([character shapes](../physics/character-shapes.md)). So a horse can be
-  picked along its flank, also from the third-person ray beside the player. Its raised head and its
-  legs lie outside these shapes and cannot be picked.
+The ray carries two lengths: how far the cast goes, and how far a target may be. Follower command
+mode raises both to `fFavorRequestPickDistance`. While the player holds a Telekinesis effect, only
+the cast gets longer.
+
+`ActivationPick` holds the rules, without any state. The streamer gives it two hits:
+
+- The exact hit is the nearest thing on the thin ray.
+- The fuzzy hit comes from a 16-unit sphere that moves along the ray. Each shape gives the point
+  where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is free.
+
+Only then is each hit turned into a usable target. A wall is not usable, so a door beside the ray
+wins in front of it. The limit is checked last, and only for the winner.
+
+Each placed collision shape keeps the Havok layer of its body. The fuzzy test leaves out the static,
+terrain, ground, and portal layers.
 
 The broad phase searches the loaded static collision trees with the ray's bounds. The exact test
 checks triangle meshes, convex faces, boxes, spheres, and capsules, after moving the ray into each
 shape's local space. The ray keeps its original parameter through that move, so distances stay
 right under rotation and uneven scale. Equal distances go to the lower `REFR` FormID.
 
-The nearest collision hit is found first, and only then is its usable data looked up. So a wall
-hides an activator behind it, also where the game's fuzzy test would find it.
-
-Actors are not in the collision trees. A second test checks the view ray against actor capsules,
-and an actor becomes a normal target with the action "Talk". Only an actor near the ray gets its
-prompt worked out, such as `sRide`. The nearest solid hit still blocks it: an actor counts only if
-it is nearer than any geometry on the ray ([dialogue menu](../ui/dialogue-menu.md)).
+Actors are not in the collision trees. Each actor near the ray brings its own shapes: the upright
+capsule, the capsules of a long body from its skeleton's `BBX` bound
+([character shapes](../physics/character-shapes.md)), and its hit bodies at the drawn pose. So a
+horse can be picked at its head and legs. The thin ray tests the hit bodies, and the capsules only
+for an actor without hit bodies. A ragdoll gives its own bodies. Only an actor near the ray gets its
+prompt worked out, such as `sRide`. A picked actor becomes a normal target with the action "Talk"
+([dialogue menu](../ui/dialogue-menu.md)).
 
 ## Activation
 

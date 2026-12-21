@@ -127,6 +127,7 @@ nonisolated struct ShapePlacement: Sendable {
     let key: CellCollisionPartitionKey
     let transform: float4x4
     let reference: FormID
+    let layer: UInt8
 }
 
 nonisolated public struct CellCollisionGridEntry: Sendable {

@@ -65,7 +65,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                     placement: ShapePlacement(
                         key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
                         transform: placement.transform * body.transform * shape.transform,
-                        reference: placement.reference
+                        reference: placement.reference,
+                        layer: body.collisionLayer
                     ),
                     materialTypes: materialTypes,
                     into: &accumulator
@@ -82,7 +83,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     ) -> [NavigationObstaclePiece] {
         let roles = owner.modelIndex.collisionLayerRolesBuildingIfNeeded()
         return bodies.compactMap { bodyIndex, body in
-            guard roles.cutsNavmesh(layer: UInt32(body.rigidBodyFilter.layer & 0x7F)) else {
+            guard roles.cutsNavmesh(layer: UInt32(body.collisionLayer)) else {
                 return nil
             }
             let bounds = body.shapes.enumerated().flatMap { shapeIndex, shape in
@@ -176,7 +177,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             reference: placement.reference,
             transform: placement.transform,
             partitions: partitioning.partitions,
-            material: shape.material.flatMap(materialTypes.material(forHavokMaterial:))
+            material: shape.material.flatMap(materialTypes.material(forHavokMaterial:)),
+            layer: placement.layer
         )
         accumulator.shapes.append(contentsOf: placed)
         accumulator.stats.shapeCount += 1

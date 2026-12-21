@@ -12,8 +12,8 @@ import simd
 
 @MainActor
 final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeWorldHost,
-    DialogueAimHost, DialogueCameraFocusHost, DialogueOutcomesHost, DialogueSpeakersHost,
-    DialogueWorldHost,
+    DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueOutcomesHost,
+    DialogueSpeakersHost, DialogueWorldHost,
     MiscStatsDaysHost,
     StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost, StorySocialSearchHost,
     StorySocialActsHost, StoryWorldHost, StoryPlayerDetectionHost
@@ -32,6 +32,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeFaceMorphs = FakeFaceMorphPort()
     let fakeFactions = FakeFactionPort()
     let fakeFurniture = FakeFurniturePort()
+    let fakeRagdollWorld = FakeRagdollWorldPort()
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeFollowerCommandWorld = FakeFollowerCommandWorldPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
@@ -121,6 +122,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var faceMorphs: any FaceMorphPort {
         fakeFaceMorphs
+    }
+
+    var ragdollWorld: any RagdollWorldPort {
+        fakeRagdollWorld
     }
 
     var factions: any FactionPort {

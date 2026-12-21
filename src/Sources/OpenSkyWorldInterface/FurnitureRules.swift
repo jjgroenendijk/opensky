@@ -10,6 +10,8 @@ nonisolated public struct FurnitureRules: Equatable, Sendable {
     public var mustExitToTalk = false
     /// `MNAM` 0x04000000: a dragon's perch.
     public var isPerch = false
+    /// `MNAM` 0x02000000: the crosshair does not pick an actor who sits or sleeps here.
+    public var disablesActivation = false
     /// `FNAM` 0x02: a Sandbox package does not pick it.
     public var ignoredBySandbox = false
     /// `NAM1`: a spell on the actor while it uses the furniture.

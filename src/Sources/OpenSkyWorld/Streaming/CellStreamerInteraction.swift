@@ -26,49 +26,75 @@ extension CellStreamer.ResidentSteps {
         streamer.events.onInteractionTargetChanged?(pick.target)
     }
 
-    /// What one view ray points at: the nearest activatable object, or the nearest
-    /// actor in front of it. The solid hit is the occluder test, so an actor behind
-    /// a shut door is not a Talk target.
+    /// What one view ray points at. The thin ray and the moving sphere each give one hit,
+    /// `ActivationPick` chooses between the usable ones, and the reach is checked last, so a
+    /// winner that is too far leaves no target.
     private func pickInteraction(
         ray: InteractionRay, hit: InteractionRayHit?
     ) -> (target: InteractionTarget?, speaker: ReferenceKey?) {
-        let solid = hit.flatMap { hit in
-            activeInteraction(reference: hit.reference).flatMap {
-                $0.isAutomaticDoor ? nil : $0
-            }.map {
-                InteractionTarget(
-                    interaction: $0, hitPosition: hit.position, distance: hit.distance
-                )
-            }
+        let actors = streamer.talk.candidateSource?(ray) ?? []
+        let bodies = actors.flatMap(\.exactShapes)
+        let nearest = { (hit: InteractionRayHit?, ray: InteractionRay) in
+            [hit, InteractionRaycaster.nearestHit(ray: ray, shapes: bodies)]
+                .compactMap(\.self).min { $0.distance < $1.distance }
+        }
+        let touches = ActivationPick.touches(
+            along: ray,
+            shapes: streamer.collision
+                .collisionCandidates(overlapping: ActivationPick.bounds(of: ray))
+                .filter { !$0.isFixedScenery } + actors.flatMap(\.touchShapes)
+        )
+        let fuzzy = ActivationPick.fuzzyWinner(of: touches, along: ray) { sight in
+            nearest(streamer.collision.nearestCollisionHit(ray: sight), sight)
+        }
+        let winner = ActivationPick.winner(
+            exact: nearest(hit, ray).flatMap { target(at: $0, actors: actors) },
+            fuzzy: fuzzy.flatMap { target(at: $0, actors: actors) }
+        )
+        let actor = actors.first { $0.reference == winner?.interaction.reference }
+        let limit = actor?.isExtraLarge == true
+            ? max(ray.limit, InteractionReach.extraLargeLimit) : ray.limit
+        guard let winner, winner.distance <= limit else {
+            return (streamer.transitions.shownAutomaticDoor(), nil)
+        }
+        return (winner, actor?.key)
+    }
+
+    /// The usable object behind a hit. An automatic door has no prompt of its own here.
+    private func target(
+        at hit: InteractionRayHit, actors: [TalkCandidate]
+    ) -> InteractionTarget? {
+        if let actor = actors.first(where: { $0.reference == hit.reference }) {
+            return Self.talkTarget(actor, at: hit)
         }
         guard
-            let actor = TalkTargetPicker.nearest(
-                ray: ray, candidates: streamer.talk.candidateSource?(ray) ?? []
-            ),
-            actor.distance < (hit?.distance ?? .greatestFiniteMagnitude)
-        else {
-            return (solid ?? streamer.transitions.shownAutomaticDoor(), nil)
-        }
-        return (Self.talkTarget(actor), actor.candidate.key)
+            let interaction = activeInteraction(reference: hit.reference),
+            !interaction.isAutomaticDoor
+        else { return nil }
+        return InteractionTarget(
+            interaction: interaction, hitPosition: hit.position, distance: hit.distance
+        )
     }
 
     /// One picked actor as a crosshair target, so HUD prompt, compass and readout read it the
     /// usual way. No sounds: a greeting is voice, not the base record's activation sound.
     /// A dead actor is searched, as a container is.
-    private static func talkTarget(_ hit: TalkHit) -> InteractionTarget {
-        let action: InteractionAction = hit.candidate.isDead ? .search : .talk
+    private static func talkTarget(
+        _ actor: TalkCandidate, at hit: InteractionRayHit
+    ) -> InteractionTarget {
+        let action: InteractionAction = actor.isDead ? .search : .talk
         var interaction = PlacedInteraction(
-            reference: hit.candidate.reference,
-            base: hit.candidate.base,
-            position: hit.candidate.feet,
-            name: hit.candidate.name,
+            reference: actor.reference,
+            base: actor.base,
+            position: actor.feet,
+            name: actor.name,
             action: action,
-            actionLabel: hit.candidate.actionLabel ?? action.defaultLabel,
+            actionLabel: actor.actionLabel ?? action.defaultLabel,
             sounds: nil
         )
-        interaction.hasLabelOverride = hit.candidate.actionLabel != nil
-        interaction.talkOpensPockets = hit.candidate.opensPockets
-        interaction.isCorpse = hit.candidate.isDead
+        interaction.hasLabelOverride = actor.actionLabel != nil
+        interaction.talkOpensPockets = actor.opensPockets
+        interaction.isCorpse = actor.isDead
         return InteractionTarget(
             interaction: interaction,
             hitPosition: hit.position,

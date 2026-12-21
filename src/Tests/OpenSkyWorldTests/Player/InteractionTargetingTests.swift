@@ -1,7 +1,9 @@
 // Walk-mode targeting and engine-owned activation events over synthetic
 // streamed scenes. A nil interaction ray represents fly mode.
 
+import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyWorld
 import OpenSkyWorldFixtures
@@ -85,6 +87,80 @@ extension CellStreamerTests {
             interactionRay: Fixture.interactionRay(from: Fixture.center, to: targetPosition)
         )
 
+        #expect(streamer.interactionTarget == nil)
+    }
+
+    /// A streamer over one cell with `shapes` and `interactions`.
+    private func pickStreamer(
+        shapes: [StaticCollisionShape], interactions: [PlacedInteraction] = []
+    ) -> CellStreamer {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: Dictionary(uniqueKeysWithValues: interactions.map { ($0.reference, $0) }),
+            staticCollision: Fixture.collisionSet(shapes: shapes)
+        )))
+        return streamer
+    }
+
+    private func ahead(cast: Float = InteractionRay.defaultMaximumDistance) -> InteractionRay? {
+        InteractionRay(
+            origin: Fixture.center, direction: SIMD3(1, 0, 0), maximumDistance: cast,
+            limit: InteractionRay.defaultMaximumDistance
+        )
+    }
+
+    /// The line meets the wall, and the door stands 9 units beside the line in front of it.
+    @Test
+    func aDoorBesideTheLineIsPickedInFrontOfAWall() {
+        var wall = Fixture.collisionShape(
+            reference: 0x31, position: Fixture.center + SIMD3(30, 0, 0)
+        )
+        wall.layer = 1
+        let position = Fixture.center + SIMD3<Float>(20, 10, 0)
+        let door = Fixture.interaction(reference: 0x32, position: position)
+        let streamer = pickStreamer(
+            shapes: [wall, Fixture.collisionShape(reference: 0x32, position: position)],
+            interactions: [door]
+        )
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
+        #expect(streamer.interactionRayHit?.reference == FormID(0x31))
+        #expect(streamer.interactionTarget?.interaction == door)
+    }
+
+    /// The reach is checked last: a winner that is too far leaves no target.
+    @Test
+    func aTargetPastTheLimitIsDroppedAlsoWhenTheCastIsLonger() {
+        let far = Fixture.center + SIMD3<Float>(250, 0, 0)
+        let lever = Fixture.interaction(reference: 0x32, position: far, action: .activate)
+        let streamer = pickStreamer(
+            shapes: [Fixture.collisionShape(reference: 0x32, position: far)],
+            interactions: [lever]
+        )
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead(cast: 400))
+        #expect(streamer.interactionRayHit?.reference == FormID(0x32))
+        #expect(streamer.interactionTarget == nil)
+    }
+
+    /// An actor of an extra large race is a target up to 500 units, inside the cast.
+    @Test
+    func anExtraLargeActorIsPickedFromFartherAway() {
+        let streamer = pickStreamer(shapes: [])
+        var dragon = TalkCandidate(
+            key: .generated(4), reference: FormID(0x44), base: FormID(0x45),
+            feet: Fixture.center + SIMD3(250, 0, -64), name: "Dragon"
+        )
+        streamer.talk.candidateSource = { _ in [dragon] }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead(cast: 400))
+        #expect(streamer.interactionTarget == nil && streamer.talk.speaker == nil)
+        dragon.isExtraLarge = true
+        streamer.talk.candidateSource = { _ in [dragon] }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead(cast: 400))
+        #expect(streamer.interactionTarget?.interaction.action == .talk)
+        #expect(streamer.talk.speaker == .generated(4))
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
         #expect(streamer.interactionTarget == nil)
     }
 }

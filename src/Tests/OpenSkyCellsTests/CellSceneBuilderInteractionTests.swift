@@ -57,7 +57,7 @@ extension CellSceneBuilderTests {
 
     /// Each mesh marker is a seat in world space, with the record's keyword and disabled
     /// entries for its index. `MNAM` 0b10 turns marker 0 off. The root drops to the floor,
-    /// and every seat carries the record's perch, sandbox, and spell flags.
+    /// and every seat carries the record's perch, activation, sandbox, and spell flags.
     @Test(.enabled(if: Self.hasDevice))
     func furnitureSeatsTakeMarkersAndKeywords() throws {
         try writeLooseFile("meshes/furniture/block.nif", Self.furnitureNIF)
@@ -66,7 +66,7 @@ extension CellSceneBuilderTests {
         disabledEntries.appendUInt16(2)
         var flags = Data()
         flags.appendUInt16(0x02)
-        let keyword = ESMFixture.field("MNAM", ESMFixture.u32(0x0400_0002))
+        let keyword = ESMFixture.field("MNAM", ESMFixture.u32(0x0600_0002))
             + ESMFixture.field("FNAM", flags)
             + ESMFixture.field("NAM1", ESMFixture.u32(0x777))
             + ESMFixture.field("ENAM", ESMFixture.u32(0))
@@ -94,9 +94,11 @@ extension CellSceneBuilderTests {
         #expect(seats[0].entryPoints == 0)
         #expect(!seats[0].isEnabled)
         #expect(seats[1].isEnabled)
-        #expect(seats[0].rules == FurnitureRules(
+        var rules = FurnitureRules(
             isPerch: true, ignoredBySandbox: true, associatedSpell: FormID(0x777)
-        ))
+        )
+        rules.disablesActivation = true
+        #expect(seats[0].rules == rules)
     }
 
     /// An automatic door is marked as one; a parent-only reference stays a target, flagged

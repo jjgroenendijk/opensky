@@ -27,9 +27,11 @@ struct CellVehicleCollisionTests {
     }
 
     private static func split() -> (fixed: StaticCollisionSet, vehicles: [CellVehicleCollision]) {
+        var cartBox = box(cart, at: [0, -200, 10])
+        cartBox.layer = 2
         let set = StaticCollisionSet(
             location: nil,
-            shapes: [box(cart, at: [0, -200, 10]), box(rock, at: [500, 0, 10])],
+            shapes: [cartBox, box(rock, at: [500, 0, 10])],
             stats: StaticCollisionStats()
         )
         return CellVehicleCollision.split(set, followers: [cart: placement])
@@ -48,6 +50,7 @@ struct CellVehicleCollisionTests {
         let moved = try #require(vehicle.shapes(at: pose, overlapping: everywhere).first)
         #expect(moved.transform.columns.3 == SIMD4(0, 100, 10, 1))
         #expect(moved.bounds.min == [-10, 90, 0])
+        #expect(moved.layer == 2)
         let oldSpot = ModelBounds(min: [-5, -205, 5], max: [5, -195, 15])
         #expect(vehicle.shapes(at: pose, overlapping: oldSpot).isEmpty)
     }

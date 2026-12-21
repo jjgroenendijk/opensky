@@ -25,6 +25,7 @@ public protocol FollowerCommandTasksHost: AnyObject, SendableMetatype {
     var furniture: any FurniturePort { get }
     var inventory: any InventoryPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
+    var magic: any MagicPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
 }
