@@ -10,7 +10,6 @@ nonisolated struct MembraneHolesFrame {
 
     struct Cut {
         let target: MembraneTarget
-        let texture: String
         /// 0 to 1: a pixel whose holes green is below it is thrown away.
         let reference: Float
         let slot: Int
@@ -33,8 +32,7 @@ nonisolated struct MembraneHolesFrame {
             guard slot < Self.slotCount else { continue }
             if slot == textures.count { textures.append(path) }
             cuts.append(Cut(
-                target: membrane.target, texture: path, reference: membrane.alphaReference,
-                slot: slot
+                target: membrane.target, reference: membrane.alphaReference, slot: slot
             ))
         }
     }

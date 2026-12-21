@@ -5,8 +5,8 @@
 public import OpenSkyCells
 import OpenSkyFormatsESM
 import OpenSkyGameData
-public import OpenSkyPhysics
-public import OpenSkyPlayer
+import OpenSkyPhysics
+import OpenSkyPlayer
 import OpenSkyWorldState
 import simd
 
@@ -30,12 +30,6 @@ extension CellStreamer.TriggerSteps {
                 formID: streamer.residents.referenceEntry(key: event.reference)?.formID
             )
         }
-    }
-
-    /// Trigger volumes an upright capsule meets right now. An interior scene replaces the
-    /// exterior composition, so it answers alone.
-    public func triggerVolumes(intersecting state: PlayerCapsuleState) -> [TriggerVolume] {
-        triggerVolumes(touching: .upright(state.capsule, feet: state.feetPosition))
     }
 
     /// The trigger volumes of the loaded scene: the interior alone, else every resident cell.

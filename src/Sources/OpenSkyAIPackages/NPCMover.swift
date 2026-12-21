@@ -184,7 +184,7 @@ public struct NPCMover {
             // A horse that tows a cart and a static path have no avoidance and no stuck
             // rule: they push on into a body until the way is free.
             if !followsStaticPath, !world.towsCart(actor) {
-                avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
+                avoidActors(world: world, emissions: &emissions)
             }
             if state == .moving, !followsStaticPath {
                 recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)

@@ -66,6 +66,7 @@ struct SessionStartPassTests {
         #expect(try quests.state(of: flagged).isRunning)
         #expect(try quests.state(of: flagged).start.hasRun)
         #expect(try !quests.state(of: unflagged).isRunning)
+        #expect(try !quests.state(of: fromEvent).isRunning)
     }
 
     @Test func aFailedFillLeavesTheQuestStopped() throws {

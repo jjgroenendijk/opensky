@@ -27,7 +27,6 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var writeCalls: [(value: BehaviorVariableValue, name: String)] = []
     public var realVariableCalls: [String] = []
     public var realVariableResult: Float?
-    public var advanceInPausedMenuCalls: [Float] = []
 
     public init() {}
 }
@@ -69,9 +68,5 @@ nonisolated extension FakeLocomotionBridgePort {
     public func realVariable(named name: String) -> Float? {
         realVariableCalls.append(name)
         return realVariableResult
-    }
-
-    public func advanceInPausedMenu(deltaTime: Float) {
-        advanceInPausedMenuCalls.append(deltaTime)
     }
 }

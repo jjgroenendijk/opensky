@@ -94,11 +94,6 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
             .compactMap { HKBCharacterData.decode(at: target($0), in: graph) }.first
     }
 
-    /// The folder a clip generator's relative clip name starts from.
-    public var projectFolder: String {
-        Self.folder(of: projectPath)
-    }
-
     public static func folder(of path: String) -> String {
         guard let cut = path.lastIndex(of: "\\") else { return "" }
         return String(path[..<cut])
