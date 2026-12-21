@@ -1,6 +1,6 @@
 // Bow-plus-arrow damage and the draw-time curve. Expectations are written out
-// by hand from UESP: "Skyrim:Archery" (bow plus arrow damage, draw time) and
-// "Skyrim:Weapons" (skill and perk multipliers).
+// by hand from UESP "Skyrim:Archery" (bow plus arrow damage) and "Skyrim:Weapons" (skill
+// and perk multipliers), and from docs/skyrim/combat/archery.md#damage (the draw curve).
 
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface
@@ -48,35 +48,34 @@ struct ArcheryDamageTests {
 
     // MARK: - The draw curve
 
-    /// UESP: "35% if t < 50 + 12 / (Speed * WeaponSpeedMult)". At speed 1 that
-    /// threshold is 62 frames, so anything under about 1.033 s is a snap shot.
-    @Test func aShortHoldDealsTheMinimumThirtyFivePercent() {
-        #expect(ArcheryDamage.drawFraction(heldSeconds: 0, speed: 1) == 0.35)
-        #expect(ArcheryDamage.drawFraction(heldSeconds: 1, speed: 1) == 0.35)
+    /// The power does not rise in the first 0.8 s, whatever the speed.
+    @Test(arguments: [Float(0.5), 1, 4])
+    func aShortHoldDealsTheMinimumThirtyFivePercent(speed: Float) {
+        #expect(ArcheryDamage.drawFraction(heldSeconds: 0, speed: speed) == 0.35)
+        #expect(ArcheryDamage.drawFraction(heldSeconds: 0.8, speed: speed) == 0.35)
     }
 
-    /// UESP: "100% if t > 50 + 52 / (Speed * WeaponSpeedMult)". At speed 1 that
-    /// is 102 frames, so anything past 1.7 s is a full draw.
+    /// At speed 1 the draw is full after 1.6667 s, at speed 0.5 after 0.8 + 1.7333 s.
     @Test func aLongHoldDealsFullDamage() {
-        #expect(ArcheryDamage.drawFraction(heldSeconds: 2, speed: 1) == 1)
+        #expect(ArcheryDamage.drawFraction(heldSeconds: 1.67, speed: 1) == 1)
         #expect(ArcheryDamage.drawFraction(heldSeconds: 10, speed: 1) == 1)
+        #expect(ArcheryDamage.drawFraction(heldSeconds: 2.5, speed: 0.5) < 1)
+        #expect(ArcheryDamage.drawFraction(heldSeconds: 2.54, speed: 0.5) == 1)
     }
 
-    /// The middle branch, written out: (100/80) * (28 + speed * (t - 50)).
-    /// At speed 1 and 80 frames (1.3333 s) that is 1.25 * (28 + 30) = 72.5%.
-    @Test func theMiddleBranchIsUESPsFormula() {
-        let fraction = ArcheryDamage.drawFraction(heldSeconds: 80.0 / 60, speed: 1)
+    /// 1.3 s at speed 1: 0.35 + 0.65 * 0.5 / 0.8667 = 0.725.
+    @Test func thePowerRisesInAStraightLineBetweenThem() {
+        let fraction = ArcheryDamage.drawFraction(heldSeconds: 1.3, speed: 1)
 
-        #expect(abs(fraction - 0.725) < 0.001)
+        #expect(abs(fraction - 0.725) < 0.0001)
     }
 
     /// A faster bow reaches full draw sooner, which is what makes the
-    /// `Speed * WeaponSpeedMult` denominator do anything at all.
+    /// speed do anything at all.
     @Test func aFasterBowReachesFullDrawSooner() {
-        // 66 frames: past the 63-frame full-draw threshold at speed 4, still
-        // short of the 74-frame minimum threshold at speed 0.5.
-        let slow = ArcheryDamage.drawFraction(heldSeconds: 66.0 / 60, speed: 0.5)
-        let fast = ArcheryDamage.drawFraction(heldSeconds: 66.0 / 60, speed: 4)
+        // 1.1 s is past the full draw at speed 4 (1.017 s), and short of it at 0.5 (2.533 s).
+        let slow = ArcheryDamage.drawFraction(heldSeconds: 1.1, speed: 0.5)
+        let fast = ArcheryDamage.drawFraction(heldSeconds: 1.1, speed: 4)
 
         #expect(fast > slow)
         #expect(fast == 1)

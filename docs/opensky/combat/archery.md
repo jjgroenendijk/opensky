@@ -61,6 +61,8 @@ machine only describes the shot on top of it.
 
 ## Damage
 
+The draw power follows the game program's curve in seconds, not UESP's approximate one in frames.
+
 The skill term is applied once, when the arrow hits, with the shooter's Archery at that moment. The
 shot itself carries no skill term. The item and potion terms come from the Marksman Modifier and
 Marksman Power Modifier actor values, which Fortify Archery enchantments and Fortify Marksman
