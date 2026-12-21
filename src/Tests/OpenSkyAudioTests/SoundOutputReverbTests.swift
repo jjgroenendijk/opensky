@@ -97,19 +97,39 @@ struct SoundOutputReverbTests {
         #expect(ReverbRoom.nearest(decayMilliseconds: 3987) == .cathedral)
     }
 
-    @Test func theRampFadesOutBeforeItSwitchesRooms() {
+    @Test(arguments: [Float(-20), 0, 30])
+    func aChangeTakesHalfASecondWhateverTheLevel(level: Float) {
+        var ramp = ReverbRamp()
+        ramp.setTarget(ReverbSetting(room: .largeRoom, level: level, source: "A"))
+        #expect(ramp.room == .largeRoom)
+        ramp.advance(0.25)
+        #expect(abs(ramp.level - (level - 40) / 2) < 0.001)
+        ramp.advance(0.25)
+        #expect(ramp.level == level)
+        ramp.setTarget(.off)
+        ramp.advance(0.25)
+        #expect(ramp.room == .largeRoom)
+        ramp.advance(0.25)
+        #expect(ramp.room == nil)
+        #expect(ramp.level == -40)
+        let changed = ramp.advance(0.25)
+        #expect(!changed)
+    }
+
+    @Test func aChangeOfRoomSwapsThePresetHalfWayThroughTheSameTime() {
         var ramp = ReverbRamp()
         ramp.setTarget(ReverbSetting(room: .largeRoom, level: 0, source: "A"))
-        #expect(ramp.room == .largeRoom)
         ramp.advance(2)
-        #expect(ramp.level == 0)
-        ramp.setTarget(ReverbSetting(room: .cathedral, level: 10, source: "B"))
-        ramp.advance(0.25)
+        let next = ReverbSetting(room: .cathedral, level: 10, source: "B")
+        ramp.setTarget(next)
+        ramp.advance(0.125)
         #expect(ramp.room == .largeRoom)
         #expect(ramp.level == -20)
-        ramp.advance(0.25)
+        ramp.setTarget(next)
+        ramp.advance(0.125)
         #expect(ramp.room == .cathedral)
-        ramp.advance(2)
+        #expect(ramp.level == -40)
+        ramp.advance(0.25)
         #expect(ramp.level == 10)
     }
 

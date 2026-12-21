@@ -48,6 +48,7 @@ The wet level is the room filter plus the reverb amplitude, in dB, clamped to -4
 zero decay, or a room or reverb gain at -60 dB or lower, switches reverb off. Outdoors there is
 no reverb.
 
-A change fades the wet level at 80 dB/s, so silent to 0 dB takes the game's 0.5 s. A change of
-room first fades out, then switches the preset, then fades in, so the preset never jumps under a
-loud tail.
+Every change takes the game's 0.5 s ([acoustic spaces](../../skyrim/formats/acoustic-space.md)),
+whatever the two levels are. The unit holds one preset at a time. So a change of room fades the old
+room out in the first 0.25 s, switches the preset while it is silent, and fades the new room in
+during the last 0.25 s.
