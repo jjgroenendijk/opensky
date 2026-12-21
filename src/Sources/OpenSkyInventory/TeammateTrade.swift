@@ -80,8 +80,8 @@ extension InventoryCoordinator.TeammateTrades {
     }
 
     /// The gear routine after `item` moved between the player and `teammate`. Armour or a
-    /// weapon makes the follower take off what it wears, put its outfit back on, then wear
-    /// the best armour per slot and its best weapon. False when nothing ran.
+    /// weapon makes the follower take off what no script locked on, put its outfit back on,
+    /// then wear the best armour per slot and its best weapon. False when nothing ran.
     @discardableResult
     public func redress(_ teammate: InventoryHolder, after item: FormID) -> Bool {
         guard
@@ -96,15 +96,35 @@ extension InventoryCoordinator.TeammateTrades {
         for piece in outfit where inventory.count(of: piece, in: teammate) == 0 {
             _ = attempt { try inventory.add(piece, count: 1, to: teammate) }
         }
-        let held = inventory.inventory(of: teammate).stacks.map(\.item)
-        let catalog = inventory.baselines.equipment
-        let armour = catalog.teammateArmour(held)
-        let wear = armour + catalog.weaponPicks(worn: armour, held: held)
-        _ = equipment.unequipAll(on: teammate)
+        let locked = equipment.removalLocks(on: teammate)
+        let wear = gear(for: teammate, inventory: inventory, locked: locked)
+        equipment.unequipAll(on: teammate, keeping: locked)
         for piece in wear {
             _ = attempt { try equipment.equip(piece, on: teammate) }
         }
         return true
+    }
+
+    private func gear(
+        for teammate: InventoryHolder, inventory: InventoryRuntime, locked: [FormID]
+    ) -> [FormID] {
+        let held = InventoryCoordinator.TeammateGearScorer(
+            world: coordinator.world, inventory: inventory,
+            settings: coordinator.gearScore, teammate: teammate
+        ).heldGear()
+        let baselines = inventory.baselines
+        let catalog = baselines.equipment
+        let lockedSlots = locked.reduce(into: BodySlots()) {
+            $0.formUnion(catalog.occupancy(of: $1).slots)
+        }
+        let armour = catalog.teammateArmour(held, locked: lockedSlots)
+        var choice: (preference: WeaponPreference?, rule: RaceWeaponRule) = (nil, .any)
+        if case let .actor(base) = teammate.owner {
+            choice = baselines.weaponChoice(ofActor: base, roll: inventory.roll(of: teammate))
+        }
+        return armour + catalog.weaponPicks(
+            worn: locked + armour, held: held, preference: choice.preference, rule: choice.rule
+        )
     }
 
     private func outfitCount(of item: FormID, on teammate: InventoryHolder) -> Int32 {

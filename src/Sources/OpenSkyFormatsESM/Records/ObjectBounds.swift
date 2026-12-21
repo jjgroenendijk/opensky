@@ -23,6 +23,11 @@ nonisolated public struct ObjectBounds: Equatable, Sendable {
         0.5 * simd_length(extent)
     }
 
+    /// The middle of the box, from the model's origin.
+    public var centre: SIMD3<Float> {
+        SIMD3<Float>(minimum) + 0.5 * extent
+    }
+
     /// Half the box's floor diagonal: the room a summoned actor needs.
     public var radius2D: Float {
         0.5 * simd_length(SIMD2(extent.x, extent.y))

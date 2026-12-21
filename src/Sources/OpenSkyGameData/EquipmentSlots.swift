@@ -77,6 +77,8 @@ nonisolated public struct EquippableItem: Equatable, Sendable {
     public let rating: Float
     /// WEAP DNAM speed, which scales a weapon's score when an NPC picks one; 1 otherwise.
     public var speed: Float = 1
+    /// The WEAP `DATA` gold value, which breaks a tie when an NPC picks a weapon; 0 otherwise.
+    public var goldValue: Int32 = 0
     /// The WEAP `DNAM` flags at `0x28` that decide whether an NPC picks the weapon.
     public var weaponFlags = Weapon.MoreFlags()
     /// The model of the WEAP `WNAM` static, which the player's weapon shows in both views.
@@ -180,6 +182,7 @@ nonisolated public struct EquipmentCatalog: Sendable {
                 rating: Float(weapon.damage)
             )
             entry.speed = weapon.speed.isFinite && weapon.speed > 0 ? weapon.speed : 1
+            entry.goldValue = weapon.itemValue.value
             entry.weaponFlags = weapon.moreFlags
             entry.playerModelPath = weapon.details.firstPersonModel
                 .flatMap { staticModels[$0.rawValue] }

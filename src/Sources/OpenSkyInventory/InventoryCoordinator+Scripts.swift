@@ -41,35 +41,36 @@ extension InventoryCoordinator.ScriptItems {
         return InventoryResult(changed, commands: changed ? [.equipmentChanged(holder)] : [])
     }
 
-    /// `ObjectReference.DropObject`: up to `count` land in front of the player as one
-    /// stack. Only the player drops, because only the player has a drop placement.
-    /// - Returns: the dropped reference, or nil when nothing was dropped.
+    /// `ObjectReference.DropObject`: up to `count` land in front of the holder as one
+    /// stack. An unloaded holder drops at its stored place.
+    /// - Returns: the dropped reference, or nil when nothing was dropped, as for an item
+    ///   without a model.
     public func scriptDropObject(
         _ item: FormID, count: Int32, from key: ReferenceKey
     ) -> InventoryResult<ReferenceKey?> {
         guard
-            key == .player, let runtime = coordinator.runtime,
-            let placement = coordinator.world.dropPlacement(of: item)
+            let runtime = coordinator.runtime, let holder = droppingHolder(key),
+            runtime.inventory.baselines.items.definition(item)?.modelPath != nil,
+            let placement = key == .player
+            ? coordinator.world.dropPlacement(of: item)
+            : coordinator.world.holderDropPlacement(of: key)
         else {
             return InventoryResult(nil)
         }
-        let dropped = min(count, runtime.inventory.count(of: item, in: runtime.player))
+        let dropped = min(count, runtime.inventory.count(of: item, in: holder))
         guard dropped > 0, let spawned = attempt({
-            try runtime.drop(
-                item,
-                count: dropped,
-                at: placement
-            )
+            try runtime.drop(item, count: dropped, from: holder, at: placement)
         })
         else { return InventoryResult(nil) }
-        coordinator.storyEvents?.reportStoryEvent(.removeItem(
-            item,
-            reference: nil,
-            owner: nil,
-            how: .dropped
-        ))
-        scriptNote("Script dropped \(dropped) \(coordinator.name(of: item)).")
-        return InventoryResult(spawned, commands: [.equipmentChanged(runtime.player)])
+        if key == .player {
+            coordinator.storyEvents?.reportStoryEvent(.removeItem(
+                item, reference: nil, owner: nil, how: .dropped
+            ))
+        }
+        scriptNote(
+            "Script dropped \(dropped) \(coordinator.name(of: item)) from \(holderName(holder))."
+        )
+        return InventoryResult(spawned, commands: [.equipmentChanged(holder)])
     }
 
     /// `ObjectReference.RemoveAllItems`: empties the holder, worn items too,
@@ -289,20 +290,33 @@ extension InventoryCoordinator.ScriptItems {
     func scriptHolder(_ key: ReferenceKey) -> InventoryHolder? {
         guard key != .player else { return .player }
         guard
-            let runtime = coordinator.runtime,
-            let entry = runtime.references?.referenceEntry(key: key)
+            let references = coordinator.runtime?.references,
+            let entry = references.referenceEntry(key: key)
         else {
             return nil
         }
-        if let actor = entry.placedActor {
-            return runtime.actorHolder(entry: entry, base: actor.base)
+        return Self.holder(of: entry, in: references.cellLocation(of: entry.key))
+    }
+
+    /// `scriptHolder`, or the same for a placed reference whose cell is not loaded.
+    private func droppingHolder(_ key: ReferenceKey) -> InventoryHolder? {
+        if let resident = scriptHolder(key) {
+            return resident
         }
-        guard let reference = entry.placedReference else { return nil }
-        return InventoryHolder(
-            key: entry.key,
-            owner: .container(base: reference.base),
-            cell: runtime.references?.cellLocation(of: entry.key)
-        )
+        return coordinator.runtime?.references?.pluginPlacement(of: key).flatMap {
+            Self.holder(of: $0.entry, in: $0.home)
+        }
+    }
+
+    private static func holder(
+        of entry: RuntimeReferenceEntry, in cell: CellSceneLocation?
+    ) -> InventoryHolder? {
+        if let actor = entry.placedActor {
+            return InventoryHolder(key: entry.key, owner: .actor(base: actor.base), cell: cell)
+        }
+        return entry.placedReference.map {
+            InventoryHolder(key: entry.key, owner: .container(base: $0.base), cell: cell)
+        }
     }
 
     private func move(

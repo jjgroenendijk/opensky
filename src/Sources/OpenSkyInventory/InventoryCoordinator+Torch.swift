@@ -1,5 +1,5 @@
-// The player's light burning down, each frame of the player's update.
-// See docs/skyrim/formats/lighting.md.
+// What each frame of the player's own update does to the inventory: the light burns down,
+// and the drop fan starts again. See docs/skyrim/formats/lighting.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -8,8 +8,12 @@ import OpenSkyInventoryInterface
 
 extension InventoryCoordinator {
     /// One frame of the player's light. Call it from the player's own update, which does
-    /// not run in a menu. `swimming` takes the hand models off while true.
+    /// not run in a menu. `swimming` takes the hand models off while true. The drop fan
+    /// starts again here, so only the drops of one visit to a menu fan out.
     public func advanceTorch(delta: Float, swimming: Bool) {
+        if delta > 0 {
+            runtime?.resetDropFan()
+        }
         TorchBurnStep(owner: self).advance(delta: delta, swimming: swimming)
     }
 

@@ -1,35 +1,50 @@
-// What an NPC equips from the items it carries, on top of its outfit. The game
-// picks the best item of each kind (UESP Skyrim:Followers, "Follower Equipment").
-// A bow or crossbow brings the best matching ammunition.
-// See docs/skyrim/actors/actor-resolution.md.
+// The weapon an NPC equips from the items it holds, on top of its outfit: the best of each
+// animation type, then the best of those. A bow or crossbow brings its ammunition.
+// See docs/skyrim/items/inventory-equipment.md#the-weapon-pick.
 
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// One held item, as the gear routine weighs it for one actor.
+nonisolated public struct HeldGear: Equatable, Sendable {
+    public let id: FormID
+    /// An armour's rating for this actor. Nil uses the record's rating.
+    public var armourScore: Float?
+    /// The value the inventory shows. Nil uses the record's value.
+    public var goldValue: Int32?
+    /// The factor the actor's skill puts on a weapon's damage.
+    public var skillFactor: Float = 1
+    /// False for an item of the actor's own base container.
+    public var isGiven = false
+
+    public init(_ id: FormID) {
+        self.id = id
+    }
+}
+
 /// How much a combat style favours each kind of weapon: CSTY `CSGD` Equipment Score
 /// Mults, which multiply a weapon's damage (Creation Kit wiki "Combat Style").
 nonisolated public struct WeaponPreference: Equatable, Sendable {
+    /// An actor with no style of its own.
+    static let even = WeaponPreference(melee: 1, ranged: 1)
+
     public let melee: Float
     public let ranged: Float
-    public let staff: Float
 
-    public init(melee: Float, ranged: Float, staff: Float) {
+    public init(melee: Float, ranged: Float) {
         self.melee = melee
         self.ranged = ranged
-        self.staff = staff
     }
 
     /// A multiplier the record leaves out counts as 1.
     public init(style: CombatStyle) {
         self.init(
             melee: style.value(.meleeScoreMultiplier) ?? 1,
-            ranged: style.value(.rangedScoreMultiplier) ?? 1,
-            staff: style.value(.staffScoreMultiplier) ?? 1
+            ranged: style.value(.rangedScoreMultiplier) ?? 1
         )
     }
 
-    /// Damage times speed, a bow or crossbow at a fifth, times the style's weight.
     /// A ranged weapon's speed counts at this share of a melee weapon's.
     static let rangedSpeedFactor: Float = 0.2
 
@@ -37,127 +52,110 @@ nonisolated public struct WeaponPreference: Equatable, Sendable {
     /// always picks a bound weapon it carries.
     static let boundWeaponBonus: Float = 100_000
 
-    func score(_ item: EquippableItem) -> Float {
-        let base = item.rating * item.speed
-        let weighted = switch item.animationType {
-        case .bow, .crossbow: base * Self.rangedSpeedFactor * ranged
-        case .staff: base * staff
-        default: base * melee
-        }
+    /// Damage with the skill, times speed, a bow or crossbow at a fifth, times the style's
+    /// weight. The temper does not count.
+    func score(_ item: EquippableItem, skillFactor: Float = 1) -> Float {
+        let base = item.rating * skillFactor * item.speed
+        let weighted = item.animationType == .bow || item.animationType == .crossbow
+            ? base * Self.rangedSpeedFactor * ranged
+            : base * melee
         return item.weaponFlags.contains(.boundWeapon) ? weighted + Self.boundWeaponBonus : weighted
     }
 }
 
 nonisolated extension EquipmentCatalog {
-    /// The carried items an NPC equips beside `worn`, in pick order. One weapon
-    /// that fits the free hands, then armour and a shield in the slots and hands
-    /// still free. Within a kind the highest rating wins; a tie keeps carry order.
-    public func carriedPicks(
-        worn: [FormID], carried: [FormID], preference: WeaponPreference? = nil,
+    /// The weapon an NPC equips from `held` beside `worn`, in pick order: one weapon that
+    /// fits the free hands, a second one for a race that dual wields, and its ammunition.
+    public func weaponPicks(
+        worn: [FormID], held: [HeldGear], preference: WeaponPreference? = nil,
         rule: RaceWeaponRule = .any
     ) -> [FormID] {
-        var taken = worn.reduce(into: EquipmentOccupancy.none) {
-            $0 = $0.union(occupancy(of: $1))
+        let taken = worn.reduce(EquipmentOccupancy.none) { $0.union(occupancy(of: $1)) }
+        let candidates = candidates(held, excluding: Set(worn)).filter { rule.allows($0.item) }
+        let fitting = candidates.filter {
+            $0.item.isWeapon && !$0.item.occupancy.conflicts(with: taken)
         }
-        let candidates = rankedCandidates(carried, excluding: Set(worn))
-            .filter { rule.allows($0.item) }
-        var picks: [FormID] = []
-        let fitting = candidates.filter { !$0.item.occupancy.conflicts(with: taken) }
-        if let weapon = Self.preferredWeapon(fitting, preference: preference) {
-            picks.append(weapon.id)
-            let leftFree = !taken.hands.contains(.leftHand)
-            taken = taken.union(weapon.item.occupancy)
-            if
-                rule.dualWields, leftFree, Self.isOneHandedMelee(weapon.item),
-                let second = Self.preferredWeapon(
-                    fitting.filter { $0.id != weapon.id && Self.isOneHandedMelee($0.item) },
-                    preference: preference
-                )
-            {
-                picks.append(second.id)
-                taken = taken.union(EquipmentOccupancy(hands: .leftHand))
-            }
-            if let ammunition = Self.ammunition(for: weapon.item, in: candidates) {
-                picks.append(ammunition.id)
-                taken = taken.union(ammunition.item.occupancy)
-            }
+        guard let weapon = Self.bestWeapon(fitting, preference: preference ?? .even)
+        else { return [] }
+        var picks = [weapon.gear.id]
+        if
+            rule.dualWields, !taken.hands.contains(.leftHand), Self.isOneHandedMelee(weapon.item),
+            let second = Self.bestWeapon(
+                fitting.filter {
+                    $0.gear.id != weapon.gear.id && Self.isOneHandedMelee($0.item)
+                },
+                preference: preference ?? .even
+            )
+        {
+            picks.append(second.gear.id)
         }
-        for candidate in candidates where candidate.item.isWornArmour {
-            guard !candidate.item.occupancy.conflicts(with: taken) else { continue }
-            picks.append(candidate.id)
-            taken = taken.union(candidate.item.occupancy)
+        // Every kind of ammunition scores the same, so the first matching one is worn.
+        if
+            Self.isRanged(weapon.item.animationType),
+            let ammunition = candidates.first(where: {
+                $0.item.occupancy.ammunition && $0.item.animationType == weapon.item.animationType
+            })
+        {
+            picks.append(ammunition.gear.id)
         }
         return picks
     }
 
-    private struct Candidate {
-        let id: FormID
+    struct GearCandidate {
+        let gear: HeldGear
         let item: EquippableItem
+
+        var goldValue: Int32 {
+            gear.goldValue ?? item.goldValue
+        }
     }
 
-    /// Each equippable carried item once, best first. `enumerated()` keeps the sort stable.
-    private func rankedCandidates(_ carried: [FormID], excluding worn: Set<FormID>) -> [Candidate] {
+    /// Each equippable held item once: the actor's own first, then what it was given.
+    func candidates(
+        _ held: [HeldGear], excluding worn: Set<FormID> = []
+    ) -> [GearCandidate] {
         var seen = worn
-        let unique = carried.filter { seen.insert($0).inserted }
-        let equippable = unique.enumerated().compactMap { offset, id -> (Int, Candidate)? in
-            guard let entry = item(id), !entry.occupancy.isEmpty else { return nil }
-            return (offset, Candidate(id: id, item: entry))
+        return (held.filter { !$0.isGiven } + held.filter(\.isGiven)).compactMap { gear in
+            guard
+                seen.insert(gear.id).inserted, let entry = item(gear.id), !entry.occupancy.isEmpty
+            else { return nil }
+            return GearCandidate(gear: gear, item: entry)
         }
-        return equippable
-            .sorted { lhs, rhs in
-                lhs.1.item.rating == rhs.1.item.rating
-                    ? lhs.0 < rhs.0
-                    : lhs.1.item.rating > rhs.1.item.rating
+    }
+
+    /// The best of each animation type, then the best of those. A tie goes to the lower
+    /// type, but a two-handed axe takes the place of an equal two-handed sword.
+    private static func bestWeapon(
+        _ candidates: [GearCandidate], preference: WeaponPreference
+    ) -> GearCandidate? {
+        var best: [Weapon.AnimationType: (weapon: GearCandidate, score: Float)] = [:]
+        for candidate in candidates {
+            guard let type = candidate.item.animationType, isPickable(candidate.item)
+            else { continue }
+            let score = preference.score(candidate.item, skillFactor: candidate.gear.skillFactor)
+            guard score > 0 else { continue }
+            if let current = best[type] {
+                let winsTie = !candidate.gear.isGiven && score == current.score
+                    && candidate.goldValue > current.weapon.goldValue
+                guard score > current.score || winsTie else { continue }
             }
-            .map(\.1)
+            best[type] = (candidate, score)
+        }
+        if let sword = best[.twoHandSword], let axe = best[.twoHandAxe] {
+            best[sword.score > axe.score ? .twoHandAxe : .twoHandSword] = nil
+        }
+        let ordered = best.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value)
+        return ordered.reduce(nil as (weapon: GearCandidate, score: Float)?) { top, next in
+            guard let top, next.score <= top.score else { return next }
+            return top
+        }?.weapon
     }
 
-    /// The highest damage times the style's multiplier. With no style, a melee weapon
-    /// comes before a bow, crossbow, or staff. Hand-to-hand is no weapon to hold.
-    private static func preferredWeapon(
-        _ candidates: [Candidate], preference: WeaponPreference?
-    ) -> Candidate? {
-        let weapons = candidates.filter {
-            $0.item.isWeapon && $0.item.animationType != .other
-                && !$0.item.weaponFlags.contains(.playerOnly)
-        }
-        guard let preference else {
-            let usual = weapons.filter { !isOutOfCombat($0.item) }
-            return usual.first { !isSecondary($0.item.animationType) } ?? usual.first
-                ?? weapons.first
-        }
-        var best: Candidate?
-        for weapon in weapons {
-            if let current = best, score(weapon.item, preference) <= score(
-                current.item,
-                preference
-            ) {
-                continue
-            }
-            best = weapon
-        }
-        return best
-    }
-
-    /// A weapon flagged as not used in normal combat scores 0
-    /// (docs/skyrim/formats/item-records.md#weap).
-    private static func score(_ item: EquippableItem, _ preference: WeaponPreference) -> Float {
-        isOutOfCombat(item) ? 0 : preference.score(item)
-    }
-
-    private static func isOutOfCombat(_ item: EquippableItem) -> Bool {
-        item.weaponFlags.contains(.notUsedInNormalCombat)
-    }
-
-    /// The best carried arrows for a bow, or bolts for a crossbow.
-    private static func ammunition(
-        for weapon: EquippableItem,
-        in candidates: [Candidate]
-    ) -> Candidate? {
-        guard isRanged(weapon.animationType) else { return nil }
-        return candidates.first {
-            $0.item.occupancy.ammunition && $0.item.animationType == weapon.animationType
-        }
+    /// No staff, no hand to hand, nothing only the player uses, and nothing flagged as not
+    /// used in normal combat (docs/skyrim/formats/item-records.md#weap).
+    private static func isPickable(_ item: EquippableItem) -> Bool {
+        item.animationType != .other && item.animationType != .staff
+            && item.weaponFlags.isDisjoint(with: [.playerOnly, .notUsedInNormalCombat])
     }
 
     /// A one-handed sword, dagger, axe, or mace: what a dual-wield race may hold left.
@@ -168,13 +166,6 @@ nonisolated extension EquipmentCatalog {
 
     private static func isRanged(_ type: Weapon.AnimationType?) -> Bool {
         type == .bow || type == .crossbow
-    }
-
-    private static func isSecondary(_ type: Weapon.AnimationType?) -> Bool {
-        switch type {
-        case .bow, .crossbow, .staff: true
-        default: false
-        }
     }
 }
 

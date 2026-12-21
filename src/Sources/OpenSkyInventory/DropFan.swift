@@ -1,58 +1,37 @@
 import simd
 
-/// How drops in a row fan out around the dropper instead of piling up
-/// (docs/skyrim/items/dropped-items.md).
+/// How the player's drops in a row fan out instead of piling up
+/// (docs/skyrim/items/dropped-items.md). An angle turns to the right, seen from above.
 nonisolated public enum DropFan {
-    /// How far the next drop turns, in radians, after an item of 3D radius `radius`
-    /// lands `distance` ahead: wide enough that the two items do not overlap.
-    public static func step(radius: Float, distance: Float) -> Float {
+    /// Half the angle an item of 3D radius `radius` takes up at `distance`, in radians.
+    public static func halfWidth(radius: Float, distance: Float) -> Float {
         guard distance > 0, radius > 0 else { return 0 }
-        return 2 * asin(min(radius / distance, 1))
+        return asin(min(radius / distance, 1))
     }
 
-    /// `turn` plus `step`, wrapped at a full turn.
-    public static func advance(_ turn: Float, by step: Float) -> Float {
-        (turn + step).truncatingRemainder(dividingBy: 2 * .pi)
+    /// The angle of a drop after `kept`, what the drop before it left. The first drop, with
+    /// nil, goes straight ahead.
+    public static func turn(after kept: Float?, halfWidth: Float) -> Float {
+        kept.map { wrapped($0 + halfWidth) } ?? 0
     }
 
-    /// The flat drop direction: `forward` without its height, turned
-    /// counter-clockwise by `turn`. Nil for a look straight up or down.
-    public static func direction(forward: SIMD3<Float>, turn: Float) -> SIMD3<Float>? {
-        let flat = SIMD2(forward.x, forward.y)
-        let length = simd_length(flat)
-        guard length > 1e-4 else { return nil }
-        let unit = flat / length
+    /// The angle a drop at `turn` leaves for the next one.
+    public static func kept(turn: Float, halfWidth: Float) -> Float {
+        wrapped(turn + halfWidth)
+    }
+
+    /// `direction` turned to the right by `turn`, its height unchanged.
+    public static func turned(_ direction: SIMD3<Float>, by turn: Float) -> SIMD3<Float> {
         let cosine = cos(turn)
         let sine = sin(turn)
-        return SIMD3(unit.x * cosine - unit.y * sine, unit.x * sine + unit.y * cosine, 0)
-    }
-}
-
-/// How far a dropped item goes: `distance` ahead, short of a wall at `free`, for an item
-/// of 3D radius `radius`.
-nonisolated public struct DropReach: Equatable, Sendable {
-    public var distance: Float
-    public var radius: Float
-    public var free: Float?
-
-    public init(distance: Float, radius: Float, free: Float? = nil) {
-        self.distance = distance
-        self.radius = radius
-        self.free = free
+        return SIMD3(
+            direction.x * cosine + direction.y * sine,
+            direction.y * cosine - direction.x * sine,
+            direction.z
+        )
     }
 
-    /// The sweep needs a sphere of some size even for an item with no bounds.
-    public var sweepRadius: Float {
-        max(radius, 1)
-    }
-
-    public var travel: Float {
-        min(distance, max(free ?? distance, 0))
-    }
-
-    public func stopping(at wall: Float?) -> Self {
-        var reach = self
-        reach.free = wall
-        return reach
+    private static func wrapped(_ turn: Float) -> Float {
+        turn.truncatingRemainder(dividingBy: 2 * .pi)
     }
 }

@@ -11,5 +11,5 @@ public protocol WorldItemRuntimePort: AnyObject, Sendable {
     func shownOwner(of interaction: PlacedInteraction) -> ReferenceKey?
     var player: InventoryHolder { get }
     var dropDistance: Float { get }
-    var dropTurn: Float { get }
+    var keptDropTurn: Float? { get }
 }

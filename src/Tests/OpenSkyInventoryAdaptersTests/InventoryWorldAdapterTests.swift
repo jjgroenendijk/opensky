@@ -35,6 +35,7 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.playerSpeechSkill() == nil)
         #expect(adapter.pickpocketSkill(of: Self.key) == nil)
         #expect(adapter.carryWeight(of: .player) == nil)
+        #expect(adapter.actorValue(6, of: Self.key) == nil)
         #expect(adapter.skillLevel(at: 0) == nil)
         #expect(adapter.itemKeywords(of: Self.item) == nil)
         #expect(adapter.hourOfDay == nil)

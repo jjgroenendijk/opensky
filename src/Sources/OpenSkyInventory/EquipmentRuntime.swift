@@ -159,7 +159,16 @@ public struct EquipmentRuntime: EquipmentAccess, Sendable {
     /// - Returns: true when the stored state changed.
     @discardableResult
     public func unequipAll(on holder: InventoryHolder) -> Bool {
-        inventory.setEquipped(inventory.inventory(of: holder).equipped.filter(isBound), on: holder)
+        unequipAll(on: holder, keeping: [])
+    }
+
+    /// The same, but the items of `kept` stay on.
+    @discardableResult
+    func unequipAll(on holder: InventoryHolder, keeping kept: [FormID]) -> Bool {
+        let worn = inventory.inventory(of: holder).equipped
+        return inventory.setEquipped(
+            worn.filter { isBound($0) || kept.contains($0) }, on: holder
+        )
     }
 
     /// The `WEAP` flags-2 bound weapon bit.

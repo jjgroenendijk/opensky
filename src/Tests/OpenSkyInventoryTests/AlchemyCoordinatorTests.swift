@@ -301,6 +301,14 @@ final class FakeAlchemyWorld: InventoryWorld {
         nil
     }
 
+    func actorValue(_: Int32, of _: ReferenceKey) -> Float? {
+        nil
+    }
+
+    func holderDropPlacement(of _: ReferenceKey) -> DropPlacement? {
+        nil
+    }
+
     func nearestActorEntry() -> RuntimeReferenceEntry? {
         nil
     }

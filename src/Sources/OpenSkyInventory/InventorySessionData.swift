@@ -51,6 +51,8 @@ nonisolated public struct InventoryRules: Equatable, Sendable {
     public var pickpocket = PickpocketSettings.vanilla
     /// The experience formulas a crafting session reports with.
     public var craftingSkillUse = CraftingSkillUseSettings.vanilla
+    /// The skill factors the gear routine scores a teammate's items with.
+    public var gearScore = GearScoreSettings.vanilla
 
     public init() {}
 }

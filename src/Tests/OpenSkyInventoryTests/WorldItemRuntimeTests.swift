@@ -250,45 +250,21 @@ struct WorldItemRuntimeTests {
         #expect(harness.store.isDirty(key) == false)
     }
 
-    /// A dropped item lands the drop distance ahead and below the eye, short of a
-    /// wall, and straight below for a camera that looks straight up.
-    @Test func dropPlacementLeadsTheCameraAndFallsToTheGround() {
-        let direction = DropFan.direction(forward: SIMD3(1, 0, 0), turn: 0)
-        let ahead = WorldItemRuntime.dropPlacement(
-            in: Self.cell, eye: SIMD3(100, 200, 300), direction: direction,
-            reach: DropReach(distance: 100, radius: 40)
-        )
-        #expect(ahead.position == SIMD3(200, 200, 300 - WorldItemRuntime.dropHeight))
-        #expect(abs(ahead.fanStep - 2 * asin(Float(0.4))) < 1e-5)
-        let walled = WorldItemRuntime.dropPlacement(
-            in: Self.cell, eye: SIMD3(100, 200, 300), direction: direction,
-            reach: DropReach(distance: 100, radius: 40, free: 30)
-        )
-        #expect(walled.position.x == 130)
-        #expect(DropFan.direction(forward: SIMD3(0, 0, 1), turn: 0) == nil)
-    }
-
-    /// Each drop turns the next one by `2 * asin(r / d)`, so drops fan out.
-    @Test func dropsFanOutAroundThePlayer() throws {
+    /// Only the player's drops keep an angle for the next one.
+    @Test func onlyThePlayersDropsTurnTheFan() throws {
         let harness = try Self.standardHarness()
         try harness.runtime.take(
             Self.interaction(reference: Self.looseItem, base: Fixture.lockpick, action: .take)
         )
         var placement = DropPlacement(location: Self.cell, position: .zero)
-        placement.fanStep = 0.5
+        #expect(harness.runtime.keptDropTurn == nil)
+        placement.keptTurn = 0.5
         try harness.runtime.drop(Fixture.lockpick, at: placement)
-        #expect(harness.runtime.dropTurn == 0.5)
-        let turned = try #require(DropFan.direction(forward: SIMD3(1, 0, 0), turn: .pi / 2))
-        #expect(abs(turned.x) < 1e-5 && abs(turned.y - 1) < 1e-5)
-        #expect(abs(DropFan.advance(6, by: 0.5) - (6.5 - 2 * .pi)) < 1e-5)
-    }
-
-    /// A wall stops the item short; an item with no bounds still sweeps a small sphere.
-    @Test func aWallShortensTheDrop() {
-        let reach = DropReach(distance: 100, radius: 0)
-        #expect(reach.sweepRadius == 1)
-        #expect(reach.stopping(at: 30).travel == 30)
-        #expect(reach.stopping(at: -5).travel == 0)
-        #expect(reach.stopping(at: nil).travel == 100)
+        #expect(harness.runtime.keptDropTurn == 0.5)
+        let other = InventoryHolder(key: .generated(9), owner: .generated)
+        try harness.runtime.inventory.add(Fixture.lockpick, count: 1, to: other)
+        placement.keptTurn = 0.9
+        try harness.runtime.drop(Fixture.lockpick, from: other, at: placement)
+        #expect(harness.runtime.keptDropTurn == 0.5)
     }
 }

@@ -51,6 +51,8 @@ public final class InventoryCoordinator {
     /// The menu, crosshair, trade, soul and tempering words.
     public let texts: InventoryTexts
     public let pickpocketSettings: PickpocketSettings
+    /// The skill factors the gear routine scores a teammate's items with.
+    let gearScore: GearScoreSettings
     /// The ingredients chosen at the open alchemy lab, in the order chosen. Nil when no
     /// lab is open.
     public internal(set) var alchemySelection: [FormID]?
@@ -92,6 +94,7 @@ public final class InventoryCoordinator {
         barterPricing = rules.barterPricing
         pickpocketSettings = rules.pickpocket
         craftingSkillUse = rules.craftingSkillUse
+        gearScore = rules.gearScore
         texts = data?.texts ?? InventoryTexts()
         let alchemy = data?.alchemy ?? InventoryAlchemyData()
         magicEffects = alchemy.effects

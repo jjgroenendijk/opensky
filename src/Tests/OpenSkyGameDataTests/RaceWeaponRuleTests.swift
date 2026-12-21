@@ -26,9 +26,13 @@ struct RaceWeaponRuleTests {
         equipmentTypes: nil, hands: nil, dualWields: true
     )
 
+    private static func held(_ items: [FormID]) -> [HeldGear] {
+        items.map(HeldGear.init)
+    }
+
     @Test func aDualWielderHoldsTheSecondOneHandedWeaponLeft() {
-        let picks = Self.catalog.carriedPicks(
-            worn: [], carried: [Self.dagger, Self.sword], rule: Self.dualWielder
+        let picks = Self.catalog.weaponPicks(
+            worn: [], held: Self.held([Self.dagger, Self.sword]), rule: Self.dualWielder
         )
         #expect(picks == [Self.sword, Self.dagger])
         let hands = WornWeapons.resolve(in: picks, leftHand: nil) {
@@ -38,13 +42,15 @@ struct RaceWeaponRuleTests {
     }
 
     @Test func withoutTheStyleFlagTheActorHoldsOneWeapon() {
-        let picks = Self.catalog.carriedPicks(worn: [], carried: [Self.dagger, Self.sword])
+        let picks = Self.catalog.weaponPicks(
+            worn: [], held: Self.held([Self.dagger, Self.sword])
+        )
         #expect(picks == [Self.sword])
     }
 
     @Test func aWornShieldKeepsTheLeftHand() {
-        let picks = Self.catalog.carriedPicks(
-            worn: [Self.shield], carried: [Self.dagger, Self.sword], rule: Self.dualWielder
+        let picks = Self.catalog.weaponPicks(
+            worn: [Self.shield], held: Self.held([Self.dagger, Self.sword]), rule: Self.dualWielder
         )
         #expect(picks == [Self.sword])
     }
@@ -52,8 +58,8 @@ struct RaceWeaponRuleTests {
     @Test func aMissingVNAMBitLeavesTheWeaponOut() {
         // Bit 7 is the bow; bit 1 the one-handed sword is missing.
         let archers = RaceWeaponRule(equipmentTypes: 1 << 7, hands: nil, dualWields: false)
-        let picks = Self.catalog.carriedPicks(
-            worn: [], carried: [Self.sword, Self.bow], rule: archers
+        let picks = Self.catalog.weaponPicks(
+            worn: [], held: Self.held([Self.sword, Self.bow]), rule: archers
         )
         #expect(picks == [Self.bow])
         #expect(RaceWeaponRule.equipmentBit(of: .crossbow) == 12)

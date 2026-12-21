@@ -7,7 +7,7 @@
 import Foundation
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
-public import OpenSkyGameData
+import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
@@ -56,14 +56,11 @@ nonisolated public struct WorldTakeOutcome: Equatable, Sendable {
 /// Takes, drops and container sessions on top of `InventoryRuntime`.
 @MainActor
 public final class WorldItemRuntime {
-    /// How far below the camera a dropped object is released, in game units: about
-    /// eye-to-ground height. An object with a simulated Havok body falls from here
-    /// as a dynamic body; one without comes to rest here.
-    public static let dropHeight: Float = 100
-    /// `fPlayerDropDistance`: how far in front of the dropper, at scale 1, an item lands.
+    /// `fPlayerDropDistance`: how far in front of the player, at scale 1, an item lands.
     public var dropDistance: Float = 100
-    /// The turn the player's next drop takes from the camera's direction, in radians.
-    public private(set) var dropTurn: Float = 0
+    /// The angle the player's last drop left for the next one, in radians. Nil before the
+    /// first drop since the player's last update.
+    public private(set) var keptDropTurn: Float?
 
     public let inventory: InventoryRuntime
 
@@ -245,8 +242,8 @@ public final class WorldItemRuntime {
             for: key,
             in: placement.location
         )
-        if holder == player {
-            dropTurn = DropFan.advance(dropTurn, by: placement.fanStep)
+        if holder == player, let kept = placement.keptTurn {
+            keptDropTurn = kept
         }
         // A dropped Legendary sword is still Legendary when picked up again.
         let distinct = ItemCopyState(copies: [item.rawValue: copies])
@@ -256,19 +253,8 @@ public final class WorldItemRuntime {
         return key
     }
 
-    /// Where an item dropped from `eye` comes to rest: `reach` along `direction`, a
-    /// standing height down. Nil `direction` drops it below the eye.
-    public static func dropPlacement(
-        in location: CellSceneLocation,
-        eye: SIMD3<Float>,
-        direction: SIMD3<Float>?,
-        reach: DropReach
-    ) -> DropPlacement {
-        var placement = DropPlacement(
-            location: location,
-            position: eye + (direction ?? .zero) * reach.travel - SIMD3(0, 0, dropHeight)
-        )
-        placement.fanStep = DropFan.step(radius: reach.radius, distance: reach.distance)
-        return placement
+    /// The next drop goes straight ahead again.
+    public func resetDropFan() {
+        keptDropTurn = nil
     }
 }
