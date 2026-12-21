@@ -256,6 +256,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// The actors whose AI package holds the weapon drawn now.
     func combatPackageWeaponDrawnActors() -> Set<ReferenceKey>
 
+    /// True while the player's weapon is drawn or on its way back to the sheath.
+    var combatPlayerWeaponOut: Bool { get }
+
     /// The actors whose AI package has the weapons-unequipped flag now.
     func combatPackageWeaponsAwayActors() -> Set<ReferenceKey>
 

@@ -90,13 +90,6 @@ nonisolated public struct Package: Equatable, Sendable {
             flags.contains(.weaponsUnequipped)
         }
 
-        /// Offers services with continue if the player is near: in a cell the actor owns,
-        /// each update ends the package, so the actor picks again. The game's own kind 21
-        /// is exempt (docs/skyrim/formats/packages.md#flags).
-        public var picksAgainInOwnedCell: Bool {
-            flags.contains([.offersServices, .continueIfPlayerNear]) && kind != .unknown(21)
-        }
-
         /// Interrupt override 4: the package runs during combat. One from the combat override
         /// list gets Ignore Combat on its running copy (docs/skyrim/ai/package-schedules.md).
         public var isCombatOverride: Bool {

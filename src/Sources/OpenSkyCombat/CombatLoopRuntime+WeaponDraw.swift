@@ -32,15 +32,17 @@ extension CombatLoopRuntime.WeaponReadiness {
         }
     }
 
-    /// One fixed step of every tracked draw. An actor with its weapon away, no fight,
-    /// and no package that holds it drawn is forgotten. The actor's graph hears each draw and
-    /// sheathe, so it enters
-    /// the weapon states a kill move starts from. A kill move keeps the weapon out to its
-    /// end, because a sheathe would pull the graph out of the paired clip.
+    /// One fixed step of every tracked draw. An actor with its weapon away, no fight, no
+    /// package that holds it drawn, and no player to match is forgotten. The actor's graph
+    /// hears each draw and sheathe, so it enters the weapon states a kill move starts from. A
+    /// kill move keeps the weapon out to its end, because a sheathe would pull the graph out
+    /// of the paired clip.
     func stepWeaponDraws(world: any CombatLoopWorld) {
         let byPackage = world.combatPackageWeaponDrawnActors()
         let awayByPackage = world.combatPackageWeaponsAwayActors()
+        let followers = followersMatchingPlayer(world: world)
         let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
+            .union(followers)
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard world.combatActor(key: key)?.isDead != true else {
@@ -58,9 +60,12 @@ extension CombatLoopRuntime.WeaponReadiness {
             let keptAway = awayByPackage.contains(key)
                 && (!fighting || world.combatIgnoredByPackage(key))
             let wantsDrawn = !swapping && (world.combatIsInKillMove(key)
-                || !keptAway && (fighting || byPackage.contains(key)))
+                || !keptAway && (fighting || byPackage.contains(key) || followers.contains(key)))
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
+            if wantsDrawn, !fighting, before == .sheathed, followers.contains(key) {
+                equipBestWeapon(of: key, world: world)
+            }
             draw.advance(
                 wantsDrawn: wantsDrawn, by: CombatLoopRuntime.fixedStepSeconds,
                 graphEquipping: draw.state == .drawing && world.combatGraphIsEquipping(key)

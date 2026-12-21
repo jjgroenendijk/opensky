@@ -92,9 +92,6 @@ public protocol PackageWorld: AnyObject {
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)
     /// The actor crouches or stands up, whether it moves or not.
     func setPackageActorSneaking(_ actor: ReferenceKey, sneaks: Bool)
-    /// True when the actor stands in a cell that its own base, or a faction in which it
-    /// has the needed rank, owns.
-    func packageActorStandsInOwnedCell(_ actor: ReferenceKey) -> Bool
 }
 
 extension PackageWorld {

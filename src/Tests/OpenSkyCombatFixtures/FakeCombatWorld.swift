@@ -133,6 +133,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var inKillMove: Set<ReferenceKey> = []
     public var packageWeaponDrawn: Set<ReferenceKey> = []
     public var packageWeaponsAway: Set<ReferenceKey> = []
+    public var combatPlayerWeaponOut = false
     /// Actors whose graph reports `IsAttackReady` false.
     public var notAttackReady: Set<ReferenceKey> = []
     public private(set) var clips: [(clip: CombatActorClip, key: ReferenceKey)] = []
