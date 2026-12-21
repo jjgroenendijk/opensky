@@ -15,9 +15,10 @@ The game does not let the player leave the level-up page. UESP "Skyrim:Leveling"
 (<https://en.uesp.net/wiki/Skyrim:Leveling>) says that leaving with levels still banked needs the
 exit button pressed right after a pick is confirmed, in a very small window.
 
-A yes to the first question asks a second one, `sLegendaryResetSecondConfirm` (also set by
+Making a skill legendary asks two questions. The first is `sLegendaryResetConfirm`, set by
+`Update.esm`. A yes asks the second one, `sLegendaryResetSecondConfirm` (also set by
 `Update.esm`): "Are you sure you want to make this skill Legendary?". Only a yes to both makes
-the skill legendary; a no to either goes back to the skills. The buttons of all three questions
+the skill legendary; a no to either goes back to the skills. The buttons of both questions
 are `sYesText` and `sCancel`, so the no button reads "Cancel".
 
 The ring follows the order of the Dragonborn altar's skill list in `DLC2MiraakAltarScript`:

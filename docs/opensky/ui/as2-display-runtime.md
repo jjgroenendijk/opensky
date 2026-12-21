@@ -184,7 +184,7 @@ ActionScript 2 documentation and observed bytecode.
   `globalToLocal`, and `duplicateMovieClip`.
 - `TextField.prototype`: `SetText` and `SetTextHTML` (GFx additions, 595 calls across 31 vanilla
   movies), and `setTextFormat`, `getTextFormat`, `setNewTextFormat`, and `getNewTextFormat`, which
-  are accepted and ignored, because layout draws one font and color per field. `addListener` and
+  read and set the format of the whole field ([text](#text)). `addListener` and
   `removeListener` keep a list on each field; a change of `scroll` sends `onScroller` to it, which
   CLIK's `ScrollBar` uses. `selectable` answers the inverse of the DefineEditText `NoSelect` flag
   until a script sets it.
