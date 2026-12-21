@@ -13,7 +13,12 @@ extension CombatLoopRuntime.BehaviorInputReads {
         world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
-        inputs.groupSize = groupSize(around: target.key, joinedBy: actor.key)
+        owner.groupFighters[actor.key] = CombatGroupFighter(
+            feet: actor.feet, reach: inputs.reach,
+            seenAt: inputs.awareness.isDetected
+                ? owner.stepSeconds : owner.groupFighters[actor.key]?.seenAt
+        )
+        inputs.groupSize = groupSize(on: target, player: world.combatPlayer.key)
         CombatLoopRuntime.BehaviorStrikes(owner: owner).track(MeleeTarget(
             key: actor.key, feet: actor.feet, capsule: actor.capsule
         ))
@@ -28,10 +33,31 @@ extension CombatLoopRuntime.BehaviorInputReads {
         inputs.walkRunSpeeds = world.combatWalkRunSpeeds(of: actor.key)?.scaled(by: actor.scale)
     }
 
-    /// The actors that fight `target`, with `actor`.
-    private func groupSize(around target: ReferenceKey, joinedBy actor: ReferenceKey) -> Int {
-        1 + owner.behaviors.count(where: { key, machine in
-            key != actor && machine.isEngaged && owner.targets[key] == target
+    /// The fighters whose number makes a style hold back. Only a fight against the player
+    /// counts one.
+    private func groupSize(on target: MeleeTarget, player: ReferenceKey) -> Int {
+        guard target.key == player else { return 1 }
+        return owner.groupFighters.count(where: { key, fighter in
+            owner.behaviors[key]?.isEngaged == true && owner.targets[key] == player
+                && fighter.counts(against: target.feet, now: owner.stepSeconds)
         })
+    }
+}
+
+/// When a fighter last saw its target, and from where it can strike.
+nonisolated struct CombatGroupFighter: Equatable, Sendable {
+    /// Program defaults of the game (docs/skyrim/combat/approach.md).
+    static let seenSeconds: Double = 5
+    static let extraRange: Float = 512
+
+    var feet: SIMD3<Float>
+    var reach: Float
+    /// Nil until it saw the target.
+    var seenAt: Double?
+
+    /// It saw the target lately and is near enough to strike soon.
+    func counts(against target: SIMD3<Float>, now: Double) -> Bool {
+        guard let seenAt, now - seenAt <= Self.seenSeconds else { return false }
+        return simd_distance(feet, target) <= reach + Self.extraRange
     }
 }

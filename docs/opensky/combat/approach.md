@@ -14,7 +14,9 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/approach.md).
 A fighter that approaches its target takes its pace from the bands above:
 
 - `CombatAdvanceSettings` works out both radii, with the stagger factor, the group factor, and
-  the fall back to `Mid`. The group is every fighter on the same target.
+  the fall back to `Mid`. The group factor applies only against the player. The group is
+  every fighter on the player that saw it in the last 5 s and is within its own reach plus 512
+  units of it.
 - `CombatApproachRule` picks the pace: a sprint, a run, or a level from half of walk to run. In the
   slow band the mover brakes at `fCombatApproachTargetSlowdownDecelerationMult`.
 - The machine works the pace out at each approach command. Between two commands it does so every
@@ -24,6 +26,7 @@ A fighter that approaches its target takes its pace from the bands above:
   reach. It runs until 128 units plus its reach, and then moves between its walk and its run.
 
 The target's retreat speed is added in units a second, and the sum is then placed on the level
-scale. The [unverified values](unverified-values.md) list this and the sprint speed of a race.
+scale. The sum is at most the run speed. The [unverified values](unverified-values.md) list the sprint
+speed of a race.
 
 `openskycli game state packages <ref>` shows the mover's gait under `mover`.

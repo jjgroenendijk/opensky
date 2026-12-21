@@ -36,6 +36,26 @@ struct CombatPlaceRuntimeTests {
         #expect(runtime.places[world.player.key]?.arcs.count == 1)
     }
 
+    /// The group on the player: fighters that saw it in the last 5 s, within their own
+    /// reach plus 512 units.
+    @Test func aGroupFighterCountsWhileItSeesAndIsNear() {
+        var fighter = CombatGroupFighter(feet: SIMD3(600, 0, 0), reach: 100, seenAt: 10)
+        #expect(fighter.counts(against: .zero, now: 15))
+        #expect(!fighter.counts(against: .zero, now: 15.1))
+        fighter.feet.x = 613
+        #expect(!fighter.counts(against: .zero, now: 10))
+        fighter = CombatGroupFighter(feet: .zero, reach: 100, seenAt: nil)
+        #expect(!fighter.counts(against: .zero, now: 0))
+    }
+
+    @Test func theLoopNotesEachFighterOfTheGroup() {
+        let (runtime, world) = CombatLoopFixture.session()
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: 0.5)
+        #expect(runtime.groupFighters[Self.opponent]?.feet == CombatLoopFixture.closeFeet)
+        #expect(runtime.groupFighters[Self.opponent]?.seenAt != nil)
+    }
+
     /// The approach asks for one path; the new pace reaches the walk without another.
     @Test func aCloserFightersWalkGetsANewPace() {
         let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(2000, 0, 0))
