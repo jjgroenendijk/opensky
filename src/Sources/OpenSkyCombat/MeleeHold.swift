@@ -70,6 +70,8 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     private(set) var coolDownLeft: Float = 0
     /// The press being timed, or nil.
     private(set) var pending: MeleeStrikeKind?
+    /// The press may still become a dual press, so a release inside the window drops it.
+    private(set) var waitsForDual = false
     /// The hold time the next power attack starts at.
     private var nextPowerTime = MeleeHold.powerAttackDelay
 
@@ -80,10 +82,16 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     }
 
     /// A press with the guard down starts a swing, with it up a bash.
-    mutating func pressed(asBash: Bool) {
+    mutating func pressed(asBash: Bool, waitsForDual: Bool = false) {
+        self.waitsForDual = waitsForDual
         pending = asBash ? .bash : .normal
         heldSeconds = 0
         nextPowerTime = Self.powerAttackDelay
+    }
+
+    /// The other hand's press came in time, so the wait is over.
+    mutating func joinedDual() {
+        waitsForDual = false
     }
 
     /// Forgets the press, but not the cooldown.
@@ -100,7 +108,8 @@ nonisolated struct MeleeHold: Equatable, Sendable {
         let isFirst = awaitsOutcome
         guard held else {
             pending = nil
-            return isFirst ? .tapped(kind) : nil
+            guard isFirst, !waitsForDual || heldSeconds >= Self.dualPressWindow else { return nil }
+            return .tapped(kind)
         }
         heldSeconds += step
         guard heldSeconds >= nextPowerTime else { return nil }

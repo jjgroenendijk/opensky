@@ -31,21 +31,23 @@ extension MeleeCombatRuntime {
     func latchPresses(blocking: Bool) {
         let right = pendingAttack && !weapon.handType.isRanged
         let left = pendingLeftAttack && leftWeapon != nil
+        let requested = requestedAttack
         pendingAttack = false
+        requestedAttack = false
         pendingLeftAttack = false
         guard state.drawState.canAttack, queuedOutcome == nil else { return }
         if right {
-            press(.right, asBash: blocking)
+            press(.right, asBash: blocking, waitsForDual: canStrikeDual && !requested)
         }
         if left {
-            press(.left, asBash: false)
+            press(.left, asBash: false, waitsForDual: canStrikeDual)
         }
     }
 
     /// The second hand's press joins a press still being timed into a dual strike.
-    private func press(_ hand: MeleeStrikeHand, asBash: Bool) {
+    private func press(_ hand: MeleeStrikeHand, asBash: Bool, waitsForDual: Bool) {
         guard hold.awaitsOutcome else {
-            hold.pressed(asBash: asBash)
+            hold.pressed(asBash: asBash, waitsForDual: waitsForDual)
             pendingHand = hand
             return
         }
@@ -54,6 +56,7 @@ extension MeleeCombatRuntime {
             canStrikeDual, hold.heldSeconds <= MeleeHold.dualPressWindow
         {
             pendingHand = .dual
+            hold.joinedDual()
             awaitsDualRelease = true
         }
     }

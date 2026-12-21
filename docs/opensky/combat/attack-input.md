@@ -33,5 +33,8 @@ cannot pay, and a later one starts nothing. Putting the weapon away ends the hol
 
 ## A dual press
 
-Two presses within 0.05 seconds make one dual press. After it, no new press counts until both
-buttons are up.
+Two presses within 0.05 seconds make one dual press. While both hands hold a fist or a one-handed
+melee weapon, a first press waits for that window: released sooner, it starts no attack. The debug
+panel's Attack button has no hold time, so it always swings.
+
+After a dual press, no new press counts until both buttons are up.

@@ -91,6 +91,7 @@ public final class MeleeCombatRuntime {
     /// frame.
     private var wasBlocking = false
     var pendingAttack = false
+    var requestedAttack = false
     private var pendingToggle = false
     /// The right hand the graph drew. A different hand while drawn sheathes first, then
     /// draws: the graph picks its weapon behaviour only on the equip event, and
@@ -119,7 +120,7 @@ public final class MeleeCombatRuntime {
     /// reach the graph, and must reach it exactly once.
     public func acceptFrame(_ intent: MeleeIntent) {
         if intent.attack {
-            requestAttack()
+            pendingAttack = true
         }
         if intent.toggleWeaponDrawn {
             requestWeaponToggle()
@@ -137,12 +138,11 @@ public final class MeleeCombatRuntime {
         }
     }
 
-    /// Latches one swing. What the readout's Attack button calls; the mouse
-    /// button reaches the same latch through `acceptFrame(_:)`, so a swing
-    /// requested by agent control is indistinguishable from one the player
-    /// made.
+    /// Latches one swing for the readout's Attack button. It has no hold time, so the
+    /// dual-press window does not drop it as it drops a mouse button's short tap.
     public func requestAttack() {
         pendingAttack = true
+        requestedAttack = true
     }
 
     /// Latches one draw or sheath, whichever the current state implies.
@@ -193,6 +193,7 @@ public final class MeleeCombatRuntime {
         hitSwingID = 0
         wasBlocking = false
         pendingAttack = false
+        requestedAttack = false
         pendingToggle = false
         redraw = nil
         drawnRightHand = nil
