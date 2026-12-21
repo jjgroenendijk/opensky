@@ -76,7 +76,10 @@ flowchart TD
     B -- no --> S[Slow down toward the target]
 ```
 
-- The retreat speed is the target's speed straight away from the fighter.
+- The retreat speed is the part of the target's real velocity that points away from the fighter,
+  in units per second. The fighter's level speed is first turned into its own units per second,
+  the retreat speed is added, the sum is capped at the actor's run speed, and the result is
+  turned back into the level scale.
 - In the middle band, a sprint is allowed when the sum reaches the run limit.
 - The slow band starts at the inner radius plus `fCombatApproachTargetSlowdownDistance`, 96
   units. Inside it the speed is a blend by distance: half the base at distance 0, the base at

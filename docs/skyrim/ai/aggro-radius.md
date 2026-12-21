@@ -68,27 +68,32 @@ While it warns:
 - The game gives the actor a warning package that holds the target and the three distances.
   At its start the actor turns to the target's position.
 - The actor stands idle, draws its weapon, and holds the target as its head-tracking target at a
-  high priority.
+  high priority: [look slot](../animation/head-tracking.md#what-an-actor-looks-at) 5.
 - The right-hand weapon decides the turn. With a bow, a crossbow, or a staff, the actor turns its
   body toward an aim point that leads the target by the ammunition's projectile speed and
   gravity, within 10 degrees. It does not pull the string and plays no aim idle. With a melee
   weapon, bare hands, or a spell, it turns to face the target's position. A mage does not ready
   its spell.
-- A timer runs while the target is inside any distance. Every 5 s the actor says a warning
-  line. The line needs the actor to face the target within 20 degrees (80 while moving) and to
-  detect it. The timer then starts again.
+- A timer runs while the target is inside any distance. Every 5 s (a value built into the
+  program) the actor says a warning line. The line needs the actor to face the target within 20
+  degrees (80 while moving) and to detect it. The timer then starts again.
 - The warning counts only inside the Warn/Attack distance. `GetTrespassWarningLevel` returns
   the count, and `GetActorAggroRadiusViolated` returns 1 while the actor warns.
 - At a timer end with more than 2 warnings counted, the actor attacks. So it warns three
   times and attacks after about 20 s. Inside the Warn distance alone it warns for ever.
 - Inside the Attack distance it attacks at once.
 - An actor with Aggression 0 and Confidence 0, both together, flees where another would attack.
+  This applies at two moments: when a warning turns into an attack, and when a shot of the player
+  lands near the actor inside its warn radius. At an ordinary start of combat it also needs race
+  flag `0x2` ([race data](../formats/race-data.md)) and a target.
+- When a warning turns into an attack on the player, the actor is also marked as angry with the
+  player.
 - A warning actor can change to a nearer actor that it detects now, or detected in the last 5 s,
   inside the largest distance.
 - When the target leaves all three distances, the count and the timer are cleared, the actor
   sheathes, and it keeps its head on the target for 5 s. The target then drops to the lowest
-  head-tracking priority, so any other look target wins. The head follows the target's live
-  position, not the place where it left. The warning ends when the target is
+  head-tracking priority, look slot 0, so any other look target wins. The head follows the
+  target's live position, not the place where it left. The warning ends when the target is
   gone or dead, or when the actor has not detected it for more than 5 s.
 - An actor that is attacked while it warns attacks (the wiki).
 

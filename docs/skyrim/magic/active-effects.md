@@ -126,6 +126,9 @@ rules change that:
   time, the one with the lower `<mag>` will be dispelled automatically?" The question mark is the
   wiki's own.
 
+The same spell cast again by the same caster replaces the older cast. Between two peak effects of
+equal size, the newer one acts.
+
 The keyword is the `MGEF`'s associated item, not its `KWDA` list. The install shows who shares one:
 
 - Every armour spell, from `ArmorFFSelf0` (Oakflesh) up, names `MagicArmorSpell`. The perk
@@ -174,6 +177,11 @@ When the player's spell lands on a named actor:
   target and the spell: "Bandit is too powerful for Calm.".
 - Otherwise, when the target refused every entry it got, the HUD shows
   `sMagicEffectNotApplied`: "Bandit resisted Calm.". A touch spell never shows this line.
+
+The first line shows once for each effect entry that the level cap refuses; it is not a count.
+For the second line, the game counts the entries tried on the target and the entries refused. The
+line shows once, when the two numbers are equal and not 0. Both lines need the player as the
+caster. The second also needs a name on the target and on the spell.
 
 The two settings' names read swapped against their texts.
 

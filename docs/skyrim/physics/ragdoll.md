@@ -81,7 +81,8 @@ In the install, a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitio
 
 The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second, from the head's
 parent node toward the head, with a share of the direction from the killer, and lets it bleed for 5
-s. When the game restores the actor, it takes one decapitation armour off and puts the head back.
+s. The head is not thrown when the actor sits or lies on furniture; it only drops. When the game
+restores the actor, it takes one decapitation armour off and puts the head back.
 
 ## Bleedout
 

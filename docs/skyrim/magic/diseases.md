@@ -12,8 +12,9 @@ notice with the disease's name.
 
 ## Which creatures carry one
 
-The disease is the attacker's race attack spell, in the race's `ATKD` attack data. The spell's type
-is Disease. Examples from `Skyrim.esm`:
+The disease is the attack spell in the attacker's attack data, from its race or its own record.
+The hit carries it. In the race, this is the `ATKD` attack data. The spell's type is Disease.
+Examples from `Skyrim.esm`:
 
 | Race | Disease |
 | --- | --- |
@@ -26,8 +27,8 @@ is Disease. Examples from `Skyrim.esm`:
 
 ## Contracting it
 
-This runs on every hit that carries an attack spell from an attacker, and on a miss that casts the
-spell with no target.
+This runs on every hit that carries an attack spell. It needs an attacker and a loaded body on
+the target. A swing that finds no actor gives no disease.
 
 1. The spell must be of the Disease type.
 2. resist = the target's `DiseaseResist`, cut to a whole number, or 100 with no actor target.

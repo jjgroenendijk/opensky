@@ -112,14 +112,21 @@ the same Neutral reaction and stays calm, because a guard is only Aggressive.
 The game caches the reaction per pair. Each High-level actor keeps one record per other actor. A new
 record holds "unknown"; the first question for the pair works out the reaction and stores it, and
 later questions reuse it. The cache is used only when the other actor is at the High
-[process level](ai-process-levels.md) and the asking actor has process data; otherwise the
-reaction is worked out on every call.
+[process level](ai-process-levels.md) and the asking actor has running AI data; otherwise the
+reaction is worked out on every call and nothing is stored.
 
-Two resets clear it:
+- The values are unknown, neutral, enemy, ally, and friend.
+- A record has one direction. A's record about B is not B's record about A.
+- No timer ends a stored reaction. It stays until something clears it.
+- A second, short cache keeps the yes or no answer to "is hostile", only for the same instant of
+  game time, which is one frame.
 
-- A full reset for one actor clears its records, every High-level actor's record about it, and the
-  player's record about it, then forces a detection update. Leaving all factions
-  (`RemoveFromAllFactions`) is one of its callers; the others are not known.
+Two resets clear the stored reactions:
+
+- A full reset for one actor works only when that actor is at the High level. It clears its
+  records, every High-level actor's record about it, and the player's record about it. Each of
+  them then runs detection again at once. Leaving all factions (`RemoveFromAllFactions`) is one
+  of its callers; the others are not known.
 - Setting a relationship rank from a script clears that one pair, and runs that actor's next
   detection pass at once.
 
