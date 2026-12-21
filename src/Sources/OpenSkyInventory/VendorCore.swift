@@ -54,21 +54,30 @@ nonisolated public struct VendorCore: Sendable {
         return failingCondition.map(VendorUnavailability.conditionFailed)
     }
 
-    /// The choice an actor keeps, with the unpaused real second it was made at.
+    /// The last try to choose an actor's vendor faction.
     struct Choice {
-        /// Seconds a choice stands before the vendor factions are walked again
+        /// Unpaused real seconds from one try to the next
         /// (docs/skyrim/items/vendor-factions.md#offers-services).
-        static let keptSeconds: Double = 20
+        static let retrySeconds: Double = 20
 
-        let found: (vendor: Vendor, refusal: VendorUnavailability?)?
+        private(set) var found: (vendor: Vendor, refusal: VendorUnavailability?)?
         let madeAt: Double
+        /// Where the actor stood at the try.
+        let cell: CellSceneLocation?
 
-        /// False too when the clock went back, as it does after a load.
-        func stands(at now: Double) -> Bool {
-            now >= madeAt && now - madeAt < Self.keptSeconds
+        /// The choice as it is `now` with the actor in `cell`, or nil when a new try is
+        /// due. A chosen faction stands until the actor changes cell, which does not
+        /// restart the wait. A clock that went back means a load, so a new try is due.
+        func standing(at now: Double, in cell: CellSceneLocation?) -> Choice? {
+            guard now >= madeAt else { return nil }
+            var choice = self
+            if let trading, cell != self.cell {
+                choice.found = (trading, .changedCell)
+            }
+            return choice.trading != nil || now - madeAt < Self.retrySeconds ? choice : nil
         }
 
-        /// The vendor when it traded at the time of the choice.
+        /// The chosen vendor, or nil when none held.
         var trading: Vendor? {
             found.flatMap { $0.refusal == nil ? $0.vendor : nil }
         }

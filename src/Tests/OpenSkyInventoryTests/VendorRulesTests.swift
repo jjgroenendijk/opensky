@@ -240,7 +240,8 @@ struct VendorRulesTests {
         #expect(rule.allows(nil))
         #expect(VendorLocationRule(place: .nearEditorLocation, radius: 0).allows(edge))
         #expect(!VendorLocationRule(place: .nearEditorLocation, radius: 0).allows(far))
-        #expect(rule.allows(VendorPlaceFacts(position: [900, 0, 0], cell: nil, target: nil)))
+        // A point nobody knows fails the rule.
+        #expect(!rule.allows(VendorPlaceFacts(position: .zero, cell: nil, target: nil)))
     }
 
     @Test(arguments: [

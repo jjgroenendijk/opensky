@@ -120,17 +120,13 @@ nonisolated public struct ContainerMenuModel: Equatable, Sendable {
         return side == .container ? playerGold >= price : containerGold >= price
     }
 
-    /// Drops the rows of both sides, for a barter partner that does not trade now. Tabs,
-    /// weights, and gold stay.
-    public mutating func clearRows() {
-        func emptied(_ pane: InventoryMenuModel) -> InventoryMenuModel {
-            InventoryMenuModel(
-                allEntries: [], categories: pane.categories,
-                carriedWeight: pane.carriedWeight, gold: pane.gold
-            )
-        }
-        container = emptied(container)
-        player = emptied(player)
+    /// Drops the rows of the other side, for a barter partner with no vendor faction.
+    /// Tabs, weight, and gold stay.
+    public mutating func clearContainerRows() {
+        container = InventoryMenuModel(
+            allEntries: [], categories: container.categories,
+            carriedWeight: container.carriedWeight, gold: container.gold
+        )
     }
 
     // MARK: - Navigation

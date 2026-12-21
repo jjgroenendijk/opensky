@@ -55,8 +55,8 @@ final class ContainerMenuController {
     private(set) var merchant: ReferenceKey?
     /// A chest vendor's own inventory; its unworn items and gold join the vendor's side.
     var vendorOwnStock: InventoryHolder?
-    /// The barter partner does not trade now, so both sides of the menu stay empty.
-    var tradesNothing = false
+    /// The barter partner has no vendor faction now, so its side of the menu stays empty.
+    var hidesVendorSide = false
     /// The living actor whose pockets are open. Each take then rolls the chance.
     var pickpocketTarget: ReferenceKey?
     /// The follower whose own items are open, which keeps its outfit and carry weight.
@@ -173,7 +173,7 @@ final class ContainerMenuController {
         self.vendor = vendor
         self.merchant = merchant
         vendorOwnStock = nil
-        tradesNothing = false
+        hidesVendorSide = false
     }
 
     /// The vanilla menus show no action line, so the outcome goes to the log.
@@ -393,8 +393,8 @@ extension ContainerMenuTransfers {
             refreshed.container = refreshed.container
                 .hiding(owner.game.inventory.teammateTrades.teammateOutfit(of: container))
         }
-        if owner.tradesNothing {
-            refreshed.clearRows()
+        if owner.hidesVendorSide {
+            refreshed.clearContainerRows()
         }
         refreshed.restore(from: owner.model)
         owner.model = refreshed

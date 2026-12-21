@@ -65,7 +65,6 @@ A refusal writes nothing:
 | `merchantCannotAfford` | The price is more than the merchant's gold |
 | `nonPositiveCount` | A count of 0 or less. A caller bug, not a refusal |
 | `priceOutOfRange` | The price is more than one gold stack can hold |
-| `vendorClosed` | Outside the vendor's hours |
 | `vendorDoesNotTrade` | The vendor's buy and sell list excludes the item |
 | `vendorRefusesStolen` | The sale reaches stolen copies and the vendor is not a fence |
 

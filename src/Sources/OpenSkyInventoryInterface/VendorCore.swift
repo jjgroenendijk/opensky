@@ -10,6 +10,8 @@ nonisolated public enum VendorUnavailability: Equatable, Sendable {
     case awayFromPlace
     /// A vendor condition failed; the function's name.
     case conditionFailed(String)
+    /// The merchant changed cell after its faction was chosen, and no new choice is due.
+    case changedCell
 
     public var text: String {
         switch self {
@@ -18,6 +20,7 @@ nonisolated public enum VendorUnavailability: Equatable, Sendable {
         case .closed: "offers no services: no trading hours"
         case .awayFromPlace: "not at the place it trades"
         case let .conditionFailed(function): "vendor condition \(function) fails"
+        case .changedCell: "changed cell a moment ago"
         }
     }
 }

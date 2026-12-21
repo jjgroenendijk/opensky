@@ -29,8 +29,10 @@ struct VendorCoordinatorTests {
             owners[key]
         }
 
+        var cell = CellSceneLocation.interior(FormID(0x500))
+
         func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
-            .interior(FormID(0x500))
+            cell
         }
 
         func itemKeywords(of item: FormID) -> [FormID]? {
@@ -140,24 +142,39 @@ struct VendorCoordinatorTests {
         #expect(try !Self.coordinator(world).offersServices(Self.merchant))
     }
 
-    /// The condition function keeps a chosen faction past closing time, until another
-    /// check chooses again 20 seconds after the last choice.
-    @Test func theChosenFactionIsKeptForTwentySeconds() throws {
+    /// A chosen faction is not tested again, so it still trades after closing time.
+    @Test func theChosenFactionStandsPastClosingTime() throws {
         let world = FakeWorld()
         world.memberships[Self.merchant] = VendorRulesTests.memberships([IDs.pawnbroker])
         world.owners[Self.chest] = .container(base: FormID(0x701))
         world.hourOfDay = 19
         let coordinator = try Self.coordinator(world)
-        _ = try coordinator.counterparty(for: Self.merchant).get()
+        #expect(coordinator.offersServices(Self.merchant))
 
         world.hourOfDay = 21
-        world.unpausedSeconds = 19
-        _ = try coordinator.counterparty(for: Self.merchant).get()
-        world.unpausedSeconds = 60
+        world.unpausedSeconds = 600
         #expect(coordinator.offersServices(Self.merchant))
-        #expect(throws: BarterOpenRefusal.self) {
-            try coordinator.counterparty(for: Self.merchant).get()
-        }
+        _ = try coordinator.counterparty(for: Self.merchant).get()
+    }
+
+    /// A change of cell drops the faction, and the next try still waits for the 20 seconds
+    /// since the last one.
+    @Test func aChangeOfCellDropsTheChosenFaction() throws {
+        let world = FakeWorld()
+        world.memberships[Self.merchant] = VendorRulesTests.memberships([IDs.pawnbroker])
+        world.hourOfDay = 12
+        let coordinator = try Self.coordinator(world)
+        #expect(coordinator.offersServices(Self.merchant))
+
+        world.cell = .interior(FormID(0x501))
+        world.unpausedSeconds = 19
+        #expect(!coordinator.offersServices(Self.merchant))
+        world.unpausedSeconds = 20
+        #expect(coordinator.offersServices(Self.merchant))
+
+        world.cell = .interior(FormID(0x500))
+        world.unpausedSeconds = 100
+        world.hourOfDay = 21
         #expect(!coordinator.offersServices(Self.merchant))
     }
 
@@ -179,13 +196,13 @@ struct VendorCoordinatorTests {
         #expect(!coordinator.offersServices(Self.merchant), "a load turned the clock back")
     }
 
-    @Test func anActorThatIsNotLoadedDoesNotTrade() throws {
+    @Test func anActorThatIsNotLoadedStillTrades() throws {
         let world = FakeWorld()
         world.memberships[Self.merchant] = VendorRulesTests.memberships([IDs.pawnbroker])
         world.owners[Self.chest] = .container(base: FormID(0x701))
         world.placeFacts = nil
-        #expect(try Self.coordinator(world).counterparty(for: Self.merchant)
-            == .failure(.actorNotLoaded))
+        let found = try Self.coordinator(world).counterparty(for: Self.merchant).get()
+        #expect(found.holder.key == Self.chest)
     }
 
     @Test func aChestRestocksOnlyAfterTheInterval() throws {

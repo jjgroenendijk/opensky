@@ -69,7 +69,7 @@ nonisolated public struct VendorLocationRule: Equatable, Sendable {
     }
 
     /// Whether the merchant stands where the rule allows. `facts` nil means the
-    /// world could not say, which allows the trade rather than guess.
+    /// world could not place the merchant, which allows the trade rather than guess.
     public func allows(_ facts: VendorPlaceFacts?) -> Bool {
         guard let facts else { return true }
         switch place {
@@ -83,9 +83,7 @@ nonisolated public struct VendorLocationRule: Equatable, Sendable {
             guard let target = facts.target, facts.sharesSpace else { return false }
             return simd_distance(target, facts.position) <= radius
         case .nearPackageStart, .nearEditorLocation:
-            guard facts.sharesSpace else { return false }
-            // The world cannot place the point, so the rule does not guess.
-            guard let target = facts.target else { return true }
+            guard let target = facts.target, facts.sharesSpace else { return false }
             return simd_distance(target, facts.position) <= max(radius, Self.minimumNearRadius)
         }
     }
