@@ -122,7 +122,7 @@ extension CombatWorldAdapter {
     }
 
     public func feelsNoPain(_ key: ReferenceKey) -> Bool {
-        actorFacts.feelsNoPain(key)
+        CombatPainAdapter(game: frames.hosts).feelsNoPain(key)
     }
 
     public func takesDamage(_ key: ReferenceKey) -> Bool {

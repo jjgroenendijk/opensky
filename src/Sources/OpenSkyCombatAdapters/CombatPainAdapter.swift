@@ -3,6 +3,7 @@ import OpenSkyDialogueInterface
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkySessionInterface
@@ -17,6 +18,8 @@ public protocol CombatPainHost: AnyObject, SendableMetatype {
     var dialogue: any DialoguePort { get }
     var effects: any EffectsPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
+    var ragdoll: any RagdollPort { get }
     var storyWorld: any StoryWorldPort { get }
 }
 
@@ -26,6 +29,11 @@ public struct CombatPainAdapter {
 }
 
 extension CombatPainAdapter {
+    func feelsNoPain(_ key: ReferenceKey) -> Bool {
+        game.ragdoll.isDownedEssential(key)
+            || game.magic.commanded.contains { $0.actor == key && $0.kind == .reanimated }
+    }
+
     /// The player's `GetHit` flash and right-motor rumble; an NPC's Hit line instead.
     /// See docs/skyrim/combat/hit-reactions.md#pain-reaction.
     public func feelPain(_ reaction: PainReaction) {
