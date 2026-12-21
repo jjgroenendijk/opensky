@@ -58,8 +58,8 @@ result is deterministic. System glyphs are never released, because the developer
 movie. Survivors keep their metrics but move, so callers look them up again each frame. The renderer
 releases the old movie's fonts when a new movie is set.
 
-A full atlas drops the glyph and counts it. It never crashes. One movie that needs more than 512 by
-512 of coverage still drops glyphs. The atlas is coverage only, so there are no color glyphs.
+A full atlas drops the glyph and counts it. It never crashes. One movie that needs more than 2048 by
+2048 of coverage still drops glyphs. The atlas is coverage only, so there are no color glyphs.
 
 ## GPU path
 

@@ -40,9 +40,17 @@ page.
 
 ## Pass order
 
-The shadow cascades draw first ([shadows](shadows.md)). The scene pass then draws sky,
-opaque groups, terrain, alpha-test groups, grass, water, particles, precipitation, the
-[SWF layer](../ui/swf-layer.md), and the [UI overlay](../ui/screen-space-layer.md) last.
+The shadow cascades draw first ([shadows](shadows.md)). The scene pass then draws:
+
+1. The sky, with the sun, moons, stars, and clouds.
+2. Opaque groups, terrain, and alpha-test groups.
+3. Membranes, decals, and grass.
+4. Projected decals, water, blended groups, and weapon blood.
+5. Refraction, particles, and precipitation.
+6. The menu scene, the first-person arms, and the book model.
+7. The [image space](image-space.md) grade and the upscale.
+8. Screen blood, the [SWF layer](../ui/swf-layer.md), and the
+   [UI overlay](../ui/screen-space-layer.md).
 
 Metal 4 does not track hazards between encoders. So the last cascade encoder issues a producer
 barrier (`barrier(afterStages: .fragment, beforeQueueStages: .fragment, visibilityOptions:
@@ -100,10 +108,8 @@ scene. The frame uniforms carry ambient, the directional light, six directional 
 fog colors, range, power, and maximum. Static and terrain fragments apply fog by camera distance
 after lighting. A bad fog range turns fog off.
 
-Each visible draw uses at most 8 point lights. The CPU sorts the scene's lights by squared distance
-to the draw's center, keeping scene order for equal distances. Attenuation is
-`(1 - distance / radius)^falloff`, clamped to the range, times Lambert. Negative lights and spot
-lights never reach the shader. Water and sky keep their own paths.
+Each visible draw uses at most 7 point lights ([lighting](lighting.md)). Their falloff is on the
+[surface shading](surface-shading.md) page. Water and sky keep their own paths.
 
 ## Uniforms and binding
 

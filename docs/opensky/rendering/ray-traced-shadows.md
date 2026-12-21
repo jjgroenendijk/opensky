@@ -37,8 +37,8 @@ define them, so their compiled code does not change.
 
 Actors, references that a physics body moves, and alpha-tested foliage stay out. Their
 shapes change each frame, or they need an alpha test on every hit. They still cast their
-shadow-map shadows, because the shader keeps that result. Skinned actors and alpha-tested
-surfaces also keep the shadow-map pipelines as receivers.
+shadow-map shadows, because the shader keeps that result. Skinned actors also keep
+the shadow-map pipelines as receivers. Static alpha-tested surfaces receive ray-traced shadows.
 
 The structures are built again when the scene changes or when the setting turns on. They are
 freed when it turns off.
