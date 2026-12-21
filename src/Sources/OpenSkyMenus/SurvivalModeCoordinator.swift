@@ -1,6 +1,7 @@
-// Keeps the Survival Mode settings and the plugin's globals in step. Before the
-// scripts run each frame it answers an open prompt, or copies a choice the
-// session made back into the setting. See docs/skyrim/progression/survival-mode.md.
+// Keeps the Survival Mode menu row and the plugin's globals in step. The globals, which
+// the save keeps, hold the answer. Before the scripts run each frame it gives a launch's
+// answer to an open prompt, or copies the session's choice into the menu row. See
+// docs/skyrim/progression/survival-mode.md.
 
 import Foundation
 public import OpenSkyGameData
@@ -15,7 +16,7 @@ public protocol SurvivalModeWorld: AnyObject {
 public final class SurvivalModeCoordinator {
     public let store: PlayerSettingsStore
     private weak let world: any SurvivalModeWorld?
-    /// From `OPENSKY_SURVIVAL_MODE`; wins over the settings for this run.
+    /// From `OPENSKY_SURVIVAL_MODE`; answers the prompt for this run.
     public var forcedAnswer: SurvivalModeAnswer?
     public private(set) var lastStep = SurvivalModeCore.Step.none
 
@@ -34,9 +35,7 @@ public final class SurvivalModeCoordinator {
     }
 
     public var answer: SurvivalModeAnswer {
-        forcedAnswer ?? SurvivalModeCore.answer(
-            ask: store.bool(.survivalModeAsk), setting: store.bool(.survivalMode)
-        )
+        forcedAnswer ?? .ask
     }
 
     public var globals: SurvivalModeGlobals? {
@@ -63,18 +62,17 @@ public final class SurvivalModeCoordinator {
         case let .answer(on):
             write(on)
         case let .mirror(on):
-            // A launch option lasts one run, so its session leaves the saved setting alone.
-            guard forcedAnswer == nil else { return }
             store.set(.survivalMode, to: on ? 1 : 0)
         }
         lastStep = step
     }
 
-    /// A choice made in the settings answers the prompt, as the game's Gameplay toggle does.
+    /// A choice made in the menu answers the prompt, as the game's Gameplay toggle does.
+    /// A mirrored value equals the toggle, so it writes nothing back.
     private func applySetting() {
         guard let globals else { return }
         let on = store.bool(.survivalMode)
-        if globals.toggle != on || !globals.prompted {
+        if globals.toggle != on {
             write(on)
         }
     }

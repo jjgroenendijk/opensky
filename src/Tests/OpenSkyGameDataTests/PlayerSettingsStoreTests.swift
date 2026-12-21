@@ -38,6 +38,21 @@ struct PlayerSettingsStoreTests {
         #expect(second.model.keyBindings == bindings)
     }
 
+    /// The save keeps the Survival Mode answer, so neither a write nor an old file brings
+    /// it to the next run.
+    @Test func theSurvivalModeAnswerStaysOutOfTheFile() throws {
+        let disk = MemoryPersistence()
+        let store = PlayerSettingsStore(persistence: disk)
+        store.set(.survivalMode, to: 1)
+        #expect(store.bool(.survivalMode))
+        let bytes = try #require(disk.data)
+        let written = try #require(String(bytes: bytes, encoding: .utf8))
+        #expect(!written.contains("survivalMode"))
+
+        disk.data = Data(#"{"schema":3,"values":{"gameplay.survivalMode":1}}"#.utf8)
+        #expect(!PlayerSettingsStore(persistence: disk).bool(.survivalMode))
+    }
+
     /// The player is told once: the whole file, or only its controls.
     @Test func aFileThatCannotBeReadIsReportedOnce() {
         let disk = MemoryPersistence()

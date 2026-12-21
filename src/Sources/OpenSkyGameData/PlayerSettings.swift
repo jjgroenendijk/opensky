@@ -114,10 +114,8 @@ nonisolated extension PlayerSettingID {
     /// The 360 Controller row: whether the game reads a gamepad.
     public static let gamepadEnabled = Self("gameplay.controller")
     public static let difficulty = Self("gameplay.difficulty")
-    /// The answer to the Survival Mode prompt, and the in-game toggle.
+    /// The in-game toggle. It shows the running game's answer, which only the save keeps.
     public static let survivalMode = Self("gameplay.survivalMode")
-    /// When on, a new game asks about Survival Mode instead of using `survivalMode`.
-    public static let survivalModeAsk = Self("opensky.survivalModeAsk")
     public static let floatingMarkers = Self("gameplay.showFloatingMarkers")
     public static let saveOnRest = Self("gameplay.saveOnRest")
     public static let saveOnWait = Self("gameplay.saveOnWait")

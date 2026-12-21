@@ -1,16 +1,16 @@
-// The Survival Mode plugin's prompt, answered ahead of time. The plugin's quest
+// The Survival Mode plugin's prompt, and a launch's answer to it. The plugin's quest
 // script asks once, when `Survival_PlayerHasBeenPrompted` is 0, and a Yes sets
 // `Survival_ModeToggle`. See docs/skyrim/progression/survival-mode.md.
 
 public import Foundation
 
-/// How a session answers the prompt: with a fixed answer, or by letting the plugin ask.
+/// How a session answers the prompt: a launch's fixed answer, or by letting the plugin ask.
 nonisolated public enum SurvivalModeAnswer: String, CaseIterable, Sendable {
     case on
     case off
     case ask
 
-    /// `OPENSKY_SURVIVAL_MODE` overrides the settings for one run, such as an agent launch.
+    /// `OPENSKY_SURVIVAL_MODE` answers for one run, such as an agent launch.
     public static let environmentKey = "OPENSKY_SURVIVAL_MODE"
 
     public static func forced(
@@ -41,24 +41,16 @@ nonisolated public enum SurvivalModeCore {
         case none
         /// Write what a press of Yes or No writes: the toggle, then the prompted flag.
         case answer(Bool)
-        /// The session holds a choice the setting does not show, from the prompt or a save.
+        /// The session's choice is not the one the menu row shows, after the prompt or a load.
         case mirror(Bool)
     }
 
     public static func step(
         globals: SurvivalModeGlobals, answer: SurvivalModeAnswer, setting: Bool
     ) -> Step {
-        guard globals.prompted else {
-            switch answer {
-            case .ask: return .none
-            case .on: return .answer(true)
-            case .off: return .answer(false)
-            }
+        if !globals.prompted, answer != .ask {
+            return .answer(answer == .on)
         }
         return globals.toggle == setting ? .none : .mirror(globals.toggle)
-    }
-
-    static func answer(ask: Bool, setting: Bool) -> SurvivalModeAnswer {
-        ask ? .ask : setting ? .on : .off
     }
 }

@@ -36,8 +36,7 @@ The app opens on the launcher. The launcher holds:
     Game files shows the game folder and only the
     asset optimisation state; each row opens Settings or the Asset Optimisation page.
   - Settings holds the game folder, the install check, plugins.txt, the string-table
-    language, the Skyrim saves folder, the Survival Mode choice (off, on, or ask in a new
-    game), and, under "Show details", the
+    language, the Skyrim saves folder, and, under "Show details", the
     [agent control](agent-control.md) and [developer console](game-console.md) switches and
     the reference game prefix. The
     game folder is a load setting, so it sits with the others and not on the page a

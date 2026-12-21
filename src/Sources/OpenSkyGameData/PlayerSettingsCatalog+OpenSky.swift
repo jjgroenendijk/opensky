@@ -21,13 +21,6 @@ nonisolated extension PlayerSettingsCatalog {
             applied: true
         ),
         row(
-            ("opensky.survivalModeAsk", .opensky),
-            .toggle,
-            "Ask about Survival Mode",
-            0,
-            applied: true
-        ),
-        row(
             ("assetOptimisation.enabled", .opensky),
             .toggle,
             "Use optimised files",
