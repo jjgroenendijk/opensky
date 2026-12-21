@@ -318,14 +318,11 @@ extension CellStreamer.Activation {
                 activeDoor(reference: target.interaction.reference), fade: fade
             )
         else { return }
-        // The scene swaps only once the view is black.
-        streamer.doorState.doorTransitionHold = max(0, Float(fade.total))
         streamer.doorState.doorMotionInteraction = target.interaction
-        streamer.events.onLoadDoorUsed?(target.interaction.reference)
-        streamer.events.onInteractionAnimation?(InteractionAnimationEvent(
-            interaction: target.interaction,
-            phase: .motionStarted
-        ))
+        // A random door moves only once its search found a target.
+        if streamer.doorState.randomDoorFade == nil {
+            streamer.transitions.startDoorMotion(target.interaction, fade: fade)
+        }
     }
 
     private func activeDoor(reference: FormID) -> PlacedDoor? {

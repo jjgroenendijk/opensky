@@ -28,7 +28,10 @@ The game's timeline and scene are on [the Skyrim page](../../skyrim/ui/loading-s
    Loading Menu, so the world and its scripts run again under them. A script fade that starts
    there, such as the opening ride's `Game.FadeOutGame` from black, keeps the view black,
    because both covers draw and the view is at least as dark as either.
-4. A transition that fails keeps the old scene, so the cover lifts at once. A cell build that
+4. A transition that fails keeps the old scene and shows no loading screen. The black still
+   holds for 1.5 seconds and then fades in over 1.0 second. A random door with no target fails
+   before the fade, so it shows only its message: OpenSky starts the fade of a random door when
+   its search has found a target. A cell build that
    has not finished 60 seconds after the transition started counts as failed, a limit OpenSky
    chose. A result that still arrives later is dropped, and the next door or teleport works.
 

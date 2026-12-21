@@ -59,7 +59,7 @@ extension LoadingScreenWorldAdapter {
         streamer.onDoorTransitionFinished = { [weak self] scene in
             guard let self else { return }
             guard let scene else {
-                game.loadingScreens.cancel()
+                game.loadingScreens.moveFailed(at: now)
                 return
             }
             game.loadingScreens.destinationReady(

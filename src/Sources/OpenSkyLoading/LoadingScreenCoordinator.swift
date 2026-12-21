@@ -169,11 +169,15 @@ public final class LoadingScreenCoordinator {
         session?.markReady(at: time)
     }
 
-    /// The transition failed: the old scene stays, so the cover lifts now.
-    public func cancel() {
+    /// The move went nowhere. The end of a load still runs over the old scene: the black
+    /// holds, then the view fades in, with no loading screen.
+    public func moveFailed(at time: Double) {
         guard waitingSince != nil else { return }
         waitingSince = nil
-        finish()
+        fadeOut = nil
+        session = .failedMove(at: time)
+        lastTick = nil
+        tick(time: time)
     }
 
     /// Pointer motion in pixels while the button is held; X turns the object and Y

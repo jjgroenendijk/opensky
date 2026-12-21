@@ -9,7 +9,7 @@ nonisolated public final class FakeLoadingScreenPort: LoadingScreenPort {
     public var beginCalls: [BeginCall] = []
     public var beginLoadCalls: [Double] = []
     public var beginFirstLoadCalls: [Double] = []
-    public var cancelCallCount = 0
+    public var moveFailedCalls: [Double] = []
     public var coverRunningWorldCallCount = 0
     public var liftRunningWorldCoverCallCount = 0
     public var destinationKnownCalls: [(location: ResolvedFormID?, time: Double)] = []
@@ -60,8 +60,8 @@ nonisolated extension FakeLoadingScreenPort {
         beginFirstLoadCalls.append(time)
     }
 
-    public func cancel() {
-        cancelCallCount += 1
+    public func moveFailed(at time: Double) {
+        moveFailedCalls.append(time)
     }
 
     public func coverRunningWorld() {

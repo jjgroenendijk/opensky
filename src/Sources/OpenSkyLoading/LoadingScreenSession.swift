@@ -27,6 +27,8 @@ nonisolated public struct LoadingScreenSession: Equatable, Sendable {
     public let screen: ResolvedRecord<LoadScreen>?
     public let startedAt: Double
     public private(set) var readyAt: Double?
+    /// False for a move that loaded nothing: only the black hold and the fade in run.
+    private var showsScreen = true
     /// The player's turn so far, inside the ONAM range.
     public private(set) var turnRadians: Float = 0
     /// The scene camera's field of view, in the game's own unit.
@@ -35,6 +37,14 @@ nonisolated public struct LoadingScreenSession: Equatable, Sendable {
     public init(screen: ResolvedRecord<LoadScreen>?, startedAt: Double) {
         self.screen = screen
         self.startedAt = startedAt
+    }
+
+    /// The end of a move that went nowhere, which still holds the black and fades in.
+    public static func failedMove(at time: Double) -> Self {
+        var session = Self(screen: nil, startedAt: time)
+        session.showsScreen = false
+        session.readyAt = time
+        return session
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -51,7 +61,7 @@ nonisolated public struct LoadingScreenSession: Equatable, Sendable {
 
     /// When the screen closes: once the destination is ready and the minimum passed.
     public var screenEnd: Double? {
-        readyAt.map { max($0, startedAt + Self.minimumSeconds) }
+        readyAt.map { showsScreen ? max($0, startedAt + Self.minimumSeconds) : $0 }
     }
 
     /// When the fade in starts, after the black hold.

@@ -6,7 +6,7 @@ public protocol LoadingScreenPort: AnyObject {
     func begin(at time: Double, fadeSeconds: Double, fadeWait: Double)
     func beginLoad(at time: Double)
     func beginFirstLoad(at time: Double)
-    func cancel()
+    func moveFailed(at time: Double)
     func coverRunningWorld()
     func liftRunningWorldCover()
     func destinationKnown(location: ResolvedFormID?, at time: Double)

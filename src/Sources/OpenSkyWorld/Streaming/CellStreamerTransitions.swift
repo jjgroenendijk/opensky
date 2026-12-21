@@ -46,10 +46,36 @@ extension CellStreamer.TransitionSteps {
         if let timeout = abandonStuckTransition() {
             return [timeout]
         }
+        startFoundRandomDoor()
         guard streamer.doorState.doorTransitionHold <= 0 || streamer.interiorRebuildInFlight
         else { return [] }
         defer { streamer.doorState.heldDoorTransitions = [] }
         return streamer.doorState.heldDoorTransitions
+    }
+
+    /// Darkens the view for a random door whose search found a target. A failed search is
+    /// finished with no cover.
+    private func startFoundRandomDoor() {
+        guard
+            let fade = streamer.doorState.randomDoorFade,
+            let entry = streamer.doorState.heldDoorTransitions.last
+        else { return }
+        streamer.doorState.randomDoorFade = nil
+        guard case .success = entry.result else { return }
+        streamer.events.onDoorTransitionStarted?(fade)
+        if let interaction = streamer.doorState.doorMotionInteraction {
+            startDoorMotion(interaction, fade: fade)
+        }
+    }
+
+    /// The door swings open and the scene swaps only once the view is black.
+    func startDoorMotion(_ interaction: PlacedInteraction, fade: DoorFade) {
+        streamer.doorState.doorTransitionHold = max(0, Float(fade.total))
+        streamer.events.onLoadDoorUsed?(interaction.reference)
+        streamer.events.onInteractionAnimation?(InteractionAnimationEvent(
+            interaction: interaction,
+            phase: .motionStarted
+        ))
     }
 
     /// Gives up on a build that passed the limit. Nil while the wait goes on.
@@ -89,6 +115,7 @@ extension CellStreamer.TransitionSteps {
     public func finishDoorTransition(_ entries: [DoorTransitionBuildResult]) -> Bool {
         guard let entry = entries.last else { return false }
         streamer.transitionInFlight = nil
+        streamer.doorState.randomDoorFade = nil
         streamer.doorState.automaticDoorDistances = [:]
         streamer.doorState.shownAutomaticDoor = nil
         let motionInteraction = streamer.doorState.doorMotionInteraction
@@ -159,7 +186,7 @@ extension CellStreamer.TransitionSteps {
     @discardableResult
     public func requestDoorTransition(_ door: PlacedDoor?, fade: DoorFade = .none) -> Bool {
         guard let door else { return false }
-        return requestDoorTransition(from: door.reference, fade: fade)
+        return request(from: door.reference, fade: fade, isRandomDoor: door.destination == nil)
     }
 
     /// Goes through any door REFR in the load order, resident or not. A
@@ -167,6 +194,10 @@ extension CellStreamer.TransitionSteps {
     /// interior CELL itself when no door leads in.
     @discardableResult
     public func requestDoorTransition(from sourceDoor: FormID, fade: DoorFade = .none) -> Bool {
+        request(from: sourceDoor, fade: fade, isRandomDoor: false)
+    }
+
+    private func request(from sourceDoor: FormID, fade: DoorFade, isRandomDoor: Bool) -> Bool {
         guard streamer.transitionInFlight == nil else { return false }
         streamer.transitionInFlight = sourceDoor
         streamer.doorState.doorTransitionHold = 0
@@ -176,7 +207,10 @@ extension CellStreamer.TransitionSteps {
         streamer.interiorRebuildInFlight = false
         // Built against the live store, so a changed interior comes back changed.
         streamer.runner.enqueueDoorTransition(from: sourceDoor, state: streamer.stateSource())
-        streamer.events.onDoorTransitionStarted?(fade)
+        streamer.doorState.randomDoorFade = isRandomDoor ? fade : nil
+        if !isRandomDoor {
+            streamer.events.onDoorTransitionStarted?(fade)
+        }
         return true
     }
 
