@@ -34,8 +34,9 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
             else {
                 throw CellSceneError.doorHasNoTeleport(formID: source.formID)
             }
+            let saved = state[sourceKey]?.component(ReferenceDoorLink.self)
             if
-                let linked = state[sourceKey]?.component(ReferenceDoorLink.self)?.door,
+                let linked = saved?.door,
                 let door = reference(linked, in: index)
             {
                 return RandomDoorTarget(
@@ -54,11 +55,12 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
             var random = SplitMix64(
                 seed: RandomDoorRules.seed(door: source.formID, sequence: state.sequence)
             )
-            for destination in RandomDoorRules.tryOrder(
-                base.details.randomTeleports,
-                using: &random
+            let destinations = base.details.randomTeleports
+            for choice in RandomDoorRules.tryOrder(
+                count: destinations.count, lastUsed: saved?.destinationIndex, using: &random
             ) {
-                let candidates = references(at: destination, in: index).filter { candidate in
+                let doors = references(at: destinations[choice], in: index)
+                let candidates = doors.filter { candidate in
                     candidate.formID != source.formID
                         && isFreeRandomDoor(
                             candidate,
@@ -75,7 +77,7 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                     door: door,
                     arrival: arrival(at: door, in: index),
                     links: [
-                        (sourceKey, ReferenceDoorLink(door: doorKey)),
+                        (sourceKey, ReferenceDoorLink(door: doorKey, destinationIndex: choice)),
                         (doorKey, ReferenceDoorLink(door: sourceKey))
                     ]
                 )
@@ -100,9 +102,18 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                 return !reference.isInitiallyDisabled
             }
             let delta = state[key]
-            guard delta?.component(ReferenceDoorLink.self) == nil else { return false }
-            return delta?.component(ReferenceEnableState.self)?.isEnabled
-                ?? !reference.isInitiallyDisabled
+            guard
+                delta?.component(ReferenceDoorLink.self) == nil,
+                delta?.component(ReferenceDeletionState.self)?.isDeleted != true
+            else { return false }
+            let records = owner.referenceBuilder.states.placedRecords
+            let resolver = EnableParentResolver(delta: { state[$0] }, parent: { parent in
+                records.referenceKey(of: parent).flatMap(records.entry(for:))
+            })
+            return resolver.isEnabled(
+                key: key, initiallyDisabled: reference.isInitiallyDisabled,
+                link: reference.enableParent
+            )
         }
 
         /// The references of an interior CELL, or of a WRLD's persistent cell.

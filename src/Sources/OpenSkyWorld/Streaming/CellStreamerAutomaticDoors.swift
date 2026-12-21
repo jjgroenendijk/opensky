@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyCells
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyWorldInterface
 import simd
 
@@ -28,6 +29,15 @@ extension CellStreamer.TransitionSteps {
             let crossing = AutomaticDoorCrossing.between(
                 state.automaticDoorDistances[door.reference], distance, settings: state.doors
             )
+            if state.riderFeet != nil {
+                if state.shownAutomaticDoor == door.reference {
+                    state.shownAutomaticDoor = nil
+                }
+                if crossing != AutomaticDoorCrossing() {
+                    refuseRider(at: door, feet: feet)
+                }
+                continue
+            }
             guard streamer.transitionInFlight == nil, !state.automaticDoorsLocked else { continue }
             if crossing.leaves, streamer.doorState.shownAutomaticDoor == door.reference {
                 streamer.doorState.shownAutomaticDoor = nil
@@ -46,6 +56,14 @@ extension CellStreamer.TransitionSteps {
             interaction: used,
             hitPosition: feet,
             distance: 0
+        ))
+    }
+
+    /// Every crossing of a rider shows why the door stays shut.
+    private func refuseRider(at door: PlacedInteraction, feet: SIMD3<Float>) {
+        streamer.activationGate.refusals(ActivationRefusalEvent(
+            target: InteractionTarget(interaction: door, hitPosition: feet, distance: 0),
+            refusal: .mounted
         ))
     }
 

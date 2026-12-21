@@ -406,6 +406,8 @@ extension GameSessionScopeBuild {
         scope.streamer.doorState.automaticDoorsLocked = !AutomaticDoorCrossing.allowsPlayer(
             activateLocked: locks.contains(.activate), fightingLocked: locks.contains(.fighting)
         )
+        scope.streamer.doorState.riderFeet = scope.mounts.isActive
+            ? gameSession.walkController.feetPosition : nil
         scope.streamer.update(
             cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
             // While activation is disabled the game runs no pick and clears the target

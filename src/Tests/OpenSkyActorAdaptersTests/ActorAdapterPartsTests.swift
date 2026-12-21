@@ -162,6 +162,22 @@ struct ActorAdapterPartsTests {
         #expect(host.fakeMessages.postNotificationCalls == [MountSettings.vanilla.doorRefusal])
     }
 
+    @Test func aRiderIsRefusedOnlyAtAnAutomaticDoor() {
+        let gate = MountWorldAdapter(game: host, stage: nil).doorGate
+        host.fakeMounts.isActive = true
+        var door = PlacedInteraction(
+            reference: FormID(0x500), base: FormID(0x300), position: .zero, name: "Door",
+            action: .open, actionLabel: "Open", sounds: nil, voiceType: nil
+        )
+        let plain = InteractionTarget(interaction: door, hitPosition: .zero, distance: 1)
+        #expect(gate.refusal(of: plain) == nil)
+        door.isAutomaticDoor = true
+        let target = InteractionTarget(interaction: door, hitPosition: .zero, distance: 1)
+        #expect(gate.refusal(of: target) == .mounted)
+        host.fakeMounts.isActive = false
+        #expect(gate.refusal(of: target) == nil)
+    }
+
     @Test func aMountOfUnknownRaceUsesTheFallbackDismount() {
         let mounts = MountWorldAdapter(game: host, stage: nil)
         #expect(mounts.dismountOffset(of: Self.actor) == RaceProperties.MountOffsets

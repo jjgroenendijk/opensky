@@ -244,7 +244,7 @@ public final class CellStreamer {
     private func updatePlayerSpaces(_ capsule: PlayerCapsuleState?, frameTime: Float) {
         profiler.measure("triggers") {
             triggers.updateTriggerOccupancy(capsule)
-            transitions.updateAutomaticDoors(feet: capsule?.feetPosition)
+            transitions.updateAutomaticDoors(feet: capsule?.feetPosition ?? doorState.riderFeet)
             ambience.updatePlacedAcousticSpace(capsule)
         }
         navigation.advanceWorldSystems(frameTime: frameTime, player: capsule)

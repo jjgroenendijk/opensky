@@ -33,6 +33,7 @@ extension CellSceneBuilderTests {
 
     /// A cellar door to the caves, and a cave door back. `caveListsCellar` false
     /// makes the cave door list another cell, so the cellar door finds nothing.
+    /// The cave door's enable parent is 0x500, which stands beside it.
     private func randomDoorBuilder(caveListsCellar: Bool = true) throws -> CellSceneBuilder {
         try writeLooseFile("meshes/arch/door.nif", unitNIF())
         let bytes = plugin(
@@ -50,8 +51,8 @@ extension CellSceneBuilderTests {
                 formID: Self.cave,
                 refs: refrRecord(
                     formID: 0x400, base: 0x102, position: SIMD3(500, 0, 0),
-                    rotation: SIMD3(0, 0, .pi / 2)
-                )
+                    rotation: SIMD3(0, 0, .pi / 2), enableParent: 0x500
+                ) + refrRecord(formID: 0x500, base: 0x101, position: SIMD3(900, 0, 0))
             )
         )
         return try makeBuilder(pluginData: bytes, device: #require(Self.device))
@@ -76,6 +77,7 @@ extension CellSceneBuilderTests {
         #expect(simd_distance(transition.destinationPlacement.position, SIMD3(650, 0, 0)) < 0.01)
         #expect(transition.newDoorLinks.map(\.key) == [Self.key(0x300), Self.key(0x400)])
         #expect(transition.newDoorLinks.map(\.link.door) == [Self.key(0x400), Self.key(0x300)])
+        #expect(transition.newDoorLinks.map(\.link.destinationIndex) == [0, nil])
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aLinkedRandomDoorFollowsItsLink() throws {
@@ -96,6 +98,42 @@ extension CellSceneBuilderTests {
         )
         #expect(transition.destinationDoor == FormID(0x300))
         #expect(transition.newDoorLinks.isEmpty)
+    }
+
+    private func leadsNowhere(_ state: WorldStateSnapshot) throws -> Bool {
+        let builder = try randomDoorBuilder()
+        do {
+            _ = try builder.doorTransitions.buildDoorTransition(
+                from: FormID(0x300), worldspaceEditorID: "Tamriel", state: state
+            )
+            return false
+        } catch CellSceneError.randomDoorLeadsNowhere {
+            return true
+        }
+    }
+
+    private static func state(
+        of objectID: UInt32, _ component: WorldStateComponentValue
+    ) -> WorldStateSnapshot {
+        WorldStateSnapshot(
+            entries: [WorldStateSnapshotEntry(
+                key: key(objectID),
+                delta: ReferenceStateDelta(components: [component.kind: component])
+            )],
+            nextGeneratedSequence: 1, sequence: 1
+        )
+    }
+
+    @Test(.enabled(if: Self.hasDevice)) func aDoorWithADisabledEnableParentIsNoTarget() throws {
+        let enabled = ReferenceEnableState(isEnabled: true)
+        let disabled = ReferenceEnableState(isEnabled: false)
+        #expect(try leadsNowhere(Self.state(of: 0x500, disabled.erased)))
+        #expect(try !leadsNowhere(Self.state(of: 0x500, enabled.erased)))
+    }
+
+    @Test(.enabled(if: Self.hasDevice)) func aDeletedDoorIsNoTarget() throws {
+        let deleted = ReferenceDeletionState(isDeleted: true)
+        #expect(try leadsNowhere(Self.state(of: 0x400, deleted.erased)))
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aRandomDoorWithNoFreeTargetLeadsNowhere() throws {

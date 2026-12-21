@@ -31,6 +31,9 @@ nonisolated enum OpenSkySaveDoorLinkWriter {
                 payload.writeCell(entry.delta.cell)
                 payload.writeKey(link.door)
             }
+            for (_, link) in saved {
+                payload.writeUInt32(link.destinationIndex.map { UInt32(clamping: $0 + 1) } ?? 0)
+            }
         }
     }
 }
@@ -57,7 +60,19 @@ nonisolated enum OpenSkySaveDoorLinkDecoder: Sendable {
                 link: ReferenceDoorLink(door: door)
             ))
         }
-        return entries
+        // A save from before the index ends here.
+        guard !reader.isAtEnd else { return entries }
+        return try entries.map { entry in
+            let stored = try reader.uint32("RDLK destination index")
+            return SaveDoorLinkEntry(
+                key: entry.key,
+                cell: entry.cell,
+                link: ReferenceDoorLink(
+                    door: entry.link.door,
+                    destinationIndex: stored == 0 ? nil : Int(stored) - 1
+                )
+            )
+        }
     }
 }
 

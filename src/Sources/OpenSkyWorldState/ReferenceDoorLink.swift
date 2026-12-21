@@ -6,13 +6,16 @@ public import OpenSkyFormatsESM
 
 nonisolated public struct ReferenceDoorLink: WorldStateComponent, Hashable, Sendable {
     public let door: ReferenceKey
+    /// Which of its base's destinations this door used last; nil for the door it found.
+    public let destinationIndex: Int?
 
     public static var componentKind: WorldStateComponentKind {
         .doorLink
     }
 
-    public init(door: ReferenceKey) {
+    public init(door: ReferenceKey, destinationIndex: Int? = nil) {
         self.door = door
+        self.destinationIndex = destinationIndex
     }
 }
 

@@ -45,6 +45,9 @@ public final class CellStreamerDoorState {
     /// True while automatic doors may not react to the player: Activate locked and
     /// fighting free. The app sets it each frame from the player's control locks.
     public var automaticDoorsLocked = false
+    /// The feet of a player on a mount, whose capsule is out of the world; nil on foot.
+    /// An automatic door refuses a rider.
+    public var riderFeet: SIMD3<Float>?
     /// Automatic door distances and the teleport delay; the app sets the install's values.
     public var doors = DoorSettings.vanilla
     /// Seconds a used load door still waits before its finished build is shown.

@@ -9,6 +9,16 @@ nonisolated public enum RandomDoorRules {
     /// The landing distance in front of a door with no teleport marker.
     public static let landingDistance: Float = 150
 
+    /// The indices of `count` destinations in a random order, each once. The one the door
+    /// used last comes after all others, so another one is preferred.
+    public static func tryOrder(
+        count: Int, lastUsed: Int?, using random: inout SplitMix64
+    ) -> [Int] {
+        let order = tryOrder(Array(0 ..< count), using: &random)
+        guard let lastUsed else { return order }
+        return order.filter { $0 != lastUsed } + order.filter { $0 == lastUsed }
+    }
+
     /// `destinations` in a random order, each once.
     public static func tryOrder<Element>(
         _ destinations: [Element],
