@@ -30,6 +30,7 @@ public protocol MagicWorldFactsHost: AnyObject, SendableMetatype {
     func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)?
     var perks: any PerkPort { get }
     var progression: any ProgressionPort { get }
+    var runtimeState: any RuntimeStatePort { get }
 }
 
 /// Part of `MagicWorldAdapter`, over its own narrow host.
@@ -40,6 +41,10 @@ public struct MagicWorldFactsAdapter {
 extension MagicWorldFactsAdapter {
     var gameDaysPassed: Float {
         game.gameSession?.gameClock.daysPassed ?? 0
+    }
+
+    public func globalValue(editorID: String) -> Float? {
+        game.runtimeState.runtimeStateGlobal(editorID: editorID)?.currentValue
     }
 
     var inventory: (any InventoryAccess)? {

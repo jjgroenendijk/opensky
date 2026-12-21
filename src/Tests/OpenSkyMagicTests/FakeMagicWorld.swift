@@ -15,6 +15,8 @@ import simd
 @MainActor
 final class FakeMagicWorld: MagicWorld {
     var gameDaysPassed: Float = 0
+    /// Globals by editor ID.
+    var globals: [String: Float] = [:]
     var inventory: (any InventoryAccess)?
     var equipment: (any EquipmentAccess)?
     var residents: [ReferenceKey] = []
@@ -49,6 +51,10 @@ final class FakeMagicWorld: MagicWorld {
     func reportSkillUse(_ use: SkillUseEvent) -> Float {
         skillUses.append(use)
         return 0
+    }
+
+    func globalValue(editorID: String) -> Float? {
+        globals[editorID]
     }
 
     func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {

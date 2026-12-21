@@ -183,8 +183,9 @@ ActionScript 2 documentation and observed bytecode.
   `attachMovie`, `createEmptyMovieClip`, `hitTest`, `toString`, `getBounds`, `localToGlobal`,
   `globalToLocal`, and `duplicateMovieClip`.
 - `TextField.prototype`: `SetText` and `SetTextHTML` (GFx additions, 595 calls across 31 vanilla
-  movies), and `setTextFormat`, `getTextFormat`, `setNewTextFormat`, and `getNewTextFormat`, which
-  read and set the format of the whole field ([text](#text)). `addListener` and
+  movies). `SetText(text, true)` reads the text as HTML, as `SetTextHTML` does.
+  `setTextFormat`, `getTextFormat`, `setNewTextFormat`, and `getNewTextFormat` read and set the
+  format of the whole field ([text](#text)). `addListener` and
   `removeListener` keep a list on each field; a change of `scroll` sends `onScroller` to it, which
   CLIK's `ScrollBar` uses. `selectable` answers the inverse of the DefineEditText `NoSelect` flag
   until a script sets it.

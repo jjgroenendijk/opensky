@@ -6,11 +6,28 @@ import Testing
 struct MagicDescriptionTextTests {
     private let values = MagicDescriptionText.Values(magnitude: 25, duration: 60, area: 15)
 
+    /// The text as the movie shows it, without the markup.
+    private func plain(_ html: String) -> String {
+        html.replacing(Self.fontStart, with: "")
+            .replacing("</font>", with: "")
+    }
+
+    private static let fontStart =
+        "<font face='$EverywhereMediumFont' size='20' color='#FFFFFF'>"
+
+    @Test func theMarkupStandsAroundTheNumberOnly() {
+        #expect(
+            MagicDescriptionText.filled("Heals <mag> points", values: values)
+                == "Heals \(Self.fontStart)25</font> points"
+        )
+        #expect(MagicDescriptionText.highlighted("").isEmpty)
+    }
+
     @Test func theValueTagsShowTheirNumbers() {
         let text = MagicDescriptionText.filled(
             "Deals <mag> points for <dur> seconds in <area> feet.", values: values
         )
-        #expect(text == "Deals 25 points for 60 seconds in 15 feet.")
+        #expect(plain(text) == "Deals 25 points for 60 seconds in 15 feet.")
     }
 
     @Test func aValueTheEffectLacksShowsNothing() {
@@ -21,26 +38,26 @@ struct MagicDescriptionTextTests {
     @Test func aGlobalShowsItsValueOrNothing() {
         let text = MagicDescriptionText.filled(
             "<Global=GameHour> and <global=Missing> and <global>", values: values
-        ) { $0 == "GameHour" ? 7.5 : nil }
-        #expect(text == "7.5 and  and ")
+        ) { $0 == "GameHour" ? 12.7 : nil }
+        #expect(plain(text) == "12 and  and ")
     }
 
     @Test func anOtherTagShowsItsNameUpToADotOrEquals() {
         let text = MagicDescriptionText.filled(
             "<Hello, Dragonborn>. <E = MC squared> <Alias.Name=X>", values: values
         )
-        #expect(text == "Hello, Dragonborn. E  Alias")
+        #expect(plain(text) == "Hello, Dragonborn. E  Alias")
     }
 
     @Test func anUnclosedTagStaysAsWritten() {
         #expect(MagicDescriptionText.filled("Heals <mag", values: values) == "Heals <mag")
     }
 
-    @Test func numbersDropTrailingZeros() {
+    @Test func numbersAreCutToWholeNumbers() {
         #expect(MagicDescriptionText.number(10) == "10")
-        #expect(MagicDescriptionText.number(0.5) == "0.5")
-        #expect(MagicDescriptionText.number(1.25) == "1.25")
-        #expect(MagicDescriptionText.number(2.05) == "2.05")
-        #expect(MagicDescriptionText.number(-3) == "-3")
+        #expect(MagicDescriptionText.number(0.5) == "0")
+        #expect(MagicDescriptionText.number(7.9) == "7")
+        #expect(MagicDescriptionText.number(-7.9) == "-7")
+        #expect(MagicDescriptionText.number(.infinity) == "0")
     }
 }

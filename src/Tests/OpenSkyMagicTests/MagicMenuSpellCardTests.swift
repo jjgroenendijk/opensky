@@ -11,7 +11,9 @@ import Testing
 
 @MainActor
 struct MagicMenuSpellCardTests {
-    private static func wired(effects: Bool) throws -> MagicCoordinator {
+    private static func wired(
+        effects: Bool, world: FakeMagicWorld = FakeMagicWorld()
+    ) throws -> MagicCoordinator {
         var data = MagicSessionData()
         data.casting = try MagicCastingData(
             spellbook: SpellbookFixture.runtime().0,
@@ -27,7 +29,11 @@ struct MagicMenuSpellCardTests {
                 conditionRegistry: ConditionFunctionRegistry()
             )
         }
-        return MagicCoordinator(world: FakeMagicWorld(), data: data)
+        return MagicCoordinator(world: world, data: data)
+    }
+
+    private static func marked(_ text: String) -> String {
+        MagicDescriptionText.highlighted(text)
     }
 
     private static func cards(_ coordinator: MagicCoordinator) throws -> [String: String] {
@@ -42,18 +48,25 @@ struct MagicMenuSpellCardTests {
         })
     }
 
+    private static func heals(_ points: String, over seconds: String) -> String {
+        "Heals \(marked(points)) points over \(marked(seconds)) s. \(marked("Restoration"))"
+    }
+
     @Test func anEffectShowsItsDescriptionWithTheNumbersFilledIn() throws {
         let cards = try Self.cards(Self.wired(effects: true))
-        #expect(cards["Healing"] == "Heals 10 points over 1 s. Restoration")
+        #expect(cards["Healing"] == Self.heals("10", over: "1"))
     }
 
     @Test func anEntryWhoseConditionsFailIsLeftOut() throws {
         let cards = try Self.cards(Self.wired(effects: true))
-        #expect(cards["WardedHeal"] == "Heals 15 points over 3 s. Restoration")
+        #expect(cards["WardedHeal"] == Self.heals("15", over: "3"))
     }
 
     @Test func withoutAnEffectRuntimeEveryEntryShows() throws {
         let cards = try Self.cards(Self.wired(effects: false))
-        #expect(cards["WardedHeal"] == "Heals 15 points over 3 s. Restoration FortifyResistFire 25")
+        #expect(
+            cards["WardedHeal"]
+                == Self.heals("15", over: "3") + " FortifyResistFire " + Self.marked("25")
+        )
     }
 }
