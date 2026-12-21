@@ -28,6 +28,16 @@ struct PapyrusNativeLockTests {
         #expect(fixture.call("IsLocked", returnType: .boolean) == .returned(.boolean(false)))
     }
 
+    @Test func onlyALockAsTheOwnerIsKeptForTheLockLists() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        _ = fixture.call("Lock", arguments: [.boolean(true)])
+        _ = fixture.call("Lock", arguments: [.boolean(true), .boolean(false)])
+        #expect(fixture.session.bridge.gameNatives.ownerLocks.isEmpty)
+        _ = fixture.call("Lock", arguments: [.boolean(false), .boolean(true)])
+        #expect(fixture.session.bridge.gameNatives.ownerLocks
+            == [PapyrusOwnerLock(reference: fixture.key, isLocked: false)])
+    }
+
     @Test func setLockLevelKeepsTheLockedFlag() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         _ = fixture.call("Lock")

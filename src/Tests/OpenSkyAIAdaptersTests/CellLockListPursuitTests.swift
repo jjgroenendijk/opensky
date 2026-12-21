@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPlayer
+import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -24,7 +25,11 @@ struct CellLockListPursuitTests {
     init() throws {
         let fixtures = try CellSceneFixture()
         let cells = fixtures.interiorCellGroup(
-            formID: Self.shop.rawValue, refs: Data(),
+            formID: Self.shop.rawValue,
+            refs: fixtures.refrRecord(
+                formID: Self.door.rawValue, base: 0x700,
+                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
+            ),
             cellFields: ESMFixture.field("XILL", PackageRuntimeFixture.formIDData(0x500))
         )
         let file = try ESMFile(
@@ -83,6 +88,34 @@ struct CellLockListPursuitTests {
         pursuit.step(&state, seconds: 0.1)
         #expect(state.activeCell == nil)
         #expect(host.fakeStreamer.actors.moveActorCalls.isEmpty)
+    }
+
+    @Test func anOwnersLockEndsTheListUntilTheKeeperSetsOffAgain() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.gameNativesValue = PapyrusGameNatives()
+        bridge.referenceKeyResult = .generated(7)
+        host.fakeScripts.bridge = bridge
+        var state = CellLockListPursuitState()
+        leaving(true)
+        pursuit.step(&state, seconds: 0.1)
+        #expect(state.activeCell == Self.shop)
+
+        bridge.gameNativesValue?.ownerLocks = [PapyrusOwnerLock(
+            reference: .plugin(name: "test.esm", objectID: Self.door.rawValue), isLocked: false
+        )]
+        pursuit.step(&state, seconds: 0.1)
+        #expect(state.activeCell == nil)
+        #expect(host.fakePackages.resumeCalls == [keeper])
+        #expect(bridge.gameNativesValue?.ownerLocks.isEmpty == true)
+        #expect(bridge.updateScriptedStateCalls == [.generated(7)])
+        pursuit.step(&state, seconds: 0.1)
+        #expect(state.activeCell == nil, "the same way out does not turn it on again")
+
+        leaving(false)
+        pursuit.step(&state, seconds: 0.1)
+        leaving(true)
+        pursuit.step(&state, seconds: 0.1)
+        #expect(state.activeCell == Self.shop)
     }
 
     @Test func theOwnerIsLeftAloneAndThePursuerResumes() {

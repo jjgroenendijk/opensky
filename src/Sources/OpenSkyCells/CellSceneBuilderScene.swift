@@ -154,6 +154,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
     ) {
         Self.applyCellRecord(found, geometry: geometry, to: &scene)
         scene.skyStatics = owner.interiorLighting.skyStatics(in: scene.references)
+        owner.recordLockZones(in: scene.references)
     }
 
     nonisolated private func makeRenderScene(

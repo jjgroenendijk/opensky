@@ -22,6 +22,9 @@ Without string tables the English level names stay.
 Papyrus `SetLockLevel` to another level stops the scaling, and `GetLockLevel` answers the stored
 level.
 
+A reference's own zone (`XEZN`) counts before its cell's zone, and an exterior cell without one
+takes the worldspace's. The cell build records the zone of each locked reference.
+
 The stored level stays the authored one. `openskycli ess locks <save.ess>` lists each `ExtraLock`
 beside the plugin's `XLOC`.
 
@@ -38,9 +41,14 @@ off-screen schedule moves a listed actor out of an interior. Off screen, the cel
 far sides of the loaded doors that lead into it, so a move while neither side is loaded relocks
 nothing; the next load still locks the interior's own locks. While the list is active, OpenSky sends
 each listed actor that is not in combat to the player, once a second, and frees it when the list
-ends.
+ends. After an owner's lock or unlock ended the list, it stays off while the listed actors are
+still on the same way out.
 
 ## Papyrus
+
+`Lock` with `abAsOwner` also marks the interiors on both sides of a load door as opened or closed by
+the owner ([bounty](../../skyrim/crime/bounty.md#opened-by-the-owner)). The mark and the end of an
+active list come in the next simulation step.
 
 `Lock` on a reference with no `XLOC` gives it level 1. This is an OpenSky choice.
 

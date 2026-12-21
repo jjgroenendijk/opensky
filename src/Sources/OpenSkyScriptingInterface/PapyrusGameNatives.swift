@@ -20,8 +20,21 @@ nonisolated public struct PapyrusBinkRequest: Equatable, Sendable {
     }
 }
 
+/// A lock or unlock a script did as the owner: `Lock` with `abAsOwner`.
+nonisolated public struct PapyrusOwnerLock: Equatable, Sendable {
+    public let reference: ReferenceKey
+    public let isLocked: Bool
+
+    public init(reference: ReferenceKey, isLocked: Bool) {
+        self.reference = reference
+        self.isLocked = isLocked
+    }
+}
+
 /// The app's answers to the session natives.
 public struct PapyrusGameNatives {
+    /// The owner locks since the cell lock lists last took them, oldest first.
+    public var ownerLocks: [PapyrusOwnerLock] = []
     /// `RequestSave` (false) and `RequestAutoSave` (true). True when a save started.
     public var requestSave: ((_ autosave: Bool) -> Bool)?
     public var quitToMainMenu: (() -> Void)?
