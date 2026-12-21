@@ -31,8 +31,11 @@ first owner found:
    not count.
 4. The cell's owner.
 
+Doors, activators, and furniture take neither the zone's owner nor the cell's owner, so they skip
+steps 3 and 4.
+
 Example: a plate in a house has no owner and no zone, so it takes the cell's owner, the person who
-lives there. A door in the same house skips step 3.
+lives there. A door in the same house does not.
 
 - An actor owner matches the actor's own base.
 - A faction owner matches a member whose rank is at least the reference's required rank. A
@@ -45,9 +48,7 @@ lives there. A door in the same house skips step 3.
 ### Friends let the player take cheap things
 
 A friend lets the player take an item from their faction's property without theft, up to a gold
-value. UESP [Skyrim:Disposition](https://en.uesp.net/wiki/Skyrim:Disposition): "item value only
-works on items that belong to that person's faction, not items that are owned by that person".
-The value comes from the friend's relationship rank toward the player:
+value. The value comes from a friendly relationship rank toward the player:
 
 | Rank | Setting | Vanilla gold |
 | --- | --- | --- |
@@ -56,11 +57,16 @@ The value comes from the friend's relationship rank toward the player:
 | 3 Ally | `iFavorAllyValue` | 100 |
 | 4 Lover | `iFavorLoverValue` | 500 |
 
-The rank is the one the pair held when it first reached Friend, because "the item value is only
-evaluated once; meaning if you first become a friend, then later become an ally, the item value will
-remain at 25". The friend must still rank the player Friend or higher and still belong to the owning
-faction. With several such friends, the highest allowance counts. An item worth more is theft as
-before.
+For a place owned by a faction, the game keeps a counter of friends for each faction. The counters
+exist only for factions with the "can be owner" flag (`0x8000`). A `RELA` record does not add to
+them: only a script that sets the relationship rank between the player and an NPC does. On such a
+change the old rank is taken off, when it was Friend or higher, and the new one is added, for each
+faction the NPC is in at that moment. The **lowest** friendly rank present in the faction decides.
+So a faction with one Friend and one Lover allows 25 gold. An item worth more is theft as before.
+
+For a thing or a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of
+`Skyrim.esm` that says Friend or higher counts, and so does a change by a script. No record means
+acquaintance, 0.
 
 Becoming friends also forgives earlier thefts. UESP
 [Skyrim:Crime](https://en.uesp.net/wiki/Skyrim:Crime): "When your disposition raises with someone,
@@ -140,6 +146,22 @@ actor in the faction, the faction itself, or an `NPC_` base whose own `SNAM` lis
 template chain) names the faction. The bit names and values are from xEdit's `wbFACT` `DATA` flags
 ([factions](../formats/factions.md)).
 
+## Crimes of a follower
+
+A follower is an actor with the teammate mark.
+
+| What the follower does | Who is charged |
+| --- | --- |
+| Steals | The player, as if the player stole |
+| Picks a lock, or uses or damages an owned object | The player |
+| Murders | The player. The killer is swapped at the kill |
+| Assaults | The follower. The alarm and the reaction go against it. The player pays no gold |
+| Walks into a private cell | Nobody. This test is made only for the player |
+| Pickpockets | Cannot happen. It exists only in the player's menu |
+
+The crime still needs witnesses, as for the player. A theft by an NPC that is not a teammate makes
+no crime.
+
 ## Witnesses
 
 UESP: "If you are caught doing an illegal action by a witness you will incur a bounty ...
@@ -184,6 +206,31 @@ The cell's flags change this (UESP "Skyrim Mod:Mod File Format/CELL"):
 - A Public Area cell (`DATA` flag `0x20`), such as an inn, is never trespass.
 - An Off Limits cell (record header flag `0x20000`) charges at once, with no warning.
 
+### Who owns a cell
+
+The first of these that gives an answer wins. It is the same inside and outside:
+
+1. The cell's own owner. An owner set by a script counts.
+2. The owner of the encounter zone. The game looks at the zone of the loaded cell, then at the zone
+   the cell record names. For an exterior cell only, it then looks at the zone of the worldspace.
+3. The default zone, or no zone, gives no owner.
+
+The location's owner has no part.
+
+### Who may be there
+
+There is no trespass when the cell has no owner, is public, or was
+[opened by its owner](#opened-by-the-owner). Otherwise an actor is allowed when one of these holds:
+
+- The actor's own reference has an owner: an NPC owner is used in place of the actor, and a faction
+  owner must be the same as the cell's owner.
+- The cell's owner is an NPC, and the actor has the same base. For the player it is enough that the
+  relationship with that NPC is Friend or higher.
+- The cell's owner is a faction, and the actor's rank in it is at least the rank the cell asks. No
+  rank on the cell means 0.
+- The cell's owner is a faction, and the player has at least one friend in it, by the
+  [counter of friends](#friends-let-the-player-take-cheap-things).
+
 ### Opened by the owner
 
 A shop is open while its owner has unlocked its doors. When an NPC unlocks or locks a load door it
@@ -218,10 +265,22 @@ NPC. Which doors a way reaches:
 - The two package flags reach the doors within 5000 units of the NPC: in an interior only its own
   cell, outdoors every loaded cell.
 
-LockDoors first looks for a stranger in the NPC's cell. A stranger is alive, does not own the
-cell, and the NPC sees them now or saw them in the last 5 seconds. With one there, the NPC warns
-them, unlocks the doors instead, and tries again on the next update. A Public Area cell skips
-this.
+A LockDoors run from a package works on doors only, in the interior cells of the package's place.
+Outdoors it ends at once. The NPC must be alive.
+
+Before it locks, the NPC looks for a stranger among the actors it detects. This step is skipped
+when the cell is public, when the package has no warning option, or when the cell already has its
+"warned to leave" state. A stranger is another actor that:
+
+- is in the same cell;
+- is not dead, dying, unconscious, or knocked down;
+- does not own the cell and is not a friend of the owner;
+- is detected now, or was lost less than 5 seconds ago;
+- would be an enemy if the NPC were more aggressive.
+
+With a stranger there, the NPC unlocks the doors instead, marks the cell, and gets the package that
+warns the stranger. It tries again on the next update, and it also waits while the detection data
+of a candidate is not ready. Without a stranger it locks each door once and ends.
 
 ## Lockpicking
 

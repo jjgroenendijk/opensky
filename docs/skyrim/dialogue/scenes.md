@@ -20,7 +20,8 @@ Source for the rules: the Creation Kit wiki, <https://ck.uesp.net/wiki/Category:
 
 A scene starts only while its quest runs. A scene that already plays is left as it is.
 
-Starting runs the begin fragment, then enters phase 1.
+Starting runs the begin fragment, then enters phase 1 ([frame by frame](#one-phase-frame-by-frame)).
+A forced start skips the wait for a busy actor.
 
 ## Actors in two scenes
 
@@ -64,12 +65,13 @@ The game tests the flags when something happens to the actor, not on every updat
 
 | Event | Tested when | Pause lifted when |
 | --- | --- | --- |
-| Death | An actor of a scene is killed | Never by itself |
-| Combat | The actor enters combat, or joins a scene while it fights | The actor leaves combat |
-| Dialogue | A conversation between the player and the actor begins | The conversation ends, or a scene update finds no player conversation |
-| Watching a fight | The actor gets the game's watch-a-fight package, or joins a scene while it runs one | That package ends |
+| Death | The actor is killed, or a scene starts with an actor that is dead or reanimated | Never by itself |
+| Combat | The actor enters combat | An actor leaves combat |
+| Dialogue | A conversation between the player and the actor begins | The conversation ends, or a scene update finds no such conversation |
+| Watching a fight | The actor gets the game's watch-a-fight package | That package ends |
 
-An actor watches a fight when it runs the package the game builds for a spectator
+When an actor joins a scene, the game tests only one of its states. It takes the first that
+holds: in combat, in a conversation with the player, watching a fight
 ([watching a fight](random-conversations.md#watching-a-fight)).
 
 ```mermaid
@@ -85,64 +87,100 @@ stateDiagram-v2
 An end bit that matches while the quest runs queues the end of the scene, so the scene stops
 a moment later. With the quest stopped, the scene stops at once.
 
-A paused scene does nothing: no phase starts or ends and no action is updated. So a timer does
-not count, a looping line does not count down, and a package action is not checked. A line
-that is being said is not cut.
+The scene keeps one mark for each of three pause reasons: combat, dialogue, and watching a fight.
+There is one mark per reason, not one per actor. So the first actor that leaves combat lifts the
+combat reason for all. A pause by death has no reason of its own. Any later resume, of any actor,
+lifts it when no other reason is left. A pause by death at the start of a scene has no effect,
+because the start itself lifts the pause.
 
-The scene remembers three pause reasons: combat, dialogue, and watching a fight. A death pause
-has no reason of its own, so any later resume also lifts it. The scene goes on when no reason
-is left. Then each running action that is not a dialogue action starts again: a timer keeps
-the time it had left, and a package action gives its package to the actor again.
+## Pause and resume
+
+A paused scene does no phase work: no phase starts or ends and no action is updated. So a timer
+does not count, a looping line does not count down, and a package action is not checked. A line
+that is being said goes on, and the scene sees that it ended after the resume.
+
+A resume starts again every action that ran and is not done, except dialogue actions:
+
+- a timer action keeps the time it already counted;
+- a package action starts at the top of its package list and takes the first package that can
+  run.
+
+A [conversation scene](conversation-scenes.md) is not resumed this way. Only its own walk test
+lifts its pause.
 
 A dead actor's dialogue or package action is done at once. The game also lets a scene go on
 past a dead actor.
 
 ## Phases
 
-The runtime keeps the current phase, whether it was entered, the running actions, and the
-completed actions:
+A phase starts when its start conditions pass. Otherwise it is skipped. Starting a phase runs its
+begin fragment, then starts each action whose range covers the phase. An action with no end phase
+ends in its start phase.
 
-1. A phase is entered when its start conditions pass. Otherwise it is skipped and the next one
-   is tried.
-2. Entering runs the phase's begin fragments, then starts each action whose start phase is
-   this phase.
-3. A phase with completion conditions is done when they pass, and only then. A phase with
-   none is done when every action whose end phase is this phase has finished. An action with
-   no end phase ends in its start phase. For example, phase 2 of `MQ101`'s first scene waits
-   for stage 12.
-4. Finishing completes the actions that should end by now, runs the phase's end fragments, and
-   moves to the next phase.
-5. After the last phase, a scene with flag 0x08 (repeat while true) starts again from phase 1
-   when its scene conditions pass, with no wait. Otherwise it ends.
+### One phase, frame by frame
+
+The game updates scenes once per frame, while no menu pauses it. For each running quest it goes
+over all its scenes twice. The first pass starts waiting scenes, lifts the start pause, and does
+the final stop. The second pass does the phase work.
+
+A step with a script fragment holds the scene until the script returns. A step without one is
+answered at once. The table is for a scene without fragments.
+
+| Frame | What happens |
+| --- | --- |
+| 0 | The scene is marked as playing |
+| 1 | The actors are tested and held. The begin fragment of the scene is sent. Phase 1 is chosen. The scene is paused |
+| 2 | The pause is lifted. The start conditions of the phase are tested. When they pass, the phase's begin fragment is sent |
+| 3 | The fragment has returned. The phase counts as entered, and its start conditions no longer matter |
+| 4 | Every action whose range covers the phase starts and gets its first update. Then the completion is tested |
+
+The end of a phase takes more frames:
+
+1. An action that ends in frame k is first seen as done in frame k + 1. That frame sends the
+   phase's end fragment.
+2. In frame k + 2 the phase number goes up. Nothing else happens.
+3. In the next frame the start conditions of the next phase are tested.
+
+So a phase with no actions, or with actions that all end at their start, takes 4 frames. A phase
+with one line of no length takes about 6. A timer action counts the frame time already in the
+frame it starts. When its time is up it sends an event, is done in the next frame, and is seen as
+done in the frame after that.
+
+A skipped phase costs exactly one frame. No fragment is sent and no action starts. Several phases
+never pass in one frame.
+
+### When a phase is complete
+
+- A phase with completion conditions ends when they pass, whatever its actions do. They are
+  tested in every frame from the action step on. For example, phase 2 of `MQ101`'s first scene
+  waits for stage 12.
+- A phase with none ends when all actions whose last phase is this one are done. A looping line,
+  and an action that goes on past this phase, do not hold it.
+- Once the end fragment is sent the phase ends, even when the conditions turn false again.
+- An action that still runs past its last phase is stopped in the action step of the next phase,
+  not at the end of its own phase.
 
 The Creation Kit's [Scenes Tab](https://ck.uesp.net/wiki/Scenes_Tab) page gives the phase end as
 a choice: "End when all actions are complete" (the default) or "End on conditions". The
 [Category:Scenes](https://ck.uesp.net/wiki/Category:Scenes) page says either one ends the phase.
-
-A phase with completion conditions ends on them, not when its actions are done. In `Skyrim.esm`,
-738 phases add `IsSceneActionComplete` to their conditions, which would do nothing otherwise.
+In `Skyrim.esm`, 738 phases add `IsSceneActionComplete` to their conditions, which would do
+nothing if actions alone could end them.
 
 Conditions are checked with the player as subject, no target, and the scene's quest as the
-alias quest. Several phases can pass in one tick.
+alias quest.
 
-The game itself takes several frames for one phase, because each step waits for the one
-before it. A fragment adds the time the script needs to return.
+### After the last phase
 
 ```mermaid
-sequenceDiagram
-    participant S as Scene
-    participant P as Script
-    S->>P: phase begins
-    P-->>S: fragment returned
-    Note over S: next frame: actions start
-    Note over S: a later frame: all actions done
-    S->>P: phase ends
-    P-->>S: fragment returned
-    Note over S: next frame: next phase
+flowchart TD
+    L[Last phase ended] --> R{"Flag 0x08, and the scene's<br/>conditions pass?"}
+    R -- yes --> P["Reset all actions, choose phase 1.<br/>Its begin step runs in the next frame"]
+    R -- no --> E[Send the scene's end fragment]
+    E --> S[Next frame: release the actors]
+    S --> Q{Flag 0x02?}
+    Q -- yes --> T[Stop the quest]
+    Q -- no --> D[Done]
 ```
-
-One phase with one line of no length takes about 5 to 7 frames this way. A phase whose start
-conditions fail is skipped, one phase per frame.
 
 ## Actions
 
@@ -160,7 +198,7 @@ The game ends an action at its start in these cases:
 
 | Action | Done at its start when |
 | --- | --- |
-| Dialogue | The alias is empty, or the speaker is dead, disabled, or deleted |
+| Dialogue | The alias is empty, or the speaker is dead, reanimated, disabled, or deleted |
 | Dialogue | The topic is missing, or no response passes for the speaker |
 | Package | The alias is empty or not an actor, or the actor is dead, disabled, or deleted |
 | Package | None of the action's packages can run for the actor |
@@ -173,13 +211,36 @@ A dialogue action has three flags of its own:
 
 | Flag | Name | What it does |
 | --- | --- | --- |
-| `0x8000` | Face target | The line waits until the speaker faces its listener: within `fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or within `fAIMaxAngleRangeMovingToStartSceneDialogue` (80 degrees) while the speaker moves at 5 units a second or faster |
+| `0x8000` | Face target | The line may wait until the speaker's head turns to its listener ([the head turn test](#the-head-turn-test)) |
 | `0x10000` | Looping | The line is said again after a pause, as described below |
 | `0x20000` | Head-track player | The speaker looks at the player and talks to the player |
 
 Without `0x20000`, the speaker looks at the reference of the action's `HTID` alias, and an
 empty `HTID` clears its head tracking. Without `0x8000`, the line starts at once, whatever way
 the speaker faces.
+
+### The head turn test
+
+A dialogue action with the face target flag tests the angle in every scene. Only the horizontal
+plane counts, so height has no part. One side is the forward (+Y) axis of the speaker's head node.
+The other side is the line from the head node to the listener's position. The limit is
+`fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or
+`fAIMaxAngleRangeMovingToStartSceneDialogue` (80 degrees) while the speaker moves at 5 units a
+second or faster. The test runs again in every update until it passes, with no time limit.
+
+```mermaid
+flowchart TD
+    A{"Speaker has full 3D, there is a target,<br/>and the head can track it?"} -- no --> S[Line starts]
+    A -- yes --> B{Head within the limit?}
+    B -- yes --> S
+    B -- no --> C{"Race uses head tracking animations,<br/>head tracking is on, and the behaviour graph<br/>says the look target is out of range?"}
+    C -- yes --> W[Line waits]
+    C -- no --> S
+```
+
+A head cannot track a target that is more than 120 degrees to the side, or more than 180 for the
+actor's own conversation partner. So a speaker 90 degrees off whose graph can still reach the
+listener says its line at once.
 
 A speaker that still says another line is cut off. The voice stops at once, and the new line
 starts on a later update. This happens when the old line comes from another source: a hello,
@@ -237,13 +298,26 @@ A save loaded while a line waits for its voice file ends that line at once.
 
 A dialogue action has an emotion type (`DEMO`, 0 to 7) and value (`DEVA`, 0 to 100). The
 types are those of a response: 0 neutral, 1 anger, 2 disgust, 3 fear, 4 sad, 5 happy,
-6 surprise, 7 puzzled.
+6 surprise, 7 puzzled. The strength is the value divided by 100.
 
-When a line starts, the emotion of its response (`TRDT`) goes on the speaker. On each update
-the face uses that emotion when it is not neutral. When it is neutral, the face uses the
-emotion of the speaker's running scene action; with several, the last one in the scene's list
-wins. So the scene emotion shows only while the response has none, and between lines. It lasts
-as long as the action runs. The strength is the value divided by 100.
+In each frame the game takes the face of an actor from the first of these that applies:
+
+1. The dead or sleeping face, then the combat face.
+2. The emotion of the actor's last response (`TRDT`), when it is not neutral.
+3. The scene emotion: that of the **last action in the scene's list that belongs to this
+   actor**, whether that action runs or not. A package action or a timer action counts as neutral
+   with strength 0.
+4. The normal face from the actor's `Mood`.
+
+The response emotion is set when a line starts. It is not cleared when the line ends: it stays
+until the actor's next line starts, or its conversation ends. So the scene emotion shows only
+before the first line and after a neutral line.
+
+When the actor leaves the scene, its scene emotion becomes neutral with value 0, and the face
+follows the mood again. No older emotion is remembered.
+
+Example: an actor's first action is a happy line with a neutral response, and its last action in
+the list has anger 50. The actor looks angry at 0.5 during the happy line.
 
 ## Time
 
@@ -265,8 +339,10 @@ When a quest stops, every one of its scenes stops, with or without `0x01`.
 
 ## Ending
 
-Each way runs the end fragment. A scene with flag 0x02 (stop quest on end) stops its quest. The
-game tests the flag when the scene has ended.
+While the quest runs, every way of ending takes the same two steps as
+[after the last phase](#after-the-last-phase): the end fragment is sent, and in the next frame the
+actors are released. The stop quest flag (0x02) is tested last. When the quest no longer runs,
+the scene ends at once.
 
 ## Idles
 
@@ -297,5 +373,5 @@ completion condition waits the same way while its actors are unloaded.
 
 A line whose speaker has no loaded body ends at once.
 
-A far-away [conversation scene](conversation-scenes.md) does not play. It waits before its first
-phase until both partners have a loaded body.
+A far-away [conversation scene](conversation-scenes.md) has its own rules for
+[a partner in an unloaded cell](conversation-scenes.md#a-partner-in-an-unloaded-cell).

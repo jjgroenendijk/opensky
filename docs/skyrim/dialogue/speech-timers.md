@@ -32,7 +32,7 @@ describes the first three.
 | `fSubtitleSpeechDelay` | 8 s (1.5 s program default) | The length of a line said by a reference that is not an actor and whose response has no voice path; also the fallback when speech fails. No code reads `fDialogSpeechDelaySeconds` |
 | `fGameplayVoiceFilePadding` | 0.5 s (0.25 s program default) | Added to a voiced line's sound length. Also added to a silent line |
 | `fAIDefaultSpeechMult` | 0.15 s (0.05 s program default) | Per character of response text, for a line with no voice length, plus the padding, with no lower or upper limit. With no response, 20 characters: 3.5 s |
-| `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts. It has no link to "Repeat while true" ([scenes](scenes.md)) |
+| `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts, [set to 0](conversation-scenes.md#the-gap) when one ends. It has no link to "Repeat while true" ([scenes](scenes.md)) |
 | `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
 
 A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. A

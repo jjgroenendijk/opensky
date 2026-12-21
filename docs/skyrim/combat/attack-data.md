@@ -216,6 +216,9 @@ Example: a power attack with a 10-weight sword costs `(10 * 1 + 20) * 2 = 60` be
 
 ## Stagger
 
+This formula is for a bash. Other hits use the formula on
+[hit reactions](hit-reactions.md#a-normal-hit).
+
 ```text
 stagger = (attacker AV 9 * fStaggerAttackMult + fStaggerAttackBase)
           / (target Mass * fStaggerMassMult + fStaggerMassBase)
@@ -230,9 +233,9 @@ recoiling target by `fStaggerRecoilingMult` (1.5), a running target by `fStagger
 crossbow, and `fStagger1WeapMult` (0.2) otherwise. The result is at least `fStaggerMin` (0).
 
 A melee weapon or unarmed hit with a stagger above 0 staggers an NPC only on an
-`iStaggerAttackChance` roll (50 %). A bash, a bow, crossbow, or staff hit always staggers, and
-the player is always staggered. A bash that lands while the target draws or swings an attack
-makes the target play its large recoil instead of a stagger.
+`iStaggerAttackChance` roll (50 %). A bash, a bow, crossbow, or staff hit always staggers, and so
+does a hit on a target that blocks toward it. The player is always staggered. A bash that lands
+while the target draws or swings an attack makes the target play its large recoil instead of a stagger.
 
 ## Knockdown
 

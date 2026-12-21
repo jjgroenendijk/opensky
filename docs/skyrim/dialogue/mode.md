@@ -15,7 +15,8 @@ player and does not go back to its packages at once. A countdown on each actor d
 - Each actor has a countdown in seconds. The player has one too.
 - Starting dialogue with the player adds the game's dialogue mode time (60 seconds)
   to the actor's countdown and to the player's.
-- Each time an actor starts to say a response line, its dialogue target becomes the player, and
+- Each time an actor starts to say a response line to the player, its
+  [dialogue target](../scripting/papyrus-world-reads.md#the-dialogue-target) becomes the player, and
   its countdown is written: above 1 second it gets the full time again, and at 1 second or below
   the time is added. This covers hellos, greetings, and every line inside a conversation with
   the player. It is skipped while the actor's package controls its speech, which is most likely

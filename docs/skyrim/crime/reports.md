@@ -13,9 +13,9 @@ This page gives the game's rules for what happens after a crime is seen.
 ## Who commits a crime
 
 - Only the player commits a theft. When an NPC takes an owned item, no crime is recorded.
-- A theft or a trespass by one of the player's followers is charged to the player. The game
-  follows the chain of teammates up to the player. Whether a follower's assault is charged to the
-  player was not found.
+- Some crimes of the player's followers are charged to the player
+  ([crimes of a follower](bounty.md#crimes-of-a-follower)). The game follows the chain of
+  teammates up to the player.
 - An assault by a guard is no crime.
 - A theft is charged to the victim's crime faction. A pickpocket or an assault is charged to the
   crime faction of the first guard among the witnesses, else of the first other witness. That
@@ -166,7 +166,7 @@ alerted through the value of 100.
 The mark has no timer. It keeps the game day it was set. At the next theft or caught pickpocket, if
 the day has changed, that event only clears the mark, and the event after it sets the mark again. A
 guard that sees the player in combat with the mark clears it and raises an alarm against the player
-at once.
+at once. The arrest step that takes the items back clears it too.
 
 Example: the player steals at 23:00 on day 5 and again at 01:00 on day 6. The second theft clears
 the mark, and a third theft sets it again.

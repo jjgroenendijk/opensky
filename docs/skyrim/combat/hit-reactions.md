@@ -23,61 +23,124 @@ reaction idle per body part.
 
 ```mermaid
 flowchart TD
-    H[Hit lands] --> V{Target in a state<br/>that takes reactions?}
+    H[Hit lands] --> V{Damage or limb damage above 0,<br/>target can react?}
     V -- no --> N[No reaction]
-    V -- yes --> B{A bash?}
+    V -- yes --> B{Bash on a target that<br/>starts an attack?}
     B -- yes --> LR[Target performs Large Recoil, AAR2.<br/>No stagger]
     LR --> K
-    B -- no --> S{Stagger magnitude above 0?}
+    B -- no --> S{Stagger strength above 0?}
     S -- no --> K
     S -- yes --> F{Player target, a ranged weapon,<br/>a forced hit, or a roll below 50?}
     F -- yes --> ST[Stagger]
     F -- no --> K
-    ST --> K{Hit was blocked?}
+    ST --> K{Blocked share above 0?}
     K -- no --> E[Done]
     K -- yes --> BH[Target performs Block Hit, AABH,<br/>and says a block line]
-    BH --> M{Melee, attacker known,<br/>target alive?}
+    BH --> M{Melee, not a bash, attacker known,<br/>target alive?}
     M -- yes --> RC[Attacker performs Recoil, AARC]
     M -- no --> E
 ```
 
-- A bash sets two hit flags. Every hit by an attacker whose attack state is "bash" gets the
-  first one. It also gets the second one when the target is winding up or swinging an attack
-  of its own at that moment. The second flag gives the Large Recoil, and such a hit never
-  staggers. A shield bash, a weapon bash, and a power bash are the same here.
-- A hit with a magnitude above 0 always staggers, with no roll, in these cases:
+The stagger and bash steps run only when all of these hold. A hit whose damage was brought to 0,
+as in god mode, does nothing.
+
+- The hit has damage above 0, or limb damage.
+- The target has 3D, was alive before the hit, and is alive after it.
+- The target is not in a kill move and not in any knock state.
+
+### Bash flags
+
+A bash sets two hit flags. Every hit by an attacker whose attack state is "bash" gets the first
+one. It also gets the second one when the target is winding up or swinging an attack of its own at
+that moment. The second flag gives the Large Recoil, and such a hit never staggers. A shield bash,
+a weapon bash, and a power bash are the same here.
+
+A bash on the player follows the same rules as a bash on an NPC:
+
+| State of the player | Result |
+| --- | --- |
+| Winding up or swinging an attack | Large Recoil on the player. No stagger |
+| Blocking, and the bash comes from the front | No stagger. Block Hit, and the block costs stamina as usual |
+| Anything else | Stagger, without a roll, by the bash formula |
+
+The basher never plays a recoil, even when the bash was blocked. No rule breaks the block: a
+blocked bash leaves the block up. An unblocked bash stops the target's own action only because the
+stagger or recoil animation replaces it. The only camera effect is the flash and rumble of a
+[weapon hit](#the-flash-of-a-weapon-hit).
+
+### The blocked flag
+
+The hit's first "blocked" flag is set when the target's animation graph says "blocking" and the hit
+comes from its front. The front test uses the projectile when there is one. The flag does not
+depend on the share that was blocked. Block Hit and the attacker's recoil do not use it: they need
+a blocked share above 0. So one hit can stagger the target and then make it play Block Hit.
+
+### When the roll is skipped
+
+- A hit with a strength above 0 always staggers, with no roll, in these cases:
   - the target is the player and `bPlayerAlwaysStaggered` is on, which it is;
   - the hit has the first "blocked" flag;
   - the hit is a bash on a target that is not starting an attack (the first bash flag alone);
   - the weapon is a bow, a staff, or a crossbow.
-- That a power attack always staggers is not confirmed.
+- A power attack has no rule of its own.
 - Any other hit staggers on a roll: a whole number from 0 to 99 below `iStaggerAttackChance`, 50.
 - The hit's critical flag shows the "critical strike" message, and its sneak attack flag the
   "sneak attack" message.
-- A blocked bash does not make the basher recoil.
-- How long a recoil or a block hit holds the actor was not found. A stagger marks the actor as
-  staggered for at most `fStaggerMaxDuration`, 3 seconds.
+- How long a recoil or a block hit holds the actor was not found.
 
 ## Stagger magnitude
 
-The magnitude is worked out when the hit is made.
+The strength is worked out when the hit is made. A bash has its own formula.
+
+### A normal hit
+
+This covers melee, arrows, and bolts.
+
+```text
+A = weapon stagger value x stagger value of the attack data
+m = target Mass, x 2.5 when the target is the player
+strength = A / m - max(0, (m - 2.1) x 0.15)
+```
+
+- The weapon stagger value is 1 when there is no weapon record. The attack data value is 0 when
+  the attacker has no attack data, and 1 when there is no attacker.
+- When m is 0, A is not divided.
+- For a bow or a crossbow, the attacker's `BowStaggerBonus` is added.
+- 2.5 is `fStaggerPlayerMassMult` and 2.1 is `fStaggerMassOffsetBase`.
+
+When the target blocks and the strength is above 0, this is taken off:
+
+```text
+R = 0.001 x shield armour + 0.01 + 0.005 x target Block + 0.001 + max(0, (Mass - 2.1) x 0.15)
+strength = max(0, strength - R)
+```
+
+- The settings are, in order, `fStaggerBlockAttackShieldMult`, `fStaggerBlockAttackShieldBase`,
+  `fStaggerBlockMult`, and `fStaggerBlockBase`. The floor 0 is `fStaggerMin`.
+- Without a shield, the "shield armour" is fixed by the kind of the blocking weapon: 5 for a
+  dagger, 10 for another one-handed weapon, 15 for a two-handed one, 5 for a bow or crossbow. The
+  weapon must be drawn, else it is 0.
+- `Mass` is not multiplied for the player in R.
+
+Example: a hit with weapon stagger 1 and attack stagger 1 on an NPC of `Mass` 1 has strength 1. The
+NPC blocks with a shield of armour 20 and `Block` 40. R = 0.02 + 0.01 + 0.2 + 0.001 = 0.231. The
+strength is 0.769, so the blocked hit staggers.
+
+### A bash
 
 1. The weapon factor W: 1 for a shield, 0.5 for a two-handed sword or axe, a bow, or a crossbow,
    0.2 for any other weapon, and 1 with no weapon.
 2. S = the attack data's stagger value, or 0 when it has none.
-3. N = 0.5 + 0.01 × the attacker's `Block`.
+3. N = 0.5 + 0.01 x the attacker's `Block`.
 4. M = the target's `Mass`.
-5. The state factor K starts at 1. It is × 1.5 while the target recoils, × 1.5 while it runs, and
-   × 0 while it blocks.
-6. magnitude = max(0, N / M × K × W × S).
+5. The state factor K starts at 1. It is x 1.5 while the target recoils, x 1.5 while it runs, and
+   x 0 (`fStaggerBlockingMult`) while it blocks.
+6. strength = max(0, N / M x K x W x S).
+
+So a bash on a blocking target does not stagger.
 
 Example: an attacker with 40 `Block` bashes with a shield (W = 1, S = 1) at a running target of
-`Mass` 1. N = 0.9, K = 1.5, so the magnitude is 1.35, cut to 1 when the stagger starts.
-
-The rule reads no other stagger setting. `fStaggerBlockBase`, `fStaggerBlockMult`,
-`fStaggerBlockingMult`, `fStaggerBlockAttackMult`, `fStaggerBlockAttackShieldBase`,
-`fStaggerBlockAttackShieldMult`, `fStaggerMassOffsetBase`, `fStaggerMin`, and
-`fStaggerPlayerMassMult` are in `Skyrim.esm`, but the game never reads them.
+`Mass` 1. N = 0.9, K = 1.5, so the strength is 1.35, cut to 1 when the stagger starts.
 
 ## Starting a stagger
 
@@ -86,8 +149,12 @@ The rule reads no other stagger setting. `fStaggerBlockBase`, `fStaggerBlockMult
 3. The magnitude is clamped to at most 1. At 0 or below, nothing happens.
 4. The graph variable `staggerMagnitude` is set to it, and `staggerDirection` to the angle from the
    target's heading to the attacker, as a part of a full turn (0 to 1). With no attacker it is 0.
-5. The target performs Stagger Start (`AAS1`). On success it is marked staggered, for at most 3
-   seconds.
+5. The target performs Stagger Start (`AAS1`). On success it is marked staggered.
+
+The mark ends at the first of these: the animation graph sends its event that ends the stagger,
+`fStaggerMaxDuration` (3 seconds) passes, or the actor is reset. The limit ends only the mark, not
+the animation. While the mark is set, a new stagger is refused, a shout cannot start, the actor
+counts as not able to act, and the script condition that asks for a stagger is true.
 
 ## Pain reaction
 
@@ -114,6 +181,21 @@ For the player a reaction:
 An NPC gets the same limit, but no flash and no rumble. It speaks its combat Hit line, except when
 it drowns. In god mode the player still gets the flash from damaging water, while the health loss
 is skipped.
+
+### The flash of a weapon hit
+
+A weapon hit starts no pain reaction, but it has its own flash and rumble, with no 1.5 second
+limit.
+
+| Hit | Screen flash | Rumble |
+| --- | --- | --- |
+| The player is hit by another actor, nothing blocked | `GetHit` at strength 1.5, centred on the attacker | Low-frequency motor, 0.75 for 0.3 s |
+| The player is hit, any share blocked | `GetHit` at strength 1.5, centred on the screen | High-frequency motor, 0.5 for 0.3 s |
+| The player hits another actor, without a projectile, nothing blocked | None | Low-frequency motor, 0.5 for 0.3 s |
+| The same, any share blocked | None | High-frequency motor, 0.5 for 0.3 s |
+
+The flash is skipped while VATS runs, which the kill camera uses. The rumble is skipped while a
+menu pauses the game.
 
 Example: a player under water at 0 breath takes drowning damage every frame, but sees the blur and
 feels the rumble only once every 1.5 s.
