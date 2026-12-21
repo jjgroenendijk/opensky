@@ -100,6 +100,3 @@ open animation is hidden by the black. Most automatic doors have no model and so
 
 A move whose linked door cannot be found still fades back in
 ([a failed door transition](../ui/loading-screens.md#a-failed-door-transition)).
-
-A move whose linked door cannot be found still fades back in
-([a failed door transition](../ui/loading-screens.md#a-failed-door-transition)).

@@ -31,11 +31,10 @@ set once the location was cleared.
 
 A check runs in three cases:
 
-- Forced, without a stamp: a boss of the location dies while the location is not cleared and
-  the boss is in the player's current location. The death of another actor of the location runs no
-  check.
-- Forced, without a stamp: such an actor is resurrected or reset while its location is
-  cleared.
+- Forced, without a stamp: an actor with the Boss type dies while its editor location is not
+  cleared. Where the player is does not matter.
+- Forced, without a stamp: an actor with the Boss type is reset while its editor location is
+  cleared. Where the player is does not matter.
 - With the game hour as its stamp: a quest's location fill asks whether a location is cleared.
   The answer is kept for the rest of that game hour.
 
@@ -83,19 +82,6 @@ as dead. A check at hour 1241 counts it as alive.
 
 A reset of an actor runs the resurrect step, which clears the dead mark.
 
-### How a death ages out
-
-A death is stored with its whole game hour. When a quest looks for a location, the check takes the
-current whole hour as its stamp. A death counts while 240 hours or less have passed, or 720 or less
-when the location is cleared now. So at 241 (or 721) hours the boss counts as alive again. A death
-with no stored hour never ages out. A check can therefore turn a cleared location back to not
-cleared, while "ever cleared" stays set.
-
-Example: a boss dies at hour 1000. A check at hour 1240 on a location that is not cleared counts it
-as dead. A check at hour 1241 counts it as alive.
-
-A reset of an actor runs the resurrect step, which clears the dead mark.
-
 ## Turning cleared
 
 When the state goes from not cleared to cleared:
@@ -110,7 +96,8 @@ The game shows no HUD text when a location turns cleared. The word "Cleared" app
 places, and both read the ever cleared flag and the clearable keyword, so the word stays after
 the location stops being cleared:
 
-- the title of the local map of an interior cell: the cell name plus "Cleared";
+- the title of the local map: in an interior, the cell name plus "Cleared", and outdoors, in a cell
+  with a location, the location name plus "Cleared";
 - the world map: a second line "Cleared" under the marker's name.
 
 ```mermaid

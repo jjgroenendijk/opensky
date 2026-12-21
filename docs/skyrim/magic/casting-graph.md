@@ -88,7 +88,8 @@ the same spell, neither hand casts yet, and a perk lets the actor dual cast the 
   raised.
 - A second press after the window cannot join. The first hand already casts alone, and the second
   hand starts its own single cast.
-- A tap shorter than the window can start nothing.
+- A tap shorter than the window casts nothing: the held press is dropped, and only the release goes
+  on.
 
 A dual cast runs on the left caster only, and both buttons drive it. `ActionDualRelease` holds
 no magic branch; it is only used for a staff bash.

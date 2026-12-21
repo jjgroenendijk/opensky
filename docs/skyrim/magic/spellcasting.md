@@ -106,6 +106,11 @@ seems to be: 2.2x spell effectiveness for 2.8x spell cost".
 
 - The same spell must be readied in both hands, and the second hand must begin within 0.05 s of the
   first ([casting graph](casting-graph.md#a-dual-cast)).
+- The first press is held back only when the two hands could dual cast: both have the same spell,
+  no cast is running, and `Can Dual Cast Spell` gives a value above 0. It must be a real spell, not
+  a staff or a scroll. With two different spells, or without the perk, each hand starts at once.
+- A tap shorter than 0.05 s while the press is held back casts nothing: the press is dropped, and
+  only the release goes on.
 - A perk must pass `Can Dual Cast Spell` for the spell. Each vanilla school perk, such as
   `DestructionDualCasting`, sets it to 1 when `EPMagic_SpellHasSkill` names its school. Without
   such a perk, the two hands stay two casts.

@@ -102,20 +102,20 @@ A contact does no damage when:
 - the body belongs to the struck actor itself;
 - the body belongs to another actor of some kinds; such a contact goes to the actor-to-actor push
   instead;
-- the struck actor is the player and one more test on the body fails. What it tests is not known.
+- the struck actor is the player and the player threw the body with telekinesis. The body keeps a
+  mark from the throw, and while it has the mark it never hurts the player. The mark goes away
+  later, for example at a hit. NPCs have no such test, so the same body can hurt them.
 
 Whether one contact hurts once or every frame while the two touch is not known.
 
 A second rule handles a contact between a body and a reference that is not an actor. It runs for
 each side of the pair, and only when the struck reference carries a flag; this is most likely the
 destructible path. Here the speed is the separating speed at the contact point, the other body's
-mass counts, and a body with no mass counts as 10,000, the top tier. Its 500 test may use the
-physics engine's own units, which would make this damage rare. The same contact sends an impact
+mass counts, and a body with no mass counts as 10,000, the top tier. Its 500 is in the physics
+engine's own units. One unit is 69.99 game units, so 500 is about 35,000 game units per second, and
+this damage almost never happens. The same contact sends an impact
 event only when the separating speed times 69.99 is at least 60, except between some collision
 layer pairs.
-
-For the second rule, the struck reference must also not be destroyed and not be an actor. Neither
-side may be a projectile.
 
 For the second rule, the struck reference must also not be destroyed and not be an actor. Neither
 side may be a projectile.

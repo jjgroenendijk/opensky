@@ -29,19 +29,17 @@ The Ready and Interrupt actions are not sent by the buttons.
 
 ## Merging two presses
 
-The game merges the two buttons only when one of these holds:
+The first press waits, to merge with the other button, only in these cases:
 
-- a spell is readied, which dual casting needs;
+- a dual press is already active;
 - both hands hold nothing, fists, or melee weapons;
-- the dual press is already active.
+- both hands hold the same spell and it can be dual cast
+  ([dual casting](../magic/spellcasting.md#dual-casting)).
 
-So a bow, a crossbow, a staff, a shield, or a torch in either hand stops the merge, unless a spell
-is readied.
-
-When it merges, the first press waits. If the other button comes within 0.05 seconds, both become
-one dual press, and its hold time counts from the first press. Otherwise, after 0.05 seconds or on
-release, the single press goes on. After a dual press, all attack input waits until the other
-button is released too.
+The wait is 0.05 seconds. If the other button comes within it, both become one dual press, and its
+hold time counts from the first press. After 0.05 seconds with only one button down, the single
+press goes on. A release before that drops the press and sends only the release. So a melee tap
+sends only the Release action, and a spell tap casts nothing.
 
 ## Each button
 
@@ -68,11 +66,13 @@ stateDiagram-v2
 
 With the weapon sheathed, a press of either button only draws, as Ready Weapon does: the same draw,
 with the same clip and sounds. It sends no attack and arms no power timer. A press while the draw
-runs is dropped too, and holding the button through the draw starts nothing: the player presses again
-once the weapon is out. Ready Weapon toggles between drawn and sheathed, but an attack button only
-ever draws. A draw that does not finish within 3 seconds is given up. A dead, dying, or bleeding-out
-player, a menu that pauses the game, and a script lock on the player's controls all stop the press
-before this check.
+runs is dropped too. For a melee weapon or a bow, the player presses again once the weapon is out.
+For a hand with a spell, keeping the button down is enough: when it has been down for 1.5 seconds
+and no cast has begun for that press, the cast starts by itself. The 1.5 is built into the game. A
+press that already started a cast does not start another; the button must be released first. Ready
+Weapon toggles between drawn and sheathed, but an attack button only ever draws. A draw that does
+not finish within 3 seconds is given up. A dead, dying, or bleeding-out player, a menu that pauses
+the game, and a script lock on the player's controls all stop the press before this check.
 
 The rule holds for a bow and a crossbow too: the first press draws the weapon, and the next press
 draws the string. With a bow or crossbow out, the attack button belongs to archery alone. It starts

@@ -64,8 +64,9 @@ The per-level spread is not a multiply and round. UESP states "the exact method"
    order of weight", with ties broken "in reverse actor value index order (stamina, magicka, then
    health)". No attribute gets more than its own weight in one pass.
 
-The Creation Kit's worked example breaks ties the other way (health first), but gets the same
-numbers on every documented case, because ties only matter when the leftover runs out mid-pass.
+The same order holds for skills. The Creation Kit's worked example breaks ties the other way (health
+first), but gets the same numbers on every documented case, because ties only matter when the
+leftover runs out mid-pass.
 
 ## Skills and attributes in the game
 
@@ -150,10 +151,10 @@ An untouched value reads a baseline from records, where records give one:
 
 The skill formula is quoted: "Skill = 15 + [Racial bonus] + 8\*(Level-1)/(Sum of class' skill
 weights)\*[Skill weight]" (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLAS>). The leftover
-points go out "one at a time by looping over all the skills in order ... ordered first by their
-weight (higher skills ordered first) and second by their actor value index (lower indices are
-ordered first)". That tie rule is the opposite of the attribute one. Both are used as written. The 8
-is `iAVDSkillsLevelUp`, which `Skyrim.esm` sets to exactly that.
+points go out in order of weight, highest first. When weights are equal, the higher actor value
+index goes first, as for the attributes. So Enchanting goes before One-Handed. The same page says
+lower indices go first for skills, which is not what the game does. The 8 is `iAVDSkillsLevelUp`,
+which `Skyrim.esm` sets to exactly that.
 
 Example: `NordRace` gives Two-Handed +10, and One-Handed, Block, Smithing, Light Armor, and Speech
 +5, as UESP documents. Every playable race gives 300 carry weight, mass 1, and a 35-point skill
@@ -165,9 +166,9 @@ bonus budget.
 Zero for everything else is a real value, not a placeholder. An actor value adds things up: a
 resistance nothing grants is 0%, and a bonus nothing gives is +0.
 
-`NPC_` `DNAM` has "18 base skills, 18 skill mods". No open source says
-how the two arrays differ, and the class formula itself is only "generally only be accurate to
-within a couple points".
+`NPC_` `DNAM` has 18 base skills and 18 skill mods. Without the auto-calc flag, a skill is the base
+plus the mod. With the flag, the game ignores both
+([skills and attributes](#skills-and-attributes-in-the-game)).
 
 ## Resistances
 

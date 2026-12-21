@@ -23,7 +23,7 @@ The game does not decide that a draw began, how long it takes to reach full, or 
 arrow leaves the string. The graph decides all three and fires events back. `arrowRelease` is the
 one frame an arrow comes into existence.
 
-One thing is timed: how long the button was held. UESP's draw damage curve depends on exactly that.
+One thing is timed: how long the button was held. The draw power depends on exactly that.
 It measures the player's input, not the animation. The graph still decides when the arrow leaves.
 The hold time only decides how hard.
 
@@ -113,50 +113,28 @@ UESP "Skyrim:Archery", Detailed Bow Comparison, gives the combination:
 So a shot's base damage is the `WEAP` damage plus the `AMMO` damage. The multipliers on top are
 the normal weapon formula, from UESP "Skyrim:Weapons", Overview:
 `(1 + skill/200) * (1 + perk effects) * (1 + item effects) * (1 + potion effect)`.
-UESP "Skyrim:Archery", Draw Time and Damage Dealt, gives the draw curve, with `t` in frames of
-1/60 s:
+The draw scales this damage by the [draw power](#draw-time-and-draw-power).
+
+## Draw time and draw power
+
+UESP "Skyrim:Archery", Draw Time and Damage Dealt, describes the draw in frames of 1/60 s, with a
+step at 35%. The game has no step. It counts seconds:
+
+- The hold time is the seconds the attack button was down, from press to release. It is not read
+  from the animation.
+- The speed is the `WEAP` `DNAM` speed x the shooter's `WeaponSpeedMult` actor value. An actor value
+  of 0 or less counts as 1. A final speed of 0 or less also counts as 1. The draw power reads the
+  actor value, not the graph variable of the same name.
 
 ```text
-35%   if t < 50 + 12 / (Speed * WeaponSpeedMult)
-100%  if t > 50 + 52 / (Speed * WeaponSpeedMult)
-(100/80) * (28 + Speed * WeaponSpeedMult * (t - 50))%   otherwise
-```
-
-UESP marks the middle branch as approximate: "the non-35%/100% formula's error is typically
-between -0.1% and +0.2%. This may be due to floor functions or rounding errors".
-
-`Speed` is `WEAP` `DNAM` `speed`. `WeaponSpeedMult` is the graph variable melee writes from it.
-With no extra multiplier they are the same number, so the draw fraction takes one speed value.
-
-The game program gives the same curve in seconds:
-
-```text
-elapsed  = draw time - 0.8
-full     = (1.6667 - 0.8) / Speed
-power    = 0.35                                 if elapsed <= 0
+elapsed  = hold time - 0.8
+full     = 0.8667 / speed
+power    = 0.35                                  if elapsed <= 0
 power    = min(1, 0.35 + 0.65 x elapsed / full)  otherwise
 velocity = 0.2 + 0.8 x (power - 0.35) / 0.65
 ```
 
-Example: Speed 1 and a draw of 1.3 s. `elapsed` is 0.5 and `full` is 0.8667, so the power is
-`0.35 + 0.65 x 0.577 = 0.725`, and the launch speed is `0.2 + 0.8 x 0.577 = 0.66` of the `PROJ`
-speed. A weak shot also falls faster. Its gravity is `fArrowWeakGravity` (1.75) less
-(1.75 − the `PROJ` gravity) × the power. Example: a power of 0.35 with a `PROJ` gravity of 0.3 gives
-1.75 − 1.45 × 0.35 = 1.2425. The result replaces the `PROJ` gravity. Only the player's bow shots
-have a draw power; NPC shots and crossbows fly at power 1.
-
-The draw fraction scales the launch speed as well as the damage. A quick shot is slower and drops
-more, as well as hitting softer.
-
-## Draw time and draw power
-
-- The hold time is the seconds the attack button was down, from press to release. It is not read
-  from the animation.
-- The speed is the `WEAP` speed x the shooter's `WeaponSpeedMult` actor value. An actor value of 0
-  or less counts as 1. A final speed of 0 or less also counts as 1.
-- A hold of 0.8 s or less gives a power of 0.35. After that,
-  `power = 0.35 + 0.65 x (hold time − 0.8) x speed / 0.8667`, up to 1. There is no jump and no
-  rounding. The numbers are built into the game, and no master changes them.
+There is no jump and no rounding. The numbers are built into the game, and no master changes them.
 
 | Speed | Hold time | Power |
 | --- | --- | --- |
@@ -168,8 +146,13 @@ more, as well as hitting softer.
 The power changes three things:
 
 - The arrow's weapon damage is multiplied by it, after the other multipliers.
-- The launch speed is multiplied by `0.2 + 0.8 x (power − 0.35) / 0.65`.
+- The launch speed is multiplied by `velocity`. At a power of 0.725 that is 0.66 of the `PROJ`
+  speed. So a quick shot is slower and drops more, as well as hitting softer.
 - The player's bow kill camera needs a power of 0.8 or more.
+
+A weak shot also falls faster. Its gravity is `fArrowWeakGravity` (1.75) less
+(1.75 − the `PROJ` gravity) x the power. Example: a power of 0.35 with a `PROJ` gravity of 0.3 gives
+1.75 − 1.45 x 0.35 = 1.2425. The result replaces the `PROJ` gravity.
 
 Only the player's bow has a draw power. Crossbows, spells, all NPC shots, and a shot shown by the
 kill camera use 1. The game remembers each press. At launch it takes the oldest press that was

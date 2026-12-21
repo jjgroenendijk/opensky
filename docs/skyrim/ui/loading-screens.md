@@ -47,7 +47,10 @@ done ([the load door fade](../world/doors.md#the-load-door-fade)). The fader is 
 rectangle whose opacity changes linearly. A fade that starts while another is part way
 continues from the current opacity, and its hold counts from the start of the earlier fade, so
 the new hold can be shorter or none. The door fade never checks the destination, so a door
-inside the same cell fades the same way. Whether a loading screen then shows was not found.
+inside the same cell fades the same way. No loading screen shows when the target is in the same
+interior cell, or in the same worldspace at 4096 units or less (flat distance). The black, the hold,
+and the fade in still run. Example: a door that leads 3000 units away in the same worldspace shows
+only the black.
 
 The black hold and the fade in after a load run only while the overlay is still open when the
 load ends. Control returns when the fade in ends.
@@ -56,20 +59,8 @@ load ends. Control returns when the fade in ends.
 `GetInCurrentLoc` for a screen tied to a place, `GetRandomPercent` below 3, 5, 8, 15, 20, or 50
 for a rare screen, and `GetStage`, `GetStageDone`, `GetQuestCompleted`, or
 `GetVMQuestVariable` for a screen tied to a quest. The game picks at random among the screens
-whose conditions pass. Whether a door checks them at the source or at the destination was not
-found.
-
-## A failed door transition
-
-A door move has no special "failed" case. The end of a load always runs after a queued move, also
-when the move goes nowhere. When the linked door cannot be found, the move has no cell and no
-worldspace. Nothing loads, no loading screen shows, no message shows, and the player is not moved.
-The load end still holds the black for 1.5 s and then fades in over 1.0 s, at the old place.
-
-One case has no end: during the fade, the used door itself goes away or loses its link. Then no
-move is queued, and nothing removes the black. The link is also tested before the fade starts, so
-this needs a change in that short time. A [random door](../world/random-doors.md) that finds no
-target fails before the fade, with no cover.
+whose conditions pass. A door tests them with the destination's location as the player's current
+location.
 
 ## A failed door transition
 
