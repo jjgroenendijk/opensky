@@ -35,7 +35,8 @@ nonisolated public enum NavmeshDecoding: Sendable {
     /// A null worldspace is what makes it an interior (xEdit
     /// `wbNVNMParentDecider`); the grid pair is stored Y first.
     public static func readLocation(_ reader: inout BinaryReader) throws -> NavmeshLocation {
-        _ = try reader.readUInt32() // CRC hash of "PathingCell", a constant
+        // The CRC of "PathingCell", or 0 when no parent follows.
+        guard try reader.readUInt32() != 0 else { return .interior(cell: FormID(0)) }
         let world = try FormID(reader.readUInt32())
         guard !world.isNull else {
             return try .interior(cell: FormID(reader.readUInt32()))
@@ -110,7 +111,8 @@ nonisolated public struct NavmeshGeometry: Sendable {
     /// A triangle standing at a door threshold, paired with the DOOR REFR an
     /// actor passing over it teleports through.
     public struct DoorLink: Equatable, Sendable {
-        static let encodedSize = 10
+        /// The size of a link with type key 0, which has no door FormID.
+        static let minimumEncodedSize = 6
 
         public let triangle: Int16
         public let door: FormID
@@ -217,13 +219,14 @@ nonisolated public struct NavmeshGeometry: Sendable {
 
     private static func readDoorLinks(_ reader: inout BinaryReader) throws -> [DoorLink] {
         let count = try NavmeshDecoding.readCount(
-            &reader, elementSize: DoorLink.encodedSize, of: "door link"
+            &reader, elementSize: DoorLink.minimumEncodedSize, of: "door link"
         )
         var links: [DoorLink] = []
         links.reserveCapacity(count)
         for _ in 0 ..< count {
             let triangle = try Int16(bitPattern: reader.readUInt16())
-            _ = try reader.readUInt32() // CRC hash of "PathingDoor", a constant
+            // The CRC of "PathingDoor", or 0 for a link that leads to no door.
+            guard try reader.readUInt32() != 0 else { continue }
             try links.append(DoorLink(triangle: triangle, door: FormID(reader.readUInt32())))
         }
         return links

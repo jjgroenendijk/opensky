@@ -71,13 +71,14 @@ nonisolated public struct NavmeshInfo: Sendable {
         return ids
     }
 
-    /// Door links: each is a constant CRC marker followed by the REFR.
+    /// Door links: each is a type key, followed by the REFR when the key is not 0.
     private static func readDoors(_ reader: inout BinaryReader) throws -> [FormID] {
-        let count = try NavmeshDecoding.readCount(&reader, elementSize: 8, of: "door link")
+        let count = try NavmeshDecoding.readCount(&reader, elementSize: 4, of: "door link")
         var doors: [FormID] = []
         doors.reserveCapacity(count)
         for _ in 0 ..< count {
-            _ = try reader.readUInt32() // CRC hash of "PathingDoor", a constant
+            // The CRC of "PathingDoor", or 0 when no FormID follows.
+            guard try reader.readUInt32() != 0 else { continue }
             try doors.append(FormID(reader.readUInt32()))
         }
         return doors

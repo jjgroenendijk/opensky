@@ -91,7 +91,9 @@ nonisolated extension DialogueTopic.Category {
             "FLEE", "GRST", "HIT_", "MUNC", "MURD", "PICC", "PICN", "POAT", "STEA", "STFN",
             "TAUT", "TRAN", "TRES", "VPEL", "VPES", "VPSL", "VPSS", "WTCR", "YIEL"
         ]),
-        (.favors, ["AGRE", "FEXT", "MREF", "REFU", "SHOW"]),
+        (.favors, [
+            "AGRE", "FEXT", "FMAT", "FMDR", "FMLX", "FMNT", "FMRT", "FMXL", "MREF", "REFU", "SHOW"
+        ]),
         (.detection, [
             "ALIL", "ALTC", "ALTN", "COLO", "COTN", "DFDA", "LOIL", "LOTC", "LOTN", "NOTA", "NOTC"
         ]),

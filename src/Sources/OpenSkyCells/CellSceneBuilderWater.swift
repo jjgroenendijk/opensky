@@ -218,9 +218,7 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         if let worldspaceIndex = owner.caches.worldspaceIndex {
             return worldspaceIndex
         }
-        let index = owner.recordIndex.loadOrderRecords(of: "WRLD") {
-            try Worldspace(record: $0, localized: $1)
-        }
+        let index = owner.recordIndex.loadOrderWorldspaces()
         owner.caches.worldspaceIndex = index
         return index
     }

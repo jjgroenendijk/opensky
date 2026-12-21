@@ -112,6 +112,16 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     /// OFST, one uint32 per cell. Kept raw.
     var offsets: Data?
 
+    /// The `MHDT` of one `WRLD` record, without the rest of the record.
+    static func maxHeights(record: ESMRecord) throws -> WorldMaxHeights? {
+        var fields = try RecordFields(record: record, type: "WRLD")
+        return try maxHeights(&fields)
+    }
+
+    private static func maxHeights(_ fields: inout RecordFields) throws -> WorldMaxHeights? {
+        try fields.bytes("MHDT").map(WorldMaxHeights.init(data:))
+    }
+
     static func decode(record: ESMRecord) throws -> (Self, FieldTally) {
         var fields = try RecordFields(record: record, type: "WRLD")
         let decodedByWorldspace: [FourCC] = [
@@ -122,7 +132,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
         }
         var details = Self()
         details.largeReferences = fields.readAll("RNAM") { try WorldspaceLargeReferenceCell(&$0) }
-        details.maxHeights = try fields.bytes("MHDT").map(WorldMaxHeights.init(data:))
+        details.maxHeights = try maxHeights(&fields)
         details.fixedCenter = fields.read("WCTR") { try SIMD2($0.readInt16(), $0.readInt16()) }
         details.interiorLighting = fields.formID("LTMP")
         details.location = fields.formID("XLCN")

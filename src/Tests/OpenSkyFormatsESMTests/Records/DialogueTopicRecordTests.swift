@@ -38,7 +38,9 @@ struct DialogueTopicRecordTests {
     @Test func theCategoryComesFromTheSubtype() throws {
         let cases: [(String, DialogueTopic.Category)] = [
             ("CUST", .player), ("FVDL", .favor), ("SCEN", .scene), ("ATCK", .combat),
-            ("SHOW", .favors), ("ALIL", .detection), ("TRAV", .service), ("GBYE", .miscellaneous)
+            ("SHOW", .favors), ("ALIL", .detection), ("TRAV", .service), ("GBYE", .miscellaneous),
+            ("FMAT", .favors), ("FMDR", .favors), ("FMLX", .favors), ("FMNT", .favors),
+            ("FMRT", .favors), ("FMXL", .favors)
         ]
         for (subtype, category) in cases {
             let topic = try DialogueFixture.topic(
