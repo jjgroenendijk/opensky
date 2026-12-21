@@ -37,6 +37,33 @@ struct MeleeFistTests {
         #expect(runtime.state.swingID == 1)
     }
 
+    /// A press that could still become a dual press is dropped by a release before 0.05 s.
+    @Test func aTapInsideTheDualWindowStartsNothing() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.unarmed(world)
+        let release = MeleeIntent(deltaTime: 0.02)
+
+        runtime.acceptFrame(MeleeIntent(deltaTime: 0.04, leftAttackHeld: true))
+        runtime.acceptFrame(release)
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.04))
+        runtime.acceptFrame(release)
+        #expect(Self.starts(world).isEmpty)
+
+        runtime.requestAttack()
+        runtime.acceptFrame(release)
+        #expect(Self.starts(world) == [CombatGraphNames.attackStart])
+    }
+
+    /// A shield leaves no dual strike to wait for, so the shortest tap swings.
+    @Test func aTapWithoutADualStrikeSwings() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.unarmed(world)
+        runtime.leftWeapon = nil
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.02))
+        runtime.acceptFrame(MeleeIntent(deltaTime: 0.02))
+        #expect(Self.starts(world) == [CombatGraphNames.attackStart])
+    }
+
     /// The idle has no direction, and it wants a player who does not sneak.
     @Test(arguments: [false, true]) func aHeldLeftPunchPowersUpUnlessSneaking(sneaking: Bool) {
         let world = FakeMeleeWorld()
@@ -88,7 +115,7 @@ struct MeleeFistTests {
         #expect(Self.starts(world).count == 1)
 
         runtime.acceptFrame(MeleeIntent(deltaTime: 0.02))
-        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.02))
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.05))
         runtime.acceptFrame(MeleeIntent(deltaTime: 0.02))
         #expect(Self.starts(world).last == CombatGraphNames.attackStart)
         #expect(Self.starts(world).count == 2)
