@@ -12,6 +12,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyProgressionInterface
+import OpenSkyRenderCore
 @testable import OpenSkyWorldState
 import simd
 import Testing
@@ -107,7 +108,7 @@ struct CombatLoopWorldPartTests {
     @Test func aWorldWithoutRacesPassesNoDisease() {
         let world = FakeCoordinatorWorld()
         let part = Self.coordinator(world).loopWorld
-        #expect(part.combatAttackDisease(of: Self.foe) == nil)
+        #expect(part.combatAttackDisease(of: Self.foe, event: "attackStart") == nil)
         #expect(part.combatDiseaseResist(of: Self.foe) == nil)
         #expect(!part.contractCombatDisease(Self.ally, on: Self.foe))
         #expect(part.unarmedImpactDataSet(of: Self.foe) == nil)
@@ -219,6 +220,27 @@ struct CombatLoopWorldPartTests {
         #expect(!part.playCombatClip(.stagger, on: Self.foe))
     }
 
+    @Test func aPaceAndItsSpeedsGoThroughTheMover() {
+        let world = FakeCoordinatorWorld()
+        let part = Self.coordinator(world).loopWorld
+        let pace = CombatPace(level: 0.75, brakesHard: true)
+        #expect(part.repaceCombatActor(Self.foe, to: SIMD3(3, 0, 0), pace: pace))
+        #expect(world.calls.repaced.map(\.key) == [Self.foe])
+        #expect(world.calls.repaced.map(\.point) == [SIMD3(3, 0, 0)])
+        #expect(world.calls.repaced.map(\.pace) == [pace])
+        #expect(part.combatWalkRunSpeeds(of: Self.foe) == nil)
+        world.calls.walkRunSpeeds[Self.foe] = CombatWalkRunSpeeds(walk: 80, run: 370)
+        #expect(part.combatWalkRunSpeeds(of: Self.foe) == CombatWalkRunSpeeds(walk: 80, run: 370))
+    }
+
+    @Test func anActorWithoutValuesIsUnaggressive() {
+        let world = FakeCoordinatorWorld()
+        let part = Self.coordinator(world).loopWorld
+        #expect(part.combatAggression(of: Self.foe) == 0)
+        world.values[Self.foe] = [CombatLoopWorldPart.aggressionIndex: 2]
+        #expect(part.combatAggression(of: Self.foe) == 2)
+    }
+
     @Test func clearingTransientsAndMusicQueueCommands() {
         let coordinator = Self.coordinator(FakeCoordinatorWorld())
         coordinator.loopWorld.despawnCombatTransients()
@@ -264,6 +286,40 @@ struct CombatSharedPartTests {
         )
         let hit = WeaponEnchantmentHit(profile: profile, attacker: .player, target: Self.foe)
         #expect(part.applyWeaponEnchantment(hit) == nil)
+    }
+
+    @Test func theReporterPaysForAWeaponEnchantment() {
+        let world = FakeCoordinatorWorld()
+        let part = CombatCoordinator(world: world, data: nil).meleeWorld
+        let profile = ItemEnchantmentProfile(
+            item: FormID(0x800), enchantment: .plugin(name: "base.esm", objectID: 0x801),
+            parts: [], name: "Fiery Sword",
+            castingType: .fireAndForget, delivery: .touch, type: .enchantment,
+            capacity: 100, costPerUse: 10, wornRestriction: nil
+        )
+        #expect(!part.payWeaponEnchantment(profile, by: Self.foe))
+        #expect(world.calls.enchantmentPayers == [Self.foe])
+    }
+
+    /// A swing is blocked by a wall or by the ground between the two bodies.
+    @Test func aSwingNeedsAClearLineToItsTarget() {
+        let world = FakeCoordinatorWorld()
+        let part = CombatCoordinator(world: world, data: nil).meleeWorld
+        #expect(part.meleeHasClearLine(to: MeleeTarget(key: Self.foe, feet: .zero)))
+        #expect(world.sweeps.isEmpty)
+        let target = MeleeTarget(key: Self.foe, feet: SIMD3(100, 0, 0))
+        #expect(part.meleeHasClearLine(to: target))
+        #expect(world.sweeps.count == 1)
+        world.sweepHit = ShapeSweepHit(
+            reference: FormID(0x0003_0000), distance: 40, position: SIMD3(40, 0, 64),
+            normal: SIMD3(-1, 0, 0), startsOverlapping: false, material: nil
+        )
+        #expect(!part.meleeHasClearLine(to: target))
+        world.sweepHit = nil
+        world.groundHitResult = TerrainRayHit(
+            position: SIMD3(50, 0, 64), normal: SIMD3(0, 0, 1), distance: 50
+        )
+        #expect(!part.meleeHasClearLine(to: target))
     }
 
     @Test func aCoordinatorWithoutDataHasNoArchery() {

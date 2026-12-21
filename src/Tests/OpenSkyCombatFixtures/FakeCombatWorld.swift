@@ -86,8 +86,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// `SkillAdvancementRuntimeTests` covers the conversion.
     public private(set) var skillUses: [SkillUseEvent] = []
 
-    /// The disease each attacker's race attacks carry.
-    public var attackDiseases: [ReferenceKey: ReferenceKey] = [:]
+    /// The disease each attacker's attacks carry, by attack event.
+    public var attackDiseases: [ReferenceKey: [String: ReferenceKey]] = [:]
     public var diseaseResists: [ReferenceKey: Float] = [:]
     /// Each disease given, as (disease, target), in order.
     public private(set) var contractedDiseases: [(disease: ReferenceKey, target: ReferenceKey)] = []
@@ -536,8 +536,8 @@ extension FakeCombatWorld {
         knockdownStaggerMults.append(staggerMult)
     }
 
-    public func combatAttackDisease(of attacker: ReferenceKey) -> ReferenceKey? {
-        attackDiseases[attacker]
+    public func combatAttackDisease(of attacker: ReferenceKey, event: String) -> ReferenceKey? {
+        attackDiseases[attacker]?[event]
     }
 
     public func combatDiseaseResist(of target: ReferenceKey) -> Float? {

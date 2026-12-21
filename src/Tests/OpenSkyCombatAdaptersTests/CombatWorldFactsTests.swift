@@ -5,9 +5,10 @@ import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
-import OpenSkyFormatsESM
-import OpenSkyGameData
-import OpenSkyMagicInterface
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
+@testable import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyProgressionInterface
 import OpenSkySessionTesting
@@ -108,7 +109,7 @@ struct CombatWorldFactsTests {
     }
 
     @Test func withoutAMagicRuntimeNoDiseaseIsFoundOrGiven() {
-        #expect(adapter.attackDisease(of: Self.foe) == nil)
+        #expect(adapter.attackDisease(of: Self.foe, event: "attackStart") == nil)
         #expect(!adapter.contractDisease(Self.foe, on: .player))
         #expect(host.fakeMessages.postWorldNoticeCalls.isEmpty)
     }
@@ -143,6 +144,46 @@ struct CombatWorldFactsTests {
         #expect(!adapter.gearReads.equipWeapon(FormID(0x500), on: Self.foe))
         #expect(!adapter.gearReads.removeOneFromPlayer(FormID(0x500)))
         #expect(!adapter.gearReads.removeOne(FormID(0x500), from: Self.foe))
+    }
+
+    @Test func anAttackBreaksConcealmentThroughTheMagicPort() {
+        adapter.gearReads.breakConcealment(of: Self.foe)
+        #expect(host.fakeMagic.archetypeActions.breakConcealmentCalls == [Self.foe])
+    }
+
+    @Test func aWeaponPaysItsEnchantmentThroughTheMagicPort() {
+        let profile = ItemEnchantmentProfile(
+            item: FormID(0x800), enchantment: .plugin(name: "base.esm", objectID: 0x801),
+            parts: [], name: "Fiery Sword",
+            castingType: .fireAndForget, delivery: .touch, type: .enchantment,
+            capacity: 100, costPerUse: 10, wornRestriction: nil
+        )
+        host.fakeMagic.weaponEnchantments.payWeaponEnchantmentResult = true
+        #expect(adapter.reporter.payWeaponEnchantment(profile, by: Self.foe))
+        #expect(host.fakeMagic.weaponEnchantments.payWeaponEnchantmentCalls.map(\.attacker)
+            == [Self.foe])
+    }
+
+    /// Only a `SPIT` type Disease spell is a disease.
+    @Test func onlyADiseaseSpellIsADisease() throws {
+        let records = [(UInt32(0x900), UInt32(1)), (0x901, 0)].map { formID, type in
+            ESMFixture.record("SPEL", formID: formID, data: SpellStoreFixture.spellFields(
+                editorID: "Spell\(formID)", name: "Ataxia",
+                spit: SpellFixture.spit(type: type), effects: []
+            ))
+        }
+        let spellbook = FakeSpellbookRuntimePort()
+        spellbook.spellsValue = try SpellStore(
+            plugins: [("base.esm", SpellStoreFixture.plugin(records: records))]
+        )
+        let caster = FakeCasterRuntimePort()
+        caster.spellbook = spellbook
+        #expect(adapter.spellCasts.disease(FormID(0x900)) == nil)
+        host.fakeMagic.caster = caster
+        #expect(adapter.spellCasts.disease(FormID(0x900))
+            == .plugin(name: "base.esm", objectID: 0x900))
+        #expect(adapter.spellCasts.disease(FormID(0x901)) == nil)
+        #expect(adapter.spellCasts.disease(FormID(0x902)) == nil)
     }
 
     @Test func spellCastsNeedACasterRuntime() {

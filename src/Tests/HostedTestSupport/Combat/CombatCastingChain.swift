@@ -9,6 +9,7 @@ import Foundation
 @testable public import OpenSkyActorsInterface
 @testable public import OpenSkyBehavior
 @testable public import OpenSkyCombat
+public import OpenSkyCombatFixtures
 @testable public import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFeaturesTesting
@@ -132,7 +133,7 @@ public final class CombatCastingChain {
 
 // MARK: - The fight
 
-extension CombatCastingChain: CombatLoopWorld {
+extension CombatCastingChain: StillCombatWorld {
     public func combatStamina(of _: ReferenceKey) -> Float? {
         nil
     }
@@ -221,7 +222,7 @@ extension CombatCastingChain: CombatLoopWorld {
         false
     }
 
-    public func combatAttackDisease(of _: ReferenceKey) -> ReferenceKey? {
+    public func combatAttackDisease(of _: ReferenceKey, event _: String) -> ReferenceKey? {
         nil
     }
 

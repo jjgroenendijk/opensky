@@ -103,8 +103,9 @@ extension CombatWorldAdapter {
         attackClips.forwardHalfSize(of: key)
     }
 
-    public func attackDisease(of key: ReferenceKey) -> ReferenceKey? {
-        spellCasts.disease(among: impactEffects.attackSpells(of: key))
+    public func attackDisease(of key: ReferenceKey, event: String) -> ReferenceKey? {
+        guard let spell = impactEffects.attackData(of: key, event: event)?.spell else { return nil }
+        return spellCasts.disease(spell)
     }
 
     @discardableResult

@@ -14,6 +14,8 @@ struct DiseaseContractionTests {
     private static let target = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x901)
     private static let ataxia = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
 
+    private static let bite = NPCAttack(event: "bite", data: RaceAttack.Properties())
+
     /// The chance is 100 minus the whole resistance, capped at 100, against a 0 to 99 roll.
     @Test
     func chanceFollowsTheResistance() {
@@ -30,7 +32,7 @@ struct DiseaseContractionTests {
     @Test
     func aLandedBlowPassesTheAttackersDisease() {
         let world = FakeCombatWorld()
-        world.attackDiseases[Self.skeever] = Self.ataxia
+        world.attackDiseases[Self.skeever] = ["bite": Self.ataxia]
         world.diseaseResists[Self.target] = 0
         let landing = CombatNPCBlowLanding(
             world: world, settings: .synthetic, skillUses: .vanilla, staggers: .vanilla
@@ -38,7 +40,7 @@ struct DiseaseContractionTests {
         var random = ConditionRandom(seed: 7)
         _ = landing.land(
             from: (Self.skeever, .zero),
-            weapon: (.unarmed, nil),
+            weapon: (.unarmed, Self.bite),
             to: Self.target,
             random: &random
         )
@@ -46,10 +48,35 @@ struct DiseaseContractionTests {
         #expect(world.contractedDiseases.map(\.target) == [Self.target])
     }
 
+    /// The attack that landed gives its own spell, and a block does not stop the roll.
+    @Test
+    func onlyTheAttackWithTheDiseasePassesItAndABlockDoesNotStopIt() {
+        let world = FakeCombatWorld()
+        world.attackDiseases[Self.skeever] = ["bite": Self.ataxia]
+        world.diseaseResists[Self.target] = 0
+        world.blocks[Self.target] = .weapon
+        let landing = CombatNPCBlowLanding(
+            world: world, settings: .synthetic, skillUses: .vanilla, staggers: .vanilla
+        )
+        var random = ConditionRandom(seed: 7)
+        for attack in [nil, NPCAttack(event: "claw", data: RaceAttack.Properties())] {
+            _ = landing.land(
+                from: (Self.skeever, .zero), weapon: (.unarmed, attack), to: Self.target,
+                random: &random
+            )
+        }
+        #expect(world.contractedDiseases.isEmpty)
+        _ = landing.land(
+            from: (Self.skeever, .zero), weapon: (.unarmed, Self.bite), to: Self.target,
+            random: &random
+        )
+        #expect(world.contractedDiseases.map(\.disease) == [Self.ataxia])
+    }
+
     @Test
     func fullResistanceNeverContracts() {
         let world = FakeCombatWorld()
-        world.attackDiseases[Self.skeever] = Self.ataxia
+        world.attackDiseases[Self.skeever] = ["bite": Self.ataxia]
         world.diseaseResists[Self.target] = 100
         let landing = CombatNPCBlowLanding(
             world: world, settings: .synthetic, skillUses: .vanilla, staggers: .vanilla
@@ -58,7 +85,7 @@ struct DiseaseContractionTests {
         for _ in 0 ..< 20 {
             _ = landing.land(
                 from: (Self.skeever, .zero),
-                weapon: (.unarmed, nil),
+                weapon: (.unarmed, Self.bite),
                 to: Self.target,
                 random: &random
             )

@@ -30,12 +30,14 @@ extension CombatSpellCastsAdapter {
     /// is a simplification, not an observation.
     public static let castHand = SpellHand.right
 
-    /// The first of `spells` whose type is Disease. The ids are in the load-order space.
-    public func disease(among spells: [FormID]) -> ReferenceKey? {
-        guard let store = game.magic.caster?.spellbook.spells else { return nil }
-        return spells.lazy
-            .compactMap { store.resolve($0, fromPlugin: FormIDResolver.loadOrderSpaceName) }
-            .first { $0.spellType == .disease }?.key
+    /// `spell` when its type is Disease. The id is in the load-order space.
+    public func disease(_ spell: FormID) -> ReferenceKey? {
+        guard
+            let resolved = game.magic.caster?.spellbook.spells
+                .resolve(spell, fromPlugin: FormIDResolver.loadOrderSpaceName),
+            resolved.spellType == .disease
+        else { return nil }
+        return resolved.key
     }
 
     /// Gives `key` the disease. The player also gets the notice and the statistic.

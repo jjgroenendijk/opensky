@@ -11,7 +11,25 @@ public import OpenSkyGameData
 /// melee fight. A conformer gets the four casting members from here, and no actor
 /// reacts to the player, so no hit counts as friendly fire.
 @MainActor
-public protocol NoCasterCombatWorld: CombatLoopWorld {}
+public protocol NoCasterCombatWorld: StillCombatWorld {}
+
+/// A `CombatLoopWorld` without movers or actor values.
+@MainActor
+public protocol StillCombatWorld: CombatLoopWorld {}
+
+extension StillCombatWorld {
+    /// An actor without actor values is unaggressive.
+    public func combatAggression(of _: ReferenceKey) -> Float {
+        0
+    }
+
+    /// A world without movers keeps the pace a walk started with.
+    public func repaceCombatActor(
+        _: ReferenceKey, to _: SIMD3<Float>, pace _: CombatPace
+    ) -> Bool {
+        false
+    }
+}
 
 extension NoCasterCombatWorld {
     public func combatStamina(of _: ReferenceKey) -> Float? {
@@ -114,7 +132,7 @@ extension NoCasterCombatWorld {
     }
 
     /// A world that reads no races carries no disease.
-    public func combatAttackDisease(of _: ReferenceKey) -> ReferenceKey? {
+    public func combatAttackDisease(of _: ReferenceKey, event _: String) -> ReferenceKey? {
         nil
     }
 
