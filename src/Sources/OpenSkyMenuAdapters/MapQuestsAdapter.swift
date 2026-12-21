@@ -29,6 +29,7 @@ import simd
 /// What `MapQuestsAdapter` reads from the session.
 @MainActor
 public protocol MapQuestsHost: AnyObject, SendableMetatype {
+    var actorValues: any ActorValuePort { get }
     var mapWorld: any MapWorldPort { get }
     var journal: any JournalPort { get }
     var runtimeState: any RuntimeStatePort { get }

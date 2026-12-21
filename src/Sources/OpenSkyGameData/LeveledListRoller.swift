@@ -164,11 +164,12 @@ nonisolated public struct LeveledListRoller: Sendable {
     /// The level a leveled lock adds: that of the reference's own zone, else of its cell's.
     /// Without a zone it is the player's level (docs/skyrim/world/locks.md#leveled-locks).
     public func lockLevel(of reference: ReferenceKey, cell: CellSceneLocation?) -> Int {
-        EncounterLevel.level(
-            playerLevel: playerLevel.level,
-            zone: placements.zone(ofLock: reference) ?? cell.flatMap(placements.zone(of:)),
-            settings: settings
-        )
+        lockLevel(in: placements.zone(ofLock: reference) ?? cell.flatMap(placements.zone(of:)))
+    }
+
+    /// The level a leveled lock in `zone` adds, for a lock whose cell no build recorded.
+    public func lockLevel(in zone: EncounterZone?) -> Int {
+        EncounterLevel.level(playerLevel: playerLevel.level, zone: zone, settings: settings)
     }
 
     /// A placed actor's roll. Nil for the player and a generated actor.

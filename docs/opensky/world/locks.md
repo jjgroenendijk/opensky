@@ -25,6 +25,10 @@ condition function answer the scaled level.
 A reference's own zone (`XEZN`) counts before its cell's zone, and an exterior cell without one
 takes the worldspace's. The cell build records the zone of each locked reference.
 
+A quest route asks for the same level. A door in a loaded cell has the zone its cell build recorded.
+For a door elsewhere the route reads the door's own zone, its cell's, or its worldspace's from the
+records.
+
 The stored level stays the authored one. `openskycli ess locks <save.ess>` lists each `ExtraLock`
 beside the plugin's `XLOC`.
 

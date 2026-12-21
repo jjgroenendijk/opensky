@@ -3,6 +3,7 @@
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyWorldState
 
 /// Every worldspace by editor ID and FormID, and the parent each one names.
 nonisolated public struct WorldspaceTree: Sendable {
@@ -76,14 +77,39 @@ nonisolated extension PlacedRecordLookup {
             }
         }
         guard
-            case let .interior(cellID) = door.space,
-            let found = index.record(withFormID: cellID), found.record.type == "CELL",
-            let cell =
-            attempt({ try found.decode { try Cell(record: $0, localized: found.localized) } }),
+            case let .interior(cellID) = door.space, let cell = cellRecord(cellID),
             let owner = cell.owner, !owner.isNull
         else { return nil }
         return referenceKey(of: owner).map {
             DoorOwner(owner: $0, requiredRank: cell.ownerFactionRank)
+        }
+    }
+
+    /// The encounter zone of a door: its own `XEZN`, or else that of the CELL that holds
+    /// its record, or else its worldspace's.
+    public func encounterZone(of door: TeleportDoorRecord) -> EncounterZone? {
+        guard let formID = entry(for: door.key)?.formID else { return nil }
+        let link = door.reference.details.links["XEZN"]
+            ?? cellFormID(holding: formID).flatMap(cellRecord)?.encounterZone
+            ?? worldFormID(holding: formID).flatMap(worldspaceRecord)?.encounterZone
+        guard let link, let found = index.record(withFormID: link), found.record.type == "ECZN"
+        else { return nil }
+        return attempt { try found.decode(EncounterZone.init(record:)) }
+    }
+
+    private func cellRecord(_ formID: FormID) -> Cell? {
+        guard let found = index.record(withFormID: formID), found.record.type == "CELL" else {
+            return nil
+        }
+        return attempt { try found.decode { try Cell(record: $0, localized: found.localized) } }
+    }
+
+    private func worldspaceRecord(_ formID: FormID) -> Worldspace? {
+        guard let found = index.record(withFormID: formID), found.record.type == "WRLD" else {
+            return nil
+        }
+        return attempt {
+            try found.decode { try Worldspace(record: $0, localized: found.localized) }
         }
     }
 

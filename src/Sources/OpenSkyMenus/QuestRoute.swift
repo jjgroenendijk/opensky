@@ -74,11 +74,6 @@ nonisolated public struct QuestRouteDoorState: Equatable, Sendable {
             mayPass = LockDifficulty(level: lock.level).isPickable && carries(.lockpick)
         }
     }
-
-    /// The level a lock shows at the player's level.
-    public static func lockLevel(_ level: UInt8, isLeveled: Bool, playerLevel: Int) -> UInt8 {
-        isLeveled ? LeveledLockRule.level(authored: level, encounterLevel: playerLevel) : level
-    }
 }
 
 /// One door of a route, and the space it leads into.
