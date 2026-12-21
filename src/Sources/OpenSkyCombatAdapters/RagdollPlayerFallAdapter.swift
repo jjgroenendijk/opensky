@@ -38,7 +38,10 @@ extension RagdollPlayerFallAdapter {
             bleedoutRatio: recovery.bleedoutThreshold(of: .player)
         )
         if game.ragdoll.playerDeath.isBleedingOut {
-            let regen = game.ragdoll.deathSettings.bleedoutRegenPercent / 100 * max(delta, 0)
+            let settings = game.ragdoll.deathSettings
+            let regen = settings.bleedoutRefill(
+                threshold: sample.bleedoutRatio ?? settings.bleedoutThreshold, delta: delta
+            )
             recovery.restoreHealthShare(regen, of: .player)
         }
         for command in game.ragdoll.advancePlayerDeath(by: delta, health: sample) {
