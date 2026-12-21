@@ -36,6 +36,10 @@ only when it starts again. While a move runs, it does not test the case again.
 Each move ends when its path ends or fails, or when the NPC's combat target changes. Then the loop
 starts again from the top.
 
+The move is checked every 0.1 s; the first check of a fall back comes after 0.5 s. A path fails
+when its end is further from the wanted point than the larger of the actor's radius and 64
+units. A failed path is tried again after 0.25 s.
+
 In this page, `reach` is the low edge of the NPC's optimal range, and the maximum range is the
 largest attack range of its equipment. `inner` is the inner advance radius
 ([advance radii](approach.md#advance-radii)).
@@ -162,7 +166,7 @@ The flank choice tries, in order:
    costs more to cross, so the path swings around the target, not past it. Within `reach + 384`
    the goal may lie at any angle. Further out the allowed angle widens from 10 degrees at 384
    units to 30 degrees at 1024 units. The NPC walks at the approach speeds, with the bands at its
-   reach and `reach + 256`.
+   reach and `reach + 256`, so a flank from far away runs.
 2. Chase: the advance move.
 3. Flank distant: a path held at the flank distance from the target, at a run, only while the
    NPC's movement is not driven by an animation.

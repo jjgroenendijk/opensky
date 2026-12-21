@@ -80,6 +80,8 @@ descriptions, and an effect's description fills these tags:
 | `<global=EditorID>` | The global's value; nothing when there is no such global |
 | Any other `<tag>` | The tag's name, cut at the first `.` or `=` |
 
+Tag names ignore upper and lower case.
+
 For example, `Heals <mag> points over <dur> s.` on a 10-point, 1-second entry reads
 `Heals 10 points over 1 s.`. The magnitude and duration are the values after the player's
 Mod Spell Magnitude and Mod Spell Duration perks, because the player is the caster. A whole

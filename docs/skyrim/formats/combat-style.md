@@ -178,6 +178,10 @@ fCombatAttackChanceMax 1)`. Then:
 Example: offensive 0.5 gives `0.05 + 0.95 * 0.5 = 0.525`. Two seconds after its last hit frame
 the actor rolls `0.525 * 1.2 = 0.63`.
 
+The default combat style's offensive value is 0.24. So its attack chance is
+`0.05 + 0.95 * 0.24 = 0.278`, rolled every 0.25 s. The mean wait is about 0.9 s, before the
+bonus for the time since the last attack. There is no other wait.
+
 A separate block loop makes the defensive choices. Each pass tries, in order: the block attack
 chance, a block raised against a swing in its windup; the offensive bash chance, a bash without a
 block; and the block chance. While either block holds, the actor rolls the bash chance every

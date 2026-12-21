@@ -69,7 +69,28 @@ The AI Data tab gives each actor a Confidence and an Assistance
 (<https://ck.uesp.net/wiki/AI_Data_Tab>).
 
 Confidence decides when an actor breaks off. Cowardly "will always flee" and foolhardy "will
-never flee". For the levels between, the wiki gives only words.
+never flee". For the levels between, the wiki gives only words. The game compares a strength
+ratio, the actor's own group against its target, with a threshold. The actor flees when the ratio
+is below the threshold.
+
+| Confidence | Threshold |
+| --- | --- |
+| Cowardly (0) | 1000, built into the program |
+| Cautious (1) | `fConfidenceCautious`, 0.375 |
+| Average (2) | `fConfidenceAverage`, 0.15 |
+| Brave (3) | `fConfidenceBrave`, 0.0375 |
+| Foolhardy (4) | 0 |
+
+- The ratio starts at 100. So a Cowardly actor always flees, and a Foolhardy actor never does.
+  This also means that Confidence 0 alone makes an actor flee in a normal fight.
+- For levels 1 to 3, one random number between `fCombatConfidenceModifierMin` and
+  `fCombatConfidenceModifierMax` is added to the level. It is rolled once per fight. The
+  threshold is then read between the levels. For example, Average with a number of 0.5 reads a
+  threshold between the Average and Brave values. Levels 0 and 4 get no random number.
+- The ratio is not updated for a Frenzied actor. It is also not updated later than 120 s after
+  the last combat event.
+- An actor that cannot flee raises its Confidence by one step and fights. A Cowardly actor is
+  never raised.
 
 Assistance decides who joins: "helps allies" for an ally reaction, "helps
 friends and allies" for a friend too ([hostility](../ai/hostility.md)). The wiki names no radius.

@@ -80,6 +80,7 @@ fist has no `CRDT`, so an unarmed critical adds `base * fCombatUnarmedCritDamage
 install). When the player lands a critical hit on a living actor,
 melee or arrow, the HUD shows `sCriticalStrike` and the actor's name: "Critical Strike on Bandit".
 The game also plays the `UISneakAttack` sound with it.
+An NPC's critical hit has no sound of its own.
 
 `attackDamageMult` is the attacker's `AttackDamageMult` actor value (154). UESP "Skyrim Mod:Actor
 Value Indices" says it scales "all physical damage from weapons, fists, and bashing", with 1 as the

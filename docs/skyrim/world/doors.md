@@ -79,7 +79,8 @@ flowchart TD
   This is the only exemption from the Activate lock
   ([player controls](../scripting/papyrus-script-state.md#player-controls)).
 - The "To" line is built from `sTo` ("To") and the destination name, such as "To Skyrim". One
-  language setting puts the name first. It is a HUD line of its own: the crosshair plays no part.
+  language setting puts the name first. A name set on the door reference wins over the name of
+  the destination. It is a HUD line of its own: the crosshair plays no part.
 - The fade is an INI value, 0.5 s. After it the door is used, and the move is queued at once,
   with no second fade.
 - `fTeleportDoorActivateDelayTimer` (0.6 s in `Skyrim.esm`) does nothing in the game. The game

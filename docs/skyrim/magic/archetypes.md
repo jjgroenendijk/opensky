@@ -109,6 +109,10 @@ same rule with numbers: magnitude 9 works on "Creatures and people up to level 9
 Turn Undead "is hard-coded to require that the target have the ActorTypeUndead keyword". The
 keyword is looked for on the actor's `NPC_` record and on its race.
 
+Calm also stops combat. Frenzy on an actor in combat first stops that combat. The end of Frenzy
+stops the actor's fights and the fights of others against it. The actions that break
+invisibility also end Etherealize.
+
 Calm and Frenzy at once: in the game the later effect wins, because both set one value.
 
 ## Effect list

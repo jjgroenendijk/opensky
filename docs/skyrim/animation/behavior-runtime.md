@@ -131,6 +131,15 @@ between samples. A user-controlled clip sits at `m_cropStartAmountLocalTime` plu
 speed, time step, and looping do not apply. A playback speed between -0.001 and 0.001 becomes
 0.001, or -0.001 when it is 0 or less.
 
+The gap between two samples is the duration divided by (number of samples - 1). A time below 0
+gives the first sample, and a time at or after the duration gives the last one. The scale is
+always 1. The travel of one update is the change from the sample at the old time to the sample at
+the new time, seen from the old one. It is then multiplied by the character's scale, and a
+mirrored clip mirrors it. For example, 5 samples over 2 s lie 0.5 s apart.
+
+A clip gives no travel when it has no frame, when its flag to ignore motion is set, or when it
+plays once and has ended.
+
 ## Modifiers
 
 Event and timer modifiers:

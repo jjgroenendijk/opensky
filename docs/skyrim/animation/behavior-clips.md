@@ -107,6 +107,19 @@ and never left, and every movement state below it was out of reach. A positive o
 names a time outside the clip. It is refused, not folded back in, because firing it would fire an
 event the author never placed.
 
+### Ping-pong clips
+
+A ping-pong clip (mode 3) plays forward and then back.
+
+- Events fire on the way back too.
+- Each turn, at the end and at the start, ends one cycle. So one trip there and back is two
+  cycles.
+- An event exactly at the end fires once at that turn. An event exactly at the start fires twice
+  at that turn: once for the way in and once for the way out.
+- Acyclic triggers use a clock of their own. On the way back this clock runs backwards and fires
+  nothing. On the next way forward it passes the same marks, so they fire again.
+- The clip's travel also runs backwards on the way back. No loop step is added.
+
 ## Clip synchronization
 
 Two mechanisms keep clips in phase. Clip evaluation reads the phase after it advances local time.
@@ -223,6 +236,25 @@ rotations, so played as a pose they lift the arms into a T-pose.
 - The game's Havok has only two hint values. A hint other than 1 plays as a normal clip.
 - Every other place that mixes or edits poses (a transition, a crossfade, a bone switch, a
   modifier, the graph's output) first adds an additive pose to the reference pose.
+
+### Subtract last child
+
+A blender can subtract its last child S from the others.
+
+1. The other children are blended first, and normalised. This gives P.
+2. The additive children are added to P.
+3. S has the weight w: its own weight, held between 0 and 1, times its bone weight.
+4. M is P mixed towards S by w. Position and scale mix linearly. Rotation is a normalised mix on
+   the shortest way.
+5. The result is P with M taken away:
+   - rotation: P's rotation times the inverse of M's rotation;
+   - position: P's position minus the new rotation applied to M's position;
+   - scale: P's scale divided by M's scale, per axis.
+
+The result is an additive pose, and adding it to M gives P again. With w = 1 it is the change from
+S to P. With w = 0 it is no change. For example, with w = 1, a bone at position (0, 0, 10) in P and
+(0, 0, 4) in S, both with no rotation, gives the change (0, 0, 6). The result has no root travel.
+Float tracks also take part.
 
 ### Body-weight layer
 

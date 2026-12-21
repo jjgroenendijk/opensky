@@ -83,6 +83,9 @@ to plus or minus 180 degrees.
 Example: a 35 degree strike angle hits a living target up to 35 degrees off the heading. The AI
 starts that attack only within `35 * 0.67`, about 23 degrees.
 
+The cone uses the heading only. It has no test for pitch or height. The target's size does not
+widen the angle; it counts only in the reach.
+
 At the hit frame the attack first pays its stamina, then finds what it hits:
 
 - An NPC can hit only its current combat target. The target must be in the cone, with
@@ -90,8 +93,19 @@ At the hit frame the attack first pays its stamina, then finds what it hits:
 - Reach is the weapon's reach times the actor's scale, or `fCombatBashReach` (141) during a bash.
   The distance runs from centre to centre, less both actors' radii. It is measured flat when the
   two overlap in height, else in 3D.
+- With a melee weapon the reach is the weapon's reach times `fCombatDistance` times the scale.
+  With no weapon it is the race's unarmed reach. A bow or staff uses 128, a value built into the
+  program. For an attacker on a mount, the pick of a target uses a reach of 135 units, also
+  built in.
 - An attacker with no combat target, normally the player, hits the loaded actor in reach and
   cone with the smallest angle off its heading. Only the player can hit a dead actor this way.
+  The player also needs a clear line to that actor. The player's own mount is left out.
+- When nobody is found, a physics cast runs along the swing. An NPC can hit an actor this way
+  only when that actor is its combat target.
+- With `Set Sweep Attack` at any value but 0, the swing also hits every other loaded actor in
+  reach and within twice the cone. These are hit first, in the game's list order. The main target
+  is hit last.
+- An ethereal target is never hit.
 - When the attack finds no actor, a physics cast runs along the swing: 150 units for a
   one-handed weapon, 112 for a two-handed sword or axe, and 64 bare-handed. It can strike
   objects. An actor the cast finds counts for an NPC only when it is that NPC's combat target.
