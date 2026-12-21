@@ -1,5 +1,5 @@
 // The dialogue camera and its controls. A conversation turns the first-person view to the
-// speaker's head, and the race menu glides to its own framing of the player. The speaker
+// speaker's aim point, and the race menu glides to its own framing of the player. The speaker
 // focus that holds the speaker still is a `DialogueCoordinator` call.
 // See docs/skyrim/camera/dialogue.md and docs/skyrim/ui/race-menu.md#the-camera.
 
@@ -37,6 +37,8 @@ final class DialogueCameraController {
     /// Frames the selected actor with no conversation open.
     private(set) var isForced = false
     private(set) var target: DialogueCameraTarget = .crosshair
+    /// The speaker the current turn was set up for; another speaker starts a new turn.
+    private var aimedSpeaker: ReferenceKey?
     /// The race menu shot while it opens, shows, or glides back after closing.
     private var raceShot: RaceMenuShot?
 
@@ -54,14 +56,19 @@ final class DialogueCameraController {
         gameSession.setDialogueCameraFocus(nil)
         guard
             let speaker = speaker(),
-            let head = game.dialogueWorld.headPosition(of: speaker)
+            let aim = game.dialogueWorld.dialogueAimPoint(of: speaker)
         else {
+            aimedSpeaker = nil
             gameSession.setDialogueSpeakerAim(nil)
             gameSession.setDialoguePointer(nil, viewSize: .zero)
             game.dialogueWorld.run(game.dialogue.releaseSpeakerFocus())
             return
         }
-        gameSession.setDialogueSpeakerAim(head)
+        if aimedSpeaker != speaker {
+            gameSession.setDialogueSpeakerAim(nil)
+            aimedSpeaker = speaker
+        }
+        gameSession.setDialogueSpeakerAim(aim)
         let pointer = game.menuMode.topMenu == .dialogueMenu ? game.menuMode.lastPointer : nil
         gameSession.setDialoguePointer(pointer?.location, viewSize: pointer?.viewSize ?? .zero)
         game.dialogueWorld.run(game.dialogue.focus(

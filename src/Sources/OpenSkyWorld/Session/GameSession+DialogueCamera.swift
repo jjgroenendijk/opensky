@@ -78,9 +78,9 @@ extension GameSession.DialogueCameraSteps {
         guard wasEngaged != isDialogueCameraEngaged else { return }
     }
 
-    /// The speaker a conversation looks at, or nil when none is open. The first call of a
-    /// conversation sets up the turn, in first person only; later calls move the aim, and the
-    /// rest of the turn and the look limits follow it. Ending it restores nothing.
+    /// The speaker's aim point, or nil when no conversation is open. The first call of a
+    /// conversation sets up the turn, in first person only, toward the stored angles; later
+    /// calls move only the aim the look limits use. Ending it restores nothing.
     public func setDialogueSpeakerAim(_ aim: SIMD3<Float>?) {
         let state = session.rigs.dialogueCameraState
         guard let aim else {
@@ -90,10 +90,6 @@ extension GameSession.DialogueCameraSteps {
         }
         session.rigs.dialogueCameraState.speakerAim = aim
         let view = session.freeFlyCamera
-        if state.turn != nil {
-            session.rigs.dialogueCameraState.turn?.retarget(eye: view.position, aim: aim)
-            return
-        }
         guard state.speakerAim == nil, session.movementMode == .walk else { return }
         session.rigs.dialogueCameraState.turn = DialogueTurn(
             eye: view.position, yaw: view.yaw, pitch: view.pitch, aim: aim
@@ -135,7 +131,7 @@ extension GameSession.DialogueCameraSteps {
             frameInput.lookUp += edge.y
         }
         let offset = DialogueTurn.speakerOffset(
-            yaw: session.freeFlyCamera.yaw, eye: playerEyePosition, aim: aim
+            yaw: session.freeFlyCamera.yaw, eye: session.freeFlyCamera.position, aim: aim
         )
         frameInput.lookRight *= DialogueTurn.lookScale(
             lookRight: frameInput.lookRight, offset: offset,

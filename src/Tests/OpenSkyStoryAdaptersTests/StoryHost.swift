@@ -1,5 +1,6 @@
 // One host for every Story adapter part, each port a generated fake.
 
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -11,7 +12,8 @@ import simd
 
 @MainActor
 final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeWorldHost,
-    DialogueCameraFocusHost, DialogueOutcomesHost, DialogueSpeakersHost, DialogueWorldHost,
+    DialogueAimHost, DialogueCameraFocusHost, DialogueOutcomesHost, DialogueSpeakersHost,
+    DialogueWorldHost,
     MiscStatsDaysHost,
     StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost, StorySocialSearchHost,
     StorySocialActsHost, StoryWorldHost, StoryPlayerDetectionHost
@@ -63,6 +65,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     var localizedStringsLoader: (() -> LocalizedStrings)?
     var renderer: (any RendererPort)?
     var worldRecords: (any WorldRecordsPort)?
+    var combatRecords: (any CombatRecordsPort)?
     var poses: [ReferenceKey: [String: float4x4]] = [:]
 
     var actorValues: any ActorValuePort {

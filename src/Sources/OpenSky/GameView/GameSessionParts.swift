@@ -53,6 +53,7 @@ import OpenSkyWorldState
 /// Every adapter host the session ports answer, so each adapter sees only its part.
 protocol SessionPortSet:
     AIWorldHost, ActivationRefusalWorldHost, ActorGraphWorldHost, ActorBreathHost, ActorNamesHost,
+    ActorStanceHost,
     ActorWorldHost,
     AgentWorldHost,
     AnimationEventWorldHost, AudioWorldHost, BeastFormWorldHost, BenchmarkWorldHost,
@@ -104,7 +105,8 @@ protocol SessionPortSet:
     FollowerCommandTasksHost, IdlePlacementHost, PlayerFirstPersonHost, PlayerFaceHost,
     AudioListenerHost, AudioMixHost, CrimeFactionsHost, CrimeJailHost, CrimeActorsHost,
     ProgressionTrainingHost, ProgressionEffectsHost, MapRecordsHost, MapTravelHost, MapQuestsHost,
-    DialogueCameraFocusHost, DialogueSpeakersHost, DialogueOutcomesHost, InventoryReadoutsHost,
+    DialogueAimHost, DialogueCameraFocusHost, DialogueSpeakersHost, DialogueOutcomesHost,
+    InventoryReadoutsHost,
     InventoryPickpocketHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
     InventoryCommandsHost, MiscStatsDaysHost {}
 
