@@ -97,6 +97,33 @@ struct LoadingScreenCoordinatorTests {
         #expect(!loading.isCovering)
     }
 
+    /// A door that leads nowhere: black for 1.5 s, then a fade in over 1.0 s, and no screen.
+    @Test func aFailedMoveHoldsTheBlackAndFadesInWithNoScreen() throws {
+        let world = try Self.world()
+        let loading = LoadingScreenCoordinator(world: world)
+        loading.begin(at: 10)
+        loading.moveFailed(at: 11)
+        #expect(world.frames.last??.opacity == 1)
+        #expect(world.frames.last??.drawsObject == false)
+        #expect(world.frames.last??.text == nil)
+        #expect(world.paused == [true, false], "the world runs under the black hold")
+        loading.tick(time: 12.4)
+        #expect(world.frames.last??.opacity == 1)
+        loading.tick(time: 13)
+        #expect(abs((world.frames.last??.opacity ?? 0) - 0.5) < 0.001)
+        #expect(loading.isCovering)
+        loading.tick(time: 13.5)
+        #expect(world.frames.last == .some(nil))
+        #expect(!loading.isCovering)
+        #expect(loading.shownCount == 0)
+    }
+
+    @Test func aFailedMoveWithNoCoverShowsNothing() throws {
+        let world = try Self.world()
+        LoadingScreenCoordinator(world: world).moveFailed(at: 5)
+        #expect(world.frames.isEmpty)
+    }
+
     @Test func aLoadShowsItsScreenUntilItFinishes() throws {
         let world = try Self.world()
         let loading = LoadingScreenCoordinator(world: world)
