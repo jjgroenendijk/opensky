@@ -19,7 +19,7 @@ reads both copies. The grade (tone mapping, tint, fade) runs after the effects, 
 shader.
 
 The shader rebuilds a pixel's world position from its depth with the inverse of the frame's
-view-projection matrix, which leaves out the sub-pixel jitter of upscaled frames. A frame with
+view-projection matrix. On an upscaled frame the matrix holds the sub-pixel jitter. A frame with
 no perspective projection, or in a render debug view, draws no effect.
 
 ## FXAA

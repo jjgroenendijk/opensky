@@ -238,7 +238,6 @@ The rendering values are on their own page: [unverified rendering values](render
 | Projectile model facing and lights | `PROJ` model +Y along the velocity; flight light at full colour; muzzle flash light fades linearly over the flash duration | [spell delivery](magic/spell-delivery.md#what-a-projectile-shows) |
 | Explosion light and impact | `EXPL` light for 2 s, fading linearly; impact data set played on no material | [explosions](combat/explosions.md#runtime) |
 | Casting light position | In front of the caster's eye, where a held Light spell floats | [spellcasting](magic/spellcasting.md) |
-| Face-target aim point | The facing object's origin, an actor's feet | [visual effects](rendering/visual-effects.md#where-effects-come-from) |
 | Creature loop reach and count | Loops play for the nearest 8 actors within 3000 units | [creature sounds](audio/actor-sounds.md#loops) |
 | Creature conscious loop state | Stops while the actor is unconscious | [creature sounds](audio/actor-sounds.md#loops) |
 | Music and dialogue duck levels | Music falls to 0.4 and `SFDC`/`NDSC` sounds to 0.5 in a conversation; `SFDC`/`NDSC` fade over the music seconds | [sound mix](../skyrim/audio/sound-mix.md#what-a-category-does) |
