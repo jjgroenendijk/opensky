@@ -44,7 +44,7 @@ needs time, input, or game state.
 
 1. Set `OPENSKY_AGENT_SOCKET` to a short path of your own, such as
    `/tmp/opensky-<issue>.sock`, on every `game` call. The default socket reaches the user's
-   own game or another session's app. A path over 104 bytes, such as one in the scratchpad,
+   own game or another session's app. A path over 103 bytes, such as one in the scratchpad,
    gives the app no socket.
 2. Tell the user a game window will open, then start it with the real data root:
    `openskycli game launch`. It waits until the world is loaded. The app opens a real window

@@ -35,11 +35,12 @@ A line is split into words as a shell splits them: quotes keep spaces inside one
 | A [game command](game-commands.md), with or without `game` in front | Inside the app, through the same router as the control socket. `state player`, `debug time 13` |
 | A classic console command (below) | The `debug` command that does the same |
 | `clear`, `history`, `help [command]` | The console itself |
-| Anything else, with or without `openskycli` in front | The bundled `openskycli`, as a separate process with the game's data root. `record WEAP IronSword`, `gmst fJumpHeightMin` |
+| Anything else, with or without `openskycli` in front | The bundled `openskycli`, as a separate process with the game's data root. `record show IronSword`, `gmst list fJumpHeightMin` |
 
 A game command name wins over a CLI command of the same name: `benchmark` flies the tour in
-the open window, and `openskycli benchmark` runs the CLI's own benchmark. `game launch`,
-`game attach`, and `game run` are CLI commands, so they need `openskycli game ...` in front.
+the open window, and `openskycli benchmark` runs the CLI's own benchmark. A line that starts with
+`game` or `openskycli game` always goes to the app. So `game launch`, `game attach`, and
+`game run`, which the CLI itself carries out, run only from a terminal.
 
 A line that waits, such as `time step 60` or a CLI run, holds the next lines until it ends.
 Esc stops it; on an empty idle line, Esc hides the window.

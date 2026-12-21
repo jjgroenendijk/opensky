@@ -46,7 +46,7 @@ CLI options:
 | `--no-load-passes` | Skips the cold and warm load passes |
 | `--evict` | Drops the game data and the asset cache from the page cache first, so the loads read from disk |
 | `--keep-open` | Leaves the app open after the tour |
-| `--app <path>` | Which `OpenSky.app` to open; the default is the installed one |
+| `--app <path>` | Which `OpenSky.app` to open. The default is the app that holds the `openskycli` you run, else the one beside it in the build folder, else the installed one |
 
 The CLI exits 1 when a scene fails, and such a result does not compare with a clean run.
 
@@ -56,7 +56,7 @@ takes its option text, and a number takes a number. For example:
 `--set rendering.meshShaderGrass=on`, `--set assetOptimisation.directLoad=off`. The override
 lives only in the app's memory and is never saved. A setting therefore compares on and off
 with one build: `make benchmark ARGS='--set loading.parallelDecode=on'`, then
-`make benchmark ARGS=--no-build ARGS='--set loading.parallelDecode=off'`.
+`make benchmark ARGS='--no-build --set loading.parallelDecode=off'`.
 
 `--evict` uses `msync` with `MS_INVALIDATE`, the method of `vmtouch -e`, and needs no `sudo`.
 
@@ -182,6 +182,7 @@ Per scene the result holds:
   | `shadows` | The sun cascades, focus shadows, point-light faces, and the rain view |
   | `opaque` | The main pass up to the scene depth copy: sky, opaque geometry, decals, grass |
   | `world` | Water, blended geometry, refraction, and particles |
+  | `postCopy` to `screenBlur` | The steps of the image space chain, one pass each, such as `ambientOcclusion`, `reflection`, `depthOfField`, and `bloom` ([the full list](frame-profiler.md#the-stages)). A step that is off does not appear |
   | `imageSpace` | The image space composite, when it needs its own encoder |
   | `reactiveMask` | The temporal scaler's reactive mask: the held-out surfaces and the particles |
   | `upscale` | Motion vectors, the scaler, the thin-feature hold, and the interpolated frame |

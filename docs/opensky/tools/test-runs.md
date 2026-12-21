@@ -24,7 +24,7 @@ A plan builds only the bundles it lists. The `OpenSky` scheme has these nine pla
 | Plan | Test targets | Used by |
 | --- | --- | --- |
 | `UnitTests.xctestplan` | `OpenSkyTests` and every package test target | `make test PLAN=UnitTests`; CI on every push. The scheme default |
-| `Quick.xctestplan` | every package test target, skipping the tests tagged `slow` and `gpu` through `OPENSKY_SKIPPED_TAGS` | `make test`, the default plan. Builds no app |
+| `Quick.xctestplan` | every package test target, skipping the tests tagged `slow` and `gpu` through `OPENSKY_SKIPPED_TAGS` | `make test`, the default plan |
 | `AgentControl.xctestplan` | `OpenSkyAgentControlTests` | `make build-app`, `make build-cli` in Debug, so the app and the CLI build in the test build context |
 | `GPU.xctestplan` | the unit plan's targets, only the tests tagged `gpu` | `make test PLAN=GPU` |
 | `UITests.xctestplan` | `OpenSkyUITests` | `make test PLAN=UITests` |
@@ -36,7 +36,8 @@ A plan builds only the bundles it lists. The `OpenSky` scheme has these nine pla
 Each plan differs from the others in something a tag or a `T=` selector cannot change. A selector
 only filters tests inside the bundles a plan builds, and a tag only selects tests:
 
-- `UnitTests` and `Quick` differ in the bundles built: `Quick` builds no app.
+- `UnitTests` and `Quick` differ in the bundles run: `Quick` leaves out `OpenSkyTests`. The scheme
+  still builds the app and `openskycli` for each plan.
 - `GPU` and `Perf` select one tag, and xcodebuild has no flag that selects a tag.
 - `RealData`, `RealDataAll`, and `Perf` build the real-data bundle, whose host reads the install.
 - `UITests` must not share a session with an app-hosted bundle (below).
@@ -81,14 +82,13 @@ its allowance is a hang to find, not a limit to raise.
 
 ## Tags
 
-Swift Testing tags label suites and tests: `.gpu`, `.slow`, `.acceptance`, `.perf`, and `.parser`,
-from `src/Tests/OpenSkyTagsTesting/Tags.swift`. The `writing-tests` skill says which suite carries
-which, and
-`tools/lint/test-tags.sh` checks the ones a machine can find.
+Swift Testing tags label suites and tests: `.gpu`, `.slow`, `.acceptance`, `.perf`, `.parser`, and
+`.smoke`, from `src/Tests/OpenSkyTagsTesting/Tags.swift`. The `writing-tests` skill says which suite
+carries which, and `tools/lint/test-tags.sh` checks the ones a machine can find.
 
 A plan's `selectedTests` matches no Swift Testing test, but its `selectedTags` does. Each test
-target entry takes `"selectedTags" : { "tags" : [ "perf" ] }`. The Perf plan ran exactly the two
-tagged tests of `OpenSkyRealDataTests` this way. xcodebuild has no flag that selects a tag, so a tag
+target entry takes `"selectedTags" : { "tags" : [ "perf" ] }`. The Perf plan runs only the tagged
+tests of `OpenSkyRealDataTests` this way. xcodebuild has no flag that selects a tag, so a tag
 run needs its own plan: `GPU` is the unit plan with every target narrowed to one tag, and `Quick`
 is the package targets with two tags skipped.
 
@@ -151,8 +151,8 @@ in one `xcodebuild` call. `xcodebuild` exits 0 when a selector matches no test, 
 `tools/test-selectors.sh` reads the result bundle and fails the run for each entry that matched
 nothing, with `selector matched no test: <entry>`.
 
-No plan lists the UI bundle beside an app-hosted bundle, and this is on purpose. All three unit
-bundles are hosted by `OpenSky.app`. Put either in the same session as the UI runner,
+No plan lists the UI bundle beside an app-hosted bundle, and this is on purpose. `OpenSkyTests` and
+`OpenSkyRealDataTests` are hosted by `OpenSky.app`. Put either in the same session as the UI runner,
 and xcodebuild starts the app as a test host with `libXCTestBundleInject.dylib`. The app then waits
 in `-[XCTestDriver _prepareTestConfigurationAndIDESession]` for an IDE session that belongs to the
 runner, while the runner waits for the app to enter automation mode. Neither moves, and after 60
@@ -183,7 +183,8 @@ start-up, so batch edits into one run, and rerun a built plan with `make test-re
 
 ### The test phase
 
-The `Quick` plan runs 30 bundles on 6 test runners at once, in plan order, 133 s of runner time
+When this was measured, the `Quick` plan ran 30 bundles on 6 test runners at once, in plan order,
+133 s of runner time
 in a 26 s span; the session logs in the result bundle (`xcresulttool export diagnostics`) hold
 the timestamps. Launching a runner and loading its bundle costs 1 to 3 s per bundle, 68 s of the
 133 s, so merging small bundles into fewer hosts is the next lever. Eight runners changed

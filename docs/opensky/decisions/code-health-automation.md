@@ -57,7 +57,7 @@ CI job runs weekly.
 | Random test order ([Test order and coverage rules](test-coverage-rules.md)) | `tools/lint/test-order.sh`, `tools/lint/test-order.sh` | Lint, CI | Under a second, whole tree |
 | Coverage floors: parsers, game rules, pure cores ([Test order and coverage rules](test-coverage-rules.md)) | `llvm-cov`, `make test PLAN=UnitTests COVERAGE=1` | After `make test`, CI | Seconds |
 | Diff coverage ([Test order and coverage rules](test-coverage-rules.md)) | `llvm-cov`, `make test COVERAGE=1` | After `make test`, CI on a pull request | Seconds |
-| Design metrics on the index store, as a report until each count is zero ([Design metrics](design-metrics.md)) | libIndexStore, `make design-index-report` | By hand | The index build, then seconds |
+| Fan-out per type, as a full report; `make lint-index` gates it ([Design metrics](design-metrics.md)) | libIndexStore, `make design-index-report` | By hand | The index build, then seconds |
 | Abstractness, instability, and distance per module ([Design metrics](design-metrics.md), rule 6) | `make module-metrics` | Weekly workflow | Seconds |
 | Natural type groups against the modules ([Design metrics](design-metrics.md), rule 7) | libIndexStore, `make design-groups` | Weekly workflow | The index build, then about 20 seconds |
 
@@ -211,10 +211,10 @@ under `Sources` or `Tests`.
 
 ## Test coverage
 
-The unit plan measures the `OpenSky` app target and the package modules. `make
-coverage-floor`, run after `make test`, fails when a parser module, a game-rule module,
-or a pure core file is under its floor, and `make test COVERAGE=1` fails a pull request whose
-new lines or functions no test ran.
+The unit plan measures the `OpenSky` app target and the package modules. `make test
+PLAN=UnitTests COVERAGE=1` fails when a parser module, a game-rule module, or a pure core file
+is under its floor. With any plan, `COVERAGE=1` fails a change whose new lines or functions no
+test ran.
 [Test order and coverage rules](test-coverage-rules.md) gives each value and its
 reason.
 

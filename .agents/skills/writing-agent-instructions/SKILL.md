@@ -63,15 +63,16 @@ copy instead of adding a second one.
 
 ## Skill format
 
-`make lint` checks the hard limits:
+`make lint` checks four hard limits: the folder name equals the `name` field, the `description`
+has at most 1024 characters, `SKILL.md` has at most 500 lines, and `evals.json` holds at least
+three scenarios. The rest of this list is on you:
 
-- Folder name equals the `name` field: lowercase, hyphens, a gerund such as
+- The name is lowercase, with hyphens, and starts with a gerund such as
   `testing-and-verifying`. Never the words `anthropic` or `claude`.
-- `description` at most 1024 characters, third person, and it says both what the skill does
+- `description` is in the third person, and it says both what the skill does
   and when to load it, with the words a user or task would use. Agents choose a skill from
   the description alone, so a vague one never loads.
-- `SKILL.md` at most 500 lines. Keep it well under.
-- `evals.json` with at least three scenarios.
+- `SKILL.md` stays well under its limit.
 
 Structure:
 

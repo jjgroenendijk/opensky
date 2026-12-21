@@ -118,6 +118,7 @@ of being deleted. Sources, `src/config/Build/Local.xcconfig`, and the shared `sr
 are out of scope.
 
 `make clean` remains the way to empty the current checkout: it deletes this checkout's
-`build/`, its SwiftPM `.build/`, and its build cache outright, retention age irrelevant.
+build tree and its SwiftPM `src/.build/` outright, whatever their age. The compilation cache stays,
+unless `make clean ARGS=--deep` runs.
 `prune` is for what no checkout owns any more. It keeps the app's asset cache, which shares
 the cache root.

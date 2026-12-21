@@ -9,7 +9,7 @@ tags: [tool, build, concurrency, swift]
 
 OpenSky builds with Apple Swift 6.4.4 (Xcode 27.3), locally and in CI, and every Xcode build
 configuration is in Swift 6 language mode. Both facts are checked by `tools/lint/swift-baseline.sh`,
-reachable as `tools/lint/swift-baseline.sh`, so neither can regress silently.
+so neither can regress silently.
 
 ## What is enforced
 
@@ -36,10 +36,9 @@ failing the build, the linter, or the tests.
 | Gate | How it runs |
 | --- | --- |
 | Local one-shot | `make check` (first step) or `tools/lint/swift-baseline.sh` |
-| CI | "Swift baseline" step in the `build-test` job |
+| CI | `make lint` in the `Static checks` job |
 
-Both run the same script. The CI job runs it before the build, so a runner with another
-Xcode fails at once with the version it found, not later with compile errors.
+Both run the same script. On a mismatch it names the version it found.
 
 ## Default actor isolation
 

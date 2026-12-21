@@ -92,6 +92,7 @@ frame.
 | `simulation/camera` | Player movement and the camera |
 | `simulation/frameSteps/<step>` | Each step of the frame hook, named after its `FrameStep` case, such as `streaming`, `melee`, or `hud` |
 | `.../streaming/collectBuilds`, `integrate`, `dispatchBuilds` | Cell streaming: finished builds, the grid move and scene merge, and the next build |
+| `.../streaming/doorTransition`, `interior` | A load door's cell change, and the frame's work inside an interior |
 | `.../streaming/crosshairPick` | The crosshair pick and its activation |
 | `.../streaming/triggers` | Trigger volumes and automatic doors |
 | `.../streaming/physics`, `npcMovement`, `navigation` | The physics step, actor movement, and path searches |
@@ -104,19 +105,19 @@ frame.
 | `drawableWait`, `frameSlotWait` | Waiting for a drawable and for a free frame slot |
 | `encodeSetup`, `encodeShadows`, `encodeScene` | Encoding the frame's GPU work |
 | `commit`, `present` | Handing the frame to the GPU and the display |
+| `purgeResources` | Freeing the GPU resources that no frame uses any more |
 | `(untimed)` | Report only: frame time that no stage measured |
 
 A frame hook step registered later gets its own stage with no other change, because the
 frame schedule times every step by its phase name.
 
-The GPU stages hang under one `gpu` root, one per `GPUPass`. The pass timer reads a frame's
-pass times a few frames after it ran, so a GPU stage belongs to a frame a few frames back. The
-same holds for the frame's GPU time. The image-space pass splits into `postCopy`,
-`volumetricLight`, `postSurface`, `ambientOcclusion`, `ambientOcclusionBlur`,
-`indirectLight`, `indirectLightBlur`, `reflection`, `volumetricLightApply`, `volumetricLightBlur`,
-`imageFlare`, `depthOfField`, `bloom`, and the composite, `imageSpace`; a step that is off
-does not appear. A benchmark tour that ends
-while a recording runs turns the pass timer off, and the GPU stages stop until the next
+The GPU stages hang under one `gpu` root, one per `GPUPass`. The pass timer reads a frame's pass
+times a few frames after it ran, so a GPU stage belongs to a frame a few frames back. The same holds
+for the frame's GPU time. The image-space pass splits into `postCopy`, `volumetricLight`,
+`postSurface`, `ambientOcclusion`, `ambientOcclusionBlur`, `indirectLight`, `indirectLightBlur`,
+`reflection`, `volumetricLightApply`, `volumetricLightBlur`, `imageFlare`, `depthOfField`, `bloom`,
+`screenBlur`, and the composite, `imageSpace`; a step that is off does not appear. A benchmark tour
+that ends while a recording runs turns the pass timer off, and the GPU stages stop until the next
 recording.
 
 ## Cost

@@ -16,7 +16,7 @@ lives in the `OpenSkyPreview` module.
 
 | Target | Option | What is drawn |
 | --- | --- | --- |
-| Base record | `--record <FormID or EDID>` | `NPC_` with its outfit, `STAT`, `MSTT`, `FURN`, `DOOR`, `CONT`, `ACTI`, `ARMO` (the world model), `WEAP`, `MISC`, `FLOR`, `TREE`, or `LIGH` with its light |
+| Base record | `--record <FormID or EDID>` | `NPC_` with its outfit, `STAT`, `MSTT`, `FURN`, `DOOR`, `CONT`, `ACTI`, `TACT`, `FLOR`, `TREE`, `LIGH` with its light, or an item: `ARMO` (the world model), `WEAP`, `AMMO`, `MISC`, `ALCH`, `INGR`, `BOOK`, `KEYM`, `SLGM`, `APPA`, or `SCRL` |
 | Placed reference | `--ref <FormID>` | The reference with its own scale and base |
 | Mesh | `--mesh <archive path>` | One `.nif`, with its own textures |
 | Cell | `--cell <EDID>`, or `--worldspace <EDID> --x <n> --y <n>` | The whole cell |

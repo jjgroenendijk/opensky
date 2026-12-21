@@ -62,7 +62,7 @@ Rule 5 counts a `switch` as one branch, because a switch that maps one enum to a
 not a game rule. A number moves with its rule into the feature module, with a unit test, such
 as `WardArc.halfArc` in `OpenSkyMagic`. A technical number, such as a distance below which two
 points are the same, gets a named constant in the adapter. A value without a source also gets a
-row in `/engine/unverified-values.md`.
+row in [unverified values](../unverified-values.md).
 
 ## One conformer
 

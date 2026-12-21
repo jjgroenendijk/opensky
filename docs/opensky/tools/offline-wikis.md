@@ -28,7 +28,7 @@ make sync-wiki ARGS='--site uesp'                          # the Skyrim pages of
 make sync-wiki ARGS='--site uesp --source wayback'  # force the Wayback Machine
 ```
 
-The first run fetches every page: about 2,800 for the Creation Kit wiki, about 7,000 for UESP.
+The first run fetches every page: about 2,800 for the Creation Kit wiki, about 9,000 for UESP.
 A later run fetches only the pages that changed. Every run converts all stored pages again, which
 takes a minute or two, so a converter change reaches every page without a new download.
 
