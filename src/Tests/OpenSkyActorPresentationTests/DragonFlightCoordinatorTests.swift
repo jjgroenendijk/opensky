@@ -29,6 +29,12 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
         perches
     }
 
+    var landingMarkers: [DragonLandingMarker] = []
+
+    func dragonLandingMarkers() -> [DragonLandingMarker] {
+        landingMarkers
+    }
+
     /// How the landing clip moves the root: z up.
     var clipTravel = SIMD3<Float>.zero
 
@@ -78,8 +84,23 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
         released.append(actor)
     }
 
+    /// The graph's root travel each step; nil stands for a dragon with no graph.
+    var rootTravel: GraphRootTravel?
+    private(set) var collectingTravel: Bool?
+
+    func flightRootTravel(of _: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
+        collectingTravel = collecting
+        return rootTravel
+    }
+
     func flightGroundHeight(at _: SIMD2<Float>) -> Float? {
         0
+    }
+
+    var heldKills: [ReferenceKey] = []
+
+    func killHeldDragon(_ actor: ReferenceKey) {
+        heldKills.append(actor)
     }
 
     func raiseFlightEvent(_ name: String, on _: ReferenceKey) {
@@ -125,9 +146,18 @@ struct DragonFlightCoordinatorTests {
         return (DragonFlightCoordinator(world: world), world)
     }
 
+    /// Steps the flight. The graph's perch state is stood in for: a dragon a perch clip
+    /// brought onto its perch hears `FlightPerching`, as the vanilla graph raises it.
     private func tick(_ flight: DragonFlightCoordinator, seconds: Float) {
         for _ in 0 ..< Int(seconds * 30) {
-            flight.tick(deltaTime: 1.0 / 30)
+            step(flight)
+        }
+    }
+
+    private func step(_ flight: DragonFlightCoordinator) {
+        flight.tick(deltaTime: 1.0 / 30)
+        if flight.flights[Self.dragon]?.awaitsPerchState == true {
+            flight.handle(DragonFlightGraphNames.perching, from: Self.dragon)
         }
     }
 
@@ -308,9 +338,13 @@ struct DragonFlightCoordinatorTests {
     @Test func aPackageFliesToItsPointThenOntoItsPerch() {
         let (flight, world) = setUp { $0.packageFlight = .point(SIMD3(3000, 0, 0)) }
         world.perches = [Self.tower]
+        world.treeEvents = [Self.tower.reference: "FlyStopPerchTower"]
         tick(flight, seconds: 40)
         #expect(flight.phase(of: Self.dragon) == .cruising)
         #expect(world.reachedPackageTargets.contains(Self.dragon))
+        let radius = flight.packageCircles[Self.dragon]?.radius ?? 0
+        #expect(DragonFlightCoordinator.packageRadii.contains(radius))
+        #expect(flight.packageRadius(of: Self.dragon, around: SIMD3(3000, 0, 0)) == radius)
         world.reachedPackageTargets = []
         world.candidates[0].packageFlight = .perch(Self.tower.reference)
         tick(flight, seconds: 60)
@@ -331,35 +365,33 @@ struct DragonFlightCoordinatorTests {
         #expect(flight.phase(of: Self.dragon) == .hovering)
     }
 
-    @Test func dragonrendAsksForAHastyLandingAtOnce() {
+    /// Dragonrend sets no landing request: only the fight's own steps land the dragon.
+    @Test func dragonrendAndADeathSetNoLandingRequest() {
         let (flight, world) = setUp {
             $0.fight = .air
             $0.target = SIMD3(1000, 0, 0)
         }
         tick(flight, seconds: 8)
-        world.candidates[0].isRended = true
+        #expect(flight.holdsDeath(of: Self.dragon))
         flight.tick(deltaTime: 1.0 / 30)
-        #expect(flight.landingRequests == [Self.dragon: .hasty])
-        #expect(flight.flights[Self.dragon]?.isApproaching == true)
-        #expect(world.raised.last == "FlyStopHasty")
-        #expect(flight.landingEvents[Self.dragon] == "FlyStopHasty")
-        tick(flight, seconds: 40)
-        #expect(flight.phase(of: Self.dragon) == .grounded)
         #expect(flight.landingRequests.isEmpty)
+        #expect(flight.phase(of: Self.dragon).isFlying)
+        #expect(world.heldKills.isEmpty)
     }
 
-    @Test func aDragonThatDiesInTheAirCrashLands() {
-        let (flight, world) = setUp()
-        world.treeEvents = [nil: "FlyStopCrash"]
-        flight.order(.takeOff, for: Self.dragon)
+    /// A death tried in the air happens once the dragon is down.
+    @Test func aDeathInTheAirWaitsUntilTheDragonIsDown() {
+        let (flight, world) = setUp {
+            $0.fight = .air
+            $0.target = SIMD3(1000, 0, 0)
+        }
+        #expect(!flight.holdsDeath(of: Self.dragon), "a dragon on the ground dies at once")
         tick(flight, seconds: 8)
-        world.candidates[0].isDead = true
-        flight.tick(deltaTime: 1.0 / 30)
-        #expect(flight.landingRequests == [Self.dragon: .crash])
-        #expect(world.raised.last == "FlyStopCrash")
+        #expect(flight.holdsDeath(of: Self.dragon))
+        world.candidates[0].isInjured = true
         tick(flight, seconds: 40)
-        #expect(world.released == [Self.dragon])
-        #expect(flight.flyingActors.isEmpty)
+        #expect(flight.phase(of: Self.dragon) == .grounded)
+        #expect(world.heldKills == [Self.dragon])
     }
 
     @Test func anInjuredDragonLandsBesideItsTarget() {
@@ -372,6 +404,37 @@ struct DragonFlightCoordinatorTests {
         tick(flight, seconds: 40)
         #expect(world.raised.contains("FlyStopDefault"))
         #expect(flight.phase(of: Self.dragon) == .grounded)
+    }
+}
+
+extension DragonFlightCoordinatorTests {
+    /// The forced marker at any distance; else the nearest marker within 6000 flat of the
+    /// player for an injured dragon; else the ground under the player.
+    @Test func theCombatLandStepPicksItsMarker() {
+        let (flight, _) = setUp { _ in }
+        var dragon = DragonFlightCandidate(key: Self.dragon, feet: SIMD3(0, 0, 2000), yaw: 0)
+        dragon.isInjured = true
+        dragon.playerFeet = SIMD3(10000, 0, 0)
+        let near = DragonLandingMarker(position: SIMD3(12000, 0, 50), isCrash: true)
+        let far = DragonLandingMarker(position: SIMD3(17000, 0, 0), isCrash: false)
+        let byDragon = DragonLandingMarker(position: SIMD3(100, 0, 0), isCrash: false)
+        flight.landingMarkers = [far, byDragon, near]
+        #expect(flight.combatLanding(for: dragon) == .ground(near.position, .crash))
+        flight.landingMarkers = [far, byDragon]
+        #expect(flight.combatLanding(for: dragon) == .ground(dragon.playerFeet))
+        dragon.isInjured = false
+        #expect(flight.combatLanding(for: dragon) == .ground(byDragon.position))
+        dragon.forcedLandingMarker = SIMD3(90000, 0, 0)
+        #expect(flight.combatLanding(for: dragon) == .ground(SIMD3(90000, 0, 0)))
+    }
+
+    /// The ground stage of a fight is the ground attack: a hasty landing on the target.
+    @Test func theGroundAttackLandsHastilyOnTheTarget() {
+        let (flight, _) = setUp { _ in }
+        var dragon = DragonFlightCandidate(key: Self.dragon, feet: SIMD3(0, 0, 2000), yaw: 0)
+        dragon.fight = .ground
+        dragon.target = SIMD3(500, 0, 0)
+        #expect(flight.goal(for: dragon) == .ground(SIMD3(500, 0, 0), .hasty))
     }
 
     @Test func aDeadDragonOnTheGroundDoesNotTakeOff() {
@@ -419,8 +482,21 @@ extension DragonFlightCoordinatorTests {
         let (flight, world) = perchLanding(maxHeight: nil)
         #expect(flight.landingEvents[Self.dragon] == "FlyStopPerchTower")
         for _ in 0 ..< 60 * 30 where flight.phase(of: Self.dragon) != .perched {
+            step(flight)
+        }
+        #expect(flight.phase(of: Self.dragon) == .perched)
+        withExtendedLifetime(world) {}
+    }
+
+    /// The perch clip puts the dragon on the perch, but only the graph's perch state seats it.
+    @Test func aPerchLandingWaitsForTheGraphsPerchState() {
+        let (flight, world) = perchLanding(maxHeight: nil)
+        for _ in 0 ..< 60 * 30 where flight.flights[Self.dragon]?.awaitsPerchState != true {
             flight.tick(deltaTime: 1.0 / 30)
         }
+        #expect(flight.phase(of: Self.dragon) == .landing)
+        #expect(flight.flights[Self.dragon]?.feet == Self.tower.feet)
+        flight.handle(DragonFlightGraphNames.perching, from: Self.dragon)
         #expect(flight.phase(of: Self.dragon) == .perched)
         withExtendedLifetime(world) {}
     }

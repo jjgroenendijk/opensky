@@ -111,6 +111,7 @@ public final class MagicCoordinator {
                 spellbook: spellbook, values: casting.values, world: casterBridge
             )
             runtime.costSettings = rules.spellCost
+            runtime.flyingMountSpells = rules.flyingMountSpells
             runtime.spellFireCasters = [.player]
             caster = runtime
             runtime.staffs = casterBridge

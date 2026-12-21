@@ -1,30 +1,52 @@
-// Which spells a dragon rider casts. No record lists them, so this is OpenSky's rule: it
-// lets through every spell UESP "Skyrim:Dragon Riding" lists and refuses summons,
-// placed and self-centred area spells, as that page says (docs/skyrim/world/dragon-riding.md).
+// Which spells a rider on a flying mount casts (docs/skyrim/world/dragon-riding.md).
 
-import Foundation
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 
-nonisolated enum FlyingMountSpellRules {
-    /// Effects that need the ground, a body nearby, or the caster's hands free.
-    static let refusedArchetypes: [MagicEffectArchetype] = [
-        .summonCreature, .reanimate, .boundWeapon, .spawnHazard, .cloak, .telekinesis,
-        .detectLife, .guide, .invisibility
-    ]
+/// The load order's `FMYS` and `FMNS` form lists, flattened.
+nonisolated public struct FlyingMountSpellLists: Equatable, Sendable {
+    public var allowed: Set<ResolvedFormID>
+    public var refused: Set<ResolvedFormID>
 
-    static func allows(_ spell: ResolvedSpell) -> Bool {
-        let delivery = spell.data?.delivery ?? .selfTarget
-        if delivery == .targetLocation {
+    public init(allowed: Set<ResolvedFormID> = [], refused: Set<ResolvedFormID> = []) {
+        self.allowed = allowed
+        self.refused = refused
+    }
+}
+
+nonisolated enum FlyingMountSpellRules {
+    /// The allowed list wins, then the refused list; past both, only an aimed spell, power,
+    /// or shout passes, and every other type is allowed.
+    static func allows(
+        _ ids: [ResolvedFormID], type: SpellType, delivery: MagicEffectDelivery,
+        lists: FlyingMountSpellLists
+    ) -> Bool {
+        if ids.contains(where: lists.allowed.contains) {
+            return true
+        }
+        if ids.contains(where: lists.refused.contains) {
             return false
         }
-        return !spell.effects.contains { entry in
-            guard let data = entry.effect?.effect.data else { return false }
-            if refusedArchetypes.contains(data.archetype) {
-                return true
-            }
-            return delivery == .selfTarget && entry.item.area > 0
-                && data.flags.contains(.hostile)
+        switch type {
+        case .spell, .power, .lesserPower, .voice:
+            return delivery == .aimed
+        default:
+            return true
         }
+    }
+
+    static func allows(_ spell: ResolvedSpell, lists: FlyingMountSpellLists) -> Bool {
+        allows(
+            [spell.id], type: spell.spellType, delivery: spell.data?.delivery ?? .selfTarget,
+            lists: lists
+        )
+    }
+
+    static func allows(_ shout: ResolvedShout, lists: FlyingMountSpellLists) -> Bool {
+        let spell = shout.words.lazy.compactMap(\.spell).first
+        return allows(
+            [shout.id] + (spell.map { [$0.id] } ?? []), type: .voice,
+            delivery: spell?.data?.delivery ?? .selfTarget, lists: lists
+        )
     }
 }

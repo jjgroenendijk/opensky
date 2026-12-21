@@ -193,6 +193,8 @@ struct CombatGameSettingsMappingTests {
         var style = CombatStyleTuning.FlightStyle()
         let base = CombatAISettings.vanilla.flight(style: style)
         #expect(base.groundSeconds == 12.5)
+        #expect(base.groundSecondsMin == 8)
+        #expect(base.groundChance == 0.5)
         #expect(base.airSeconds == 5.5)
         #expect(base.perchSeconds == 4)
         style.hoverTime = 1
@@ -216,6 +218,13 @@ struct CombatGameSettingsMappingTests {
         #expect(cycle.stage == .air)
         #expect(cycle.advance(seconds: 1, settings: flight) { 0.9 })
         #expect(cycle.stage == .ground)
+        // The ground attack lasts 8 + (12.5 - 8) × 0.9 = 12.05 s.
+        #expect(!cycle.advance(seconds: 12, settings: flight) { 0 })
+        #expect(cycle.advance(seconds: 0.1, settings: flight) { 0 })
+        #expect(cycle.stage == .air)
+        flight.groundChance = 0.5
+        #expect(cycle.advance(seconds: 1, settings: flight) { 0.9 })
+        #expect(cycle.stage == .air, "no perch and no ground attack: another air stage")
     }
 
     @Test func aHealNeedsASelfAimedFriendlyRestore() {

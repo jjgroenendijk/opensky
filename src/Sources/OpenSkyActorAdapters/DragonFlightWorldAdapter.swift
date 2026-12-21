@@ -32,6 +32,7 @@ public protocol DragonFlightWorldHost: AnyObject, SendableMetatype {
     var idleWorld: any IdleWorldPort { get }
     var mounts: any MountPort { get }
     var packages: any PackagePort { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var actorRecords: (any ActorRecordsPort)? { get }
 }
@@ -106,6 +107,25 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
         }
     }
 
+    /// Skyrim.esm `DragonMarker` and `DragonMarkerCrashStrip`. Skyrim.esm is always load
+    /// index 0, so these are their load-order FormIDs.
+    static let landMarkerBase: UInt32 = 0x0001_38C0
+    static let crashMarkerBase: UInt32 = 0x0003_DF55
+
+    public func dragonLandingMarkers() -> [DragonLandingMarker] {
+        game.streamer.residentReferenceIndex().sortedEntries().compactMap { entry in
+            guard
+                let base = entry.placedReference?.base.rawValue,
+                base == Self.landMarkerBase || base == Self.crashMarkerBase,
+                let state = game.scripts.bridge?.referenceState(for: entry.key),
+                state.enableState.isEnabled
+            else { return nil }
+            return DragonLandingMarker(
+                position: state.transform.position, isCrash: base == Self.crashMarkerBase
+            )
+        }
+    }
+
     public func landingClips(for actor: ReferenceKey, perch: ReferenceKey?) -> [DragonLandingClip] {
         FlightSetup(owner: self).clips(
             DragonFlightGraphNames.landingAction,
@@ -130,7 +150,13 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
         _ actor: ReferenceKey, state: DragonFlightState,
         inputs: [(name: String, value: BehaviorVariableValue)]
     ) {
-        game.streamer.steerRiddenActor(actor, to: state.feet, yaw: state.yaw)
+        // A flying actor stores its pitch as X, negative with the nose up, and banks by
+        // its graph only, so Y stays 0.
+        let flies = state.phase != .grounded && state.phase != .perched
+        game.streamer.steerRiddenActor(
+            actor, to: state.feet, yaw: state.yaw,
+            flightAngles: flies ? SIMD2(-state.pitch, 0) : .zero
+        )
         for (name, value) in inputs {
             game.actorGraphs.setVariable(value, named: name, on: actor)
         }
@@ -173,6 +199,24 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
 
     public func flightGroundHeight(at point: SIMD2<Float>) -> Float? {
         game.gameSession?.terrainSampler?(point)?.height
+    }
+
+    public func flightRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
+        var travel = game.actorGraphs.takeRootTravel(of: actor, collecting: collecting)
+        let graphs = game.actorGraphs
+        if
+            travel != nil,
+            graphs.variable(named: "bSpeedSynced", on: actor)?.boolValue == true,
+            let speed = graphs.variable(named: "Speed", on: actor)?.realValue
+        {
+            let scale = game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
+            travel?.syncedSpeed = speed * scale
+        }
+        return travel
+    }
+
+    public func killHeldDragon(_ actor: ReferenceKey) {
+        game.scripts.bridge?.killActor(actor, killer: .player)
     }
 
     public func raiseFlightEvent(_ name: String, on actor: ReferenceKey) {

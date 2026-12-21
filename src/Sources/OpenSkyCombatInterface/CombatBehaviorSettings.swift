@@ -159,11 +159,15 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
 /// How long a flying actor spends in each stage of its fight, and how far it circles.
 nonisolated public struct CombatFlightSettings: Equatable, Sendable {
     public var orbitDistance: Float = 4000
+    /// The longest ground attack; each is drawn from `groundSecondsMin` up to this.
     public var groundSeconds: Float = 12.5
+    public var groundSecondsMin: Float = 8
     public var airSeconds: Float = 5.5
     public var perchSeconds: Float = 4
-    /// The chance, 0 to 1, that an air stage ends on a perch instead of the ground.
+    /// The chance, 0 to 1, that an air stage ends on a perch.
     public var perchChance: Float = 0.5
+    /// The chance, 0 to 1, that an air stage that does not perch ends in a ground attack.
+    public var groundChance: Float = 1
 
     public init() {}
 }

@@ -37,6 +37,8 @@ nonisolated enum ShoutRefusal: Equatable, Sendable {
     case wordNotKnown
     case wordAlreadyUnlocked
     case noDragonSoul
+    /// The rider of a flying mount may not use this shout.
+    case notFromFlyingMount
 }
 
 nonisolated enum ShoutOutcome: Equatable, Sendable {
@@ -84,6 +86,7 @@ extension MagicCoordinator.ShoutVoice {
     }
 
     public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
+        coordinator.hearNPCSpellFire(event, from: actor)
         guard
             coordinator.shoutState.npcVoices[actor] != nil,
             event.caseInsensitiveCompare(ShoutGraphNames.spellFire) == .orderedSame
@@ -271,6 +274,9 @@ extension MagicCoordinator.ShoutVoice {
             if refusal == .casting {
                 coordinator.pendingCommands
                     .append(.notice(coordinator.texts.castNotices[.shoutWhileCasting]))
+            } else if refusal == .notFromFlyingMount {
+                coordinator.pendingCommands
+                    .append(.notice(coordinator.texts.castNotices[.flyingMountNoCast]))
             }
             return noteShout(.refused(refusal))
         }
@@ -358,6 +364,12 @@ extension MagicCoordinator.ShoutVoice {
             else { return .recovering(seconds: coordinator.shoutMachine.cooldown) }
             guard let shout = voice.equippedShout else { return .noShoutEquipped }
             guard voice.unlockedWordCount(of: shout) > 0 else { return .noWordUnlocked }
+            if
+                coordinator.world.isOnFlyingMount(.player),
+                !FlyingMountSpellRules.allows(shout, lists: coordinator.rules.flyingMountSpells)
+            {
+                return .notFromFlyingMount
+            }
             let casting = SpellHand.allCases
                 .contains { coordinator.caster?.phase(of: $0).isCasting ?? false }
             return casting ? .casting : nil

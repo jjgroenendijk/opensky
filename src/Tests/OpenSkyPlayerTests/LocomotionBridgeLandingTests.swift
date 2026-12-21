@@ -51,4 +51,19 @@ extension LocomotionBridgeTests {
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 2)
         #expect(Self.raised(bridge, LocomotionGraphNames.jumpFall) == (synced ? 0 : 1))
     }
+
+    /// The game refuses the Jump action too while the player is synced.
+    @Test(arguments: [false, true])
+    func aSyncedGraphHearsNoJump(synced: Bool) {
+        var camera = Self.camera()
+        var controller = WalkController(cameraPosition: camera.position)
+        let graph = Self.graph(declaring: [
+            BehaviorVariableSpec(LocomotionGraphNames.isSynced, .bool, synced ? 1 : 0)
+        ])
+        let bridge = LocomotionBridge(configuration: .synthetic, graph: graph)
+        Self.settle(&controller, camera: &camera, bridge: bridge)
+        bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
+        Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)
+        #expect(Self.raised(bridge, LocomotionGraphNames.jumpUp) == (synced ? 0 : 1))
+    }
 }

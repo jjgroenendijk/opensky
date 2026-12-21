@@ -35,8 +35,9 @@ nonisolated extension CombatAISettings {
         return settings
     }
 
-    /// Ground time lies between the two ground settings by the style's ground attack
-    /// time. Air and perch times scale their minimum by the style time over its 0.5
+    /// Ground time is drawn between the ground minimum and the lerp of the two ground
+    /// settings by the style's ground attack time. Air and perch times scale their minimum by the
+    /// style time over its 0.5
     /// default, never below the minimum.
     public func flight(style: CombatStyleTuning.FlightStyle) -> CombatFlightSettings {
         var flight = CombatFlightSettings()
@@ -44,7 +45,9 @@ nonisolated extension CombatAISettings {
         let blend = min(max(Self.nonNegative(style.groundAttackTime), 0), 1)
         let low = Self.nonNegative(groundAttackTimeMin)
         let high = max(low, Self.nonNegative(groundAttackTimeMax))
+        flight.groundSecondsMin = low
         flight.groundSeconds = low + (high - low) * blend
+        flight.groundChance = min(max(Self.nonNegative(style.groundAttackChance), 0), 1)
         flight.airSeconds = Self.scaled(hoverTimeMin, by: style.hoverTime)
         flight.perchSeconds = Self.scaled(perchAttackTimeMin, by: style.perchAttackTime)
         flight.perchChance = min(max(Self.nonNegative(style.perchAttackChance), 0), 1)

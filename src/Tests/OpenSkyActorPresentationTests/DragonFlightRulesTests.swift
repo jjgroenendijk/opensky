@@ -9,7 +9,13 @@ import simd
 import Testing
 
 struct DragonFlightRulesTests {
-    private static let settings = DragonFlightSettings.standard
+    /// `DragonRace` has a flight radius of 400.
+    private static let settings: DragonFlightSettings = {
+        var settings = DragonFlightSettings.standard
+        settings.flightRadius = 400
+        return settings
+    }()
+
     private static let step: Float = 1.0 / 30
 
     /// Steps `seconds` toward `goal`, gathering every event.
@@ -25,6 +31,12 @@ struct DragonFlightRulesTests {
             )
             state = result.state
             events += result.events
+            // The graph's perch state answers a perch landing with `FlightPerching`.
+            if state.awaitsPerchState {
+                let seated = DragonFlightRules.enterPerchState(state)
+                state = seated.state
+                events += seated.events
+            }
         }
         return (state, events)
     }
@@ -162,8 +174,9 @@ struct DragonFlightRulesTests {
             return
         }
         #expect(stop.phase == .landing && stop.isApproaching)
+        // The steering is open loop: the curve's end hands over, near the approach point.
         #expect(simd_distance(stop.feet, SIMD3(8000, -100, 2800)) <= Self.settings
-            .arrivalRadius + 1)
+            .flightRadius)
         // The yaw 0 dragon still has a quarter turn left, clockwise in game headings.
         #expect(abs(stop.tweenEntryDirection - 0.75) < 0.1)
     }
@@ -183,6 +196,9 @@ struct DragonFlightRulesTests {
                 (state, .perch(perch)), settings: Self.settings, deltaTime: Self.step,
                 ground: { _ in -5000 }
             ).state
+            if state.awaitsPerchState {
+                state = DragonFlightRules.enterPerchState(state).state
+            }
             if state.phase == .landing {
                 yaws.append(state.yaw)
                 heights.append(state.feet.z)
@@ -191,7 +207,9 @@ struct DragonFlightRulesTests {
         #expect(state.phase == .perched && state.feet == perch.feet && state.yaw == 1)
         #expect(yaws.count > 20)
         let turns = zip(yaws, yaws.dropFirst()).map { $1 - $0 }
-        #expect(turns.allSatisfy { $0 >= 0 && $0 < 0.06 })
+        // One way round, in even small steps: the shortest arc to the perch's heading.
+        let way = turns.first.map { $0 < 0 ? Float(-1) : 1 } ?? 1
+        #expect(turns.allSatisfy { $0 * way >= 0 && abs($0) < 0.06 })
         let drops = zip(heights, heights.dropFirst()).map { $0 - $1 }
         let fastest = Self.settings.cruiseSpeed * Self.step * 1.01
         #expect(drops.allSatisfy { $0 > 0 && $0 <= fastest })
@@ -213,7 +231,7 @@ struct DragonFlightRulesTests {
             uniqueKeysWithValues: DragonFlightGraphNames.inputs(state, settings: Self.settings)
                 .map { ($0.name, $0.value) }
         )
-        #expect(inputs[DragonFlightGraphNames.targetSpeed] == .real(Self.settings.cruiseSpeed))
+        #expect(inputs[DragonFlightGraphNames.targetSpeed] == .real(Self.settings.runSpeed))
         #expect(inputs[DragonFlightGraphNames.isOnGround] == .bool(false))
         #expect(inputs[DragonFlightGraphNames.tweenPosition] == .quad(SIMD4(state.feet, 0)))
         #expect(inputs[DragonFlightGraphNames.tweenSpeed] == nil)
@@ -242,7 +260,9 @@ struct DragonFlightRulesTests {
         #expect(DragonFlightGraphNames.event(for: .takeOff) == "TakeOff")
         #expect(DragonFlightGraphNames.event(for: .beginLanding) == nil)
     }
+}
 
+extension DragonFlightRulesTests {
     @Test func aLandingRequestStartsTheApproachAtOnce() {
         let start = Self.cruising(at: SIMD3(0, 0, 1500))
         let step = Self.fly(start, toward: .ground(nil, .crash), seconds: Self.step)
@@ -256,7 +276,11 @@ struct DragonFlightRulesTests {
 
     @Test func aDragonLandsOnItsPerchAndTakesOffWhenTheGoalChanges() {
         let perch = DragonPerch(reference: .generated(9), feet: SIMD3(3000, 0, 800), yaw: 1)
-        let start = Self.cruising(at: SIMD3(0, 0, 1500))
+        var start = Self.cruising(at: SIMD3(0, 0, 1500))
+        // Only a perch's own landing clip ends in the graph's perch state.
+        start.landingClip = DragonLandingClip(
+            event: "FlyStopPerchTower", travel: SIMD3(0, 0, -700), seconds: 2
+        )
         let sat = Self.fly(start, toward: .perch(perch), seconds: 60)
         #expect(sat.state.phase == .perched)
         #expect(sat.events.contains(.beginApproach) && sat.events.last == .perched)
@@ -304,5 +328,48 @@ extension DragonFlightRulesTests {
     @Test func aLandingPathClimbsOverAStoredRoof() {
         let roof: DragonGroundHeight = { point in (1500 ... 4500).contains(point.x) ? 4000 : nil }
         #expect(Self.highestFeet(maxHeight: roof) > Self.highestFeet(maxHeight: nil) + 500)
+    }
+}
+
+extension DragonFlightRulesTests {
+    /// The perch lies inside the dragon's turning circle. The landing curve flies away from
+    /// it first, so the dragon lands instead of circling it.
+    @Test func aDragonCloseToItsPerchStillLandsOnIt() {
+        let perch = DragonPerch(reference: .generated(9), feet: SIMD3(2000, 0, 900), yaw: .pi)
+        var start = Self.cruising(at: SIMD3(1160, -560, 1000), yaw: .pi / 2)
+        start.landingClip = DragonLandingClip(
+            event: "FlyStopPerchTower", travel: SIMD3(0, 0, -700), seconds: 2
+        )
+        let flown = Self.fly(start, toward: .perch(perch), seconds: 30)
+        #expect(flown.events.contains(.beginApproach))
+        #expect(flown.state.phase == .perched)
+    }
+
+    /// Without the graph's perch state the dragon waits on the perch, and takes off when
+    /// its goal leaves the perch.
+    @Test func aDragonWaitsOnItsPerchForTheGraphAndLeavesWhenTheGoalChanges() {
+        let perch = DragonPerch(reference: .generated(9), feet: SIMD3(3000, 0, 800), yaw: 1)
+        var state = Self.cruising(at: SIMD3(0, 0, 1500))
+        state.landingClip = DragonLandingClip(
+            event: "FlyStopPerchTower", travel: SIMD3(0, 0, -700), seconds: 2
+        )
+        for _ in 0 ..< 1800 where !state.awaitsPerchState {
+            state = DragonFlightRules.step(
+                (state, .perch(perch)), settings: Self.settings, deltaTime: Self.step,
+                ground: { _ in 0 }
+            ).state
+        }
+        #expect(state.awaitsPerchState)
+        let held = DragonFlightRules.step(
+            (state, .perch(perch)), settings: Self.settings, deltaTime: Self.step,
+            ground: { _ in 0 }
+        )
+        #expect(held.state.feet == perch.feet && held.state.yaw == perch.yaw)
+        let left = DragonFlightRules.step(
+            (held.state, .circle(center: .zero, radius: 3000)), settings: Self.settings,
+            deltaTime: Self.step, ground: { _ in 0 }
+        )
+        #expect(left.events.contains(.takeOff))
+        #expect(!left.state.awaitsPerchState && left.state.perch == nil)
     }
 }

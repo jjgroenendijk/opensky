@@ -166,12 +166,24 @@ public struct MagicSessionBuilder {
         data.rules.runes = RuneSettings.resolve(store: settings)
         data.rules.summons = SummonSettings.resolve(store: settings)
         data.rules.world = MagicWorldSettings.resolve(store: settings)
+        data.rules.flyingMountSpells = Self.flyingMountSpells(provider: provider)
         data.texts.magic = MagicTexts.resolve(store: settings) { [game] in game.mapWorld.text($0) }
         data.texts.castNotices = game.mapWorld.settingTexts()
         data.texts.hitNotices = game.mapWorld.settingTexts()
         data.texts.enchanting = game.mapWorld.settingTexts()
         data.texts.souls = SoulTexts.resolve(store: settings) { [game] in game.mapWorld.text($0) }
         return data
+    }
+
+    static func flyingMountSpells(provider: WorldDataStores) -> FlyingMountSpellLists {
+        func members(_ list: ResolvedFormID?) -> Set<ResolvedFormID> {
+            guard let list, let flat = provider.formListStore?.flattened(list) else { return [] }
+            return Set(flat.entries.compactMap(\.self))
+        }
+        return FlyingMountSpellLists(
+            allowed: members(provider.effectRecords?.flyingMountAllowedSpells),
+            refused: members(provider.effectRecords?.flyingMountRefusedSpells)
+        )
     }
 }
 

@@ -3,11 +3,16 @@
 import OpenSkyActorAdapters
 import OpenSkyBehavior
 import OpenSkyCombatInterface
+import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -75,6 +80,11 @@ struct ActorMountPlayerTests {
         #expect(!mounts.takeActivation())
         #expect(!mounts.isMountActive)
         #expect(mounts.flyingMounts.isEmpty)
+        #expect(mounts.fastTravellingMounts.isEmpty)
+        #expect(!mounts.flyToMarker(.zero))
+        #expect(mounts.riddenTravelReads() == nil)
+        mounts.run([.sayLine(Self.actor, "FMDR"), .endMountCombat(Self.actor)])
+        #expect(host.fakeStoryWorld.sayTopicCalls.count == 1)
         #expect(mounts.riddenMount == nil)
         #expect(mounts.mountKind == nil)
         #expect(mounts.lookPitchRange(weaponOut: true)
@@ -190,8 +200,74 @@ struct ActorMountPlayerTests {
         vehicles.spinVehicleWheels(of: Self.actor, turns: VehicleWheelTurns())
         #expect(host.fakeStreamer.residentAnimatedVehiclesCallCount == 0)
         let idle = ResolvedFormID(plugin: "base.esm", objectID: 0x30)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        host.fakeIdles.playScriptedIdleResult = .graphRefused
         #expect(!vehicles.playIdle(idle, on: Self.actor))
         #expect(!vehicles.playIdle(idle, on: Self.actor, with: .player))
+        #expect(host.fakeIdles.playScriptedIdleCalls.count == 2)
         #expect(!vehicles.playIdle(editorID: "IdleCartDriver", on: Self.actor, with: .player))
+    }
+}
+
+extension ActorMountPlayerTests {
+    /// A flying dragon is steered with its pitch, its graph inputs are set, and its perch
+    /// goes through the idle port as furniture.
+    @Test func aFlyingDragonIsSteeredAndSeatedThroughItsPorts() {
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        var state = DragonFlightState(feet: SIMD3(1, 2, 3), yaw: 0.5, phase: .cruising)
+        state.speed = 2000
+        state.verticalSpeed = 2000
+        flight.moveFlying(Self.actor, state: state, inputs: [("Speed", .real(2000))])
+        let steer = host.fakeStreamer.actors.steerRiddenActorCalls.last
+        #expect(steer?.feet == SIMD3(1, 2, 3))
+        #expect(abs((steer?.flightAngles?.x ?? 0) + .pi / 4) < 1e-5)
+        #expect(host.fakeActorGraphs.setVariableCalls.map(\.name) == ["Speed"])
+        #expect(host.fakeActorGraphs.setMotionCalls.last?.motion.isMoving == true)
+        state.phase = .perched
+        flight.moveFlying(Self.actor, state: state, inputs: [])
+        #expect(host.fakeStreamer.actors.steerRiddenActorCalls.last?.flightAngles == .zero)
+
+        let perch = DragonPerch(reference: .generated(40), feet: .zero, yaw: 0)
+        host.fakeIdles.enterFurnitureInstantlyResult = true
+        #expect(flight.enterPerchInstantly(Self.actor, on: perch))
+        #expect(host.fakeIdles.enterFurnitureInstantlyCalls.last?.use.sitState == .loading)
+        flight.recordPerch(Self.actor, on: perch)
+        flight.recordPerch(Self.actor, on: nil)
+        #expect(host.fakeIdles.recordFurnitureCalls.map(\.use?.furniture) == [perch.reference, nil])
+        flight.leavePerch(Self.actor)
+        #expect(host.fakeIdles.leaveFurnitureCalls.last?.playsExit == false)
+    }
+
+    /// While the graph sets `bSpeedSynced`, the root travel carries the graph's speed.
+    @Test func theRootTravelCarriesTheGraphsSyncedSpeed() {
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        #expect(flight.flightRootTravel(of: Self.actor, collecting: true) == nil)
+        host.fakeActorGraphs.takeRootTravelResult = GraphRootTravel(displacement: .zero, yawTurn: 0)
+        host.fakeActorGraphs.variableResult = .real(7400)
+        let travel = flight.flightRootTravel(of: Self.actor, collecting: true)
+        #expect(travel?.syncedSpeed == 7400)
+        host.fakeStreamer.residents
+            .residentReferenceIndexResult = RuntimeReferenceIndex(entries: [])
+        #expect(flight.dragonLandingMarkers().isEmpty)
+        flight.killHeldDragon(Self.actor)
+    }
+}
+
+extension ActorMountPlayerTests {
+    /// An actor seen only by the combat loop still hands its effect graphs its ward's
+    /// cast strength.
+    @Test func anActorWithoutAGraphGivesItsEffectGraphsItsCastStrength() {
+        let effects = EffectGraphWorldAdapter(game: host)
+        #expect(effects.character(of: Self.actor) == nil)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: [10, 0, 0], name: "mage"
+        )
+        #expect(effects.character(of: Self.actor)?.castStrength == 0)
+        host.fakeActorWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.actor, subject: .actor(base: FormID(0x50)), cell: nil
+        )
+        host.fakeMagic.archetypeActions.castStrengthResult = 0.5
+        #expect(effects.character(of: Self.actor)?.castStrength == 0.5)
     }
 }

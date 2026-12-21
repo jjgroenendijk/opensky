@@ -1,20 +1,17 @@
-// Where each loaded dragon flies next: the landing a death, Dragonrend, or injury asks
-// for, a forced order, the fight's stage, or its package. See docs/skyrim/world/dragon-flight.md.
+// Where each loaded dragon flies next: a forced order, the combat land step an injury
+// asks for, the fight's stage, or its package. See docs/skyrim/world/dragon-flight.md.
 
 import OpenSkyWorldInterface
 import simd
 
 extension DragonFlightCoordinator {
-    /// Death, Dragonrend, the forced order, the fight, then the package. Without any the
-    /// dragon lands.
+    /// The forced order, the fight, then the package. Without any the dragon lands. A
+    /// death in the air waits until the dragon is down, so a dead dragon is on the ground.
     func goal(
         for candidate: DragonFlightCandidate, perches: [DragonPerch] = []
     ) -> DragonFlightGoal {
         if candidate.isDead {
-            return .ground(nil, .crash)
-        }
-        if candidate.isRended {
-            return .ground(nil, .hasty)
+            return .ground(nil)
         }
         if let order = orders[candidate.key] {
             return goal(for: candidate, order: order, perches: perches)
@@ -25,16 +22,18 @@ extension DragonFlightCoordinator {
                 goal(for: candidate, flight: $0, perches: perches)
             } ?? .ground(nil)
         }
-        let landing = DragonFlightGoal.ground(Self.landingPoint(near: target, from: candidate.feet))
         if candidate.isInjured, candidate.fight != nil {
-            return landing
+            return combatLanding(for: candidate)
         }
         switch candidate.fight {
-        case .air: return .circle(center: target, radius: candidate.orbitRadius)
+        case .air:
+            return .circle(
+                center: target, radius: candidate.orbitRadius, facing: candidate.targetYaw
+            )
         case .perch:
             let perch = DragonPerchRules.choose(perches, target: target, settings: settings)
             return perch.map(DragonFlightGoal.perch) ?? .hover(facing: target)
-        case .ground: return landing
+        case .ground: return .ground(target, .hasty)
         case nil: return .ground(nil)
         }
     }
@@ -54,16 +53,25 @@ extension DragonFlightCoordinator {
         }
     }
 
-    /// Lands beside the target rather than on it, on the side the dragon comes from.
-    static let landingDistance: Float = 600
+    /// The combat land step's marker search range, flat: the combat landing-zone distance.
+    static let landingZoneDistance: Float = 6000
 
-    static func landingPoint(near target: SIMD3<Float>, from feet: SIMD3<Float>)
-        -> SIMD3<Float>
-    {
-        let away = SIMD2(feet.x - target.x, feet.y - target.y)
-        let length = simd_length(away)
-        let direction = length > 1 ? away / length : SIMD2(1, 0)
-        let point = SIMD2(target.x, target.y) + direction * landingDistance
-        return SIMD3(point, target.z)
+    /// The forced marker at any distance, then the nearest marker in range of the player
+    /// (injured) or the dragon, then the ground under the player or the dragon.
+    func combatLanding(for candidate: DragonFlightCandidate) -> DragonFlightGoal {
+        if let forced = candidate.forcedLandingMarker {
+            return .ground(forced)
+        }
+        let origin = candidate.isInjured ? candidate.playerFeet ?? candidate.feet : candidate.feet
+        func flat(_ point: SIMD3<Float>) -> Float {
+            simd_length(SIMD2(point.x - origin.x, point.y - origin.y))
+        }
+        let nearest = landingMarkers
+            .filter { flat($0.position) < Self.landingZoneDistance }
+            .min { flat($0.position) < flat($1.position) }
+        if let nearest {
+            return .ground(nearest.position, nearest.isCrash ? .crash : .none)
+        }
+        return .ground(candidate.isInjured ? candidate.playerFeet : nil)
     }
 }

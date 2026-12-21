@@ -160,6 +160,7 @@ nonisolated public final class LocomotionBridge {
         }
         let water = sampleWater?(state.feetPosition)
         var swim = swimSurface(water, at: state, wasSwimming: wasSwimming)
+        idleStartsThisStep = false
         let jumpImpulse = resolveJump(state: state, swimSurface: swim)
         if jumpImpulse != nil {
             swim = nil
@@ -301,9 +302,17 @@ nonisolated public final class LocomotionBridge {
     /// dropped in the air rather than queued, which is what stops a held key
     /// from turning into a second jump the moment the capsule lands.
     /// A swimmer near the surface jumps out of the water, twice as high.
+    /// An idle sent this step counts before the step raises it.
+    private var isSyncedThisStep: Bool {
+        idleStartsThisStep || pendingIdle != nil
+            || graph?.variable(named: LocomotionGraphNames.isSynced)?.boolValue ?? false
+    }
+
     private func resolveJump(state: LocomotionStepState, swimSurface: Float?) -> Float? {
         guard pendingJump else { return nil }
         pendingJump = false
+        // The game refuses the Jump action while a paired clip places the player.
+        guard !isSyncedThisStep else { return nil }
         guard let swimSurface else {
             guard state.isGrounded else { return nil }
             isAirborneFromJump = true
@@ -454,13 +463,12 @@ nonisolated extension LocomotionBridge {
         if swimming != wasGraphSwimming {
             raise(swimming ? LocomotionGraphNames.swimStart : LocomotionGraphNames.swimStop)
         }
-        // An idle that starts this step, or a paired clip that runs, places the player.
-        let synced = idleStartsThisStep
-            || graph?.variable(named: LocomotionGraphNames.isSynced)?.boolValue ?? false
-        if jumping {
-            raise(LocomotionGraphNames.jumpUp)
-        } else if synced {
+        // An idle that starts this step, or a paired clip that runs, places the player: the
+        // game refuses the Jump, Fall, and Land actions then.
+        if isSyncedThisStep {
             return
+        } else if jumping {
+            raise(LocomotionGraphNames.jumpUp)
         } else if hasGroundSample, grounded, !wasGrounded {
             // Landing is the controller's observation, not the graph's: the
             // graph is told that the capsule arrived.

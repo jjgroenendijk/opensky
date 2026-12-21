@@ -17,6 +17,8 @@ nonisolated public final class FakeDragonFlightPort: DragonFlightPort {
     public var orders: [ReferenceKey: DragonFlightOrder] = [:]
     public var phaseCalls: [ReferenceKey] = []
     public var phaseResult: DragonFlightPhase?
+    public var holdsDeathCalls: [ReferenceKey] = []
+    public var holdsDeathResult = false
     public var tickCalls: [Float] = []
 
     public init() {}
@@ -39,6 +41,11 @@ nonisolated extension FakeDragonFlightPort {
             preconditionFailure("FakeDragonFlightPort.phase has no result")
         }
         return phaseResult
+    }
+
+    public func holdsDeath(of actor: ReferenceKey) -> Bool {
+        holdsDeathCalls.append(actor)
+        return holdsDeathResult
     }
 
     public func tick(deltaTime: Float) {
