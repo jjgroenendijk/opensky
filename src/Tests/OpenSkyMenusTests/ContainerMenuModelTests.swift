@@ -52,11 +52,13 @@ struct ContainerMenuModelTests {
         #expect(model.transferLabel == "Take")
     }
 
-    @Test func aPartnerThatDoesNotTradeShowsNoRowsOnEitherSide() {
+    @Test func aPartnerWithNoVendorFactionShowsOnlyThePlayersRows() {
         var model = model(mode: .barter)
-        model.clearRows()
+        let playerRows = model.player.allEntries
+        model.clearContainerRows()
         #expect(model.container.allEntries.isEmpty)
-        #expect(model.player.allEntries.isEmpty)
+        #expect(!playerRows.isEmpty)
+        #expect(model.player.allEntries == playerRows)
         #expect(model.selectedEntry == nil)
         #expect(model.playerGold == 1000)
     }

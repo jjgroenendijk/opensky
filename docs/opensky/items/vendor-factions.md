@@ -13,13 +13,14 @@ are on the [factions](../ai/factions.md) page. The menus are on the
 
 ## Offers services
 
-`VendorCoordinator` keeps each actor's choice with the second it was made. `PackageCoordinator`
-keeps where each actor stood when its current package was picked, and a `PLVD` type 2 rule reads
-that point. An editor location or a package start that the world cannot place passes the rule.
+`VendorCoordinator` keeps each actor's last try with its second and the actor's cell. A chosen
+faction stands until the actor is seen in another cell. `PackageCoordinator` keeps where each actor
+stood when its current package was picked, and a `PLVD` type 2 rule reads that point. An editor
+location or a package start that the world cannot place fails the rule.
 
-When no faction holds, or the actor is not loaded, the barter menu opens with no rows on either
-side, and the log names the reason of the first faction. A merchant chest that no plugin places
-opens no menu.
+When no faction holds, the barter menu opens with all of the player's items and no rows on the
+vendor's side, and the log names the reason of the first faction. A merchant chest that no plugin
+places opens no menu.
 
 ## Restocking
 

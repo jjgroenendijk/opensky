@@ -61,12 +61,11 @@ public final class VendorCoordinator {
         choice(of: actor)?.found?.vendor
     }
 
-    /// `GetOffersServicesNow`: the kept vendor faction has a buy and sell list. It stands
-    /// past its closing hour until another check chooses again.
+    /// `GetOffersServicesNow`: the chosen vendor faction has a buy and sell list. The
+    /// faction stands past its closing hour.
     /// See docs/skyrim/items/vendor-factions.md#offers-services.
     public func offersServices(_ actor: ReferenceKey) -> Bool {
-        let vendor = choices[actor]?.trading ?? choice(of: actor)?.trading
-        return vendor?.listKeywords != nil
+        choice(of: actor)?.trading?.listKeywords != nil
     }
 
     /// Why `vendor` does not trade with `actor` as the merchant now, or nil.
@@ -86,13 +85,15 @@ public final class VendorCoordinator {
         )
     }
 
-    /// The choice `actor` keeps, made again when it no longer stands. Nil for an actor
-    /// with no known factions.
+    /// The choice of `actor`, made again when a new try is due. Nil for an actor with no
+    /// known factions.
     private func choice(of actor: ReferenceKey) -> VendorCore.Choice? {
         guard let world else { return nil }
         let now = world.unpausedSeconds
-        if let kept = choices[actor], kept.stands(at: now) {
-            return kept
+        let cell = world.cellLocation(of: actor)
+        if let standing = choices[actor]?.standing(at: now, in: cell) {
+            choices[actor] = standing
+            return standing
         }
         guard let memberships = world.factionMemberships(of: actor) else {
             choices[actor] = nil
@@ -101,7 +102,7 @@ public final class VendorCoordinator {
         let found = VendorCore.trading(core.resolver.vendors(memberships: memberships)) {
             unavailability(of: $0, merchant: actor)
         }
-        let choice = VendorCore.Choice(found: found, madeAt: now)
+        let choice = VendorCore.Choice(found: found, madeAt: now, cell: cell)
         choices[actor] = choice
         return choice
     }
@@ -123,9 +124,6 @@ public final class VendorCoordinator {
         for actor: ReferenceKey,
         vendorFaction override: ReferenceKey? = nil
     ) -> Result<BarterCounterparty, BarterOpenRefusal> {
-        guard world?.vendorPlaceFacts(of: actor, for: .nearSelf) != nil else {
-            return .failure(.actorNotLoaded)
-        }
         let found = barterVendor(of: actor, faction: override)
         if let found, let refusal = found.refusal {
             return .failure(.notTrading(factionName: found.vendor.factionName, refusal))

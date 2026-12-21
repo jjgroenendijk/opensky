@@ -302,6 +302,8 @@ The rendering values are on their own page: [unverified rendering values](render
 | Enchanting spell cost tab | `Mod Spell Cost` on an enchantment base binds the base to the spell tab | [enchanting](../skyrim/items/enchanting.md#the-magnitude-slider-in-the-game) |
 | Made value and temper | A tempered copy's value multiplier applies after a made enchantment's worth is added | [enchanting](../skyrim/items/enchanting.md#the-magnitude-slider-in-the-game) |
 | Vendor stock order | A buy takes the chest's copies before the vendor's own, and a sale pays from the chest's gold first | [vendor factions](../skyrim/items/vendor-factions.md#stock-gold-and-what-a-vendor-takes-in-the-game) |
+| Barter without a vendor faction | The vendor's side of the menu is empty | [vendor factions](items/vendor-factions.md#offers-services) |
+| Vendor choice wait | The 20 s between two tries count unpaused time | [vendor factions](items/vendor-factions.md#offers-services) |
 | Vendor's worn items | The vendor's own side leaves out the items it wears | [vendor factions](../skyrim/items/vendor-factions.md#stock-gold-and-what-a-vendor-takes-in-the-game) |
 | Copy row stolen count | A row per copy counts the stolen copies from the plainest row up | [item copies](items/item-copies.md) |
 | Weapon attack loop end | The `WEAP` `NAM7` loop stops on the `attackStop` animation event | [item records](items/item-records.md) |

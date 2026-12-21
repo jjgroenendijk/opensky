@@ -55,14 +55,15 @@ extension ContainerMenuController {
         return note(found.line)
     }
 
-    /// The game shows an empty barter menu for an actor that does not trade now
-    /// (docs/skyrim/items/vendor-factions.md#barter-from-dialogue).
+    /// The menu opens for an actor with no vendor faction too. The player's side then shows
+    /// every item, because no buy and sell list limits it.
     private func openEmptyBarter(with actor: ReferenceKey) {
         game.dialogueMenu.close()
         close()
-        let holder = InventoryHolder(key: actor, owner: .actor(base: FormID(0)))
+        let holder = deals.actorPartner(of: actor)?.holder
+            ?? InventoryHolder(key: actor, owner: .actor(base: FormID(0)))
         target(holder, name: game.dialogueWorld.speakerLabel(for: actor), merchant: actor)
-        tradesNothing = true
+        hidesVendorSide = true
         setMode(.barter)
         open()
     }
@@ -174,9 +175,6 @@ struct ContainerMenuDeals {
         case .failure(.notAMerchant):
             let name = game.dialogueWorld.speakerLabel(for: actor)
             return BarterOpening(line: "\(name) is not a merchant.", opensEmpty: true)
-        case .failure(.actorNotLoaded):
-            let name = game.dialogueWorld.speakerLabel(for: actor)
-            return BarterOpening(line: "\(name) is not loaded.", opensEmpty: true)
         case let .failure(.chestNotResident(factionName)):
             return BarterOpening(line: "\(factionName)'s merchant chest is not streamed in.")
         case let .failure(.notTrading(factionName, reason)):
