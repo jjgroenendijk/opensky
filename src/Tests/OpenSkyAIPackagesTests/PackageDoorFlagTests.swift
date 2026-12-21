@@ -27,13 +27,7 @@ struct PackageDoorFlagTests {
             .unlocksDoors)
     }
 
-    @Test func onlyBothServiceFlagsTogetherPickAgainInAnOwnedCell() throws {
-        let both = try PackageRuntimeFixture.package(
-            id: 0x800, flags: [.offersServices, .continueIfPlayerNear]
-        )
-        let one = try PackageRuntimeFixture.package(id: 0x801, flags: .continueIfPlayerNear)
-        #expect(both.general.picksAgainInOwnedCell)
-        #expect(!one.general.picksAgainInOwnedCell)
+    @Test func aPackageWithoutAnEventRecordDoesNothingAtItsStart() throws {
         #expect(try Self.event(.begin, flags: []).action == nil)
     }
 }

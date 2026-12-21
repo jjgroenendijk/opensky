@@ -99,6 +99,14 @@ frame later, so the player's feet at that moment are still on the other side of 
 exterior the player returns to is still loaded from before, so OpenSky builds the destination
 cell again after the move. Otherwise the cell would not draw the followers it now holds.
 
+## Drawn weapon
+
+The combat loop's weapon step also asks which followers match the player's drawn weapon
+([the rule](../../skyrim/ai/follower-commands.md#drawn-weapon)). A mod can set the distance with
+`fAIDistanceTeammateDrawWeapon`. Before a follower draws outside a fight, it equips the weapon with
+the highest base score of the [combat weapon choice](../../skyrim/combat/equipment.md#scores). There
+is no target, so no distance term counts ([unverified values](../unverified-values.md)).
+
 ## Settings
 
 Each use of the settings is OpenSky's reading:

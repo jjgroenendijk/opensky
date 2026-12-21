@@ -24,6 +24,9 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// than `combatDistance` times this from its leader walks back.
     public var followRadiusMult: Float = 3
     public var teammateFollowRadiusMult: Float = 3
+    /// `fAIDistanceTeammateDrawWeapon`: a follower nearer than this to a player with a drawn
+    /// weapon draws its own. No master holds it; the value is the game program's.
+    public var teammateDrawDistance: Float = 2000
     /// `fSummonedCreatureMinFollowDist` and `...MaxFollowDist`: a summon walks back once
     /// past the far one, and stops at the near one.
     public var summonFollowNear: Float = 250
@@ -91,6 +94,7 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
         store.read("fCombatThreatRatioUpdateTime", into: &settings, \.threatRatioUpdateSeconds)
         store.read("fCombatFollowRadiusMult", into: &settings, \.followRadiusMult)
         store.read("fCombatTeammateFollowRadiusMult", into: &settings, \.teammateFollowRadiusMult)
+        store.read("fAIDistanceTeammateDrawWeapon", into: &settings, \.teammateDrawDistance)
         store.read("fSummonedCreatureMinFollowDist", into: &settings, \.summonFollowNear)
         store.read("fSummonedCreatureMaxFollowDist", into: &settings, \.summonFollowFar)
         settings.readRanges(store: store)

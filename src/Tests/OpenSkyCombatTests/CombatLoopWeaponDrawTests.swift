@@ -176,6 +176,61 @@ struct CombatLoopWeaponDrawTests {
         #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
     }
 
+    /// A follower matches the player's drawn weapon within 2,000 units.
+    @Test func aFollowerDrawsAndSheathesWithThePlayer() {
+        let (runtime, world) = Fixture.session()
+        world.combatPlayerWeaponOut = true
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed, "no follower")
+        world.teammates = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+        world.combatPlayerWeaponOut = false
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
+    }
+
+    @Test func aFarFollowerKeepsItsWeaponAwayUnlessItsPackageHoldsItDrawn() {
+        let (runtime, world) = Fixture.session(feet: Fixture.farFeet)
+        world.combatPlayerWeaponOut = true
+        world.teammates = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
+        world.packageWeaponDrawn = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+    }
+
+    @Test func theFollowerDistanceIsBelowTwoThousand() {
+        func draws(_ distance: Float, playerWeaponOut: Bool = true) -> Bool {
+            FollowerDrawRule.draws(
+                playerWeaponOut: playerWeaponOut, isTeammate: true, distance: distance,
+                limit: CombatAISettings.vanilla.teammateDrawDistance
+            )
+        }
+        #expect(draws(1999))
+        #expect(!draws(2000))
+        #expect(!draws(1, playerWeaponOut: false))
+    }
+
+    @Test func aFollowerEquipsItsBestWeaponBeforeItDraws() {
+        let (runtime, world) = Fixture.session()
+        let sword = MeleeWeaponProfile(damage: 20, reach: 1, handType: .sword)
+        world.carriedWeapons[Fixture.opponent] = [
+            CombatCarriedWeapon(
+                item: FormID(1), profile: MeleeWeaponProfile(damage: 4, reach: 1), flags: [],
+                isEquipped: true
+            ),
+            CombatCarriedWeapon(item: FormID(2), profile: sword, flags: [], isEquipped: false)
+        ]
+        world.combatPlayerWeaponOut = true
+        world.teammates = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        #expect(
+            world.carriedWeapons[Fixture.opponent]?.filter(\.isEquipped).map(\.item) == [FormID(2)]
+        )
+    }
+
     /// A weapons-unequipped package sheathes a drawn weapon while the fight is ignored, and a
     /// fight it does not ignore draws the weapon again (docs/skyrim/formats/packages.md#flags).
     @Test func aWeaponsUnequippedPackagePutsTheWeaponAway() {

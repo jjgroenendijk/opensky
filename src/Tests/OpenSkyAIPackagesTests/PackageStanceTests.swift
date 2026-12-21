@@ -1,5 +1,5 @@
 // What a running package's flags ask at each update: always sneak while standing too,
-// the weapon held drawn, and picking again in an owned cell. Synthetic records only.
+// the weapon held drawn, and services near the player. Synthetic records only.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM
@@ -76,17 +76,26 @@ struct PackageStanceTests {
         withExtendedLifetime((world, plainWorld)) {}
     }
 
-    @Test func servicesWithPlayerNearPickAgainOnlyInAnOwnedCell() throws {
+    /// Near the player the flags end nothing. When the player went away and comes back, the
+    /// same package wins again and starts from its beginning.
+    @Test func servicesWithPlayerNearStartAgainOnlyAfterThePlayerWentAway() throws {
         let (coordinator, world) = try Self.coordinator(
             flags: [.offersServices, .continueIfPlayerNear]
         )
         coordinator.advance()
-        let before = world.contextReads
         coordinator.advance(by: 0.1)
-        let outside = world.contextReads - before
-        world.ownsCell = true
         coordinator.advance(by: 0.1)
-        #expect(world.contextReads - before - outside > outside, "the pick runs again")
+        #expect(world.scriptEvents == [.begin])
+        let residents = world.residents
+        world.residents = []
+        for _ in 0 ..< PackageCoordinator.departureGraceFrames {
+            coordinator.advance(by: 0.1)
+        }
+        #expect(coordinator.executions.isEmpty)
+        world.residents = residents
+        coordinator.advance(by: 0.1)
+        #expect(world.scriptEvents == [.begin, .begin])
+        #expect(coordinator.runtime?.currentPackage(for: Self.actor) != nil)
     }
 
     private static func coordinator(

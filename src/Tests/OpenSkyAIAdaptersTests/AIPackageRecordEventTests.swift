@@ -45,7 +45,6 @@ struct AIPackageRecordEventTests {
     @Test func alwaysSneakReachesTheActorsGraph() {
         adapter.worlds.setPackageActorSneaking(Self.actor, sneaks: true)
         #expect(graphs.setSneakingCalls.map(\.sneaks) == [true])
-        #expect(!adapter.worlds.packageActorStandsInOwnedCell(Self.actor), "no cell is loaded")
     }
 
     @Test func anEventIdleGoesToTheIdleRuntimeWithItsConditions() {
