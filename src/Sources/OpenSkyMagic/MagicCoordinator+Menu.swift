@@ -146,10 +146,11 @@ extension MagicCoordinator.MagicMenu {
             guard let caster = coordinator.caster else { return [] }
             let book = caster.spellbook.state(of: .player)
             let texts = coordinator.texts.magic
+            let power = coordinator.world.shoutKnowledge.equippedPower
             return owner.listedSpells.map { spell in
                 var row = MagicMenuSpell(
                     name: spell.displayName,
-                    isReadied: !book.hands(of: spell.key).isEmpty,
+                    isReadied: !book.hands(of: spell.key).isEmpty || spell.key == power,
                     category: texts.menuCategory(of: spell.spellType, magicSkill: spell.magicSkill),
                     card: owner.card(of: spell, caster: caster, texts: texts)
                 )

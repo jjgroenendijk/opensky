@@ -170,7 +170,12 @@ final class FakeMagicWorld: MagicWorld {
     func changeShoutKnowledge(_ change: ShoutKnowledgeChange) {
         switch change {
         case let .addShout(shout): shoutKnowledge.shouts.insert(shout)
-        case let .equip(shout): shoutKnowledge.equipped = shout
+        case let .equip(shout):
+            shoutKnowledge.equipped = shout
+            shoutKnowledge.equippedPower = nil
+        case let .equipPower(power):
+            shoutKnowledge.equippedPower = power
+            shoutKnowledge.equipped = nil
         case let .teachWord(word): shoutKnowledge.knownWords.insert(word)
         case let .unlockWord(word): shoutKnowledge.unlockedWords.insert(word)
         }

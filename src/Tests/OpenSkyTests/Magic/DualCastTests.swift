@@ -135,6 +135,49 @@ struct DualCastTests {
         #expect(!harness.runtime.state(of: .left).isDualCast)
     }
 
+    /// Sends one 20 ms frame of the buttons.
+    private func frame(_ harness: Harness, left: Bool = false, right: Bool = false) {
+        harness.runtime.acceptFrame(
+            CastingIntent(leftHeld: left, rightHeld: right, deltaTime: 0.02), on: .player
+        )
+    }
+
+    @Test func theFirstPressWaitsAndTheSecondStartsBothHands() throws {
+        let harness = try harness(dualCastPerk: true)
+        frame(harness, right: true)
+        #expect(!harness.runtime.phase(of: .right).isCasting)
+        frame(harness, left: true, right: true)
+        #expect(harness.runtime.state(of: .right).isDualCast)
+        #expect(harness.runtime.state(of: .left).isDualCast)
+    }
+
+    @Test func aTapInsideTheWindowCastsNothing() throws {
+        let harness = try harness(dualCastPerk: true)
+        frame(harness, right: true)
+        for _ in 0 ..< 5 {
+            frame(harness)
+        }
+        #expect(harness.world.applications.isEmpty)
+        #expect(magicka(harness) == 100)
+    }
+
+    @Test func aLonePressCastsAfterTheWindowAndTakesNoPartner() throws {
+        let harness = try harness(dualCastPerk: true)
+        for _ in 0 ..< 5 {
+            frame(harness, right: true)
+        }
+        #expect(harness.runtime.phase(of: .right).isCasting)
+        frame(harness, left: true, right: true)
+        #expect(harness.runtime.phase(of: .left).isCasting)
+        #expect(!harness.runtime.state(of: .right).isDualCast)
+    }
+
+    @Test func withoutThePerkAPressStartsAtOnce() throws {
+        let harness = try harness(dualCastPerk: false)
+        frame(harness, right: true)
+        #expect(harness.runtime.phase(of: .right).isCasting)
+    }
+
     @Test func dualCastEffectsAnswerEffectWasDualCast() {
         var context = ConditionContext()
         context[resolution: MagicApplicationContext.self] =

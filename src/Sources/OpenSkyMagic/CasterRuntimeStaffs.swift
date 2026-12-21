@@ -38,7 +38,7 @@ extension CasterRuntime {
         }.sorted { ("\($0.caster)", $0.hand.rawValue) < ("\($1.caster)", $1.hand.rawValue) }
     }
 
-    /// The staff `caster` holds, as a spell, and the charge it has left.
+    /// The staff in `caster`'s right hand, as a spell, and the charge it has left.
     public func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)? {
         guard let staffs, let spell = staffs.staffSpell(in: .right, of: caster) else { return nil }
         return (spell, staffs.staffCharge(of: spell, on: caster))

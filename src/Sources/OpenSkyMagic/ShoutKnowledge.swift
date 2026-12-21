@@ -8,6 +8,8 @@ nonisolated public struct ShoutKnowledge: Equatable, Sendable {
     /// Shouts `AddShout` gave.
     public var shouts: Set<ReferenceKey>
     public var equipped: ReferenceKey?
+    /// The power in the voice slot. The slot holds one shout or one power.
+    public var equippedPower: ReferenceKey?
     public var knownWords: Set<ReferenceKey>
     public var unlockedWords: Set<ReferenceKey>
 
@@ -27,6 +29,7 @@ nonisolated public struct ShoutKnowledge: Equatable, Sendable {
 nonisolated public enum ShoutKnowledgeChange: Equatable, Sendable {
     case addShout(ReferenceKey)
     case equip(ReferenceKey)
+    case equipPower(ReferenceKey)
     case teachWord(ReferenceKey)
     case unlockWord(ReferenceKey)
 }

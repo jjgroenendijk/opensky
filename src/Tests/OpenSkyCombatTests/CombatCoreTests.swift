@@ -111,6 +111,21 @@ struct CombatCoreTests {
         #expect(intent.leftAttackHeld)
     }
 
+    @Test func aStaffInTheLeftHandCastsInsteadOfBlockingOrSwinging() {
+        let staff = MeleeWeaponProfile(
+            damage: 0, reach: 1, weapon: FormID(0x29B73), handType: .staff
+        )
+        let hands = CombatCore.hands(
+            worn: [.weapon(Self.sword), .leftWeapon(staff)], readied: .none
+        )
+        #expect(hands == CombatHands(weapon: Self.sword, offHand: .staff))
+        let intent = CombatCore.meleeIntent(
+            MeleeIntent(attack: true, block: true), readied: .none, staffInLeft: true
+        )
+        #expect(!intent.block)
+        #expect(intent.attack)
+    }
+
     @Test func aReadiedSpellReplacesTheHandItIsIn() {
         let worn: [CombatWornItem] = [.weapon(Self.sword), .shield]
         let right = CombatCore.hands(worn: worn, readied: ReadiedHands(right: true, left: false))

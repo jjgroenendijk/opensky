@@ -58,6 +58,19 @@ extension CasterRuntime {
         return canDualCast(spell, caster: caster)
     }
 
+    /// Whether a press of `hand` could become a dual cast: no cast runs, both hands hold one
+    /// spell and no staff, and a perk allows it.
+    func mayBecomeDualCast(_ hand: SpellHand, on caster: ActorValueHolder) -> Bool {
+        let readied = spellbook.state(of: caster)
+        guard
+            !isCasting(caster.key),
+            let key = readied.spell(in: hand), readied.spell(in: hand.other) == key,
+            SpellHand.allCases.allSatisfy({ staffs?.staffSpell(in: $0, of: caster) == nil }),
+            let spell = castable(key)
+        else { return false }
+        return canDualCast(spell, caster: caster)
+    }
+
     /// The hand that runs `hand`'s cast: the other hand for a dual partner.
     func leadHand(of hand: SpellHand, on caster: ReferenceKey) -> SpellHand {
         state(of: hand, on: caster).dualRole == .partner ? hand.other : hand

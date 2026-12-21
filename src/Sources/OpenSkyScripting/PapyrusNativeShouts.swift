@@ -43,6 +43,7 @@ extension PapyrusNativeFunctions.ShoutsNatives {
         withForm("Actor", "EquipShout", into: &registry) { _, bridge, actor, shout in
             bridge.updateScriptedState(of: actor) {
                 $0.setForm(equippedShoutName, shout)
+                $0.setForm(ScriptedStateName.equippedPower, nil)
                 $0.setFlag(ScriptedStateName.shoutUnequipped, nil)
             }
             return .returned(.none)

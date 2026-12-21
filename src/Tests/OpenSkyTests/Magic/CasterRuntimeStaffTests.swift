@@ -17,9 +17,10 @@ import Testing
 private final class FakeStaffs: StaffCharging {
     var spell: ResolvedSpell?
     var charge: Float = 0
+    var hand = SpellHand.right
 
-    func staffSpell(in hand: SpellHand, of _: ActorValueHolder) -> ResolvedSpell? {
-        hand == .right ? spell : nil
+    func staffSpell(in asked: SpellHand, of _: ActorValueHolder) -> ResolvedSpell? {
+        asked == hand ? spell : nil
     }
 
     func staffCharge(of _: ResolvedSpell, on _: ActorValueHolder) -> Float {
@@ -82,6 +83,14 @@ struct CasterRuntimeStaffTests {
         runtime.acceptFrame(CastingIntent(rightHeld: true, deltaTime: 0.5), on: .player)
         runtime.acceptFrame(CastingIntent(rightHeld: false, deltaTime: 1 / 60), on: .player)
         #expect(staffs.charge < 1000)
+    }
+
+    @Test func theBlockButtonCastsAStaffInTheLeftHand() throws {
+        let rig = try Self.staffRuntime()
+        rig.staffs.hand = .left
+        rig.runtime.acceptFrame(CastingIntent(leftHeld: true, deltaTime: 0.5), on: .player)
+        rig.runtime.acceptFrame(CastingIntent(leftHeld: false, deltaTime: 1 / 60), on: .player)
+        #expect(rig.staffs.charge < 1000)
     }
 
     @Test func aStaffCastSpendsChargeNotMagicka() throws {

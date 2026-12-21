@@ -140,7 +140,7 @@ nonisolated public enum MagicCore {
             .filter { change.hands.contains($0.slots) }
             .map(\.describedName)
             .joined(separator: " and ")
-        var text = "Readied \(name) in the \(hands)."
+        var text = "Readied \(name) in the \(hands.isEmpty ? "voice slot" : hands)."
         if !itemNames.isEmpty {
             text += " Unequipped \(itemNames.joined(separator: ", "))."
         }

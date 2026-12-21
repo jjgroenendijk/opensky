@@ -158,6 +158,8 @@ public final class CasterRuntime {
     /// `acceptFrame` acts on edges rather than levels. Owned here rather than in
     /// the input satellite because an extension cannot add stored properties.
     private var heldButtons: [CastSlot: Bool] = [:]
+    /// Seconds each first press of a possible dual cast has waited for the other hand.
+    var waitingPresses: [CastSlot: Float] = [:]
 
     /// The perk runtime a cost is folded through, or nil without perk data. See
     /// `CasterRuntimePerkCost.swift`.
@@ -296,7 +298,7 @@ public final class CasterRuntime {
     // MARK: - Private
 
     /// Everything that refuses a cast before it starts.
-    private func refusal(
+    func refusal(
         for spell: ResolvedSpell,
         key: ReferenceKey,
         caster: ActorValueHolder
@@ -417,7 +419,7 @@ public final class CasterRuntime {
         return deliverAway(payload, spell: spell, caster: caster, world: world)
     }
 
-    private func notePowerSpent(_ spell: ResolvedSpell, caster: ActorValueHolder) {
+    func notePowerSpent(_ spell: ResolvedSpell, caster: ActorValueHolder) {
         guard spell.spellType == .power, let world else { return }
         spellbook.spendPower(spell.key, onDay: world.castingGameDay, on: caster)
     }

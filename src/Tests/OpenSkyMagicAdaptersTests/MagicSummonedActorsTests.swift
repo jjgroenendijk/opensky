@@ -149,6 +149,18 @@ struct MagicSummonedActorsTests {
         #expect(adapter.shoutKnowledge.shouts.isEmpty)
     }
 
+    @Test func thePowerInTheVoiceSlotIsReadFromTheScriptedState() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        var state = ScriptedReferenceState()
+        state.setForm(ScriptedStateName.equippedPower, Self.actor)
+        bridge.scriptedStateResult = state
+        #expect(adapter.shoutKnowledge.equippedPower == Self.actor)
+        #expect(adapter.shoutKnowledge.equipped == nil)
+        adapter.changeShoutKnowledge(.equipPower(Self.actor))
+        #expect(bridge.updateScriptedStateCalls == [.player])
+    }
+
     @Test func spendingASoulOnANewWordCountsItUnlocked() {
         let bridge = FakePapyrusWorldStateBridgePort()
         host.fakeScripts.bridge = bridge

@@ -72,6 +72,12 @@ public struct SpellbookRuntime: SpellbookAccess {
             .occupancy(preferring: hand.slots)
     }
 
+    /// Whether readying `spell` puts it in the voice slot, whichever hand was asked.
+    public func goesToVoice(_ spell: ResolvedSpell) -> Bool {
+        (spell.spellType == .power || spell.spellType == .lesserPower)
+            && equipSlots.isVoice(spell.record.equipType, fromPlugin: spell.sourcePlugin)
+    }
+
     // MARK: - Knowing
 
     /// Teaches `holder` one spell.

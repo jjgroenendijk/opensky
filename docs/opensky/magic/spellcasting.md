@@ -52,7 +52,8 @@ The game's readings of the hands a spell names are on the Skyrim page. What read
 | --- | --- |
 | Fixed hands | Fills all of them |
 | Choice of hands | Fills the asked hand, or refuses if the slot does not offer it |
-| No hand | Refused as not hand-equippable |
+| No hand, for a power with the `Voice` slot | Puts the power in the voice slot, and takes the shout out of it |
+| No hand, for anything else | Refused as not hand-equippable |
 
 ## The cast
 
@@ -64,10 +65,17 @@ an application each second.
 
 The values are read from the install with `openskycli gmst list fMagicDualCasting`.
 
+While a press may still become a dual cast, the caster holds it back. A second press starts both
+hands, and a press let go in that time is dropped. A press that cannot become a dual cast, for
+example without the perk, starts at once.
+
 ## Staffs
 
-The attack button casts with a held staff instead of swinging. `openskycli game state player` shows
-the held staff under `staff`: the item, its enchantment, its charge, and its capacity.
+A staff casts from the hand it is in: the attack button for the right hand, and the block button
+for the left. A staff in the left hand is no left weapon, so it neither swings nor blocks.
+
+`openskycli game state player` shows the held staff under `staff`: the item, its enchantment, its
+charge, and its capacity.
 
 ## What refuses a cast
 
@@ -94,10 +102,17 @@ while they fail ([conditions](active-effects.md#conditions)).
 
 The spellbook records the whole day number each power was last used.
 
+The player's scripted state holds the power in the voice slot, beside the equipped shout, so a save
+keeps it. Equipping a shout clears the power, and readying a power clears the shout. The press of
+the shout button casts the power at once.
+
 ## Input
 
 A held button becomes a begin edge and a release edge, so it does not restart the charge every
 frame. Unequipping during a cast cancels the charge.
+
+A press made while the hands are away only draws them. If the button is still held 1.5 seconds
+later, the cast starts without a new press.
 
 ## Casting cues
 

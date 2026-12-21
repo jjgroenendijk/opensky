@@ -241,8 +241,7 @@ struct CasterRuntimeTests {
         let harness = try harness()
         let power = SpellbookFixture.key(SpellbookFixture.Spell.dragonskin)
         harness.spellbook.learn(power, on: .player)
-        // A power takes no hand, so it is written straight into one for this
-        // suite: the voice slot 19.4 left out of scope is what would carry it.
+        // A power takes no hand, so it is written straight into one to reach the hand loop.
         harness.runtime.spellbook.store.set(
             SpellbookState(known: [power], rightHand: power),
             for: .player,

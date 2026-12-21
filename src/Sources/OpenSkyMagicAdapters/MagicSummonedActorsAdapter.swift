@@ -128,6 +128,7 @@ extension MagicSummonedActorsAdapter {
             return ShoutKnowledge()
         }
         var knowledge = ShoutKnowledge(equipped: state.form(ScriptedStateName.equippedShout))
+        knowledge.equippedPower = state.form(ScriptedStateName.equippedPower)
         for (key, shout) in game.magic.shouts {
             if state.flag(ScriptedStateName.shout(key)) == true {
                 knowledge.shouts.insert(key)
@@ -155,7 +156,14 @@ extension MagicSummonedActorsAdapter {
         game.scripts.bridge?.updateScriptedState(of: .player) { state in
             switch change {
             case let .addShout(shout): state.setFlag(ScriptedStateName.shout(shout), true)
-            case let .equip(shout): state.setForm(ScriptedStateName.equippedShout, shout)
+            case let .equip(shout):
+                state.setForm(ScriptedStateName.equippedShout, shout)
+                state.setForm(ScriptedStateName.equippedPower, nil)
+                state.setFlag(ScriptedStateName.shoutUnequipped, nil)
+            case let .equipPower(power):
+                state.setForm(ScriptedStateName.equippedPower, power)
+                state.setForm(ScriptedStateName.equippedShout, nil)
+                state.setFlag(ScriptedStateName.shoutUnequipped, true)
             case let .teachWord(word): state.setFlag(ScriptedStateName.wordKnown(word), true)
             case let .unlockWord(word): state.setFlag(ScriptedStateName.wordUnlocked(word), true)
             }
