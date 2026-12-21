@@ -126,7 +126,7 @@ struct ArcheryRuntimeTests {
     @Test func theLoosedShotCarriesTheDocumentedDamageCombination() {
         let world = FakeProjectileWorld()
         let runtime = Self.runtime(world: world)
-        // Long enough to be past the 100% branch at speed 1 (102 frames).
+        // Past the full draw at speed 1 (1.6667 s, 100 frames).
         for _ in 0 ..< 130 {
             runtime.acceptFrame(Self.held(true))
         }

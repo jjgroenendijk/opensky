@@ -1,5 +1,5 @@
 // How much health a landed arrow takes off. Base damage is the WEAP's plus the
-// AMMO's, and a partial draw scales it by UESP's approximate draw formula.
+// AMMO's, and a partial draw scales it by the draw power.
 // Documented in docs/skyrim/combat/archery.md.
 
 import Foundation
@@ -11,13 +11,12 @@ nonisolated public enum ArcheryDamage: Sendable {
     /// `MeleeDamage.defaultBlockSkill`.
     public static let defaultArcherySkill: Float = 15
 
-    /// The lowest fraction a released shot can deal, from the page's first
-    /// branch.
+    /// The lowest fraction a released shot can deal.
     public static let minimumDrawFraction: Float = 0.35
-
-    /// Frames per second the draw-time formula is written in. The page states
-    /// it in frames and says "to calculate using seconds, replace t by 60t".
-    public static let drawFormulaFrameRate: Float = 60
+    /// The hold before the power starts to rise, at any speed.
+    static let drawDelay: Float = 0.8
+    /// The hold that gives full power at speed 1.
+    static let fullDrawTime: Float = 1.6667
 
     /// What one landed arrow takes off the target's health. `drawFraction` is 0...1 (1 is
     /// a full draw). `bonusMultiplier` folds perks, enchantments and potions; 1 for none.
@@ -43,21 +42,14 @@ nonisolated public enum ArcheryDamage: Sendable {
         )
     }
 
-    /// The draw fraction after `heldSeconds`, from UESP's three-branch formula. `speed` is
-    /// WEAP DNAM speed times any multiplier; a non-positive or non-finite one becomes 1.
+    /// The draw power after `heldSeconds`. `speed` is WEAP DNAM speed times any multiplier;
+    /// a non-positive or non-finite one becomes 1.
     public static func drawFraction(heldSeconds: Float, speed: Float) -> Float {
         let scale = speed.isFinite && speed > 0 ? speed : 1
-        let frames = heldSeconds.isFinite ? max(0, heldSeconds) * drawFormulaFrameRate : 0
-        let lower = 50 + 12 / scale
-        let upper = 50 + 52 / scale
-        if frames < lower {
-            return minimumDrawFraction
-        }
-        if frames > upper {
-            return 1
-        }
-        let percent = (100 / 80) * (28 + scale * (frames - 50))
-        return min(max(percent / 100, minimumDrawFraction), 1)
+        let elapsed = (heldSeconds.isFinite ? heldSeconds : 0) - drawDelay
+        guard elapsed > 0 else { return minimumDrawFraction }
+        let share = elapsed * scale / (fullDrawTime - drawDelay)
+        return min(1, minimumDrawFraction + (1 - minimumDrawFraction) * share)
     }
 
     private static func clamp(_ value: Float) -> Float {
