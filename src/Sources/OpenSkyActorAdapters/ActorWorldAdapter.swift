@@ -56,12 +56,19 @@ public protocol ActorNamesHost: AnyObject, SendableMetatype {
     var messageWorld: any MessageWorldPort { get }
 }
 
+/// What the NPC stance reads beside `ActorWorldHost`: the actor graphs.
+public protocol ActorStanceHost: AnyObject, SendableMetatype {
+    var actorGraphWorld: any ActorGraphWorldPort { get }
+}
+
 /// Every host an `ActorWorldAdapter` reads, all one object.
-public typealias ActorWorldHosts = ActorBreathHost & ActorNamesHost & ActorWorldHost
+public typealias ActorWorldHosts = ActorBreathHost & ActorNamesHost & ActorStanceHost &
+    ActorWorldHost
 
 /// Answers `ActorValueWorld` and the resident-actor reads from the streamer.
 public final class ActorWorldAdapter {
     public let game: any ActorWorldHost
+    let stance: any ActorStanceHost
     let names: ActorDisplayNames
     let breathStep: ActorBreathStep
     let farAwayModels: ActorFarAwayModelStep
@@ -71,6 +78,7 @@ public final class ActorWorldAdapter {
 
     public init(game: any ActorWorldHosts) {
         self.game = game
+        stance = game
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
         farAwayModels = ActorFarAwayModelStep(game: game)
@@ -152,6 +160,10 @@ extension ActorWorldAdapter: ActorValueWorld {
 
     public func isInCombat(_ key: ReferenceKey) -> Bool {
         motion.isInCombat(key)
+    }
+
+    public func isSneaking(_ key: ReferenceKey) -> Bool {
+        stance.actorGraphWorld.graphs.isSneaking(key)
     }
 
     public func playerSprintLoad() -> Float? {

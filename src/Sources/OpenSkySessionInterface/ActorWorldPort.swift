@@ -11,6 +11,8 @@ public protocol ActorWorldPort: AnyObject {
     /// The name a quest alias gave `key`, built over `baseName`, or nil without one.
     func questDisplayName(of key: ReferenceKey, baseName: String) -> String?
     func isInCombat(_ key: ReferenceKey) -> Bool
+    /// Whether an NPC moves in its sneak stance; the player's comes from its walk.
+    func isSneaking(_ key: ReferenceKey) -> Bool
     func nearestActorValueHolder() -> ActorValueHolder?
     func regeneratingHolders() -> [ActorValueHolder]
 }

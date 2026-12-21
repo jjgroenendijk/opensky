@@ -19,6 +19,8 @@ nonisolated public final class FakeActorWorldPort: ActorWorldPort {
     public var questDisplayNameResult: String?
     public var isInCombatCalls: [ReferenceKey] = []
     public var isInCombatResult = false
+    public var isSneakingCalls: [ReferenceKey] = []
+    public var isSneakingResult = false
     public var nearestActorValueHolderCallCount = 0
     public var nearestActorValueHolderResult: ActorValueHolder?
     public var regeneratingHoldersCallCount = 0
@@ -56,6 +58,11 @@ nonisolated extension FakeActorWorldPort {
     public func isInCombat(_ key: ReferenceKey) -> Bool {
         isInCombatCalls.append(key)
         return isInCombatResult
+    }
+
+    public func isSneaking(_ key: ReferenceKey) -> Bool {
+        isSneakingCalls.append(key)
+        return isSneakingResult
     }
 
     public func nearestActorValueHolder() -> ActorValueHolder? {
