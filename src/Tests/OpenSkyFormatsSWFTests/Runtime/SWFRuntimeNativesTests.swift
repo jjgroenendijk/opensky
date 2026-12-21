@@ -237,5 +237,13 @@ struct SWFRuntimeNativesTests {
         #expect(runtime.text(of: field) == "CD")
         _ = try call(runtime, "SetTextHTML", on: field, [.string("<b>EF</b>")])
         #expect(runtime.text(of: field) == "EF")
+        _ = try call(
+            runtime, "SetText", on: field,
+            [.string("A<font color='#FFFFFF'>B</font>"), .boolean(true)]
+        )
+        #expect(runtime.text(of: field) == "AB")
+        #expect(field.textStyles.spans.map(\.start) == [1])
+        _ = try call(runtime, "SetText", on: field, [.string("<b>"), .boolean(false)])
+        #expect(runtime.text(of: field) == "<b>")
     }
 }

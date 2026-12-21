@@ -18,6 +18,8 @@ import simd
 public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     /// `GameClock.daysPassed`. Zero without a renderer.
     var gameDaysPassed: Float { get }
+    /// The current value of the global named `editorID`; nil when there is none.
+    func globalValue(editorID: String) -> Float?
     /// Every inventory. Nil without an item runtime.
     var inventory: (any InventoryAccess)? { get }
     /// Every actor's equipment. Nil without an item runtime.

@@ -33,6 +33,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
     let fakeMountWorld = FakeMountWorldPort()
     let fakePerks = FakePerkPort()
     let fakeProgression = FakeProgressionPort()
+    let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScripts = FakeScriptPort()
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
@@ -124,6 +125,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
 
     var progression: any ProgressionPort {
         fakeProgression
+    }
+
+    var runtimeState: any RuntimeStatePort {
+        fakeRuntimeState
     }
 
     var scripts: any ScriptPort {

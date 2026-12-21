@@ -32,11 +32,11 @@ extension MagicCoordinator.MagicMenu {
         }
         let scaled = coordinator.perkEffects.perkScaledForMenu(shown.map(\.item), of: spell)
         return zip(shown, scaled).map { entry, values in
-            Self.line(of: entry, values: values)
+            line(of: entry, values: values)
         }.joined(separator: " ")
     }
 
-    private static func line(of entry: ResolvedSpellEffect, values: MagicItemEffect) -> String {
+    private func line(of entry: ResolvedSpellEffect, values: MagicItemEffect) -> String {
         let flags = entry.effect?.effect.data?.flags ?? []
         let filled = MagicDescriptionText.Values(
             magnitude: flags.contains(.noMagnitude) ? nil : values.magnitude,
@@ -44,10 +44,16 @@ extension MagicCoordinator.MagicMenu {
             area: flags.contains(.noArea) ? nil : Float(values.area)
         )
         guard let template = entry.effect?.localizedDescription, !template.isEmpty else {
-            return [entry.displayName, filled.magnitude.map(MagicDescriptionText.number)]
+            return [entry.displayName, filled.magnitude.map(Self.shownNumber)]
                 .compactMap(\.self).joined(separator: " ")
         }
-        return MagicDescriptionText.filled(template, values: filled)
+        return MagicDescriptionText.filled(template, values: filled) {
+            coordinator.world.globalValue(editorID: $0)
+        }
+    }
+
+    private static func shownNumber(_ value: Float) -> String {
+        MagicDescriptionText.highlighted(MagicDescriptionText.number(value))
     }
 
     /// An entry's conditions ask about the actor that gets the effect, here the player.
@@ -81,10 +87,12 @@ extension MagicCoordinator.MagicMenu {
             area: nil
         )
         guard let template = record?.localizedDescription, !template.isEmpty else {
-            return [name, filled.magnitude.map(MagicDescriptionText.number)]
+            return [name, filled.magnitude.map(Self.shownNumber)]
                 .compactMap(\.self).joined(separator: " ")
         }
-        return MagicDescriptionText.filled(template, values: filled)
+        return MagicDescriptionText.filled(template, values: filled) {
+            coordinator.world.globalValue(editorID: $0)
+        }
     }
 
     public var magicMenuCategoryOrder: [String] {

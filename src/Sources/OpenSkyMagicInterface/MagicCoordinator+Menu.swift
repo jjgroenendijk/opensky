@@ -41,7 +41,7 @@ nonisolated public struct MagicMenuSpellCard: Equatable, Sendable {
     }
 
     public let kind: Kind
-    /// The effect lines, joined.
+    /// The effect lines, joined, as HTML: `<font>` marks the numbers.
     public let effects: String
     /// Magicka per cast, or per second for a concentration spell.
     public let cost: Int

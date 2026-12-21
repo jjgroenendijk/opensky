@@ -27,6 +27,15 @@ struct MagicWorldFactsTests {
         #expect(adapter.inventory == nil)
     }
 
+    @Test func aGlobalShowsItsCurrentValue() {
+        #expect(adapter.globalValue(editorID: "Missing") == nil)
+        host.fakeRuntimeState.runtimeStateGlobalResult = RuntimeStateGlobalSnapshot(
+            editorID: "Bonus", defaultValue: 5, currentValue: 12, isOverridden: true
+        )
+        #expect(adapter.globalValue(editorID: "Bonus") == 12)
+        #expect(host.fakeRuntimeState.runtimeStateGlobalCalls == ["Missing", "Bonus"])
+    }
+
     @Test func aSkillUseIsAdjustedForDifficultyFirst() {
         let use = SkillUseEvent(actor: .player, action: .lockpick, amount: 1)
         let harder = SkillUseEvent(actor: .player, action: .lockpick, amount: 2)

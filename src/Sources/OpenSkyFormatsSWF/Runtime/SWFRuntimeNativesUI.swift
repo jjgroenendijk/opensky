@@ -9,8 +9,9 @@ nonisolated extension SWFMovieRuntime {
 
     public static func installTextField(_ runtime: AS2Runtime, prototype: AS2Object) {
         AS2Runtime.constructor(runtime, name: "TextField", prototype: prototype) { _ in .undefined }
+        // `SetText(text, isHTML)`: the second argument is optional.
         AS2Runtime.method(runtime, on: prototype, name: "SetText") { context in
-            try assignText(context, html: false)
+            try assignText(context, html: context.boolean(1))
         }
         AS2Runtime.method(runtime, on: prototype, name: "SetTextHTML") { context in
             try assignText(context, html: true)

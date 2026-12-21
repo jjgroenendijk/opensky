@@ -18,7 +18,8 @@ nonisolated public enum MagicDescriptionText: Sendable {
 
     /// `template` with each `<tag>` replaced. `<mag>`, `<dur>`, and `<area>` show the
     /// value; `<global=EditorID>` shows the global's value, or nothing when it has none.
-    /// Any other tag shows its name, cut at the first `.` or `=`.
+    /// Any other tag shows its name, cut at the first `.` or `=`. The result is HTML: each
+    /// filled-in tag stands in `highlighted` markup.
     public static func filled(
         _ template: String, values: Values, global: (String) -> Float? = { _ in nil }
     ) -> String {
@@ -36,16 +37,15 @@ nonisolated public enum MagicDescriptionText: Sendable {
         return result + rest
     }
 
-    /// A whole number shows no decimals; any other shows up to two.
+    /// Every number shows whole: the part after the point is cut off, not rounded.
     public static func number(_ value: Float) -> String {
-        let hundredths = Int((value * 100).rounded())
-        let sign = hundredths < 0 ? "-" : ""
-        let whole = abs(hundredths) / 100
-        let fraction = abs(hundredths) % 100
-        guard fraction != 0 else { return "\(sign)\(whole)" }
-        let digits = fraction % 10 == 0 ? "\(fraction / 10)" :
-            String("\(fraction + 100)".dropFirst())
-        return "\(sign)\(whole).\(digits)"
+        String(Int(exactly: value.rounded(.towardZero)) ?? 0)
+    }
+
+    /// The font markup the game puts around a filled-in tag; an empty text gets none.
+    public static func highlighted(_ text: String) -> String {
+        guard !text.isEmpty else { return "" }
+        return "<font face='$EverywhereMediumFont' size='20' color='#FFFFFF'>\(text)</font>"
     }
 
     private static func replacement(
@@ -59,8 +59,8 @@ nonisolated public enum MagicDescriptionText: Sendable {
         case "dur": value = values.duration
         case "area": value = values.area
         case "global": value = parameter.flatMap(global)
-        default: return String(name)
+        default: return highlighted(String(name))
         }
-        return value.map(number) ?? ""
+        return highlighted(value.map(number) ?? "")
     }
 }

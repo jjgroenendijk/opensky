@@ -224,6 +224,10 @@ extension MagicWorldAdapter {
         worldFacts.gameDaysPassed
     }
 
+    public func globalValue(editorID: String) -> Float? {
+        worldFacts.globalValue(editorID: editorID)
+    }
+
     public var inventory: (any InventoryAccess)? {
         worldFacts.inventory
     }
