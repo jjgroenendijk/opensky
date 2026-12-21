@@ -32,6 +32,11 @@ struct RagdollDeathEffectsTests {
         return (coordinator, world)
     }
 
+    /// `Bone1` is the parent of `Bone2`, 24 units along x.
+    private static let neckAlongX = Dictionary(uniqueKeysWithValues: (0 ..< 3).map {
+        ("Bone\($0)", MatrixMath.translation(SIMD3(Float($0) * 24, 0, 120)))
+    })
+
     private static func kill(_ coordinator: RagdollCoordinator, _ world: FakeRagdollSessionWorld) {
         world.zeroHealth = [victim]
         _ = coordinator.advance(events: [], controls: RagdollGraphControls(), delta: 1 / 60)
@@ -86,38 +91,15 @@ struct RagdollDeathEffectsTests {
     }
 
     @Test
-    func aSeveringBlowCutsTheHeadOnceAndKeepsTheCut() throws {
-        var settings = DeathSettings.vanilla
-        settings.dismemberChance = 100
-        let (coordinator, world) = Self.session(settings: settings)
-        world.severable = "NPC Head [Head]"
-        world.animatedBones = ["NPC Head [Head]": MatrixMath.translation(SIMD3(100, 0, 120))]
+    func aKillingBlowNeverCutsTheHead() {
+        let (coordinator, world) = Self.session()
+        world.severable = "Bone2"
         coordinator.noteHit(
-            CombatHitRecord(damage: 40, kind: .melee, attacker: .player, canSever: true),
-            on: Self.victim
+            CombatHitRecord(damage: 500, kind: .melee, attacker: .player), on: Self.victim
         )
-        Self.kill(coordinator, world)
-        #expect(coordinator.deathEffects.dismemberments == 1)
-        let head = try #require(coordinator.severedHeads[Self.victim])
-        #expect(head.body.linearVelocity.x > 0, "the head flies away from the player at 0")
-        #expect(head.body.linearVelocity.z > 0)
-        #expect(world.dismemberments.map(\.1) == ["NPC Head [Head]"])
-        let state = try #require(
-            coordinator.store.component(ActorDeathState.self, for: Self.victim)
-        )
-        #expect(state.severedNode == "NPC Head [Head]")
-        #expect(!coordinator.dismember(Self.victim), "a cut head stays cut")
-    }
-
-    @Test
-    func aBlowThatCannotSeverLeavesTheHead() {
-        var settings = DeathSettings.vanilla
-        settings.dismemberChance = 100
-        let (coordinator, world) = Self.session(settings: settings)
-        world.severable = "NPC Head [Head]"
-        coordinator.noteHit(CombatHitRecord(damage: 40, kind: .melee), on: Self.victim)
         Self.kill(coordinator, world)
         #expect(coordinator.deathEffects.dismemberments == 0)
+        #expect(world.decapitations.isEmpty)
     }
 
     @Test
@@ -156,7 +138,7 @@ struct RagdollDeathEffectsTests {
         let (coordinator, world) = Self.session()
         world.severable = "NPC Head [Head]"
         world.animatedBones = ["NPC Head [Head]": MatrixMath.translation(SIMD3(100, 0, 120))]
-        #expect(!coordinator.dismember(Self.victim), "a blow cuts only a dead actor")
+        #expect(!coordinator.dismember(Self.victim), "the debug cut wants a dead actor")
         #expect(coordinator.decapitate(Self.victim))
         let alive = try #require(
             coordinator.store.component(ActorDeathState.self, for: Self.victim)
@@ -177,8 +159,8 @@ struct RagdollDeathEffectsTests {
     @Test
     func aCutHeadFallsAndPublishesItsOwnPose() throws {
         let (coordinator, world) = Self.session()
-        world.severable = "NPC Head [Head]"
-        world.animatedBones = ["NPC Head [Head]": MatrixMath.translation(SIMD3(100, 0, 120))]
+        world.severable = "Bone2"
+        world.animatedBones = Self.neckAlongX
         Self.kill(coordinator, world)
         #expect(coordinator.dismember(Self.victim))
         _ = coordinator.advance(events: [], controls: RagdollGraphControls(), delta: 0.1)
@@ -188,9 +170,8 @@ struct RagdollDeathEffectsTests {
             }
             return nil
         }
-        let head = try #require(heads.first?[0x201]?["NPC Head [Head]"])
-        #expect(head.columns.3.z < 120 + SeveredHead.launchLift * 0.1)
-        #expect(head.columns.3.z != 120, "the head moved")
+        let head = try #require(heads.first?[0x201]?["Bone2"])
+        #expect(head.columns.3.x > 55, "the head left its place at 48 along the neck")
     }
 
     @Test
@@ -200,11 +181,11 @@ struct RagdollDeathEffectsTests {
         let pose = ["NPC Head [Head]": MatrixMath.translation(SIMD3(0, 0, 120)), "Neck": neck]
         let head = try #require(SeveredHead(
             key: Self.victim, cell: FakeRagdollSessionWorld.cell, node: "NPC Head [Head]",
-            pose: pose, actorToWorld: place, away: nil
+            pose: pose, actorToWorld: place, launch: nil
         ))
         let drawn = try #require(head.bonePose(actorToWorld: place)["Neck"])
         #expect(simd_almost_equal_elements(drawn, neck, 1e-4))
-        #expect(head.body.linearVelocity == .zero, "a head with no blow only drops")
+        #expect(head.body.linearVelocity == .zero, "a head with no throw only drops")
     }
 
     @Test
@@ -215,7 +196,7 @@ struct RagdollDeathEffectsTests {
         var head = try #require(SeveredHead(
             key: Self.victim, cell: FakeRagdollSessionWorld.cell, node: "NPC Head [Head]",
             pose: ["NPC Head [Head]": MatrixMath.translation(SIMD3(0, 0, 120))],
-            actorToWorld: matrix_identity_float4x4, away: .zero
+            actorToWorld: matrix_identity_float4x4, launch: nil
         ))
         for _ in 0 ..< 300 {
             head.advance(by: 1 / 60, world: floor)
@@ -251,8 +232,8 @@ struct RagdollDeathEffectsTests {
     @Test
     func aHeadKeepsFlyingThroughAFrameItsBodyHasNoPose() throws {
         let (coordinator, world) = Self.session()
-        world.severable = "NPC Head [Head]"
-        world.animatedBones = ["NPC Head [Head]": MatrixMath.translation(SIMD3(100, 0, 120))]
+        world.severable = "Bone2"
+        world.animatedBones = Self.neckAlongX
         Self.kill(coordinator, world)
         #expect(coordinator.dismember(Self.victim))
         let residents = world.ragdollResidents
@@ -263,6 +244,6 @@ struct RagdollDeathEffectsTests {
         _ = coordinator.publishPoses()
 
         let head = try #require(coordinator.severedHeads[Self.victim])
-        #expect(head.body.linearVelocity.z > 0, "the same head, not one dropped anew")
+        #expect(head.body.linearVelocity.x > 0, "the same head, not one dropped anew")
     }
 }

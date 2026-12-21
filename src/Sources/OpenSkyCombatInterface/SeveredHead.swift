@@ -11,11 +11,10 @@ nonisolated public struct SeveredHead: Sendable {
     public static let radius: Float = 10
     /// In kilograms, as clutter bodies are. OpenSky's number.
     public static let mass: Float = 5
-    /// Speed away from the blow, in engine units per second. OpenSky's number.
-    public static let launchSpeed: Float = 120
-    /// Speed upwards at the cut, in engine units per second. OpenSky's number.
-    public static let launchLift: Float = 160
-    /// Turn at the cut, in radians per second, about the axis across the blow.
+    /// Speed at the cut, in engine units per second.
+    public static let launchSpeed: Float = 250
+    /// Turn at the cut, in radians per second, about the axis across the throw.
+    /// OpenSky's number.
     public static let launchSpin: Float = 6
 
     public private(set) var body: DynamicBody
@@ -25,7 +24,7 @@ nonisolated public struct SeveredHead: Sendable {
     let bonesInBody: [String: float4x4]
     private var accumulatedTime: Float = 0
 
-    /// The head cut from `pose` at bone `node`. `away` is the blow's direction; nil drops
+    /// The head cut from `pose` at bone `node`. `launch` is the way it flies; nil drops
     /// the head without a push, as when a cut body loads again. A `rest` puts it there.
     public init?(
         key: ReferenceKey,
@@ -33,7 +32,7 @@ nonisolated public struct SeveredHead: Sendable {
         node: String,
         pose: [String: float4x4],
         actorToWorld: float4x4,
-        away: SIMD3<Float>? = nil,
+        launch: SIMD3<Float>? = nil,
         rest: ReferenceTransformOverride? = nil
     ) {
         guard let local = pose[node] else { return nil }
@@ -45,10 +44,9 @@ nonisolated public struct SeveredHead: Sendable {
             key: key, reference: FormID(0), cell: cell, definition: definition,
             originPosition: Self.xyz(start.columns.3), orientation: simd_quatf(start)
         )
-        if let away {
-            let flat = SIMD3(away.x, away.y, 0)
-            let direction = simd_length_squared(flat) > 1e-6 ? simd_normalize(flat) : .zero
-            body.linearVelocity = direction * Self.launchSpeed + SIMD3(0, 0, Self.launchLift)
+        if let launch, simd_length_squared(launch) > 1e-6 {
+            let direction = simd_normalize(launch)
+            body.linearVelocity = direction * Self.launchSpeed
             body.angularVelocity = simd_cross(SIMD3(0, 0, 1), direction) * Self.launchSpin
         }
         if let rest {

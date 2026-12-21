@@ -99,8 +99,15 @@ public protocol RagdollSessionWorld: AnyObject {
     /// The node a decapitation cuts off, from the race's body part data; nil when
     /// the actor has no head part.
     func severableNode(of key: ReferenceKey) -> String?
-    /// The blood and gore of a cut at `node`, at the node's world `position`.
-    func showDismemberment(of key: ReferenceKey, node: String, at position: SIMD3<Float>)
+    /// The blood of a cut head, on the actor's body.
+    func showDecapitation(of key: ReferenceKey)
+    /// The killer of each actor in a running paired animation, by the victim.
+    var pairedKillers: [ReferenceKey: ReferenceKey] { get }
+    /// Whether the actor sits or lies on furniture.
+    func isOnFurniture(_ key: ReferenceKey) -> Bool
+    func isParalysed(_ key: ReferenceKey) -> Bool
+    /// Whether a running Grab Actor holds the actor.
+    func isGrabbed(_ key: ReferenceKey) -> Bool
     /// A body a quest still needs, which the excess-dead rule keeps.
     func isCorpseKept(_ key: ReferenceKey) -> Bool
     /// Removes a body from the world for good.
@@ -133,8 +140,6 @@ extension RagdollSessionWorld {
     public func severableNode(of _: ReferenceKey) -> String? {
         nil
     }
-
-    public func showDismemberment(of _: ReferenceKey, node _: String, at _: SIMD3<Float>) {}
 
     /// A world that cannot tell keeps every body.
     public func isCorpseKept(_: ReferenceKey) -> Bool {

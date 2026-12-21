@@ -35,8 +35,6 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
     public var spellImpactMult: Float = 2
     /// `iDeathDropWeaponChance`, in percent.
     public var dropWeaponChance = 100
-    /// `iCombatDismemberPartChance`, in percent.
-    public var dismemberChance = 50
     /// `iRemoveExcessDeadCount`: more dead than this, and the oldest go.
     public var excessDeadCount = 15
     /// `fRemoveExcessDeadTime`: seconds a body must be dead before it can go.
@@ -86,7 +84,6 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
             store.read(editorID, into: &settings, keyPath)
         }
         store.read("iDeathDropWeaponChance", into: &settings, \.dropWeaponChance)
-        store.read("iCombatDismemberPartChance", into: &settings, \.dismemberChance)
         store.read("iRemoveExcessDeadCount", into: &settings, \.excessDeadCount)
         return settings
     }

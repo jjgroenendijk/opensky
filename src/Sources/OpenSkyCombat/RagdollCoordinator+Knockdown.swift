@@ -1,6 +1,7 @@
 // A living actor knocked down: its ragdoll falls, it lies until it is still or its time is
 // out, then it stands where its pelvis lies and the ragdoll pose fades into the get-up
-// clip (docs/skyrim/physics/ragdoll.md#knockdown).
+// clip (docs/skyrim/physics/ragdoll.md#knockdown). A paralysed actor falls the same way with
+// no push, and lies until the paralysis ends.
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
@@ -35,7 +36,25 @@ extension RagdollCoordinator {
         return true
     }
 
+    /// Every living paralysed actor that stands or is getting up falls from its pose, with
+    /// no push. One that already lies stays as it is. An actor held by Grab Actor hangs.
+    private func dropParalysed(runtime: RagdollRuntime) {
+        let actors = [.player] + world.ragdollResidents.map(\.key)
+        for key in actors where world.isParalysed(key) && !world.isGrabbed(key) {
+            if case .down = knockdowns.phases[key] {
+                continue
+            }
+            guard isUp(key, runtime: runtime) else { continue }
+            runtime.removeRagdoll(key)
+            guard runtime.activate(key, instant: false) else { continue }
+            // No time and no wait for a still body: it gets up once nothing holds it.
+            knockdowns.knockDown(key, downTime: 0)
+            queuedKnockdownCommands.append(.enterKnockdown(key))
+        }
+    }
+
     func advanceKnockdowns(delta: Float, runtime: RagdollRuntime) -> [RagdollCommand] {
+        dropParalysed(runtime: runtime)
         var commands = queuedKnockdownCommands
         queuedKnockdownCommands = []
         for key in knockdowns.phases.keys.sorted()
@@ -47,7 +66,8 @@ extension RagdollCoordinator {
         let step = knockdowns.advance(
             by: delta,
             getUpDuration: { self.world.getUpDuration(of: $0) ?? Self.fallbackGetUpDuration },
-            isStill: { runtime.world.instance(for: $0)?.isStillEnoughToGetUp ?? true }
+            isStill: { runtime.world.instance(for: $0)?.isStillEnoughToGetUp ?? true },
+            isHeld: { self.world.isParalysed($0) || self.world.isGrabbed($0) }
         )
         for key in step.gettingUp {
             guard let instance = runtime.world.instance(for: key) else { continue }

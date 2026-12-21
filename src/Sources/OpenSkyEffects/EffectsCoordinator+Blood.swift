@@ -75,12 +75,6 @@ extension EffectsCoordinator {
         }
     }
 
-    /// The cut of a dismemberment, when the race gives no effect of its own.
-    public func showDismemberParticle(at position: SIMD3<Float>) {
-        guard !bloodSettings.dismemberParticleModel.isEmpty else { return }
-        showModel(bloodSettings.dismemberParticleModel, at: .point(position), cause: .impact)
-    }
-
     /// Ages the blood and hands the renderer the splatters.
     func stepBlood(_ seconds: Float, renderer: Renderer) {
         screenBlood.advance(seconds)

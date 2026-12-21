@@ -13,6 +13,8 @@ nonisolated public final class FakeMagicArchetypeActionsPort: MagicArchetypeActi
     public var castStrengthResult: Float = 0
     public var influenceCalls: [ReferenceKey] = []
     public var influenceResult: ActorMagicInfluence?
+    public var isGrabbedCalls: [ReferenceKey] = []
+    public var isGrabbedResult = false
     public var breakConcealmentCalls: [ReferenceKey] = []
     public var breakConcealmentResult = 0
 
@@ -36,6 +38,11 @@ nonisolated extension FakeMagicArchetypeActionsPort {
             preconditionFailure("FakeMagicArchetypeActionsPort.influence has no result")
         }
         return influenceResult
+    }
+
+    public func isGrabbed(_ key: ReferenceKey) -> Bool {
+        isGrabbedCalls.append(key)
+        return isGrabbedResult
     }
 
     @discardableResult

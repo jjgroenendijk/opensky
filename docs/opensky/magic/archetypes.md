@@ -46,7 +46,7 @@ The combat loop reads `ActorMagicInfluence` for each actor every step.
 | Demoralize | Flees once it perceives the one it fights |
 | Turn Undead | As Demoralize |
 | Rally | Never flees, not even when hurt |
-| Paralysis | Leaves the fight and stands still; the player cannot move |
+| Paralysis | Leaves the fight and [falls as a ragdoll](../physics/ragdoll.md) until it ends; the player cannot move |
 | Etherealize | No blow lands from it or on it |
 
 Calm and Frenzy each hold a share of Aggression: the wanted value (-1 or 3) less the value when the

@@ -51,11 +51,10 @@ extension CombatCoordinator {
     public func applyHealthDamage(
         _ amount: Float,
         to target: ReferenceKey,
-        attacker: ReferenceKey?,
-        canSever: Bool
+        attacker: ReferenceKey?
     ) -> Bool {
         WorldCalls(owner: self)
-            .applyHealthDamage(amount, to: target, attacker: attacker, canSever: canSever)
+            .applyHealthDamage(amount, to: target, attacker: attacker)
     }
 
     @discardableResult
@@ -135,10 +134,10 @@ extension CombatCoordinator {
         let owner: CombatCoordinator
 
         func applyHealthDamage(
-            _ amount: Float, to target: ReferenceKey, attacker: ReferenceKey?, canSever: Bool
+            _ amount: Float, to target: ReferenceKey, attacker: ReferenceKey?
         ) -> Bool {
             owner.shared.damage
-                .applyHealthDamage(amount, to: target, attacker: attacker, canSever: canSever)
+                .applyHealthDamage(amount, to: target, attacker: attacker)
         }
 
         func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {

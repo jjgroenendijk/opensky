@@ -63,8 +63,24 @@ extension RagdollWorldAdapter {
         remains.severableNode(of: key)
     }
 
-    public func showDismemberment(of key: ReferenceKey, node: String, at position: SIMD3<Float>) {
-        remains.showDismemberment(of: key, node: node, at: position)
+    public func showDecapitation(of key: ReferenceKey) {
+        remains.showDecapitation(of: key)
+    }
+
+    public var pairedKillers: [ReferenceKey: ReferenceKey] {
+        recovery.pairedKillers
+    }
+
+    public func isOnFurniture(_ key: ReferenceKey) -> Bool {
+        recovery.isOnFurniture(key)
+    }
+
+    public func isParalysed(_ key: ReferenceKey) -> Bool {
+        recovery.isParalysed(key)
+    }
+
+    public func isGrabbed(_ key: ReferenceKey) -> Bool {
+        recovery.isGrabbed(key)
     }
 
     public func isCorpseKept(_ key: ReferenceKey) -> Bool {

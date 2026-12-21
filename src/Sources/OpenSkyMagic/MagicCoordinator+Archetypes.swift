@@ -16,10 +16,14 @@ extension MagicCoordinator.ArchetypeActions {
             let effects = coordinator.effects,
             let holder = coordinator.world.actorValueHolder(for: key) else { return .none }
         var influence = effects.influence(on: holder)
-        if coordinator.holdEffects.isGrabbed(key) {
+        if isGrabbed(key) {
             influence.isParalysed = true
         }
         return influence
+    }
+
+    public func isGrabbed(_ key: ReferenceKey) -> Bool {
+        coordinator.holdEffects.isGrabbed(key)
     }
 
     /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.

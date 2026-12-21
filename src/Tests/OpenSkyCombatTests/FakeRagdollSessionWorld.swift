@@ -50,7 +50,14 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     var severable: String?
     var keptCorpses: Set<ReferenceKey> = []
     private(set) var removedCorpses: [ReferenceKey] = []
-    private(set) var dismemberments: [(ReferenceKey, String)] = []
+    /// Each cut whose blood played.
+    private(set) var decapitations: [ReferenceKey] = []
+    var pairedKillers: [ReferenceKey: ReferenceKey] = [:]
+    var onFurniture: Set<ReferenceKey> = []
+    var paralysed: Set<ReferenceKey> = []
+    var grabbed: Set<ReferenceKey> = []
+    /// The pose of one actor, in place of `animatedBones`.
+    var bonesByActor: [ReferenceKey: [String: float4x4]] = [:]
 
     /// Actors that kneel at zero health instead of dying.
     var essentials: Set<ReferenceKey> = []
@@ -90,7 +97,7 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     }
 
     func animatedPose(of key: ReferenceKey) -> [String: float4x4]? {
-        hasPose(key) ? animatedBones : nil
+        hasPose(key) ? bonesByActor[key] ?? animatedBones : nil
     }
 
     private func hasPose(_ key: ReferenceKey) -> Bool {
@@ -126,8 +133,20 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         severable
     }
 
-    func showDismemberment(of key: ReferenceKey, node: String, at _: SIMD3<Float>) {
-        dismemberments.append((key, node))
+    func showDecapitation(of key: ReferenceKey) {
+        decapitations.append(key)
+    }
+
+    func isOnFurniture(_ key: ReferenceKey) -> Bool {
+        onFurniture.contains(key)
+    }
+
+    func isParalysed(_ key: ReferenceKey) -> Bool {
+        paralysed.contains(key)
+    }
+
+    func isGrabbed(_ key: ReferenceKey) -> Bool {
+        grabbed.contains(key)
     }
 
     func isCorpseKept(_ key: ReferenceKey) -> Bool {

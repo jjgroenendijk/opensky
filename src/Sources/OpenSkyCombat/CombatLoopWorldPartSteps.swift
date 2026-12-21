@@ -20,14 +20,8 @@ extension CombatLoopWorldPart {
 
         @discardableResult
         func applyCombatBlow(_ amount: Float, to key: ReferenceKey, blow: CombatBlow) -> Bool {
-            let damage = shared.damage
-            let severs = blow.kind == .power && damage.canSever(
-                handType: blow.handType,
-                attacker: blow.attacker
-            )
-            return damage.applyHealthDamage(
-                amount, to: key, attacker: blow.attacker, kind: .melee, canSever: severs,
-                weapon: blow.weapon
+            shared.damage.applyHealthDamage(
+                amount, to: key, attacker: blow.attacker, kind: .melee, weapon: blow.weapon
             )
         }
 

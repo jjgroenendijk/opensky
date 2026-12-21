@@ -5,8 +5,10 @@ import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombat
 public import OpenSkyCombatInterface
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -26,6 +28,7 @@ public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
     var idleWorld: any IdleWorldPort { get }
+    var magic: any MagicPort { get }
     var dragonFlight: any DragonFlightPort { get }
     var mapWorld: any MapWorldPort { get }
     var scripts: any ScriptPort { get }
@@ -130,8 +133,10 @@ extension RagdollRecoveryAdapter {
     }
 
     /// The actor stops where it falls, so no package walks its capsule away. The player's
-    /// controls lock, and a first-person view steps out to show the fall.
+    /// controls lock, and a first-person view steps out to show the fall. An actor on
+    /// furniture leaves it with no exit clip.
     public func enterKnockdown(_ key: ReferenceKey) {
+        game.idleWorld.idles.leaveFurniture(key, playsExit: false)
         guard key != .player else {
             if game.gameSession?.movementMode == .walk {
                 game.gameSession?.setMovementMode(.thirdPerson)
@@ -184,6 +189,25 @@ extension RagdollRecoveryAdapter {
             return nil
         }
         return duration
+    }
+}
+
+/// What holds an actor down, and what a cut head's throw needs to know.
+extension RagdollRecoveryAdapter {
+    public func isParalysed(_ key: ReferenceKey) -> Bool {
+        game.magic.archetypeActions.influence(of: key).isParalysed
+    }
+
+    public func isGrabbed(_ key: ReferenceKey) -> Bool {
+        game.magic.archetypeActions.isGrabbed(key)
+    }
+
+    public func isOnFurniture(_ key: ReferenceKey) -> Bool {
+        game.idleWorld.idles.furnitureResolution.uses[key]?.sitState == .sitting
+    }
+
+    public var pairedKillers: [ReferenceKey: ReferenceKey] {
+        Dictionary(game.idleWorld.idles.pairs.map { ($0.partner, $0.lead) }) { _, last in last }
     }
 }
 
