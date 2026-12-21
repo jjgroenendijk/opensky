@@ -1,5 +1,5 @@
-// Update timers and the `Form` natives: single and repeating cadence, slot
-// replacement, interval clamping, registration order, and bytecode dispatch.
+// Update timers and the `Form` natives: single and repeating cadence, one timer over
+// another, interval clamping, shared timers, and bytecode dispatch.
 // Cadence uses the registry's rule: the first `n` with
 // `Double(n) * fixedStepSeconds >= interval`.
 
@@ -55,69 +55,70 @@ struct PapyrusWorldUpdateTimerTests {
         #expect(session.world.updateTimers.pendingCount == 1)
     }
 
-    @Test func reRegisteringReplacesTheSlotAndSlotsCoexist() throws {
+    /// The first call decides the kind; a later call of the other kind only changes the
+    /// interval, counted from now.
+    @Test func aRepeatingTimerKeepsRepeatingAfterASingleRegistration() throws {
         let session = try PapyrusUpdateTimerFixture.session()
-        // The 100-second single-shot is replaced by the 0.05-second one, so
-        // only the second interval fires; the repeating slot is independent.
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForSingleUpdate", interval: 100
-        )
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForSingleUpdate", interval: 0.05
-        )
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForUpdate", interval: 0.1
-        )
-        #expect(session.world.updateTimers.pendingCount == 2)
-        let repeatingDue = PapyrusUpdateTimerFixture.dueStep(
-            interval: 0.1, stepSeconds: step
-        )
-        var expected = 0
-        for stepIndex in 1 ... 3 * repeatingDue {
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForUpdate", interval: 100)
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForSingleUpdate", interval: 0.05)
+        #expect(session.world.updateTimers.pendingCount == 1)
+        for _ in 0 ..< 6 {
             _ = session.world.scriptEvents.stepFixed()
-            if stepIndex == 2 {
-                expected += 1 // the replaced single-shot, at 0.05 s not 100 s
-            }
-            if stepIndex.isMultiple(of: repeatingDue) {
-                expected += 1 // the repeating slot, every `repeatingDue` steps
-            }
-            #expect(
-                PapyrusUpdateTimerFixture.updateNotes(session).count == expected
-            )
         }
+        #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 3)
+        #expect(session.world.updateTimers.pendingCount == 1)
+    }
+
+    @Test func aSingleTimerFiresOnceAfterARepeatingRegistration() throws {
+        let session = try PapyrusUpdateTimerFixture.session()
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForSingleUpdate", interval: 100)
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForUpdate", interval: 0.05)
+        for _ in 0 ..< 6 {
+            _ = session.world.scriptEvents.stepFixed()
+        }
+        #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 1)
+        #expect(session.world.updateTimers.pendingCount == 0)
+    }
+
+    @Test func gameTimeTimersKeepTheirKindToo() {
+        let key = PapyrusUpdateTimerFixture.instanceKey
+        var registry = PapyrusUpdateTimerRegistry()
+        registry.register(key: key, slot: .gameTimeSingleShot, interval: 5)
+        registry.register(key: key, slot: .gameTimeRepeating, interval: 3)
+        let states = registry.states(for: [key], stepSeconds: step)
+        #expect(states.map(\.slot) == [.gameTimeSingleShot])
+        #expect(states.map(\.interval) == [3])
+    }
+
+    /// A step is a thousandth of a day, 0.024 hours.
+    @Test func aGameTimeIntervalIsCutToWholeSteps() {
+        #expect(abs(PapyrusWaitRules.updateIntervalGameHours(1) - 0.984) < 1e-9)
+        #expect(PapyrusWaitRules.updateIntervalGameHours(3) == 3)
+        #expect(PapyrusWaitRules.updateIntervalGameHours(0.02) == 0)
+        #expect(PapyrusWaitRules.updateIntervalGameHours(-1) == 0)
     }
 
     @Test func nonPositiveAndNonFiniteIntervalsClampToTheNextStep() throws {
         let session = try PapyrusUpdateTimerFixture.session()
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForSingleUpdate", interval: -5
-        )
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForUpdate", interval: 0
-        )
-        _ = session.world.scriptEvents.stepFixed()
-        // Both clamp to zero and fire on the very next step.
-        #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 2)
-        for stepIndex in 1 ... 3 {
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForUpdate", interval: 0)
+        for stepIndex in 1 ... 4 {
             _ = session.world.scriptEvents.stepFixed()
-            // The zero-interval repeating timer fires once per step, never
-            // more — no infinite loop inside one step.
-            #expect(
-                PapyrusUpdateTimerFixture.updateNotes(session).count
-                    == 2 + stepIndex
-            )
+            // Once per step, never more: no endless loop inside one step.
+            #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == stepIndex)
         }
         PapyrusUpdateTimerFixture.invoke(session, "UnregisterForUpdate")
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForSingleUpdate", interval: Float.nan
-        )
-        _ = session.world.scriptEvents.stepFixed()
-        #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 6)
-        _ = session.world.scriptEvents.stepFixed()
-        #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 6)
+        for (index, interval) in [Float(-5), Float.nan].enumerated() {
+            PapyrusUpdateTimerFixture.invoke(
+                session, "RegisterForSingleUpdate", interval: interval
+            )
+            for _ in 0 ..< 2 {
+                _ = session.world.scriptEvents.stepFixed()
+                #expect(PapyrusUpdateTimerFixture.updateNotes(session).count == 5 + index)
+            }
+        }
     }
 
-    @Test func sameStepFiringsEnqueueInRegistrationOrder() throws {
+    @Test func scriptsOnOneObjectShareOneTimer() throws {
         let entry = try PapyrusWorldFixture.referenceEntry(
             objectID: PapyrusUpdateTimerFixture.refID,
             scripts: [
@@ -146,8 +147,8 @@ struct PapyrusWorldUpdateTimerTests {
             Issue.record("Fixture instances missing")
             return
         }
-        // B registers first, so B fires first even though A's instance key
-        // sorts lower. Each firing is relayed to the sibling script too.
+        // B registers first, so the timer is B's and A's call only changes it. It fires
+        // once: B hears it first, then its sibling.
         session.world.registerUpdateTimer(
             handle: bHandle, slot: .realSingleShot, interval: 0
         )
@@ -156,8 +157,14 @@ struct PapyrusWorldUpdateTimerTests {
         )
         _ = session.world.scriptEvents.stepFixed()
         #expect(PapyrusUpdateTimerFixture.updateNotes(session) == [
-            "bscript.onupdate", "ascript.onupdate", "ascript.onupdate", "bscript.onupdate"
+            "bscript.onupdate", "ascript.onupdate"
         ])
+
+        session.world.registerUpdateTimer(
+            handle: bHandle, slot: .realRepeating, interval: 0
+        )
+        session.world.unregisterUpdateTimers(handle: aHandle, family: .real)
+        #expect(session.world.updateTimers.pendingCount == 0)
     }
 
     @Test func aScriptExtendingFormReachesTheNativesThroughItsChain() throws {

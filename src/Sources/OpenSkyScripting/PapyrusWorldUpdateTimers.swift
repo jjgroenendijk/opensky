@@ -1,9 +1,8 @@
 // Timers for `RegisterForUpdate` and friends, firing `OnUpdate` / `OnUpdateGameTime`. A
-// peer of `PapyrusScheduler` on the same fixed step. Four slots per instance (real or game
-// time, repeating or single); each unregister clears its family. A real-time interval is
-// 33 ms at least; a bad game-time one clamps to zero. A due timer fires at most once per step and a
-// repeating one re-anchors to now,
-// so a 24-hour jump cannot burst-fire. The wiki leaves these rules unstated.
+// peer of `PapyrusScheduler` on the same fixed step. Each object holds one timer per family
+// (real or game time), and the first registration decides whether it repeats. A due timer
+// fires at most once per step and a repeating one re-anchors to now, so a 24-hour jump
+// cannot burst-fire. See docs/skyrim/scripting/papyrus-timers.md.
 
 import Foundation
 public import OpenSkyScriptingInterface
@@ -51,25 +50,40 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
         entries.values.reduce(0) { $0 + $1.count }
     }
 
-    /// Arms `slot` on `key`, replacing whatever that slot held.
+    /// Arms `slot` on `key`. A running timer of the same family keeps its kind and its
+    /// place in the firing order; only its interval and next time change.
     public mutating func register(
         key: PapyrusInstanceKey,
         slot: PapyrusUpdateTimerSlot,
         interval: Double
     ) {
         let clamped = slot.family == .real
-            ? PapyrusWaitRules.updateIntervalSeconds(interval) : Self.clamp(interval)
-        arm(key: key, slot: slot, interval: clamped, delay: clamped)
+            ? PapyrusWaitRules.updateIntervalSeconds(interval)
+            : PapyrusWaitRules.updateIntervalGameHours(interval)
+        let running = runningSlot(key: key, family: slot.family)
+        arm(key: key, slot: running ?? slot, interval: clamped, delay: clamped)
+    }
+
+    /// The slot of `family` that is armed on `key`, or nil.
+    func runningSlot(
+        key: PapyrusInstanceKey,
+        family: PapyrusUpdateTimerFamily
+    ) -> PapyrusUpdateTimerSlot? {
+        guard let slots = entries[key] else { return nil }
+        return PapyrusUpdateTimerSlot.allCases.first {
+            $0.family == family && slots[$0] != nil
+        }
     }
 
     /// Re-arms a restored slot with its saved remaining delay, anchored to
-    /// the current tick and game-hour counters.
+    /// the current tick and game-hour counters. It replaces a timer of the same family.
     public mutating func restore(
         key: PapyrusInstanceKey,
         slot: PapyrusUpdateTimerSlot,
         interval: Double,
         remaining: Double
     ) {
+        unregister(key: key, family: slot.family)
         arm(
             key: key,
             slot: slot,
@@ -78,8 +92,8 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
         )
     }
 
-    /// Clears both of `family`'s slots on `key`, leaving the other family
-    /// untouched.
+    /// Clears `family`'s timer on `key`, repeating or single, and leaves the other
+    /// family untouched.
     public mutating func unregister(
         key: PapyrusInstanceKey,
         family: PapyrusUpdateTimerFamily
@@ -158,9 +172,8 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
         case .gameTime:
             .gameHours(deadline: elapsedGameHours + delay)
         }
-        entries[key, default: [:]][slot] = Entry(
-            interval: interval, wake: wake, order: nextOrder
-        )
+        let order = entries[key]?[slot]?.order ?? nextOrder
+        entries[key, default: [:]][slot] = Entry(interval: interval, wake: wake, order: order)
         nextOrder &+= 1
         earliestWake = earliestWake.map { $0.including(wake) }
     }
@@ -238,7 +251,7 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
 }
 
 extension PapyrusWorldRuntime.Timers {
-    /// Arms one timer slot on the exact script instance behind `handle`.
+    /// Arms the timer of the object behind `handle`, which all its scripts share.
     /// An opaque (non-scripted) handle has no instance to deliver `OnUpdate`
     /// to, so the call is a no-op; the native still returns None either way,
     /// matching a registration the engine accepted but can never deliver.
@@ -249,18 +262,24 @@ extension PapyrusWorldRuntime.Timers {
         interval: Double
     ) -> Bool {
         guard let key = world.keysByHandle[handle] else { return false }
-        world.updateTimers.register(key: key, slot: slot, interval: interval)
+        let holder = scripts(sharingTimersWith: key).first {
+            world.updateTimers.runningSlot(key: $0, family: slot.family) != nil
+        }
+        world.updateTimers.register(key: holder ?? key, slot: slot, interval: interval)
         return true
     }
 
-    /// Clears both of `family`'s slots on the instance behind `handle`.
+    /// Clears `family`'s timer on the object behind `handle`, whichever of its scripts
+    /// registered it.
     @discardableResult
     public func unregisterUpdateTimers(
         handle: PapyrusObjectHandle,
         family: PapyrusUpdateTimerFamily
     ) -> Bool {
         guard let key = world.keysByHandle[handle] else { return false }
-        world.updateTimers.unregister(key: key, family: family)
+        for script in scripts(sharingTimersWith: key) {
+            world.updateTimers.unregister(key: script, family: family)
+        }
         return true
     }
 
@@ -289,16 +308,17 @@ extension PapyrusWorldRuntime.Timers {
     /// (<https://ck.uesp.net/wiki/OnUpdate_-_Form>). Alias and effect scripts are
     /// objects of their own, so they neither relay nor hear another's update.
     private func updateTargets(of key: PapyrusInstanceKey, event: String) -> [PapyrusInstanceKey] {
+        [key] + scripts(sharingTimersWith: key).filter { sibling in
+            sibling != key && world.scriptEvents.definesFunction(event, key: sibling)
+        }
+    }
+
+    /// Every script on the object of `key`, itself included.
+    private func scripts(sharingTimersWith key: PapyrusInstanceKey) -> [PapyrusInstanceKey] {
         let separate = world.activationRuns.aliasInstanceKeys
             .union(world.effectScripts.instanceKeys)
         guard !separate.contains(key) else { return [key] }
-        let siblings = world.instanceKeys(on: key.reference).filter { sibling in
-            sibling != key && !separate.contains(sibling) && world.scriptEvents.definesFunction(
-                event,
-                key: sibling
-            )
-        }
-        return [key] + siblings
+        return world.instanceKeys(on: key.reference).filter { !separate.contains($0) }
     }
 }
 

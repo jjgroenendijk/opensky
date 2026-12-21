@@ -23,7 +23,7 @@ struct PapyrusWorldUpdateTimerClockTests {
         PapyrusUpdateTimerFixture.invoke(
             session, "RegisterForSingleUpdateGameTime", interval: 0
         )
-        #expect(session.world.updateTimers.pendingCount == 3)
+        #expect(session.world.updateTimers.pendingCount == 2)
         PapyrusUpdateTimerFixture.invoke(session, "UnregisterForUpdate")
         #expect(session.world.updateTimers.pendingCount == 1)
         _ = session.world.scriptEvents.stepFixed(gameClock: clock)
@@ -44,7 +44,7 @@ struct PapyrusWorldUpdateTimerClockTests {
         PapyrusUpdateTimerFixture.invoke(
             session, "RegisterForSingleUpdate", interval: 0
         )
-        #expect(session.world.updateTimers.pendingCount == 3)
+        #expect(session.world.updateTimers.pendingCount == 2)
         PapyrusUpdateTimerFixture.invoke(session, "UnregisterForUpdateGameTime")
         #expect(session.world.updateTimers.pendingCount == 1)
         _ = session.world.scriptEvents.stepFixed(gameClock: clock)
@@ -102,30 +102,27 @@ struct PapyrusWorldUpdateTimerClockTests {
         #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 1)
     }
 
-    @Test func aCappedForwardScrubFiresEachDueTimerExactlyOnce() throws {
+    @Test func aCappedForwardScrubFiresADueTimerExactlyOnce() throws {
         let session = try PapyrusUpdateTimerFixture.session()
         let clock = GameClock(hour: 12)
         _ = session.world.scriptEvents.stepFixed(gameClock: clock)
         PapyrusUpdateTimerFixture.invoke(
             session, "RegisterForUpdateGameTime", interval: 1
         )
-        PapyrusUpdateTimerFixture.invoke(
-            session, "RegisterForSingleUpdateGameTime", interval: 2
-        )
-        // A thirty-day scrub contributes one capped day, which is past both
-        // deadlines many times over — yet each slot fires exactly once: the
-        // repeating timer re-anchors instead of queueing catch-ups.
+        // A thirty-day scrub contributes one capped day, which is past the
+        // deadline many times over, yet the timer fires exactly once: it
+        // re-anchors instead of queueing catch-ups.
         let scrubbed = PapyrusUpdateTimerFixture.advanced(clock, hours: 720)
         _ = session.world.scriptEvents.stepFixed(gameClock: scrubbed)
-        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 2)
+        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 1)
         #expect(session.world.updateTimers.elapsedGameHours == 24)
         // No game time passes: the re-anchored repeating timer holds.
         _ = session.world.scriptEvents.stepFixed(gameClock: scrubbed)
-        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 2)
+        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 1)
         // One more game hour reaches the re-anchored deadline once.
         _ = session.world.scriptEvents.stepFixed(
             gameClock: PapyrusUpdateTimerFixture.advanced(scrubbed, hours: 1)
         )
-        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 3)
+        #expect(PapyrusUpdateTimerFixture.gameTimeNotes(session).count == 2)
     }
 }
