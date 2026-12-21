@@ -9,15 +9,11 @@ import OpenSkyWorldState
 
 @MainActor
 extension SceneRuntime {
-    /// How long a pair may take to meet, and how long its scene then waits before it
-    /// tries again. OpenSky's choices (docs/opensky/unverified-values.md).
-    static let meetingSeconds: Double = 30
-    static let meetingRetrySeconds: Double = 60
-    /// How long a line waits for its speaker to face the listener. OpenSky's choice.
-    static let facingSeconds: Double = 3
     /// `fAIWalkAwayTimerForConversation`: a conversation scene waits this long after its
     /// last phase before it ends (docs/skyrim/dialogue/speech-timers.md).
     static let walkAwaySeconds: Double = 2
+    /// The gap a waiting conversation gets when another scene holds one of its partners.
+    static let busyPartnerGap: Double = 1
 
     /// The conversation scene that has begun, other than `scene`.
     func playingConversation(except scene: FormID) -> CatalogScene? {
@@ -30,46 +26,51 @@ extension SceneRuntime {
 
 @MainActor
 extension SceneRuntime.Playback {
-    /// False while a conversation scene must wait before its first phase. A dead
-    /// partner ends the scene. Every other scene may always begin.
+    private var partners: [ReferenceKey] {
+        runtime.filledActors(of: entry).prefix(2).map(\.reference)
+    }
+
+    /// False while a conversation scene must wait for its turn, or when its pair may no
+    /// longer talk, which ends it. Every other scene may always begin.
     mutating func conversationMayBegin() -> Bool {
-        guard entry.isConversation, !state.holdsActors else { return true }
-        let partners = runtime.filledActors(of: entry).prefix(2).map(\.reference)
-        if
-            partners
-                .contains(where: { runtime.host?.sceneActorStatus($0).contains(.dead) == true })
-        {
-            end(.actorBehavior)
-            return false
-        }
-        let free = runtime.playingConversation(except: entry.formID) == nil
-            && runtime.now >= runtime.pendingLines.conversationFreeAt
-        if free, partners.count == 2, !mayStillTalk(partners[0], partners[1]) {
-            end(.stopped)
-            return false
-        }
-        // Only the speaker needs a loaded body: the walk is asked whatever the partner's is.
-        let ready = partners.count == 2 && partners.allSatisfy { partner in
-            runtime.holder(of: partner, except: entry.formID) == nil
-        } && runtime.host?.hasLoadedBody(partners[0]) != false
-        if !ready, runtime.pendingLines.meeting?.scene == entry.formID {
-            runtime.pendingLines.meeting = nil
-        }
-        guard ready, free, mayMeet() else {
+        guard entry.isConversation, !state.isForced else { return true }
+        let partners = partners
+        guard !endsForDeadPartner(partners) else { return false }
+        let lines = runtime.pendingLines
+        guard
+            partners.count == 2,
+            runtime.playingConversation(except: entry.formID) == nil,
+            lines.countConversationGap()
+        else {
             noteWait(.waitingForConversation)
             return false
         }
-        return partnersMet(partners[0], partners[1])
+        guard partners.allSatisfy({ runtime.holder(of: $0, except: entry.formID) == nil }) else {
+            lines.conversationGap = SceneRuntime.busyPartnerGap
+            noteWait(.waitingForConversation)
+            return false
+        }
+        guard mayStillTalk(partners[0], partners[1]) else {
+            end(.stopped)
+            return false
+        }
+        return true
     }
 
-    /// The game's check on a waiting pair, run once its turn has come and no other scene
-    /// holds a partner. False ends the scene, and with it the quest.
+    private mutating func endsForDeadPartner(_ partners: [ReferenceKey]) -> Bool {
+        let isDead = partners.contains {
+            runtime.host?.sceneActorStatus($0).contains(.dead) == true
+        }
+        if isDead {
+            end(.actorBehavior)
+        }
+        return isDead
+    }
+
+    /// The game's check on a waiting pair once its turn has come. False ends the scene, and
+    /// with it the quest.
     private func mayStillTalk(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
         guard let host = runtime.host else { return true }
-        let held = [speaker, partner].contains {
-            runtime.holder(of: $0, except: entry.formID) != nil
-        }
-        guard !held else { return true }
         let blocksSpeaker: SceneActorStatus = [.inPlayerDialogue, .farFromPlayer, .talkForbidden]
         let blocksPartner: SceneActorStatus = [.inCombat, .talkForbidden, .changingSeat]
         return host.hasLoadedBody(speaker)
@@ -77,33 +78,43 @@ extension SceneRuntime.Playback {
             && host.sceneActorStatus(partner).isDisjoint(with: blocksPartner)
     }
 
-    /// One pair walks together at a time, and a pair that did not meet waits its turn.
-    private func mayMeet() -> Bool {
-        let lines = runtime.pendingLines
-        if let meeting = lines.meeting, meeting.scene != entry.formID {
-            return false
+    /// Draws the gap and asks the first partner to walk to the second, in the frame the
+    /// scene takes them.
+    mutating func beginConversation() {
+        guard entry.isConversation, state.stage == .held else { return }
+        let gap = Double(runtime.loopPause(runtime.conversationGap))
+        runtime.pendingLines.conversationGap = max(gap, 0)
+        guard let host = runtime.host else { return }
+        runtime.pendingLines.partnerPackages[entry.formID] = packages(host)
+        if !partnersMet() {
+            note(.waitingForPartners)
         }
-        return runtime.now >= (lines.meetingRetryAt[entry.formID] ?? 0)
     }
 
-    /// False while one partner still walks to the other. A pair that does not meet in
-    /// `meetingSeconds` gives its turn away.
-    private mutating func partnersMet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
-        let lines = runtime.pendingLines
-        if runtime.host?.conversationPartnersMeet(speaker, partner) != false {
-            lines.meeting = nil
-            return true
-        }
-        guard let meeting = lines.meeting else {
-            lines.meeting = (entry.formID, runtime.now)
-            note(.waitingForPartners)
+    /// False while one partner still walks to the other, for as long as it takes. A partner
+    /// that dies or gets another package ends the scene.
+    mutating func pairIsReady() -> Bool {
+        guard entry.isConversation, let host = runtime.host else { return true }
+        guard !endsForDeadPartner(partners) else { return false }
+        let now = packages(host)
+        let before = runtime.pendingLines.partnerPackages[entry.formID] ?? now
+        guard now == before else {
+            end(.stopped)
             return false
         }
-        if runtime.now - meeting.since > SceneRuntime.meetingSeconds {
-            lines.meeting = nil
-            lines.meetingRetryAt[entry.formID] = runtime.now + SceneRuntime.meetingRetrySeconds
-        }
-        return false
+        runtime.pendingLines.partnerPackages[entry.formID] = now
+        return partnersMet()
+    }
+
+    private func packages(_ host: any SceneHost) -> [FormID?] {
+        partners.map(host.currentPackage)
+    }
+
+    /// The walk test. Only it lifts the pause of a conversation scene.
+    func partnersMet() -> Bool {
+        guard entry.isConversation, let host = runtime.host else { return true }
+        let partners = partners
+        return partners.count == 2 && host.conversationPartnersMeet(partners[0], partners[1])
     }
 
     /// False while a conversation scene that passed its last phase still waits to let
@@ -117,13 +128,9 @@ extension SceneRuntime.Playback {
         return runtime.now - since >= SceneRuntime.walkAwaySeconds
     }
 
-    /// Starts the gap before the next conversation scene, when this one had begun.
+    /// The end of a conversation scene ends the gap too, so the next pair starts at once.
     func endConversation() {
-        if runtime.pendingLines.meeting?.scene == entry.formID {
-            runtime.pendingLines.meeting = nil
-        }
-        guard entry.isConversation, state.holdsActors else { return }
-        let gap = Double(runtime.loopPause(runtime.conversationGap))
-        runtime.pendingLines.conversationFreeAt = runtime.now + max(gap, 0)
+        guard entry.isConversation else { return }
+        runtime.pendingLines.conversationGap = 0
     }
 }

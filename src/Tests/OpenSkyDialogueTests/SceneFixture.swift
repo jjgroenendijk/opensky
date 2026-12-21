@@ -238,13 +238,23 @@ final class FakeSceneHost: SceneWorld {
     var statuses: [ReferenceKey: SceneActorStatus] = [:]
     var partnersMet = true
     var faces = true
+    /// Whether the last listener asked for was the speaker's conversation partner.
+    private(set) var facedPartner: Bool?
+    var packages: [ReferenceKey: FormID] = [:]
 
     func conversationPartnersMeet(_: ReferenceKey, _: ReferenceKey) -> Bool {
         partnersMet
     }
 
-    func sceneSpeakerFaces(_: ReferenceKey, _: ReferenceKey) -> Bool {
-        faces
+    func sceneSpeakerFaces(
+        _: ReferenceKey, _: ReferenceKey, isPartner: Bool
+    ) -> Bool {
+        facedPartner = isPartner
+        return faces
+    }
+
+    func currentPackage(of actor: ReferenceKey) -> FormID? {
+        packages[actor]
     }
 
     func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float? {
@@ -311,6 +321,32 @@ extension SceneFixture {
             formID: FormID(loopSceneID),
             key: .plugin(name: DialogueFixture.pluginName, objectID: loopSceneID),
             scene: record
+        )
+    }
+}
+
+extension SceneFixture {
+    static let turningSceneID: UInt32 = 0x4005
+
+    /// A conversation of aliases 0 and 1 with one line, whose speaker faces its listener.
+    static func turningScene() throws -> CatalogScene {
+        let fields: [(String, Data)] = [
+            ("EDID", ESMFixture.zstring("TurningScene")),
+            ("HNAM", Data()), ("NEXT", Data()), ("NEXT", Data()), ("HNAM", Data()),
+            ("ALID", ESMFixture.i32(0)), ("ALID", ESMFixture.i32(1)),
+            ("ANAM", ESMFixture.u16(0)), ("ALID", ESMFixture.i32(0)), ("INAM", ESMFixture.u32(1)),
+            ("FNAM", ESMFixture.u32(SceneAction.faceTargetFlag)),
+            ("SNAM", ESMFixture.u32(0)), ("ENAM", ESMFixture.u32(0)),
+            ("DATA", ESMFixture.u32(DialogueRuntimeFixture.ordinaryTopic)), ("ANAM", Data()),
+            ("PNAM", ESMFixture.u32(DialogueRuntimeFixture.runningQuest))
+        ]
+        let record = try Scene(record: ESMFixture.record(
+            "SCEN", formID: turningSceneID, fields: fields
+        ))
+        return CatalogScene(
+            formID: FormID(turningSceneID),
+            key: .plugin(name: DialogueFixture.pluginName, objectID: turningSceneID),
+            scene: record, quest: record.quest, isConversation: true
         )
     }
 }

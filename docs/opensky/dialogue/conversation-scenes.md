@@ -9,20 +9,40 @@ tags: [engine, dialogue, quests, runtime-state]
 
 The game's rules are on [the Skyrim page](../../skyrim/dialogue/conversation-scenes.md).
 
-In OpenSky, a conversation scene whose partners are free, and whose speaker has a loaded body, asks
-the [social pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring them
-together. The first partner walks to the second, by the same distances as after an `ADIA` event.
-After it asked for the walk, the scene pauses for 2 seconds. This is the value of
-`fAIWalkAwayTimerForConversation`, which OpenSky does not read. It begins when the two stand
-together. Before each line of any scene, the speaker turns to its listener: the action's look
-target, or the other partner of a conversation scene. The line starts within 20 degrees, or 80
-degrees while the speaker walks. The trace of `openskycli game state scenes` shows "waiting for its
-partners to meet" and "speaker turns to the listener".
+A conversation scene waits its turn. While it waits, it needs two partners, no other playing
+conversation scene, and a gap that is over. The gap counts down once a frame, and only from the
+update of a waiting conversation scene. A partner that another scene holds makes the gap 1 second.
+A pair that may not talk ends the scene.
+
+When its turn comes, four things happen in one frame. The scene draws the next gap from 10 to 30
+seconds. It holds its actors, sends its begin fragment, and asks the
+[social pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring the pair
+together. The first partner walks to the second. The scene is then in the stage `held`, with no
+time limit. It goes on when the walker stands still within the talk distance, or when its walk has
+ended next to the partner. It ends when a partner dies or gets another current package.
+
+The gap is 0 again when the scene ends, so the next waiting pair can start at once. The 2 seconds of
+`fAIWalkAwayTimerForConversation` come after the last phase only. OpenSky does not read the
+setting. A pause of a conversation scene ends only when the reason is gone and the pair stands
+together.
 
 A partner with no loaded body does not stop the walk. When a loaded cell holds the partner's
-place, the speaker walks there once. The two never count as met, so the scene neither begins
-nor ends, as in the game.
+place, the speaker walks there once, and the same distance rule decides. An actor without a body
+has no lines, so its lines end at once.
 
-- One pair walks together at a time. A pair that has not met after 30 seconds gives its turn to
-  another scene and tries again 60 seconds later. A line waits at most 3 seconds for its speaker
-  to turn. These times are OpenSky's choices ([unverified values](../unverified-values.md)).
+## Facing the listener
+
+A dialogue action with the "face target" flag tests the speaker's head before its line, in any
+scene. The listener is the action's look target, or the other partner of a conversation scene. The
+angle is flat. It lies between the front of the posed head bone, with the head tracking turn on top,
+and the line to the listener. The limit is 20 degrees, or 80 while the speaker walks.
+
+Outside the limit the line waits only when `HeadTrackingCoordinator` says that the neck cannot reach
+the listener. That needs a race with graph head tracking, a head that nothing holds still, and a
+target more than `fTrackXY` (60 degrees) from the front of the body. The body then turns, and the
+test runs again each frame. A target more than 120 degrees to the side is waited for only when it is
+the speaker's own partner. A speaker that sits, or that the streamer cannot turn, starts its line at
+once ([unverified values](../unverified-values.md)).
+
+The trace of `openskycli game state scenes` shows "waiting for its partners to meet" and "speaker
+turns to the listener".

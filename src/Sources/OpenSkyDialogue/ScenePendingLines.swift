@@ -20,14 +20,12 @@ final class ScenePendingLines {
     var lines: [ScenePackageOwner: SceneLine] = [:]
     /// The part of each looping line's length that is the pause after it.
     var loopPauses: [ScenePackageOwner: Float] = [:]
-    /// Scene seconds from which the next conversation scene may begin. Not saved.
-    var conversationFreeAt: Double = 0
-    /// The conversation scene whose partners walk together now, and since when.
-    var meeting: (scene: FormID, since: Double)?
-    /// Scenes whose partners did not meet in time, and when each may try again.
-    var meetingRetryAt: [FormID: Double] = [:]
-    /// When each waiting line began to turn its speaker to the listener.
-    var facingSince: [ScenePackageOwner: Double] = [:]
+    /// Seconds left before a waiting conversation scene may begin. Not saved.
+    var conversationGap: Double = 0
+    /// The package each partner ran when its conversation scene began to wait for the walk.
+    var partnerPackages: [FormID: [FormID?]] = [:]
+    /// The lines whose speaker turns to the listener, noted once in the trace.
+    var turningLines: Set<ScenePackageOwner> = []
     /// The fragments each scene sent and still waits for.
     var sentFragments: [FormID: [SceneSentFragment]] = [:]
     /// Why each ending scene ends.
@@ -39,6 +37,7 @@ final class ScenePendingLines {
     /// Scene seconds since the last tick.
     private(set) var frameSeconds: Double = 0
     private var lastTick: Double?
+    private var gapIsCounted = false
 
     init() {}
 
@@ -49,13 +48,25 @@ final class ScenePendingLines {
     func beginFrame(now: Double) {
         frameSeconds = lastTick.map { min(max(now - $0, 0), Self.longestFrame) } ?? 0
         lastTick = now
+        gapIsCounted = false
+    }
+
+    /// Takes this frame off the gap, once a frame, as only a waiting conversation does.
+    /// - Returns: true once the gap is over.
+    func countConversationGap() -> Bool {
+        if !gapIsCounted {
+            gapIsCounted = true
+            conversationGap = max(0, conversationGap - frameSeconds)
+        }
+        return conversationGap <= 0
     }
 
     /// Drops what belongs to a scene that ended.
     func forget(_ scene: FormID) {
         lines = lines.filter { $0.key.scene != scene }
         loopPauses = loopPauses.filter { $0.key.scene != scene }
-        facingSince = facingSince.filter { $0.key.scene != scene }
+        turningLines = turningLines.filter { $0.scene != scene }
+        partnerPackages[scene] = nil
         sentFragments[scene] = nil
         endReasons[scene] = nil
         statuses[scene] = nil

@@ -5,12 +5,10 @@ import Foundation
 @testable import OpenSkyDialogue
 import OpenSkyDialogueFixtures
 import OpenSkyDialogueInterface
-import OpenSkyEngineTesting
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
-@testable import OpenSkyQuestsInterface
-@testable import OpenSkyWorldState
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -19,233 +17,208 @@ struct SceneConversationTests {
     private let partner = ReferenceKey.plugin(name: DialogueFixture.pluginName, objectID: 0x7701)
 
     /// One phase with a 4 second timer, and aliases 0 and 1 as its actors.
-    private func scene(_ id: UInt32, isConversation: Bool = true) throws -> CatalogScene {
+    private func scene(_ id: UInt32 = 0x4200, isConversation: Bool = true) throws -> CatalogScene {
         try SceneFixture.timerScene(
             id, actors: [TimerSceneActor(alias: 0), TimerSceneActor(alias: 1)],
             isConversation: isConversation
         )
     }
 
-    private func runtime(
-        _ store: WorldStateStore, _ scenes: [CatalogScene], host: FakeSceneHost,
-        pending: ScenePendingLines = ScenePendingLines(), now: Double = 0,
-        partner: ReferenceKey?
-    ) throws -> SceneRuntime {
-        var runtime = try SceneFixture.runtime(
-            store: store, scene: scenes[0], now: now, partner: partner, host: host,
-            pendingLines: pending, others: Array(scenes.dropFirst())
-        )
-        runtime.loopPause = { $0.lowerBound }
-        runtime.conversationGap = 6 ... 9
-        return runtime
+    private func driver(_ scenes: [CatalogScene]) -> SceneDriver {
+        let driver = SceneDriver(scenes)
+        driver.partner = partner
+        return driver
     }
 
-    private func steps(_ events: [SceneEvent], of scene: CatalogScene) -> [SceneStep] {
-        events.filter { $0.scene == scene.formID }.map(\.step)
-    }
-
-    /// The walk is asked whatever the partner's loaded state is, and the scene neither
-    /// begins nor ends while the two have not met.
-    @Test func itAsksForTheWalkToAPartnerWithNoLoadedBody() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        host.unloaded = [partner]
-        host.partnersMet = false
-        let pending = ScenePendingLines()
-        let talk = try scene(0x4200)
-        let waiting = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        #expect(steps(waiting, of: talk) == [.began, .waitingForPartners])
-        #expect(pending.meeting?.scene == talk.formID)
-        let later = try runtime(
-            store, [talk], host: host, pending: pending, now: 20, partner: partner
-        ).tick()
-        #expect(later.isEmpty)
-    }
-
-    /// The scene begins as soon as the partners have met, with no pause.
-    @Test func itBeginsOnceThePartnersMeet() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        host.partnersMet = false
-        let pending = ScenePendingLines()
-        let talk = try scene(0x4200)
-        _ = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        host.partnersMet = true
-        let begun = try runtime(
-            store, [talk], host: host, pending: pending, now: 0.5, partner: partner
-        ).tick()
-        #expect(steps(begun, of: talk).contains(.phaseStarted(0)))
+    /// The walk is asked whatever the partner's loaded state is, and the scene waits for it
+    /// with no time limit. A pair that stands together begins with no pause.
+    @Test func itWaitsForTheWalkToAPartnerWithNoLoadedBody() throws {
+        let driver = try driver([scene()])
+        driver.host.unloaded = [partner]
+        driver.host.partnersMet = false
+        try driver.start()
+        #expect(try driver.frames(1) == [[.waitingForPartners]])
+        #expect(driver.state()?.stage == .held)
+        #expect(try driver.tick(100).isEmpty, "there is no time limit")
+        driver.host.partnersMet = true
+        #expect(try driver.frames(1) == [[.phaseStarted(0)]])
     }
 
     /// After its last phase the scene waits `fAIWalkAwayTimerForConversation`, 2 s.
     @Test func itWaitsTwoSecondsAfterItsLastPhase() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        let pending = ScenePendingLines()
-        let talk = try scene(0x4200)
-        let begun = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        #expect(steps(begun, of: talk).contains(.phaseStarted(0)))
-        for (now, ends) in [(4.5, false), (6.0, false), (6.6, true)] {
-            let events = try runtime(
-                store, [talk], host: host, pending: pending, now: now, partner: partner
-            ).tick()
-            #expect(steps(events, of: talk).contains(.ended(.finished)) == ends, "\(now)")
-        }
+        let driver = try driver([scene()])
+        try driver.start()
+        let steps = try driver.run(until: .phaseCompleted(0, byConditions: false))
+        #expect(steps.contains(.phaseCompleted(0, byConditions: false)))
+        let since = driver.now
+        #expect(try driver.run(until: .ending(.finished)).contains(.ending(.finished)))
+        let waited = driver.now - since
+        #expect(waited >= 2 && waited < 2.5, "\(waited)")
+        #expect(try driver.frames(1) == [[.ended(.finished)]])
     }
 
-    /// The game stops a waiting scene whose speaker has no body, once its turn has come.
-    @Test func itEndsWhenTheSpeakerCannotTalk() throws {
-        let talk = try scene(0x4200)
-        let host = FakeSceneHost()
-        host.unloaded = [speaker]
-        let pending = ScenePendingLines()
-        pending.conversationFreeAt = 10
-        let store = WorldStateStore()
-        let waiting = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        #expect(steps(waiting, of: talk) == [.began, .waitingForConversation])
-        let ended = try runtime(
-            store, [talk], host: host, pending: pending, now: 11, partner: partner
-        ).tick()
-        #expect(steps(ended, of: talk).last == .ended(.stopped))
-
-        let far = FakeSceneHost()
-        far.statuses[speaker] = .farFromPlayer
-        let gone = try runtime(WorldStateStore(), [talk], host: far, partner: partner)
-            .start(talk.formID)
-        #expect(steps(gone, of: talk).last == .ended(.stopped))
-
+    /// The game stops a waiting scene whose pair may not talk, once its turn has come.
+    @Test func itEndsWhenThePairCannotTalk() throws {
         let blocked: [(ReferenceKey, SceneActorStatus)] = [
-            (partner, .inCombat), (speaker, .talkForbidden), (partner, .talkForbidden),
-            (partner, .changingSeat)
+            (speaker, .farFromPlayer), (speaker, .talkForbidden), (speaker, .inPlayerDialogue),
+            (partner, .inCombat), (partner, .talkForbidden), (partner, .changingSeat)
         ]
         for (actor, status) in blocked {
-            let host = FakeSceneHost()
-            host.statuses[actor] = status
-            let events = try runtime(WorldStateStore(), [talk], host: host, partner: partner)
-                .start(talk.formID)
-            #expect(steps(events, of: talk).last == .ended(.stopped), "\(status)")
+            let driver = try driver([scene()])
+            driver.host.statuses[actor] = status
+            try driver.start()
+            #expect(try driver.frames(2).last?.last == .ended(.stopped), "\(status)")
         }
-        // A speaker that sits down may still be walked to.
-        let sitting = FakeSceneHost()
-        sitting.statuses[speaker] = .changingSeat
-        let waits = try runtime(WorldStateStore(), [talk], host: sitting, partner: partner)
-            .start(talk.formID)
-        #expect(steps(waits, of: talk).last != .ended(.stopped))
+        let noBody = try driver([scene()])
+        noBody.host.unloaded = [speaker]
+        noBody.pending.conversationGap = 10
+        try noBody.start()
+        #expect(try noBody.frames(1) == [[.waitingForConversation]], "not its turn yet")
+        #expect(try noBody.run(until: .ended(.stopped)).last == .ended(.stopped))
+        // A speaker that sits down may still talk.
+        let sitting = try driver([scene()])
+        sitting.host.statuses[speaker] = .changingSeat
+        try sitting.start()
+        #expect(try !sitting.run(until: .phaseStarted(0), limit: 5).isEmpty)
+        #expect(sitting.state() != nil)
     }
 
-    /// One partner walks to the other first. One pair walks at a time, and a pair that
-    /// does not meet in time gives its turn away.
-    @Test func itWaitsWhileThePartnersWalkTogether() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        host.partnersMet = false
-        let pending = ScenePendingLines()
-        let talk = try scene(0x4200)
-        let waiting = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        #expect(steps(waiting, of: talk) == [.began, .waitingForPartners])
-        #expect(pending.meeting?.scene == talk.formID)
-        #expect(try runtime(store, [talk], host: host, pending: pending, now: 5, partner: partner)
-            .tick().isEmpty)
+    @Test func aNewPackageStopsItOnlyWhileItWaitsForTheWalk() throws {
+        let driver = try driver([scene()])
+        driver.host.partnersMet = false
+        driver.host.packages[partner] = FormID(0x10)
+        try driver.start()
+        try driver.frames(3)
+        #expect(driver.state()?.stage == .held)
+        driver.host.packages[partner] = FormID(0x11)
+        #expect(try driver.frames(2) == [[.ending(.stopped)], [.ended(.stopped)]])
 
-        host.partnersMet = true
-        let begun = try runtime(
-            store, [talk], host: host, pending: pending, now: 6, partner: partner
-        ).tick()
-        #expect(steps(begun, of: talk).contains(.phaseStarted(0)))
-        #expect(pending.meeting == nil)
-    }
-
-    @Test func aPairThatDoesNotMeetGivesItsTurnAway() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        host.partnersMet = false
-        let pending = ScenePendingLines()
-        let talk = try scene(0x4200)
-        _ = try runtime(store, [talk], host: host, pending: pending, partner: partner)
-            .start(talk.formID)
-        _ = try runtime(store, [talk], host: host, pending: pending, now: 31, partner: partner)
-            .tick()
-        #expect(pending.meeting == nil)
-        #expect(pending.meetingRetryAt[talk.formID] == 91)
-        host.partnersMet = true
-        let early = try runtime(
-            store, [talk], host: host, pending: pending, now: 60, partner: partner
-        ).tick()
-        #expect(early.isEmpty)
-        let later = try runtime(
-            store, [talk], host: host, pending: pending, now: 92, partner: partner
-        ).tick()
-        #expect(steps(later, of: talk).contains(.phaseStarted(0)))
+        driver.host.partnersMet = true
+        try driver.start()
+        try driver.frames(4)
+        driver.host.packages[partner] = nil
+        #expect(try driver.frames(2).allSatisfy(\.isEmpty))
+        #expect(driver.state() != nil)
     }
 
     @Test func itWaitsWithoutASecondPartner() throws {
-        let talk = try scene(0x4200)
-        let events = try runtime(WorldStateStore(), [talk], host: FakeSceneHost(), partner: nil)
-            .start(talk.formID)
-        #expect(steps(events, of: talk) == [.began, .waitingForConversation])
+        let driver = try driver([scene()])
+        driver.partner = nil
+        try driver.start()
+        #expect(try driver.frames(2) == [[.waitingForConversation], []])
     }
 
     @Test func anotherSceneWithUnloadedActorsStillPlays() throws {
-        let host = FakeSceneHost()
-        host.unloaded = [speaker, partner]
-        let plain = try scene(0x4200, isConversation: false)
-        let events = try runtime(WorldStateStore(), [plain], host: host, partner: partner)
-            .start(plain.formID)
-        #expect(steps(events, of: plain).contains(.phaseStarted(0)))
+        let driver = try driver([scene(isConversation: false)])
+        driver.host.unloaded = [speaker, partner]
+        driver.host.partnersMet = false
+        try driver.start()
+        #expect(try driver.run(until: .phaseStarted(0), limit: 5).last == .phaseStarted(0))
     }
 
+    /// A partner that dies ends the scene, before its turn and during the walk.
     @Test func aDeadPartnerEndsIt() throws {
-        let host = FakeSceneHost()
-        host.statuses[partner] = .dead
-        let talk = try scene(0x4200)
-        let events = try runtime(WorldStateStore(), [talk], host: host, partner: partner)
-            .start(talk.formID)
-        #expect(steps(events, of: talk).last == .ended(.actorBehavior))
+        let waiting = try driver([scene()])
+        waiting.host.statuses[partner] = .dead
+        try waiting.start()
+        #expect(try waiting.frames(2).last == [.ended(.actorBehavior)])
+        let walking = try driver([scene()])
+        walking.host.partnersMet = false
+        try walking.start()
+        try walking.frames(2)
+        walking.host.statuses[partner] = .dead
+        #expect(try walking.frames(2).last == [.ended(.actorBehavior)])
     }
 
-    /// One conversation plays at a time, and the next waits for the gap after it.
-    @Test func theNextConversationWaitsForTheGap() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
-        let pending = ScenePendingLines()
+    /// The gap is drawn when the scene takes its pair, and is 0 again when it ends.
+    @Test func theGapBeginsWithAConversationAndEndsWithIt() throws {
         let first = try scene(0x4200)
-        let ended = try runtime(store, [first], host: host, pending: pending, partner: partner)
-        try ended.start(first.formID)
-        _ = try runtime(
-            store, [first], host: host, pending: pending, now: 5, partner: partner
-        ).tick()
-        // The last phase ended at 5 s, so the walk-away wait ends the scene at 7 s.
-        let done = try runtime(
-            store, [first], host: host, pending: pending, now: 7, partner: partner
-        ).tick()
-        #expect(steps(done, of: first).last == .ended(.finished))
+        let second = try scene(0x4201)
+        let driver = driver([first, second])
+        try driver.start(first)
+        try driver.tick()
+        #expect(driver.pending.conversationGap == 6)
+        try driver.start(second)
+        let events = try driver.tick()
+        #expect(driver.steps(events, of: second) == [.waitingForConversation])
+        try driver.frames(8)
+        #expect(driver.pending.conversationGap == 6, "it stands still while one plays")
+        _ = try driver.run(until: .ended(.finished))
+        #expect(driver.state(of: first) == nil)
+        #expect(driver.state(of: second)?.stage == .held, "the next pair begins at once")
+    }
 
-        // The gap is 6 s from the end at 7 s.
-        let early = try runtime(
-            store, [first], host: host, pending: pending, now: 12, partner: partner
-        ).start(first.formID)
-        #expect(steps(early, of: first) == [.began, .waitingForConversation])
-        let late = try runtime(
-            store, [first], host: host, pending: pending, now: 13, partner: partner
-        ).tick()
-        #expect(steps(late, of: first).contains(.phaseStarted(0)))
+    /// A partner in another scene gives the waiting pair a gap of 1 second.
+    @Test func aBusyPartnerPutsTheConversationOffForASecond() throws {
+        let talk = try scene(0x4200)
+        let plain = try scene(0x4201, isConversation: false)
+        let driver = driver([talk, plain])
+        try driver.start(plain)
+        try driver.tick()
+        try driver.start(talk)
+        try driver.tick()
+        #expect(driver.pending.conversationGap == 1)
+        try driver.runtime().stop(plain.formID)
+        try driver.frames(8)
+        #expect(driver.state(of: talk)?.stage == .waiting)
+        try driver.frames(10)
+        #expect(driver.state(of: talk)?.holdsActors == true)
+    }
+
+    /// Only the walk test lifts the pause of a conversation scene.
+    @Test func aPausedConversationWaitsForItsPairToMeet() throws {
+        let talk = try SceneFixture.timerScene(
+            0x4200, actors: [
+                TimerSceneActor(alias: 0, behavior: SceneActor.Behavior.combatPause.rawValue),
+                TimerSceneActor(alias: 1)
+            ], isConversation: true
+        )
+        let driver = driver([talk])
+        try driver.start()
+        try driver.frames(5)
+        driver.host.statuses[speaker] = .inCombat
+        #expect(try driver.frames(1) == [[.paused]])
+        driver.host.statuses[speaker] = nil
+        driver.host.partnersMet = false
+        #expect(try driver.frames(3).allSatisfy(\.isEmpty))
+        driver.host.partnersMet = true
+        #expect(try driver.frames(1) == [[.resumed]])
     }
 
     /// A scene that needs a partner stops the conversation that holds it.
     @Test func aConversationGivesWayLikeAnInterruptibleScene() throws {
-        let store = WorldStateStore()
-        let host = FakeSceneHost()
         let talk = try scene(0x4200)
         let plain = try scene(0x4201, isConversation: false)
-        let runtime = try runtime(store, [talk, plain], host: host, partner: partner)
-        try runtime.start(talk.formID)
-        let events = try runtime.start(plain.formID)
-        #expect(steps(events, of: talk) == [.ended(.interrupted)])
-        #expect(steps(events, of: plain).contains(.phaseStarted(0)))
+        let driver = driver([talk, plain])
+        try driver.start(talk)
+        try driver.frames(3)
+        try driver.start(plain)
+        var steps: [SceneStep] = []
+        for _ in 0 ..< 3 {
+            steps += try driver.steps(driver.tick(), of: talk)
+        }
+        #expect(steps == [.ending(.interrupted), .ended(.interrupted)])
+        #expect(driver.state(of: plain)?.holdsActors == true)
+    }
+
+    /// A line has no time limit on the turn of its speaker, and names the pair's partner.
+    @Test func aLineWaitsUntilItsSpeakerFacesTheListener() throws {
+        let driver = try SceneDriver(SceneFixture.turningScene())
+        driver.partner = partner
+        driver.host.faces = false
+        try driver.start()
+        let turning = try driver.run(until: .turningToListener(0), limit: 40)
+        #expect(turning.contains(.turningToListener(0)))
+        #expect(driver.host.facedPartner == true)
+        #expect(try driver.tick(10).isEmpty)
+        driver.host.faces = true
+        let line = try driver.frames(1).joined().contains { step in
+            if case .line = step {
+                true
+            } else {
+                false
+            }
+        }
+        #expect(line)
     }
 }

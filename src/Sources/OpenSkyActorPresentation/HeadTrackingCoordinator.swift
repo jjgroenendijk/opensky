@@ -150,6 +150,21 @@ public final class HeadTrackingCoordinator {
         }
     }
 
+    public func headTurn(of actor: ReferenceKey) -> Float {
+        looks[actor]?.yaw ?? 0
+    }
+
+    /// The graph's `LookAtOutOfRange`: only a race with graph head tracking has it, and only
+    /// while nothing holds the actor's head still.
+    public func isLookOutOfRange(turn: Float, for actor: ReferenceKey) -> Bool {
+        guard
+            isEnabled, !settings.isDisabled, !heldForward.contains(actor), let world,
+            !world.scriptLook(of: actor).isOff,
+            world.headTrackingSubjects.contains(where: { $0.key == actor && $0.tracksPath })
+        else { return false }
+        return abs(turn) > settings.maximumYaw
+    }
+
     public func tick(deltaTime: Float) {
         clock += max(deltaTime, 0)
         for (actor, held) in targets where held.until.map({ $0 <= clock }) ?? false {

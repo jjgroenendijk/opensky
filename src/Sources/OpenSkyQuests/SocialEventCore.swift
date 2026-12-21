@@ -24,6 +24,8 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     /// The body's heading in radians, 0 along +Y and growing toward +X.
     public var heading: Float = 0
     public var posture: SocialPosture = .standing
+    /// It walks or runs now.
+    public var isMoving = false
     /// It fights with a bow, a crossbow, a staff, or a spell.
     public var fightsRanged = false
     /// Its race has the size Extra Large, so it looks at actors from further away.

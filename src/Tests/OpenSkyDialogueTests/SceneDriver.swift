@@ -21,8 +21,12 @@ final class SceneDriver {
     var partner: ReferenceKey?
     var questStopped = false
 
-    init(_ scenes: CatalogScene...) {
+    init(_ scenes: [CatalogScene]) {
         self.scenes = scenes
+    }
+
+    convenience init(_ scenes: CatalogScene...) {
+        self.init(scenes)
     }
 
     func runtime() throws -> SceneRuntime {
@@ -49,6 +53,7 @@ final class SceneDriver {
     }
 
     /// The steps of the first scene, one list per frame.
+    @discardableResult
     func frames(_ count: Int) throws -> [[SceneStep]] {
         try (0 ..< count).map { _ in try steps(tick()) }
     }

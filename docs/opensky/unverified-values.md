@@ -71,8 +71,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](ai/package-schedules.md) |
 | Package steps in one call | 16 deep per actor; a deeper result waits for the next tick | [package schedules](ai/package-schedules.md#procedure-tree) |
 | Scene package wait | A scene does not wait forever on its package | [scenes](dialogue/scenes.md) |
-| Conversation scene gap | Starts when the conversation ends | [scenes](dialogue/conversation-scenes.md) |
-| Conversation scene meeting | Begins when both partners have a loaded body, at any distance | [scenes](dialogue/conversation-scenes.md) |
 | Random conversation answer wait | 2 s for the scene of a started quest to take the speaker | [random conversations](dialogue/random-conversations.md) |
 | Social look and reaction timing | A look lasts 10 s; a walker moves 5 units a second; watchers and finders are searched once a second | [random conversations](dialogue/random-conversations.md) |
 | Body finder walk limit | A finder gives up its walk after 30 s | [random conversations](dialogue/random-conversations.md) |
@@ -271,8 +269,8 @@ The rendering values are on their own page: [unverified rendering values](render
 | Favourite tie | Two forms used as often: the one used last wins; the game leaves the order open | [general stats](progression/statistics.md) |
 | Favourite weapon uses | Each melee swing and bow or crossbow shot; staves and scrolls do not count | [general stats](progression/statistics.md) |
 | Shouts Learned | A taught word counts for a shout the player could not use before; the game's "adds a shout" check is read that way | [general stats](progression/statistics.md) |
-| Conversation scene meeting | A pair may walk together for 30 s; after that its scene waits 60 s before it tries again; a meeting no scene asks for in 2 s ends | [scenes](dialogue/conversation-scenes.md) |
-| Scene line facing wait | A line waits at most 3 s for its speaker to turn to the listener | [scenes](dialogue/conversation-scenes.md) |
+| Conversation scene meeting | A meeting no scene asks for in 2 s ends | [scenes](dialogue/conversation-scenes.md) |
+| Scene line facing | The neck cannot reach a target past `fTrackXY`; a speaker that sits or cannot turn starts its line at once | [scenes](dialogue/conversation-scenes.md) |
 | Dodge limit | A fighter dodges at any threat score above 0; the game's limit is not known | [danger avoidance](ai/danger-avoidance.md) |
 | Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](ai/danger-avoidance.md) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](ai/danger-avoidance.md) |

@@ -124,6 +124,10 @@ extension StorySceneCastAdapter {
         return flags & SocialActor.conversationFlag == 0
     }
 
+    public func currentPackage(of actor: ReferenceKey) -> FormID? {
+        game.packages.runtime?.currentPackage(for: actor)?.package.formID
+    }
+
     public func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
         game.storyManager.social.meetForScene(
             speaker: speaker, partner: partner, now: sceneSeconds
