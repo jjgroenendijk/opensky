@@ -40,6 +40,8 @@ public struct NPCMoveStart {
     /// A fighter's move: when every mover slot is taken, it takes the slot of a walker
     /// that is not fighting, because the engaged cap matches the mover cap.
     public var isCombat = false
+    /// The ground tilt, pitch then roll, apart from the stored angles in `placement`.
+    public var tilt: SIMD2<Float> = .zero
 
     public init(
         actor: ReferenceKey,

@@ -5,6 +5,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
+import simd
 import Synchronization
 
 /// Which way an idle reached its clip.
@@ -129,6 +130,10 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
 nonisolated public struct IdleClipTravel: Equatable, Sendable {
     public let travel: SIMD3<Float>
     public let seconds: Float
+    /// The heading change over the clip, counter-clockwise positive.
+    public var turn: Float = 0
+    /// The root's flat speed over the clip's last frame, in units per second.
+    public var endSpeed: Float = 0
 
     public init(travel: SIMD3<Float>, seconds: Float) {
         self.travel = travel
@@ -137,7 +142,17 @@ nonisolated public struct IdleClipTravel: Equatable, Sendable {
 
     public init(_ motion: AnimationRootMotion) {
         self.init(travel: motion.offset(at: motion.duration), seconds: motion.duration)
+        turn = motion.yaw(at: motion.duration)
+        let frame = min(Self.endFrame, motion.duration)
+        if frame > 0 {
+            let last = motion.offset(at: motion.duration) - motion.offset(
+                at: motion.duration - frame
+            )
+            endSpeed = simd_length(SIMD2(last.x, last.y)) / frame
+        }
     }
+
+    static let endFrame: Float = 1.0 / 30
 }
 
 /// One clip that a plan plays after its first.

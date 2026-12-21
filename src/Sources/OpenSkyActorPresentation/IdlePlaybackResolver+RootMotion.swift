@@ -57,7 +57,13 @@ nonisolated extension IdlePlaybackResolver {
             }
             return sum + offset * clip.weight
         }
-        return IdleClipTravel(travel: travel, seconds: seconds)
+        var blended = IdleClipTravel(travel: travel, seconds: seconds)
+        for (clip, motion) in clips {
+            let single = IdleClipTravel(motion)
+            blended.turn += (clip.mirrored ? -single.turn : single.turn) * clip.weight
+            blended.endSpeed += single.endSpeed * speed(clip) * clip.weight
+        }
+        return blended
     }
 
     private func motionProjects(in folder: String) -> [IdleMotionProject] {

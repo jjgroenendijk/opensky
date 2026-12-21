@@ -23,7 +23,7 @@ nonisolated enum NPCDrawDelta {
             position: drawn.position, rotation: drawn.rotation, scale: scale
         )
         let live = MatrixMath.actorPlacement(
-            position: current.position, rotation: current.rotation, scale: scale
+            position: current.position, rotation: current.drawnRotation, scale: scale
         )
         return live * built.inverse
     }
