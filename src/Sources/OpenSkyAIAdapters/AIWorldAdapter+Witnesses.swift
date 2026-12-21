@@ -228,6 +228,10 @@ extension AIWorldAdapter {
             packageMoves.packageActorPosition(actor)
         }
 
+        public func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
+            packageMoves.packageActorSpace(actor)
+        }
+
         public func packageActorGait(_ actor: ReferenceKey) -> LocomotionGait? {
             packageState.packageActorGait(actor)
         }

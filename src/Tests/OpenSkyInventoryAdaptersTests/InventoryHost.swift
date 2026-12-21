@@ -31,6 +31,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuScreens = FakeMenuScreensPort()
     let fakeMessages = FakeMessageCoordinatorPort()
+    let fakePackages = FakePackagePort()
     let fakePerception = FakePerceptionPort()
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
@@ -40,6 +41,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScenes = FakeScenePort()
     let fakeScripts = FakeScriptPort()
+    let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
     let fakeWorldState = FakeWorldStateStorePort()
 
@@ -119,6 +121,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
         fakeMessages
     }
 
+    var packages: any PackagePort {
+        fakePackages
+    }
+
     var perception: any PerceptionPort {
         fakePerception
     }
@@ -153,6 +159,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var scripts: any ScriptPort {
         fakeScripts
+    }
+
+    var storyWorld: any StoryWorldPort {
+        fakeStoryWorld
     }
 
     var streamer: any CellStreamerPort {

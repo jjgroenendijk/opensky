@@ -1,5 +1,5 @@
-// Vendor rules on a live barter session: hours and the buy/sell list refuse a
-// trade and write nothing, a non-fence refuses stolen items, and a sale to a
+// Vendor rules on a live barter session: the buy/sell list refuses a
+// trade and writes nothing, a non-fence refuses stolen items, and a sale to a
 // fence or vendor clears the stolen flag.
 
 import Foundation
@@ -43,7 +43,7 @@ struct BarterVendorRulesTests {
     /// A merchant with a purse and two cuirasses, facing a player with gold, two
     /// stolen swords and a sword that is theirs. Lockpicks carry the blocked
     /// keyword.
-    private func shop(vendor: Vendor?, hour: Float? = 12) throws -> Shop {
+    private func shop(vendor: Vendor?) throws -> Shop {
         let harness = try Parent.standardHarness()
         let merchant = try ContainerSession.open(Parent.interaction(
             reference: Parent.chestReference, base: Items.chest, action: .search
@@ -54,25 +54,13 @@ struct BarterVendorRulesTests {
         try inventory.add(inventory.goldFormID, count: 5000, to: .player)
         try inventory.add(Items.sword, count: 1, to: .player)
         try inventory.add(Items.sword, count: 2, to: .player, stolen: true)
-        let rules = BarterRules(vendor: vendor, hour: hour) { item in
+        let rules = BarterRules(vendor: vendor) { item in
             item == Items.lockpick ? [Self.blockedKeyword] : []
         }
         let session = BarterSession(
             runtime: harness.runtime, merchant: merchant, pricing: .vanilla, rules: rules
         )
         return Shop(inventory: inventory, merchant: merchant, session: session)
-    }
-
-    @Test func aClosedVendorRefusesBothWaysAndWritesNothing() throws {
-        let shop = try shop(vendor: Self.vendor(), hour: 21)
-        let before = shop.inventory.inventory(of: .player)
-        #expect(throws: BarterError.vendorClosed(opens: 8, closes: 20)) {
-            try shop.session.buy(Items.cuirass)
-        }
-        #expect(throws: BarterError.vendorClosed(opens: 8, closes: 20)) {
-            try shop.session.sell(Items.sword)
-        }
-        #expect(shop.inventory.inventory(of: .player) == before)
     }
 
     @Test func theListRefusesWhatItExcludes() throws {
@@ -107,7 +95,7 @@ struct BarterVendorRulesTests {
         try vendor.session.buy(Items.cuirass, count: 3)
         #expect(vendor.inventory.stolenCount(of: Items.cuirass, in: .player) == 0)
 
-        let nominated = try shop(vendor: nil, hour: nil)
+        let nominated = try shop(vendor: nil)
         try nominated.session.buy(Items.cuirass, count: 3)
         #expect(nominated.inventory.stolenCount(of: Items.cuirass, in: .player) == 2)
         // And with no vendor nothing is gated: stolen goods sell as before.

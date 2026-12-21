@@ -25,8 +25,6 @@ nonisolated public enum BarterError: Error, Equatable {
     /// The price exceeds what one gold stack can hold, so no amount of gold in
     /// the world could settle it.
     case priceOutOfRange(Int64)
-    /// Outside the vendor faction's `VENV` hours, or a vendor with no hours.
-    case vendorClosed(opens: UInt16, closes: UInt16)
     /// The vendor's buy/sell list, with its negation, excludes the item.
     case vendorDoesNotTrade(item: FormID)
     /// Stolen copies offered to a vendor that is not a fence.
@@ -38,27 +36,21 @@ nonisolated public enum BarterError: Error, Equatable {
 /// The vendor rules one session trades under.
 nonisolated public struct BarterRules {
     /// The faction vendor, or nil for a nominated container, which trades
-    /// anything at any hour and keeps stolen goods stolen.
+    /// anything and keeps stolen goods stolen.
     public let vendor: Vendor?
-    /// The game hour the session trades at, or nil with no clock — which
-    /// leaves the hours ungated rather than guessing a time.
-    public let hour: Float?
     /// An item's keywords as `Vendor.trades(keywords:)` compares them.
     public let keywords: (FormID) -> Set<ReferenceKey>
     /// The player's bypass values, which open what the vendor buys.
     public var bypass = VendorBypass()
 
     public static var unrestricted: BarterRules {
-        BarterRules(vendor: nil, hour: nil) { _ in [] }
+        BarterRules(vendor: nil) { _ in [] }
     }
 
     /// Why this vendor will not trade `item` at all, or nil when it will. On a sale the
     /// keyword bypass skips the list, as the Merchant perk does.
     public func refusal(for item: FormID, selling: Bool = false) -> BarterError? {
         guard let vendor else { return nil }
-        if let hour, !vendor.isOpen(atHour: hour) {
-            return .vendorClosed(opens: vendor.hours?.start ?? 0, closes: vendor.hours?.end ?? 0)
-        }
         if selling, bypass.keywords {
             return nil
         }

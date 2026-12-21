@@ -25,6 +25,8 @@ public protocol PackageWorld: AnyObject {
     func packageConditionContext(clock: GameClock) -> ConditionContext
     /// Where the actor stands now. Nil when it is not loaded.
     func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// The interior or the worldspace the actor stands in. Nil when it is not known.
+    func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace?
     /// How the actor moves now: sprint and sneak make a follower match it.
     func packageActorGait(_ actor: ReferenceKey) -> LocomotionGait?
     /// The world point a package location names, or nil when OpenSky cannot place it.
@@ -93,6 +95,10 @@ public protocol PackageWorld: AnyObject {
 
 extension PackageWorld {
     public func packageActorGait(_: ReferenceKey) -> LocomotionGait? {
+        nil
+    }
+
+    public func packageActorSpace(_: ReferenceKey) -> SceneSpace? {
         nil
     }
 
@@ -272,6 +278,8 @@ public final class PackageCoordinator {
     /// The game runs up to 20 steps of a tree in one update
     /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     static let maxStepDepth = 20
+    /// Where each actor stood when its current package was picked.
+    var packageStarts: [ReferenceKey: PackageStart] = [:]
 
     public init(world: (any PackageWorld)?, data: PackageSessionData?) {
         self.world = world
@@ -551,6 +559,7 @@ extension PackageCoordinator {
                 runtime.unregister(actor: actor)
                 host.registeredActors.removeValue(forKey: actor)
                 host.executions.removeValue(forKey: actor)
+                host.packageStarts.removeValue(forKey: actor)
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
                 host.mounts.removeValue(forKey: actor)

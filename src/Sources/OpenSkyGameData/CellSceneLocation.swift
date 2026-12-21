@@ -29,3 +29,28 @@ nonisolated extension CellSceneLocation {
         }
     }
 }
+
+/// The interior cell or the worldspace a reference stands in. A distance between two
+/// references only means something inside one of them.
+nonisolated public enum SceneSpace: Equatable, Sendable {
+    case interior(FormID)
+    /// The worldspace's editor ID, in lower case.
+    case worldspace(String)
+
+    /// Nil when the place, or the worldspace of an exterior, is not known.
+    public init?(location: CellSceneLocation?, worldspace: String?) {
+        switch location {
+        case let .interior(cell)?: self = .interior(cell)
+        case .exterior?:
+            guard let worldspace else { return nil }
+            self = .worldspace(worldspace.lowercased())
+        case nil: return nil
+        }
+    }
+
+    /// Whether the two are one place. An unknown one counts as the same.
+    public static func match(_ lhs: SceneSpace?, _ rhs: SceneSpace?) -> Bool {
+        guard let lhs, let rhs else { return true }
+        return lhs == rhs
+    }
+}

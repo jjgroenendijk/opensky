@@ -40,7 +40,12 @@ extension ContainerMenuController {
         vendorFaction override: ReferenceKey? = nil
     ) -> String {
         let found = deals.barterPartner(with: actor, vendorFaction: override)
-        guard let partner = found.partner else { return note(found.line) }
+        guard let partner = found.partner else {
+            if found.opensEmpty {
+                openEmptyBarter(with: actor)
+            }
+            return note(found.line)
+        }
         game.dialogueMenu.close()
         close()
         target(partner.holder, name: partner.name, vendor: partner.vendor, merchant: actor)
@@ -48,6 +53,18 @@ extension ContainerMenuController {
         setMode(.barter)
         open()
         return note(found.line)
+    }
+
+    /// The game shows an empty barter menu for an actor that does not trade now
+    /// (docs/skyrim/items/vendor-factions.md#barter-from-dialogue).
+    private func openEmptyBarter(with actor: ReferenceKey) {
+        game.dialogueMenu.close()
+        close()
+        let holder = InventoryHolder(key: actor, owner: .actor(base: FormID(0)))
+        target(holder, name: game.dialogueWorld.speakerLabel(for: actor), merchant: actor)
+        tradesNothing = true
+        setMode(.barter)
+        open()
     }
 
     /// Opens the container menu on a living actor's own items, as a follower's
@@ -147,7 +164,7 @@ struct ContainerMenuDeals {
     /// actor does not trade now; the line then says why.
     func barterPartner(
         with actor: ReferenceKey, vendorFaction override: ReferenceKey?
-    ) -> (partner: ContainerDealPartner?, line: String) {
+    ) -> BarterOpening {
         let result = game.inventory.vendors?.counterparty(for: actor, vendorFaction: override)
             ?? .failure(.notAMerchant)
         let counterparty: BarterCounterparty
@@ -155,11 +172,17 @@ struct ContainerMenuDeals {
         case let .success(found):
             counterparty = found
         case .failure(.notAMerchant):
-            return (nil, "\(game.dialogueWorld.speakerLabel(for: actor)) is not a merchant.")
+            let name = game.dialogueWorld.speakerLabel(for: actor)
+            return BarterOpening(line: "\(name) is not a merchant.", opensEmpty: true)
+        case .failure(.actorNotLoaded):
+            let name = game.dialogueWorld.speakerLabel(for: actor)
+            return BarterOpening(line: "\(name) is not loaded.", opensEmpty: true)
         case let .failure(.chestNotResident(factionName)):
-            return (nil, "\(factionName)'s merchant chest is not streamed in.")
+            return BarterOpening(line: "\(factionName)'s merchant chest is not streamed in.")
         case let .failure(.notTrading(factionName, reason)):
-            return (nil, "\(factionName) is not trading: \(reason.text).")
+            return BarterOpening(
+                line: "\(factionName) is not trading: \(reason.text).", opensEmpty: true
+            )
         }
         var partner = ContainerDealPartner(
             holder: counterparty.holder,
@@ -167,7 +190,9 @@ struct ContainerMenuDeals {
             vendor: counterparty.vendor
         )
         partner.ownStock = counterparty.ownStock
-        return (partner, "Bartering with \(counterparty.vendor.factionName).")
+        return BarterOpening(
+            partner: partner, line: "Bartering with \(counterparty.vendor.factionName)."
+        )
     }
 
     /// A living actor's own items, under the holder a corpse search uses.
@@ -295,6 +320,13 @@ struct ContainerMenuDeals {
             .containerTrade.takeAll(from: container)
         return outcome.text
     }
+}
+
+/// How a barter opens: its partner, or a menu with no rows, and the readout line.
+struct BarterOpening {
+    var partner: ContainerDealPartner?
+    let line: String
+    var opensEmpty = false
 }
 
 /// Whom the container menu deals with: the holder, its shown name, and, for barter,

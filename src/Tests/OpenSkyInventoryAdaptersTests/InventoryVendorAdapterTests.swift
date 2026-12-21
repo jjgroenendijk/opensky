@@ -6,6 +6,7 @@ import OpenSkyGameData
 import OpenSkyInventoryAdapters
 import OpenSkyInventoryInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import Testing
 
@@ -52,6 +53,25 @@ struct InventoryVendorAdapterTests {
         #expect(linked?.target == nil)
         let other = adapter.vendorPlaceFacts(of: Self.key, for: .nearPackageStart)
         #expect(other?.target == nil)
+    }
+
+    @Test func aPackageStartNeedsTheMerchantInItsCell() throws {
+        host.fakeStreamer.referenceEntryKeyResult = try InventoryAdapterFixture.actorEntry()
+        host.fakeStreamer.cellLocationResult = .interior(FormID(0x40))
+        host.fakePackages.packageStartResult = PackageStart(
+            package: FormID(0x100), position: SIMD3(5, 6, 7), space: .interior(FormID(0x40))
+        )
+        let near = adapter.vendorPlaceFacts(of: Self.key, for: .nearPackageStart)
+        #expect(near?.target == SIMD3(5, 6, 7))
+        #expect(near?.sharesSpace == true)
+        host.fakeStreamer.cellLocationResult = .interior(FormID(0x41))
+        let away = adapter.vendorPlaceFacts(of: Self.key, for: .nearPackageStart)
+        #expect(away?.sharesSpace == false)
+    }
+
+    @Test func theChoiceClockIsTheSceneClock() {
+        host.fakeStoryWorld.sceneSeconds = 42
+        #expect(adapter.unpausedSeconds == 42)
     }
 
     @Test func aMovedMerchantStandsWhereItMoved() throws {

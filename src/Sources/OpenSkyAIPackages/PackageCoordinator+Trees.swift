@@ -38,6 +38,7 @@ extension PackageCoordinator {
     /// Starts the tree of the actor's current package when the package changed, and
     /// drops the tree when the actor may not run one now.
     func syncExecution(_ actor: ReferenceKey) {
+        notePackageStart(of: actor)
         guard
             let runtime, let world, let current = runtime.currentPackage(for: actor),
             runsTree(actor, package: current)

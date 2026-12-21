@@ -54,6 +54,26 @@ nonisolated public struct VendorCore: Sendable {
         return failingCondition.map(VendorUnavailability.conditionFailed)
     }
 
+    /// The choice an actor keeps, with the unpaused real second it was made at.
+    struct Choice {
+        /// Seconds a choice stands before the vendor factions are walked again
+        /// (docs/skyrim/items/vendor-factions.md#offers-services).
+        static let keptSeconds: Double = 20
+
+        let found: (vendor: Vendor, refusal: VendorUnavailability?)?
+        let madeAt: Double
+
+        /// False too when the clock went back, as it does after a load.
+        func stands(at now: Double) -> Bool {
+            now >= madeAt && now - madeAt < Self.keptSeconds
+        }
+
+        /// The vendor when it traded at the time of the choice.
+        var trading: Vendor? {
+            found.flatMap { $0.refusal == nil ? $0.vendor : nil }
+        }
+    }
+
     /// The first vendor that trades now, else the first one with why it does not.
     static func trading(
         _ vendors: [Vendor],
