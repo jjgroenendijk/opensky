@@ -20,6 +20,12 @@ nonisolated struct BehaviorBlendChild: Sendable {
     /// One weight per skeleton bone, or nil for a child that contributes at
     /// full weight everywhere.
     let boneWeights: [Float]?
+    /// The last of all the blender's children, which one blend mode takes away.
+    var isLast = false
+
+    var masked: BehaviorPoseMath.MaskedChild {
+        BehaviorPoseMath.MaskedChild(pose: pose, weight: weight, boneWeights: boneWeights)
+    }
 }
 
 /// One node reached in the walk: where it sits, the variable values its bindings

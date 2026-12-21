@@ -38,6 +38,45 @@ nonisolated extension BehaviorPoseMath {
         )
     }
 
+    /// The change that turns `other`, mixed into `base` at `weight`, back into `base`:
+    /// adding it to the mix gives `base` again. At weight 0 it changes nothing.
+    static func removing(_ other: HKABonePose, from base: HKABonePose, weight: Float)
+        -> HKABonePose
+    {
+        let amount = clamped(weight)
+        let aligned = simd_dot(base.rotation.vector, other.rotation.vector) < 0 ? -amount : amount
+        let mixed = normalized(simd_quatf(
+            vector: base.rotation.vector * (1 - amount) + other.rotation.vector * aligned
+        ))
+        let rotation = normalized(base.rotation * mixed.inverse)
+        let mixedScale = mix(base.scale, other.scale, amount)
+        return HKABonePose(
+            translation: base.translation
+                - rotation.act(mix(base.translation, other.translation, amount)),
+            rotation: rotation,
+            // A zero scale has no change that restores it.
+            scale: (base.scale / mixedScale).replacing(
+                with: SIMD3(repeating: 1), where: mixedScale .== 0
+            )
+        )
+    }
+
+    /// `other` taken away from `base` bone by bone, each bone at `weight(bone)`. The result
+    /// is an additive pose without travel.
+    static func removing(
+        _ other: BehaviorPose, from base: BehaviorPose, weight: (Int) -> Float
+    ) -> BehaviorPose {
+        BehaviorPose(
+            bones: base.bones.indices.map { bone in
+                guard other.bones.indices.contains(bone) else { return unchangedBone }
+                return removing(
+                    other.bones[bone], from: base.bones[bone], weight: weight(bone)
+                )
+            },
+            isAdditive: true
+        )
+    }
+
     /// `layer` added to `base` bone by bone, each bone at `weight(bone)`. The result is
     /// additive only when `base` is.
     public static func adding(

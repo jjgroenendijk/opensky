@@ -283,6 +283,7 @@ public enum BehaviorFixture {
         children: [HKXPointerTarget?],
         threshold: Float = 0,
         flags: Int = 0,
+        subtractLastChild: Bool = false,
         bindingSet: HKXPointerTarget? = nil
     ) -> HKBBlenderGenerator {
         HKBBlenderGenerator(
@@ -294,7 +295,7 @@ public enum BehaviorFixture {
                 maxCyclicBlendParameter: 0,
                 indexOfSyncMasterChild: -1,
                 flags: flags,
-                subtractLastChild: false,
+                subtractLastChild: subtractLastChild,
                 children: children
             ),
             unresolved: []
