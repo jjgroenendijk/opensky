@@ -150,6 +150,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var trimRequests = 0
     /// Each kill move an NPC asked for, attacker first.
     public private(set) var killMoveAttempts: [(actor: ReferenceKey, target: ReferenceKey)] = []
+    /// The idle action each attempt tested, such as `ActionRightAttack`.
+    public private(set) var killMoveActions: [String] = []
     public var playsKillMoves = false
     public private(set) var despawnRequests = 0
     /// True when `recoilMagnitude` was written before `recoilStart` was raised,
@@ -157,9 +159,10 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var wroteMagnitudeBeforeStagger = false
 
     public func startCombatKillMove(
-        by actor: ReferenceKey, on target: ReferenceKey, damage _: Float, action _: String
+        by actor: ReferenceKey, on target: ReferenceKey, damage _: Float, action: String
     ) -> Bool {
         killMoveAttempts.append((actor: actor, target: target))
+        killMoveActions.append(action)
         return playsKillMoves
     }
 

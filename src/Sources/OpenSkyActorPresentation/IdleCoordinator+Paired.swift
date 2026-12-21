@@ -17,11 +17,11 @@ extension IdleCoordinator {
     /// Moves each pair's mover toward its mark, and holds the synchronized clips until
     /// it stands there. A partner whose graph shows no synchronized clip one update
     /// after the start stands on the mark at once.
-    func approachMarks(now: Float) {
-        PairedApproach(host: self).approachMarks(now: now)
+    func approachMarks(now: Float, actors: [ReferenceKey: IdleActorPresence] = [:]) {
+        PairedApproach(host: self).approachMarks(now: now, actors: actors)
     }
 
-    /// Ends each pair whose first synchronized clip stopped, or that ran too long. A
+    /// Ends each pair whose first synchronized clip stopped; a pair has no time limit. A
     /// clip that stops early with the player in the pair cancels the kill cam.
     func endFinishedPairs(now: Float, actors: [ReferenceKey: IdleActorPresence] = [:]) {
         for play in PairEnds(owner: self).finished(now: now) {
@@ -29,42 +29,23 @@ extension IdleCoordinator {
         }
     }
 
-    /// Each actor gets `PairEnd`; one whose graph does not handle it gets `PairedStop` while
-    /// nobody of the pair is dead, once its graph has run. See
+    /// Each actor gets `PairEnd`; one whose graph does not take it gets `PairedStop` in the
+    /// same update, while nobody of the pair is dead. See
     /// docs/skyrim/animation/paired-animations.md#ending-a-pair.
     func finishPair(_ play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]) {
         endPairs(involving: play.lead)
         for actor in [play.lead, play.partner] {
             world?.holdSynchronizedClips(false, of: actor)
+            world?.endPairedTilt(of: actor)
         }
         let anyDead = [play.lead, play.partner].contains { actors[$0]?.isDead == true }
         for actor in [play.lead, play.partner] {
-            let took = world?.raiseIdleEvent(
+            let takes = world?.idleEventWouldBeTaken(PairedAnimationCore.pairEnd, on: actor) == true
+            let sent = world?.raiseIdleEvent(
                 PairedAnimationCore.pairEnd, state: nil, on: actor
             ) == true
-            guard !anyDead else { continue }
-            if took {
-                pairEndChecks.append(PairEndCheck(actor: actor))
-            } else {
+            if !anyDead, !(sent && takes) {
                 _ = world?.raiseIdleEvent(PairedAnimationCore.pairedStop, state: nil, on: actor)
-            }
-        }
-    }
-
-    /// Sends `PairedStop` to each actor whose graph ran without handling `PairEnd`. An
-    /// actor whose graph does not run for `PairEndCheck.maximumWaits` updates is dropped.
-    func settlePairEnds() {
-        pairEndChecks = pairEndChecks.compactMap { check in
-            switch world?.idleEventHandled(PairedAnimationCore.pairEnd, on: check.actor) {
-            case false?:
-                _ = world?.raiseIdleEvent(
-                    PairedAnimationCore.pairedStop, state: nil, on: check.actor
-                )
-                return nil
-            case nil where check.waits < PairEndCheck.maximumWaits:
-                return PairEndCheck(actor: check.actor, waits: check.waits + 1)
-            default:
-                return nil
             }
         }
     }
@@ -77,12 +58,13 @@ extension IdleCoordinator {
 extension IdleCoordinator {
     /// Moves actors to their paired idle marks.
     struct PairedApproach {
-        /// After this long, every actor of the pair counts as at its mark, seconds.
+        /// This long after the last actor joined, on the real-time clock, every actor of the
+        /// pair counts as at its mark, seconds.
         static let markTimeout: Float = 3
 
         let host: IdleCoordinator
 
-        func approachMarks(now: Float) {
+        func approachMarks(now: Float, actors: [ReferenceKey: IdleActorPresence]) {
             for index in host.pairs.indices where !host.pairs[index].isAtMark {
                 guard let world = host.world else { return }
                 var play = host.pairs[index]
@@ -117,8 +99,14 @@ extension IdleCoordinator {
                 if mover == .player {
                     pose = PairedActorPose(feet: pose.feet, heading: mark.heading)
                 }
-                world.placePairedActor(mover, at: pose)
-                play.isAtMark = seconds >= Self.markTimeout
+                world.placePairedActor(mover, at: PairedAnimationCore.placedPose(
+                    pose, current: world.pairedActorPose(of: mover),
+                    isPlacedWhole: actors[mover]?.isDead == true
+                ))
+                let waited = play.joinedRealSeconds
+                    .flatMap { joined in world.idleRealSeconds.map { Float($0 - joined) } }
+                    ?? seconds
+                play.isAtMark = waited >= Self.markTimeout
                     || PairedAnimationCore.reachesMark(pose, mark, after: seconds, rule)
             }
         }
@@ -155,6 +143,8 @@ extension IdleCoordinator.PairedStart {
         let partnerEvent = PairedAnimationCore.partnerEvent(of: play.event)
         var started = play
         started.partnerStart = owner.world?.pairedActorPose(of: partner)
+        // Both actors join in this frame, so the last joiner's clock starts now.
+        started.joinedRealSeconds = owner.world?.idleRealSeconds
         started.partnerTookEvent = owner.world?.raiseIdleEvent(
             partnerEvent,
             state: nil,
@@ -162,22 +152,15 @@ extension IdleCoordinator.PairedStart {
         )
             == true
         owner.pairs.append(started)
+        owner.startKillMoveHolds(started)
         return owner.record(IdleReport(
             actor: lead, source: IdleCoordinator.pairedSource, trace: trace, chosen: play.idle,
             plan: nil,
-            seconds: PairedAnimationCore.maximumSeconds,
+            seconds: .infinity,
             failure: started.partnerTookEvent
                 ? nil : "the partner's graph did not take \(partnerEvent)"
         ))
     }
-}
-
-/// An actor sent `PairEnd`, waiting for its graph to show whether it handled it.
-nonisolated struct PairEndCheck: Equatable, Sendable {
-    static let maximumWaits = 10
-
-    let actor: ReferenceKey
-    var waits = 0
 }
 
 extension IdleCoordinator {
@@ -205,7 +188,7 @@ extension IdleCoordinator {
                 for (actor, mark) in marks {
                     owner.pairs[index].clipProgress[actor] = mark.clipProgress
                 }
-                if stopped || PairedAnimationCore.hasExpired(owner.pairs[index], now: now) {
+                if stopped {
                     finished.append(owner.pairs[index])
                 }
             }

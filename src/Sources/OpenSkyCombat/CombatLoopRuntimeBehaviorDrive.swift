@@ -12,15 +12,6 @@ import OpenSkyPhysics
 import OpenSkyProgressionInterface
 import simd
 
-/// What asking for a kill move at a swing gave.
-private enum KillMoveStart {
-    case started
-    /// The swing's reach misses the target, so the attacker may still close in.
-    case outOfReach
-    /// The target is in reach, and the idle tree picked no kill move.
-    case declined
-}
-
 extension CombatLoopRuntime.BehaviorStrikes {
     func drive(
         actor: CombatActorObservation,
@@ -62,13 +53,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
         if step.startedBash {
             reads.startBash(by: actor, at: target, world: world)
         } else if step.startedAttack, startSwing(swing, by: actor, at: target, world: world) {
-            owner.parkBehavior(of: actor.key)
-            return
-        }
-        if
-            !step.startedAttack, !bashing,
-            closesInToKill(swing, by: actor, at: target, world: world)
-        {
             owner.parkBehavior(of: actor.key)
             return
         }
@@ -308,10 +292,10 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.archers.graphShots[actor.key] = drawing ? NPCGraphShot() : nil
             return false
         }
-        switch startsKillMove(actor: actor, swing: swing, target: target, world: world) {
-        case .started: return true
-        case .outOfReach: owner.swings.killMoveSeekers[actor.key] = target.key
-        case .declined: break
+        // The kill move is asked for once, by the idle search of the attack the actor
+        // picked; nothing walks it toward a kill.
+        if startsKillMove(actor: actor, swing: swing, target: target, world: world) {
+            return true
         }
         let event = attack?.event ?? (swing.hand == .left
             ? CombatGraphNames.attackStartLeftHand : CombatGraphNames.attackStart)
@@ -327,50 +311,29 @@ extension CombatLoopRuntime.BehaviorStrikes {
         return false
     }
 
-    /// A swing that starts a little out of reach closes in through its wind-up, so the
-    /// kill move is asked again at each step until the target is in reach
-    /// (docs/skyrim/animation/paired-animations.md#kill-moves).
-    func closesInToKill(
-        _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
-        world: any CombatLoopWorld
-    ) -> Bool {
-        guard owner.swings.killMoveSeekers[actor.key] != nil else { return false }
-        guard
-            owner.swings.killMoveSeekers[actor.key] == target.key,
-            owner.behaviors[actor.key]?.phase == .windup
-        else {
-            owner.swings.killMoveSeekers[actor.key] = nil
-            return false
-        }
-        let attempt = startsKillMove(actor: actor, swing: swing, target: target, world: world)
-        if attempt != .outOfReach {
-            owner.swings.killMoveSeekers[actor.key] = nil
-        }
-        return attempt == .started
-    }
-
     /// A swing whose target is in reach may play a kill move instead.
-    fileprivate func startsKillMove(
+    private func startsKillMove(
         actor: CombatActorObservation, swing: NPCSwing, target: MeleeTarget,
         world: any CombatLoopWorld
-    ) -> KillMoveStart {
-        guard let first = swing.weapons.first else { return .declined }
-        guard CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
-            actor: actor,
-            weapon: first,
-            target: target
-        ) else { return .outOfReach }
+    ) -> Bool {
+        guard
+            let first = swing.weapons.first,
+            CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
+                actor: actor, weapon: first, target: target
+            )
+        else { return false }
         let attack = owner.swings.pickedAttacks[actor.key]
         let damage = swing.weapons.reduce(0) {
             $0 + landing(world).appliedDamage(
                 by: actor.key, weapon: $1, on: target.key, attack: attack
             )
         }
-        let started = world.startCombatKillMove(
+        return world.startCombatKillMove(
             by: actor.key, on: target.key, damage: damage,
-            action: KillMoveAttempt.action(hand: .right, power: true)
+            action: KillMoveAttempt.action(
+                hand: swing.hand, power: attack?.isPowerAttack ?? false
+            )
         )
-        return started ? .started : .declined
     }
 
     /// One landed blow. On the player it also plays the hit reaction, can recoil the

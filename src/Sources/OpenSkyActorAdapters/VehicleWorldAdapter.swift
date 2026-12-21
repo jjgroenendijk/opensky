@@ -72,11 +72,15 @@ public final class VehicleWorldAdapter {
     /// graph: the executionee's chop state raises `KillActor` in the graph.
     public func handleBodyEvent(_ name: String, from actor: ReferenceKey) {
         run(vehicles.animationEvent(name, from: actor))
-        if name.caseInsensitiveCompare(IdleCore.killEvent) == .orderedSame {
-            game.scripts.bridge?.killActor(actor, killer: nil)
+        let end = game.idleWorld.idles.endKillMoveHold(of: actor, on: name)
+        if let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: nil) {
+            game.scripts.bridge?.killActor(actor, killer: kill.killer)
         }
         if name.caseInsensitiveCompare(IdleCore.decapitateEvent) == .orderedSame {
             game.ragdoll.decapitate(actor)
+        }
+        if let enabled = CharacterPitchEvents.pitchEnabled(by: name) {
+            game.streamer.actors.setCharacterPitch(enabled, of: actor)
         }
     }
 }
@@ -452,15 +456,23 @@ struct VehicleBodyReads {
     }
 
     func playIdle(_ idle: ResolvedFormID, on actor: ReferenceKey) -> Bool {
-        game.idleWorld.idles.fireIdle(idle, on: actor, ignoringConditions: true)?.chosen != nil
+        playScripted(idle, on: actor, target: nil)
     }
 
     func playIdle(_ idle: ResolvedFormID, on actor: ReferenceKey, with target: ReferenceKey)
         -> Bool
     {
-        Self.played(game.idleWorld.idles.fireIdle(
-            idle, on: actor, target: target, ignoringConditions: true
-        ))
+        playScripted(idle, on: actor, target: target)
+    }
+
+    /// The game's refusals, and the graph's answer (docs/skyrim/animation/idle-runtime.md).
+    private func playScripted(
+        _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?
+    ) -> Bool {
+        game.idleWorld.idles.playScriptedIdle(
+            idle, on: actor, target: target,
+            isKnockedDown: game.ragdoll.knockdowns.isKnockedDown(actor)
+        ) == nil
     }
 
     func playIdle(

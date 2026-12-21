@@ -121,3 +121,19 @@ nonisolated extension MeleeStrikeHand {
         }
     }
 }
+
+extension MeleeCombatRuntime {
+    /// Where the swing would reach right now, for the readout and the tests.
+    var currentReach: Float {
+        MeleeSwing.reach(
+            weapon: weapon,
+            settings: settings,
+            actorScale: world?.meleeAttacker.scale ?? 1,
+            unarmedReach: world?.meleeAttacker.unarmedReach
+        )
+    }
+
+    func clearAttackState() {
+        state.clearAttack()
+    }
+}

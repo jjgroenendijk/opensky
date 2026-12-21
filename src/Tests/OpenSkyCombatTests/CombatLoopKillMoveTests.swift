@@ -1,5 +1,5 @@
-// An NPC whose killing swing starts out of reach closes in, and the kill move is asked
-// for once the target is in reach during the wind-up.
+// An NPC asks for a kill move once, at the start of the attack it picked; a swing that
+// starts out of reach plays as a normal swing.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
@@ -27,33 +27,24 @@ struct CombatLoopKillMoveTests {
         return (runtime, world)
     }
 
-    @Test func aSwingThatStartsOutOfReachAsksForTheKillMoveOnceInReach() {
+    @Test func aSwingThatStartsOutOfReachIsNotAKillMove() {
         let (runtime, world) = Self.spacedSession()
         #expect(runtime.phase(of: Fixture.opponent) == .windup)
-        #expect(world.killMoveAttempts.isEmpty)
-        #expect(runtime.swings.killMoveSeekers[Fixture.opponent] == .player)
         world.playsKillMoves = true
         world.place(Fixture.opponent, at: Fixture.closeFeet)
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
-        #expect(world.killMoveAttempts.map(\.actor) == [Fixture.opponent])
-        #expect(world.killMoveAttempts.map(\.target) == [.player])
-        #expect(runtime.swings.killMoveSeekers.isEmpty)
-        #expect(runtime.phase(of: Fixture.opponent) != .windup)
-    }
-
-    @Test func aDeclinedKillMoveIsNotAskedForAgain() {
-        let (runtime, world) = Self.spacedSession()
-        world.place(Fixture.opponent, at: Fixture.closeFeet)
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 3)
-        #expect(world.killMoveAttempts.count == 1)
-        #expect(runtime.swings.killMoveSeekers.isEmpty)
+        #expect(world.killMoveAttempts.isEmpty)
     }
 
-    @Test func theSeekingEndsWithTheWindUp() {
-        let (runtime, world) = Self.spacedSession()
-        Fixture.run(runtime, seconds: CombatBehaviorSettings.standard.windupSeconds + 0.1)
-        #expect(world.killMoveAttempts.isEmpty)
-        #expect(runtime.swings.killMoveSeekers.isEmpty)
+    /// A normal right-hand swing tests the normal attack's tree, not the power attack's.
+    @Test func aSwingTestsTheTreeOfItsOwnHandAndKind() {
+        let (runtime, world) = Fixture.session()
+        Fixture.engage(runtime, world)
+        world.place(Fixture.opponent, at: Fixture.closeFeet)
+        for _ in 0 ..< 600 where world.killMoveActions.isEmpty {
+            Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
+        }
+        #expect(world.killMoveActions.first == KillMoveAttempt.attackAction)
     }
 
     /// Steps for at most five seconds until the opponent is in `phase`.
