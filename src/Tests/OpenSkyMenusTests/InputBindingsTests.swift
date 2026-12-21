@@ -29,6 +29,7 @@ struct InputBindingsTests {
         #expect(bindings.action(forMacKey: 126, inMenu: true) == .menuUp)
         #expect(bindings.action(forMacKey: 0, inMenu: true) == .menuLeft, "A")
         #expect(bindings.action(forMacKey: 15, inMenu: true) == .readyWeapon, "R is XButton")
+        #expect(bindings.action(forMacKey: 3, inMenu: true) == .cameraMode, "F is YButton")
         #expect(bindings.action(forMacKey: 49, inMenu: true) == .jump, "Space")
         #expect(bindings.action(forMacKey: 35, inMenu: true) == .placeMarker, "P")
         #expect(bindings.action(forMacKey: 35, inMenu: false) == .magic, "P")

@@ -111,6 +111,7 @@ final class InventoryMenuController {
             favourites: game.inventory.favouriteItems.playerFavourites
         )
         refreshed.carriedWeight = game.inventory.armourWeights.playerCarriedWeight
+        refreshed.soulTexts = itemDetails.menuTexts.souls
         refreshed.markQuestItems(game.inventory.scriptItems.questItems)
         refreshed.hide(game.inventory.scriptItems.hiddenItems)
         if !model.categories.isEmpty {

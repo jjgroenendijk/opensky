@@ -192,7 +192,9 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
         index: Int,
         model: ContainerMenuModel
     ) -> [String: AS2Value] {
-        var fields = InventoryMenuMovieBridge.row(for: entry, index: index)
+        var fields = InventoryMenuMovieBridge.row(
+            for: entry, index: index, souls: model.active.soulTexts
+        )
         if let price = model.price(for: entry) {
             fields["price"] = .integer(Int(price))
         }

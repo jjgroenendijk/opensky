@@ -40,6 +40,8 @@ nonisolated public struct InventoryMenuEntry: Equatable, Sendable {
     public var hands: HandSlots = []
     /// A potion the game files under Misc, by its forge keyword.
     public var isMiscPotion = false
+    /// The soul in a soul gem: the copy's own, else the record's. Empty for anything else.
+    public var soul = SoulLevel.empty
     /// The copy this row stands for when the item's copies differ, one row per kind as
     /// the game shows them; nil when every copy is alike. A row action acts on it.
     public var copy: ItemCopy?
@@ -159,6 +161,8 @@ nonisolated public struct InventoryMenuModel: Equatable, Sendable {
     /// The owner's gold, which is an ordinary stack rather than a currency
     /// field — see `ItemDefinitionStore.vanillaGoldFormID`.
     public let gold: Int32
+    /// The names of the souls in the rows' gems.
+    public var soulTexts = SoulTexts.vanilla
     /// Open while the player picks how many of a stack to drop.
     public var quantity: InventoryQuantityPrompt?
 

@@ -14,6 +14,9 @@ nonisolated public struct InventoryMenuTexts: Equatable, Sendable {
         .books: "Books", .keys: "Keys", .misc: "Misc"
     ]
 
+    /// The soul sizes a row shows after a filled soul gem's name.
+    public var souls = SoulTexts.vanilla
+
     public static let vanilla = Self()
 
     public static let settings: [Tab: String] = [
@@ -32,6 +35,7 @@ nonisolated public struct InventoryMenuTexts: Equatable, Sendable {
         store: GameSettingStore, text: GameTextResolver = { _ in nil }
     ) -> Self {
         var texts = vanilla
+        texts.souls = SoulTexts.resolve(store: store, text: text)
         for (tab, name) in settings {
             if let label = store.text(name).flatMap({ text($0) }) {
                 texts.labels[tab] = label

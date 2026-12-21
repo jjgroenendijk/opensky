@@ -399,6 +399,9 @@ extension ContainerMenuTransfers {
         if owner.hidesVendorSide {
             refreshed.clearContainerRows()
         }
+        let souls = owner.game.inventory.itemCards.menuTexts.souls
+        refreshed.container.soulTexts = souls
+        refreshed.player.soulTexts = souls
         refreshed.restore(from: owner.model)
         owner.model = refreshed
         owner.publishModel()

@@ -46,6 +46,7 @@ nonisolated extension InventoryMenuModel {
                 definition, isFood: row.isFood, keyword: items.miscPotionKeyword
             )
             let held = copies.state.copies(of: stack.item, held: total)
+            row.soul = items.soulGems[stack.item.rawValue]?.containedSoul ?? .empty
             rows += copies.rows(splitting: row, held: held)
         }
         return InventoryMenuModel(
@@ -141,6 +142,7 @@ nonisolated public struct InventoryMenuCopies {
             entry.hands = index == 0 ? row.hands : []
             entry.isMiscPotion = row.isMiscPotion
             entry.copy = group.copy
+            entry.soul = group.copy.soul == 0 ? row.soul : SoulLevel(rawValue: group.copy.soul)
             split.insert(entry, at: 0)
         }
         return split

@@ -318,18 +318,22 @@ nonisolated public struct InputBindings: Equatable, Sendable {
     ) -> InputBindingSlot {
         InputBindingSlot(action: action, context: context, event: event, remappable: true)
     }
+}
 
+nonisolated extension InputBindings {
     private static let menuEvents: [(String, GameInputAction)] = [
         ("Accept", .menuAccept), ("Cancel", .menuCancel), ("Up", .menuUp),
         ("Down", .menuDown), ("Left", .menuLeft), ("Right", .menuRight)
     ]
-    /// The `XButton` user event, such as the race menu's Done, sits in this context.
+    /// The `XButton` user event, such as the race menu's Done, and `YButton`, the item
+    /// menus' favourite key, sit in this context.
     static let itemMenusContext = "Item Menus"
 
     static let vanillaMenuReferences: [GameInputAction: [String]] = [
         .menuAccept: ["Activate"], .menuCancel: ["Tween Menu", "Pause"],
         .menuUp: ["Forward"], .menuDown: ["Back"], .menuLeft: ["Strafe Left"],
-        .menuRight: ["Strafe Right"], .readyWeapon: ["Ready Weapon"], .jump: ["Jump"]
+        .menuRight: ["Strafe Right"], .readyWeapon: ["Ready Weapon"], .jump: ["Jump"],
+        .cameraMode: ["Toggle POV"]
     ]
 
     /// The skills menu reads Jump for Make Legendary, but no menu event in the file names it.
@@ -341,6 +345,8 @@ nonisolated public struct InputBindings: Equatable, Sendable {
         }
         result[.readyWeapon] = file.context(named: itemMenusContext)
             .map { references($0.event(named: "XButton")) } ?? ["Ready Weapon"]
+        result[.cameraMode] = file.context(named: itemMenusContext)
+            .map { references($0.event(named: "YButton")) } ?? ["Toggle POV"]
         return result
     }
 
