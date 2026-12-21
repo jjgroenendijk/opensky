@@ -61,6 +61,13 @@ nonisolated extension PlacedRecordLookup {
         LoadOrderMaps(index: index).worldspaceTree()
     }
 
+    /// The winning `WRLD` with this editor ID; nil when no plugin of the load order has it.
+    public func worldspace(editorID: String) -> Worldspace? {
+        let wanted = editorID.lowercased()
+        return LoadOrderMaps(index: index).worldspaces
+            .first { $0.record.editorID?.lowercased() == wanted }?.record
+    }
+
     /// The door's own `XOWN`, or else the `XOWN` of the interior cell it stands in.
     public func owner(of door: TeleportDoorRecord) -> DoorOwner? {
         if let owner = door.reference.owner, !owner.isNull {
@@ -87,9 +94,9 @@ nonisolated extension PlacedRecordLookup {
 }
 
 nonisolated extension PlacedRecordLookup.LoadOrderMaps {
-    func worldspaceTree() -> WorldspaceTree {
-        var editorIDs: [FormID: String] = [:]
-        var parentIDs: [FormID: FormID] = [:]
+    /// Every worldspace, each as its last plugin writes it.
+    var worldspaces: [(formID: FormID, record: Worldspace)] {
+        var winners: [FormID: Worldspace] = [:]
         for plugin in index.plugins {
             guard let group = plugin.file.topGroup(of: "WRLD") else { continue }
             var skipped = SkippedRecords()
@@ -102,12 +109,20 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
                             try Worldspace(record: record, localized: plugin.localized)
                         }
                     }),
-                    let editorID = world.editorID
+                    world.editorID != nil
                 else { continue }
-                let formID = plugin.formID(of: record)
-                editorIDs[formID] = editorID
-                parentIDs[formID] = world.parent
+                winners[plugin.formID(of: record)] = world
             }
+        }
+        return winners.map { ($0.key, $0.value) }
+    }
+
+    func worldspaceTree() -> WorldspaceTree {
+        var editorIDs: [FormID: String] = [:]
+        var parentIDs: [FormID: FormID] = [:]
+        for (formID, world) in worldspaces {
+            editorIDs[formID] = world.editorID
+            parentIDs[formID] = world.parent
         }
         var parents: [String: String] = [:]
         for (world, parent) in parentIDs {

@@ -32,4 +32,9 @@ The decoder reads `OBND`, the `MODT` and `MODS` that follow `MODL`, `DNAM`, and 
 
 ## How the game uses the worldspace extras
 
-OpenSky centres the loaded grid on `WCTR`.
+OpenSky centres the loaded grid on `WCTR`. A `coc` to a cell outside the area ends at the area's
+corner, on the ground there.
+
+A save whose interior cell is gone or does not build, or whose worldspace no plugin has any more,
+puts the player at the game's fallback spot. A saved place in a square without a `CELL` record is
+not treated as missing.

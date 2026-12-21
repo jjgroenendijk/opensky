@@ -103,7 +103,7 @@ extension AgentWorldAdapter {
     }
 
     public func teleportJob(to place: SavePlayerPlace) throws(AgentFailure) -> AgentTeleportJob {
-        try AgentTeleportJob(hub: hub, place: place)
+        try AgentTeleportJob(hub: hub, place: place, fallsBack: true)
     }
 }
 
