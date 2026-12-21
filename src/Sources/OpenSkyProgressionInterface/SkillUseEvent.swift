@@ -43,7 +43,7 @@ nonisolated public enum SkillUseAction: Equatable, Sendable {
     /// Time spent crouched and hidden near an observer, credited to Sneak. The
     /// amount is `fSkillUsageSneakPerSecond` times the seconds.
     case hidden
-    /// An item bought or sold, credited to Speech. The amount is one copy's base value.
+    /// An item bought or sold, credited to Speech. The amount is one copy's value.
     case barter
     /// A Persuade, Intimidate, or Bribe that worked, credited to Speech.
     case speechCheck

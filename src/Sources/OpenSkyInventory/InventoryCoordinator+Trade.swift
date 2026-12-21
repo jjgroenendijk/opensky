@@ -138,8 +138,8 @@ extension InventoryCoordinator.ContainerTrade {
 }
 
 extension InventoryCoordinator.ContainerTrade {
-    /// "1 base XP per gold used in transactions", at the item's own value
-    /// (UESP "Skyrim:Leveling", "Skyrim:Speech").
+    /// One trade is one Speech use of one copy's value; the count and the price do not
+    /// matter (docs/skyrim/progression/skill-advancement.md).
     func reportTrade(_ trade: BarterTransaction) {
         coordinator.skillUses?.reportSkillUse(SkillUseEvent(
             actor: .player, action: .barter, amount: Float(trade.unitValue)

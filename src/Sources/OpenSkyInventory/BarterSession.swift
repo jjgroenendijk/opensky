@@ -68,8 +68,8 @@ nonisolated public struct BarterTransaction: Equatable, Sendable {
     public let count: Int32
     /// Total gold that changed hands, already multiplied by `count`.
     public let gold: Int32
-    /// One copy's base value. Speech learns from it, once per trade, whatever the
-    /// count and price (UESP "Skyrim:Speech").
+    /// The value of one traded copy, with its enchantment and temper. Speech learns from
+    /// it once per trade (docs/skyrim/progression/skill-advancement.md).
     public var unitValue: Int32 = 0
 }
 
@@ -150,6 +150,11 @@ public final class BarterSession {
         }
     }
 
+    /// The value of the first copy a move from `holder` takes. Read before the move.
+    private func tradedValue(of item: FormID, from holder: InventoryHolder) -> Int32 {
+        value(of: item, copy: inventory.leavingCopies(1, of: item, in: holder).first ?? .plain)
+    }
+
     // MARK: - Transactions
 
     /// Buys `count` of `item` from the merchant. Bought items arrive honest
@@ -183,6 +188,7 @@ public final class BarterSession {
         guard gold >= price else {
             throw BarterError.playerCannotAfford(price: Int64(price), gold: gold)
         }
+        let unitValue = tradedValue(of: item, from: legs.first?.0 ?? merchant)
         for (leg, legPrice) in zip(legs, prices) {
             try inventory.exchange(
                 giving: (inventory.goldFormID, legPrice),
@@ -193,7 +199,7 @@ public final class BarterSession {
             )
         }
         inventory.countBarter()
-        return BarterTransaction(count: count, gold: price, unitValue: value(of: item))
+        return BarterTransaction(count: count, gold: price, unitValue: unitValue)
     }
 
     /// Sells `count` of `item` to the merchant. Honest copies go first. A non-fence
@@ -227,6 +233,7 @@ public final class BarterSession {
             throw BarterError.merchantCannotAfford(price: Int64(asked), gold: gold)
         }
         let price = min(asked, max(0, gold))
+        let unitValue = tradedValue(of: item, from: player)
         try gatherGold(price)
         try inventory.exchange(
             giving: (item, count),
@@ -236,7 +243,7 @@ public final class BarterSession {
             laundering: rules.vendor?.buysStolen == true
         )
         inventory.countBarter()
-        return BarterTransaction(count: count, gold: price, unitValue: value(of: item))
+        return BarterTransaction(count: count, gold: price, unitValue: unitValue)
     }
 
     /// Moves gold from the vendor's own inventory into the chest when the chest alone
