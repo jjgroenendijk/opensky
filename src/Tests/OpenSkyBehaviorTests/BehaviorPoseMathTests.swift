@@ -97,7 +97,9 @@ struct BehaviorPoseMathTests {
                 translation: SIMD3(4, 0, 0), rotation: rotation(degrees: 40)
             )
         )
-        #expect(abs(motion.translation.x - 3) < tolerance)
+        // The travel is seen from the earlier sample, which faces 10 degrees left.
+        #expect(abs(motion.translation.x - 3 * cos(10 * .pi / 180)) < tolerance)
+        #expect(abs(motion.translation.y + 3 * sin(10 * .pi / 180)) < tolerance)
         // 40 - 10 = 30 degrees about z, so the quaternion's z lane is sin(15).
         #expect(abs(motion.rotation.vector.z - sin(15 * .pi / 180)) < 1e-4)
     }

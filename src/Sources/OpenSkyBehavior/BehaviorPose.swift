@@ -282,7 +282,7 @@ nonisolated public enum BehaviorPoseMath: Sendable {
         return bones
     }
 
-    /// The travel between two samples of the same root bone, in the earlier sample's
+    /// The travel between two samples of a clip's reference frame, in the earlier sample's
     /// frame. `isExtracted` is the caller's to state.
     static func rootMotion(
         from previous: HKABonePose,
@@ -290,7 +290,8 @@ nonisolated public enum BehaviorPoseMath: Sendable {
         isExtracted: Bool = false
     ) -> BehaviorRootMotion {
         BehaviorRootMotion(
-            translation: current.translation - previous.translation,
+            translation: previous.rotation.inverse
+                .act(current.translation - previous.translation),
             rotation: normalized(previous.rotation.inverse * current.rotation),
             isExtracted: isExtracted
         )

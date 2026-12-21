@@ -85,9 +85,6 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         /// A mirrored clip played unmirrored, because the character file has no
         /// `hkbMirroredSkeletonInfo`.
         case clipMirrored
-        /// A clip's `hkaAnimatedReferenceFrame` is not the even-sampled kind, and its
-        /// travel was approximated by differencing the root bone.
-        case clipExtractedMotionApproximated
         /// A blender subtracted-last-child blend was run as an ordinary blend.
         case blenderSubtractLastChild
         /// A `hkbBehaviorReferenceGenerator` names a behavior file no source

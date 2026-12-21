@@ -104,11 +104,12 @@ a ground probe the ground is flat at that height, so `hkbFootIkModifier` does no
 One update returns:
 
 - `bones`: a local transform for every skeleton bone. The root bone stays at its reference pose.
-- `rootMotion`: the root bone's travel this update, as translation and rotation. It is never
-  applied to `bones`. A walk clip that bakes travel into the root would walk the whole skeleton
-  away from the origin. The character controller decides where the character goes
-  ([walk mode](../world/walk-mode.md)). A clip that wraps inside an update reports the travel to the
-  window end plus the travel from the window start, not the negative jump of a plain difference.
+- `rootMotion`: the travel of the clips' reference frames this update, as translation and rotation,
+  seen from the frame at the start of the update. It is never applied to `bones`. The character
+  controller decides where the character goes ([walk mode](../world/walk-mode.md)). A clip that loops
+  inside an update reports the travel to the window end, one full window for each extra loop, and the
+  travel from the window start. A clip without a reference frame reports none, however far its root
+  bone moves.
 - `firedEvents`: every event the update saw, in raise order.
 - `time`: seconds of graph time this instance has run.
 
@@ -133,8 +134,6 @@ These are guesses, marked as guesses:
   ([parametric blend](../../skyrim/animation/behavior-clips.md#parametric-blend)). That only the
   leader of a synced blender raises annotations is also a choice; authored triggers still fire
   from every child.
-- Without a reference frame, root motion is the difference of two samples of the root bone, in
-  its own local frame ([walk mode](../world/walk-mode.md)).
 - The pose matching frame has its heading about up removed, so a ragdoll matches whichever way
   it faces. The source does not say whether Havok removes it. The pelvis speed is the live
   pelvis bone's travel per second, in model space.

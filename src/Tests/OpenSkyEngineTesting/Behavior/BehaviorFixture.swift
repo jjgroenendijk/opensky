@@ -381,10 +381,16 @@ public enum BehaviorFixture {
 
     // MARK: - Clips
 
+    /// Travel of 30 units along +X in one second.
+    private static let rampFrame = HKADefaultAnimatedReferenceFrame(
+        up: SIMD4(0, 0, 1, 0), forward: SIMD4(0, 1, 0, 0), duration: 1,
+        samples: [SIMD4(0, 0, 0, 0), SIMD4(30, 0, 0, 0)], unresolved: []
+    )
+
     /// The shared synthetic spline clip: one second long, one transform track
     /// whose translation.x ramps 0 to 30, bound onto `boneIndex`. Bone 1 by
     /// default, because bone 0 is the root and its travel is extracted rather
-    /// than posed.
+    /// than posed. `carriesExtractedMotion` adds a reference frame with the same ramp.
     public static func splineClip(
         boneIndex: Int = 1,
         carriesExtractedMotion: Bool = false,
@@ -408,7 +414,8 @@ public enum BehaviorFixture {
                 transformTrackToBoneIndices: [boneIndex],
                 floatTrackToSlotIndices: [],
                 blendHint: 0
-            )
+            ),
+            referenceFrame: carriesExtractedMotion ? rampFrame : nil
         )
     }
 }

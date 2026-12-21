@@ -64,11 +64,6 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
     /// How many times the clip has wrapped since activation, so an acyclic
     /// trigger can fire on the first cycle only.
     var cycleCount = 0
-    /// Root bone at `previousLocalTime`, and at the two edges of the clip
-    /// window, so a wrap can report the travel across the seam.
-    var previousRootPose: HKABonePose?
-    var windowStartRootPose: HKABonePose?
-    var windowEndRootPose: HKABonePose?
     /// Seconds since activation, for a timer modifier.
     var elapsed: Float = 0
     /// True once a timer modifier has raised its alarm.

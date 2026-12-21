@@ -28,24 +28,28 @@ nonisolated extension HKADefaultAnimatedReferenceFrame {
         )
     }
 
-    /// The travel from `start` to `end`, through the clip's end and start when it
-    /// wrapped. `window` bounds the played part of the clip.
+    /// The travel from `start` to `end`. A looped clip travels to the window edge, over the
+    /// full window for each extra loop, and on from the other edge. `loops` is below 0
+    /// when the clip plays backwards.
     func motion(
-        from start: Float, to end: Float, wrapped: Bool, window: ClosedRange<Float>
+        from start: Float, to end: Float, loops: Int, window: ClosedRange<Float>
     ) -> BehaviorRootMotion {
-        guard let from = pose(at: start), let to = pose(at: end) else {
-            return .identity
-        }
+        let (leaves, enters) = loops < 0
+            ? (window.lowerBound, window.upperBound) : (window.upperBound, window.lowerBound)
         guard
-            wrapped,
-            let windowEnd = pose(at: window.upperBound),
-            let windowStart = pose(at: window.lowerBound)
-        else {
+            let from = pose(at: start), let to = pose(at: end),
+            let exit = pose(at: leaves), let entry = pose(at: enters)
+        else { return .identity }
+        guard loops != 0 else {
             return BehaviorPoseMath.rootMotion(from: from, to: to, isExtracted: true)
         }
+        var travel = BehaviorPoseMath.rootMotion(from: from, to: exit, isExtracted: true)
+        let round = BehaviorPoseMath.rootMotion(from: entry, to: exit, isExtracted: true)
+        for _ in 1 ..< max(abs(loops), 1) {
+            travel = BehaviorPoseMath.concatenating(travel, round)
+        }
         return BehaviorPoseMath.concatenating(
-            BehaviorPoseMath.rootMotion(from: from, to: windowEnd, isExtracted: true),
-            BehaviorPoseMath.rootMotion(from: windowStart, to: to, isExtracted: true)
+            travel, BehaviorPoseMath.rootMotion(from: entry, to: to, isExtracted: true)
         )
     }
 }
