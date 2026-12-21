@@ -565,4 +565,12 @@ extension NPCMovementRuntime {
     public func isWalking(_ actor: ReferenceKey) -> Bool {
         movers[actor] != nil
     }
+
+    /// The point `actor`'s walk heads for now, or nil when it does not walk.
+    public func pathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
+        guard let mover = movers[actor] else { return nil }
+        let points = mover.path.waypoints
+        return points.indices.contains(mover.waypointIndex) ? points[mover.waypointIndex]
+            : mover.path.target
+    }
 }

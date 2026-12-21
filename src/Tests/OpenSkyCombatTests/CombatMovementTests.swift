@@ -30,10 +30,14 @@ struct CombatMovementTests {
     ) -> [CombatBehaviorStep] {
         var steps: [CombatBehaviorStep] = []
         var elapsed: Float = 0
+        var inputs = inputs
         while elapsed < seconds {
             let step = machine.step(seconds: Fixture.step, inputs: inputs)
             if case .approach? = step.command {
                 machine.noteAdvance(reached: reached)
+            }
+            if case let .reposition(point)? = step.command {
+                inputs.pathPoint = point
             }
             steps.append(step)
             elapsed += Fixture.step
@@ -81,6 +85,8 @@ struct CombatMovementTests {
         let point = Self.repositions(steps).first
         #expect(abs((point?.x ?? 0) - middle) < 0.01)
         #expect(steps.contains { $0.pace == .run })
+        let marks = steps.compactMap(\.failedAdvanceDistance)
+        #expect(marks == [Fixture.reach + machine.advanceRadii(far).inner])
         var arrived = far
         arrived.actorPosition = point ?? .zero
         Self.run(&machine, seconds: 0.1, inputs: arrived)
@@ -199,21 +205,23 @@ struct CombatMovementTests {
         #expect(abs(point.x - inputs.distance) < 0.01)
         #expect(abs(point.y) >= 96 && abs(point.y) <= 256)
         #expect(steps.last?.pace == .fastWalk)
+        inputs.pathPoint = point
         Fixture.run(&machine, until: { $0.phase == .windup }, limit: 5, inputs: inputs)
         #expect(machine.pathMoveKind == "strafe")
         var arrived = inputs
         arrived.actorPosition = point
+        arrived.pathPoint = nil
         Fixture.run(&machine, until: { $0.pathMoveKind == nil }, limit: 5, inputs: arrived)
         #expect(machine.pathMoveKind == nil)
     }
 
-    @Test func aStrafeThatNeverArrivesStopsAfterFiveSeconds() {
+    @Test func aStrafeGoesOnAsLongAsItsPath() {
         var (machine, inputs) = Self.archer()
         Fixture.run(&machine, until: { $0.pathMoveKind == "strafe" }, inputs: inputs)
-        let steps = Fixture.run(
-            &machine, until: { $0.pathMoveKind != "strafe" }, limit: 6, inputs: inputs
-        )
-        #expect(steps.contains { $0.command == .hold })
+        inputs.pathPoint = SIMD3(inputs.distance, 200, 0)
+        Fixture.run(&machine, until: { $0.pathMoveKind != "strafe" }, limit: 6, inputs: inputs)
+        #expect(machine.pathMoveKind == "strafe")
+        #expect(machine.pathMoveCount == 1)
     }
 
     @Test func aStyleSetsTheMovementAndStrafeSettings() {
@@ -227,20 +235,24 @@ struct CombatMovementTests {
         #expect(CombatBehaviorSettings.standard.movement == nil)
     }
 
-    @Test func aFailedAdvanceAsksNoNewPathForASecond() {
+    /// A quarter second, or a whole one to a target already marked unreachable.
+    @Test(arguments: [(false, Float(0.25)), (true, 1)])
+    func aFailedAdvanceWaitsBeforeItAsksANewPath(isMarked: Bool, wait: Float) {
         var machine = Self.styled()
         let inputs = Fixture.inputs(distance: 2000)
-        #expect(machine.asksAdvancePath)
+        #expect(machine.asksAdvancePath(isMarked: isMarked))
         machine.noteAdvance(reached: false)
-        #expect(!machine.asksAdvancePath)
+        #expect(!machine.asksAdvancePath(isMarked: isMarked))
         machine.noteAdvance(reached: true)
-        #expect(machine.asksAdvancePath, "a path that reached its goal clears the wait")
+        #expect(
+            machine.asksAdvancePath(isMarked: isMarked), "a path that reached its goal clears it"
+        )
         machine.noteAdvance(reached: false)
         var waited = 0
-        while !machine.asksAdvancePath, waited < 1000 {
+        while !machine.asksAdvancePath(isMarked: isMarked), waited < 1000 {
             _ = machine.step(seconds: Fixture.step, inputs: inputs)
             waited += 1
         }
-        #expect(abs(Float(waited) * Fixture.step - 1) <= 2 * Fixture.step)
+        #expect(abs(Float(waited) * Fixture.step - wait) <= 2 * Fixture.step)
     }
 }

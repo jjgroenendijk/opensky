@@ -13,7 +13,6 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
 
     struct Move: Equatable, Sendable {
         var kind: Kind
-        var destination: SIMD3<Float>?
         var startedAt: Float
         /// The stalk is walking back into its band.
         var isJogging = false
@@ -62,7 +61,7 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
         }
         if pending == nil {
             if inputs.distance < inputs.reach + rules.settings.stalkBand {
-                return begin(.stalk, destination: nil)
+                return begin(.stalk)
             }
             pending = Self.choices
         }
@@ -90,8 +89,8 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
         pending = nil
     }
 
-    private mutating func begin(_ kind: Kind, destination: SIMD3<Float>?) -> Order? {
-        move = Move(kind: kind, destination: destination, startedAt: clock)
+    private mutating func begin(_ kind: Kind) -> Order? {
+        move = Move(kind: kind, startedAt: clock)
         startedCount += 1
         return kind == .stalk ? nil : Order(command: .hold)
     }
@@ -103,14 +102,14 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
         case .flank:
             guard let goal = rules.goal, fitsAngle(goal.bearing, inputs: inputs, rules: rules)
             else { return nil }
-            _ = begin(.flank, destination: goal.point)
+            _ = begin(.flank)
             return Order(
                 command: .reposition(goal.point), pace: rules.approachPace, pacesByDistance: true,
                 booksPlace: goal.bearing
             )
         case .chase:
             let point = rules.chasePoint
-            _ = begin(.chase, destination: point)
+            _ = begin(.chase)
             return Order(
                 command: .approach(point), pace: rules.approachPace, pacesByDistance: true,
                 booksPlace: rules.goal?.bearing
@@ -120,10 +119,10 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
             let point = CombatPathMoves.point(
                 inputs, turnedBy: 0, radius: rules.settings.flankDistance
             )
-            _ = begin(.flankDistant, destination: point)
+            _ = begin(.flankDistant)
             return Order(command: .reposition(point), pace: .run)
         case .watch, .stalk:
-            return begin(.watch, destination: nil)
+            return begin(.watch)
         }
     }
 
@@ -157,18 +156,13 @@ nonisolated extension CombatFlankLoop {
             }
             return nil
         case .flank, .chase, .flankDistant:
-            let arrived = running.kind != .chase && running.destination.map {
-                let offset = $0 - inputs.actorPosition
-                return simd_length(SIMD2(offset.x, offset.y)) <= CombatCloseMoveLoop.arrivalRadius
-            } ?? true
             let caught = running.kind == .chase && inputs.distance <= rules.strikingDistance
-            let timedOut = elapsed >= CombatCloseMoveLoop.timeoutSeconds
-            guard arrived || caught || timedOut else { return nil }
+            guard inputs.pathPoint == nil || caught else { return nil }
             move = nil
             if running.kind == .flank, inputs.distance > rules.strikingDistance {
                 return start(.chase, inputs: inputs, rules: rules)
             }
-            return timedOut ? Order(command: .hold) : nil
+            return nil
         }
     }
 

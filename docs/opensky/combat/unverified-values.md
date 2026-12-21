@@ -30,7 +30,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Image space cross-fade curve | Linear rise and fall over the script's fade time | [image space](../rendering/image-space.md) |
 | Terrain LOD cut skirt depth | 1000 units per level step: 1000 at level 4 up to 4000 at level 32 | [distant LOD](../world/distant-lod.md#skirts) |
 | Dual power attack stamina | The sum of both weapons' power attack costs | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
-| NPC dual-wield swing order | Without a combat style: right, left, then both, in turn | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
 | Dual strike damage | Each weapon lands one blow on the contact frame, right first | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
 | Melee cast volume | Half height 0.25 x capsule height, radius 0.75 x capsule radius; used for objects, and for actors when the cone holds nobody | [melee combat](melee.md) |
 | Melee clear line | From the top of the player's body to the top of the target's | [melee combat](melee.md) |
@@ -58,9 +57,10 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | NPC archer ammunition and shot roll | Needs one arrow and spends none; the shot chance is rolled at the end of each gap between attacks | [archery](archery.md#npc-archers) |
 | Spell-fire fallback | A hand whose graph raises no spell-fire event releases or starts its spell after 0.4 s | [spellcasting](../magic/spellcasting.md#casting-cues) |
 | Bounced arrow | Flies on as a harmless projectile and lies where it lands; one that lands on an actor is gone | [projectiles](projectiles.md) |
-| Close-range move arrival | A back off, circle, or fallback has arrived within 32 units of its point | [combat style](combat-style.md) |
-| Close-range move timeout | A close-range move that has not arrived after 5 s fails | [combat style](combat-style.md) |
-| Target moving away | A target moves away when its speed away from the actor is above 1 unit a second | [combat style](combat-style.md) |
+| Close-range per-fighter distance | Both actors' radii | [combat style](combat-style.md) |
+| Unreachable mark | A weapon or spell is out of range when its own reach is at most the mark, with body sizes on neither side | [combat movement](movement.md#unreachable-targets) |
+| Score past the mark | A tenth, as for a target out of reach | [combat movement](movement.md#unreachable-targets) |
+| Target moving away | A target moves away when its speed away from the actor is above 1 unit a second. An actor moves toward its target above the same speed | [combat style](combat-style.md) |
 | Bare-hand block | Bare hands block only with a shield, and never bash | [combat blocking](blocking.md#in-opensky) |
 | Block attack distance | The per-fighter distance is both actors' radii | [combat blocking](blocking.md#in-opensky) |
 | `CSME` bash defaults | A missing bash value reads as 1 | [combat blocking](blocking.md#in-opensky) |

@@ -37,10 +37,18 @@ nonisolated public struct CombatCloseRangeSettings: Equatable, Sendable {
     public var fallbackTargetFacingDegrees: Float = 60
     /// A circle side fails when its point lies further off the target's facing.
     public var circleTargetFacingDegrees: Float = 75
-    /// A circle ends early when the target's distance half a second ahead passes this,
-    /// and a fallback is cancelled past `fallbackBreakDistance`.
+    /// A circle ends early when the target's distance half a second ahead passes this plus
+    /// both radii, and a fallback is cancelled past `fallbackBreakDistance` plus both.
     public var circleBreakDistance: Float = 1024
     public var fallbackBreakDistance: Float = 256
+    /// A circle ends early when its path point lies within this share of the reach of the target.
+    public var circlePathReachShare: Float = 0.5
+    /// A fallback may be cancelled only further than this many radii from its path point.
+    public var fallbackPathRadii: Float = 1.5
+    /// A fallback is cancelled when its path point lies within this angle of the target, or
+    /// off it by an angle in the sideways band, in degrees.
+    public var fallbackTowardDegrees: Float = 20
+    public var fallbackSidewaysDegrees: ClosedRange<Float> = 90 ... 160
 
     public init() {}
 }

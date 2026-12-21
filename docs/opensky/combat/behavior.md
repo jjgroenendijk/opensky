@@ -94,7 +94,7 @@ Every value here is OpenSky's. So they are chosen in the open, with a reason eac
 
 | Setting | Value | Why this value |
 | --- | --- | --- |
-| Attack interval | 1.6 s | Slow enough to block, draw a bow, and see what happened between blows. Only an actor without a combat style, and an archer, waits it; a styled actor rolls its [attack chance](../../skyrim/formats/combat-style.md#attack-and-bash-chances) |
+| Attack interval | 1.6 s | Slow enough to block, draw a bow, and see what happened between blows. Only an archer waits it; a melee actor rolls its [attack chance](../../skyrim/formats/combat-style.md#attack-and-bash-chances) |
 | Windup | 0.45 s | About where the vanilla one-handed attack clip puts its `HitFrame` |
 | Recovery | 0.35 s | Follow-through with no new attack |
 | Stagger | 0.7 s | How long a hit holds the attack away |
@@ -137,7 +137,7 @@ melee) mostly closes in and swings, and one on a magic style stands off and cast
 
 The in-reach chances never reach 1, so the other choice stays possible. A member a record leaves
 out, or a value that is not finite or not positive, counts as the neutral value. An actor with no
-style uses the settings unchanged.
+style of its own has the [default style](combat-style.md#actors).
 
 ## Blocking
 
@@ -145,12 +145,8 @@ The block query answers for everyone. The player's comes from the melee runtime'
 other actor's comes from its machine's `blocking` phase. A blocked hit in either direction uses the
 same damage formula.
 
-An actor with a combat style runs the game's block loop: block attack, offensive bash, and block
-on every pass, a 0.25 s wait when none passes, and bashes from a held guard
-([combat blocking](blocking.md)).
-
-An actor without a style rolls the block chance once per attack cycle, when it enters the gap, not
-once per step. So the block chance means what it says: per attack, not per sixtieth of a second.
+Every actor runs the game's block loop: block attack, offensive bash, and block on every pass, a
+0.25 s wait when none passes, and bashes from a held guard ([combat blocking](blocking.md)).
 
 ## Game settings
 

@@ -20,7 +20,8 @@ extension CellNPCMovers {
     public func moveActor(
         _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
-        walkRunBlend: Float? = nil, targetInterior: FormID? = nil, isCombat: Bool = false
+        walkRunBlend: Float? = nil, targetInterior: FormID? = nil, isCombat: Bool = false,
+        endTolerance: Float? = nil
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -44,8 +45,10 @@ extension CellNPCMovers {
             )
         var query = pathQuery(for: actor, from: standing.position, to: point)
         query.targetInterior = targetInterior
+        let planned = isCombat && staticVia == nil ? combatPath(query, within: endTolerance)
+            : plannedPath(query, staticVia: staticVia)
         let path: NavigationPath
-        switch plannedPath(query, staticVia: staticVia) {
+        switch planned {
         case let .path(found): path = found
         case let .miss(reason): return .noPath(reason)
         }
@@ -116,7 +119,7 @@ extension CellNPCMovers {
         )
     }
 
-    private func pathQuery(
+    func pathQuery(
         for actor: ReferenceKey, from start: SIMD3<Float>, to point: SIMD3<Float>
     ) -> NavigationPathQuery {
         var query = NavigationPathQuery(
@@ -227,7 +230,7 @@ extension CellNPCMovers {
 
 extension CellNPCMovers {
     /// The static curve through `staticVia`, else the navmesh path, else the swim trail.
-    private func plannedPath(
+    func plannedPath(
         _ query: NavigationPathQuery, staticVia: [SIMD3<Float>]?
     ) -> NavigationPathResult {
         let (start, point) = (query.start, query.target)

@@ -52,7 +52,8 @@ extension CombatLoopRuntime.WeaponReadiness {
             guard
                 let best = CombatWeaponChoice.best(
                     options, distance: simd_distance(actor.feet, target.feet),
-                    radii: actor.capsule.radius * actor.scale + target.radius
+                    radii: actor.capsule.radius * actor.scale + target.radius,
+                    unreachable: owner.unreachableDistance(of: key, toward: targetKey)
                 ),
                 !best.isEquipped
             else { continue }
@@ -71,19 +72,23 @@ extension CombatLoopRuntime.WeaponReadiness {
         _ weapon: CombatCarriedWeapon, of actor: CombatActorObservation, style: CombatStyleTuning
     ) -> CombatWeaponOption {
         let range: (minimum: Float, maximum: Float)
+        let struck: Float
         if weapon.isRanged {
             let archery = NPCArcheryRange(style: style, radius: 0)
             range = (archery.minimum, archery.longest)
+            struck = archery.longest
         } else {
             let reach = MeleeSwing.reach(
                 weapon: weapon.profile, settings: owner.settings, actorScale: actor.scale,
                 unarmedReach: actor.unarmedReach
             )
             range = (0, reach + CombatWeaponChoice.meleeRangeSlack)
+            struck = reach
         }
         return CombatWeaponOption(
             item: weapon.item, score: CombatWeaponChoice.baseScore(weapon, style: style),
-            minimum: range.minimum, maximum: range.maximum, isEquipped: weapon.isEquipped
+            minimum: range.minimum, maximum: range.maximum, isEquipped: weapon.isEquipped,
+            reach: struck
         )
     }
 }

@@ -95,7 +95,7 @@ extension CombatMotionAdapter {
     }
 
     /// `state packages` shows a combat move's result as `lastMove`, as it does a package's.
-    private func recorded(_ result: NPCMoveCommandResult, for key: ReferenceKey) -> Bool {
+    func recorded(_ result: NPCMoveCommandResult, for key: ReferenceKey) -> Bool {
         game.packages.recordMove(result, for: key)
         return result == .started
     }

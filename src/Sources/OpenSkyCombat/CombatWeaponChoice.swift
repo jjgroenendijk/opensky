@@ -33,6 +33,8 @@ nonisolated struct CombatWeaponOption: Equatable, Sendable {
     let minimum: Float
     let maximum: Float
     let isEquipped: Bool
+    /// How far it strikes, without the slack in `maximum`.
+    var reach: Float = .infinity
 }
 
 nonisolated enum CombatWeaponChoice {
@@ -62,8 +64,11 @@ nonisolated enum CombatWeaponChoice {
         return weapon.flags.contains(.boundWeapon) ? weighted + boundWeaponBonus : weighted
     }
 
-    /// The score at `distance`, with `radii` the two bodies' radii together.
-    static func score(_ option: CombatWeaponOption, distance: Float, radii: Float) -> Float {
+    /// The score at `distance`, with `radii` the two bodies' radii together. An option that
+    /// does not strike past `unreachable`, the target's mark, counts as out of reach.
+    static func score(
+        _ option: CombatWeaponOption, distance: Float, radii: Float, unreachable: Float? = nil
+    ) -> Float {
         var score = option.score
         if distance > doublingDistance {
             score *= 2
@@ -71,8 +76,9 @@ nonisolated enum CombatWeaponChoice {
         let reach = option.maximum + radii
         let farthest = reach + (option.isEquipped ? heldReachSlack : 0)
         let closest = option.minimum + radii + (option.isEquipped ? 0 : unheldCloseSlack)
-        if distance > farthest {
-            score *= outOfRangeShare * reach / distance
+        let isCutOff = unreachable.map { option.reach <= $0 } ?? false
+        if distance > farthest || isCutOff {
+            score *= outOfRangeShare * min(1, reach / max(distance, 1))
         } else if option.minimum > 0, distance < closest {
             score *= outOfRangeShare
         }
@@ -81,11 +87,13 @@ nonisolated enum CombatWeaponChoice {
 
     /// The best option at `distance`; the first one wins a tie.
     static func best(
-        _ options: [CombatWeaponOption], distance: Float, radii: Float
+        _ options: [CombatWeaponOption], distance: Float, radii: Float, unreachable: Float? = nil
     ) -> CombatWeaponOption? {
         var best: (option: CombatWeaponOption, score: Float)?
         for option in options {
-            let value = score(option, distance: distance, radii: radii)
+            let value = score(
+                option, distance: distance, radii: radii, unreachable: unreachable
+            )
             if let current = best, value <= current.score {
                 continue
             }

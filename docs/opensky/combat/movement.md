@@ -11,7 +11,7 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/movement.md).
 
 ## In OpenSky
 
-A melee NPC with a combat style runs these parts of the close loop:
+A melee NPC runs these parts of the close loop:
 
 - the in-range moves ([close-range movement](../../skyrim/formats/combat-style.md#close-range-movement));
 - the advance to a free place, and the reposition when it stands out of its place;
@@ -21,7 +21,27 @@ A melee NPC with a combat style runs these parts of the close loop:
 A melee NPC whose style has the flanking flag runs the flanking loop in place of the advance and
 the close moves.
 
-A styled archer rolls the strafe every 0.25 s and strafes while it draws. It tries no cover, no
+An archer rolls the strafe every 0.25 s and strafes while it draws. It tries no cover, no
 attack location, and no circle.
 
-- Each move has arrived within 32 units of its point and fails after 5 s, as the in-range moves do.
+- Each move ends when the mover ends its walk, as the in-range moves do. A path that ends further
+  from its point than the actor's radius or 64 units, whichever is larger, is refused.
+
+## Unreachable targets
+
+The game's rules are on
+[combat paths](../../skyrim/ai/navigation-off-mesh.md#combat-paths).
+
+- The mover refuses a fighter's path when the fighter or the goal stands in a cell without navmesh
+  data. It also refuses one that stops short of the goal and ends within 64 units of the fighter.
+- A refused advance asks again every 0.25 s. After 1 s it fails and marks the target. While the
+  mark is set, the advance asks once and then waits for its next failure.
+- `CombatLoopRuntime` keeps one mark for each fighter: the target and the advance's inner radius
+  plus the weapon's reach. The weapon choice treats a weapon that does not strike past the mark as
+  out of reach, and the machine leaves out a spell that does not.
+- Every 3 s the runtime asks the mover where a path to the target would end. The mark goes away
+  when that is within both actors' radii of the target.
+
+For example, a bandit with a sword and a bow is 600 units from a player on a rock. After 1 s its
+advance fails. The sword keeps a tenth of its score, so at the next choice the bandit puts it away
+and draws the bow.

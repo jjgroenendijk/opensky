@@ -14,18 +14,11 @@ nonisolated struct CombatCloseMoveLoop: Equatable, Sendable {
 
     struct Move: Equatable, Sendable {
         var kind: Kind
-        var destination: SIMD3<Float>
         /// The other circle side, tried once when no path reaches the first.
         var alternate: SIMD3<Float>?
-        var startedAt: Float
         var nextCheck: Float
-        var lastDistance: Float
     }
 
-    /// A move closer than this to its point has arrived. Ours.
-    static let arrivalRadius: Float = 32
-    /// A move that has not arrived after this long fails. Ours.
-    static let timeoutSeconds: Float = 5
     /// Faster than this away from the actor, in units a second, a target moves away. Ours.
     static let movingAwaySpeed = CombatApproachRule.movingAwaySpeed
 
@@ -71,8 +64,8 @@ nonisolated struct CombatCloseMoveLoop: Equatable, Sendable {
                 let check = kind == .fallBack ? rules.settings.fallbackFirstCheckSeconds : rules
                     .settings.checkSeconds
                 move = Move(
-                    kind: kind, destination: first, alternate: points.dropFirst().first,
-                    startedAt: now, nextCheck: now + check, lastDistance: inputs.distance
+                    kind: kind, alternate: points.dropFirst().first,
+                    nextCheck: now + check
                 )
                 startedCount += 1
                 return .reposition(first)
@@ -91,20 +84,18 @@ nonisolated struct CombatCloseMoveLoop: Equatable, Sendable {
             nextPass = now
             return nil
         }
-        running.destination = alternate
         running.alternate = nil
         move = running
         return .reposition(alternate)
     }
 
-    /// Starts a walk to a free place around the target, which ends on arrival.
+    /// Starts a walk to a free place around the target, which ends with its path.
     mutating func startReposition(
-        to point: SIMD3<Float>, now: Float, inputs: CombatBehaviorInputs,
-        settings: CombatCloseRangeSettings
+        to point: SIMD3<Float>, now: Float, settings: CombatCloseRangeSettings
     ) -> CombatMovementCommand {
         move = Move(
-            kind: .reposition, destination: point, alternate: nil, startedAt: now,
-            nextCheck: now + settings.checkSeconds, lastDistance: inputs.distance
+            kind: .reposition, alternate: nil,
+            nextCheck: now + settings.checkSeconds
         )
         startedCount += 1
         return .reposition(point)
@@ -246,12 +237,9 @@ nonisolated extension CombatCloseMoveLoop {
         _ running: Move, now: Float, inputs: CombatBehaviorInputs, rules: Rules
     ) -> CombatMovementCommand? {
         guard now >= running.nextCheck else { return nil }
-        let outcome = outcome(of: running, now: now, inputs: inputs, rules: rules)
+        let outcome = outcome(of: running.kind, inputs: inputs, settings: rules.settings)
         guard outcome != .running else {
-            var next = running
-            next.nextCheck = now + rules.settings.checkSeconds
-            next.lastDistance = inputs.distance
-            move = next
+            move?.nextCheck = now + rules.settings.checkSeconds
             return nil
         }
         move = nil
@@ -261,36 +249,58 @@ nonisolated extension CombatCloseMoveLoop {
         return .hold
     }
 
+    /// Every move succeeds when the walker ends its path; no distance or time ends it.
     private func outcome(
-        of running: Move, now: Float, inputs: CombatBehaviorInputs, rules: Rules
+        of kind: Kind, inputs: CombatBehaviorInputs, settings: CombatCloseRangeSettings
     ) -> Outcome {
-        let towardTarget = inputs.distance < running.lastDistance - 1
-        let offset = running.destination - inputs.actorPosition
-        let arrived = simd_length(SIMD2(offset.x, offset.y)) <= Self.arrivalRadius
-        let ahead = inputs.targetPosition + inputs.targetVelocity * 0.5 - inputs.actorPosition
-        let aheadDistance = simd_length(SIMD2(ahead.x, ahead.y))
-        switch running.kind {
+        guard let pathPoint = inputs.pathPoint else { return .succeeded }
+        switch kind {
         case .backOff:
-            if arrived || towardTarget || inputs.distance >= rules.backOffDistance {
-                return .succeeded
-            }
+            return Self.movesIn(inputs) ? .succeeded : .running
         case .circle:
-            if arrived || aheadDistance > rules.settings.circleBreakDistance {
-                return .succeeded
-            }
+            let nearTarget = Self.planar(pathPoint - inputs.targetPosition)
+            let ends = inputs.distanceAhead > settings.circleBreakDistance + inputs.fighterRadii
+                || simd_length(nearTarget) < settings.circlePathReachShare * inputs.reach
+            return ends ? .succeeded : .running
         case .reposition:
-            if arrived {
-                return .succeeded
-            }
+            return .running
         case .fallBack:
-            if arrived {
-                return .succeeded
-            }
-            if towardTarget || aheadDistance > rules.settings.fallbackBreakDistance {
-                return .cancelled
-            }
+            return Self.cancelsFallBack(at: pathPoint, inputs: inputs, settings: settings)
+                ? .cancelled : .running
         }
-        return now - running.startedAt >= Self.timeoutSeconds ? .cancelled : .running
+    }
+
+    /// Near its path point a retreat is never cancelled.
+    private static func cancelsFallBack(
+        at pathPoint: SIMD3<Float>, inputs: CombatBehaviorInputs,
+        settings: CombatCloseRangeSettings
+    ) -> Bool {
+        let toPoint = planar(pathPoint - inputs.actorPosition)
+        guard simd_length(toPoint) > settings.fallbackPathRadii * inputs.actorRadius
+        else { return false }
+        if
+            inputs.distanceAhead > settings.fallbackBreakDistance + inputs.fighterRadii
+            || movesIn(inputs)
+        {
+            return true
+        }
+        let toTarget = planar(inputs.targetPosition - inputs.actorPosition)
+        guard simd_length(toPoint) > 0, simd_length(toTarget) > 0 else { return false }
+        let cosine = simd_dot(simd_normalize(toPoint), simd_normalize(toTarget))
+        let degrees = acos(min(max(cosine, -1), 1)) * 180 / .pi
+        return degrees <= settings.fallbackTowardDegrees
+            || settings.fallbackSidewaysDegrees.contains(degrees)
+    }
+
+    /// The actor itself moves toward its target.
+    static func movesIn(_ inputs: CombatBehaviorInputs) -> Bool {
+        let toTarget = planar(inputs.targetPosition - inputs.actorPosition)
+        guard simd_length(toTarget) > 0 else { return false }
+        return simd_dot(planar(inputs.actorVelocity), simd_normalize(toTarget)) > movingAwaySpeed
+    }
+
+    private static func planar(_ offset: SIMD3<Float>) -> SIMD2<Float> {
+        SIMD2(offset.x, offset.y)
     }
 
     private func wait(

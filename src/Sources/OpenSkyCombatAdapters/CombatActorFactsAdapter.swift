@@ -153,7 +153,8 @@ extension CombatActorFactsAdapter {
     }
 
     /// ZNAM after template inheritance, read through the load-order CSTY store.
-    /// `packageStyle`, the running package's `CNAM`, comes before `ZNAM`.
+    /// `packageStyle`, the running package's `CNAM`, comes before `ZNAM`. An actor with
+    /// neither has the default style.
     public func combatStyle(
         of key: ReferenceKey, packageStyle: FormID? = nil
     ) -> CombatStyleTuning? {
@@ -249,22 +250,24 @@ extension CombatActorFactsAdapter {
 struct CombatStyleReader {
     let game: any CombatActorFactsHost
 
-    /// The running package's `CNAM`, else `ZNAM` after template inheritance, read
-    /// through the load-order CSTY store.
+    /// The running package's `CNAM`, else `ZNAM` after template inheritance, else the
+    /// default object's style, read through the load-order CSTY store.
     func combatStyle(of key: ReferenceKey, packageStyle: FormID?) -> CombatStyleTuning? {
         guard
             case let .actor(base)? = game.actorWorld.actorValueHolder(for: key)?.subject,
             let resolver = game.combatRecords?.actorValueBaselines?
                 .resolver,
-            let link = packageStyle ?? attempt({ try resolver.templates
-                    .rolling(game.worldState.leveledRoll(
-                        of: key, base: base, with: resolver.templates.leveling
-                    ))
-                    .resolveCombatStyle(base: base).value }),
-            let style = game.combatRecords?.presentationRecords?
-                .combatStyles.resolve(link, fromPlugin: resolver.pluginName)
+            let records = game.combatRecords?.presentationRecords
         else { return nil }
-        return CombatStyleTuning(style: style.record)
+        let link: FormID? = packageStyle ?? attempt {
+            try resolver.templates
+                .rolling(game.worldState.leveledRoll(
+                    of: key, base: base, with: resolver.templates.leveling
+                ))
+                .resolveCombatStyle(base: base).value
+        }
+        let own = records.combatStyles.resolve(link, fromPlugin: resolver.pluginName)
+        return (own ?? records.defaultCombatStyle).map { CombatStyleTuning(style: $0.record) }
     }
 }
 

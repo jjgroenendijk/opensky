@@ -16,6 +16,25 @@ extension CombatMotionAdapter {
         game.streamer.actors.repaceActor(Self.request(key, to: point, pace: pace))
     }
 
+    @discardableResult
+    public func moveActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within tolerance: Float
+    ) -> Bool {
+        var request = pace.map { Self.request(key, to: point, pace: $0) }
+            ?? ActorMoveRequest(key, to: point)
+        request.isCombat = true
+        request.endTolerance = tolerance
+        return recorded(game.streamer.actors.moveActor(request), for: key)
+    }
+
+    public func pathPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        game.streamer.actors.npcPathPoint(of: key)
+    }
+
+    public func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
+        game.streamer.actors.npcCombatPathEnd(of: key, to: point)
+    }
+
     /// The movement type's speeds with the actor's own adjustments, as its mover takes them.
     public func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
         guard

@@ -13,10 +13,8 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
 
     struct Move: Equatable, Sendable {
         var kind: Kind
-        var destination: SIMD3<Float>
         /// The other side, tried once when no path reaches the first.
         var alternate: SIMD3<Float>?
-        var startedAt: Float
     }
 
     private(set) var move: Move?
@@ -42,11 +40,14 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         lastRefusal = reached ? nil : clock
     }
 
-    /// A failed path is asked again only after this wait (docs/skyrim/combat/approach.md).
-    static let pathRetrySeconds: Float = 1
+    /// A failed path is asked again after this wait, and to a target already marked
+    /// unreachable only once an advance (docs/skyrim/ai/navigation-off-mesh.md#combat-paths).
+    static let pathRetrySeconds: Float = 0.25
+    static let markedRetrySeconds: Float = 1
 
-    var asksAdvancePath: Bool {
-        lastRefusal.map { clock - $0 >= Self.pathRetrySeconds } ?? true
+    func asksAdvancePath(isMarked: Bool) -> Bool {
+        let wait = isMarked ? Self.markedRetrySeconds : Self.pathRetrySeconds
+        return lastRefusal.map { clock - $0 >= wait } ?? true
     }
 
     func advanceFailed(after seconds: Float) -> Bool {
@@ -74,6 +75,7 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         pending = nil
         nextPass = clock + seconds
         refusedSince = nil
+        lastRefusal = nil
     }
 
     /// Starts a move to the first of `points`. Nil when there is none.
@@ -81,26 +83,18 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         guard let first = points.first else { return nil }
         move = Move(
             kind: kind,
-            destination: first,
-            alternate: points.dropFirst().first,
-            startedAt: clock
+            alternate: points.dropFirst().first
         )
         startedCount += 1
         return .reposition(first)
     }
 
-    /// One step of the move under way: it ends on arrival, or with a hold after
-    /// `CombatCloseMoveLoop.timeoutSeconds`.
-    mutating func check(actorPosition: SIMD3<Float>) -> CombatMovementCommand? {
-        guard let running = move else { return nil }
-        let offset = running.destination - actorPosition
-        let arrived = simd_length(SIMD2(offset.x, offset.y)) <= CombatCloseMoveLoop.arrivalRadius
-        let timedOut = clock - running.startedAt >= CombatCloseMoveLoop.timeoutSeconds
-        guard arrived || timedOut else { return nil }
+    /// The move under way ends when the walker ends its path.
+    mutating func check(isWalking: Bool) {
+        guard move != nil, !isWalking else { return }
         move = nil
         pending = nil
         refusedSince = nil
-        return timedOut ? .hold : nil
     }
 
     /// No path reaches the move's point. Its other side is tried once; else the move
@@ -111,7 +105,6 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
             move = nil
             return nil
         }
-        running.destination = alternate
         running.alternate = nil
         move = running
         return alternate

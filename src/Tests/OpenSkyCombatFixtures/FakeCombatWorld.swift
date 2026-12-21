@@ -79,6 +79,10 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// Whether a move request finds a path. False is a world with no navmesh
     /// under the point asked for, which the machine has to survive.
     public var movementSucceeds = true
+    /// The point each actor's walk heads for, from its last taken move to its end.
+    public var pathPoints: [ReferenceKey: SIMD3<Float>] = [:]
+    /// Where a combat path from each actor would end.
+    public var pathEnds: [ReferenceKey: SIMD3<Float>] = [:]
     /// The new paces the running walks were given, in order.
     public var repaces: [(key: ReferenceKey, pace: CombatPace)] = []
 
@@ -175,6 +179,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public func place(_ key: ReferenceKey, at feet: SIMD3<Float>) {
         guard let index = actors.firstIndex(where: { $0.key == key }) else { return }
         let previous = actors[index]
+        pathPoints[key] = nil
         actors[index] = CombatActorObservation(
             key: previous.key,
             feet: feet,
@@ -224,11 +229,13 @@ public final class FakeCombatWorld: CombatLoopWorld {
     @discardableResult
     public func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
         moveRequests.append((key: key, point: point))
+        pathPoints[key] = movementSucceeds ? point : pathPoints[key]
         return movementSucceeds
     }
 
     public func stopCombatMovement(of key: ReferenceKey) {
         stopRequests.append(key)
+        pathPoints[key] = nil
     }
 
     public func resumeCombatPackage(for key: ReferenceKey) {

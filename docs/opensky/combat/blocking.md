@@ -11,7 +11,8 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/blocking.md).
 
 ## In OpenSky
 
-An actor with a combat style runs the block loop and bashes as described on the Skyrim page.
+Every actor runs the block loop and bashes as described on the Skyrim page. One without its own
+combat style uses the [default style](combat-style.md#actors).
 
 - A missing `CSME` bash value reads as 1.
 - A bash with a weapon plays `1hm_blockbash.hkx`, and a bash with a shield plays
@@ -19,4 +20,4 @@ An actor with a combat style runs the block loop and bashes as described on the 
   the plain attack clip.
 
 These values are OpenSky's ([unverified combat values](unverified-values.md)).
-`openskycli game state assist` lists each styled fighter's guard and bashes under `guards`.
+`openskycli game state assist` lists each fighter's guard and bashes under `guards`.

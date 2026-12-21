@@ -225,7 +225,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if let outOfRange = advanceOutOfRange(inputs) {
             return outOfRange
         }
-        guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
+        guard secondsSinceCommand >= approachInterval else { return unchanged() }
         return approach(inputs)
     }
 
@@ -433,7 +433,8 @@ nonisolated extension CombatBehaviorMachine {
     /// the target is out of its weapon's absolute range. A chance of 1 draws nothing,
     /// so the seeded sequence stays as it was.
     private mutating func castsFromRange(_ inputs: CombatBehaviorInputs) -> Bool {
-        guard settings.rangedCastChance < 1 else { return true }
+        guard settings.rangedCastChance < 1, inputs.unreachableDistance == nil
+        else { return true }
         let absolute = inputs.strikingDistance(settings: settings) * settings
             .weaponAbsoluteRangeMult
         if inputs.distance > absolute {

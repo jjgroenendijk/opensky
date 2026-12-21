@@ -70,6 +70,10 @@ public protocol CellStreamerActorsPort {
         within tolerance: Float
     ) -> Float?
     func isActorWalking(_ actor: ReferenceKey) -> Bool
+    /// The point the actor's walk heads for now, or nil when it does not walk.
+    func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>?
+    /// Where a combat path from the actor to `point` would end, or nil without one.
+    func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
 }
 
 extension CellStreamerActorsPort {

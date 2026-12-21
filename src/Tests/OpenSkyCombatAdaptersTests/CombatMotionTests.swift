@@ -117,6 +117,21 @@ struct CombatMotionTests {
         #expect(request.isCombat)
     }
 
+    @Test func aMoveNearTheTargetLimitsWhereItsPathEnds() {
+        let actors = host.fakeStreamer.actors
+        actors.moveActorResult = .started
+        let point = SIMD3<Float>(1, 2, 3)
+        #expect(adapter.movement.moveActor(Self.foe, to: point, pace: .fastWalk, within: 64))
+        #expect(actors.moveActorCalls.last?.endTolerance == 64)
+        #expect(actors.moveActorCalls.last?.isCombat == true)
+        #expect(adapter.movement.moveActor(Self.foe, to: point, pace: nil, within: 80))
+        #expect(actors.moveActorCalls.last?.endTolerance == 80)
+        actors.npcPathPointResult = point
+        #expect(adapter.movement.pathPoint(of: Self.foe) == point)
+        #expect(adapter.movement.pathEnd(of: Self.foe, to: point) == nil)
+        #expect(actors.npcCombatPathEndCalls.map(\.actor) == [Self.foe])
+    }
+
     @Test func aFightersSpeedsComeFromItsMover() throws {
         let actors = host.fakeStreamer.actors
         #expect(adapter.movement.walkRunSpeeds(of: Self.foe) == nil)
