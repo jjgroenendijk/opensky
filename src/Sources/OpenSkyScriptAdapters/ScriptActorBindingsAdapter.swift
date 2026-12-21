@@ -31,6 +31,7 @@ public protocol ScriptActorBindingsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var aiWorld: any AIWorldPort { get }
     var combat: any CombatPort { get }
+    var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }

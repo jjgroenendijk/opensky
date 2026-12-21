@@ -52,6 +52,15 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(bridge.silentDeath == nil)
     }
 
+    @Test func stoppingAnActorsCombatEndsItsAlert() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let bridge = fixture.session.bridge
+        var ended: [ReferenceKey] = []
+        bridge.natives.actor.endAlert = { ended.append($0) }
+        #expect(!bridge.stopActorCombat(fixture.key))
+        #expect(ended == [fixture.key])
+    }
+
     @Test func thePlacementAndScriptStateMembersReadTheReference() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         let bridge = fixture.session.bridge

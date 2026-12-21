@@ -103,6 +103,9 @@ public protocol CrimeSessionWorld: AnyObject {
 
     /// Whether `key` fights anyone now. An actor in combat does not hear an alarm.
     func isInCombat(_ key: ReferenceKey) -> Bool
+    /// Whether a guard is free to take a crime: not in combat, not unconscious or
+    /// restrained, and in no scene that may not be interrupted.
+    func canTakeCrime(_ key: ReferenceKey) -> Bool
     /// What the alarm's hostility test reads of `observer` toward `target`.
     func alarmReaction(of observer: ReferenceKey, toward target: ReferenceKey)
         -> AlarmReactionTerms?

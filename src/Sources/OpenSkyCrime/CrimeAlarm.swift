@@ -57,6 +57,8 @@ nonisolated struct AlarmCrimeView: Equatable, Sendable {
     let isTaken: Bool
     let mayTakeBack: Bool
     let fights: Bool
+    /// The witness is the target of this pickpocket: it fights, whoever took the crime.
+    var alerts = false
 }
 
 /// The player's recent theft mark. It keeps the game day it was set; the next
@@ -78,6 +80,11 @@ nonisolated public struct TheftMark: Equatable, Sendable {
         } else {
             day = today
         }
+    }
+
+    /// A guard that acts on the thief ends the mark.
+    mutating func clear() {
+        day = nil
     }
 }
 
@@ -146,6 +153,9 @@ nonisolated enum CrimeAlarmRules {
         if isGuard {
             return (.pursue, false)
         }
+        if crimes.contains(where: \.alerts) {
+            return (.fight, true)
+        }
         if crimes.contains(where: \.fights) {
             return (.fight, false)
         }
@@ -179,6 +189,8 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
     public internal(set) var answering: [ReferenceKey: Set<ReferenceKey>] = [:]
     /// Witnesses angry with the player: their hostility tests pass.
     public internal(set) var angry: Set<ReferenceKey> = []
+    /// Angry witnesses whose crime cost no gold, so no payment ends their fight.
+    var unpaidAngry: Set<ReferenceKey> = []
     public internal(set) var theftMark = TheftMark()
     private var nextID = 0
 
@@ -204,6 +216,28 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
 
     mutating func fight(_ witness: ReferenceKey, against criminal: ReferenceKey) {
         fighters[witness, default: []].insert(criminal)
+    }
+
+    /// `witness` fights the player and counts them as hostile until the crime is paid, or
+    /// until its combat is stopped when the crime cost nothing.
+    mutating func alert(_ witness: ReferenceKey, owesGold: Bool) {
+        fight(witness, against: .player)
+        angry.insert(witness)
+        if !owesGold {
+            unpaidAngry.insert(witness)
+        }
+    }
+
+    /// `witness` is angry no more and stops fighting the player.
+    /// - Returns: false when it was not angry.
+    mutating func endAlert(of witness: ReferenceKey) -> Bool {
+        guard angry.remove(witness) != nil else { return false }
+        unpaidAngry.remove(witness)
+        fighters[witness]?.remove(.player)
+        if fighters[witness]?.isEmpty == true {
+            fighters[witness] = nil
+        }
+        return true
     }
 
     /// The guard count of a criminal resets once no crime of it is left in the alarm.

@@ -52,6 +52,7 @@ extension ScriptActorBindingsAdapter {
             game?.streamer.actors.navmeshTilt(of: actor, at: position, heading: heading) ?? .zero
         }
         bridge.natives.actor.combatRuntime = { [weak game = self.game] in game?.combat.loop }
+        bridge.natives.actor.endAlert = { [weak game = self.game] in game?.crime.endAlert(of: $0) }
         // The same answer as the condition `IsWeaponMagicOut` reads.
         bridge.natives.actor.weaponDrawState = { [weak game = self.game] key in
             guard key != .player else { return game?.combat.melee?.state.drawState }

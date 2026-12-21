@@ -97,6 +97,36 @@ final class CrimeOwnershipWorld: CrimeWorld {
         return CrimeFavourTest.ignores(crimeValue: value, terms: terms, settings: runtime.settings)
     }
 
+    /// The target trespasses now, one of its factions, script-set ones too, does not
+    /// report crimes against members, or its crime faction ignores pickpocketing and the
+    /// target is no member of it. A friend does not let it go.
+    func letsPickpocketGo(_ target: ReferenceKey) -> Bool {
+        let memberships = world.factionMemberships(of: target) ?? ActorFactionState()
+        let protects = memberships.memberships.contains {
+            flags(of: $0.faction).contains(.doNotReportCrimesAgainstMembers)
+        }
+        if protects || isTrespassing(target) {
+            return true
+        }
+        guard let faction = world.socialProfile(of: target)?.crimeFaction else { return false }
+        return flags(of: faction).contains(.ignorePickpocket)
+            && !memberships.isMember(of: faction)
+    }
+
+    private func flags(of faction: ReferenceKey) -> Faction.Flags {
+        runtime?.factions.faction(key: faction)?.faction.flags ?? []
+    }
+
+    /// Whether `key` stands in an owned cell that is not open and that it may not use.
+    private func isTrespassing(_ key: ReferenceKey) -> Bool {
+        let location = crimeCell(of: key)
+        guard
+            !world.isPublicArea(location), !isCellOpened(at: location),
+            let owner = cellOwner(at: location)
+        else { return false }
+        return !crimeActor(key).mayUse(owner)
+    }
+
     /// The game's order: a script-set owner, the reference's own `XOWN`, the owner of the
     /// door at the other end of a teleport link, the encounter zone's owner, then the
     /// owner of the cell, which a script may have set too. An actor takes no place's owner:

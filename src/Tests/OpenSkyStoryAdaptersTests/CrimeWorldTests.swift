@@ -2,10 +2,13 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCrimeInterface
+import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyQuestsInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
@@ -52,6 +55,36 @@ struct CrimeWorldTests {
         #expect(host.fakePackages.resumeCalls == [Self.guardKey])
         #expect(!adapter.giveBack(FormID(0x10), count: 1, to: Self.guardKey))
         #expect(adapter.encounterZoneLink(of: Self.guardKey) == nil)
+    }
+
+    @Test func aGuardInCombatOrHeldByAScriptTakesNoCrime() {
+        host.fakeWorldState.componentResult = ScriptedReferenceState()
+        #expect(adapter.canTakeCrime(Self.guardKey))
+        host.fakeWorldState.componentResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.unconscious: true]
+        )
+        #expect(!adapter.canTakeCrime(Self.guardKey))
+        host.fakeWorldState.componentResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.restrained: true]
+        )
+        #expect(!adapter.canTakeCrime(Self.guardKey))
+        host.fakeWorldState.componentResult = ScriptedReferenceState()
+        host.fakeActorWorld.isInCombatResult = true
+        #expect(!adapter.canTakeCrime(Self.guardKey))
+    }
+
+    @Test func onlyAnInterruptibleSceneLetsItsGuardTakeACrime() throws {
+        host.fakeWorldState.componentResult = ScriptedReferenceState()
+        for (flags, takes) in [(UInt32(0x10), true), (UInt32(0), false)] {
+            let record = try Scene(record: ESMFixture.record(
+                "SCEN", formID: 0x70, fields: [("FNAM", ESMFixture.u32(flags))]
+            ))
+            host.fakeScenes.sceneResult = FormID(0x70)
+            host.fakeScenes.catalogValue = SceneCatalog(scenes: [
+                CatalogScene(formID: FormID(0x70), key: Self.faction, scene: record)
+            ])
+            #expect(adapter.canTakeCrime(Self.guardKey) == takes)
+        }
     }
 
     @Test func aRaisedStatOnlyGrows() {

@@ -67,6 +67,10 @@ nonisolated public struct CrimeOutcome: Equatable, Sendable {
         case unwitnessed
         /// A script turned off reporting of the player's crimes (`SetPlayerReportCrime`).
         case playerCrimesNotReported
+        /// The target of a failed pickpocket makes no crime of it.
+        case targetLetsGo
+        /// A jailed player pickpocketed, which counts as an escape instead.
+        case countsAsEscape
     }
 
     /// Gold added to the ledger, which is zero for every refusal.
@@ -134,6 +138,9 @@ public protocol CrimeWorld: AnyObject {
 
     /// Whether `witness` lets `event` pass because it likes the player (`CrimeFavourTest`).
     func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool
+
+    /// Whether `target` makes no crime of a failed pickpocket against it.
+    func letsPickpocketGo(_ target: ReferenceKey) -> Bool
 }
 
 extension CrimeWorld {

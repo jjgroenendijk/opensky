@@ -32,6 +32,10 @@ public final class CrimeReporter: CrimeReporting {
     /// A seen crime by the player stays open for a window and sends `ADCR` when it
     /// becomes final, so the reporter leaves that event to whoever tracks the window.
     public var defersPlayerCrimeGold = false
+    /// Turns a jailed player's failed pickpocket into an escape. False: it is a crime.
+    var onPrisonerPickpocket: (() -> Bool)?
+    /// The target of a failed pickpocket that lets it go.
+    var onPickpocketLetGo: ((ReferenceKey) -> Void)?
 
     public init(runtime: CrimeRuntime, world: (any CrimeWorld)? = nil) {
         self.runtime = runtime
@@ -146,12 +150,20 @@ public final class CrimeReporter: CrimeReporting {
     }
 
     /// A failed pickpocket: the target noticed, so it is witnessed, and it costs the
-    /// `CRVA` pickpocket price (<https://en.uesp.net/wiki/Skyrim:Pickpocket>).
+    /// `CRVA` pickpocket price (<https://en.uesp.net/wiki/Skyrim:Pickpocket>). A target
+    /// that lets it go, or a jailed player, makes no crime of it.
     @discardableResult
     public func reportPickpocket(
         of victim: ReferenceKey,
         by actor: ReferenceKey = .player
     ) -> CrimeOutcome {
+        if actor == .player, onPrisonerPickpocket?() == true {
+            return .refused(.countsAsEscape)
+        }
+        if world?.letsPickpocketGo(victim) == true {
+            onPickpocketLetGo?(victim)
+            return .refused(.targetLetsGo)
+        }
         let base = event(.pickpocket, victim: victim, by: actor)
         return recordAsIs(CrimeEvent(
             kind: .pickpocket, perpetrator: actor, victim: victim,
@@ -235,7 +247,7 @@ public final class CrimeReporter: CrimeReporting {
                 onPlayerBounty?(faction, outcome.gold)
             }
             let witnesses: [ReferenceKey] = switch event.kind {
-            case .pickpocket: event.victim.map { [$0] } ?? []
+            case .pickpocket: pickpocketWitnesses(of: event)
             case .escape: []
             default: (source ?? runtime.witnesses).witnesses(of: event.perpetrator)
             }
@@ -252,6 +264,13 @@ public final class CrimeReporter: CrimeReporting {
             ))
         }
         return outcome
+    }
+
+    /// The target first, then the others that detect the thief.
+    private func pickpocketWitnesses(of event: CrimeEvent) -> [ReferenceKey] {
+        guard let target = event.victim else { return [] }
+        return [target] + runtime.witnesses.witnesses(of: event.perpetrator)
+            .filter { $0 != target }
     }
 
     private func theftEvent(
@@ -277,7 +296,7 @@ public final class CrimeReporter: CrimeReporting {
     }
 
     /// An event against one actor, located by where that actor stands. A pickpocket or
-    /// an assault is charged to a witness's crime faction, the victim's for a pickpocket.
+    /// an assault is charged to a witness's crime faction, the victim's first for a pickpocket.
     private func event(
         _ kind: CrimeKind,
         victim: ReferenceKey,
@@ -285,7 +304,7 @@ public final class CrimeReporter: CrimeReporting {
     ) -> CrimeEvent {
         let cell = world?.crimeCell(of: victim) ?? world?.crimeCell(of: actor)
         let witnesses: [ReferenceKey]? = switch kind {
-        case .pickpocket: [victim]
+        case .pickpocket: [victim] + runtime.witnesses.witnesses(of: actor)
         case .assault: runtime.witnesses.witnesses(of: actor)
         default: nil
         }

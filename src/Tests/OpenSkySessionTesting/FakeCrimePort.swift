@@ -9,6 +9,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeCrimePort: CrimePort {
     public typealias CrimeReporter = FakeCrimeReporterPort
     public var clearPrisonCallCount = 0
+    public var endAlertCalls: [ReferenceKey] = []
     public var conditionResolutionCalls: [[ReferenceKey]] = []
     public var conditionResolutionResult: CrimeConditionResolution?
     public var crimeActorCalls: [ReferenceKey] = []
@@ -77,6 +78,10 @@ extension FakeCrimePort {
 nonisolated extension FakeCrimePort {
     public func clearPrison() {
         clearPrisonCallCount += 1
+    }
+
+    public func endAlert(of key: ReferenceKey) {
+        endAlertCalls.append(key)
     }
 
     public func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution {
