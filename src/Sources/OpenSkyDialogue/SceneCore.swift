@@ -57,6 +57,7 @@ public enum SceneCore {
     private static func flowText(_ step: SceneStep) -> String? {
         switch step {
         case .repeated: "repeated"
+        case let .ending(reason): "ending (\(text(reason: reason)))"
         case .waitingForActors: "waiting for actors in another scene"
         case .paused: "paused by an actor"
         case .resumed: "resumed"

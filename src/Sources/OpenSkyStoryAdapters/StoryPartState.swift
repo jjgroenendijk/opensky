@@ -3,6 +3,7 @@
 
 import OpenSkyConditions
 public import OpenSkyDialogue
+import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkySessionInterface
@@ -15,9 +16,12 @@ public final class StoryPartState {
     public var voiceTimer: SceneVoiceTimer?
     /// Voice file paths for scene and menu lines. Nil without game data.
     public var voiceLocator: VoiceLineLocator?
+    /// Scene seconds: the sum of the frame times, which no pausing menu moves
+    /// (docs/skyrim/dialogue/scenes.md#time).
+    public private(set) var sceneSeconds: Double = 0
+    /// The scene emotion each loaded face was given.
+    var sceneFaces: [ReferenceKey: SceneEmotion] = [:]
     /// The ambient speech pass's frame count.
-    /// The emotion of each speaker's scene action, until its line starts.
-    public var sceneEmotions: [ReferenceKey: (type: UInt32, value: UInt32)] = [:]
     public var framesSinceAmbientSpeech = 0
     /// The dead actors of the last pass. Nil before the first pass, so bodies that lie
     /// there at a load have no witnesses.
@@ -25,6 +29,10 @@ public final class StoryPartState {
     public var lastAmbientSpeechSeconds: Double?
 
     public init() {}
+
+    func advanceSceneTime(by seconds: Float) {
+        sceneSeconds += Double(max(seconds, 0))
+    }
 }
 
 extension StoryManagerPort {

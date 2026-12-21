@@ -18,7 +18,11 @@ extension SceneRuntime.Playback {
         note(.actionStarted(index))
         switch action.payload {
         case let .timer(seconds):
-            run(index, duration: seconds ?? 0)
+            // The timer counts the frame it starts in.
+            state.run(SceneActionProgress(
+                action: index, startedAt: runtime.now - runtime.pendingLines.frameSeconds,
+                duration: seconds ?? 0
+            ))
         case let .dialogue(dialogue):
             guard let speaker = availableActor(index, action) else { return }
             let topic = entry.translation?(dialogue.topic) ?? dialogue.topic
@@ -27,7 +31,6 @@ extension SceneRuntime.Playback {
             guard let actor = availableActor(index, action) else { return }
             note(.packageStarted(index, actor: actor))
             run(index, duration: nil)
-            checkPackage(index, action)
         case .unknown:
             note(.unsupportedAction(index, type: action.type))
             complete(index)
@@ -81,8 +84,6 @@ extension SceneRuntime.Playback {
         }
         var line = SceneLine(speaker: speaker, topic: topic.formID, info: offer.info)
         line.lookAt = lookTarget(of: action, flags: flags)
-        line.emotionType = action.emotionType ?? 0
-        line.emotionValue = action.emotionValue ?? 0
         line.facesTarget = flags & SceneAction.faceTargetFlag != 0
         line.checksVoiceRange = scene.flags.contains(.interruptible)
         run(index, duration: nil)
@@ -142,8 +143,9 @@ extension SceneRuntime.Playback {
         runtime.pendingLines.lines[owner(index)] = nil
         line.seconds = seconds
         note(.line(line))
-        state.running.removeAll { $0.action == index }
-        run(index, duration: seconds + loopPause(scene.actions[Int(index)]))
+        let pause = loopPause(scene.actions[Int(index)])
+        runtime.pendingLines.loopPauses[owner(index)] = pause
+        run(index, duration: seconds + pause)
     }
 
     /// The pause a looping dialogue action waits after each line, or 0.
@@ -169,30 +171,12 @@ extension SceneRuntime.Playback {
     }
 
     private mutating func run(_ index: UInt32, duration: Float?) {
-        let previousWalkAway = state.walkAwayAt
-        let progress = SceneActionProgress(
-            action: index, startedAt: runtime.now, duration: duration
-        )
-        // The initializer keeps the running list sorted, as a loaded save has it.
-        state = SceneRuntimeState(
-            phase: state.phase, phaseEntered: state.phaseEntered,
-            running: state.running + [progress], completed: state.completed,
-            pausedAt: state.pausedAt
-        )
-        state.walkAwayAt = previousWalkAway
+        state.run(SceneActionProgress(action: index, startedAt: runtime.now, duration: duration))
     }
 
-    /// A done package action keeps its actor until its end phase ends.
     mutating func complete(_ index: UInt32) {
-        let previousWalkAway = state.walkAwayAt
         runtime.pendingLines.lines[owner(index)] = nil
-        state = SceneRuntimeState(
-            phase: state.phase, phaseEntered: state.phaseEntered,
-            running: state.running.filter { $0.action != index },
-            completed: state.completed + [index],
-            pausedAt: state.pausedAt
-        )
-        state.walkAwayAt = previousWalkAway
+        state.complete(index)
         note(.actionCompleted(index))
     }
 
@@ -204,38 +188,75 @@ extension SceneRuntime.Playback {
         runtime.host?.releaseScenePackages(actor: actor, owner: owner(index))
     }
 
-    /// Releases the actors of the done actions that end at `phase`, or, with `through`,
-    /// at any phase from `phase` on.
-    mutating func releaseHeldActions(endingAt phase: UInt32, through: Bool = false) {
-        for index in state.completed {
-            let end = Self.endPhase(scene.actions[Int(index)])
-            guard end == phase || (through && end > phase) else { continue }
+    /// Starts every action whose range covers the phase.
+    /// - Returns: the actions that ended at their start.
+    mutating func startActions() -> Set<UInt32> {
+        var ended: Set<UInt32> = []
+        for (offset, action) in scene.actions.enumerated()
+            where (action.startPhase ?? 0) <= state.phase && Self.endPhase(action) >= state.phase
+        {
+            let index = UInt32(offset)
+            guard !state.isRunning(index), !state.completed.contains(index) else { continue }
+            start(index, action)
+            if !state.isRunning(index) {
+                ended.insert(index)
+            }
+        }
+        return ended
+    }
+
+    /// Stops the actions that run past their last phase, and hands back the actors that
+    /// a done package of an earlier phase still held.
+    mutating func stopPastActions() {
+        for index in state.running.map(\.action) where isPast(index) {
+            releaseAction(index)
+            state.cut(index)
+        }
+        for index in state.completed where isPast(index) {
             releaseAction(index)
         }
     }
 
-    mutating func completeDoneActions() {
-        var finished: [UInt32] = []
+    private func isPast(_ index: UInt32) -> Bool {
+        Self.endPhase(scene.actions[Int(index)]) < state.phase
+    }
+
+    /// The player talks to the actor of `action`, so this frame skips it.
+    func isTalkingToPlayer(_ action: SceneAction) -> Bool {
+        guard let actor = actor(of: action) else { return false }
+        return runtime.host?.sceneActorStatus(actor).contains(.inPlayerDialogue) == true
+    }
+
+    /// One update of every running action. `earlier` ran before this frame; of the ones
+    /// that started in it, only packages and timers get an update.
+    mutating func updateActions(_ earlier: [UInt32]) {
         for progress in state.running {
-            guard progress.duration != nil else {
-                checkWaiting(progress.action)
-                continue
+            let index = progress.action
+            let action = scene.actions[Int(index)]
+            guard !isTalkingToPlayer(action) else { continue }
+            if progress.duration == nil {
+                checkWaiting(index, isNew: !earlier.contains(index))
+            } else if case .timer = action.payload {
+                updateTimer(progress)
+            } else if earlier.contains(index), progress.isDone(at: runtime.now) {
+                complete(index)
+                repeatIfLooping(index)
             }
-            if progress.isDone(at: runtime.now) {
-                complete(progress.action)
-                finished.append(progress.action)
-            }
-        }
-        guard !finished.isEmpty, state.phaseEntered else { return }
-        // A phase that ends in this tick takes the looping lines that end with it.
-        let firstLivePhase = phaseDone() != nil ? state.phase + 1 : state.phase
-        for index in finished where Self.endPhase(scene.actions[Int(index)]) >= firstLivePhase {
-            repeatIfLooping(index)
         }
     }
 
-    /// Says a looping line again while its action's phases last. It stays completed,
-    /// so it does not hold its phase.
+    /// A timer whose time is up is done in the next frame.
+    private mutating func updateTimer(_ progress: SceneActionProgress) {
+        if progress.isUp {
+            complete(progress.action)
+        } else if progress.isDone(at: runtime.now) {
+            var up = progress
+            up.isUp = true
+            state.run(up)
+        }
+    }
+
+    /// Says a looping line again while its action's phases last. It never holds its phase.
     private mutating func repeatIfLooping(_ index: UInt32) {
         let action = scene.actions[Int(index)]
         guard
@@ -248,11 +269,11 @@ extension SceneRuntime.Playback {
     }
 
     /// An action with no clock waits on its package or on its voice file.
-    private mutating func checkWaiting(_ index: UInt32) {
+    private mutating func checkWaiting(_ index: UInt32, isNew: Bool) {
         let action = scene.actions[Int(index)]
         switch action.payload {
         case .package: checkPackage(index, action)
-        case .dialogue: startLineClock(index)
+        case .dialogue where !isNew: startLineClock(index)
         default: break
         }
     }

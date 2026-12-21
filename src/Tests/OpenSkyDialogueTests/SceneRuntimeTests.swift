@@ -1,6 +1,6 @@
-// Scene playback over `SceneFixture`: phases in order, a line said by the
-// alias actor, a timer that holds its phase, conditions that skip a phase, and
-// stops by request and by quest.
+// Scene playback over `SceneFixture`: the frames of a phase, a line said by the alias
+// actor, a timer that holds its phase, conditions that skip a phase, and stops by request
+// and by quest.
 
 import Foundation
 @testable import OpenSkyDialogue
@@ -13,265 +13,240 @@ import Testing
 
 @MainActor
 struct SceneRuntimeTests {
-    private let id = FormID(SceneFixture.sceneID)
+    private let speaker = DialogueRuntimeFixture.speakerKey
 
-    private func steps(_ events: [SceneEvent]) -> [SceneStep] {
-        events.map(\.step)
-    }
-
-    /// Phase 1 says the line and waits for it; phase 2 waits for the timer;
-    /// phase 3 fails its start conditions and is skipped; the scene ends.
-    @Test func playsPhasesInOrder() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
+    private var spokenLine: SceneLine {
         var line = SceneLine(
-            speaker: DialogueRuntimeFixture.speakerKey,
+            speaker: speaker,
             topic: FormID(DialogueRuntimeFixture.ordinaryTopic),
-            info: FormID(DialogueRuntimeFixture.ordinaryInfo)
+            info: FormID(DialogueRuntimeFixture.ordinaryInfo), seconds: 0
         )
         // The fixture scene is not interruptible, so its lines skip the voice range test.
         line.checksVoiceRange = false
-        let started = try SceneFixture.runtime(store: store, scene: scene).start(id)
-        #expect(steps(started) == [.began, .phaseStarted(0), .actionStarted(0), .line(line)])
-        #expect(store.component(SceneRuntimeState.self, for: scene.key)?.isRunning(0) == true)
+        return line
+    }
 
-        let secondPhase = try SceneFixture.runtime(store: store, scene: scene, now: 3).tick()
-        #expect(steps(secondPhase) == [
-            .actionCompleted(0), .phaseCompleted(0, byConditions: false),
-            .phaseStarted(1), .actionStarted(1)
-        ])
-        #expect(try SceneFixture.runtime(store: store, scene: scene, now: 7).tick().isEmpty)
+    /// Frame 1 holds the actors, frame 2 tests the conditions, frame 4 starts the actions. A
+    /// phase with one line of no length takes 6 frames.
+    @Test func aPhaseTakesTheGamesFrames() throws {
+        let driver = try SceneDriver(SceneFixture.scene())
+        driver.host.lineSeconds = 0
+        #expect(try driver.start() == [.began])
+        #expect(driver.state()?.holdsActors == false)
+        let frames = try driver.frames(8)
+        #expect(frames[0].isEmpty)
+        #expect(frames[1] == [.phaseStarted(0)])
+        #expect(frames[2].isEmpty)
+        #expect(frames[3] == [.actionStarted(0), .line(spokenLine)])
+        #expect(frames[4] == [.actionCompleted(0)])
+        #expect(frames[5] == [.phaseCompleted(0, byConditions: false)])
+        #expect(frames[6].isEmpty)
+        #expect(frames[7] == [.phaseStarted(1)])
+    }
 
-        let end = try SceneFixture.runtime(store: store, scene: scene, now: 8).tick()
-        #expect(steps(end) == [
-            .actionCompleted(1), .phaseCompleted(1, byConditions: false),
-            .phaseSkipped(2), .ended(.finished)
+    /// The timer counts the frame it starts in. It is done one frame after its time is up,
+    /// and the frame after that ends the phase. A skipped phase costs one frame.
+    @Test func aTimerIsSeenAsDoneTwoFramesLater() throws {
+        let driver = try SceneDriver(SceneFixture.scene())
+        driver.host.lineSeconds = 0
+        try driver.start()
+        let before = try driver.run(until: .actionStarted(1))
+        #expect(!before.contains(.actionCompleted(1)))
+        let ticks = Int(Double(SceneFixture.timerSeconds) / SceneDriver.frame)
+        // The start frame is the first of them.
+        #expect(try driver.frames(ticks - 1).allSatisfy(\.isEmpty))
+        let end = try driver.frames(6)
+        #expect(end == [
+            [.actionCompleted(1)], [.phaseCompleted(1, byConditions: false)], [],
+            [.phaseSkipped(2)], [.ending(.finished)], [.ended(.finished)]
         ])
-        #expect(store.component(SceneRuntimeState.self, for: scene.key) == nil)
-        let dialogue = try SceneFixture.runtime(store: store, scene: scene).dialogue
+        #expect(driver.state() == nil)
+        let dialogue = try driver.runtime().dialogue
         #expect(dialogue.saidState(of: FormID(DialogueRuntimeFixture.ordinaryInfo)).saidCount == 1)
     }
 
-    /// A phase whose start conditions pass runs; one with no actions ends at once.
-    @Test func startConditionsLetAPhaseRun() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
-        try SceneFixture.runtime(store: store, scene: scene, gate: 2).start(id)
-        _ = try SceneFixture.runtime(store: store, scene: scene, gate: 2, now: 3).tick()
-        let events = try SceneFixture.runtime(store: store, scene: scene, gate: 2, now: 8).tick()
-        #expect(steps(events).suffix(3) == [
-            .phaseStarted(2), .phaseCompleted(2, byConditions: false), .ended(.finished)
+    /// A phase whose start conditions pass runs; one with no actions takes 4 frames.
+    @Test func anEmptyPhaseTakesFourFrames() throws {
+        let driver = try SceneDriver(SceneFixture.scene())
+        driver.gate = 2
+        try driver.start()
+        _ = try driver.run(until: .phaseStarted(2))
+        #expect(try driver.frames(5) == [
+            [], [.phaseCompleted(2, byConditions: false)], [], [.ending(.finished)],
+            [.ended(.finished)]
         ])
     }
 
     /// The state survives a store snapshot, and playback goes on from it.
     @Test func aPlayingSceneSurvivesARestore() throws {
-        let store = WorldStateStore()
         let scene = try SceneFixture.scene()
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-        _ = try SceneFixture.runtime(store: store, scene: scene, now: 3).tick()
-        let restored = WorldStateStore()
-        restored.restore(from: store.snapshot())
-        #expect(restored.component(SceneRuntimeState.self, for: scene.key)
-            == store.component(SceneRuntimeState.self, for: scene.key))
-        let events = try SceneFixture.runtime(store: restored, scene: scene, now: 8).tick()
-        #expect(steps(events).last == .ended(.finished))
+        let driver = SceneDriver(scene)
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(1))
+        let restored = SceneDriver(scene)
+        restored.now = driver.now
+        restored.store.restore(from: driver.store.snapshot())
+        #expect(restored.state() == driver.state())
+        #expect(try restored.run(until: .ended(.finished)).last == .ended(.finished))
     }
 
-    @Test func stopEndsTheScene() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
-        let runtime = try SceneFixture.runtime(store: store, scene: scene)
-        try runtime.start(id)
-        #expect(steps(runtime.stop(id)) == [.ended(.stopped)])
-        #expect(!runtime.isPlaying(id))
-        #expect(runtime.stop(id).isEmpty)
+    /// The end fragment goes out at once, and the next frame stops the scene.
+    @Test func stopEndsTheSceneInTwoSteps() throws {
+        let driver = try SceneDriver(SceneFixture.scene(flags: 0x02))
+        let id = driver.scenes[0].formID
+        try driver.start()
+        try driver.tick()
+        #expect(try driver.steps(driver.runtime().stop(id)) == [.ending(.stopped)])
+        #expect(try driver.runtime().isPlaying(id))
+        #expect(try driver.runtime().stop(id).isEmpty)
+        #expect(driver.host.stoppedQuests.isEmpty)
+        #expect(try driver.frames(1) == [[.ended(.stopped)]])
+        #expect(try !driver.runtime().isPlaying(id))
+        #expect(driver.host.stoppedQuests == [FormID(DialogueRuntimeFixture.runningQuest)])
     }
 
     /// The coordinator passes the scenes it knows play, so a tick reads no other scene.
     @Test func aTickOfNamedScenesAdvancesOnlyThose() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-
-        let runtime = try SceneFixture.runtime(store: store, scene: scene, now: 3)
-        #expect(runtime.tick(scenes: []).isEmpty)
-        #expect(runtime.tick(scenes: [FormID(0xDEAD)]).isEmpty)
-        let named = try SceneFixture.runtime(store: store, scene: scene, now: 3).tick(scenes: [id])
-        #expect(steps(named).contains(.phaseStarted(1)))
+        let driver = try SceneDriver(SceneFixture.scene())
+        try driver.start()
+        #expect(try driver.runtime().tick(scenes: []).isEmpty)
+        #expect(try driver.runtime().tick(scenes: [FormID(0xDEAD)]).isEmpty)
+        #expect(driver.state()?.stage == .waiting)
+        _ = try driver.runtime().tick(scenes: [driver.scenes[0].formID])
+        #expect(driver.state()?.stage == .held)
     }
 
-    @Test func aSceneEndsWhenItsQuestStops() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-        let events = try SceneFixture.runtime(store: store, scene: scene, questStopped: true).tick()
-        #expect(steps(events) == [.ended(.questStopped)])
+    @Test func aSceneEndsAtOnceWhenItsQuestStops() throws {
+        let driver = try SceneDriver(SceneFixture.scene(flags: 0x02))
+        try driver.start()
+        try driver.tick()
+        driver.questStopped = true
+        #expect(try driver.frames(1) == [[.ended(.questStopped)]])
+        #expect(driver.host.stoppedQuests.isEmpty)
     }
 
     @Test func aSceneNeedsItsQuestRunning() throws {
         let scene = try SceneFixture.scene(quest: DialogueRuntimeFixture.dormantQuest)
-        let runtime = try SceneFixture.runtime(store: WorldStateStore(), scene: scene)
+        let driver = SceneDriver(scene)
         #expect(throws: SceneError.questNotRunning(FormID(DialogueRuntimeFixture.dormantQuest))) {
-            try runtime.start(id)
+            try driver.start()
         }
     }
 
-    /// An empty actor alias counts as a dead actor: its action is done at once.
+    /// An empty actor alias counts as a dead actor: its action ends at its start, so the
+    /// same frame ends the phase.
     @Test func anEmptyAliasCompletesItsActionAtOnce() throws {
-        let scene = try SceneFixture.scene()
-        let runtime = try SceneFixture.runtime(
-            store: WorldStateStore(),
-            scene: scene,
-            filled: false
-        )
-        let events = try runtime.start(id)
-        #expect(steps(events).contains(.emptyAlias(0)))
-        #expect(steps(events).contains(.phaseStarted(1)))
+        let driver = try SceneDriver(SceneFixture.scene())
+        driver.filled = false
+        try driver.start()
+        #expect(try driver.frames(4)[3] == [
+            .actionStarted(0), .emptyAlias(0), .actionCompleted(0),
+            .phaseCompleted(0, byConditions: false)
+        ])
     }
 
     @Test func aQuestStartBeginsFlaggedScenes() throws {
-        let scene = try SceneFixture.scene(flags: 0x01)
-        let runtime = try SceneFixture.runtime(store: WorldStateStore(), scene: scene)
+        let driver = try SceneDriver(SceneFixture.scene(flags: 0x01))
+        let runtime = try driver.runtime()
         let events = runtime.questDidStart(FormID(DialogueRuntimeFixture.runningQuest))
-        #expect(steps(events).first == .began)
-        #expect(runtime.isPlaying(id))
+        #expect(driver.steps(events) == [.began])
+        #expect(runtime.isPlaying(driver.scenes[0].formID))
     }
 
-    /// A tick that changes nothing writes nothing, so cells do not rebuild.
+    /// A tick that changes nothing writes nothing.
     @Test func aWaitingTickDoesNotWriteTheStore() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene()
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-        let sequence = store.nextJournalSequence
-        _ = try SceneFixture.runtime(store: store, scene: scene, now: 1).tick()
-        #expect(store.nextJournalSequence == sequence)
+        let driver = try SceneDriver(SceneFixture.scene())
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(0))
+        let sequence = driver.store.nextJournalSequence
+        try driver.tick()
+        #expect(driver.store.nextJournalSequence == sequence)
     }
 
     // MARK: - Package actions and line timing
 
-    private let walk = FormID(SceneFixture.packageSceneID)
-
-    /// The actor runs the package until it is done; then the lines play.
+    /// The actor runs the package until it is done. The next phase's action step hands the
+    /// actor back.
     @Test func aPackageActionRunsUntilItsPackageIsDone() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.packageScene()
-        let host = FakeSceneHost()
-        let speaker = DialogueRuntimeFixture.speakerKey
-        let started = try SceneFixture.runtime(store: store, scene: scene, host: host).start(walk)
-        #expect(steps(started).contains(.packageStarted(0, actor: speaker)))
-        #expect(!steps(started)
-            .contains {
-                if case .unsupportedAction = $0 {
-                    true
-                } else {
-                    false
-                }
-            })
-        #expect(host.running[speaker] == [FormID(SceneFixture.walkPackage)])
-        #expect(try SceneFixture.runtime(store: store, scene: scene, now: 30, host: host)
-            .tick().isEmpty)
+        let driver = try SceneDriver(SceneFixture.packageScene())
+        try driver.start()
+        let started = try driver.run(until: .packageStarted(0, actor: speaker))
+        #expect(started.last == .packageStarted(0, actor: speaker))
+        #expect(driver.host.running[speaker] == [FormID(SceneFixture.walkPackage)])
+        #expect(try driver.frames(20).allSatisfy(\.isEmpty))
 
-        host.packageDone = true
-        let events = try SceneFixture.runtime(store: store, scene: scene, now: 31, host: host)
-            .tick()
-        #expect(Array(steps(events).prefix(4)) == [
-            .packageDone(0), .actionCompleted(0), .phaseCompleted(0, byConditions: false),
-            .phaseStarted(1)
+        driver.host.packageDone = true
+        #expect(try driver.frames(2) == [
+            [.packageDone(0), .actionCompleted(0)], [.phaseCompleted(0, byConditions: false)]
         ])
-        #expect(host.running[speaker] == nil)
-        #expect(host.released == [speaker])
+        #expect(driver.host.released.isEmpty)
+        _ = try driver.run(until: .actionStarted(1))
+        #expect(driver.host.released == [speaker])
     }
 
-    /// A package done before its end phase keeps its actor until that phase ends.
+    /// A package done before its end phase keeps its actor until that phase ended.
     @Test func anEarlyDonePackageHoldsItsActorUntilItsEndPhase() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.packageScene(walkEndPhase: 1)
-        let host = FakeSceneHost()
-        host.packageDone = true
-        let speaker = DialogueRuntimeFixture.speakerKey
-        let started = try SceneFixture.runtime(store: store, scene: scene, host: host).start(walk)
-        #expect(steps(started).contains(.actionCompleted(0)))
-        #expect(steps(started).contains(.phaseStarted(1)))
-        #expect(host.released.isEmpty)
-
-        _ = try SceneFixture.runtime(store: store, scene: scene, now: 3, host: host).tick()
-        #expect(host.released == [speaker])
+        let driver = try SceneDriver(SceneFixture.packageScene(walkEndPhase: 1))
+        driver.host.packageDone = true
+        try driver.start()
+        _ = try driver.run(until: .phaseCompleted(1, byConditions: false))
+        #expect(driver.host.released.isEmpty)
+        _ = try driver.run(until: .actionStarted(2))
+        #expect(driver.host.released == [speaker])
     }
 
-    /// Stopping a scene hands the package actor back to its schedule.
+    /// The end of a scene hands the package actor back to its schedule.
     @Test func stoppingASceneReleasesItsPackageActor() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.packageScene()
-        let host = FakeSceneHost()
-        let runtime = try SceneFixture.runtime(store: store, scene: scene, host: host)
-        try runtime.start(walk)
-        runtime.stop(walk)
-        #expect(host.released == [DialogueRuntimeFixture.speakerKey])
+        let driver = try SceneDriver(SceneFixture.packageScene())
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(0))
+        try driver.runtime().stop(driver.scenes[0].formID)
+        try driver.tick()
+        #expect(driver.host.released == [speaker])
     }
 
-    /// A line waits for its voice file, then lasts as long as the file. The next
-    /// phase's line starts in the tick the first one ends.
-    @Test func linesLastTheirVoiceFileWithNoGap() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.packageScene()
-        let host = FakeSceneHost()
-        let pending = ScenePendingLines()
-        func tick(_ now: Double) throws -> [SceneStep] {
-            try steps(SceneFixture.runtime(
-                store: store, scene: scene, now: now, host: host, pendingLines: pending
-            ).tick())
-        }
-        host.packageDone = true
-        host.lineSeconds = nil
-        let started = try steps(SceneFixture.runtime(
-            store: store, scene: scene, host: host, pendingLines: pending
-        ).start(walk))
-        #expect(started.contains(.voiceLoading(1)))
-        #expect(try tick(10).isEmpty)
+    /// A line waits for its voice file, then lasts as long as the file.
+    @Test func linesLastTheirVoiceFile() throws {
+        let driver = try SceneDriver(SceneFixture.packageScene())
+        driver.host.packageDone = true
+        driver.host.lineSeconds = nil
+        try driver.start()
+        _ = try driver.run(until: .voiceLoading(1))
+        #expect(try driver.frames(20).allSatisfy(\.isEmpty))
 
-        host.lineSeconds = 4
-        #expect(try lines(tick(20)) == [4])
-        #expect(pending.isEmpty)
-        #expect(try tick(23.9).isEmpty)
-        let next = try tick(24)
-        #expect(next.prefix(3) == [
-            .actionCompleted(1),
-            .phaseCompleted(1, byConditions: false),
-            .phaseStarted(2)
-        ])
-        #expect(lines(next) == [4])
-        #expect(try tick(28).suffix(2) == [
-            .phaseCompleted(2, byConditions: false),
-            .ended(.finished)
-        ])
+        driver.host.lineSeconds = 1
+        #expect(try lines(driver.frames(1)[0]) == [1])
+        #expect(driver.pending.isEmpty)
+        #expect(try driver.frames(15).allSatisfy(\.isEmpty))
+        #expect(try driver.frames(1) == [[.actionCompleted(1)]])
     }
 
-    /// A looping line repeats after its pause while the timer holds the phase, and
-    /// stops when the phase ends.
+    /// A looping line repeats after its pause while the timer holds the phase, and stops
+    /// when the phase ends.
     @Test func aLoopingLineRepeatsUntilItsPhaseEnds() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.loopScene()
-        func tick(_ now: Double) throws -> [SceneStep] {
-            var runtime = try SceneFixture.runtime(store: store, scene: scene, now: now)
-            runtime.loopPause = { $0.lowerBound }
-            return try steps(now == 0 ? runtime.start(scene.formID) : runtime.tick())
-        }
-        #expect(try lines(tick(0)).count == 1)
-        #expect(try tick(4).isEmpty)
-        let repeated = try tick(6)
-        #expect(lines(repeated).count == 1)
-        #expect(!repeated.contains {
-            if case .phaseCompleted = $0 {
-                true
-            } else {
-                false
-            }
-        })
-        #expect(try lines(tick(11)).count == 1)
-        let end = try tick(20)
-        #expect(lines(end).isEmpty)
-        #expect(end.last == .ended(.finished))
+        let driver = try SceneDriver(SceneFixture.loopScene())
+        driver.host.lineSeconds = 3
+        try driver.start()
+        let steps = try driver.run(until: .ended(.finished))
+        // 20 seconds of a 3 second line and a 2 second pause.
+        #expect(lines(steps).count >= 4)
+        #expect(steps.count { $0 == .phaseCompleted(0, byConditions: false) } == 1)
+        #expect(steps.last == .ended(.finished))
+    }
+
+    /// The scene emotion is that of the last action in the list for the actor.
+    @Test func theLastActionOfAnActorGivesTheSceneEmotion() throws {
+        let driver = try SceneDriver(SceneFixture.emotionScene())
+        try driver.start()
+        #expect(try driver.runtime().sceneEmotions().isEmpty)
+        try driver.tick()
+        #expect(try driver.runtime().sceneEmotions() == [speaker: SceneEmotion(type: 5, value: 60)])
+        let timer = try SceneDriver(SceneFixture.timerScene(
+            0x4100, actors: [TimerSceneActor(alias: 0)]
+        ))
+        try timer.start()
+        try timer.tick()
+        #expect(try timer.runtime().sceneEmotions() == [speaker: SceneEmotion(type: 0, value: 0)])
     }
 
     private func lines(_ steps: [SceneStep]) -> [Float] {

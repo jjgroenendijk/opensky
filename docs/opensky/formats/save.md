@@ -113,6 +113,7 @@ chunk cannot read into the next.
 | `QLOC` | filled location aliases | world |
 | `SCNS` | playing scenes | world |
 | `SCNP` | paused scenes | world |
+| `SCNG` | steps and pause reasons of playing scenes | world |
 | `SMQS` | quests the story manager started | world |
 | `DLBS` | speakers in an exclusive dialogue branch | world |
 | `IDLP` | playing idles | world |

@@ -13,26 +13,63 @@ Where the wiki is silent, OpenSky's choice is marked.
 
 OpenSky follows the choice "End on conditions", for the two reasons on the Skyrim page.
 
-A tick takes at most twice as many steps as
-the scene has phases, plus four, and repeats a scene at most once, so it cannot loop forever.
+A scene is always in one of eight stages, and `SceneStage` names them. Each tick makes two passes
+over the playing scenes. The first pass takes the actors of a waiting scene, lifts the start pause,
+and does the final stop. The second pass does one step of the phase:
+
+```mermaid
+stateDiagram-v2
+    [*] --> waiting
+    waiting --> held: the actors are free, begin fragment
+    held --> conditions
+    conditions --> conditions: a phase is skipped, or the scene repeats
+    conditions --> entering: phase begin fragment
+    entering --> entered
+    entered --> running: the actions start
+    running --> leaving: phase end fragment
+    leaving --> conditions: next phase
+    conditions --> ending: end fragment
+    ending --> [*]: actors released, quest stopped
+```
+
+A stage that sent a fragment waits until the script returns: until the event left the queue and no
+call of the script is suspended. A script that still loads counts as running.
+
+A forced start of a scene that already plays leaves it as it is.
+
+## Scene time
+
+Scene time is the sum of the world's frame times. Each is at most 1/6 second, and Slow Time makes
+it shorter. A pausing menu, a wait, and the game clock do not move it. Hellos, idle chatter, and the
+social timers count in it too.
+
+## Actor events
+
+The runtime compares what each held actor does with the last frame, and tests the behaviour flags
+only when something began or ended. After a load, the first frame only looks.
+
+## Emotion
+
+The scene gives each actor it holds one emotion, and `FaceMorphCoordinator` keeps it. While an actor
+is in a scene, the emotion of its last line stays after the line.
 
 ## Looping lines
 
 OpenSky says the line again after a pause drawn
 from the action's `DMIN` to `DMAX` range, until the action's end phase ends. A looping line does not
 hold its phase: the phase ends when its other actions or its completion conditions say so, and the
-loop stops with it.
+loop stops in the action step of the next phase.
 
 ## Package actions
 
 A procedure that OpenSky cannot run yet counts as done at
 once. This is OpenSky's choice, so that a scene with such a package does not wait forever.
 
-[WARNING] A done package action keeps its actor until its end phase ends, or until the scene
-ends. The Creation Kit does not say this; it is OpenSky's reading. Without it, an actor who sits
-down in an early phase stands up and walks back to its schedule before the scene moves on. In
-`MQ101Scene4`, the first prisoner kneels at the block in one phase, and the action holds them
-for two more.
+[WARNING] A done package action keeps its actor until the first action step after its end phase, or
+until the scene ends. The Creation Kit does not say this; it is OpenSky's reading. Without it, an
+actor who sits down in an early phase stands up and walks back to its schedule before the scene
+moves on. In `MQ101Scene4`, the first prisoner kneels at the block in one phase, and the action
+holds them for two more.
 
 ## Line length
 
@@ -56,8 +93,10 @@ playing has no component, so the baseline is "not playing" and costs nothing. Pl
 the component only when the state changed, because any write to a base record rebuilds the
 loaded cells.
 
-A save stores the playing scenes in the `SCNS` chunk, and the pause time of each paused scene
-in the `SCNP` chunk ([world chunks](../formats/save-world-chunks.md)). After a load, a
+A save stores the playing scenes in the `SCNS` chunk, the pause time of each paused scene
+in the `SCNP` chunk, and the stage, the pause reasons, and the scene clock in the `SCNG` chunk
+([world chunks](../formats/save-world-chunks.md)). A load moves the start times to the clock of the
+new session. After a load, a
 scene goes on from the same phase with the same running actions, still paused if it was.
 The gap after a conversation scene is not saved: after a load, the next conversation scene may
 begin at once.
@@ -65,7 +104,7 @@ begin at once.
 So OpenSky starts and plays such scenes too. Their lines are silent, because the speaker has
 no loaded body to speak from.
 
-OpenSky gives such a line no length, so it ends on the next tick.
+OpenSky gives such a line no length, so it ends one frame after its start.
 
 `Skyrim.esm` has 1,706 scenes the catalog can name. Of the scenes whose actors are all
 forced-reference aliases and whose actions are dialogue or timers, 26 were played with no

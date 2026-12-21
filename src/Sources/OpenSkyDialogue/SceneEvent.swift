@@ -57,6 +57,8 @@ nonisolated public enum SceneStep: Equatable, Sendable {
     /// A declared fragment nothing ran.
     case fragmentUnrun(String)
     case repeated
+    /// The end fragment was sent. The next frame stops the scene.
+    case ending(SceneEndReason)
     case ended(SceneEndReason)
 }
 

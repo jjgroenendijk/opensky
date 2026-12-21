@@ -10,50 +10,53 @@ import Testing
 
 @MainActor
 struct SceneCompletionConditionTests {
-    private let id = FormID(SceneFixture.sceneID)
-
-    private func steps(_ events: [SceneEvent]) -> [SceneStep] {
-        events.map(\.step)
-    }
-
-    /// Passing completion conditions end a phase while its timer still runs.
+    /// Passing completion conditions end a phase while its timer still runs. The next
+    /// frames stop the timer.
     @Test func completionConditionsEndAPhaseEarly() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene(waitEndsOnGate: true)
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-        let events = try SceneFixture.runtime(store: store, scene: scene, gate: 1, now: 3).tick()
-        #expect(steps(events).contains(.phaseCompleted(1, byConditions: true)))
-        #expect(steps(events).last == .ended(.finished))
+        let driver = try SceneDriver(SceneFixture.scene(waitEndsOnGate: true))
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(1))
+        driver.gate = 1
+        #expect(try driver.frames(1) == [[.phaseCompleted(1, byConditions: true)]])
+        // The end fragment was sent, so conditions that turn false again change nothing.
+        driver.gate = 0
+        #expect(try driver.run(until: .ended(.finished)).last == .ended(.finished))
     }
 
     /// A phase with completion conditions waits for them after its timer is done,
     /// as the Creation Kit's "End on conditions" choice does.
     @Test func aDoneTimerDoesNotEndAPhaseWithCompletionConditions() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.scene(waitEndsOnGate: true)
-        try SceneFixture.runtime(store: store, scene: scene).start(id)
-        _ = try SceneFixture.runtime(store: store, scene: scene, now: 3).tick()
-        let waiting = try SceneFixture.runtime(store: store, scene: scene, now: 30).tick()
-        #expect(!steps(waiting).contains {
-            if case .phaseCompleted = $0 {
-                true
-            } else {
-                false
-            }
-        })
-        #expect(store.component(SceneRuntimeState.self, for: scene.key)?.phase == 1)
-
-        let events = try SceneFixture.runtime(store: store, scene: scene, gate: 1, now: 31).tick()
-        #expect(steps(events).contains(.phaseCompleted(1, byConditions: true)))
+        let driver = try SceneDriver(SceneFixture.scene(waitEndsOnGate: true))
+        try driver.start()
+        _ = try driver.run(until: .actionCompleted(1))
+        #expect(try driver.frames(20).allSatisfy(\.isEmpty))
+        #expect(driver.state()?.phase == 1)
+        driver.gate = 1
+        #expect(try driver.frames(1) == [[.phaseCompleted(1, byConditions: true)]])
     }
 
     /// A phase with end conditions and no actions waits for the conditions.
     @Test func aPhaseWithOnlyEndConditionsWaitsForThem() throws {
-        let store = WorldStateStore()
-        let scene = try SceneFixture.waitScene()
-        let started = try SceneFixture.runtime(store: store, scene: scene).start(scene.formID)
-        #expect(steps(started) == [.began, .phaseStarted(0)])
-        let events = try SceneFixture.runtime(store: store, scene: scene, gate: 1, now: 1).tick()
-        #expect(steps(events) == [.phaseCompleted(0, byConditions: true), .ended(.finished)])
+        let driver = try SceneDriver(SceneFixture.waitScene())
+        try driver.start()
+        _ = try driver.run(until: .phaseStarted(0))
+        #expect(try driver.frames(20).allSatisfy(\.isEmpty))
+        driver.gate = 1
+        #expect(try driver.frames(4) == [
+            [.phaseCompleted(0, byConditions: true)], [], [.ending(.finished)],
+            [.ended(.finished)]
+        ])
+    }
+
+    /// An action that runs past its last phase is stopped in the next phase's action step.
+    @Test func aLeftOverActionStopsInTheNextPhase() throws {
+        let driver = try SceneDriver(SceneFixture.scene(waitEndsOnGate: true))
+        driver.gate = 1
+        try driver.start()
+        _ = try driver.run(until: .phaseCompleted(1, byConditions: true))
+        #expect(driver.state()?.isRunning(1) == true)
+        driver.gate = 2
+        _ = try driver.run(until: .phaseCompleted(2, byConditions: false))
+        #expect(driver.state()?.isRunning(1) == false)
     }
 }

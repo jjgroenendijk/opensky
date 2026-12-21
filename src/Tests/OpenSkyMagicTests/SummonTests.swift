@@ -128,6 +128,7 @@ struct SummonTests {
         world.dead = [Self.victim]
         Self.cast(Archetype.reanimate, on: Self.victim, coordinator)
         #expect(coordinator.commanded.map(\.kind) == [.reanimated])
+        #expect(coordinator.reanimatedActors == [Self.victim])
         #expect(coordinator.commanded.first?.caster == .player)
     }
 

@@ -30,7 +30,9 @@ struct SceneConditionCacheTests {
             quests: QuestResolution(defaults: DialogueRuntimeFixture.questStore()),
             context: DialogueRuntimeFixture.context()
         )
-        let dialogue = DialogueCoordinator(store: store, world: world, index: nil)
+        let dialogue = try DialogueCoordinator(
+            store: store, world: world, index: DialogueRuntimeFixture.dialogueStore()
+        )
         let scene = try SceneFixture.scene()
         let coordinator = SceneCoordinator(
             dialogue: dialogue, world: FakeSceneHost(), catalog: SceneCatalog(scenes: [scene])
@@ -44,6 +46,8 @@ struct SceneConditionCacheTests {
         #expect(playing.isPlaying(scene.formID))
         #expect(coordinator.sceneSnapshot.playing.count == 1)
         #expect(playing.isInScene(speaker))
+        coordinator.rescan()
+        #expect(coordinator.sceneEmotions().isEmpty, "the world fills no alias")
         #expect(try !coordinator.conditionResolution(aliases: aliases(filled: false))
             .isInScene(speaker))
 

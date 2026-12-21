@@ -1,5 +1,5 @@
-// Scene actors: an actor is in one scene at a time, and its behaviour flags pause
-// or end the scene. Rules from <https://ck.uesp.net/wiki/Category:Scenes> ("Actors
+// Scene actors: an actor is in one scene at a time. Its behaviour flags are in
+// `SceneRuntimeActorEvents.swift`. Rules from <https://ck.uesp.net/wiki/Category:Scenes> ("Actors
 // in Scenes") and the Scenes Tab page ("Actor Behavior"). See docs/skyrim/dialogue/scenes.md.
 
 import Foundation
@@ -10,12 +10,13 @@ import OpenSkyWorldState
 
 /// What a scene actor does now. The host answers it each tick.
 nonisolated public struct SceneActorStatus: OptionSet, Equatable, Sendable {
-    public let rawValue: UInt8
+    public let rawValue: UInt16
 
-    public init(rawValue: UInt8) {
+    public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
 
+    /// Dead, or raised from the dead by a spell.
     public static let dead = SceneActorStatus(rawValue: 0x01)
     /// In combat or searching after it, as `IsInCombat` reads it.
     public static let inCombat = SceneActorStatus(rawValue: 0x02)
@@ -31,6 +32,8 @@ nonisolated public struct SceneActorStatus: OptionSet, Equatable, Sendable {
     public static let talkForbidden = SceneActorStatus(rawValue: 0x40)
     /// Part way into or out of a seat or a bed.
     public static let changingSeat = SceneActorStatus(rawValue: 0x80)
+    /// Disabled or deleted. Its actions are done at their start.
+    public static let disabled = SceneActorStatus(rawValue: 0x100)
 }
 
 @MainActor
@@ -57,13 +60,45 @@ extension SceneRuntime {
         })
     }
 
-    /// The other playing scene that holds `reference`, if any.
-    func holder(of reference: ReferenceKey, except scene: FormID? = nil) -> CatalogScene? {
-        playingScenes().first { other in
+    /// The emotion a playing scene gives each actor it holds: that of the last action in its
+    /// list for the actor, running or not. Only a dialogue action has one
+    /// (docs/skyrim/dialogue/scenes.md#emotion).
+    func sceneEmotions() -> [ReferenceKey: SceneEmotion] {
+        var emotions: [ReferenceKey: SceneEmotion] = [:]
+        for entry in playingScenes()
+            where store.component(SceneRuntimeState.self, for: entry.key)?.holdsActors == true
+        {
+            for (actor, reference) in filledActors(of: entry) {
+                let action = entry.scene.actions.last { $0.aliasID == actor.aliasID }
+                guard case let .dialogue(dialogue) = action?.payload else {
+                    emotions[reference] = SceneEmotion(type: 0, value: 0)
+                    continue
+                }
+                emotions[reference] = SceneEmotion(
+                    type: dialogue.emotionType ?? 0, value: dialogue.emotionValue ?? 0
+                )
+            }
+        }
+        return emotions
+    }
+
+    /// The other playing scenes that hold `reference`. An ending scene holds its actors
+    /// until its final stop, and comes last.
+    func holders(of reference: ReferenceKey, except scene: FormID? = nil) -> [CatalogScene] {
+        let holders = playingScenes().filter { other in
             other.formID != scene
                 && store.component(SceneRuntimeState.self, for: other.key)?.holdsActors == true
                 && filledActors(of: other).contains { $0.reference == reference }
         }
+        return holders.filter { !isEnding($0) } + holders.filter(isEnding)
+    }
+
+    func holder(of reference: ReferenceKey, except scene: FormID? = nil) -> CatalogScene? {
+        holders(of: reference, except: scene).first
+    }
+
+    private func isEnding(_ entry: CatalogScene) -> Bool {
+        store.component(SceneRuntimeState.self, for: entry.key)?.stage == .ending
     }
 
     /// The playing scene `reference` acts in, as `GetCurrentScene` reads it.
@@ -84,95 +119,43 @@ extension SceneRuntime {
                 events += stop(other.formID, reason: .interrupted)
             }
         }
-        return try events + start(id)
+        return try events + start(id, isForced: true)
     }
 }
 
 @MainActor
 extension SceneRuntime.Playback {
     /// False while a required actor is in another scene. An interruptible scene that
-    /// holds one is stopped instead, so the new scene can go on.
+    /// holds one is stopped, and its actor is taken over at once.
     mutating func claimActors() -> Bool {
+        guard !state.isForced else { return true }
         var waits = false
         for (actor, reference) in runtime.filledActors(of: entry) where !actor.isOptional {
-            guard let other = runtime.holder(of: reference, except: entry.formID) else { continue }
-            if other.scene.flags.contains(.interruptible) || other.isConversation {
-                events += runtime.stop(other.formID, reason: .interrupted)
-            } else {
-                waits = true
+            for other in runtime.holders(of: reference, except: entry.formID) {
+                if other.scene.flags.contains(.interruptible) || other.isConversation {
+                    events += runtime.stop(other.formID, reason: .interrupted)
+                } else {
+                    waits = true
+                }
             }
         }
-        // Noted once, when the start call finds the actors busy, so ticks do not flood the trace.
-        if waits, isNew {
-            note(.waitingForActors)
+        if waits {
+            noteWait(.waitingForActors)
         }
         return !waits
     }
 
+    /// Noted once for each scene, so ticks do not flood the trace.
+    mutating func noteWait(_ step: SceneStep) {
+        guard runtime.pendingLines.notedWaits.insert(entry.formID).inserted else { return }
+        note(step)
+    }
+
     /// An optional actor that another scene holds is skipped, like a dead one.
     func isAvailable(_ reference: ReferenceKey, alias: Int32?) -> Bool {
-        if runtime.host?.sceneActorStatus(reference).contains(.dead) == true {
-            return false
-        }
+        let status = runtime.host?.sceneActorStatus(reference) ?? []
+        guard status.isDisjoint(with: [.dead, .disabled]) else { return false }
         let optional = scene.actors.first { $0.aliasID == alias }?.isOptional ?? false
         return !optional || runtime.holder(of: reference, except: entry.formID) == nil
     }
-
-    /// False when the scene ended or is paused. Resuming moves the start time of
-    /// each running action by the paused time, so a timer keeps what was left.
-    mutating func applyActorBehavior() -> Bool {
-        guard let host = runtime.host else { return true }
-        var pauses = false
-        for (actor, reference) in runtime.filledActors(of: entry) {
-            let status = host.sceneActorStatus(reference)
-            let flags = actor.behavior
-            // Per event the pause bit is tested first, so it wins over the end bit.
-            let matched = SceneBehaviorRule.all.filter { status.contains($0.status) }
-            if matched.contains(where: { !flags.contains($0.pause) && flags.contains($0.end) }) {
-                end(.actorBehavior)
-                return false
-            }
-            pauses = pauses || status.contains(.walkingToPartner)
-                || matched.contains { flags.contains($0.pause) }
-        }
-        if pauses {
-            if state.pausedAt == nil {
-                state.pausedAt = runtime.now
-                note(.paused)
-            }
-            return false
-        }
-        if let pausedAt = state.pausedAt {
-            let shift = runtime.now - pausedAt
-            state = SceneRuntimeState(
-                phase: state.phase, phaseEntered: state.phaseEntered,
-                running: state.running.map {
-                    SceneActionProgress(
-                        action: $0.action, startedAt: $0.startedAt + shift, duration: $0.duration
-                    )
-                },
-                completed: state.completed
-            )
-            note(.resumed)
-        }
-        return true
-    }
-}
-
-/// One actor event of a scene with the bit that pauses on it and the bit that ends on it.
-private struct SceneBehaviorRule {
-    let status: SceneActorStatus
-    let pause: SceneActor.Behavior
-    let end: SceneActor.Behavior
-
-    static let all = [
-        SceneBehaviorRule(status: .dead, pause: .deathPause, end: .deathEnd),
-        SceneBehaviorRule(status: .inCombat, pause: .combatPause, end: .combatEnd),
-        SceneBehaviorRule(
-            status: .inPlayerDialogue, pause: .dialoguePause, end: .dialogueEnd
-        ),
-        SceneBehaviorRule(
-            status: .observingCombat, pause: .observeCombatPause, end: .observeCombatEnd
-        )
-    ]
 }

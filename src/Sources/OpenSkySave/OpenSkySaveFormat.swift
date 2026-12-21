@@ -176,6 +176,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         /// The pause time of each paused scene. Apart from `SCNS`, whose entries have no
         /// per-entry length, so an older build skips it and loads the scene unpaused.
         static let scenePauses = "SCNP"
+        /// The step, pause reasons, and scene clock of each playing scene.
+        static let sceneStages = "SCNG"
         /// Quests the story manager started: last start time and start count.
         static let storyManagerQuests = "SMQS"
         /// Speakers in an exclusive dialogue branch.

@@ -20,6 +20,15 @@ final class RecordingSceneFragments: SceneFragmentDispatching {
         calls.append((scriptName, functionName))
         return true
     }
+
+    /// Whether the last fragment still runs.
+    var isRunning = false
+
+    func isSceneFragmentRunning(
+        key _: ReferenceKey, scriptName _: String, functionName _: String
+    ) -> Bool {
+        isRunning
+    }
 }
 
 @MainActor
@@ -57,15 +66,19 @@ struct SceneFragmentDispatchTests {
         )
     }
 
+    /// The begin fragment goes out as the scene takes its actors, and holds it until the
+    /// script returns.
     @Test func theBeginFragmentGoesToTheDispatcher() throws {
-        let scene = try Self.scene()
+        let driver = try SceneDriver(Self.scene())
         let fragments = RecordingSceneFragments()
-        let runtime = try SceneFixture.runtime(
-            store: WorldStateStore(), scene: scene, fragments: fragments
-        )
-        let events = try runtime.start(scene.formID)
+        fragments.isRunning = true
+        driver.fragments = fragments
+        try driver.start()
+        #expect(fragments.calls.isEmpty)
+        #expect(try driver.frames(3) == [[.fragment("Fragment_Begin")], [], []])
         #expect(fragments.calls.map(\.functionName) == ["Fragment_Begin"])
         #expect(fragments.calls.map(\.scriptName) == ["SF_Test"])
-        #expect(events.contains { $0.step == .fragment("Fragment_Begin") })
+        fragments.isRunning = false
+        #expect(try driver.frames(1) == [[.phaseStarted(0)]])
     }
 }

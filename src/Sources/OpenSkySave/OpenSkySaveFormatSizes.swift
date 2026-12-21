@@ -143,6 +143,9 @@ nonisolated extension OpenSkySaveFormat {
     static let questTrackingEntrySize = 9
     /// `SCNP` entry: the smallest key and cell (8) and the pause time (8).
     static let scenePauseEntrySize = 16
+
+    /// `SCNG` entry: the smallest key and cell (8), three bytes, and the scene clock (8).
+    static let sceneStageEntrySize = 19
     /// One `SCNS` running action: index (4), start (8), timed byte, duration (4).
     static let sceneActionRecordSize = 17
     /// `SMQS` entry: the smallest key and cell (8), the start time (8), the count (4).

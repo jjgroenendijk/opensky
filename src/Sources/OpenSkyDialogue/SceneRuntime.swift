@@ -52,27 +52,6 @@ nonisolated public enum ScenePackageState: Equatable, Sendable {
     case done
 }
 
-/// Lines whose voice file still loads. Kept outside the saved scene state: a save
-/// loaded during the wait ends the line at once.
-@MainActor
-final class ScenePendingLines {
-    var lines: [ScenePackageOwner: SceneLine] = [:]
-    /// Scene seconds from which the next conversation scene may begin. Not saved.
-    var conversationFreeAt: Double = 0
-    /// The conversation scene whose partners walk together now, and since when.
-    var meeting: (scene: FormID, since: Double)?
-    /// Scenes whose partners did not meet in time, and when each may try again.
-    var meetingRetryAt: [FormID: Double] = [:]
-    /// When each waiting line began to turn its speaker to the listener.
-    var facingSince: [ScenePackageOwner: Double] = [:]
-
-    init() {}
-
-    var isEmpty: Bool {
-        lines.isEmpty
-    }
-}
-
 @MainActor
 public struct SceneRuntime {
     public let catalog: SceneCatalog
@@ -84,7 +63,7 @@ public struct SceneRuntime {
     /// The playing scenes, kept until a scene state changes: a frame asks several times,
     /// and each ask scanned every scene record.
     let playingCache: RevisionCache<ScenePlayingRevision, [CatalogScene]>
-    /// Scene seconds: game seconds divided by the time scale.
+    /// Scene seconds: the sum of the frame times.
     var now: Double
     /// The pause after a looping line, between the action's minimum and maximum. Tests fix it.
     var loopPause: @MainActor (ClosedRange<Float>) -> Float = {
@@ -136,24 +115,27 @@ public struct SceneRuntime {
         }
     }
 
-    /// Starts the scene: the begin fragment, then phase 1. A playing scene is left as it is.
+    /// Marks the scene as playing. The next ticks hold its actors, send its begin fragment,
+    /// and test phase 1. A playing scene is left as it is.
     @discardableResult
     public func start(_ id: FormID) throws -> [SceneEvent] {
+        try start(id, isForced: false)
+    }
+
+    func start(_ id: FormID, isForced: Bool) throws -> [SceneEvent] {
         guard let entry = catalog.scene(id) else { throw SceneError.unknownScene(id) }
         guard dialogue.isRunning(quest: entry.quest) else {
             throw SceneError.questNotRunning(entry.quest ?? FormID(0))
         }
         guard store.component(SceneRuntimeState.self, for: entry.key) == nil else { return [] }
-        var playback = Playback(
-            runtime: self, entry: entry, state: SceneRuntimeState(), isNew: true
-        )
+        var state = SceneRuntimeState()
+        state.isForced = isForced
+        var playback = Playback(runtime: self, entry: entry, state: state, isNew: true)
         playback.note(.began)
-        playback.runFragment(slot: 0x01)
-        playback.advance()
         return playback.finish()
     }
 
-    /// Stops a playing scene. Its end fragment runs, as it does however a scene ends.
+    /// Asks a playing scene to stop: its end fragment runs now, and the next tick stops it.
     @discardableResult
     public func stop(_ id: FormID, reason: SceneEndReason = .stopped) -> [SceneEvent] {
         guard
@@ -167,8 +149,8 @@ public struct SceneRuntime {
         return playback.finish()
     }
 
-    /// Advances every playing scene: stops those whose quest stopped, completes
-    /// timed actions, and moves phases on.
+    /// One frame of every playing scene, in two passes: first the starts, the pauses, and
+    /// the final stops, then the phase work. A scene whose quest stopped ends at once.
     func tick() -> [SceneEvent] {
         advance(playingScenes())
     }
@@ -180,16 +162,29 @@ public struct SceneRuntime {
     }
 
     private func advance(_ entries: [CatalogScene]) -> [SceneEvent] {
+        pendingLines.beginFrame(now: now)
+        return pass(over: entries) { playback, isQuestRunning in
+            if isQuestRunning {
+                playback.startPass()
+            } else {
+                playback.endAtOnce(.questStopped)
+            }
+        } + pass(over: entries) { playback, isQuestRunning in
+            if isQuestRunning {
+                playback.phasePass()
+            }
+        }
+    }
+
+    private func pass(
+        over entries: [CatalogScene], _ step: (inout Playback, _ isQuestRunning: Bool) -> Void
+    ) -> [SceneEvent] {
         var events: [SceneEvent] = []
         for entry in entries {
             guard let state = store.component(SceneRuntimeState.self, for: entry.key)
             else { continue }
             var playback = Playback(runtime: self, entry: entry, state: state, isNew: false)
-            if dialogue.isRunning(quest: entry.quest) {
-                playback.advance()
-            } else {
-                playback.end(.questStopped)
-            }
+            step(&playback, dialogue.isRunning(quest: entry.quest))
             events += playback.finish()
         }
         return events

@@ -27,7 +27,7 @@ import OpenSkyWorldState
 public protocol StorySceneCastHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
-    var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
     var packages: any PackagePort { get }
     var scripts: any ScriptPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -39,6 +39,7 @@ public protocol StorySceneCastHost: AnyObject, SendableMetatype {
 /// Part of `StoryWorldAdapter`, over its own narrow host.
 public struct StorySceneCastAdapter {
     public let game: any StorySceneCastHost
+    public let state: StoryPartState
 }
 
 extension StorySceneCastAdapter {
@@ -47,9 +48,7 @@ extension StorySceneCastAdapter {
     }
 
     public var sceneSeconds: Double {
-        guard let clock = game.gameSession?.gameClock else { return 0 }
-        let timescale = game.gameSession?.currentTimescale ?? GameClock.defaultTimescale
-        return clock.totalGameSeconds / Double(max(timescale, 1))
+        state.sceneSeconds
     }
 
     public func runScenePackages(
@@ -70,10 +69,8 @@ extension StorySceneCastAdapter {
     }
 
     public func sceneActorStatus(_ actor: ReferenceKey) -> SceneActorStatus {
-        var status: SceneActorStatus = []
-        if game.worldState.component(ActorDeathState.self, for: actor)?.isDead == true {
-            status.insert(.dead)
-        } else if (game.combat.loop?.activity(of: actor) ?? .notFighting) != .notFighting {
+        var status = bodyStatus(of: actor)
+        if status.isEmpty, (game.combat.loop?.activity(of: actor) ?? .notFighting) != .notFighting {
             status.insert(.inCombat)
         }
         if game.dialogue.conversationSpeaker == actor {
@@ -96,6 +93,28 @@ extension StorySceneCastAdapter {
             status.insert(.talkForbidden)
         }
         return status
+    }
+
+    /// Dead, raised from the dead, or disabled.
+    private func bodyStatus(of actor: ReferenceKey) -> SceneActorStatus {
+        if
+            game.worldState.component(ActorDeathState.self, for: actor)?.isDead == true
+            || game.magic.reanimatedActors.contains(actor)
+        {
+            return .dead
+        }
+        return isDisabled(actor) ? .disabled : []
+    }
+
+    /// Disabled or deleted, by a script or from the start.
+    private func isDisabled(_ actor: ReferenceKey) -> Bool {
+        if game.worldState.component(ReferenceDeletionState.self, for: actor)?.isDeleted == true {
+            return true
+        }
+        if let enabled = game.worldState.component(ReferenceEnableState.self, for: actor) {
+            return !enabled.isEnabled
+        }
+        return state.persistentReferences?[actor]?.placedActor?.isInitiallyDisabled == true
     }
 
     /// True for a running package without interrupt flag 0x02, unless its sandbox allows

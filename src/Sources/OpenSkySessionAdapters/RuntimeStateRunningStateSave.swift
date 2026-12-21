@@ -1,8 +1,10 @@
 // The running state a save keeps beside the world state: the idle each actor plays,
-// the scripted moves, and the social timers. Each lives in its coordinator while the
+// the scripted moves, the social timers, and the scene clock. Each lives in its coordinator while
+// the
 // game runs. A save writes it into the store just before the snapshot, and a load
 // takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
 
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
@@ -29,6 +31,23 @@ public enum RuntimeStateRunningStateSave {
         replace(with: game.scripts.bridge?.savedTranslations() ?? [:], in: store)
         let social = game.storyManager.social.state.saved(now: game.storyWorld.sceneSeconds)
         replace(with: social, in: store)
+        markSceneClock(game.storyWorld.sceneSeconds, in: store)
+    }
+
+    /// Notes the scene clock on each playing scene, whose start times count on it.
+    static func markSceneClock(_ now: Double, in store: any WorldStateStorePort) {
+        for (key, scene) in scenes(in: store) {
+            var scene = scene
+            scene.savedAt = now
+            store.set(scene, for: key)
+        }
+    }
+
+    /// Moves each loaded scene's times to the clock of this session.
+    static func rebaseScenes(to now: Double, in store: any WorldStateStorePort) {
+        for (key, scene) in scenes(in: store) {
+            store.set(scene.rebased(to: now), for: key)
+        }
     }
 
     /// Hands the saved components to the coordinators and clears them from the store,
@@ -41,6 +60,15 @@ public enum RuntimeStateRunningStateSave {
         game.storyManager.social.restore(SocialState(
             saved: social, now: game.storyWorld.sceneSeconds
         ))
+        rebaseScenes(to: game.storyWorld.sceneSeconds, in: store)
+    }
+
+    private static func scenes(
+        in store: any WorldStateStorePort
+    ) -> [(key: ReferenceKey, state: SceneRuntimeState)] {
+        store.sortedDirtyKeys().compactMap { key in
+            store.component(SceneRuntimeState.self, for: key).map { (key, $0) }
+        }
     }
 
     static func replace<Component: WorldStateComponent>(

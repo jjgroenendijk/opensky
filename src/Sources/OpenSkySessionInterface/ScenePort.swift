@@ -6,6 +6,7 @@ public import OpenSkyQuestsInterface
 public protocol ScenePort: AnyObject {
     func actorsInScenes() -> Set<ReferenceKey>
     func conditionResolution(aliases: QuestAliasResolution) -> SceneConditionResolution
+    func sceneEmotions() -> [ReferenceKey: SceneEmotion]
     var sceneSnapshot: SceneControlSnapshot { get }
     var catalog: SceneCatalog { get }
     var playing: Set<FormID> { get }

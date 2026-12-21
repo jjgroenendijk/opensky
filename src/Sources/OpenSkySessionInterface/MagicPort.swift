@@ -49,6 +49,8 @@ public protocol MagicPort: AnyObject {
     func playerStaff() -> (staff: HeldStaff, charge: EnchantmentCharge)?
     /// The player's casting hands, for the agent's `state player`; nil without a caster.
     func playerCasting() -> PlayerCastingReadout?
+    /// The dead actors a spell raised, while they serve.
+    var reanimatedActors: Set<ReferenceKey> { get }
     func raceEffectLinks(base: FormID, actor: ReferenceKey) -> [SpellHitEffectLinks]
     var shoutMachine: ShoutMachine { get }
     var shouts: [ReferenceKey: ResolvedShout] { get }

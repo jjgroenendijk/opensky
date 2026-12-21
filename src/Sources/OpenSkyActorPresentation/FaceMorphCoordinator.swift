@@ -52,6 +52,8 @@ public final class FaceMorphCoordinator {
     }
 
     private var emotions: [FormID: HeldEmotion] = [:]
+    /// The emotion of each actor a scene holds.
+    private var sceneEmotions: [FormID: (emotion: TopicInfo.ResponseEmotion, value: UInt32)] = [:]
     private var faces: [FormID: FaceState] = [:]
     private var lastTick: Float?
 
@@ -92,6 +94,31 @@ public final class FaceMorphCoordinator {
         emotions[actor]?.isSettling = true
     }
 
+    /// While a scene holds the actor, the emotion of its last line stays after the line.
+    public func setSceneEmotion(
+        _ emotion: TopicInfo.ResponseEmotion?, value: UInt32, on actor: FormID
+    ) {
+        sceneEmotions[actor] = emotion.map { ($0, value) }
+        if emotion == nil {
+            clearEmotion(on: actor)
+        }
+    }
+
+    /// The emotion the face shows: that of the last line, else that of the scene. In a
+    /// fight only a line that is being said counts.
+    func speaking(
+        _ actor: FormID, mood: FaceMoodInput
+    ) -> (emotion: TopicInfo.ResponseEmotion, value: UInt32)? {
+        let line = emotions[actor].map { ($0.emotion, UInt32($0.speaking.value)) }
+        if mood.isInCombat || mood.isAttacking {
+            return emotions[actor]?.isSettling == false ? line : nil
+        }
+        if let line, line.0 != .neutral {
+            return line
+        }
+        return sceneEmotions[actor].flatMap { $0.emotion == .neutral ? nil : $0 }
+    }
+
     public var emotionValues: [FormID: Int] {
         emotions.mapValues(\.speaking.value)
     }
@@ -103,8 +130,8 @@ public final class FaceMorphCoordinator {
                 held.isSettling = true
             }
             if held.isSettling {
-                emotions[actor] = held.speaking.settle(settings: settings.speakingEmotion)
-                    ? held : nil
+                let falls = held.speaking.settle(settings: settings.speakingEmotion)
+                emotions[actor] = falls || sceneEmotions[actor] != nil ? held : nil
                 continue
             }
             held.speaking.speak(
@@ -124,10 +151,9 @@ public final class FaceMorphCoordinator {
             let actor = playback.actor
             var face = faces[actor] ?? FaceState(nextBlink: now + blinkDelay())
             let held = emotions[actor]
-            let goal = dialogueExpressionsEnabled ? FacialMoodRules.goal(
-                world?.faceMood(of: actor) ?? .calm,
-                speaking: held.map { ($0.emotion, UInt32($0.speaking.value)) }
-            ) : [:]
+            let mood = world?.faceMood(of: actor) ?? .calm
+            let goal = dialogueExpressionsEnabled
+                ? FacialMoodRules.goal(mood, speaking: speaking(actor, mood: mood)) : [:]
             let step = FacialMoodRules.rate(toward: goal) * elapsed
             face.shown = FacialExpressionCore.ease(face.shown, toward: goal, step: step)
             let eyes = eyeMovementEnabled ? FacialExpressionCore.eyeWeights(

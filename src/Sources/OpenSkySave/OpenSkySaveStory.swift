@@ -262,6 +262,7 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.itemCopies = try OpenSkySaveItemCopies.decode(payload)
         default:
             if
+                try !applySceneStages(tag: tag, payload: payload, to: &body),
                 try !applyPlayerItems(tag: tag, payload: payload, to: &body),
                 try !applyIdentityAndMap(tag: tag, payload: payload, to: &body),
                 try !applyPlacement(tag: tag, payload: payload, to: &body),

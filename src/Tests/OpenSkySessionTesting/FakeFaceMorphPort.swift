@@ -8,6 +8,7 @@ nonisolated public final class FakeFaceMorphPort: FaceMorphPort {
     public var clearEmotionCalls: [FormID] = []
     public var emotionValues: [FormID: Int] = [:]
     public var showEmotionCalls: [ShowEmotionCall] = []
+    public var setSceneEmotionCalls: [SetSceneEmotionCall] = []
     public var tickCalls: [Float] = []
 
     public init() {}
@@ -29,6 +30,20 @@ extension FakeFaceMorphPort {
             ].joined(separator: ", ")
         }
     }
+
+    nonisolated public struct SetSceneEmotionCall: CustomStringConvertible {
+        public let emotion: TopicInfo.ResponseEmotion?
+        public let value: UInt32
+        public let actor: FormID
+
+        public var description: String {
+            [
+                "emotion: " + String(describing: emotion),
+                "value: " + String(describing: value),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeFaceMorphPort {
@@ -47,6 +62,18 @@ nonisolated extension FakeFaceMorphPort {
             value: value,
             actor: actor,
             time: time
+        ))
+    }
+
+    public func setSceneEmotion(
+        _ emotion: TopicInfo.ResponseEmotion?,
+        value: UInt32,
+        on actor: FormID
+    ) {
+        setSceneEmotionCalls.append(SetSceneEmotionCall(
+            emotion: emotion,
+            value: value,
+            actor: actor
         ))
     }
 

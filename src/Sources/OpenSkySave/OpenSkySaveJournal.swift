@@ -23,6 +23,7 @@ nonisolated enum OpenSkySaveJournalWriter {
     ) {
         OpenSkySaveStoryWriter.writeScenes(entries, into: &writer)
         OpenSkySaveStoryWriter.writeScenePauses(entries, into: &writer)
+        OpenSkySaveSceneStage.write(entries, into: &writer)
     }
 
     /// Stats in name order, so the same state writes the same bytes.
@@ -103,9 +104,11 @@ nonisolated extension OpenSkySaveDecoder.Body {
 }
 
 nonisolated extension OpenSkySaveSideChunks {
-    /// `SCNS` scenes with their `SCNP` pause times laid on.
+    /// `SCNS` scenes with their `SCNP` pause times and `SCNG` steps laid on.
     var pausedScenes: [SaveStoryEntry<SceneRuntimeState>] {
-        OpenSkySaveStoryDecoder.applying(scenePauses, to: scenes)
+        OpenSkySaveSceneStage.applying(
+            sceneStages, to: OpenSkySaveStoryDecoder.applying(scenePauses, to: scenes)
+        )
     }
 }
 

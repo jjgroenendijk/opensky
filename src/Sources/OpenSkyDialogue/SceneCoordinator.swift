@@ -12,7 +12,7 @@ import OpenSkyWorldState
 public protocol SceneWorld: SceneHost {
     /// Nil in a session with no script runtime.
     var sceneFragments: (any SceneFragmentDispatching)? { get }
-    /// Game seconds divided by the time scale.
+    /// The sum of the frame times.
     var sceneSeconds: Double { get }
 }
 
@@ -120,6 +120,12 @@ public final class SceneCoordinator {
     public func actorsInScenes() -> Set<ReferenceKey> {
         guard !playing.isEmpty, let runtime else { return [] }
         return runtime.actorsInPlayingScenes()
+    }
+
+    /// The emotion each held actor's scene gives it. Empty while no scene plays.
+    public func sceneEmotions() -> [ReferenceKey: SceneEmotion] {
+        guard !playing.isEmpty, let runtime else { return [:] }
+        return runtime.sceneEmotions()
     }
 
     /// The playing scene `reference` acts in, or nil.

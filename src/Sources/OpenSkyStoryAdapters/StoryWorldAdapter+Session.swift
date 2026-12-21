@@ -47,6 +47,14 @@ extension StoryWorldAdapter {
 }
 
 extension StoryFrameSteps {
+    /// One frame of scene time. Scenes stand still while a menu pauses the game.
+    func runScenes(delta: Float) {
+        guard delta > 0 else { return }
+        state.advanceSceneTime(by: delta)
+        sceneLines.run(hosts.scenes.tick())
+        sceneLines.showSceneEmotions(hosts.scenes.sceneEmotions())
+    }
+
     func registerStory(stage: SessionStage) {
         let provider = stage.data
         let gameSession = stage.gameSession
@@ -63,10 +71,10 @@ extension StoryFrameSteps {
                 locator: locator, read: { try files.contents(forPath: $0) }
             )
         }
-        gameSession.worldTick.register(.story) { [weak self] _ in
+        gameSession.worldTick.register(.story) { [weak self] delta in
             self?.state.voiceTimer?.drain()
             self?.ambientTalk.tickAmbientSpeech()
-            self?.sceneLines.run(self?.hosts.scenes.tick() ?? [])
+            self?.runScenes(delta: delta)
             self?.socialActs.tick()
             self?.events.checkPlayerLocation()
         }

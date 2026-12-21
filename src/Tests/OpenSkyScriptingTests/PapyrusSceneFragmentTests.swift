@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyFormatsTesting
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
+import OpenSkyScriptingInterface
 import Testing
 
 @MainActor
@@ -20,5 +21,26 @@ struct PapyrusSceneFragmentTests {
             of: scene, key: key, scriptName: "", functionName: "Fragment_0"
         ))
         #expect(session.world.eventQueue.isEmpty)
+    }
+
+    /// A queued fragment holds its scene until the script ran it.
+    @Test func aQueuedFragmentIsRunningUntilItsScriptReturns() throws {
+        let session = try PapyrusUpdateTimerFixture.session()
+        let key = try #require(session.world.instancesByKey.keys.first)
+        func isRunning() -> Bool {
+            session.bridge.fragments.isSceneFragmentRunning(
+                key: key.reference, scriptName: key.scriptName, functionName: "Fragment_0"
+            )
+        }
+        #expect(!isRunning())
+        session.world.enqueue(PapyrusScriptEvent(
+            target: key, functionName: "Fragment_0", arguments: []
+        ))
+        #expect(isRunning())
+        PapyrusWorldFixture.drain(session.world)
+        #expect(!isRunning())
+        #expect(!session.bridge.fragments.isSceneFragmentRunning(
+            key: key.reference, scriptName: "", functionName: "Fragment_0"
+        ))
     }
 }
