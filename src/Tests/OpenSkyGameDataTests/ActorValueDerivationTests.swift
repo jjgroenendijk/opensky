@@ -198,6 +198,8 @@ struct ActorValueDerivationTests {
         )
         #expect(ActorValueDerivation.level(inputs: inputs, playerLevel: 10) == 15)
         #expect(ActorValueDerivation.level(inputs: inputs, playerLevel: 1) == 6)
+        // 1.5 times 9 is 13.5, which rounds down.
+        #expect(ActorValueDerivation.level(inputs: inputs, playerLevel: 9) == 13)
         #expect(ActorValueDerivation.level(inputs: inputs, playerLevel: 40) == 20)
     }
 

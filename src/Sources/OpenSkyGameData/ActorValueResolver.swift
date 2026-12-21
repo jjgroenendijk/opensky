@@ -213,10 +213,13 @@ nonisolated public struct ActorValueResolver: Sendable {
     private func inputs(from resolved: ResolvedActorStats) -> ActorValueInputs {
         let stats = resolved.stats.value
         let characterClass = characterClass(stats.characterClass)
+        let race = resolved.statsRace.value.flatMap { races[$0.rawValue] }
         return ActorValueInputs(
-            race: resolved.statsRace.value.flatMap { races[$0.rawValue] }?.stats ?? Race.Stats(),
+            race: race?.stats ?? Race.Stats(),
             stats: stats,
-            autoCalculatesStats: resolved.autoCalculatesStats.value,
+            // The calculation needs both records; without one the authored numbers stay.
+            autoCalculatesStats: resolved.autoCalculatesStats.value
+                && race != nil && characterClass != nil,
             usesPlayerLevelMultiplier: resolved.usesPlayerLevelMultiplier.value,
             attributeWeights: characterClass?.attributeWeights ?? CharacterClass.AttributeWeights(),
             skillWeights: characterClass?.skillWeights ?? CharacterClass.SkillWeights()

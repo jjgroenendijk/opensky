@@ -27,6 +27,8 @@ nonisolated public struct ActorBase: Sendable {
         /// CNAM — the CLAS whose attribute weights spread an auto-calc actor's
         /// per-level points.
         public var characterClass: FormID?
+        /// DNAM's skills, nil when the record has none. Read only without auto-calc.
+        public var skills: AuthoredSkills?
         /// DNAM's three baked uint16 values, which the Creation Kit writes for
         /// an auto-calc actor and leaves as junk otherwise (UESP NPC_ DNAM:
         /// "if auto-calc stats is on, otherwise seems to be random"). Never an
@@ -313,14 +315,18 @@ nonisolated public struct ActorBase: Sendable {
     }
 
     /// DNAM, 52 bytes: 18 base skills, 18 skill mods, then the three baked
-    /// uint16 attribute values at 0x24 / 0x26 / 0x28 (UESP NPC_ DNAM). Only the
-    /// three attributes are read.
+    /// uint16 attribute values at 0x24 / 0x26 / 0x28 (UESP NPC_ DNAM).
     ///
-    /// A short DNAM leaves the baked values absent: it is a cross-check, not an input.
+    /// A short DNAM leaves the parts it does not reach absent.
     private static func decodeDNAM(_ field: ESMField, stats: inout Stats) throws {
-        guard field.data.count >= 0x2A else { return }
+        guard field.data.count >= 0x24 else { return }
         var reader = BinaryReader(field.data)
-        reader.skip(0x24)
+        let count = CharacterClass.SkillWeights.count
+        stats.skills = try AuthoredSkills(
+            base: (0 ..< count).map { _ in try reader.readUInt8() },
+            mods: (0 ..< count).map { _ in try reader.readUInt8() }
+        )
+        guard field.data.count >= 0x2A else { return }
         stats.bakedHealth = try Int16(bitPattern: reader.readUInt16())
         stats.bakedMagicka = try Int16(bitPattern: reader.readUInt16())
         stats.bakedStamina = try Int16(bitPattern: reader.readUInt16())
@@ -333,6 +339,24 @@ nonisolated public struct ActorBase: Sendable {
 }
 
 nonisolated extension ActorBase {
+    /// The eighteen base skills and skill mods of DNAM, in actor value index order.
+    public struct AuthoredSkills: Equatable, Sendable {
+        public var base: [UInt8]
+        public var mods: [UInt8]
+
+        public init(base: [UInt8], mods: [UInt8]) {
+            self.base = base
+            self.mods = mods
+        }
+
+        /// The skill at actor value `index`: base plus mod, and 0 outside the arrays.
+        public func value(at index: Int32) -> Float {
+            let offset = Int(index - ActorValueIdentity.firstSkillIndex)
+            let parts = [base, mods].map { $0.indices.contains(offset) ? Float($0[offset]) : 0 }
+            return parts[0] + parts[1]
+        }
+    }
+
     /// ACBS uint32 flags — only the bits this engine consumes are named.
     public struct Flags: OptionSet, Equatable, Sendable {
         public let rawValue: UInt32

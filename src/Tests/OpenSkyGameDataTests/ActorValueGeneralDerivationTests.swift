@@ -130,16 +130,18 @@ struct ActorValueGeneralDerivationTests {
 
     /// The leftover pass: 8 points over weights summing to 3 gives two whole
     /// sets (6 points) plus 2 leftover, handed out in decreasing weight order
-    /// with ties broken by ascending actor-value index, and never past a
-    /// skill's own weight in one pass.
+    /// with ties broken by descending actor-value index, and never past a
+    /// skill's own weight.
     @Test func leftoverPointsFollowTheDocumentedOrder() {
         let weights = Self.skillWeights([
             Self.oneHanded: 1, Self.block: 1, Self.smithing: 1
         ])
-        let spread = ActorValueDerivation.distributeSkillPoints(points: 8, weights: weights)
-        #expect(spread[Self.oneHanded] == 3) // 2 sets + 1 leftover
+        let spread = ActorValueDerivation.distributeSkillPoints(
+            points: 8, weights: weights, room: Self.room(85)
+        )
+        #expect(spread[Self.smithing] == 3) // 2 sets + 1 leftover
         #expect(spread[Self.block] == 3) // 2 sets + 1 leftover
-        #expect(spread[Self.smithing] == 2) // 2 sets, leftover ran out
+        #expect(spread[Self.oneHanded] == 2) // 2 sets, leftover ran out
         #expect(spread.values.reduce(0, +) == 8)
     }
 
@@ -147,10 +149,10 @@ struct ActorValueGeneralDerivationTests {
     /// which would put a NaN into a skill.
     @Test func aClasslessActorSpreadsNothing() {
         #expect(ActorValueDerivation.distributeSkillPoints(
-            points: 80, weights: CharacterClass.SkillWeights()
+            points: 80, weights: CharacterClass.SkillWeights(), room: Self.room(85)
         ).isEmpty)
         #expect(ActorValueDerivation.distributeSkillPoints(
-            points: 0, weights: Self.skillWeights([Self.block: 4])
+            points: 0, weights: Self.skillWeights([Self.block: 4]), room: Self.room(85)
         ).isEmpty)
     }
 
@@ -205,6 +207,10 @@ struct ActorValueGeneralDerivationTests {
     }
 
     // MARK: - Fixtures
+
+    private static func room(_ points: Int) -> [Int32: Int] {
+        Dictionary(uniqueKeysWithValues: ActorValueIdentity.skillIndices.map { ($0, points) })
+    }
 
     private static func skillWeights(
         _ byActorValue: [Int32: UInt8]
@@ -295,5 +301,47 @@ struct ActorValueGeneralDerivationTests {
             throw ESMError.malformed("fixture did not produce a record")
         }
         return record
+    }
+}
+
+extension ActorValueGeneralDerivationTests {
+    /// 40 points at weights 3 and 1 give 30 and 10. One-Handed has room for 12, so 18 go
+    /// back to Block.
+    @Test func pointsAboveTheMaximumGoToTheOtherSkills() {
+        let weights = Self.skillWeights([Self.oneHanded: 3, Self.block: 1])
+        var room = Self.room(85)
+        room[Self.oneHanded] = 12
+        let spread = ActorValueDerivation.distributeSkillPoints(
+            points: 40, weights: weights, room: room
+        )
+        #expect(spread == [Self.oneHanded: 12, Self.block: 28])
+        // With no room left the rest of the points are lost.
+        room[Self.block] = 5
+        #expect(ActorValueDerivation.distributeSkillPoints(
+            points: 40, weights: weights, room: room
+        ) == [Self.oneHanded: 12, Self.block: 5])
+    }
+
+    /// Without auto-calc a skill is DNAM's base plus its mod; race, class, and level add
+    /// nothing. With auto-calc DNAM is ignored.
+    @Test func authoredSkillsCountOnlyWithoutAutoCalc() {
+        var stats = ActorBase.Stats(levelWord: 2)
+        var base = [UInt8](repeating: 20, count: 18)
+        base[1] = 60
+        var mods = [UInt8](repeating: 0, count: 18)
+        mods[1] = 7
+        stats.skills = ActorBase.AuthoredSkills(base: base, mods: mods)
+        var inputs = ActorValueInputs(
+            race: Self.race, stats: stats,
+            skillWeights: Self.skillWeights([Self.oneHanded: 8])
+        )
+        let authored = ActorValueDerivation.skillBaseValues(inputs: inputs)
+        #expect(authored[Self.twoHanded] == 67)
+        #expect(authored[Self.oneHanded] == 20)
+        #expect(authored.count == 18)
+        inputs.autoCalculatesStats = true
+        let calculated = ActorValueDerivation.skillBaseValues(inputs: inputs)
+        #expect(calculated[Self.twoHanded] == 25)
+        #expect(calculated[Self.oneHanded] == 23)
     }
 }

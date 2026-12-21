@@ -26,10 +26,21 @@ extension PapyrusNativeFunctions.ActorValuesNatives {
                 }
                 guard let index = PapyrusNativeFunctions.ActorNatives.actorValueIndex(call, at: 0)
                 else {
+                    if write == .setBase, string(call, at: 0)?.isEmpty == true {
+                        return failure(call, "Cannot SetActorValue with None ActorValue")
+                    }
                     return PapyrusNativeFunctions.ActorNatives.unknownActorValue(call, at: 0)
                 }
                 guard let value = float(call, at: 1), value.isFinite else {
                     return failure(call, "\(write.rawValue) needs a finite value")
+                }
+                let refusal = write == .setBase
+                    ? PapyrusNativeFunctions.ActorNatives.behaviorLevelRefusal(
+                        call, index: index, value: value
+                    )
+                    : PapyrusNativeFunctions.ActorNatives.behaviorValueRefusal(call, index: index)
+                if let refusal {
+                    return refusal
                 }
                 guard
                     actor.world.roles.actors.writeActorValue(
@@ -44,5 +55,37 @@ extension PapyrusNativeFunctions.ActorValuesNatives {
                 return .returned(.none)
             })
         }
+    }
+}
+
+extension PapyrusNativeFunctions.ActorNatives {
+    /// How many named levels each behaviour value has, by actor value index: Aggression,
+    /// Confidence, Morality, Mood, and Assistance.
+    nonisolated private static let behaviorLevelCounts: [Int32: Int] = [
+        0: 4, 1: 5, 3: 4, 4: 9, 5: 3
+    ]
+
+    /// `ShoutRecoveryMult` and `MovementNoiseMult`: a restore lowers them.
+    nonisolated static let valuesRestoredDownwards: Set<Int32> = [86, 92]
+
+    /// The failure of a force, mod, damage, or restore call on a behaviour value, or nil.
+    static func behaviorValueRefusal(
+        _ call: PapyrusNativeCall, index: Int32
+    ) -> PapyrusNativeResult? {
+        guard behaviorLevelCounts[index] != nil else { return nil }
+        let name = string(call, at: 0) ?? ""
+        return failure(call, "Actor value \"\(name)\" cannot be modified in scripts.")
+    }
+
+    /// The failure of a set call that gives a behaviour value something other than one of
+    /// its levels, or nil.
+    static func behaviorLevelRefusal(
+        _ call: PapyrusNativeCall, index: Int32, value: Float
+    ) -> PapyrusNativeResult? {
+        guard
+            let count = behaviorLevelCounts[index],
+            Int(exactly: value).map({ (0 ..< count).contains($0) }) != true else { return nil }
+        let name = string(call, at: 0) ?? ""
+        return failure(call, "\(value) is an illegal value for \"\(name)\"")
     }
 }

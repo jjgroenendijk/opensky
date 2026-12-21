@@ -40,13 +40,11 @@ struct PapyrusNativeActorValueTests {
         ) == .returned(.float(15)))
         #expect(call(
             "GetActorValue", fixture,
-            arguments: [.string("Resist Fire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(0)))
-        // Papyrus spells it without the space, and the table matches names with
-        // every non-alphanumeric character dropped.
         #expect(call(
             "GetBaseActorValue", fixture,
-            arguments: [.string("ResistFire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(0)))
     }
 
@@ -61,26 +59,26 @@ struct PapyrusNativeActorValueTests {
         fixture.values.setValue(at: Self.resistFire, to: 60, on: holder)
         #expect(call(
             "DamageActorValue", fixture,
-            arguments: [.string("Resist Fire"), .float(25)], returnType: .none
+            arguments: [.string("FireResist"), .float(25)], returnType: .none
         ) == .returned(.none))
         #expect(call(
             "GetActorValue", fixture,
-            arguments: [.string("Resist Fire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(35)))
         // The base is untouched by damage, which is what makes a restore exact.
         #expect(call(
             "GetBaseActorValue", fixture,
-            arguments: [.string("Resist Fire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(60)))
         call(
             "RestoreActorValue", fixture,
-            arguments: [.string("Resist Fire"), .float(100)], returnType: .none
+            arguments: [.string("FireResist"), .float(100)], returnType: .none
         )
         // Restoring undoes damage and stops there rather than climbing above
         // the base.
         #expect(call(
             "GetActorValue", fixture,
-            arguments: [.string("Resist Fire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(60)))
     }
 
@@ -106,17 +104,17 @@ struct PapyrusNativeActorValueTests {
         fixture.values.addModifier(20, to: .temporary, at: Self.resistFire, on: holder)
         call(
             "SetActorValue", fixture,
-            arguments: [.string("Resist Fire"), .float(40)], returnType: .none
+            arguments: [.string("FireResist"), .float(40)], returnType: .none
         )
         #expect(call(
             "GetBaseActorValue", fixture,
-            arguments: [.string("ResistFire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(40)))
         // The temporary modifier survived the base write, so the current value
         // is the sum rather than the number asked for.
         #expect(call(
             "GetActorValue", fixture,
-            arguments: [.string("ResistFire")], returnType: .float
+            arguments: [.string("FireResist")], returnType: .float
         ) == .returned(.float(60)))
 
         call(
@@ -191,5 +189,43 @@ struct PapyrusNativeActorValueTests {
             )
             #expect(isFailure(notANumber))
         }
+    }
+
+    /// The five behaviour values take only a set call, and only one of their levels.
+    @Test func behaviourValuesTakeOnlyTheirOwnLevels() throws {
+        let fixture = try PapyrusNativeActorTests.fixture()
+        for functionName in [
+            "ForceActorValue", "ModActorValue", "DamageActorValue", "RestoreActorValue"
+        ] {
+            #expect(isFailure(call(
+                functionName, fixture, arguments: [.string("Aggression"), .float(1)]
+            )))
+        }
+        for illegal: Float in [-1, 1.5, 4] {
+            #expect(isFailure(call(
+                "SetActorValue", fixture, arguments: [.string("Aggression"), .float(illegal)]
+            )))
+        }
+        let read = {
+            call(
+                "GetActorValue", fixture, arguments: [.string("Aggression")], returnType: .float
+            )
+        }
+        #expect(read() == .returned(.float(0)))
+        #expect(call(
+            "SetActorValue", fixture, arguments: [.string("Aggression"), .float(3)]
+        ) == .returned(.none))
+        #expect(read() == .returned(.float(3)))
+    }
+
+    @Test func aRestoreLowersTheShoutRecoveryMultiplier() throws {
+        let fixture = try PapyrusNativeActorTests.fixture()
+        call(
+            "RestoreActorValue", fixture, arguments: [.string("ShoutRecoveryMult"), .float(-0.25)]
+        )
+        #expect(call(
+            "GetActorValue", fixture,
+            arguments: [.string("ShoutRecoveryMult")], returnType: .float
+        ) == .returned(.float(0.75)))
     }
 }

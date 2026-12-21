@@ -27,6 +27,8 @@ nonisolated public struct ActorValueLevelSettings: Equatable, Sendable {
     public var skillPointsPerLevel = 8
     /// `iAVDSkillStart`: every skill's level-1 value before race bonuses.
     public var skillStart = Int(ActorValueIdentity.skillFloor)
+    /// The highest skill the calculation gives.
+    public var skillMaximum = 100
     /// `fDefaultBowSpeedBonus`: the base of `Bow Speed Bonus`, the time scale while
     /// zoomed with a bow. Steady Hand lowers it.
     public var defaultBowSpeedBonus: Float = 1
@@ -101,14 +103,14 @@ nonisolated public struct ActorValueInputs: Equatable, Sendable {
 
 nonisolated public enum ActorValueDerivation: Sendable {
     /// The actor's effective level. `PC Level Mult` scales the player's level by the
-    /// word / 1000, clamped to Calc Min / Max (<https://ck.uesp.net/wiki/Stats_Tab>).
+    /// word / 1000, rounds down, and clamps to Calc Min / Max
+    /// (<https://ck.uesp.net/wiki/Stats_Tab>).
     /// A zero bound means no bound. The level floors at 1.
     public static func level(inputs: ActorValueInputs, playerLevel: Int) -> Int {
         guard inputs.usesPlayerLevelMultiplier else {
             return max(1, Int(inputs.stats.levelWord))
         }
-        let multiplier = Double(inputs.stats.levelWord) / 1000
-        let scaled = Int((Double(max(1, playerLevel)) * multiplier).rounded())
+        let scaled = max(1, playerLevel) * Int(inputs.stats.levelWord) / 1000
         var level = max(1, scaled)
         if inputs.stats.calcMinLevel > 0 {
             level = max(level, Int(inputs.stats.calcMinLevel))

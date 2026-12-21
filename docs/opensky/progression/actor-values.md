@@ -24,8 +24,10 @@ negative maximum, and one would break every fraction the HUD asks for.
 
 ## Sharing out the level points
 
-Where UESP and the Creation Kit differ on a tie, OpenSky follows UESP, which calls its rule the
-exact method. Every point is handed out, so the three results always add up to the points available.
+Attributes and skills use one tie rule: the higher actor value index goes first. The leftover
+points go out one at a time. Every attribute point is handed out, so the three results always add
+up to the points available. Skill points above 100 go to the other skills with a weight, and are
+lost only when no such skill has room.
 A class with no weights shares nothing, instead of dividing by zero and putting a NaN into an
 actor's health.
 
@@ -34,6 +36,13 @@ actor's health.
 `openskycli actor values --npc <formid-or-edid>` prints one actor's derivation with the record each
 input came from. `--race <formid-or-edid>` prints one race's starting attributes, regeneration
 rates, and derived table.
+
+## Skills from the record
+
+`ActorBase.Stats.skills` holds the two skill arrays of `DNAM`. The derivation reads them only
+without auto-calc. An actor whose race or class is missing is not calculated either: it keeps the
+numbers of its record. A subject with no `DNAM`, such as the player, gets 15 plus the race's
+bonuses.
 
 ## The other values
 
