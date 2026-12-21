@@ -265,7 +265,6 @@ The rendering values are on their own page: [unverified rendering values](render
 | Tween camera turn direction | Skills turns the view up, Magic left, Items right, and Map down, as the entries sit | [Tween menu](ui/tween-menu.md#camera) |
 | Installed Content list | Always the seven-entry `HMCC` list, never the Anniversary Edition `HMAE` one | [system menu](ui/system-menu.md#help-and-installed-content) |
 | Spell card effect lines | Each shown effect's description, joined with one space | [magic](ui/magic-menu.md#magic-menu) |
-| Spell card numbers | A whole number shows no decimals; any other shows up to two | [magic](ui/magic-menu.md#magic-menu) |
 | Spell card `castTime` | 1 for a spell that is not concentration; the movie only tests for 0 | [magic](ui/magic-menu.md#magic-menu) |
 | Loading screen image space | A loading screen draws through `LSIS`, as the main menu does; the name says so, but only the main menu was read. The world's modifiers and screen fade are left out | [loading screens](ui/loading-screens.md) |
 | Favourite tie | Two forms used as often: the one used last wins; the game leaves the order open | [general stats](progression/statistics.md) |
