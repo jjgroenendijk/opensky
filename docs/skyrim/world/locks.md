@@ -36,8 +36,8 @@ come from the `sLockLevelName*` string settings, and the prompt verb from `sUnlo
 level = authored level + L × truncate(`fLeveledLockMult`), at most 99.
 
 - `fLeveledLockMult` is 1.5, which truncates to 1.
-- L is the level of the reference's encounter zone. With no zone, or the default zone, L is the
-  player's level.
+- L is the level of an encounter zone ([the zone and its level](#the-zone-and-its-level)). With no
+  zone, or the default zone, L is the player's level.
 - A level of 255 (requires key) does not scale.
 - The bands then apply as in the table above.
 
@@ -51,17 +51,6 @@ holds the authored level too: every leveled lock in 13 saves, at player levels 1
 authored level. The vanilla masters hold 146 leveled locks: 142 in `Skyrim.esm` and 4 in
 `Dragonborn.esm`. Most are Thieves Guild strongboxes (`TGRStrongbox`), jail evidence chests,
 and city doors.
-
-### The zone and its level
-
-L comes from an encounter zone: the reference's own, else the cell's, else the worldspace's. A zone
-remembers the level it got when the player entered it, and that level is L. With no remembered
-level, the game works one out: in short, the player's level kept between the zone's minimum and
-maximum. A maximum of 0 is no maximum. A zone with the "match PC below minimum" flag uses the
-player's level when it is below the minimum. A result of 0 becomes 1.
-
-Example: the player is level 4 and first meets a zone with minimum 10, maximum 20, and no remembered
-level. L is 10. With the "match PC below minimum" flag, L is 4.
 
 ### The zone and its level
 
@@ -119,15 +108,15 @@ stateDiagram-v2
   [*] --> Idle
   Idle --> Active: a listed actor gets a path that leaves the cell, and every other listed actor there has one too
   Active --> Idle: the last listed actor's parent cell changes away; doors it owns lock again
-  Active --> Idle: an owner lock or unlock of a door in the cell or of its linked door
+  Active --> Idle: an owner lock or unlock of a teleport door, in a cell with an owner
+  Active --> Idle: the follow-out package step ends
 ```
 
 A listed actor in the cell counts against the change even when it only stands there, and
 probably when it is dead. So the list is active only for a short window: from the moment the
 last listed actor sets off out of the cell until it leaves. It is not active while that actor is
-away. The time of day and the door's lock state play no part. An owner lock or unlock is the
-console lock command or a script lock done as the owner; it also sets or clears a cell state
-meaning "opened by the owner".
+away. The time of day and the door's lock state play no part. What an owner lock or unlock does is
+below ([locking as the owner](#locking-as-the-owner)).
 
 - When a reference with a lock loads in the cell, its lock is set to locked. The lock level
   does not change.
@@ -183,38 +172,16 @@ for the street.
 `Lock(true)` on a reference with no lock makes one. `Lock(false)` there does nothing. Locking an
 open door closes it first.
 
-While the list is active in the player's cell, the player cannot wait (`sNoWaitWarnToLeave`) or
-sleep (`sNoSleepWarnToLeave`). The list also ends when the package step that makes the actor follow
-the player out comes to its end.
-
-## Locking "as the owner"
-
-The owner flag (`abAsOwner` in Papyrus) changes nothing for a chest, or for a door with no teleport
-link. For a teleport door, the game looks at the cell of the door and the cell of the linked door.
-In each cell that has an owner, the active lock list ends. An unlock also sets "opened by the
-owner", and a lock clears it. A cell's owner here is its own owner, else its encounter zone's
-owner. The flag does not change the lock level, and it reports no crime.
-
-The same happens for the console lock and unlock commands with their owner number above 0, for the
-lock and unlock package steps, and for the script call that unlocks owned doors in a cell.
-
-Example: a script unlocks a shop's front door as the owner. The shop has an owner and the street
-has none. So the shop's list ends and the shop is marked "opened by the owner", and nothing changes
-for the street.
-
-`Lock(true)` on a reference with no lock makes one. `Lock(false)` there does nothing. Locking an
-open door closes it first.
-
 ## Papyrus
 
 `ObjectReference` natives read and write the same state as the gate:
 
 | Native | Effect |
 | --- | --- |
-| `Lock(abLock = true, abAsOwner = false)` | Locks or unlocks. A reference with no `XLOC` gets level 1 |
+| `Lock(abLock = true, abAsOwner = false)` | Locks or unlocks. `Lock(true)` on a reference with no `XLOC` gives level 1. `abAsOwner`: [as the owner](#locking-as-the-owner) |
 | `SetLockLevel(aiLevel)` | Sets the level, clamped to 0 to 255. The locked flag stays |
 | `IsLocked()` | False for a reference with no lock |
-| `GetLockLevel()` | 0 for a reference with no lock |
+| `GetLockLevel()` | The scaled level of a leveled lock, not the written one. 0 for a reference with no lock |
 | `GetKey()` | The key, when it is a resident reference; otherwise None |
 
 ## Lockpicking model

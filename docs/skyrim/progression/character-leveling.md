@@ -57,21 +57,19 @@ progression". `Actor.GetLevel` follows the menu: "if you have leveled up but hav
 the perk menu screen, this will still return your level seen in the HUD"
 ([GetLevel - Actor](https://www.creationkit.com/index.php?title=GetLevel_-_Actor)).
 
-An award only banks experience and shows the "level up available" notice once
-per new level. Opening the skills menu applies every earned level at once: the level, one perk
-point, and one owed pick per level. Until then `GetLevel`, `PC Level Mult` scaling, and every
-condition read the old level. Owed picks queue, so the menu shows "if you gained 4 levels you will
-be prompted to make 4 choices in succession".
+An award only banks experience. Opening the skills menu gives **one** level and its perk point, and
+opens the choice of health, magicka, or stamina. After the choice, the next waiting level is given
+and the choice opens again. So the menu shows "if you gained 4 levels you will be prompted to make 4
+choices in succession". Until a level is given, `GetLevel`, `PC Level Mult` scaling, and every
+condition read the old level.
 
 No screen opens by itself when the experience is enough for the next level. Only the HUD notice
 `sLevelUpAvailable` ("Level up available.") shows. While a level waits, it shows again, at most once
-every 5 minutes. In beast form the level is not given, unless a special state of the player allows
-it.
+every 5 minutes, not once per level. In beast form the level is not given, unless a special state of
+the player allows it.
 
-No screen opens by itself when the experience is enough for the next level. Only the HUD notice
-`sLevelUpAvailable` ("Level up available.") shows. While a level waits, it shows again, at most once
-every 5 minutes. In beast form the level is not given, unless a special state of the player allows
-it.
+Example: a level 5 player has experience for level 7. Opening the skills menu gives level 6 and its
+choice, and then level 7 and its choice.
 
 ## The attribute pick
 

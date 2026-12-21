@@ -35,17 +35,39 @@ that belongs to the animation graph. Firing a staff's spell on contact is not wh
 
 ## Charge
 
-Two numbers, both decoded, and no invented formula:
+Full charge is the weapon's own `EAMT`. `ARMO` has no such field, which fits a worn enchantment
+spending nothing. The cost of one hit is worked out like this:
 
-- Full charge is the weapon's own `EAMT`. `ARMO` has no such field, which fits a worn enchantment
-  spending nothing.
-- One use costs the enchantment's cost: the written `ENIT` value under the manual cost flag, and the
-  auto-calculated total otherwise ([spell records](../formats/magic-records.md)).
+1. A manual-cost enchantment costs its written `ENIT` cost. Skill does not change it.
+2. Any other enchantment: add the base cost of each effect x a skill multiplier. The skill is the
+   wielder's skill in that effect's own magic school, from 0 to 100. An effect without a school
+   uses 1. Effects with the hidden-in-cost flag are left out.
+3. Then the wielder's Mod Spell Cost perks apply.
 
-So the number of uses is `floor(EAMT / cost)`. UESP's Generic Magic Weapons page prints a
-"Charge/Cost = Uses" column for every generated magic weapon, as "base values, equivalent to the
-values for a player with 0 in all skills" (<https://en.uesp.net/wiki/Skyrim:Generic_Magic_Weapons>).
-Five rows checked against the install agree on all three numbers:
+| Wielder | Skill multiplier |
+| --- | --- |
+| Player | 1 − (0.0025 x skill)^0.65 |
+| NPC | 0.5 x (1 − (0.005 x skill)^0.5) |
+
+The settings are `fMagicCasterPCSkillCostBase` (0.0025), `fMagicPCSkillCostScale` (0.65),
+`fMagicCasterSkillCostMult` (0.5), and `fMagicSkillCostScale` (0.5). The NPC's 0.005 is built into
+the game. At skill 100 the player pays 0.594 of the cost, which gives about 1.68 times the uses.
+This is UESP's "about 1.7 times the uses documented here"
+(<https://en.uesp.net/wiki/Skyrim:Generic_Magic_Weapons>).
+
+The enchantment works when the charge is at least the cost rounded down, and then the exact cost is
+taken. A bow pays when the arrow leaves, not when it hits. An enchantment the player made is a
+manual-cost one, so its cost stays as it was when it was made. With too little charge there is no
+effect. The player sees `sMagicCastInsufficientItemCharge` and hears a sound, once for that hand
+until it is reset. An enchantment with zero cost is unmetered: it fires forever and writes no
+charge.
+
+Example: effects with a summed base cost of 20, all of one school. A player with skill 100 pays
+`20 x 0.594 = 11.9`. An NPC with skill 100 pays `20 x 0.146 = 2.9`.
+
+UESP's Generic Magic Weapons page prints a "Charge/Cost = Uses" column for every generated magic
+weapon, as "base values, equivalent to the values for a player with 0 in all skills". Five rows
+checked against the install agree on all three numbers:
 
 | Weapon | Charge | Cost | Uses |
 | --- | --- | --- | --- |
@@ -55,15 +77,8 @@ Five rows checked against the install agree on all three numbers:
 | Imperial Bow of Cowardice | 300 | 11 | 27 |
 | Elven Battleaxe of Banishing | 2000 | 138 | 14 |
 
-A weapon with less than one whole use cannot fire, and the rest stays unused. Vanilla's enchanting
-menu refuses a soul gem too small for "at least one charge"
-(<https://en.uesp.net/wiki/Skyrim:Enchanting>), so part of a use is not a use. An enchantment with
-zero cost is unmetered: it fires forever and writes no charge, so it does not mark its owner changed
-on every swing.
-
-The cost is not scaled by skill. UESP says uses go up with "a relevant magic skill" and that skill 100
-gives "about 1.7 times the uses documented here". Its formula for a player-made enchantment uses the
-Enchanting skill instead. The two disagree about which skill counts, and 1.7 has no formula.
+Vanilla's enchanting menu refuses a soul gem too small for "at least one charge"
+(<https://en.uesp.net/wiki/Skyrim:Enchanting>).
 
 ## Recharging
 

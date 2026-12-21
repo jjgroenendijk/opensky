@@ -48,8 +48,10 @@ launches no projectile.
 - The explosion of any other effect is never used.
 
 The explosion's radius is the area of the costliest effect of any delivery whose area is at least
-1, times 22, times the explosion's scale. Without such an effect it is the `EXPL` radius times the
-scale. When that costliest area effect is not Hostile, the explosion is not hostile either.
+1, times 22, times the explosion's scale. Without such an effect it is the `EXPL` radius, times 22
+unless `DATA` flag bit `0x01` is set, times the scale
+([radius](explosion-effects.md#radius)). When that costliest area effect is not Hostile, the
+explosion is not hostile either.
 
 Example: a Fireball has a fire damage effect, a cheap stagger effect, and a perk effect. Only the
 fire damage effect is the main one, so only its fire burst and its screen effect show. An Ice
@@ -103,7 +105,8 @@ Example: a rune with proximity 150 lies outside. A hostile wolf comes within 240
 ## Damage
 
 An explosion hits each object inside its radius once. The falloff is `1 - (d / R)^2`, where `d`
-is the distance from the centre and `R` the `EXPL` radius. It is 0 at and past the radius.
+is the distance from the centre and `R` the explosion's [radius](explosion-effects.md#radius). It is
+0 at and past the radius.
 
 When the source weapon has a skill, the damage is scaled by the shooter's skill:
 
@@ -124,11 +127,11 @@ NPC:    1 + 2 x skill / 100
   falloff does not scale it. The shooter casts it, so its effects count as the shooter's. When the
   source is not an actor, the explosion casts it itself. It reaches the shooter only when it has no
   hostile effect.
-- The radius is the `EXPL` radius times the launch scale. For a spell effect with an area above 0,
-  it is the area times 22 times the scale instead.
+- The radius is the `EXPL` radius, times 22 unless `DATA` flag bit `0x01` is set, times the launch
+  scale. For a spell effect with an area above 0, it is the area times 22 times the scale instead.
 
-Example: damage 50, radius 200, an object 100 units away. The falloff is `1 - 0.25 = 0.75`, so a
-barrel there takes 37.5 destruction damage.
+Example: damage 50, a final radius of 200 units, an object 100 units away. The falloff is
+`1 - 0.25 = 0.75`, so a barrel there takes 37.5 destruction damage.
 
 ## Knockdown
 

@@ -91,15 +91,14 @@ potion. A worn or weapon enchantment and a perk ability apply as authored.
 
 | Entry point | Id | Where |
 | --- | --- | --- |
-| Mod Tempering Health | 76 | a factor on the skill above the offset in the best quality level, item bound |
+| Mod Tempering Health | 76 | a factor on the part of the best quality above 1.1, item bound |
 | Mod Spell Range (Target Loc.) | 88 | a target-location cast's range, spell bound ([runes](../magic/spell-delivery.md#target-location-and-runes)) |
 | Modify Max Placeable Mines | 19 | the player's rune limit, from `iMaxPlayerRunes` ([runes](../magic/spell-delivery.md#target-location-and-runes)) |
 | Mod Ingredients Harvested | 87 | how many times a plant's produce is granted, produce bound as the item |
 
 The entry point starts at 1. The steel and advanced smithing perks multiply it by 2 for their
-material, and Fortify Smithing multiplies it by `1 + Smithing Modifier / 100`. The result is the
-`1 + perk` term of the UESP effective skill (see [crafting](../items/crafting.md)). UESP gives the
-perk term only.
+material, and Fortify Smithing multiplies it by `1 + Smithing Modifier / 100`. The result
+multiplies the part of the best quality above 1.1 (see [crafting](../items/crafting.md#tempering)).
 
 ## Alchemy
 

@@ -79,26 +79,9 @@ apothecary whose shop package has the flag clear still offers services during he
 Day of the week, combat, dialogue, and death are not read, unless the faction's own conditions
 test them.
 
-The game keeps the chosen faction on the actor and computes it again at most every 20 seconds of
-unpaused real time. The condition function only tries again while no faction is stored, so a
-vendor can still offer services just after closing time, until another check, such as the
-barter item check, computes it again.
-
-The stored faction follows these rules:
-
-- A new choice is made only while no faction is stored. The first try has no wait, and a later try
-  needs 20 s since the last try.
-- A stored faction is not tested again.
-- The stored faction goes away when the actor changes cell. The 20 s do not start again then, so
-  the actor can be without a faction for up to 20 s.
-- A shop that has just opened can also be refused for up to 20 s after a failed try.
-
-Example: a vendor is asked at 19:59 and stores a faction open `8-20`. At 20:05, in the same cell,
-the vendor still offers services.
-
-The step that opens the barter menu tests neither whether the vendor is loaded nor the faction's
-conditions, so the menu opens. With no vendor faction there is no buy and sell list, and the item
-test passes for every item.
+The game keeps the chosen faction on the actor. The condition function only tries to choose while
+no faction is stored, and so does the barter item check. So a vendor can still offer services after
+closing time.
 
 The stored faction follows these rules:
 

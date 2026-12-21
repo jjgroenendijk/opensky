@@ -15,7 +15,7 @@ again. Source: the Creation Kit wiki page "Cell Reset"
 
 When a cell stops being resident, the game stores the game hour on the player, one entry per
 cell. When the cell next joins the world for the first time, the entry is used up. The cell
-resets when the time away is at least:
+resets when the time away is more than:
 
 | Case | Setting | `Skyrim.esm` value |
 | --- | --- | --- |
@@ -34,10 +34,13 @@ A cell does not reset when its encounter zone (`CELL XEZN`) has the ECZN "Never 
 
 For each reference in the cell, the game drops these runtime changes: death, actor values,
 combat state, inventory, open state, lock, deletion, position, relocation, harvest, and
-tempered copies. So a creature respawns with full health, a container refills, a door shuts
-and locks again, a taken item is back, and a harvested plant grows back
+tempered copies. So a creature respawns with full health, a container refills, a door shuts, a
+taken item is back, and a harvested plant grows back
 ([interaction](interaction.md#grow-back)). A refilled container holds plain copies
 again, so the quality of the tempered copies left in it is gone.
+
+A reset does not lock a load door again. Only a door with no teleport link is locked again. A quest
+item changes what happens to an inventory ([quest items](#quest-items)).
 
 These are kept, as the wiki lists:
 
@@ -47,21 +50,6 @@ These are kept, as the wiki lists:
 - An actor whose base has no ACBS "Respawn" flag (bit 0x08).
 - A container whose base has no CONT "Respawns" flag (`DATA` flags bit 0x02). A plain chest
   keeps what the player put in it.
-
-A reference with its own encounter zone, different from the cell's, follows its own zone.
-
-## Quest items
-
-A quest item here is one that a quest alias holds. A container or actor that holds one still
-resets: its lock, state, and so on reset as normal. Only the inventory is different:
-
-- With a quest item inside, only the items that came from leveled lists are removed and rolled
-  again. Everything else stays, also the quest item.
-- Without one, the whole inventory is dropped and built again from the record.
-
-A dead actor that does not respawn, or a dropped item made at runtime, is not removed when it is a
-quest object or holds a quest item. Example: a chest holds a quest letter and gold from a leveled
-list. After a reset the letter is still there, and the gold is rolled again.
 
 A reference with its own encounter zone, different from the cell's, follows its own zone.
 

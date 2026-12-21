@@ -49,7 +49,7 @@ A filled gem is stored in one of two ways:
 - Any other gem keeps the soul on its own copy. UESP notes that the
   game's self-filled gems "do not stack properly".
 
-The HUD shows `sSoulCaptured`, or `sSoulGemTooSmall` when no carried gem holds the soul.
+The HUD messages show only for a player caster ([who fills a gem](#who-fills-a-gem)).
 
 ## Who fills a gem
 

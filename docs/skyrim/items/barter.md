@@ -158,7 +158,9 @@ Each movie's constant pool gives its engine calls:
 | `ShowRawDealWarning`, `GetRawDealWarningString` | `bartermenu.swf` |
 
 The only vanilla string behind a barter warning is `sNotEnoughVendorGold`, "Transaction value: %d
-gold. Vendor only has %d gold.". That warning belongs to the original's "sell for less" flow. A
+gold. Vendor only has %d gold.". The first number is the transaction value that the movie passes in,
+and the second is the vendor's gold. After a yes, the sale pays the smaller of the total and the
+vendor's gold. That warning belongs to the original's "sell for less" flow. A
 purchase the player cannot pay for shows `sItemTooExpensive`, "You don't have enough gold.".
 
 Each movie, with a two-sided inventory, one navigation step, and one transaction from each side:

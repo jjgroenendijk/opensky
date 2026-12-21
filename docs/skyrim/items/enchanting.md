@@ -149,7 +149,7 @@ The enchantment value is the item's game value minus its record value: what the
 The game checks a typed name only against a list of allowed characters. There is no word
 filter on PC. The name takes at most 32 characters, the PC limit on [UESP](https://en.uesp.net/wiki/Skyrim:Enchanting).
 
-filter on PC. The list is the rest of the `validNameChars` line in the interface font
+The list is the rest of the `validNameChars` line in the interface font
 configuration ([SWF text](../formats/swf-text.md#fontconfigtxt)). Every character of the name must
 be in the list, matched exactly and with case. An empty name fails. A name that fails is dropped
 with no message: the field closes and the item keeps the name it had, the made one or an earlier
@@ -157,7 +157,7 @@ typed one. A cancel keeps it too. The game uses the same check for the character
 menu.
 
 With the Japanese or Chinese language, the game also takes characters in fixed code-point
-ranges.
+ranges:
 
 | Language | Ranges, hexadecimal, both ends included |
 | --- | --- |

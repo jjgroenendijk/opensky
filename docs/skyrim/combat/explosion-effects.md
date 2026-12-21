@@ -11,20 +11,37 @@ An explosion near the camera can show two screen effects: its own image space mo
 fixed "swap" effect from the master file. A killing hit can also blow off a body part that is
 marked as explodable.
 
+## Radius
+
+1. Take the `EXPL` radius. Multiply by 22, unless `DATA` flag bit `0x01` is set.
+2. When the explosion comes from a magic effect with an area above 0, use area x 22 in place of
+   step 1.
+3. Multiply by the scale.
+
+| Source | Scale |
+| --- | --- |
+| Projectile | The projectile's own scale, normally 1 |
+| Dual cast projectile whose explosion takes the dual cast scale | The effect's dual cast scale |
+| Explosion of a spell hit without a projectile | 1, or the dual cast scale |
+| Script, trap, destruction stage, footstep | 1 |
+
+The same radius is used for the damage of the explosion.
+
 ## The explosion's own image space
 
 The `EXPL` `MNAM` image space modifier applies when the player is one of the explosion's
-targets. Its strength is 1 − (d / r)², where d is the distance to the camera and r is the
-explosion's image space radius. A radius of 0 gives strength 1. The swap flag below does not
-block it.
+targets. The player does not need to take damage: the damage radius can be smaller. Its radius r is
+the `EXPL` image space radius, x 22 by the same flag, x the same scale. The magic effect's area is
+not used here. Its strength is 1 − (d / r)², where d is the distance to the player, not to the
+camera. A radius of 0 gives strength 1, and at strength 0 nothing applies. The swap flag below does
+not block it.
 
 ## The swap effect
 
 The check runs at the explosion's first update.
 
 1. Power = 1 − (d / R)² when d ≤ R, else 0. d is the distance from the player, or from the camera
-   while the kill camera plays. R is the radius the explosion is spawned with, times the scale
-   the spawner asks for.
+   while the kill camera plays. R is the [radius](#radius) of the explosion.
 2. When the power is above the threshold, a fixed image space modifier applies at strength 1. The
    threshold is `fExplosionImageSpaceSwapPower`: 0.6 in the program, and 0.75 in `Skyrim.esm`.
 3. An explosion whose `DATA` flags have bit `0x40` (Ignore Image Space Swap) skips step 2.
@@ -34,12 +51,9 @@ that FormID: not `Skyrim.esm`, `Update.esm`, the three DLC masters, or the Creat
 So in the shipped game the lookup finds nothing, and no swap effect shows. A plugin that adds an
 `IMAD` with that FormID turns it on.
 
-[WARNING] The program builds R from the `DATA` radius times 22 units per foot, unless `DATA` flag
-bit `0x01` is set, or from a magic effect's area times 22 when the explosion comes from a spell
-with an area. This read is not checked against a measurement.
-
-Example: an explosion with radius 200 at 80 units gives power 1 − 0.16 = 0.84. That is above 0.75,
-so the swap applies. At 100 units the power is exactly 0.75, which is not above it, so it does not.
+Example: a projectile explosion with a `DATA` radius of 200 and no flag `0x01` has R = 4400 units.
+At 1760 units the power is 1 − 0.16 = 0.84. That is above 0.75, so the swap applies. At 2200 units
+the power is exactly 0.75, which is not above it, so it does not.
 
 ```mermaid
 flowchart TD

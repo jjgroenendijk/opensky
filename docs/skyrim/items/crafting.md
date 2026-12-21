@@ -28,12 +28,20 @@ conditions fail. Missing components only mark the row as not makeable.
 
 ## What a craft writes
 
-After the write, one skill use is reported for the station's `WBDT` skill. UESP
-"Skyrim:Leveling" gives the amount as `count * (25 + 3 * value^0.65)`, where `value` is the
-base value of one made item. The three numbers are the settings `fConstructibleSkillUseConst`,
-`fConstructibleSkillUseMult`, and `fConstructibleSkilluseExp`. The `AVIF` skill-use
-multiplier and offset then turn the amount into experience
-([skill advancement](../progression/skill-advancement.md)). A bench with no skill reports nothing.
+After the write, one skill use is reported for the station's `WBDT` skill:
+
+```text
+use = 25 + 3 x (value x number made) ^ 0.65
+```
+
+The number made is inside the power. `value` is the base value of one made item. When value x number
+is 0 or less, 1 is used in its place. The three numbers are the settings `fConstructibleSkillUseConst`,
+`fConstructibleSkillUseMult`, and `fConstructibleSkilluseExp`. UESP "Skyrim:Leveling" writes the
+count outside the power, which is not what the game does. The `AVIF` skill-use multiplier and offset
+then turn the amount into experience ([skill advancement](../progression/skill-advancement.md)). A
+bench with no skill reports nothing.
+
+Example: 24 items of value 1 give `25 + 3 x 24^0.65 = 48.7`.
 
 ## Tempering
 
@@ -46,18 +54,24 @@ cuirass from one iron ingot, with the conditions `EPTemperingItemIsEnchanted != 
 A temper uses up the parts and keeps the item count. `EPTemperingItemIsEnchanted` reads whether that
 item's record has an enchantment.
 
-The formulas come from UESP "Skyrim:Smithing":
+The best quality a smith reaches is worked out like this (UESP "Skyrim:Smithing" approximates it
+with an effective skill):
 
-| what | formula |
-| --- | --- |
-| best quality level | `floor((effective skill + 38) * 3 / 103)` |
-| effective skill | `(skill - 13.29) * (1 + perk) + 13.29`; `1 + perk` is the Mod Tempering Health value |
-| damage or rating bonus | `(3.6 * level - 1.6) * factor`; factor 1 for body armor, else 0.5 |
+1. Start with `1.1 + 0.005 x (1 + 0.5825 x (Smithing - 15))`. The result is at least 1.
+2. When it is above 1.1, the part above 1.1 goes through the Mod Tempering Health perk entry
+   point. That part cannot go below 0.
+3. Round to the nearest 0.1.
 
-Levels 1 to 6 are Fine, Superior, Exquisite, Flawless, Epic, and Legendary. Skill 15 reaches
-Fine and skill 100 reaches Flawless. The names come from the string settings
-`sHealthDataPrefixWeap1` to `6` for weapons and `sHealthDataPrefixArmo1` to `6` for armour. A level
-past the sixth reads as the sixth name with the extra levels, such as `Legendary +1`.
+The shown bonus is `(quality - 1.1) / 0.5 x 9 + 1`, at least 0. Body armour gets twice that. A
+temper is possible only when the shown bonus grows by at least 1.
+
+Qualities 1.1 to 1.6 are Fine, Superior, Exquisite, Flawless, Epic, and Legendary. The names come
+from the string settings `sHealthDataPrefixWeap1` to `6` for weapons and `sHealthDataPrefixArmo1`
+to `6` for armour. A level past the sixth reads as the sixth name with the extra levels, such as
+`Legendary +1`.
+
+Example: Smithing 100 with no perk gives `1.1 + 0.005 x 50.51 = 1.353`, which rounds to 1.4,
+Flawless. The shown bonus is 6.4 on a weapon and 12.8 on body armour.
 
 ### Temper skill use
 
@@ -134,4 +148,4 @@ A craft that fails shows a string setting on the HUD:
 | a temper whose `EPTemperingItemIsEnchanted` condition fails | `sLackRequiredPerkToImproveMagical` |
 | a temper whose other condition fails, such as a material perk | `sLackRequiredPerksToImprove` |
 | a temper without its components | `sLackRequiredToImprove` |
-| a copy already at the best quality the skill reaches | `sLackRequiredSkillToImprove` |
+| a copy whose shown bonus would not grow by at least 1 | `sLackRequiredSkillToImprove` |

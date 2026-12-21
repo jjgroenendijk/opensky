@@ -29,8 +29,6 @@ The wiki text writes the cost curve with `(level-1)^1.95`. But its worked exampl
 its totals all use the current level: "if you want to level Lockpicking (Skill Improve Mult 0.25,
 Skill Improve Offset 300) from level 15 to 16: 0.25 * 15^1.95 + 300 = 349.1267420446517".
 
-Skill Improve Offset 300) from level 15 to 16: 0.25 * 15^1.95 + 300 = 349.1267420446517".
-
 ## The numbers
 
 The four numbers per skill come from `AVSK` in the user's install. Vanilla values
@@ -78,7 +76,7 @@ into account."
 | Held spell, per step | The same | Magicka spent, times the same multiplier |
 | Lock picked | Lockpicking | `fSkillUsageLockPick<band>`: 2, 3, 5, 8, 13 from Novice to Master |
 | Lockpick broken | Lockpicking | `fSkillUsageLockPickBroken`, 0.25 |
-| Item bought or sold | Speech | One copy's base value, once per trade |
+| Item bought or sold | Speech | One copy's game value, once per trade ([trades](#trades)) |
 | Speech check won | Speech | 75 times the player's base Speech |
 | Item pickpocketed | Pickpocket | The item's value times the count, or the gold taken |
 
@@ -160,7 +158,7 @@ gives it `RestedPerk`. The Survival Mode plugin adds a second effect, chosen by 
 
 Each point banks `level * fXPPerSkillRank` toward the character level. A skill point that crosses
 the character threshold does not raise the level in the same call. The level waits until the
-player opens the skills menu, which applies every earned level at once. See
+player opens the skills menu, which gives one level and its attribute choice, then the next. See
 [character leveling](character-leveling.md).
 
 ## Papyrus
@@ -175,9 +173,10 @@ player opens the skills menu, which applies every earned level at once. See
 quest, not from use. Spending the stored progress would take away something the point did not pay
 for.
 
-UESP [Leveling](https://en.uesp.net/wiki/Skyrim:Leveling) gives the Speech and Pickpocket units: "1
-base XP per gold used in transactions", "75 * Speech level base XP for passing Speech checks", and
-"1 base XP per gold value stolen".
+UESP [Leveling](https://en.uesp.net/wiki/Skyrim:Leveling) gives the speech check and pickpocket
+units: "75 * Speech level base XP for passing Speech checks", and "1 base XP per gold value
+stolen". The same page says "1 base XP per gold used in transactions". The game does not count the
+gold paid ([trades](#trades)).
 
 ## Restoration
 

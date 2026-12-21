@@ -150,7 +150,9 @@ flowchart TD
     `0.1 + 4.9 × (1 − d / fImpactShaderMaxDistance)` for a player distance `d` up to
     `fImpactShaderMaxDistance` (5000), and not at all beyond. Example: `d` = 1000 gives 4.02.
   - An explosion that affects the player starts its own modifier, targeting the explosion, at
-    `1 − (d / radius)²` with its image space radius, or 1 when that radius is 0 or less. The
+    `1 − (d / radius)²` with its scaled image space radius
+    ([explosion effects](../combat/explosion-effects.md#the-explosions-own-image-space)), or 1 when
+    that radius is 0 or less. The
     centre is the centre of the explosion model's world bounds, with the children merged in.
 
   Neither `GetHit` source starts while VATS runs, or on a reference with no 3D. Magic effects,
@@ -212,7 +214,7 @@ blur radius is 0, so it draws no full-screen blur.
 | Source | Strength |
 | --- | --- |
 | A spell hit on the player | 1, from the `MGEF` image-space modifier |
-| An explosion | 1 − (d / r)², d the distance to the camera and r the `EXPL` image-space radius; a zero radius plays at 1. A close blast also swaps in a fixed modifier at 1 ([explosion effects](../combat/explosion-effects.md)) |
+| An explosion that targets the player | 1 − (d / r)², d the distance to the player and r the `EXPL` image-space radius, scaled as the [damage radius](../combat/explosion-effects.md#radius) is; a zero radius plays at 1. A close blast also swaps in a fixed modifier at 1 ([explosion effects](../combat/explosion-effects.md)) |
 | `ImageSpaceModifier.Apply(float afStrength = 1.0)` or `PopTo(ImageSpaceModifier, float)` | The script's strength, clamped to 0 to 1 |
 | `ImageSpaceModifier.ApplyCrossFade(float afFadeDuration = 1.0)` | Rises from 0 to 1 over the fade time, held until `Remove` or the global `RemoveCrossFade(float afFadeDuration = 1.0)`, which falls back to 0 over its own fade time |
 
