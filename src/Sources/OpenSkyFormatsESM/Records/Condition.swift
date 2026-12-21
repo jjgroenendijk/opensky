@@ -209,6 +209,8 @@ nonisolated public struct ConditionList: Equatable, Sendable {
     /// last CITC seen wins.
     public private(set) var declaredCount: Int?
     public private(set) var conditions: [Condition] = []
+    /// The last CTDA did not decode, so the names after it belong to no condition.
+    private var skippedLast = false
 
     public init() {}
 
@@ -234,7 +236,9 @@ nonisolated public struct ConditionList: Equatable, Sendable {
             var reader = BinaryReader(field.data)
             declaredCount = try Int(reader.readUInt32())
         case "CTDA":
-            if let condition = try Condition(ctda: field) {
+            let condition = try Condition(ctda: field)
+            skippedLast = condition == nil
+            if let condition {
                 conditions.append(condition)
             }
         case "CIS1":
@@ -247,13 +251,13 @@ nonisolated public struct ConditionList: Equatable, Sendable {
         return true
     }
 
-    /// Attaches a CIS1/CIS2 override to the last decoded condition. A run whose
-    /// CTDA was skipped leaves nothing to attach to, so the string is dropped.
+    /// Attaches a CIS1/CIS2 override to the CTDA just before it. When that CTDA was
+    /// skipped, the string is dropped.
     private mutating func setName(
         _ field: ESMField,
         keyPath: WritableKeyPath<Condition, String?>
     ) throws {
-        guard !conditions.isEmpty else { return }
+        guard !conditions.isEmpty, !skippedLast else { return }
         var reader = BinaryReader(field.data)
         conditions[conditions.count - 1][keyPath: keyPath] = try reader.readZString()
     }
