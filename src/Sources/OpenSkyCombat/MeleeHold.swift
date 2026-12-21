@@ -104,7 +104,7 @@ nonisolated struct MeleeHold: Equatable, Sendable {
         }
         heldSeconds += step
         guard heldSeconds >= nextPowerTime else { return nil }
-        nextPowerTime = heldSeconds + Self.powerAttackInterval
+        nextPowerTime += Self.powerAttackInterval
         if kind == .bash {
             return isFirst ? .held(.powerBash) : .repeated(.powerBash)
         }
