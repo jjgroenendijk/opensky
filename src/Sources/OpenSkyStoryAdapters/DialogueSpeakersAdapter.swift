@@ -164,7 +164,7 @@ extension DialogueSpeakersAdapter {
         }
         let actorToWorld = MatrixMath.actorPlacement(
             position: feet,
-            rotation: override?.rotation ?? placed.placement.rotation,
+            rotation: override?.drawnRotation ?? placed.placement.rotation,
             scale: override?.scale ?? placed.scale
         )
         let world = actorToWorld * head

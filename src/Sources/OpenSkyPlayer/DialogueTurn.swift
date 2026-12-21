@@ -41,12 +41,11 @@ nonisolated public struct DialogueTurn: Equatable, Sendable {
         startPitch = pitch
         targetYaw = yaw
         targetPitch = pitch
-        retarget(eye: eye, aim: aim)
+        setEndAngles(from: eye, toward: aim)
     }
 
-    /// Aims the rest of the turn at `aim`: the speaker's head moves while its pose
-    /// settles and while it walks.
-    public mutating func retarget(eye: SIMD3<Float>, aim: SIMD3<Float>) {
+    /// The end angles are set once: a speaker who moves during the turn does not move them.
+    private mutating func setEndAngles(from eye: SIMD3<Float>, toward aim: SIMD3<Float>) {
         let look = aim - eye
         let distance = simd_length(look)
         targetYaw = startYaw + Self.wrapped(atan2f(look.y, look.x) - startYaw)

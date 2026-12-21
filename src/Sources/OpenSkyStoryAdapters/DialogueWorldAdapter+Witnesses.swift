@@ -39,6 +39,10 @@ extension DialogueWorldAdapter {
         speakers.headPosition(of: actor)
     }
 
+    public func dialogueAimPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
+        aim.dialogueAimPoint(of: actor)
+    }
+
     public func run(_ commands: [DialogueCommand]) {
         outcomes.run(commands)
     }

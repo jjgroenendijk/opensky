@@ -32,10 +32,9 @@ struct DialogueTurnTests {
         #expect(turn.isDone)
     }
 
-    /// The speaker's head settles into its pose after the first frame; the turn follows.
-    @Test func followsAMovedAim() {
-        var turn = DialogueTurn(eye: Self.eye, yaw: 0, pitch: 0, aim: SIMD3(0, 100, 120))
-        turn.retarget(eye: Self.eye, aim: SIMD3(100, 0, 120))
+    /// The end angles look at the aim, then 0.17 radians further down.
+    @Test func endsLookingJustBelowTheAim() {
+        let turn = DialogueTurn(eye: Self.eye, yaw: 0, pitch: 0, aim: SIMD3(100, 0, 120))
         #expect(abs(turn.targetYaw) < 1e-5)
         #expect(abs(turn.targetPitch + DialogueTurn.pitchOffset) < 1e-5)
     }
