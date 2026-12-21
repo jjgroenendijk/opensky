@@ -9,7 +9,7 @@ import OpenSkyDialogueInterface
 import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyNavigation
@@ -77,6 +77,13 @@ extension AIPackageMovesAdapter {
             return rest.position
         }
         return streamer.referenceEntry(key: actor).flatMap(Self.Places.placedPosition)
+    }
+
+    public func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
+        SceneSpace(
+            location: game.streamer.cellLocation(of: actor),
+            worldspace: game.streamer.residentWorldspace
+        )
     }
 
     var packageDrivesPlayer: Bool {

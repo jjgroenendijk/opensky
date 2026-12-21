@@ -19,6 +19,8 @@ public protocol PackagePort: AnyObject {
     func weaponsUnequippedActors() -> Set<ReferenceKey>
     func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason)
     func packageLocation(of actor: ReferenceKey) -> SIMD3<Float>?
+    /// Where the actor stood when its current package was picked.
+    func packageStart(of actor: ReferenceKey) -> PackageStart?
     func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea?
     /// A new game: every persistent actor goes to the place of its package for the hour.
     func placeActorsAtPackagePlaces()

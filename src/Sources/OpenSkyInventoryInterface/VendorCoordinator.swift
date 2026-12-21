@@ -2,9 +2,11 @@ import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 
-/// Why the barter menu did not open.
+/// Why an actor does not trade now.
 nonisolated public enum BarterOpenRefusal: Error, Equatable, Sendable {
     case notAMerchant
+    /// The actor stands in no loaded cell.
+    case actorNotLoaded
     /// The chest's stock is a leveled list, so an unstreamed chest is refused
     /// rather than shown empty.
     case chestNotResident(factionName: String)

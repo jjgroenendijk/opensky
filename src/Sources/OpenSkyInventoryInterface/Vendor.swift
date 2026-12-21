@@ -80,10 +80,11 @@ nonisolated public struct VendorLocationRule: Equatable, Sendable {
         case let .inCell(cell):
             return cell != nil && facts.cell == cell
         case .nearReference, .linkedReference:
-            guard let target = facts.target else { return false }
+            guard let target = facts.target, facts.sharesSpace else { return false }
             return simd_distance(target, facts.position) <= radius
         case .nearPackageStart, .nearEditorLocation:
-            // OpenSky cannot place a package start, so an unplaced point passes.
+            guard facts.sharesSpace else { return false }
+            // The world cannot place the point, so the rule does not guess.
             guard let target = facts.target else { return true }
             return simd_distance(target, facts.position) <= max(radius, Self.minimumNearRadius)
         }
@@ -98,11 +99,17 @@ nonisolated public struct VendorPlaceFacts: Equatable, Sendable {
     /// The reference, editor location, or linked reference the rule names. Nil
     /// when the world cannot place it.
     public let target: SIMD3<Float>?
+    /// Whether the merchant is in the target's interior, or outdoors in its worldspace.
+    public let sharesSpace: Bool
 
-    public init(position: SIMD3<Float>, cell: ReferenceKey?, target: SIMD3<Float>?) {
+    public init(
+        position: SIMD3<Float>, cell: ReferenceKey?, target: SIMD3<Float>?,
+        sharesSpace: Bool = true
+    ) {
         self.position = position
         self.cell = cell
         self.target = target
+        self.sharesSpace = sharesSpace
     }
 }
 

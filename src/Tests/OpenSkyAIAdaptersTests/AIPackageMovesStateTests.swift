@@ -4,7 +4,7 @@ import OpenSkyActorsInterface
 import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -49,6 +49,19 @@ struct AIPackageMovesStateTests {
         #expect(host.fakeVehicleWorld.detachCalls == [Self.actor])
         #expect(host.fakeNpcAnimation.dismountCalls == [Self.actor])
         #expect(host.fakeStreamer.actors.stopActorCalls.isEmpty)
+    }
+
+    @Test func aPackageStartLocationIsWhereThePackageWasPicked() {
+        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(position: .one)
+        let location = Package.Location(rawKind: 2, value: 0, radius: 0)
+        func point() -> SIMD3<Float>? {
+            adapter.worlds.packagePlace(of: location, actor: Self.actor, aliasQuest: nil)?.point
+        }
+        #expect(point() == .one)
+        host.fakePackages.packageStartResult = PackageStart(
+            package: FormID(0x100), position: SIMD3(5, 6, 7), space: nil
+        )
+        #expect(point() == SIMD3(5, 6, 7))
     }
 
     @Test func aLiveTransformPlacesTheActor() {

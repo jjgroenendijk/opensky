@@ -160,6 +160,10 @@ extension InventoryWorldAdapter {
         vendor.itemKeywords(of: item)
     }
 
+    public var unpausedSeconds: Double {
+        vendor.unpausedSeconds
+    }
+
     public var hourOfDay: Float? {
         vendor.hourOfDay
     }

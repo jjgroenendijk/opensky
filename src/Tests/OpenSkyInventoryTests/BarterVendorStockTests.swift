@@ -59,7 +59,7 @@ struct BarterVendorStockTests {
         try inventory.add(Items.lockpick, count: 2, to: .player)
         try inventory.add(Items.key, count: 1, to: .player)
         try inventory.add(Items.sword, count: 2, to: .player, stolen: true)
-        var rules = BarterRules(vendor: Self.vendor, hour: nil) { item in
+        var rules = BarterRules(vendor: Self.vendor) { item in
             item == Items.lockpick ? [Self.blockedKeyword] : []
         }
         rules.bypass = bypass

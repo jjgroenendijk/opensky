@@ -19,6 +19,26 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator {
+    /// Where the actor stood when its current package was picked. Nil without a package.
+    public func packageStart(of actor: ReferenceKey) -> PackageStart? {
+        packageStarts[actor]
+    }
+
+    /// Keeps the actor's place when its current package is a new one.
+    func notePackageStart(of actor: ReferenceKey) {
+        let package = runtime?.currentPackage(for: actor)?.package.formID
+        guard packageStarts[actor]?.package != package else { return }
+        packageStarts[actor] = package.flatMap { package in
+            world?.packageActorPosition(actor).map {
+                PackageStart(
+                    package: package, position: $0, space: world?.packageActorSpace(actor)
+                )
+            }
+        }
+    }
+}
+
+extension PackageCoordinator {
     /// Whom the actor's running Ambush package waits for, or nil when its package has
     /// another type. Its first location input gives a place and a radius; a reference
     /// or object target is not matched yet (docs/skyrim/ai/detection.md#ambush-packages).

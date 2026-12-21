@@ -64,8 +64,11 @@ extension AIPackageMovesAdapter {
                     }
                     .flatMap(owner.packageActorPosition)
                     ?? owner.packageActorPosition(actor)
-            case .nearSelf, .nearPackageStart:
+            case .nearSelf:
                 owner.packageActorPosition(actor)
+            case .nearPackageStart:
+                game.packages.packageStart(of: actor)?.position
+                    ?? owner.packageActorPosition(actor)
             case .nearEditorLocation:
                 game.streamer.referenceEntry(key: actor).flatMap(Self.placedPosition)
             default:

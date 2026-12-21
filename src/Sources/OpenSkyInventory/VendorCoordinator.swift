@@ -17,6 +17,8 @@ public protocol VendorWorld: AnyObject {
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
     /// The item's `KWDA` keywords as the plugin wrote them.
     func itemKeywords(of item: FormID) -> [FormID]?
+    /// Real seconds the unpaused game has run.
+    var unpausedSeconds: Double { get }
     /// Nil without a game clock, which leaves vendor hours ungated.
     var hourOfDay: Float? { get }
     /// Where `actor` stands and the point `place` names. Nil when the actor is not
@@ -41,6 +43,7 @@ public final class VendorCoordinator {
     public let core: VendorCore
     public let restockSettings: VendorRestockSettings
     private weak var world: (any VendorWorld)?
+    private var choices: [ReferenceKey: VendorCore.Choice] = [:]
 
     public init(
         core: VendorCore,
@@ -53,16 +56,17 @@ public final class VendorCoordinator {
     }
 
     /// `actor`'s vendor role, from its seeded memberships: the first vendor
-    /// faction that trades now, else the first one.
+    /// faction that traded at the last choice, else the first one.
     public func vendor(of actor: ReferenceKey) -> Vendor? {
-        trading(actor)?.vendor
+        choice(of: actor)?.found?.vendor
     }
 
-    /// `GetOffersServicesNow`: the first vendor faction that trades now has a
-    /// buy and sell list. See docs/skyrim/items/vendor-factions.md#offers-services.
+    /// `GetOffersServicesNow`: the kept vendor faction has a buy and sell list. It stands
+    /// past its closing hour until another check chooses again.
+    /// See docs/skyrim/items/vendor-factions.md#offers-services.
     public func offersServices(_ actor: ReferenceKey) -> Bool {
-        guard let trading = trading(actor), trading.refusal == nil else { return false }
-        return trading.vendor.listKeywords != nil
+        let vendor = choices[actor]?.trading ?? choice(of: actor)?.trading
+        return vendor?.listKeywords != nil
     }
 
     /// Why `vendor` does not trade with `actor` as the merchant now, or nil.
@@ -82,13 +86,35 @@ public final class VendorCoordinator {
         )
     }
 
-    private func trading(_ actor: ReferenceKey) -> (
-        vendor: Vendor, refusal: VendorUnavailability?
-    )? {
-        guard let memberships = world?.factionMemberships(of: actor) else { return nil }
-        return VendorCore.trading(core.resolver.vendors(memberships: memberships)) {
+    /// The choice `actor` keeps, made again when it no longer stands. Nil for an actor
+    /// with no known factions.
+    private func choice(of actor: ReferenceKey) -> VendorCore.Choice? {
+        guard let world else { return nil }
+        let now = world.unpausedSeconds
+        if let kept = choices[actor], kept.stands(at: now) {
+            return kept
+        }
+        guard let memberships = world.factionMemberships(of: actor) else {
+            choices[actor] = nil
+            return nil
+        }
+        let found = VendorCore.trading(core.resolver.vendors(memberships: memberships)) {
             unavailability(of: $0, merchant: actor)
         }
+        let choice = VendorCore.Choice(found: found, madeAt: now)
+        choices[actor] = choice
+        return choice
+    }
+
+    /// The vendor a barter with `actor` runs under and why it does not trade, if so. A
+    /// faction named by hand is checked now.
+    private func barterVendor(
+        of actor: ReferenceKey, faction: ReferenceKey?
+    ) -> (vendor: Vendor, refusal: VendorUnavailability?)? {
+        guard let vendor = faction.flatMap(core.vendor(faction:)) else {
+            return choice(of: actor)?.found
+        }
+        return (vendor, unavailability(of: vendor, merchant: actor))
     }
 
     /// Who `actor` trades as. `override` names a vendor faction to use in place
@@ -97,23 +123,27 @@ public final class VendorCoordinator {
         for actor: ReferenceKey,
         vendorFaction override: ReferenceKey? = nil
     ) -> Result<BarterCounterparty, BarterOpenRefusal> {
-        let vendor = override.flatMap(core.vendor(faction:)) ?? vendor(of: actor)
-        if let vendor, let refusal = unavailability(of: vendor, merchant: actor) {
-            return .failure(.notTrading(factionName: vendor.factionName, refusal))
+        guard world?.vendorPlaceFacts(of: actor, for: .nearSelf) != nil else {
+            return .failure(.actorNotLoaded)
         }
+        let found = barterVendor(of: actor, faction: override)
+        if let found, let refusal = found.refusal {
+            return .failure(.notTrading(factionName: found.vendor.factionName, refusal))
+        }
+        let vendor = found?.vendor
         if let chest = vendor?.merchantChest {
             restockIfDue(chest)
         }
         let vendorStock = vendor.flatMap { stock(at: VendorCore.stockKey(of: $0, actor: actor)) }
-        var found = VendorCore.counterparty(vendor: vendor, actor: actor, stock: vendorStock)
+        var partner = VendorCore.counterparty(vendor: vendor, actor: actor, stock: vendorStock)
         if
-            case var .success(counterparty) = found, vendor?.merchantChest != nil,
+            case var .success(counterparty) = partner, vendor?.merchantChest != nil,
             let own = stock(at: actor)
         {
             counterparty.ownStock = InventoryHolder(key: actor, owner: own.owner, cell: own.cell)
-            found = .success(counterparty)
+            partner = .success(counterparty)
         }
-        return found
+        return partner
     }
 
     /// The rules a trade with `vendor` runs under. A nil vendor is a nominated
@@ -121,7 +151,7 @@ public final class VendorCoordinator {
     func rules(for vendor: Vendor?) -> BarterRules {
         guard let vendor else { return .unrestricted }
         let core = core
-        var rules = BarterRules(vendor: vendor, hour: world?.hourOfDay) { [weak world] item in
+        var rules = BarterRules(vendor: vendor) { [weak world] item in
             core.keywords(world?.itemKeywords(of: item))
         }
         rules.bypass = world?.playerVendorBypass ?? VendorBypass()

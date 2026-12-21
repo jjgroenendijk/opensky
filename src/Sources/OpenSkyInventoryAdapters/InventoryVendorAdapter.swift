@@ -27,7 +27,9 @@ public protocol InventoryVendorHost: AnyObject, SendableMetatype {
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
+    var packages: any PackagePort { get }
     var runtimeState: any RuntimeStatePort { get }
+    var storyWorld: any StoryWorldPort { get }
     var streamer: any CellStreamerPort { get }
     /// The faction records that resolve a `PLVD` rule's links, and the plugin they name.
     var worldRecords: (any WorldRecordsPort)? { get }
@@ -65,6 +67,10 @@ extension InventoryVendorAdapter {
         game.inventory.itemDefinitions?.definition(item)?.keywords
     }
 
+    var unpausedSeconds: Double {
+        game.storyWorld.sceneSeconds
+    }
+
     var hourOfDay: Float? {
         game.gameSession?.gameClock.hourOfDay
     }
@@ -82,17 +88,55 @@ extension InventoryVendorAdapter {
         case let .interior(formID)?: recordKey(formID)
         case .exterior?, nil: nil
         }
-        let target: SIMD3<Float>? = switch place {
-        case let .nearReference(reference?): currentPosition(of: reference)
-        case .nearEditorLocation: placed.placement.position
+        let named = target(of: place, actor: actor, placed: placed)
+        return VendorPlaceFacts(
+            position: position, cell: cell, target: named?.position,
+            sharesSpace: SceneSpace.match(space(of: actor), named?.space)
+        )
+    }
+
+    /// The point `place` names, with the interior or worldspace it is in. The space is nil
+    /// where the rule does not compare it.
+    private func target(
+        of place: VendorPlace, actor: ReferenceKey, placed: PlacedActor
+    ) -> (position: SIMD3<Float>, space: SceneSpace?)? {
+        let streamer = game.streamer
+        switch place {
+        case let .nearReference(reference?):
+            guard isEnabled(reference), let point = currentPosition(of: reference)
+            else { return nil }
+            return (point, space(of: reference))
+        case .nearPackageStart:
+            return game.packages.packageStart(of: actor).map { ($0.position, $0.space) }
+        case .nearEditorLocation:
+            let home = streamer.pluginPlacement(of: actor)
+            let space = SceneSpace(location: home?.home, worldspace: home?.worldspace)
+            return (placed.placement.position, space)
         case let .linkedReference(keyword):
-            placed.details.linkedReferences
+            return placed.details.linkedReferences
                 .first { $0.keyword.flatMap(recordKey) == keyword }
                 .flatMap { streamer.referenceEntry(formID: $0.ref)?.key }
                 .flatMap(currentPosition(of:))
-        default: nil
+                .map { ($0, nil) }
+        default:
+            return nil
         }
-        return VendorPlaceFacts(position: position, cell: cell, target: target)
+    }
+
+    private func space(of key: ReferenceKey) -> SceneSpace? {
+        SceneSpace(
+            location: game.streamer.cellLocation(of: key),
+            worldspace: game.streamer.residentWorldspace
+        )
+    }
+
+    private func isEnabled(_ key: ReferenceKey) -> Bool {
+        if let state = game.worldState.component(ReferenceEnableState.self, for: key) {
+            return state.isEnabled
+        }
+        let entry = game.streamer.referenceEntry(key: key)
+        return entry?.placedReference?.isInitiallyDisabled != true
+            && entry?.placedActor?.isInitiallyDisabled != true
     }
 
     public func failingVendorCondition(

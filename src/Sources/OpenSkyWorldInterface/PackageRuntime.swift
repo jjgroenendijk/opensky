@@ -2,7 +2,7 @@ import Foundation
 import OpenSkyConditions
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import OpenSkyWorldState
 
 /// The target data of an Ambush package (`PKDT` type 9): who it waits for.
@@ -12,6 +12,20 @@ nonisolated public enum PackageAmbushArea: Equatable, Sendable {
     case within(center: SIMD3<Float>, radius: Float)
     /// Target data OpenSky does not match yet.
     case unmatched
+}
+
+/// Where an actor stood when its current package was picked.
+nonisolated public struct PackageStart: Equatable, Sendable {
+    public let package: FormID
+    public let position: SIMD3<Float>
+    /// Nil when the actor's cell was not known.
+    public let space: SceneSpace?
+
+    public init(package: FormID, position: SIMD3<Float>, space: SceneSpace?) {
+        self.package = package
+        self.position = position
+        self.space = space
+    }
 }
 
 nonisolated public struct PackageActorReadout: Equatable, Sendable {

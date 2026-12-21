@@ -68,7 +68,7 @@ extension ScriptPerkBindingsAdapter {
         bridge.natives.crime.showBarterMenu = { [weak game = self.game] actor in
             guard let game, game.inventory.vendors != nil else { return nil }
             let text = game.containerMenu.openBarter(with: actor)
-            return (game.containerMenu.isOpen && game.containerMenu.vendor != nil, text)
+            return (game.containerMenu.isOpen, text)
         }
         bridge.natives.faction = game.factionWorld.papyrusNatives()
         bridge.publishFactionReactions()

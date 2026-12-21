@@ -243,6 +243,18 @@ struct VendorRulesTests {
         #expect(rule.allows(VendorPlaceFacts(position: [900, 0, 0], cell: nil, target: nil)))
     }
 
+    @Test(arguments: [
+        VendorPlace.nearReference(VendorRulesTests.key(0x900)), .nearPackageStart,
+        .nearEditorLocation
+    ])
+    func aPointInAnotherCellOrWorldspaceFails(place: VendorPlace) {
+        let rule = VendorLocationRule(place: place, radius: 500)
+        #expect(rule.allows(VendorPlaceFacts(position: .zero, cell: nil, target: .zero)))
+        #expect(!rule.allows(VendorPlaceFacts(
+            position: .zero, cell: nil, target: .zero, sharesSpace: false
+        )))
+    }
+
     @Test func aReferenceRuleNeedsItsReferenceWithinTheRadius() {
         let rule = VendorLocationRule(place: .nearReference(Self.key(0x900)), radius: 50)
         #expect(rule.allows(VendorPlaceFacts(position: [0, 50, 0], cell: nil, target: .zero)))

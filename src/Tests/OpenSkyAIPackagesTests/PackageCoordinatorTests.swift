@@ -86,6 +86,22 @@ struct PackageCoordinatorTests {
         #expect(readout.editorID == "Fallback")
     }
 
+    @Test func aPackageStartIsKeptUntilThePackageChanges() throws {
+        let (coordinator, world) = try Self.coordinator()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        world.feet = SIMD3(1, 2, 3)
+        coordinator.advance()
+        world.feet = SIMD3(50, 0, 0)
+        coordinator.advance()
+        #expect(coordinator.packageStart(of: Self.guardKey) == PackageStart(
+            package: FormID(0x100), position: SIMD3(1, 2, 3), space: nil
+        ))
+        world.packageClock = GameClock(hour: 13)
+        coordinator.advance()
+        #expect(coordinator.packageStart(of: Self.guardKey)?.position == SIMD3(50, 0, 0))
+        #expect(coordinator.packageStart(of: Self.otherKey) == nil)
+    }
+
     /// A scene's travel package runs ahead of the schedule, walks the actor to its
     /// place, and is done on arrival. Clearing it hands the actor back.
     @Test func aScenePackageWalksTheActorAndEndsOnArrival() throws {
