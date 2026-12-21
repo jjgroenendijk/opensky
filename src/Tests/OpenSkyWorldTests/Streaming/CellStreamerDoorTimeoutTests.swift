@@ -1,0 +1,106 @@
+// A door transition that fails or whose build never arrives must not block the next one.
+
+@testable import OpenSkyCells
+@testable import OpenSkyFormatsCore
+@testable import OpenSkyFormatsESM
+import OpenSkyGameData
+@testable import OpenSkyWorld
+import OpenSkyWorldFixtures
+import OpenSkyWorldTesting
+import simd
+import Testing
+
+private typealias Fixture = CellStreamerFixture
+
+@MainActor
+struct CellStreamerDoorTimeoutTests {
+    private let door = FormID(0x10)
+
+    private func transition(worldspace: String? = nil) -> DoorTransition {
+        DoorTransition(
+            sourceDoor: door,
+            destinationDoor: FormID(0x20),
+            destinationPlacement: PlacedReference.Placement(
+                position: Fixture.center, rotation: .zero
+            ),
+            scene: Fixture.cellScene(
+                location: worldspace == nil
+                    ? .interior(FormID(0x138CA)) : .exterior(Fixture.coordinate(0, 0))
+            ),
+            worldspaceEditorID: worldspace
+        )
+    }
+
+    /// Lets `seconds` of real time pass while the cover pauses the world.
+    private func wait(_ seconds: Int, _ streamer: CellStreamer) {
+        for _ in 0 ..< seconds {
+            streamer.update(cameraPosition: Fixture.center, frameTime: 0, transitionTime: 1)
+        }
+    }
+
+    @Test
+    func aFailedBuildReportsItsEndAndFreesTheNextTransition() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        var ends: [CellScene?] = []
+        streamer.events.onDoorTransitionFinished = { ends.append($0) }
+        streamer.update(cameraPosition: Fixture.center)
+        #expect(streamer.transitions.requestDoorTransition(from: door))
+        runner.completeDoorTransition(
+            from: door, with: .failure(CellSceneError.doorReferenceNotFound(formID: door))
+        )
+        wait(1, streamer)
+        #expect(ends.count == 1)
+        #expect(ends.allSatisfy { $0 == nil })
+        #expect(streamer.transitions.requestDoorTransition(from: FormID(0x30)))
+    }
+
+    @Test
+    func aBuildThatNeverArrivesFailsAfterTheLimit() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        var ends: [CellScene?] = []
+        streamer.events.onDoorTransitionFinished = { ends.append($0) }
+        streamer.update(cameraPosition: Fixture.center)
+        #expect(streamer.transitions.requestDoorTransition(from: door))
+        wait(60, streamer)
+        #expect(ends.isEmpty)
+        #expect(!streamer.transitions.requestDoorTransition(from: FormID(0x30)))
+        wait(1, streamer)
+        #expect(ends.count == 1)
+        #expect(ends.allSatisfy { $0 == nil })
+        #expect(streamer.doorState.doorTransitionFailureCount == 1)
+        #expect(streamer.transitions.requestDoorTransition(from: FormID(0x30)))
+    }
+
+    @Test
+    func aLateResultIsDroppedAndTheRunnerGoesBack() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        #expect(streamer.transitions.requestDoorTransition(from: door))
+        wait(61, streamer)
+        let shown = streamer.worldspaceEditorID
+        runner.completeDoorTransition(
+            from: door, with: .success(transition(worldspace: "RiftenWorld"))
+        )
+        wait(1, streamer)
+        #expect(streamer.worldspaceEditorID == shown)
+        #expect(runner.enqueuedWorldspaces == [shown])
+        #expect(streamer.lastDoorArrival == nil)
+    }
+
+    /// The runner builds one door once at a time, so the late result answers the new use.
+    @Test
+    func usingTheSameDoorAgainTakesTheLateResult() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        #expect(streamer.transitions.requestDoorTransition(from: door))
+        wait(61, streamer)
+        #expect(streamer.transitions.requestDoorTransition(from: door))
+        runner.completeDoorTransition(from: door, with: .success(transition()))
+        wait(1, streamer)
+        #expect(streamer.coverage.isInterior)
+    }
+}

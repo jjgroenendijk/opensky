@@ -202,6 +202,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Loading screen light falloff | 1, as a `LIGH` record with none | [loading screens](ui/loading-screens.md) |
 | Loading screen arrow keys | The stick at full tilt while held | [loading screens](ui/loading-screens.md) |
 | Longest frame a loading screen turn counts | 0.1 s | [loading screens](ui/loading-screens.md) |
+| Longest wait for the cell build behind a door | 60 s; then the transition counts as failed | [loading screens](ui/loading-screens.md#timeline) |
 | Longest wait for the start area under a load or new-game cover | 90 s | [loading screens](ui/loading-screens.md) |
 | Notification timing | Limit of 3 at once | [messages](ui/messages.md) |
 | Movie colour matrix | BT.601; the only vanilla movie is grey, so it cannot tell BT.601 from BT.709 | [movies](ui/movies.md#drawing) |

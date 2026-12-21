@@ -190,6 +190,8 @@ extension CellStreamer.RuntimeStateSteps {
             scene.stateSequence < streamer.interiorMutationSequence else { return }
         streamer.transitionInFlight = door
         streamer.interiorRebuildInFlight = true
+        streamer.doorState.doorTransitionWait = 0
+        streamer.doorState.abandonedDoors.remove(door)
         streamer.runner.enqueueDoorTransition(from: door, state: streamer.stateSource())
     }
 

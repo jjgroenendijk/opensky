@@ -51,6 +51,10 @@ public final class CellStreamerDoorState {
     var doorTransitionHold: Float = 0
     /// Finished door builds held back by `doorTransitionHold`.
     var heldDoorTransitions: [DoorTransitionBuildResult] = []
+    /// Seconds the transition in flight has waited for its build.
+    var doorTransitionWait: Float = 0
+    /// Doors whose build took too long; a result that still arrives is dropped.
+    var abandonedDoors: Set<FormID> = []
     /// Recent trigger edges, filled by a subscriber
     /// registered in `init`.
     public let triggerLog = TriggerEventLog()

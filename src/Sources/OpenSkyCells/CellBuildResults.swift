@@ -70,6 +70,11 @@ nonisolated public struct DistantLODBuildResult: Sendable {
 nonisolated public struct DoorTransitionBuildResult: Sendable {
     public let sourceDoor: FormID
     public let result: Result<DoorTransition, any Error>
+
+    public init(sourceDoor: FormID, result: Result<DoorTransition, any Error>) {
+        self.sourceDoor = sourceDoor
+        self.result = result
+    }
 }
 
 /// The world map's LOD of one worldspace (docs/skyrim/ui/world-map.md#world-map).
