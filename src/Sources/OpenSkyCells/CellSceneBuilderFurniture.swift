@@ -55,6 +55,7 @@ nonisolated extension ModelBase {
             ignoredBySandbox: (details.flags ?? 0) & 0x02 != 0,
             associatedSpell: details.associatedSpell
         )
+        rules.disablesActivation = (furnitureFlags ?? 0) & 0x0200_0000 != 0
         rules.useKeyword = interactionKeyword
         return rules
     }

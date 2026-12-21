@@ -83,12 +83,14 @@ final class DialogueAcceptanceChain {
             direction: SIMD3(1, 0, 0),
             maximumDistance: InteractionRay.defaultMaximumDistance
         ))
-        let hit = try #require(TalkTargetPicker.nearest(
-            ray: ray, candidates: streamer.talk.candidateSource?(ray) ?? []
+        let candidates = streamer.talk.candidateSource?(ray) ?? []
+        let hit = try #require(InteractionRaycaster.nearestHit(
+            ray: ray, shapes: candidates.flatMap(\.exactShapes)
         ))
-        streamer.talk.speaker = hit.candidate.key
-        streamer.talk.activations(TalkActivationEvent(speaker: hit.candidate.key))
-        return hit.candidate.key
+        let picked = try #require(candidates.first { $0.reference == hit.reference })
+        streamer.talk.speaker = picked.key
+        streamer.talk.activations(TalkActivationEvent(speaker: picked.key))
+        return picked.key
     }
 
     // MARK: - The menu's entry points

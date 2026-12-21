@@ -25,7 +25,7 @@ Guard hostility is refreshed from the ledger every tick.
 At most one guard confronts the player at a time: the nearest guard that perception has at
 "detected", whose faction the player owes, and that would confront rather than fight.
 
-- Farther than 192 units (the use-key reach), the guard's package is paused and it walks to the
+- Farther than 180 units (the use-key reach), the guard's package is paused and it walks to the
   player. It finds a new path only after the player moves half that distance from where it was
   sent.
 - Within reach, the session opens the load order's own guard dialogue. The dialogue's script

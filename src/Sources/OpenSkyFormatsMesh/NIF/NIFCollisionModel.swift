@@ -114,6 +114,11 @@ nonisolated public struct NIFCollisionBody: Sendable {
         dynamics.rawMotionSystem
     }
 
+    /// The Havok layer number of the body's own filter.
+    public var collisionLayer: UInt8 {
+        rigidBodyFilter.layer & 0x7F
+    }
+
     public var isPlayerSolid: Bool {
         worldFilter.isPlayerSolid
             && rigidBodyFilter.isPlayerSolid

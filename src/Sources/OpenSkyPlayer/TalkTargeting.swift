@@ -1,10 +1,10 @@
-// Which actor the crosshair points at, for Talk. Actors are not in the static collision
-// BVH, so this reuses the melee capsule test (`MeleeHitDetector.closestApproach`) with
-// the view ray as the segment. The caller handles walls: `updateInteractionTarget(ray:)`
-// keeps the talk hit only when it is nearer than the solid hit.
-// See docs/skyrim/ui/dialogue-menu.md.
+// Which actors the crosshair may pick, for Talk. Actors are not in the static collision
+// trees, so each candidate brings its own shapes for the two tests of `ActivationPick`.
+// See docs/opensky/world/interaction.md.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
@@ -39,7 +39,7 @@ public struct TalkTargetingSeam {
 /// facing, a scale and a death latch because a swing needs them, and it carries
 /// no `FormID`, which a `PlacedInteraction` does. The app builds these from the
 /// same resident-actor walk that builds those.
-nonisolated public struct TalkCandidate: Equatable, Sendable {
+nonisolated public struct TalkCandidate: Sendable {
     /// Session-stable identity, which is what a dialogue-entry event carries
     /// and what said-state and the speaker's runtime state are filed under.
     public let key: ReferenceKey
@@ -65,6 +65,12 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
     /// What a long body, such as a horse's, fills beside the upright capsule, so the
     /// crosshair finds it anywhere along its length.
     public var bodyParts: [TalkBodyPart] = []
+    /// The posed hit bodies of its skeleton, such as a horse's head and legs.
+    public var hitBodies: [StaticCollisionShape] = []
+    /// It sits, sleeps, or is dead, so its controller body is no longer where it stands.
+    public var isOffItsController = false
+    /// An extra large race, which may be used from farther away.
+    public var isExtraLarge = false
 
     public init(
         key: ReferenceKey,
@@ -84,11 +90,23 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
         self.name = name
     }
 
-    /// The capsule's core segment, bottom cap centre to top cap centre — the
-    /// same construction `MeleeTarget.segment` makes, so a ray and a swing
-    /// agree on where an actor is.
-    var segment: (first: SIMD3<Float>, second: SIMD3<Float>) {
-        MeleeTarget(key: key, feet: feet, capsule: capsule).segment
+    /// What the thin ray meets: the hit bodies, or the controller of an actor without any.
+    public var exactShapes: [StaticCollisionShape] {
+        hitBodies.isEmpty ? controllerShapes : hitBodies
+    }
+
+    /// What the moving sphere may touch.
+    public var touchShapes: [StaticCollisionShape] {
+        isOffItsController && !hitBodies.isEmpty ? hitBodies : controllerShapes + hitBodies
+    }
+
+    /// The upright capsule and the parts of a long body.
+    private var controllerShapes: [StaticCollisionShape] {
+        let segment = MeleeTarget(key: key, feet: feet, capsule: capsule).segment
+        let upright = TalkBodyPart(
+            first: segment.first, second: segment.second, radius: capsule.radius
+        )
+        return ([upright] + bodyParts).filter { $0.radius > 0 }.map { $0.shape(of: reference) }
     }
 }
 
@@ -102,6 +120,18 @@ nonisolated public struct TalkBodyPart: Equatable, Sendable {
         self.first = first
         self.second = second
         self.radius = radius
+    }
+
+    func shape(of reference: FormID) -> StaticCollisionShape {
+        let extent = SIMD3(repeating: radius)
+        return StaticCollisionShape(
+            reference: reference,
+            transform: matrix_identity_float4x4,
+            geometry: .capsule(first: first, second: second, radius: radius),
+            bounds: ModelBounds(
+                min: simd_min(first, second) - extent, max: simd_max(first, second) + extent
+            )
+        )
     }
 
     /// A long body's capsule along its length and its two end balls, placed at `feet`
@@ -127,110 +157,16 @@ nonisolated public struct TalkBodyPart: Equatable, Sendable {
     }
 }
 
-/// Where a view ray met one actor.
-nonisolated public struct TalkHit: Equatable, Sendable {
-    public let candidate: TalkCandidate
-    /// Travel along the ray at the closest approach, world units. This is the
-    /// nearest point on the ray to the capsule's axis rather than the point the
-    /// ray entered the capsule at, which is the same simplification
-    /// `MeleeHitDetector` makes and is invisible at a crosshair prompt's
-    /// resolution.
-    public let distance: Float
-    /// Midpoint of that closest approach, world space.
-    public let position: SIMD3<Float>
-}
-
 nonisolated public enum TalkTargetPicker: Sendable {
-    /// How far a conversation can start from: the interaction ray's reach. No talk
-    /// distance is known from the install, and a second number would let the crosshair
-    /// pick an actor the use key then refuses.
-    public static let defaultMaximumDistance = InteractionRay.defaultMaximumDistance
-
-    /// False when an actor standing at `feet` with `capsule` is too far from the ray's
-    /// origin for `nearest` to pick it. A cheap test before building a candidate.
+    /// False when an actor standing at `feet` is too far from the ray's origin for the
+    /// crosshair to reach any part of it. `size` is the longest half diagonal of a long
+    /// body, or zero. A cheap test before building a candidate.
     public static func mayReach(
-        _ feet: SIMD3<Float>,
-        along ray: InteractionRay,
-        capsule: PlayerCapsule = .standard,
-        maximumDistance: Float = defaultMaximumDistance
+        _ feet: SIMD3<Float>, along ray: InteractionRay, size: Float = 0
     ) -> Bool {
-        let reach = min(ray.maximumDistance, max(0, maximumDistance))
-        return simd_distance(feet, ray.origin) <= reach + capsule.height + capsule.radius
-    }
-
-    /// The nearest actor `ray` passes through, or nil when it passes through
-    /// none within `maximumDistance`.
-    ///
-    /// Ties break on the lower reference, for the reason `MeleeHitDetector`
-    /// breaks them there: two actors standing in the same doorway must come
-    /// back in the same order every frame or the prompt flickers between them.
-    public static func nearest(
-        ray: InteractionRay,
-        candidates: [TalkCandidate],
-        maximumDistance: Float = defaultMaximumDistance
-    ) -> TalkHit? {
-        let reach = min(ray.maximumDistance, max(0, maximumDistance))
-        guard reach > 0 else { return nil }
-        var best: TalkHit?
-        for candidate in candidates {
-            guard let hit = touch(ray: ray, reach: reach, candidate: candidate) else {
-                continue
-            }
-            if shouldReplace(best, with: hit) {
-                best = hit
-            }
-        }
-        return best
-    }
-
-    /// Where one capsule meets the ray, or nil when it does not.
-    private static func touch(
-        ray: InteractionRay,
-        reach: Float,
-        candidate: TalkCandidate
-    ) -> TalkHit? {
-        let upright = TalkBodyPart(
-            first: candidate.segment.first, second: candidate.segment.second,
-            radius: candidate.capsule.radius
-        )
-        var best: TalkHit?
-        for part in [upright] + candidate.bodyParts {
-            guard let hit = touch(ray: ray, reach: reach, part: part, candidate: candidate)
-            else { continue }
-            if best.map({ hit.distance < $0.distance }) ?? true {
-                best = hit
-            }
-        }
-        return best
-    }
-
-    private static func touch(
-        ray: InteractionRay, reach: Float, part: TalkBodyPart, candidate: TalkCandidate
-    ) -> TalkHit? {
-        let radius = max(part.radius, 0)
-        guard radius > 0 else { return nil }
-        let closest = MeleeHitDetector.closestApproach(
-            first: (ray.origin, ray.origin + ray.direction * reach),
-            second: (part.first, part.second)
-        )
-        guard simd_distance(closest.onFirst, closest.onSecond) <= radius else {
-            return nil
-        }
-        let travel = simd_dot(closest.onFirst - ray.origin, ray.direction)
-        guard travel.isFinite else { return nil }
-        return TalkHit(
-            candidate: candidate,
-            distance: min(max(travel, 0), reach),
-            position: (closest.onFirst + closest.onSecond) * 0.5
-        )
-    }
-
-    private static func shouldReplace(_ current: TalkHit?, with candidate: TalkHit) -> Bool {
-        guard let current else { return true }
-        if candidate.distance == current.distance {
-            return candidate.candidate.reference.rawValue < current.candidate.reference.rawValue
-        }
-        return candidate.distance < current.distance
+        let capsule = PlayerCapsule.standard
+        let body = max(capsule.height + capsule.radius, 2 * size)
+        return simd_distance(feet, ray.origin) <= ray.maximumDistance + body
     }
 }
 

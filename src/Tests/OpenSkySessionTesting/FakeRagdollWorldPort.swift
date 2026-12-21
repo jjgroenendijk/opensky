@@ -3,12 +3,15 @@
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyPhysics
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `RagdollWorldPort`.
 nonisolated public final class FakeRagdollWorldPort: RagdollWorldPort {
     public var holderCalls: [ReferenceKey] = []
     public var holderResult: ActorValueHolder?
+    public var hitBodiesCalls: [ReferenceKey] = []
+    public var hitBodiesResult: [StaticCollisionShape] = []
     public var zeroHealthOutcomeCalls: [(key: ReferenceKey, killer: ReferenceKey?)] = []
     public var zeroHealthOutcomeResult: ZeroHealthOutcome?
 
@@ -19,6 +22,11 @@ nonisolated extension FakeRagdollWorldPort {
     public func holder(of key: ReferenceKey) -> ActorValueHolder? {
         holderCalls.append(key)
         return holderResult
+    }
+
+    public func hitBodies(of key: ReferenceKey) -> [StaticCollisionShape] {
+        hitBodiesCalls.append(key)
+        return hitBodiesResult
     }
 
     public func zeroHealthOutcome(

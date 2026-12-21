@@ -1,0 +1,99 @@
+// Where a sphere that moves along a line first touches one placed shape. It steps by the
+// free distance, so the touch point is exact, also at the edge of a box or a hull.
+
+import OpenSkyFormatsCore
+import OpenSkyFormatsMesh
+import simd
+
+nonisolated extension StaticCollisionShape {
+    /// The layers the crosshair's fuzzy test leaves out: static, terrain, ground, portal
+    /// (docs/skyrim/world/interaction.md).
+    private static let sceneryLayers: Set<UInt8> = [1, 13, 17, 18]
+    private static let sphereTouchSlop: Float = 0.01
+    private static let sphereTouchSteps = 64
+
+    /// Whether the shape is part of the fixed world and not of a usable object. A shape
+    /// without a known layer is not.
+    public var isFixedScenery: Bool {
+        layer.map(Self.sceneryLayers.contains) ?? false
+    }
+
+    /// The point of this shape nearest to `point`, which is `point` itself inside a solid.
+    /// Nil for a mesh without a triangle or a flat transform.
+    public func closestPoint(to point: SIMD3<Float>) -> SIMD3<Float>? {
+        let determinant = simd_determinant(transform)
+        guard determinant.isFinite, abs(determinant) > Float.ulpOfOne else { return nil }
+        let local = DynamicCollisionMath.transform(point, by: transform.inverse)
+        return Self.closestPoint(of: geometry, to: local)
+            .map { DynamicCollisionMath.transform($0, by: transform) }
+    }
+
+    /// Where a sphere of `radius` first touches this shape as its centre moves along
+    /// `segment`, or nil where it passes by.
+    public func firstTouch(ofSphere radius: Float, along segment: RaySegment) -> SIMD3<Float>? {
+        let grown = ModelBounds(
+            min: bounds.min - SIMD3(repeating: radius), max: bounds.max + SIMD3(repeating: radius)
+        )
+        guard var travel = segment.entry(into: grown) else { return nil }
+        for _ in 0 ..< Self.sphereTouchSteps {
+            guard travel <= segment.maximumDistance else { return nil }
+            let centre = segment.origin + segment.direction * travel
+            guard let nearest = closestPoint(to: centre) else { return nil }
+            let gap = simd_distance(centre, nearest) - radius
+            if gap <= Self.sphereTouchSlop {
+                return nearest
+            }
+            travel += gap
+        }
+        return nil
+    }
+
+    private static func closestPoint(
+        of geometry: NIFCollisionGeometry, to point: SIMD3<Float>
+    ) -> SIMD3<Float>? {
+        switch geometry {
+        case let .triangleSoup(vertices, indices), let .convexVertices(vertices, indices):
+            closestPoint(vertices: vertices, indices: indices, to: point)
+        case let .box(halfExtents):
+            simd_clamp(point, -halfExtents, halfExtents)
+        case let .sphere(radius):
+            closestPoint(core: .zero, radius: radius, to: point)
+        case let .capsule(first, second, radius):
+            closestPoint(
+                core: DynamicCollisionMath.closestPoint(onSegment: (first, second), to: point),
+                radius: radius, to: point
+            )
+        }
+    }
+
+    private static func closestPoint(
+        core: SIMD3<Float>, radius: Float, to point: SIMD3<Float>
+    ) -> SIMD3<Float> {
+        let offset = point - core
+        let distance = simd_length(offset)
+        return distance <= radius ? point : core + offset * (radius / distance)
+    }
+
+    private static func closestPoint(
+        vertices: [SIMD3<Float>], indices: [UInt32], to point: SIMD3<Float>
+    ) -> SIMD3<Float>? {
+        var best: SIMD3<Float>?
+        for offset in stride(from: 0, to: indices.count - indices.count % 3, by: 3) {
+            let corners = (0 ..< 3).map { Int(indices[offset + $0]) }
+            guard corners.allSatisfy(vertices.indices.contains) else { continue }
+            let nearest = CapsuleWorldCollider.closestPoint(
+                on: CollisionTriangle(
+                    first: vertices[corners[0]], second: vertices[corners[1]],
+                    third: vertices[corners[2]]
+                ),
+                to: point
+            )
+            if best.map({ simd_distance_squared(nearest, point)
+                    < simd_distance_squared($0, point)
+            }) ?? true {
+                best = nearest
+            }
+        }
+        return best
+    }
+}

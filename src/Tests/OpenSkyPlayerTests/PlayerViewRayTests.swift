@@ -69,10 +69,11 @@ struct PlayerViewRayTests {
     func firstPersonStartsAtTheEyeAndFlyPicksNothing() throws {
         let camera = FreeFlyCamera(position: SIMD3(1, 2, 3), yaw: 0.5, pitch: 0.1)
         let ray = try #require(PlayerViewRay.make(
-            mode: .walk, camera: camera, feetPosition: .zero, reach: 800
+            mode: .walk, camera: camera, feetPosition: .zero,
+            reach: InteractionReach(cast: 800, limit: 180)
         ))
         #expect(ray.origin == camera.position)
-        #expect(ray.maximumDistance == 800)
+        #expect(ray.maximumDistance == 800 && ray.limit == 180)
         #expect(simd_distance(ray.direction, camera.forward) < 1e-5)
         #expect(PlayerViewRay.make(mode: .fly, camera: camera, feetPosition: .zero) == nil)
     }

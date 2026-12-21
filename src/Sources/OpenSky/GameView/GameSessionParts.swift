@@ -105,8 +105,8 @@ protocol SessionPortSet:
     FollowerCommandTasksHost, IdlePlacementHost, PlayerFirstPersonHost, PlayerFaceHost,
     AudioListenerHost, AudioMixHost, CrimeFactionsHost, CrimeJailHost, CrimeActorsHost,
     ProgressionTrainingHost, ProgressionEffectsHost, MapRecordsHost, MapTravelHost, MapQuestsHost,
-    DialogueAimHost, DialogueCameraFocusHost, DialogueSpeakersHost, DialogueOutcomesHost,
-    InventoryReadoutsHost,
+    DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueSpeakersHost,
+    DialogueOutcomesHost, InventoryReadoutsHost,
     InventoryPickpocketHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
     InventoryCommandsHost, MiscStatsDaysHost {}
 

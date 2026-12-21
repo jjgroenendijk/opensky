@@ -303,13 +303,13 @@ struct GameSessionScopeBuild {
     }
 
     private static func interactionRay(
-        of gameSession: GameSession, reach: Float?
+        of gameSession: GameSession, reach: InteractionReach
     ) -> InteractionRay? {
         PlayerViewRay.make(
             mode: gameSession.movementMode,
             camera: gameSession.freeFlyCamera,
             feetPosition: gameSession.walkController.drawnFeetPosition,
-            reach: reach ?? InteractionRay.defaultMaximumDistance
+            reach: reach
         )
     }
 

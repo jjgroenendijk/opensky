@@ -7,12 +7,15 @@ import OpenSkyConditions
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -144,10 +147,10 @@ struct DialogueWorldTests {
         #expect(host.fakeFactions.hostilityCalls == [Self.speaker])
     }
 
-    /// A dead actor is searched instead: no hostility or talk check, and no pockets.
-    @Test func aDeadActorIsASearchCandidate() throws {
+    /// Places the speaker 50 units ahead.
+    private func placeSpeaker(isDead: Bool) throws {
         host.fakeActorWorld.combatActorsResult = [
-            CombatActorObservation(key: Self.speaker, feet: SIMD3(0, 50, 0), isDead: true)
+            CombatActorObservation(key: Self.speaker, feet: SIMD3(0, 50, 0), isDead: isDead)
         ]
         let fields = ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
             + ESMFixture.field("DATA", Data(count: 24))
@@ -157,9 +160,42 @@ struct DialogueWorldTests {
         host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
             key: Self.speaker, formID: FormID(0x41), isPersistent: true, record: .actor(actor)
         )
+    }
+
+    /// Furniture that disables activation takes its user off the crosshair; another seat
+    /// only moves the actor off its controller.
+    @Test func anActorInFurnitureThatDisablesActivationIsNoCandidate() throws {
+        try placeSpeaker(isDead: false)
+        host.fakeFactions.hostilityResult = .neutral
+        let body = StaticCollisionShape(
+            reference: FormID(0x41), transform: matrix_identity_float4x4,
+            geometry: .sphere(radius: 8),
+            bounds: ModelBounds(min: SIMD3(repeating: -8), max: SIMD3(repeating: 8))
+        )
+        host.fakeRagdollWorld.hitBodiesResult = [body]
+        let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
+        let standing = try #require(adapter.speakers.talkCandidates(along: ray).first)
+        #expect(standing.hitBodies.count == 1)
+        #expect(!standing.isOffItsController && !standing.isExtraLarge)
+        var seat = FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+        func sit() {
+            host.fakeFurniture.occupancies = [Self.speaker: FurnitureOccupancy(
+                seat: PackageSeat(furniture: .generated(3), index: 0, seat: seat), entry: 1
+            )]
+        }
+        sit()
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.isOffItsController == true)
+        seat.rules.disablesActivation = true
+        sit()
+        #expect(adapter.speakers.talkCandidates(along: ray).isEmpty)
+    }
+
+    /// A dead actor is searched instead: no hostility or talk check, and no pockets.
+    @Test func aDeadActorIsASearchCandidate() throws {
+        try placeSpeaker(isDead: true)
         let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
         let candidate = try #require(adapter.speakers.talkCandidates(along: ray).first)
-        #expect(candidate.isDead)
+        #expect(candidate.isDead && candidate.isOffItsController)
         #expect(!candidate.opensPockets)
         #expect(host.fakeFactions.hostilityCalls.isEmpty)
     }

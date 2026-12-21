@@ -1,7 +1,8 @@
-// Talk targeting: which actor a view ray picks. Pure geometry over the melee
-// narrowphase.
+// Talk targeting: which actors are near enough, and the shapes the crosshair tests.
 
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
 @testable import OpenSkyWorldInterface
@@ -29,97 +30,46 @@ struct TalkTargetingTests {
         )
     }
 
+    private func hit(_ candidate: TalkCandidate, by view: InteractionRay) -> InteractionRayHit? {
+        InteractionRaycaster.nearestHit(ray: view, shapes: candidate.exactShapes)
+    }
+
     @Test
     func onlyActorsWithinTheRaysReachAreWorthBuilding() throws {
         let view = try #require(ray())
         #expect(TalkTargetPicker.mayReach(SIMD3(100, 0, 0), along: view))
         #expect(!TalkTargetPicker.mayReach(SIMD3(1000, 0, 0), along: view))
-        // The farthest actor `nearest` can pick still counts as reachable.
-        let edge = SIMD3<Float>(InteractionRay.defaultMaximumDistance + 10, 0, 0)
-        #expect(TalkTargetPicker.nearest(ray: view, candidates: [candidate(1, at: edge)]) != nil)
-        #expect(TalkTargetPicker.mayReach(edge, along: view))
+        // A dragon's tail is far from its feet.
+        #expect(TalkTargetPicker.mayReach(SIMD3(1000, 0, 0), along: view, size: 500))
     }
 
     @Test
-    func picksTheActorUnderTheCrosshair() throws {
+    func anActorWithoutHitBodiesIsPickedByItsCapsule() throws {
         let view = try #require(ray())
-        let hit = try #require(
-            TalkTargetPicker.nearest(
-                ray: view, candidates: [candidate(1, at: SIMD3(100, 0, 0))]
-            )
+        let ahead = try #require(hit(candidate(1, at: SIMD3(100, 0, 0)), by: view))
+        #expect(ahead.reference == FormID(1))
+        #expect(abs(ahead.distance - (100 - PlayerCapsule.standard.radius)) < 0.1)
+        #expect(hit(candidate(1, at: SIMD3(100, 200, 0)), by: view) == nil)
+    }
+
+    /// A horse's raised head is a hit body above its capsules.
+    @Test
+    func hitBodiesReplaceTheCapsuleForTheThinRay() {
+        var horse = candidate(1, at: SIMD3(100, 0, 0))
+        #expect(horse.touchShapes.count == 1)
+        let head = StaticCollisionShape(
+            reference: FormID(1), transform: matrix_identity_float4x4,
+            geometry: .sphere(radius: 8),
+            bounds: ModelBounds(min: SIMD3(repeating: -8), max: SIMD3(repeating: 8))
         )
-        #expect(hit.candidate.reference == FormID(1))
-        // The closest approach is straight ahead, so the travel is the actor's
-        // own distance along the ray.
-        #expect(abs(hit.distance - 100) < 1)
-    }
-
-    @Test
-    func missesAnActorTheRayPassesBeside() throws {
-        let view = try #require(ray())
-        // Well outside the capsule radius, which `PlayerCapsule.standard`
-        // carries; a near miss must not become a prompt.
-        let far = candidate(1, at: SIMD3(100, 200, 0))
-        #expect(TalkTargetPicker.nearest(ray: view, candidates: [far]) == nil)
-    }
-
-    @Test
-    func missesAnActorBehindTheEye() throws {
-        let view = try #require(ray())
-        #expect(
-            TalkTargetPicker.nearest(
-                ray: view, candidates: [candidate(1, at: SIMD3(-200, 0, 0))]
-            ) == nil
-        )
-    }
-
-    @Test
-    func missesAnActorPastTheTalkDistance() throws {
-        let view = try #require(ray(distance: 4096))
-        let actor = candidate(1, at: SIMD3(1000, 0, 0))
-        // The ray reaches far enough; the talk distance does not.
-        #expect(TalkTargetPicker.nearest(ray: view, candidates: [actor]) == nil)
-        #expect(
-            TalkTargetPicker.nearest(
-                ray: view, candidates: [actor], maximumDistance: 2000
-            ) != nil
-        )
-    }
-
-    @Test
-    func picksTheNearestOfTwoInLine() throws {
-        let view = try #require(ray())
-        let hit = try #require(
-            TalkTargetPicker.nearest(
-                ray: view,
-                candidates: [
-                    candidate(2, at: SIMD3(150, 0, 0)),
-                    candidate(1, at: SIMD3(60, 0, 0))
-                ]
-            )
-        )
-        #expect(hit.candidate.reference == FormID(1))
-    }
-
-    @Test
-    func breaksTiesOnTheLowerReferenceSoThePromptDoesNotFlicker() throws {
-        let view = try #require(ray())
-        let coincident = [
-            candidate(7, at: SIMD3(100, 0, 0)),
-            candidate(3, at: SIMD3(100, 0, 0))
-        ]
-        let first = try #require(TalkTargetPicker.nearest(ray: view, candidates: coincident))
-        let second = try #require(
-            TalkTargetPicker.nearest(ray: view, candidates: coincident.reversed())
-        )
-        #expect(first.candidate.reference == FormID(3))
-        #expect(second.candidate.reference == FormID(3))
-    }
-
-    @Test
-    func noCandidatesIsNoTarget() throws {
-        let view = try #require(ray())
-        #expect(TalkTargetPicker.nearest(ray: view, candidates: []) == nil)
+        horse.hitBodies = [head]
+        #expect(horse.exactShapes.count == 1)
+        #expect(horse.touchShapes.count == 2)
+        // Seated, asleep, or dead, the controller body is no longer the actor's place.
+        horse.isOffItsController = true
+        #expect(horse.touchShapes.count == 1)
+        horse.hitBodies = []
+        #expect(horse.touchShapes.count == 1)
     }
 
     @Test
@@ -157,12 +107,12 @@ struct TalkTargetingTests {
             origin: SIMD3(0, 0, 90), direction: SIMD3(1, 0, 0), maximumDistance: 192
         ))
         var horse = candidate(1, at: SIMD3(100, 60, 0))
-        #expect(TalkTargetPicker.nearest(ray: view, candidates: [horse]) == nil)
+        #expect(hit(horse, by: view) == nil)
         let shape = try #require(LongBodyShape(halfExtents: SIMD3(25, 100, 60)))
         horse.bodyParts = TalkBodyPart.parts(of: shape, feet: horse.feet, yaw: .pi / 2)
         #expect(horse.bodyParts.count == 3)
-        let hit = try #require(TalkTargetPicker.nearest(ray: view, candidates: [horse]))
-        #expect(hit.candidate.reference == FormID(1))
-        #expect(abs(hit.distance - 100) < 1)
+        let flank = try #require(hit(horse, by: view))
+        #expect(flank.reference == FormID(1))
+        #expect(flank.distance < 100)
     }
 }

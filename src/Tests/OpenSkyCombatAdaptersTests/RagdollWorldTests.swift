@@ -6,6 +6,7 @@ import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -50,6 +51,49 @@ struct RagdollWorldTests {
         #expect(!bodies(ModelBounds(min: SIMD3(-50, -50, 0), max: SIMD3(50, 50, 100))).isEmpty)
         #expect(bodies(ModelBounds(min: SIMD3(5000, 5000, 0), max: SIMD3(5100, 5100, 100)))
             .isEmpty)
+    }
+
+    /// The crosshair touches an animated actor's hit bodies, and a ragdoll's own bodies.
+    @Test func theHitBodiesFollowTheAnimationOrTheRagdoll() throws {
+        #expect(adapter.hitBodies(of: Self.actor).isEmpty)
+        let box = DynamicBodyColliderShape(
+            transform: matrix_identity_float4x4, geometry: .box(halfExtents: [4, 4, 4]),
+            material: nil
+        )
+        let definition = RagdollDefinition(bones: [RagdollBoneDefinition(
+            boneName: "NPC Head", boneIndex: 0,
+            body: DynamicBodyDefinition(volumes: [], mass: 1, colliderShapes: [box]),
+            bindBoneMatrix: matrix_identity_float4x4
+        )], joints: [])
+        host.fakeRagdoll.ragdollDefinitionResult = definition
+        let cell = CellSceneLocation.interior(FormID(0x10))
+        let pose = RagdollActorPose(
+            reference: FormID(0x20), cell: cell, scale: 1,
+            actorToWorld: MatrixMath.translation(SIMD3(100, 0, 0)), skeletonMeshPath: "",
+            skeleton: HKASkeleton(
+                name: nil, bones: [HKABone(name: "NPC Head", lockTranslation: false)],
+                parentIndices: [-1],
+                referencePose: [HKABonePose(transform: matrix_identity_float4x4)]
+            ),
+            animatedBoneMatrices: [matrix_identity_float4x4]
+        )
+        let posed = RagdollWorldAdapter.HitBodies(owner: adapter).posed(of: Self.actor, at: pose)
+        #expect(posed.map(\.reference) == [FormID(0x20)])
+        let head = try #require(posed.first?.bounds.centre)
+        #expect(simd_distance(head, SIMD3(100, 0, 0)) < 0.01)
+
+        let instance = try #require(RagdollInstance(
+            definition: definition, animatedBoneMatrices: [matrix_identity_float4x4],
+            actorToWorld: MatrixMath.translation(SIMD3(0, 70, 0)), blendDuration: 0,
+            cell: cell, actor: FormID(0x20), key: Self.actor
+        ))
+        var world = RagdollWorld()
+        world.add(instance, for: Self.actor, in: cell)
+        let runtime = FakeRagdollRuntimePort()
+        runtime.worldValue = world
+        host.fakeRagdoll.runtime = runtime
+        let fallen = try #require(adapter.hitBodies(of: Self.actor).first?.bounds.centre)
+        #expect(simd_distance(fallen, SIMD3(0, 70, 0)) < 0.01)
     }
 
     @Test func aMurderIsReportedAndTheKillCamTold() {

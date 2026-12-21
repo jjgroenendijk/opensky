@@ -74,13 +74,15 @@ nonisolated extension StaticCollisionShape {
     func moved(by delta: float4x4, overlapping bounds: ModelBounds) -> StaticCollisionShape? {
         let moved = self.bounds.transformed(by: delta)
         guard moved.overlaps(bounds) else { return nil }
-        return StaticCollisionShape(
+        var shape = StaticCollisionShape(
             reference: reference,
             transform: delta * transform,
             geometry: geometry,
             bounds: moved,
             material: material
         )
+        shape.layer = layer
+        return shape
     }
 }
 
@@ -129,7 +131,9 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                             reference: formID,
                             transform: placement * body.transform * shape.transform,
                             geometry: shape.geometry,
-                            material: shape.material.flatMap(materials.material(forHavokMaterial:))
+                            material: shape.material
+                                .flatMap(materials.material(forHavokMaterial:)),
+                            layer: body.collisionLayer
                         )
                     }
                 }

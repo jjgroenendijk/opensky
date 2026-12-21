@@ -24,13 +24,15 @@ nonisolated extension StaticCollisionShape {
         reference: FormID,
         transform: float4x4,
         geometry: NIFCollisionGeometry,
-        material: FormID? = nil
+        material: FormID? = nil,
+        layer: UInt8? = nil
     ) -> [StaticCollisionShape] {
         placed(
             reference: reference,
             transform: transform,
             partitions: partitions(for: geometry).partitions,
-            material: material
+            material: material,
+            layer: layer
         )
     }
 
@@ -40,16 +42,19 @@ nonisolated extension StaticCollisionShape {
         reference: FormID,
         transform: float4x4,
         partitions: [StaticCollisionPartition],
-        material: FormID? = nil
+        material: FormID? = nil,
+        layer: UInt8? = nil
     ) -> [StaticCollisionShape] {
         partitions.map { partition in
-            StaticCollisionShape(
+            var shape = StaticCollisionShape(
                 reference: reference,
                 transform: transform,
                 geometry: partition.geometry,
                 bounds: partition.localBounds.transformed(by: transform),
                 material: material
             )
+            shape.layer = layer
+            return shape
         }
     }
 

@@ -75,7 +75,24 @@ struct FollowerCommandWorldTests {
 
     @Test func withoutATargetAPressIsNotTaken() {
         #expect(!adapter.takeActivation())
-        #expect(adapter.pickReach == InteractionRay.defaultMaximumDistance)
+        #expect(adapter.pickReach == .normal)
+    }
+
+    /// Command mode reaches as far as it casts. Telekinesis only casts farther.
+    @Test func thePickReachFollowsCommandModeAndTelekinesis() {
+        host.fakeActorWorld.actorValueHolderResult = .player
+        host.fakeMagic.holdSettingsValue = .vanilla
+        let runtime = FakeActorValueRuntimePort()
+        runtime.valueResult = 0
+        host.fakeActorValues.runtime = runtime
+        #expect(adapter.pickReach == .normal)
+        runtime.valueResult = 1
+        #expect(adapter.pickReach == InteractionReach(cast: 2100, limit: 180))
+        #expect(runtime.valueCalls.first?.index == ActorValueIdentity.index(named: "Telekinesis"))
+        host.fakeFollowerCommands.isChoosing = true
+        host.fakeFollowerCommands.settingsValue = .vanilla
+        let pick = FollowerCommandSettings.vanilla.pickDistance
+        #expect(adapter.pickReach == InteractionReach(cast: pick, limit: pick))
     }
 
     @Test func followersMoveStopHoldAndRelease() {
