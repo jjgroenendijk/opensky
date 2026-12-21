@@ -182,7 +182,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | New game start hour | Midnight | [game clock](world/game-clock.md) |
 | Launcher start places | Map markers of type City, Town, Settlement, Orc Stronghold, the nine hold Capitol types, Raven Rock, and Tel Mithryn | [main menu](ui/main-menu.md#new-game-at-a-chosen-place) |
 | Time scale ceiling | 10,000 | [game clock](world/game-clock.md) |
-| Random door landing | 150 units along the target door's +Y axis, automatic doors too | [random doors](world/random-doors.md) |
 | A child worldspace's place on its parent's map | Position ÷ the `ONAM` scale, plus the `ONAM` offset | [world map](../skyrim/ui/world-map.md#the-player-marker) |
 | Largest loaded cell grid | 10 rings (`uGridsToLoad` 21) | [cell streaming](world/cell-streaming.md) |
 | Sound purge ring | One ring past the loaded grid | [audio](audio/audio.md) |

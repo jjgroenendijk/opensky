@@ -201,10 +201,9 @@ destruction stage changed writes no entry. See
 [destruction](../../skyrim/scripting/papyrus-destruction.md#in-the-game).
 
 `RDLK` is a uint32 entry count, then per linked door: the key, the cell, and the key of the
-door it leads to. After all entries comes one uint32 per entry, in the same order: the index of
-the destination that door used last, plus one, or 0 when it was the door that was found. A chunk
-that ends before these values still loads. Both doors of a link write an entry. A door with no
-link writes none. See
+door it leads to. Both doors of a link write an entry. Then comes a uint32 count, and per base
+`DOOR` record the key and a uint32: the index of the destination its last search tried. A chunk
+that ends before this second list still loads. See
 [random doors](../world/random-doors.md).
 
 `EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and

@@ -73,11 +73,14 @@ extension CellSceneBuilderTests {
         )
         #expect(transition.destinationDoor == FormID(0x400))
         #expect(transition.scene.location == .interior(FormID(Self.cave)))
-        // The cave door faces +X at heading pi/2, so the player lands 150 units east.
-        #expect(simd_distance(transition.destinationPlacement.position, SIMD3(650, 0, 0)) < 0.01)
+        // The cave door faces +X at heading pi/2, so the player lands 150 units west, on
+        // the door's -Y side.
+        #expect(simd_distance(transition.destinationPlacement.position, SIMD3(350, 0, 0)) < 0.01)
         #expect(transition.newDoorLinks.map(\.key) == [Self.key(0x300), Self.key(0x400)])
         #expect(transition.newDoorLinks.map(\.link.door) == [Self.key(0x400), Self.key(0x300)])
-        #expect(transition.newDoorLinks.map(\.link.destinationIndex) == [0, nil])
+        #expect(
+            transition.randomDoorSearch == RandomDoorSearch(base: Self.key(0x101), lastIndex: 0)
+        )
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aLinkedRandomDoorFollowsItsLink() throws {
@@ -112,6 +115,12 @@ extension CellSceneBuilderTests {
         }
     }
 
+    /// The base remembers the destination, so its only one is never used a second time.
+    @Test(.enabled(if: Self.hasDevice)) func aRememberedDestinationIsNotUsedAgain() throws {
+        #expect(try leadsNowhere(Self.state(of: 0x101, RandomDoorMemory(lastIndex: 0).erased)))
+        #expect(try !leadsNowhere(Self.state(of: 0x101, RandomDoorMemory(lastIndex: 1).erased)))
+    }
+
     private static func state(
         of objectID: UInt32, _ component: WorldStateComponentValue
     ) -> WorldStateSnapshot {
@@ -143,10 +152,10 @@ extension CellSceneBuilderTests {
                 from: FormID(0x300), worldspaceEditorID: "Tamriel"
             )
         } throws: { error in
-            if case .randomDoorLeadsNowhere? = error as? CellSceneError {
-                return true
+            guard case let .randomDoorLeadsNowhere(_, search)? = error as? CellSceneError else {
+                return false
             }
-            return false
+            return search == RandomDoorSearch(base: Self.key(0x101), lastIndex: 0)
         }
     }
 }

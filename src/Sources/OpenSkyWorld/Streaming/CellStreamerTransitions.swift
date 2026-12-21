@@ -104,6 +104,9 @@ extension CellStreamer.TransitionSteps {
             if !transition.newDoorLinks.isEmpty {
                 streamer.events.onDoorsLinked?(transition.newDoorLinks)
             }
+            if let search = transition.randomDoorSearch {
+                streamer.events.onRandomDoorSearched?(search)
+            }
             apply(transition: transition, sourceDoor: entry.sourceDoor, isRebuild: isRebuild)
             if !isRebuild {
                 streamer.doorState.lastArrival = transition.destinationPlacement.position
@@ -113,7 +116,10 @@ extension CellStreamer.TransitionSteps {
         case let .failure(error):
             emitDoorMotion(.cancelled, interaction: motionInteraction)
             streamer.noteDoorTransitionFailure()
-            if case .randomDoorLeadsNowhere? = error as? CellSceneError {
+            if case let .randomDoorLeadsNowhere(_, search)? = error as? CellSceneError {
+                if let search {
+                    streamer.events.onRandomDoorSearched?(search)
+                }
                 streamer.events.onRandomDoorLeadsNowhere?()
             }
             if !isRebuild {

@@ -59,6 +59,8 @@ public final class CellStreamerEvents {
     public var onDoorTransitionFinished: ((CellScene?) -> Void)?
     /// A random door linked itself to another door; both sides, to store.
     public var onDoorsLinked: (([(key: ReferenceKey, link: ReferenceDoorLink)]) -> Void)?
+    /// A random door searched its destinations, also in vain; the last one tried, to store.
+    public var onRandomDoorSearched: ((RandomDoorSearch) -> Void)?
     /// A random door found no door to lead to, so the player stays.
     public var onRandomDoorLeadsNowhere: (() -> Void)?
     /// A live cell's placed hazards changed: attached, rebuilt, or detached.

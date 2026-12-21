@@ -3,6 +3,18 @@
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// The destination a random door's search tried last, stored after every search.
+nonisolated public struct RandomDoorSearch: Equatable, Sendable {
+    /// The base `DOOR` record.
+    public let base: ReferenceKey
+    public let lastIndex: Int
+
+    public init(base: ReferenceKey, lastIndex: Int) {
+        self.base = base
+        self.lastIndex = lastIndex
+    }
+}
+
 nonisolated public enum CellSceneError: Error, Equatable {
     /// No WRLD record carries the requested editor ID.
     case worldspaceNotFound(editorID: String)
@@ -11,8 +23,9 @@ nonisolated public enum CellSceneError: Error, Equatable {
     case interiorCellNotFound(formID: FormID)
     case doorReferenceNotFound(formID: FormID)
     case doorHasNoTeleport(formID: FormID)
-    /// A random door found no free door in any of its destinations.
-    case randomDoorLeadsNowhere(formID: FormID)
+    /// A random door found no free door in any of its destinations. `search` is what the
+    /// base remembers of it, or nil when no destination was tried.
+    case randomDoorLeadsNowhere(formID: FormID, search: RandomDoorSearch?)
     case teleportDestinationNotFound(formID: FormID)
     /// A record the build needs exists but its typed decode threw.
     case malformedRecord(type: FourCC, formID: FormID, reason: String)

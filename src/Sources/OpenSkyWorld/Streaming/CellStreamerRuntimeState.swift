@@ -257,6 +257,9 @@ extension CellStreamer.RuntimeStateSteps {
                 store.set(link, for: key)
             }
         }
+        streamer.events.onRandomDoorSearched = { search in
+            store.set(RandomDoorMemory(lastIndex: search.lastIndex), for: search.base)
+        }
         streamer.events.onBodySettled = { [weak streamer] key, transform, placingCell in
             streamer?.isRecordingSettledBody = true
             store.set(transform, for: key, in: placingCell)
