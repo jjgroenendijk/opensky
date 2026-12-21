@@ -160,8 +160,8 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         shared.note(report)
     }
 
-    func combatAttackDisease(of attacker: ReferenceKey) -> ReferenceKey? {
-        shared.world.attackDisease(of: attacker)
+    func combatAttackDisease(of attacker: ReferenceKey, event: String) -> ReferenceKey? {
+        shared.world.attackDisease(of: attacker, event: event)
     }
 
     func combatDiseaseResist(of target: ReferenceKey) -> Float? {

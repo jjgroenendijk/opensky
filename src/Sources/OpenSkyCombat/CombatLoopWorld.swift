@@ -113,8 +113,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func knockDownCombatTarget(
         _ target: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
     )
-    /// The Disease spell `attacker`'s race attacks carry, or nil.
-    func combatAttackDisease(of attacker: ReferenceKey) -> ReferenceKey?
+    /// The Disease spell of the attack `event` starts on `attacker`, or nil.
+    func combatAttackDisease(of attacker: ReferenceKey, event: String) -> ReferenceKey?
     /// `target`'s disease resistance, or nil when it has no actor values.
     func combatDiseaseResist(of target: ReferenceKey) -> Float?
     /// Gives `target` the disease. False when it already has it.
@@ -517,11 +517,6 @@ nonisolated extension CombatLoopWorld {
 
     public func combatAggroRadius(of _: ReferenceKey) -> AggroRadius? {
         nil
-    }
-
-    /// An actor without actor values is unaggressive.
-    public func combatAggression(of _: ReferenceKey) -> Float {
-        0
     }
 }
 

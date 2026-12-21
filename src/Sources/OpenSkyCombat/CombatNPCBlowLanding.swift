@@ -55,7 +55,7 @@ struct CombatNPCBlowLanding {
         let landed = world.applyCombatBlow(damage.applied, to: target, blow: blow)
         if landed {
             world.applyCombatHitSpell(blow, on: target)
-            passDisease(from: actor, to: target, random: &random)
+            passDisease(of: blow, to: target, random: &random)
             if
                 let knockdown = attack?.data.knockdown, knockdown > 0,
                 world.combatHealth(of: target) > 0
@@ -133,12 +133,17 @@ struct CombatNPCBlowLanding {
 
     // MARK: - Private
 
-    /// A landed blow rolls the attacker's disease against the target's resistance. The
-    /// roll is drawn only for an attacker that carries one, so other fights draw the same.
+    /// A landed blow, blocked or not, rolls the disease of its own attack against the
+    /// target's resistance. The roll is drawn only for an attack that carries one, so
+    /// other fights draw the same.
     private func passDisease(
-        from actor: ReferenceKey, to target: ReferenceKey, random: inout ConditionRandom
+        of blow: CombatBlow, to target: ReferenceKey, random: inout ConditionRandom
     ) {
-        guard let disease = world.combatAttackDisease(of: actor) else { return }
+        guard
+            let disease = world.combatAttackDisease(
+                of: blow.attacker, event: blow.attackEvent ?? CombatGraphNames.attackStart
+            )
+        else { return }
         let roll = random.percent()
         guard
             DiseaseContraction.contracts(resist: world.combatDiseaseResist(of: target), roll: roll)

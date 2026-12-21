@@ -225,8 +225,8 @@ public protocol CombatWorld: AnyObject {
     func attacks(of key: ReferenceKey) -> [RaceAttack]
     /// The `ATKD` values of the attack `event` starts on `key`, or nil when none does.
     func attackData(of key: ReferenceKey, event: String) -> RaceAttack.Properties?
-    /// The Disease spell among `key`'s race attack spells, or nil.
-    func attackDisease(of key: ReferenceKey) -> ReferenceKey?
+    /// The Disease spell of the attack `event` starts on `key`, or nil.
+    func attackDisease(of key: ReferenceKey, event: String) -> ReferenceKey?
     /// Gives `key` the disease spell; on the player, the notice and the statistic too.
     /// False when `key` already has it.
     @discardableResult
@@ -279,7 +279,7 @@ extension CombatWorld {
     }
 
     /// A world without races carries no disease.
-    public func attackDisease(of _: ReferenceKey) -> ReferenceKey? {
+    public func attackDisease(of _: ReferenceKey, event _: String) -> ReferenceKey? {
         nil
     }
 

@@ -46,12 +46,6 @@ extension CombatImpactEffectsAdapter {
         game.effects.showImpact(impact, decal: decal, at: position, on: surface)
     }
 
-    /// The race's `NAM4`, so a blade on flesh finds the blood impact.
-    /// The spells of `actor`'s attacks, in list order, such as a creature's disease.
-    public func attackSpells(of actor: ReferenceKey) -> [FormID] {
-        game.menuWorld.attacks(of: actor).compactMap { $0.properties?.spell }
-    }
-
     public func attacks(of actor: ReferenceKey) -> [RaceAttack] {
         game.menuWorld.attacks(of: actor)
     }
@@ -61,6 +55,7 @@ extension CombatImpactEffectsAdapter {
         ActorAttackList.attack(game.menuWorld.attacks(of: actor), event: event)
     }
 
+    /// The race's `NAM4`, so a blade on flesh finds the blood impact.
     public func impactMaterial(of actor: ReferenceKey) -> FormID? {
         raceDetails(of: actor)?.materialType
     }
