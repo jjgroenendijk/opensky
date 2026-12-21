@@ -38,6 +38,8 @@ public struct PapyrusMagicNatives {
     /// One dispel over the session's `ActiveEffectRuntime` value, with the write-back;
     /// answers how many effects went.
     public var dispelEffects: ((ActorValueHolder, @escaping (ActiveEffect) -> Bool) -> Int)?
+    /// An actor activated something, which ends its Invisibility and Etherealize.
+    public var breakConcealment: ((ReferenceKey) -> Void)?
     /// The seam projectiles and enchantments share, so `Spell.Cast` at a named target
     /// resists exactly as a fireball does.
     public var applySpellHit: ((SpellHit) -> SpellHitReport)?

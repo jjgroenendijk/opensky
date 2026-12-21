@@ -89,11 +89,12 @@ extension ActiveEffectRuntime {
         for holder in holderOrder.sorted(holders, by: \.key) {
             let state = state(of: holder)
             guard !state.isEmpty else { continue }
+            let waiting = outrankedPeaks(in: state)
             var advanced: [ActiveEffect] = []
             advanced.reserveCapacity(state.effects.count)
             for effect in state.effects {
                 let moved = effect.advanced(by: seconds)
-                guard !moved.isSuspended else {
+                guard !moved.isSuspended, !waiting.contains(moved.sequence) else {
                     advanced.append(moved.paying(moved.unpaidSeconds))
                     continue
                 }
@@ -108,6 +109,9 @@ extension ActiveEffectRuntime {
                 expiredCount += expired.count
             }
             write(updated, for: holder)
+            if !expired.isEmpty {
+                settlePeaks(on: holder)
+            }
         }
         advanceConditionClock(by: seconds, over: holders)
         return expiredCount
@@ -123,6 +127,7 @@ extension ActiveEffectRuntime {
         }
         for value in effect.values where ActorValueIdentity.isVanilla(index: value.index) {
             let amount = value.magnitude * share
+            guard amount != 0 else { continue }
             if absorbs {
                 absorb(amount, at: value.index, effect.isDetrimental, (effect.caster, holder))
             } else if effect.isDetrimental {

@@ -13,6 +13,8 @@ nonisolated public final class FakeMagicArchetypeActionsPort: MagicArchetypeActi
     public var castStrengthResult: Float = 0
     public var influenceCalls: [ReferenceKey] = []
     public var influenceResult: ActorMagicInfluence?
+    public var breakConcealmentCalls: [ReferenceKey] = []
+    public var breakConcealmentResult = 0
 
     public init() {}
 }
@@ -34,5 +36,11 @@ nonisolated extension FakeMagicArchetypeActionsPort {
             preconditionFailure("FakeMagicArchetypeActionsPort.influence has no result")
         }
         return influenceResult
+    }
+
+    @discardableResult
+    public func breakConcealment(of key: ReferenceKey) -> Int {
+        breakConcealmentCalls.append(key)
+        return breakConcealmentResult
     }
 }

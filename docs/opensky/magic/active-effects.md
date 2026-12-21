@@ -70,8 +70,11 @@ The suspended flag is not saved. The first check after a load sets it again.
 
 ## Stacking
 
-OpenSky follows the Peak Value Modifier rule as written: the stronger stays, the weaker is
-dispelled, and an incoming weaker one is refused.
+Peak Value Modifiers with one keyword and the same actor values form a group. `settlePeaks` gives the
+value to the largest one, and to the newer of two equal ones. The others stay on the actor with no
+part of the value, and their time runs on. When the largest ends, the next one acts. For example,
+Oakflesh (40) waits under Ironflesh (80) and gives its 40 again when Ironflesh ends first. The same
+spell by the same caster replaces its older cast.
 
 ## Tapering
 
@@ -86,7 +89,9 @@ and its burn pays 2.5 one second later.
 ## Hit notices
 
 OpenSky counts an entry as refused when a target check stops it, such as the level cap or Turn
-Undead on the living.
+Undead on the living. Each entry a level cap refuses shows its own "too powerful" line. The
+"resisted" line shows once, when the target refused every entry tried on it. An entry OpenSky does
+not carry out yet counts as tried, because the game would apply it.
 
 ## Potions and ingredients
 

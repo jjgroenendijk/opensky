@@ -7,6 +7,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
@@ -27,7 +28,8 @@ extension CombatFightJoining {
     }
 
     /// Each living NPC finds, on its own detection pass, the NPCs within the range that it
-    /// attacks on sight. The player's allies are left out on both sides.
+    /// attacks on sight. A frenzied one attacks every NPC. The player's allies are left out
+    /// on both sides.
     func scanFoes(_ actors: [CombatActorObservation], world: any CombatLoopWorld) {
         let player = world.combatPlayer.key
         let living = actors.filter {
@@ -40,6 +42,7 @@ extension CombatFightJoining {
                 owner.foeScanWaits[observer.key] = wait
                 continue
             }
+            let isFrenzied = world.combatInfluence(of: observer.key).isFrenzied
             let range = Self.foeScanSeconds
             let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
             owner.foeScanWaits[observer.key] = range
@@ -48,7 +51,7 @@ extension CombatFightJoining {
                 guard
                     target.key != observer.key,
                     simd_distance(observer.feet, target.feet) <= Self.foeScanRange,
-                    world.combatIsHostile(observer.key, toward: target.key)
+                    isFrenzied || world.combatIsHostile(observer.key, toward: target.key)
                 else { return nil }
                 return CombatFoePair(observer: observer.key, target: target.key)
             })
@@ -64,8 +67,8 @@ extension CombatFightJoining {
     }
 
     /// The NPC each actor fights: the nearest one it attacks on sight and has detected,
-    /// or one that fights it, unless it counts that one an ally or a friend. A
-    /// fight back needs no detection; the actor is attacked.
+    /// or one that fights it, unless it counts that one an ally or a friend. A frenzied
+    /// attacker has no such protection. A fight back needs no detection.
     func actorFoes(
         among actors: [CombatActorObservation], world: any CombatLoopWorld
     ) -> [ReferenceKey: MeleeTarget] {
@@ -120,6 +123,7 @@ extension CombatFightJoining {
                     let attacking = living[attacker], living[victim] != nil,
                     owner.behaviors[attacker]?.isEngaged == true,
                     world.combatReaction(of: victim, toward: attacker).map(\.isFriendly) != true
+                    || world.combatInfluence(of: attacker).isFrenzied
                 else { continue }
                 if options[victim]?.contains(where: { $0.key == attacker }) != true {
                     options[victim, default: []].append(attacking)

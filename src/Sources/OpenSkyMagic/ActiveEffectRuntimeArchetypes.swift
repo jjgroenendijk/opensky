@@ -53,11 +53,13 @@ extension ActiveEffectRuntime {
     /// The behaviour `holder`'s running effects force on it.
     public func influence(on holder: ActorValueHolder) -> ActorMagicInfluence {
         var influence = ActorMagicInfluence.none
+        // In start order: each of Calm and Frenzy sets the Aggression it wants, so the later
+        // one wins while both run.
         for effect in active(on: holder) {
             guard case let .influence(kind) = rule(of: effect) else { continue }
             switch kind {
-            case .calm: influence.isCalmed = true
-            case .frenzy: influence.isFrenzied = true
+            case .calm: (influence.isCalmed, influence.isFrenzied) = (true, false)
+            case .frenzy: (influence.isCalmed, influence.isFrenzied) = (false, true)
             case .demoralize, .turnUndead: influence.isFrightened = true
             case .rally: influence.isRallied = true
             case .paralysis: influence.isParalysed = true
@@ -67,16 +69,19 @@ extension ActiveEffectRuntime {
         return influence
     }
 
-    /// Invisibility "is automatically dispelled when the invisibility is broken",
-    /// such as by casting or attacking. Returns how many effects ended.
+    /// Ends Invisibility and Etherealize, because `holder` acted. Returns how many effects
+    /// ended. The actions: docs/skyrim/magic/archetypes.md.
     @discardableResult
-    public mutating func breakInvisibility(on holder: ActorValueHolder) -> Int {
-        let flag = MagicArchetypeRule.heldFlag(
-            actorValue: MagicArchetypeRule.invisibilityActorValue
-        )
-        let invisible = active(on: holder).filter { rule(of: $0) == flag }
-        guard !invisible.isEmpty else { return 0 }
-        let sequences = Set(invisible.map(\.sequence))
+    public mutating func breakConcealment(on holder: ActorValueHolder) -> Int {
+        let concealing: [MagicArchetypeRule] = [
+            .heldFlag(actorValue: MagicArchetypeRule.invisibilityActorValue),
+            .influence(.etherealize)
+        ]
+        let concealed = active(on: holder).filter { effect in
+            rule(of: effect).map { concealing.contains($0) } ?? false
+        }
+        guard !concealed.isEmpty else { return 0 }
+        let sequences = Set(concealed.map(\.sequence))
         return dispel(on: holder) { sequences.contains($0.sequence) }
     }
 

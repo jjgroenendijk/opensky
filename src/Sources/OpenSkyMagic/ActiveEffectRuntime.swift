@@ -145,6 +145,7 @@ public struct ActiveEffectRuntime {
         guard !doomed.isEmpty else { return 0 }
         release(doomed, on: holder)
         write(state.removing(sequences: Set(doomed.map(\.sequence))), for: holder)
+        settlePeaks(on: holder)
         tally.noteDispelled(doomed.count)
         return doomed.count
     }
@@ -210,22 +211,13 @@ public struct ActiveEffectRuntime {
         }
         clearRivals(of: application, on: target)
         var state = state(of: target)
-        if let keyword = application.stackKeyword {
-            let rivals = state.effects.filter { $0.stackKeyword == keyword }
-            let strongest = rivals.map(\.peakMagnitude).max() ?? -.greatestFiniteMagnitude
-            let incoming = application.values.map(\.magnitude).max() ?? 0
-            guard incoming > strongest else {
-                tally.notePeakStackResolved()
-                return nil
-            }
-            if !rivals.isEmpty {
-                release(rivals, on: target)
-                state = state.removing(sequences: Set(rivals.map(\.sequence)))
-                tally.notePeakStackResolved()
-            }
+        let sequence = state.nextSequence
+        if application.stackKeyword != nil {
+            replaceEarlierCast(of: application, from: (source, caster), on: target)
+            state = self.state(of: target)
         }
         var effect = ActiveEffect(
-            sequence: state.nextSequence,
+            sequence: sequence,
             source: source,
             effect: application.effect,
             caster: caster,
@@ -241,7 +233,7 @@ public struct ActiveEffectRuntime {
             effect = effect.suspended(true)
         } else if appliesAtOnce(application) {
             applyAccumulateAtOnce(effect, on: target)
-        } else if application.mode.ownsModifierSlot, !grows(application) {
+        } else if holdsSlot(effect), !grows(application) {
             effect = effect.owningModifiers(claim(effect, on: target))
         }
         write(state.adding(effect), for: target)
@@ -249,7 +241,9 @@ public struct ActiveEffectRuntime {
             worldActions.append(action)
         }
         tally.noteApplied()
-        return effect
+        guard application.stackKeyword != nil else { return effect }
+        settlePeaks(on: target)
+        return self.state(of: target).effects.first { $0.sequence == sequence }
     }
 
     /// Adds each of `effect`'s values to the temporary modifier slot, reporting
@@ -257,7 +251,8 @@ public struct ActiveEffectRuntime {
     func claim(_ effect: ActiveEffect, on target: ActorValueHolder) -> [Int32: Float] {
         var owned: [Int32: Float] = [:]
         for value in effect.values where ActorValueIdentity.isVanilla(index: value.index) {
-            let delta = effect.delta(of: value)
+            let delta = aggressionShare(of: effect, at: value.index, on: target)
+                ?? effect.delta(of: value)
             guard values.addModifier(delta, to: .temporary, at: value.index, on: target) else {
                 continue
             }
@@ -371,7 +366,7 @@ extension ActiveEffectRuntime.Storing {
     ) -> [ActiveEffect] {
         let (pluginName, source) = origin
         var stored: [ActiveEffect] = []
-        owner.lastApplication = ActiveEffectRuntime.ApplicationTally()
+        owner.lastApplication = .beginning(at: owner.state(of: target).nextSequence)
         for entry in entries {
             guard let resolved = owner.effects.resolve(entry, fromPlugin: pluginName) else {
                 owner.tally.noteUnresolvedEffect()
@@ -402,7 +397,7 @@ extension ActiveEffectRuntime.Storing {
             switch outcome {
             case let .skip(reason):
                 owner.tally.note(reason)
-                owner.lastApplication.outcomes.append("planSkip: \(reason)")
+                owner.lastApplication.noteUnimplemented(reason)
             case let .apply(application):
                 if let reason = owner.refusal(of: application, on: target) {
                     owner.tally.note(reason)

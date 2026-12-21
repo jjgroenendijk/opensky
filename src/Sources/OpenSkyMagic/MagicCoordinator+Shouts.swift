@@ -158,8 +158,8 @@ extension MagicCoordinator.ShoutVoice {
             let slot = wordSlot(of: cast.spell),
             let resolved = slot.word.spell
         else { return nil }
-        _ = caster.apply(resolved, caster: holder)
         coordinator.casterBridge.spellWasCast(cast.spell, by: actor)
+        _ = caster.apply(resolved, caster: holder)
         let multiplier = ActorValueIdentity.index(named: "Shout Recovery Mult")
             .flatMap { coordinator.effects?.values.value(at: $0, on: holder) } ?? 1
         let recovery = ShoutCore.cooldown(
@@ -304,8 +304,9 @@ extension MagicCoordinator.ShoutVoice {
             let caster = coordinator.caster,
             let holder = coordinator.world.actorValueHolder(for: .player)
         else { return }
-        _ = caster.apply(spell, caster: holder)
+        // First, because a cast ends Etherealize and Become Ethereal starts it.
         coordinator.casterBridge.spellWasCast(spell.key, by: .player)
+        _ = caster.apply(spell, caster: holder)
         let multiplier = ActorValueIdentity.index(named: "Shout Recovery Mult")
             .flatMap { coordinator.effects?.values.value(at: $0, on: .player) } ?? 1
         let cooldown = ShoutCore.cooldown(

@@ -11,6 +11,11 @@ import OpenSkyScriptingInterface
 import Testing
 
 @MainActor
+private final class ActivatorLog {
+    var keys: [ReferenceKey] = []
+}
+
+@MainActor
 struct PapyrusActivateParentTests {
     private static let plateID: UInt32 = 0x0010
     private static let trapID: UInt32 = 0x0020
@@ -33,9 +38,13 @@ struct PapyrusActivateParentTests {
         ]
         let session = PapyrusWorldFixture.session(objects: [trapScript], entries: entries)
         PapyrusWorldFixture.drain(session.world)
+        let revealed = ActivatorLog()
+        session.bridge.natives.magic.breakConcealment = { revealed.keys.append($0) }
 
         let outcome = session.bridge.activate(key(Self.plateID), by: .player, togglesOpen: false)
         #expect(outcome.queuedEvents == 1)
+        // Only the one who activated loses its invisibility, not the chained parents.
+        #expect(revealed.keys == [.player])
         let trap = session.worldState.component(
             ReferenceActivationState.self,
             for: key(Self.trapID)
