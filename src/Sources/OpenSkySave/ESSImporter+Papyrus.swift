@@ -84,13 +84,12 @@ nonisolated extension ESSPapyrusImport {
         }
         importer.scripts.append(PapyrusInstanceState(
             key: PapyrusInstanceKey(reference: key, scriptName: instance.scriptName),
-            activeState: "",
+            activeState: instance.stateName,
             variables: variables.sorted(by: Self.variableOrder),
             hasFiredOnInit: true
         ))
         importer.report.update("scripts") { category in
             category.imported += variables.count
-            category.skip("script state name (undocumented)")
         }
     }
 

@@ -32,15 +32,17 @@ public struct ESSPapyrusFixtureInstance {
     public var script: String
     /// The attached form as a ref id kind and value.
     public var form: (kind: UInt8, value: UInt32)
+    public var state: String
     public var variables: [ESSPapyrusFixtureValue]
 
     public init(
-        id: UInt64, script: String, form: (kind: UInt8, value: UInt32),
+        id: UInt64, script: String, form: (kind: UInt8, value: UInt32), state: String = "",
         variables: [ESSPapyrusFixtureValue]
     ) {
         self.id = id
         self.script = script
         self.form = form
+        self.state = state
         self.variables = variables
     }
 }
@@ -166,10 +168,10 @@ public struct ESSPapyrusFixture {
 
     private mutating func writeData(_ writer: inout BinaryWriter) {
         for instance in instances {
-            writeObjectData(instance.id, instance.script, instance.variables, &writer)
+            writeObjectData(instance.id, instance.state, instance.variables, &writer)
         }
         for reference in references {
-            writeObjectData(reference.id, reference.type, reference.variables, &writer)
+            writeObjectData(reference.id, "", reference.variables, &writer)
         }
         for array in arrays {
             writeID(array.id, &writer)
@@ -178,12 +180,12 @@ public struct ESSPapyrusFixture {
     }
 
     private mutating func writeObjectData(
-        _ id: UInt64, _ type: String, _ variables: [ESSPapyrusFixtureValue],
+        _ id: UInt64, _ state: String, _ variables: [ESSPapyrusFixtureValue],
         _ writer: inout BinaryWriter
     ) {
         writeID(id, &writer)
         writer.writeUInt8(0)
-        writeString(type, &writer)
+        writeString(state, &writer)
         writer.writeUInt32(0)
         writer.writeUInt32(UInt32(variables.count))
         variables.forEach { writeValue($0, &writer) }
@@ -235,6 +237,8 @@ public struct ESSPapyrusFixture {
     }
 
     private func writeSecondPart(_ writer: inout BinaryWriter) {
+        // The empty second list of suspended stacks, a word, and an empty list of words.
+        writer.writeUInt32(0)
         writer.writeUInt32(0)
         writer.writeUInt32(0)
         writer.writeUInt32(UInt32(queuedUnbinds.count))

@@ -18,6 +18,7 @@ struct ESSPapyrusTests {
         )]
         fixture.instances = [ESSPapyrusFixtureInstance(
             id: 0x10, script: "MQ101Script", form: (kind: 1, value: 0x3372B),
+            state: "Waiting",
             variables: [
                 .null, .object(type: "Actor", id: 0x11), .string("Hadvar"), .integer(-4),
                 .float(2.5), .boolean(true), .array(kind: 11, type: "Actor", id: 0x20),
@@ -46,6 +47,7 @@ struct ESSPapyrusTests {
         #expect(papyrus.scripts.first?.parent == "Quest")
         let instance = try #require(papyrus.instances.first)
         #expect(instance.scriptName == "MQ101Script")
+        #expect(instance.stateName == "Waiting")
         #expect(instance.form == ESSRefID(kind: .default, value: 0x3372B))
         #expect(instance.variables == [
             .null, .object(type: "Actor", id: 0x11), .string("Hadvar"), .integer(-4),

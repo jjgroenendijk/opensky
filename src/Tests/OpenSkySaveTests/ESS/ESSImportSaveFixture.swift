@@ -106,7 +106,7 @@ enum ESSImportSaveFixture {
         )]
         fixture.instances = [
             ESSPapyrusFixtureInstance(
-                id: 1, script: "MQ101Script", form: (kind: 1, value: quest),
+                id: 1, script: "MQ101Script", form: (kind: 1, value: quest), state: "Waiting",
                 variables: [.integer(4), .string("Hadvar"), .object(type: "Actor", id: 2)]
             ),
             ESSPapyrusFixtureInstance(
