@@ -11,25 +11,22 @@ nonisolated public struct ReferenceMotionFacts: Equatable, Sendable {
     public var velocity: SIMD3<Float>
     /// The next waypoint of the path the actor follows, nil when it follows none.
     public var pathTarget: SIMD3<Float>?
-    /// The speed its path gait asks for, world units per second.
-    public var pathTargetSpeed: Float
-    /// The fastest it turns toward its path, radians per second.
-    public var pathTurnSpeed: Float
+    /// Set only while the actor's movement idles are checked; the pathing-target
+    /// conditions answer 0 at any other time.
+    public var pathingCheck: PathingCheckValues?
 
     public init(
         position: SIMD3<Float>,
         rotation: SIMD3<Float> = .zero,
         velocity: SIMD3<Float> = .zero,
         pathTarget: SIMD3<Float>? = nil,
-        pathTargetSpeed: Float = 0,
-        pathTurnSpeed: Float = 0
+        pathingCheck: PathingCheckValues? = nil
     ) {
         self.position = position
         self.rotation = rotation
         self.velocity = velocity
         self.pathTarget = pathTarget
-        self.pathTargetSpeed = pathTargetSpeed
-        self.pathTurnSpeed = pathTurnSpeed
+        self.pathingCheck = pathingCheck
     }
 
     /// Below this a body counts as standing, in world units per second.
@@ -55,13 +52,45 @@ nonisolated public struct ReferenceMotionFacts: Equatable, Sendable {
         return wrapped < 0 ? wrapped + 360 : wrapped
     }
 
-    /// Degrees per second about Z: the turn rate while the path is off its heading.
-    package func pathTurnRate(current: Bool) -> Float {
-        guard let pathTarget else { return 0 }
-        if current, abs(headingAngle(to: pathTarget)) < 1 {
-            return 0
+    /// The path's direction minus the heading, in 0...360 clockwise; Y is minus the roll.
+    package func pathingAngleOffset(axis: Int) -> Float {
+        guard let pathingCheck else { return 0 }
+        return switch axis {
+        case 1: Self.fullTurnDegrees(-rotation.y)
+        case 2: Self.fullTurnDegrees(
+                Self.compassRadians(pathingCheck.pathDirection) - rotation.z
+            )
+        default: 0
         }
-        return pathTurnSpeed * 180 / .pi
+    }
+
+    /// The target velocity points straight ahead, so its angle is 0 unless it is zero.
+    package var pathingTargetSpeedAngle: Float {
+        guard let pathingCheck else { return 0 }
+        return pathingCheck.targetSpeed > 0 ? 0 : Self.zeroVectorDegrees
+    }
+
+    /// The world heading of the velocity, in 0...360 clockwise from north.
+    package var pathingCurrentSpeedAngle: Float {
+        guard pathingCheck != nil else { return 0 }
+        let flat = SIMD2(velocity.x, velocity.y)
+        guard simd_length(flat) > 0 else { return Self.zeroVectorDegrees }
+        return Self.fullTurnDegrees(Self.compassRadians(flat))
+    }
+
+    /// The direction a zero vector reports.
+    static let zeroVectorDegrees: Float = 270
+
+    /// Radians clockwise from north (+Y).
+    static func compassRadians(_ direction: SIMD2<Float>) -> Float {
+        atan2(direction.x, direction.y)
+    }
+
+    /// Rounded to a thousandth, wrapped into 0...360; a tiny negative angle gives 360.
+    static func fullTurnDegrees(_ radians: Float) -> Float {
+        let degrees = (radians * 180 / .pi * 1000).rounded() / 1000
+        let wrapped = degrees.truncatingRemainder(dividingBy: 360)
+        return wrapped < 0 ? wrapped + 360 : wrapped
     }
 
     /// 0 standing, 1 forward, 2 right, 3 back, 4 left.
@@ -87,5 +116,19 @@ nonisolated public struct ReferenceMotionFacts: Equatable, Sendable {
             degrees += 360
         }
         return degrees
+    }
+}
+
+/// What the game fills in before it checks a list of movement idles, such as Path Start
+/// (docs/skyrim/scripting/condition-functions-world.md).
+nonisolated public struct PathingCheckValues: Equatable, Sendable {
+    /// The path's direction where the actor stands, on the flat.
+    public var pathDirection: SIMD2<Float>
+    /// The walk or run speed the actor will move at, world units per second.
+    public var targetSpeed: Float
+
+    public init(pathDirection: SIMD2<Float>, targetSpeed: Float) {
+        self.pathDirection = pathDirection
+        self.targetSpeed = targetSpeed
     }
 }

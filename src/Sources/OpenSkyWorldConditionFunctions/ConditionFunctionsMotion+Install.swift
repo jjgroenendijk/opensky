@@ -28,44 +28,40 @@ nonisolated public enum ConditionFunctionsMotion {
         registry.register(ConditionFunction(index: 589, name: "GetMovementDirection") { call in
             motion(call) { $0.movementDirection }
         })
-        for (index, name) in [(UInt16(623), "GetMovementSpeed"), (683, "GetPathingCurrentSpeed")] {
-            registry.register(ConditionFunction(index: index, name: name) { call in
-                motion(call) { $0.speed }
-            })
-        }
+        registry.register(ConditionFunction(index: 623, name: "GetMovementSpeed") { call in
+            motion(call) { $0.speed }
+        })
+        registry.register(ConditionFunction(index: 683, name: "GetPathingCurrentSpeed") { call in
+            motion(call) { $0.pathingCheck == nil ? 0 : $0.speed }
+        })
         registry.register(ConditionFunction(index: 704, name: "IsPathing") { call in
             motion(call) { ConditionFunctions.isTrue($0.pathTarget != nil) }
         })
         registry.register(ConditionFunction(index: 621, name: "GetPathingTargetSpeed") { call in
-            motion(call) { $0.pathTarget == nil ? 0 : $0.pathTargetSpeed }
+            motion(call) { $0.pathingCheck?.targetSpeed ?? 0 }
         })
         registry.register(ConditionFunction(
             index: 620, name: "GetPathingTargetAngleOffset", parameter1: .integer
         ) { call in
             let axis = ReferenceMotionFacts.axisIndex(call.parameter1)
+            return motion(call) { facts in axis.map { facts.pathingAngleOffset(axis: $0) } }
+        })
+        registry.register(ConditionFunction(
+            index: 622, name: "GetPathingTargetSpeedAngle", parameter1: .integer
+        ) { call in
+            let axis = ReferenceMotionFacts.axisIndex(call.parameter1)
             return motion(call) { facts in
-                guard let axis else { return nil }
-                guard axis == 2, let target = facts.pathTarget else { return 0 }
-                return facts.headingAngle(to: target)
+                axis.map { $0 == 2 ? facts.pathingTargetSpeedAngle : 0 }
             }
         })
-        let turnRates = [
-            (UInt16(622), "GetPathingTargetSpeedAngle", false),
-            (684, "GetPathingCurrentSpeedAngle", true)
-        ]
-        for (index, name, current) in turnRates {
-            registry
-                .register(ConditionFunction(
-                    index: index,
-                    name: name,
-                    parameter1: .integer
-                ) { call in
-                    let axis = ReferenceMotionFacts.axisIndex(call.parameter1)
-                    return motion(call) { facts in
-                        axis.map { $0 == 2 ? facts.pathTurnRate(current: current) : 0 }
-                    }
-                })
-        }
+        registry.register(ConditionFunction(
+            index: 684, name: "GetPathingCurrentSpeedAngle", parameter1: .integer
+        ) { call in
+            let axis = ReferenceMotionFacts.axisIndex(call.parameter1)
+            return motion(call) { facts in
+                axis.map { $0 == 2 ? facts.pathingCurrentSpeedAngle : 0 }
+            }
+        })
         installMotionPairs(&registry)
     }
 

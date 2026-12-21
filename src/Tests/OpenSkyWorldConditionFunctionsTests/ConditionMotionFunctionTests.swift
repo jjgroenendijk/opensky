@@ -24,15 +24,21 @@ struct ConditionMotionFunctionTests {
         .key(ConditionEvaluatorFixture.targetFormID)
     private static let axisX: UInt32 = 88
     private static let axisZ: UInt32 = 90
+    private static let greaterThan: UInt8 = 2
 
     /// Facing north (+Y), walking forward at 100 units a second toward a waypoint east.
     private static let walker = ReferenceMotionFacts(
         position: SIMD3(0, 0, 10),
         velocity: SIMD3(0, 100, 0),
-        pathTarget: SIMD3(50, 0, 10),
-        pathTargetSpeed: 150,
-        pathTurnSpeed: .pi
+        pathTarget: SIMD3(50, 0, 10)
     )
+
+    /// The walker while its movement idles are checked: the path leads west at 150.
+    private static let checked: ReferenceMotionFacts = {
+        var facts = walker
+        facts.pathingCheck = PathingCheckValues(pathDirection: SIMD2(-1, 0), targetSpeed: 150)
+        return facts
+    }()
 
     private static func outcome(
         _ function: UInt16, equals value: Float, comparison: UInt8 = 0,
@@ -76,11 +82,51 @@ struct ConditionMotionFunctionTests {
         #expect(try Self.outcome(589, equals: 2, subject: strafing) == .true)
     }
 
-    @Test func pathReadsTheNextWaypoint() throws {
+    /// A walker's own pathing values replace its facts; every other reference keeps its own.
+    @Test @MainActor func replacedFactsWinForOneReferenceOnly() {
+        let standing = ReferenceMotionFacts(position: .zero)
+        let base = MotionConditionResolution(facts: [Self.subject: standing, Self.target: standing])
+        let replaced = base.replacing(Self.subject, with: Self.checked)
+        #expect(replaced.facts(of: Self.subject)?.pathingCheck == Self.checked.pathingCheck)
+        #expect(replaced.facts(of: Self.target)?.pathTarget == nil)
+        #expect(replaced.facts(of: Self.target)?.position == .zero)
+    }
+
+    /// Outside an idle check every pathing-target value is 0, though the walker paths.
+    @Test func pathingValuesAreZeroOutsideAnIdleCheck() throws {
         #expect(try Self.outcome(704, equals: 1) == .true)
-        #expect(try Self.outcome(621, equals: 150) == .true)
-        #expect(try Self.outcome(620, equals: 90, parameter1: Self.axisZ) == .true)
-        #expect(try Self.outcome(684, equals: 180, parameter1: Self.axisZ) == .true)
+        for function: UInt16 in [620, 621, 622, 683, 684] {
+            #expect(try Self.outcome(function, equals: 0, parameter1: Self.axisZ) == .true)
+        }
+    }
+
+    /// Facing north with the path going west gives 270; the velocity's world heading is
+    /// north, 0.
+    @Test func anIdleCheckReadsThePathInAFullTurn() throws {
+        let facts = Self.checked
+        #expect(try Self.outcome(620, equals: 270, subject: facts, parameter1: Self.axisZ) == .true)
+        #expect(try Self.outcome(620, equals: 0, subject: facts, parameter1: Self.axisX) == .true)
+        #expect(try Self.outcome(621, equals: 150, subject: facts) == .true)
+        #expect(try Self.outcome(622, equals: 0, subject: facts, parameter1: Self.axisZ) == .true)
+        #expect(try Self.outcome(683, equals: 100, subject: facts) == .true)
+        #expect(try Self.outcome(684, equals: 0, subject: facts, parameter1: Self.axisZ) == .true)
+        // 22.5 < angle < 337.5 passes for a turn to either side.
+        #expect(try Self.outcome(
+            620, equals: 22.5, comparison: Self.greaterThan, subject: facts,
+            parameter1: Self.axisZ
+        ) == .true)
+    }
+
+    /// A standing actor with no target speed reports both speed angles as 270.
+    @Test func aZeroVelocityPointsTo270() throws {
+        var standing = Self.checked
+        standing.velocity = .zero
+        standing.pathingCheck?.targetSpeed = 0
+        #expect(try Self
+            .outcome(622, equals: 270, subject: standing, parameter1: Self.axisZ) == .true)
+        #expect(try Self
+            .outcome(684, equals: 270, subject: standing, parameter1: Self.axisZ) == .true)
+        #expect(try Self.outcome(683, equals: 0, subject: standing) == .true)
     }
 
     @Test func pairFunctionsMeasureToTheParameter() throws {
