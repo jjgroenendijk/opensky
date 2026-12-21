@@ -244,14 +244,13 @@ struct LockReads {
         let delta = items.store.component(ReferenceLockState.self, for: entry.key)
         guard let state = ReferenceLockState.resolve(baseline: interaction.lock, delta: delta)
         else { return nil }
-        let baseline = interaction.lock
-        let isLeveled = baseline?.isLeveled == true && baseline?.level.rawValue == state.level
-        let shown = isLeveled
-            ? LockCore.leveledLevel(
-                authored: state.level, encounterLevel: world.encounterLevel(of: entry.key)
-            )
-            : state.level
-        return ResolvedLock(key: entry.key, state: state, shownLevel: shown, isLeveled: isLeveled)
+        let shown = LeveledLockRule.shownLevel(of: state, baseline: interaction.lock) {
+            world.encounterLevel(of: entry.key)
+        }
+        return ResolvedLock(
+            key: entry.key, state: state, shownLevel: shown,
+            isLeveled: LeveledLockRule.scales(state, baseline: interaction.lock)
+        )
     }
 
     func write(

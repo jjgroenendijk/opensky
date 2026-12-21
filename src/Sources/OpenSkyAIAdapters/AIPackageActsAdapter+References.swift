@@ -168,7 +168,9 @@ extension AIPackageActsAdapter {
             for entry in doors {
                 guard let owned = ownedDoor(entry, actor: actor, base: base) else { continue }
                 if writeLock(locked, keys: owned.keys), owned.isLoadDoor {
-                    markOpened(!locked, cellsOf: owned.keys)
+                    game.scripts.bridge?.gameNatives.ownerLocks.append(
+                        PapyrusOwnerLock(reference: entry.key, isLocked: locked)
+                    )
                 }
             }
         }
@@ -208,21 +210,6 @@ extension AIPackageActsAdapter {
         private func isDoor(_ entry: RuntimeReferenceEntry) -> Bool {
             entry.placedReference?.teleportDestination != nil
                 || game.streamer.residentInteraction(reference: entry.formID)?.action == .open
-        }
-
-        /// An owner's lock or unlock closes or opens the interiors on both sides to the
-        /// player (docs/skyrim/crime/bounty.md#opened-by-the-owner).
-        private func markOpened(_ opened: Bool, cellsOf doors: [ReferenceKey]) {
-            guard let bridge = game.scripts.bridge else { return }
-            for door in doors {
-                guard
-                    case let .interior(cell)? = game.streamer.cellLocation(of: door),
-                    let key = bridge.referenceKey(forFormID: cell)
-                else { continue }
-                bridge.updateScriptedState(of: key) {
-                    $0.setFlag(ScriptedStateName.openedByOwner, opened ? true : nil)
-                }
-            }
         }
 
         /// A door is the actor's when its base owns it, or, for a load door only, a

@@ -24,6 +24,8 @@ public struct PapyrusSessionNatives {
     public var cellFog: ((FormID, PapyrusFogChange) -> Bool)?
     /// The encounter level of a reference's place at a difficulty of 0 to 3.
     public var encounterLevel: ((ReferenceKey, Int32) -> Int32?)?
+    /// The level a leveled lock scales by: its own zone's, else its cell's, else the player's.
+    public var lockEncounterLevel: ((ReferenceKey) -> Int?)?
     /// Kilograms of a body Havok moves, or nil when none does.
     public var havokMass: ((ReferenceKey) -> Float?)?
     /// Hands the drawn pose of every moving reference to the renderer, after each change.

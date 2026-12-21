@@ -32,13 +32,15 @@ struct PapyrusNativeReferenceFixture {
     /// only what a test's own call produces.
     static func make(
         links: [(keyword: UInt32?, ref: UInt32)] = [],
-        events: [(String, PexFunction)] = []
+        events: [(String, PexFunction)] = [],
+        extraFields: Data = Data()
     ) throws -> Self {
         let entry = try PapyrusWorldFixture.referenceEntry(
             objectID: leverID,
             scripts: [VMADFixture.Script("Lever", properties: [])],
             placement: SIMD3<Float>(1, 2, 3),
-            linkedReferences: links
+            linkedReferences: links,
+            extraFields: extraFields
         )
         let session = PapyrusWorldFixture.session(
             objects: [PapyrusWorldFixture.eventScript("Lever", events: events)],

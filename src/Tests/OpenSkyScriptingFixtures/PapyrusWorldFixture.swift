@@ -87,7 +87,8 @@ public enum PapyrusWorldFixture {
         placement: SIMD3<Float> = .zero,
         linkedReferences: [(keyword: UInt32?, ref: UInt32)] = [],
         activateParents: [UInt32] = [],
-        delayedActivateParents: [(parent: UInt32, delay: Float)] = []
+        delayedActivateParents: [(parent: UInt32, delay: Float)] = [],
+        extraFields: Data = Data()
     ) throws -> RuntimeReferenceEntry {
         var name = Data()
         name.appendUInt32(0x100)
@@ -102,7 +103,7 @@ public enum PapyrusWorldFixture {
         links += activateParentFields(activateParents.map { ($0, 0) } + delayedActivateParents)
         let fields = ESMFixture.field("NAME", name)
             + ESMFixture.field("DATA", data)
-            + links
+            + links + extraFields
             + ESMFixture.field("VMAD", VMADFixture.payload(scripts: scripts))
         let bytes = ESMFixture.record("REFR", formID: objectID, data: fields)
         let children = try ESMGroup.parseChildren(in: bytes, range: 0 ..< bytes.count)

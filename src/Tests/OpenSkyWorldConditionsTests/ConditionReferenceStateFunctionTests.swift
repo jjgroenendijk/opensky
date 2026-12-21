@@ -39,8 +39,11 @@ struct ConditionReferenceStateFunctionTests {
         #expect(try Self.outcome(5, equals: 0, facts: open) == .true)
     }
 
-    @Test func lockLevelIsTheStoredLevelAndZeroWithNoLock() throws {
+    @Test func lockLevelIsTheShownLevelAndZeroWithNoLock() throws {
         #expect(try Self.outcome(65, equals: 25, facts: Self.lockedDoor) == .true)
+        var leveled = Self.lockedDoor
+        leveled.shownLockLevel = 47
+        #expect(try Self.outcome(65, equals: 47, facts: leveled) == .true)
         let keyOnly = ReferenceConditionFacts(
             lock: ReferenceLockState(isLocked: true, level: 255, key: nil)
         )

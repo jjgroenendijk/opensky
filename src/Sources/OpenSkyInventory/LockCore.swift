@@ -38,22 +38,6 @@ nonisolated public enum LockCore {
         )
     }
 
-    /// The level a leveled lock shows (`XLOC` flag 0x04): the authored level plus the
-    /// encounter level times the whole part of `fLeveledLockMult`, at most 99
-    /// (docs/skyrim/world/locks.md#leveled-locks).
-    public static func leveledLevel(
-        authored: UInt8, encounterLevel: Int, levelMultiplier: Float = 1.5
-    ) -> UInt8 {
-        guard LockDifficulty(level: authored).isPickable, levelMultiplier.isFinite else {
-            return authored
-        }
-        let step = Int(levelMultiplier.rounded(.towardZero))
-        let raised = Int(authored) + max(0, encounterLevel) * step
-        return UInt8(clamping: min(raised, leveledLevelMaximum))
-    }
-
-    public static let leveledLevelMaximum = 99
-
     /// Why a press the gate refused cannot become a picking session, or nil when
     /// the minigame opens.
     public static func refusalNotice(

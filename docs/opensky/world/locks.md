@@ -19,8 +19,8 @@ Without string tables the English level names stay.
 
 ## Leveled locks
 
-Papyrus `SetLockLevel` to another level stops the scaling, and `GetLockLevel` answers the stored
-level.
+Papyrus `SetLockLevel` to another level stops the scaling. The native `GetLockLevel` and the
+condition function answer the scaled level.
 
 A reference's own zone (`XEZN`) counts before its cell's zone, and an exterior cell without one
 takes the worldspace's. The cell build records the zone of each locked reference.
@@ -42,13 +42,15 @@ far sides of the loaded doors that lead into it, so a move while neither side is
 nothing; the next load still locks the interior's own locks. While the list is active, OpenSky sends
 each listed actor that is not in combat to the player, once a second, and frees it when the list
 ends. After an owner's lock or unlock ended the list, it stays off while the listed actors are
-still on the same way out.
+still on the same way out. While the list is active, the player cannot rest.
 
 ## Papyrus
 
-`Lock` with `abAsOwner` also marks the interiors on both sides of a load door as opened or closed by
-the owner ([bounty](../../skyrim/crime/bounty.md#opened-by-the-owner)). The mark and the end of an
-active list come in the next simulation step.
+`Lock` with `abAsOwner` on a load door marks the interiors on its two sides as opened or closed by
+the owner ([bounty](../../skyrim/crime/bounty.md#opened-by-the-owner)). Only an interior with an
+owner counts: one a script set, its own `XOWN`, or the owner of its encounter zone. The lock and
+unlock package steps count as the owner too. The mark and the end of an active list come in the next
+simulation step.
 
 `Lock` on a reference with no `XLOC` gives it level 1. This is an OpenSky choice.
 
@@ -65,7 +67,7 @@ coordinator, so a test can replay a session.
 
 The perk runtime binds the lock as the locked reference, and the condition function
 `GetLockLevel` (65) answers with its level. On any other reference, the function answers from
-the reference's own lock: its stored level, 255 for a lock that needs a key, and 0 with no lock.
+the reference's own lock: the level it shows, 255 for a lock that needs a key, and 0 with no lock.
 "Locksmith starts near the sweet spot" is OpenSky's reading of the entry point name.
 
 ## The menu

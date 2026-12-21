@@ -10,6 +10,8 @@ public import OpenSkyFormatsESM
 nonisolated public struct ReferenceConditionFacts: Equatable, Sendable {
     /// Nil when the reference has no lock.
     public var lock: ReferenceLockState?
+    /// The level a leveled lock shows; nil shows the stored one.
+    public var shownLockLevel: UInt8?
     public var isOpen: Bool
     /// A DOOR base.
     public var isDoor: Bool
@@ -20,12 +22,14 @@ nonisolated public struct ReferenceConditionFacts: Equatable, Sendable {
 
     public init(
         lock: ReferenceLockState? = nil,
+        shownLockLevel: UInt8? = nil,
         isOpen: Bool = false,
         isDoor: Bool = false,
         isDeleted: Bool = false,
         canOpen: Bool = true
     ) {
         self.lock = lock
+        self.shownLockLevel = shownLockLevel
         self.isOpen = isOpen
         self.isDoor = isDoor
         self.isDeleted = isDeleted
@@ -79,7 +83,7 @@ nonisolated public enum ConditionFunctionsReferenceState {
                 if let bound = call.context.locks.level(of: key) {
                     return .success(Float(bound))
                 }
-                return referenceFacts(call) { Float($0.lock?.level ?? 0) }
+                return referenceFacts(call) { Float($0.shownLockLevel ?? $0.lock?.level ?? 0) }
             }
         })
         registry.register(ConditionFunction(index: 157, name: "GetOpenState") { call in

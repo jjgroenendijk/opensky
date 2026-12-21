@@ -21,6 +21,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var isPlayerPursued = false
     public var isPlayerTrespassing = false
     public var isPlayerWarnedToLeave = false
+    public var isLockListActive = false
     public var jailStay: JailStay?
     public var killStatusCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
     public var killStatusResult: StoryKillStatus?

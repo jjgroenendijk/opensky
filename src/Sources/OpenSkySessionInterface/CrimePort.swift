@@ -16,6 +16,8 @@ public protocol CrimePort: CrimeArrestSession {
     var isPlayerPursued: Bool { get }
     var isPlayerTrespassing: Bool { get }
     var isPlayerWarnedToLeave: Bool { get }
+    /// The lock list of the player's cell is active, so the player may not wait or sleep.
+    var isLockListActive: Bool { get set }
     var jailStay: JailStay? { get }
     func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus
     func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict

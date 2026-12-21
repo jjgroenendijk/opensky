@@ -163,7 +163,7 @@ struct QuestRouteTests {
 
     @Test
     func aLeveledLockRisesWithThePlayerUpTo99() {
-        #expect(QuestRouteDoorState.lockLevel(50, isLeveled: true, playerLevel: 10) == 65)
+        #expect(QuestRouteDoorState.lockLevel(50, isLeveled: true, playerLevel: 10) == 60)
         #expect(QuestRouteDoorState.lockLevel(75, isLeveled: true, playerLevel: 30) == 99)
         #expect(QuestRouteDoorState.lockLevel(255, isLeveled: true, playerLevel: 30) == 255)
         #expect(QuestRouteDoorState.lockLevel(50, isLeveled: false, playerLevel: 30) == 50)
