@@ -45,6 +45,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var guards: Set<ReferenceKey> = []
     public var crimeAttackers: Set<ReferenceKey> = []
     public var aggroRadii: [ReferenceKey: AggroRadius] = [:]
+    public var aggressions: [ReferenceKey: Float] = [:]
     /// The last head-look target each actor was given, and for how many seconds.
     public var looks: [ReferenceKey: AggroLook] = [:]
     /// The last point each actor turned toward.
@@ -407,16 +408,8 @@ extension FakeCombatWorld {
 }
 
 extension FakeCombatWorld {
-    public func sayCombatWarning(by key: ReferenceKey, to target: ReferenceKey) {
-        warningLines.append([key, target])
-    }
-
     public func sayCombatBash(by key: ReferenceKey, to target: ReferenceKey) {
         bashLines.append([key, target])
-    }
-
-    public func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
-        looks[key] = AggroLook(target: target, seconds: seconds)
     }
 
     public func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
@@ -440,10 +433,6 @@ extension FakeCombatWorld {
         of shooter: CombatActorObservation, at _: SIMD3<Float>, velocity _: SIMD3<Float>
     ) -> SIMD3<Float>? {
         aimPoints[shooter.key]
-    }
-
-    public func combatAggroRadius(of key: ReferenceKey) -> AggroRadius? {
-        aggroRadii[key]
     }
 
     public func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {
@@ -519,17 +508,6 @@ extension FakeCombatWorld {
 
     public func combatAttacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {
         crimeAttackers.contains(key)
-    }
-}
-
-/// One head-look call the fake recorded.
-public struct AggroLook: Hashable, Sendable {
-    public let target: ReferenceKey?
-    public let seconds: Float?
-
-    public init(target: ReferenceKey?, seconds: Float?) {
-        self.target = target
-        self.seconds = seconds
     }
 }
 

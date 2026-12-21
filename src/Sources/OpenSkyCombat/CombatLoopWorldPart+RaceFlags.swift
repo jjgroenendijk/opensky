@@ -1,4 +1,5 @@
-// The race flags 2 rules the combat loop reads (docs/skyrim/formats/race-data.md).
+// The race flags 2 rules and the Aggression the combat loop reads
+// (docs/skyrim/formats/race-data.md).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -14,6 +15,10 @@ extension CombatLoopWorldPart {
         return CombatTemperament.fleesInsteadOfFighting(
             aggression: aggression, confidence: confidence
         )
+    }
+
+    func combatAggression(of key: ReferenceKey) -> Float {
+        shared.world.actorValues(of: key)?(Self.aggressionIndex) ?? 0
     }
 
     func combatMayStart(_ key: ReferenceKey) -> Bool {

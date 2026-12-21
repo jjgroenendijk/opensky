@@ -9,6 +9,9 @@ public protocol HeadTrackingPort: AnyObject {
         seconds: Float?,
         dialogue: Bool
     )
+    /// Holds the actor's eye on the stranger it warns, above a script target. Once
+    /// `seconds` pass, the stranger gives way to any other look target; nil holds on.
+    func setWarningLookTarget(_ target: ReferenceKey, for actor: ReferenceKey, seconds: Float?)
     /// The target the actor looks at when nothing stronger holds its eye; nil clears it.
     func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey)
     var isEnabled: Bool { get set }

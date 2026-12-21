@@ -202,7 +202,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
     /// Turns `key` in place towards `point`, such as to aim a shout.
     func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
-    /// Holds `key`'s head on `target` for `seconds`, or until changed when nil.
+    /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:
+    /// the target then gives way to any other look target.
     func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
     /// Where `shooter`'s arrow would meet a target at `point` moving at `velocity`, led by
     /// the arrow's speed. Nil when it carries no arrow.
@@ -290,6 +291,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// True while `key`'s current AI package has the Ignore Combat flag: the actor
     /// neither fights nor flees (<https://ck.uesp.net/wiki/Package_Flags>).
     func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool
+    /// `key`'s Aggression actor value: 0 unaggressive through 3 frenzied.
+    func combatAggression(of key: ReferenceKey) -> Float
     /// `key`'s Confidence beside `target`, or nil when its actor values are unknown.
     func combatTemperament(of key: ReferenceKey, toward target: ReferenceKey) -> CombatTemperament?
     /// True when `helper`'s Assistance and its regard for `ally` make it join `ally`'s fight.
@@ -509,6 +512,11 @@ nonisolated extension CombatLoopWorld {
 
     public func combatAggroRadius(of _: ReferenceKey) -> AggroRadius? {
         nil
+    }
+
+    /// An actor without actor values is unaggressive.
+    public func combatAggression(of _: ReferenceKey) -> Float {
+        0
     }
 }
 

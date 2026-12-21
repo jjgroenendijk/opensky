@@ -7,6 +7,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var setHeadTrackingCalls: [(enabled: Bool, actor: ReferenceKey)] = []
     public var setLookTargetCalls: [SetLookTargetCall] = []
+    public var setWarningLookTargetCalls: [SetWarningLookTargetCall] = []
     public var setDefaultLookTargetCalls: [(target: ReferenceKey?, actor: ReferenceKey)] = []
     public var isEnabled = false
     public var tickCalls: [Float] = []
@@ -30,6 +31,20 @@ extension FakeHeadTrackingPort {
             ].joined(separator: ", ")
         }
     }
+
+    nonisolated public struct SetWarningLookTargetCall: CustomStringConvertible {
+        public let target: ReferenceKey
+        public let actor: ReferenceKey
+        public let seconds: Float?
+
+        public var description: String {
+            [
+                "target: " + String(describing: target),
+                "actor: " + String(describing: actor),
+                "seconds: " + String(describing: seconds)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeHeadTrackingPort {
@@ -48,6 +63,18 @@ nonisolated extension FakeHeadTrackingPort {
             actor: actor,
             seconds: seconds,
             dialogue: dialogue
+        ))
+    }
+
+    public func setWarningLookTarget(
+        _ target: ReferenceKey,
+        for actor: ReferenceKey,
+        seconds: Float?
+    ) {
+        setWarningLookTargetCalls.append(SetWarningLookTargetCall(
+            target: target,
+            actor: actor,
+            seconds: seconds
         ))
     }
 

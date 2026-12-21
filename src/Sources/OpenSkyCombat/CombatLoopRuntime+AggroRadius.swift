@@ -57,6 +57,7 @@ extension CombatFightJoining {
                 ))
             }
             var live: [ReferenceKey: AggroWatch] = [:]
+            var attackers: Set<ReferenceKey> = []
             for actor in actors where hostility[actor.key] == .neutral
                 && owner.commanders[actor.key] != player.key && !actor.isDead
             {
@@ -73,11 +74,13 @@ extension CombatFightJoining {
                     zone: seen.zone,
                     by: CombatLoopRuntime.fixedStepSeconds
                 )
-                live[actor.key] = step.watch
                 if step.outcome == .attacks {
                     attack(seen.target, by: actor.key, hostility: &hostility)
+                    attackers.insert(actor.key)
+                    owner.aggroWatches[actor.key] = step.watch
                     continue
                 }
+                live[actor.key] = step.watch
                 world.stopCombatMovement(of: actor.key)
                 world.turnCombatActor(
                     actor.key,
@@ -88,10 +91,10 @@ extension CombatFightJoining {
                     sayAggroLine(of: actor, to: seen.target, world: world)
                 }
             }
-            for (key, watch) in owner.aggroWatches
-                where live[key] == nil && hostility[key] == .neutral
-            {
-                world.raiseCombatEvent(AggroRadiusRule.sheatheEvent, on: key)
+            for (key, watch) in owner.aggroWatches where live[key] == nil {
+                if hostility[key] == .neutral, !attackers.contains(key) {
+                    world.raiseCombatEvent(AggroRadiusRule.sheatheEvent, on: key)
+                }
                 world.lookCombatActor(
                     key,
                     at: watch.target,
@@ -141,8 +144,8 @@ extension CombatFightJoining {
         }
 
         /// The nearest target the actor has noticed inside one of its distances, with its
-        /// zone. Nil when the actor has no radius. A target qualifies when the actor's
-        /// reaction to it, or to the player for the player's side, is Neutral or Enemy.
+        /// zone. Nil when the actor has no radius. For the player's side the reaction test
+        /// is run against the player (`AggroRadiusRule.qualifies`).
         func aggroTarget(
             of actor: CombatActorObservation, among targets: [AggroTarget],
             world: any CombatLoopWorld
@@ -179,10 +182,16 @@ extension CombatFightJoining {
             _ target: AggroTarget, for key: ReferenceKey, playerReaction: ActorReaction,
             world: any CombatLoopWorld
         ) -> Bool {
-            guard !target.isPlayerSide else { return playerReaction >= .neutral }
-            guard !owner.foePairs.contains(CombatFoePair(observer: key, target: target.key))
-            else { return false }
-            return (world.combatReaction(of: key, toward: target.key) ?? .ally) >= .neutral
+            let pair = CombatFoePair(observer: key, target: target.key)
+            guard target.isPlayerSide || !owner.foePairs.contains(pair) else { return false }
+            return AggroRadiusRule.qualifies(
+                reaction: target.isPlayerSide
+                    ? playerReaction : world.combatReaction(of: key, toward: target.key) ?? .ally,
+                aggression: world.combatAggression(of: key),
+                targetAggression: world.combatAggression(
+                    of: target.isPlayerSide ? world.combatPlayer.key : target.key
+                )
+            )
         }
     }
 }

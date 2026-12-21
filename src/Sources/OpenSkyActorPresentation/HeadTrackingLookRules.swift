@@ -31,16 +31,20 @@ nonisolated public struct HeadPathAhead: Equatable, Sendable {
     }
 }
 
-/// The look targets of one actor, strongest first: dialogue, script, then the default.
+/// The look targets of one actor, strongest first: dialogue, a warned stranger,
+/// script, then the default.
 nonisolated public struct HeadLookTargets: Equatable, Sendable {
     public var dialogue: ReferenceKey?
+    public var warning: ReferenceKey?
     public var script: ReferenceKey?
     public var fallback: ReferenceKey?
 
     public init(
-        dialogue: ReferenceKey? = nil, script: ReferenceKey? = nil, fallback: ReferenceKey? = nil
+        dialogue: ReferenceKey? = nil, warning: ReferenceKey? = nil,
+        script: ReferenceKey? = nil, fallback: ReferenceKey? = nil
     ) {
         self.dialogue = dialogue
+        self.warning = warning
         self.script = script
         self.fallback = fallback
     }
@@ -48,8 +52,8 @@ nonisolated public struct HeadLookTargets: Equatable, Sendable {
     /// The target that wins. `looksAway` is the script cycle's look-away phase, in which
     /// the default target wins over the script target when there is one.
     public func chosen(looksAway: Bool) -> ReferenceKey? {
-        if let dialogue {
-            return dialogue
+        if let stronger = dialogue ?? warning {
+            return stronger
         }
         guard let script else { return fallback }
         return looksAway ? fallback ?? script : script

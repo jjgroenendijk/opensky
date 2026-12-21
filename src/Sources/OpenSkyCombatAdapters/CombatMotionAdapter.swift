@@ -251,7 +251,8 @@ extension CombatMotionAdapter {
 
 extension CombatMotionAdapter: CombatActorMotion {
     public func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
-        game.headTracking.setLookTarget(target, for: key, seconds: seconds)
+        guard let target else { return game.headTracking.setLookTarget(nil, for: key) }
+        game.headTracking.setWarningLookTarget(target, for: key, seconds: seconds)
     }
 }
 

@@ -13,12 +13,15 @@ OpenSky runs the rule each step for every living actor that is not hostile and i
 player's teammate:
 
 - A distance of 0 is off. The target is the nearest noticed one of the player, the player's
-  teammates, and other NPCs. For the player's side the actor's reaction to the player must be
-  Neutral or Enemy; for an NPC, its reaction to that NPC.
+  teammates, and other NPCs. The game's reaction test uses the actor's reaction to the player,
+  and the player's Aggression, for the player's side; for an NPC, those of that NPC.
 - The timer, the count, and the attack follow the game's numbers above.
 - A warning actor stops, turns, draws, and holds its head on the target. With a bow or a
   crossbow it turns to where its arrow would meet the target. It sheathes when the target
-  leaves without a fight, and keeps its head on the target for 5 s more.
+  leaves without a fight.
+- The warned target has its own look slot, below a dialogue target and above a script target.
+  When the warning ends, the slot keeps the target for 5 s more. The target then moves to the
+  default slot, unless another default target is there, so any other look target wins.
 - An NPC target that the actor attacks becomes its foe, so the two fight. The actor stays
   neutral to the player.
 - At each interval it says a Trespass line (`TRES`) when it faces the target within 20 degrees
