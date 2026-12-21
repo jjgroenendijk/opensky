@@ -21,6 +21,15 @@ struct RandomDoorRulesTests {
             == RandomDoorRules.tryOrder(Array(0 ..< 8), using: &second))
     }
 
+    @Test func theLastUsedDestinationIsTriedAfterEveryOther() {
+        for seed in UInt64(0) ..< 20 {
+            var random = SplitMix64(seed: seed)
+            let order = RandomDoorRules.tryOrder(count: 4, lastUsed: 1, using: &random)
+            #expect(order.last == 1)
+            #expect(order.sorted() == [0, 1, 2, 3])
+        }
+    }
+
     @Test func noCandidatePicksNothing() {
         var random = SplitMix64(seed: 1)
         #expect(RandomDoorRules.pick([Int](), using: &random) == nil)

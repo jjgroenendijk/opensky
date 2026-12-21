@@ -43,7 +43,8 @@ extension MountWorldAdapter {
     }
 }
 
-/// A mounted player opens no door: the gate refuses it and says why.
+/// A mounted player opens no automatic door: the gate refuses it and says why. Any other
+/// door lets a rider through (docs/skyrim/world/doors.md#automatic-doors).
 final class MountDoorGate {
     let game: any MountWorldHost
     var mounts: any MountPort {
@@ -57,11 +58,15 @@ final class MountDoorGate {
     func registerDoorGate() {
         let streamer = game.streamer
         streamer.activationGate.register(.mount) { [weak self] target in
-            self?.mounts.isActive == true && target.interaction.action == .open ? .mounted : nil
+            self?.refusal(of: target)
         }
         streamer.activationGate.refusals.register(.mount) { [weak self] event in
             guard let self, event.refusal == .mounted else { return }
             _ = game.messages.postNotification(mounts.settings.doorRefusal)
         }
+    }
+
+    func refusal(of target: InteractionTarget) -> ActivationRefusal? {
+        mounts.isActive && target.interaction.isAutomaticDoor ? .mounted : nil
     }
 }

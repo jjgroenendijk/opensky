@@ -60,6 +60,22 @@ extension CellStreamerTests {
         walk(750)
         #expect(streamer.doorState.shownAutomaticDoor == nil)
     }
+
+    @Test
+    func anAutomaticDoorRefusesARiderAndSaysWhy() {
+        let scene = Self.automaticDoorScene()
+        let (runner, streamer) = (scene.runner, scene.streamer)
+        var refusals: [ActivationRefusal] = []
+        streamer.activationGate.refusals.register(.mount) { refusals.append($0.refusal) }
+        for distance: Float in [800, 600, 300] {
+            let feet = Fixture.center + SIMD3<Float>(distance, 0, 0)
+            streamer.doorState.riderFeet = feet
+            streamer.update(cameraPosition: feet)
+        }
+        #expect(refusals == [.mounted, .mounted])
+        #expect(runner.enqueuedDoorTransitions.isEmpty)
+        #expect(streamer.doorState.shownAutomaticDoor == nil)
+    }
 }
 
 /// A streamer with one automatic door at the fixture's centre.
