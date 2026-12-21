@@ -89,14 +89,11 @@ nonisolated enum CombatAssistance: Equatable, Sendable {
         }
     }
 
-    /// Aggression 3 is frenzied (<https://ck.uesp.net/wiki/AI_Data_Tab>). Nobody helps a
-    /// frenzied actor (docs/skyrim/combat/loop.md, Who an assisting actor fights).
-    static let frenzied: Float = 3
-
     /// Whether this actor helps one it regards with `reaction`, whose Aggression is
-    /// `allyAggression`.
+    /// `allyAggression`. Nobody helps a frenzied actor (docs/skyrim/combat/loop.md, Who an
+    /// assisting actor fights).
     func helps(_ reaction: ActorReaction, allyAggression: Float = 0) -> Bool {
-        guard allyAggression < Self.frenzied else { return false }
+        guard allyAggression < AggroRadiusRule.frenzied else { return false }
         return switch self {
         case .helpsNobody: false
         case .helpsAllies: reaction == .ally

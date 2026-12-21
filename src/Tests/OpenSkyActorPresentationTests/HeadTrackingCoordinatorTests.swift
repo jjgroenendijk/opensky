@@ -143,6 +143,37 @@ struct HeadTrackingCoordinatorTests {
         #expect(!turned)
     }
 
+    /// A script target does not take the eye off a warned stranger, and neither does a later
+    /// look; five seconds after the warning, either one wins.
+    @Test func aWarnedStrangerHoldsTheEyeThenGivesWayToAnyOtherTarget() throws {
+        world.heads[Self.other] = Self.beside
+        world.heads[.player] = SIMD3(-200, 200, 120)
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: nil)
+        run(seconds: 2)
+        let side = try #require(tracking.looks[Self.actor]).yaw.sign
+        #expect(turned)
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 5)
+        tracking.setLookTarget(.player, for: Self.actor)
+        world.script = HeadScriptLook(target: .player)
+        run(seconds: 4.5)
+        #expect(tracking.looks[Self.actor]?.yaw.sign == side)
+        run(seconds: 3)
+        #expect(tracking.looks[Self.actor]?.yaw.sign != side)
+        #expect(tracking.defaultTargets[Self.actor] == Self.other)
+        tracking.setLookTarget(nil, for: Self.actor)
+        world.script = .none
+        run(seconds: tracking.settings.holdDefault + 3)
+        #expect(turned)
+        #expect(tracking.looks[Self.actor]?.yaw.sign == side, "only the lowest target is left")
+    }
+
+    @Test func aFinishedWarningKeepsTheDefaultTargetThatIsThere() {
+        tracking.setDefaultLookTarget(.player, for: Self.actor)
+        tracking.setWarningLookTarget(Self.other, for: Self.actor, seconds: 1)
+        run(seconds: 2)
+        #expect(tracking.defaultTargets[Self.actor] == .player)
+    }
+
     @Test func onlyAPathTrackingActorLooksAlongItsPath() throws {
         world.path = HeadPathAhead(speed: 100, points: [.zero, SIMD3(150, 150, 0)])
         run(seconds: 2)

@@ -3,6 +3,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 import simd
 
 /// The three distances of one actor, in game units. Zero switches a distance off.
@@ -57,6 +58,17 @@ nonisolated public enum AggroRadiusRule {
     public static let warnInterval: Float = 5
     /// The actor attacks at the first interval that ends with more warnings than this.
     public static let maximumWarnings = 2
+
+    /// The Aggression of a Frenzied actor.
+    public static let frenzied: Float = 3
+
+    /// Whether an actor may warn and attack a target it regards with `reaction`: a stranger
+    /// or an enemy, or any target when either of the two is Frenzied.
+    public static func qualifies(
+        reaction: ActorReaction, aggression: Float, targetAggression: Float
+    ) -> Bool {
+        reaction >= .neutral || max(aggression, targetAggression) >= frenzied
+    }
 
     /// The innermost zone that holds `distance`.
     public static func zone(distance: Float, radius: AggroRadius) -> AggroZone {

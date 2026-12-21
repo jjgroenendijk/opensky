@@ -21,7 +21,8 @@ public protocol CombatActorMotion {
     func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
     /// Turns `key` in place to face `point`.
     func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
-    /// Holds `key`'s head on `target` for `seconds`, or until changed when nil.
+    /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:
+    /// the target then gives way to any other look target.
     func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
     func stopActor(_ key: ReferenceKey)
     func resumePackage(for key: ReferenceKey)

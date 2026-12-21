@@ -107,6 +107,32 @@ struct AggroRadiusTests {
         #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
     }
 
+    @Test func aFrenzyOnEitherSideQualifiesAnyReaction() {
+        let frenzied = AggroRadiusRule.frenzied
+        for reaction in ActorReaction.allCases {
+            let stranger = reaction == .neutral || reaction == .enemy
+            #expect(AggroRadiusRule.qualifies(
+                reaction: reaction, aggression: 2, targetAggression: 2
+            ) == stranger)
+            #expect(AggroRadiusRule.qualifies(
+                reaction: reaction, aggression: frenzied, targetAggression: 0
+            ))
+            #expect(AggroRadiusRule.qualifies(
+                reaction: reaction, aggression: 0, targetAggression: frenzied
+            ))
+        }
+    }
+
+    @Test func aFrenziedFriendWarnsThePlayer() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
+        world.aggroRadii[Fixture.opponent] = radius
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        world.reactions[Fixture.opponent] = .friend
+        world.aggressions[Fixture.opponent] = AggroRadiusRule.frenzied
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroZone(of: Fixture.opponent) == .warnOrAttack)
+    }
+
     /// The player is far away, but a teammate of the player stands near the actor.
     @Test func aTeammateOfThePlayerIsWarnedAndAttackedToo() {
         let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
@@ -154,5 +180,6 @@ struct AggroRadiusTests {
         world.reactions[Fixture.opponent] = .friend
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.hostility(of: Fixture.opponent) == .neutral)
+        #expect(runtime.aggroZone(of: Fixture.opponent) == nil)
     }
 }

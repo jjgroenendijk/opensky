@@ -68,6 +68,8 @@ struct AggroRadiusLookTests {
             target: stranger
         )))
         #expect(runtime.hostility(of: Fixture.opponent) == .neutral)
+        #expect(!world.raised.contains(AggroRadiusRule.sheatheEvent), "it fights on")
+        #expect(world.looks[Fixture.opponent]?.seconds == CombatFightJoining.aggroLookSeconds)
     }
 
     @Test func aFriendlyNPCIsNotWarned() {
@@ -81,5 +83,9 @@ struct AggroRadiusLookTests {
 
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.aggroWatches[Fixture.opponent] == nil)
+
+        world.aggressions[friend] = AggroRadiusRule.frenzied
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroWatches[Fixture.opponent]?.target == friend)
     }
 }

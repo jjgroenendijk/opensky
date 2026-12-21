@@ -71,6 +71,8 @@ public final class HeadTrackingCoordinator {
     }
 
     private var targets: [ReferenceKey: HeldTarget] = [:]
+    /// The stranger each warning actor holds its eye on.
+    private var warnings: [ReferenceKey: HeldTarget] = [:]
     /// Actors whose clip sent `HeadTrackingOff`: they look ahead until `HeadTrackingOn`.
     public private(set) var heldForward: Set<ReferenceKey> = []
     private var clock: Float = 0
@@ -112,6 +114,25 @@ public final class HeadTrackingCoordinator {
         )
     }
 
+    public func setWarningLookTarget(
+        _ target: ReferenceKey, for actor: ReferenceKey, seconds: Float?
+    ) {
+        warnings[actor] = HeldTarget(
+            target: target, until: seconds.map { clock + $0 }, isDialogue: false
+        )
+    }
+
+    /// A warning that is over leaves its target in the default slot, which any other look
+    /// target beats.
+    private func endWarnings() {
+        for (actor, held) in warnings where held.until.map({ $0 <= clock }) ?? false {
+            warnings[actor] = nil
+            if defaultTargets[actor] == nil {
+                defaultTargets[actor] = held.target
+            }
+        }
+    }
+
     /// A dialogue target that ends becomes the default target for the hold time.
     private func handedOver(_ held: HeldTarget) -> HeldTarget? {
         guard held.isDialogue, settings.holdDefault > 0 else { return nil }
@@ -139,6 +160,7 @@ public final class HeadTrackingCoordinator {
         for (actor, held) in targets where held.until.map({ $0 <= clock }) ?? false {
             targets[actor] = handedOver(held)
         }
+        endWarnings()
         guard isEnabled, let world else { return }
         var nextLooks: [ReferenceKey: HeadLook] = [:]
         for subject in world.headTrackingSubjects {
@@ -202,11 +224,12 @@ public final class HeadTrackingCoordinator {
         let isDialogue = held?.isDialogue == true
         let choice = HeadLookTargets(
             dialogue: isDialogue ? held?.target : nil,
+            warning: warnings[subject.key]?.target,
             script: script,
             fallback: (isDialogue ? nil : held?.target)
                 ?? defaultTargets[subject.key].flatMap { $0 == subject.key ? nil : $0 }
         )
-        guard choice.dialogue == nil, script != nil else {
+        guard choice.dialogue == nil, choice.warning == nil, script != nil else {
             scriptTimers[subject.key] = nil
             return choice.chosen(looksAway: false)
         }

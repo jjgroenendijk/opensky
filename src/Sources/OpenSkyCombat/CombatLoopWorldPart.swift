@@ -485,9 +485,8 @@ extension CombatLoopWorldPart {
                     .actorValues(of: helper)?(CombatLoopWorldPart.assistanceIndex),
                 let reaction = owner.shared.world.reaction(of: helper, toward: ally)
             else { return false }
-            let aggression = owner.shared.world
-                .actorValues(of: ally)?(CombatLoopWorldPart.aggressionIndex) ?? 0
-            return CombatAssistance(value: value).helps(reaction, allyAggression: aggression)
+            return CombatAssistance(value: value)
+                .helps(reaction, allyAggression: owner.combatAggression(of: ally))
         }
 
         func combatHitFacts(
