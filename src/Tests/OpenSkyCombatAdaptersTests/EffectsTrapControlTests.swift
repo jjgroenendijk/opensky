@@ -3,6 +3,7 @@
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatAdapters
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPerceptionInterface
@@ -19,6 +20,7 @@ struct EffectsTrapControlTests {
 
     private static let trap = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
     private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+    private static let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)
     private static let cell = CellSceneLocation.interior(FormID(0x100))
 
     init() {
@@ -100,15 +102,40 @@ struct EffectsTrapControlTests {
         adapter.removeImageSpaceModifier(Self.trap, fadeSeconds: 1)
     }
 
-    /// Only the player as a trap's cause turns the hit into an attack; combat answers
-    /// no other attacker.
-    @Test func onlyThePlayerAsCauseMakesATrapHitAnAttack() {
+    /// An NPC as the cause is the attacker: the first hit is an assault, with no friendly
+    /// hits counted. A thing as the cause is nobody's attack.
+    @Test func theCauseOfATrapHitIsItsAttacker() {
         let perception = FakePerceptionRuntimePort()
         host.fakeCombat.combatHostilityResult = .hostile
         host.fakePerception.runtime = perception
-        adapter.noteTrapHit(on: Self.actor, by: Self.trap, damage: 5)
-        #expect(perception.noteAttackCalls.isEmpty)
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty, "no such actor is loaded")
+
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero
+        )
+        adapter.noteTrapHit(on: Self.actor, by: Self.actor, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty, "its own trap")
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
+        host.fakeFactions.reactionResult = .enemy
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
         adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
-        #expect(perception.noteAttackCalls == [.player])
+        #expect(host.fakeCrime.reportAssaultCalls.map(\.aggressor)
+            == [Self.other, Self.other, .player])
+        #expect(host.fakeCrime.reportAssaultCalls.map(\.wasHostile) == [false, true, true])
+        #expect(perception.noteAttackCalls == [Self.other, Self.other, .player])
+    }
+
+    @Test func aDeadVictimOrOneWithoutAIDoesNotReact() {
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero, isDead: true
+        )
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero
+        )
+        host.fakeAiWorld.isAIDisabledResult = true
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
     }
 }

@@ -190,7 +190,7 @@ extension EffectsWorldAdapter {
     }
 
     public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
-        trapControl.noteTrapHit(on: victim, by: cause, damage: damage)
+        trapBlame.noteTrapHit(on: victim, by: cause, damage: damage)
     }
 
     public func createDetectionEvent(

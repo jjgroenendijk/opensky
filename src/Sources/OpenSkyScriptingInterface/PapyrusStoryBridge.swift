@@ -8,10 +8,14 @@ public protocol PapyrusStoryBridge: AnyObject {
     /// Fires one event. True when it started a quest.
     func sendStoryEvent(_ event: StoryEventData) -> Bool
     /// `speaker` says the first line of the `DIAL` that passes. A speaker that is not an
-    /// actor picks the line as `speakAs`. False when nothing was said
+    /// actor picks the line as `speakAs`. `inPlayersHead` plays the line of a speaker that
+    /// is not near without a place. False when no line passed
     /// (docs/skyrim/scripting/papyrus-world-reads.md#say).
-    @discardableResult func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?)
-        -> Bool
+    @discardableResult func sayTopicLine(
+        topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?, inPlayersHead: Bool
+    ) -> Bool
+    /// Whom `actor` last spoke to, until its conversation ends.
+    func dialogueTarget(of actor: ReferenceKey) -> ReferenceKey?
     /// True when the scene plays afterwards. `force` first stops the scenes that
     /// share an actor with it.
     func startScene(_ scene: FormID, force: Bool) -> Bool

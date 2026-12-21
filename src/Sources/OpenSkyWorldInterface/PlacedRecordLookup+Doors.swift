@@ -60,7 +60,16 @@ nonisolated extension PlacedRecordLookup {
 
     /// The `DOOR` record `base` names, or nil when it names another kind of record.
     public func doorBase(_ base: FormID) -> ModelBase? {
-        guard let found = index.record(withFormID: base), found.record.type == "DOOR" else {
+        modelBase(base, type: "DOOR")
+    }
+
+    /// The voice type of the talking activator `base` names; nil for another kind of record.
+    public func voiceType(ofActivator base: FormID) -> FormID? {
+        modelBase(base, type: "TACT")?.voiceType
+    }
+
+    private func modelBase(_ base: FormID, type: FourCC) -> ModelBase? {
+        guard let found = index.record(withFormID: base), found.record.type == type else {
             return nil
         }
         return attempt {

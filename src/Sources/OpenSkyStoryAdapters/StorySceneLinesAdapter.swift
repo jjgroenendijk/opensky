@@ -211,10 +211,14 @@ extension StorySceneLinesAdapter {
     /// The voice files `speaker` says `info` with, in response order. Empty
     /// without game data or a known voice type.
     public func voicePaths(of info: FormID, speaker: ReferenceKey) -> [String] {
+        voicePaths(of: info, voiceType: voiceTypeName(of: speaker))
+    }
+
+    func voicePaths(of info: FormID, voiceType: String?) -> [String] {
         guard
             let voiceLocator = state.voiceLocator,
             let record = voiceLocator.dialogue.info(info),
-            let voiceType = voiceTypeName(of: speaker)
+            let voiceType
         else { return [] }
         return voiceLocator.lines(info: record, voiceType: voiceType).map(\.path)
     }
@@ -280,13 +284,15 @@ extension StorySceneLinesAdapter {
         info id: FormID,
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
-        seconds: Float
+        seconds: Float,
+        inPlayersHead: Bool = false
     ) {
         LineStart(owner: self).startLine(
             info: id,
             speaker: speaker,
             lookAt: lookAt,
-            seconds: seconds
+            seconds: seconds,
+            inPlayersHead: inPlayersHead
         )
     }
 
@@ -317,13 +323,26 @@ extension StorySceneLinesAdapter {
 }
 
 extension StorySceneLinesAdapter.LineStart {
+    /// `GetDialogueTarget`: a line at an actor sets the speaker's target. A line at a thing,
+    /// or at nobody, keeps the old one.
+    private func noteAddressed(_ target: ReferenceKey?, by speaker: ReferenceKey, seconds: Float) {
+        guard
+            let target, target != speaker,
+            target == .player
+            || owner.game.streamer.referenceEntry(key: target)?.placedActor != nil
+        else { return }
+        owner.state.addressed[speaker] = (target, owner.state.sceneSeconds + Double(seconds))
+    }
+
     func startLine(
         info id: FormID,
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
         seconds: Float,
-        checksRange: Bool = true
+        checksRange: Bool = true,
+        inPlayersHead: Bool = false
     ) {
+        noteAddressed(lookAt, by: speaker, seconds: seconds)
         guard
             let head = owner.game.dialogueWorld.headPosition(of: speaker)
             ?? owner.nonActorPosition(of: speaker)
@@ -332,6 +351,9 @@ extension StorySceneLinesAdapter.LineStart {
         var options = info.map(SpokenLineOptions.init) ?? .standard
         options.speechDelay = Double(max(owner.game.dialogue.speechTimers.speechDelay, 0))
         options.checksRange = checksRange && speaker != .player
+        if inPlayersHead {
+            options = options.inPlayersHead()
+        }
         owner.game.audio.speak(
             owner.voicePaths(of: id, speaker: speaker), speaker: speaker, options: options
         )

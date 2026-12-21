@@ -27,6 +27,18 @@ outside that index, such as `STAT`, fails.
 
 `Game.GetPlayersLastRiddenHorse` answers with the horse the vehicle runtime last saw the player mount.
 
+`GetDialogueTarget` reads one remembered actor per speaker. A line said to an actor sets it, and
+the start of a random conversation gives the first speaker its partner. It holds while the speaker's
+line lasts, while a playing scene holds the speaker, and while its random conversation runs. The
+speaker of the player's conversation always answers the player.
+
+## Say
+
+`Say` first finds out how near the speaker is. An actor with a loaded body speaks with its own
+mouth, whatever the flag says. An actor without one is silent, or plays its line without a place
+when the flag is set; it gets no subtitle. A line without a place skips the speaker's position, its
+output model, and the wait for the lips.
+
 ## Radius searches
 
 The searches follow these rules:
@@ -54,11 +66,20 @@ only while the cell stays loaded. A cell without recorded fog shows the new fog 
 
 ## Casters, causes, controllers, and Gamebryo sequences
 
+### InterruptCast
+
+Both hands and the voice lose their spell. A shout that has not fired runs its steps to the end,
+says its words, fires nothing, and starts no recovery. A power
+[applies at once](../magic/spellcasting.md#abilities-and-powers), so its caster never holds a spell
+to clear.
+
 ### SetActorCause
 
-OpenSky stores the same three values. When `ProcessTrapHit` lands and the trap has a cause, the
-hit counts as that actor's. With the player as the cause, `GetFriendHit` counts it, the friend
-and ally allowances apply, and the victim may turn on the player, as for the player's own blow.
+OpenSky stores the same three values. When `ProcessTrapHit` lands and the trap has a cause, that
+actor is the attacker for the victim's reaction, and the hit goes to the crime rules as an assault.
+The damage itself keeps no attacker. With the player as the cause, `GetFriendHit` counts the hit
+and the friend and ally allowances apply. An NPC as the cause gets no allowance and no bounty; the
+alarm decides who fights it.
 
 ### PlayGamebryoAnimation
 

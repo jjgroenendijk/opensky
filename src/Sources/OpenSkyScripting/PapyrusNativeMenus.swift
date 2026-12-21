@@ -249,7 +249,6 @@ extension PapyrusNativeFunctions.MenusNatives {
                     .none
             )
         }
-        // A talking activator's voice is not read, so it answers None.
         withReference("ObjectReference", "GetVoiceType", into: &registry) { _, world, menus, key in
             let base = key == .player ? FormID(0x7) : world.baseObject(of: key)
             return .returned(base.flatMap(menus.voiceType(ofBase:)).map {

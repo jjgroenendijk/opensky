@@ -207,20 +207,6 @@ extension EffectsTrapControlAdapter {
         game.magicWorld.incomingStagger(strength, on: actor)
     }
 
-    /// The player as a trap's cause attacks the victim as a blow of the player's would:
-    /// `GetFriendHit` counts it, and the friend and ally allowances decide whether the
-    /// victim turns on the player. Combat answers no attacker but the player.
-    public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
-        guard cause == .player else { return }
-        let wasHostile = game.combat.combatHostility(of: victim) == .hostile
-        game.perception.runtime?.noteAttack(by: .player)
-        game.scripts.bridge?.recordHit(
-            ScriptHitEvent(target: victim, aggressor: .player, damage: damage),
-            targetWasHostile: wasHostile
-        )
-        game.combat.loop?.notePlayerHits([victim], staggered: [])
-    }
-
     public func createDetectionEvent(
         owner: ReferenceKey, level: Float, at position: SIMD3<Float>
     ) {

@@ -3,6 +3,7 @@
 // (docs/skyrim/scripting/papyrus-world-reads.md#casters-causes-controllers-and-gamebryo-sequences).
 
 import Foundation
+import OpenSkyFormatsESM
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
@@ -43,9 +44,16 @@ struct PapyrusNativeCasterCauseTests {
         #expect(fixture.session.bridge.runState.actorCauses[fixture.key] == nil)
     }
 
-    @Test func interruptCastReturnsAtOnce() throws {
+    @Test func interruptCastReachesTheVoice() throws {
         let fixture = try Fixture.make()
         #expect(fixture.call("InterruptCast") == .returned(.none))
+        var interrupted: [ReferenceKey] = []
+        fixture.session.bridge.natives.magic.interruptVoice = {
+            interrupted.append($0)
+            return true
+        }
+        #expect(fixture.call("InterruptCast") == .returned(.none))
+        #expect(interrupted == [fixture.key])
     }
 
     @Test func aGamebryoSequencePlaysOnTheReferencesOwnMesh() throws {

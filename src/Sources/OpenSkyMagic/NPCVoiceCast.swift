@@ -49,10 +49,19 @@ nonisolated public struct NPCVoiceCast: Equatable, Sendable {
     public let words: Int
     public private(set) var clock: Float = 0
     public private(set) var hasFired = false
+    /// The voice caster lost its spell. The steps run on and end where it would fire.
+    public private(set) var isInterrupted = false
 
     public init(spell: ReferenceKey, words: Int) {
         self.spell = spell
         self.words = min(max(words, 1), 3)
+    }
+
+    /// - Returns: false when the spell already left, so nothing is lost.
+    public mutating func interrupt() -> Bool {
+        guard !hasFired, !isInterrupted else { return false }
+        isInterrupted = true
+        return true
     }
 
     /// Moves the clock by `delta`. `heardFire` is true when the graph fired the spell event
@@ -78,6 +87,7 @@ nonisolated public struct NPCVoiceCast: Equatable, Sendable {
             steps.append(.line(end))
         }
         if heardFire || clock >= settings.fireWithoutGraphAfter {
+            guard !isInterrupted else { return steps + [.end] }
             hasFired = true
             steps.append(.fire)
         }

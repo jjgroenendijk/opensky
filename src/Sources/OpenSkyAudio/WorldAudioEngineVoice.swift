@@ -35,7 +35,7 @@ extension WorldAudioEngine {
     public func playVoice(
         fuzData: Data,
         name: String,
-        worldPosition: SIMD3<Float>,
+        worldPosition: SIMD3<Float>?,
         gain: Float = 1,
         soundCategory: FormID? = nil,
         outputModel: OutputModelProfile? = nil
@@ -45,12 +45,14 @@ extension WorldAudioEngine {
         var request = AudioPlayRequest(
             name: name,
             category: .voice,
-            worldPosition: worldPosition,
+            worldPosition: worldPosition ?? .zero,
             gain: gain,
             soundCategory: soundCategory
         )
         request.outputModel = outputModel
-        let sourceID = try playPositional(asset: audio, request: request)
+        let sourceID = try worldPosition == nil
+            ? playNonPositional(asset: audio, request: request)
+            : playPositional(asset: audio, request: request)
         let clock = VoicePlaybackClock()
         sources.first { $0.id == sourceID }?.voiceClock = clock
         return VoicePlayback(

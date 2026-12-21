@@ -129,13 +129,15 @@ extension PapyrusWorldStateBridge.SpellEffects {
         return bridge.natives.magic.dispelEffects?(holder) { $0.source.record == spell } ?? 0
     }
 
+    /// Both hands and the voice. A power applies at once, so its caster never holds a spell.
     @discardableResult
     public func interruptCasts(by caster: ReferenceKey) -> Int {
+        let voice = bridge.natives.magic.interruptVoice?(caster) == true ? 1 : 0
         guard
             let holder = bridge.actorValues.actorHolder(for: caster),
             let runtime = bridge.natives.magic.casterRuntime?()
-        else { return 0 }
-        return runtime.interruptCasts(on: holder)
+        else { return voice }
+        return runtime.interruptCasts(on: holder) + voice
     }
 
     @discardableResult

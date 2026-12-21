@@ -180,6 +180,7 @@ extension MenuWorldScriptMenusAdapter {
 
     public func voiceType(ofBase base: FormID) -> FormID? {
         skillsRace.identityRecords?.voiceType(ofBase: base)
+            ?? game.streamer.placedRecords?.voiceType(ofActivator: base)
     }
 
     public func giftFilter(ofBase base: FormID) -> FormID? {

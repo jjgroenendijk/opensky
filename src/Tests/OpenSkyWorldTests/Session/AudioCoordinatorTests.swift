@@ -236,6 +236,25 @@ extension AudioCoordinatorTests {
         #expect(AudioCoordinator.voiceDelay(hasLips: true, speechDelay: 9, lead: 4) == 10)
     }
 
+    @Test
+    func aLineInThePlayersHeadHasNoPlace() {
+        let (audio, world) = Self.makeCoordinator()
+        defer { withExtendedLifetime(world) {} }
+        let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x16)
+        var options = SpokenLineOptions()
+        options.checksRange = true
+        #expect(audio.voicePosition(of: talker, options: options) == audio.triggerPosition())
+        let inHead = options.inPlayersHead()
+        #expect(inHead.isInPlayersHead && !inHead.lipSync && !inHead.checksRange)
+        #expect(audio.voicePosition(of: talker, options: inHead) == nil)
+
+        #expect(!audio.isLoadingLine(talker))
+        var loading = Self.playingChannel("g.fuz", played: 0, audioDelay: 0)
+        loading.isWaiting = true
+        audio.speech.channels[talker] = loading
+        #expect(audio.isLoadingLine(talker))
+    }
+
     /// With no engine the audio cannot start, so the line waits and nothing breaks.
     @Test
     func aDelayedVoiceStartsWhenDueAndATimerLetsItPlayOn() {

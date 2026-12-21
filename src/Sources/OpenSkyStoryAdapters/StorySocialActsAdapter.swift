@@ -42,12 +42,7 @@ public struct StorySocialActsAdapter {
         for command in commands {
             switch command {
             case let .reportStoryEvent(event):
-                let walk = game.storyManager.fireLocated(event) { [game] in
-                    game.runtimeState.conditionContext()
-                }
-                game.storyManager.social.storyEventAnswered(
-                    event, startedQuest: !(walk?.startedQuests.isEmpty ?? true)
-                )
+                report(event)
             case let .say(subtype, speaker, lookAt):
                 ambientTalk.sayTopic(subtype, speaker: speaker, lookAt: lookAt)
             case let .look(actor, target):
@@ -74,6 +69,18 @@ public struct StorySocialActsAdapter {
                 _ = game.actorGraphWorld.graphs.raise(Self.sheatheEvent, on: actor)
             }
         }
+    }
+
+    private func report(_ event: StoryEventData) {
+        if event.event == "ADIA", let speaker = event.actor1, let partner = event.actor2 {
+            ambientTalk.noteConversation(of: speaker, with: partner)
+        }
+        let walk = game.storyManager.fireLocated(event) { [game] in
+            game.runtimeState.conditionContext()
+        }
+        game.storyManager.social.storyEventAnswered(
+            event, startedQuest: !(walk?.startedQuests.isEmpty ?? true)
+        )
     }
 
     static let sheatheEvent = "Unequip"

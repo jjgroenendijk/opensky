@@ -33,8 +33,11 @@ struct StoryWorldTests {
     }
 
     @Test func aTopicIsNotSaidWithoutDialogueData() {
-        #expect(!adapter.say(topic: FormID(0x70), speaker: Self.actor, speakAs: nil))
-        #expect(!adapter.say(topic: FormID(0x70), speaker: Self.actor, speakAs: Self.killer))
+        for speakAs in [nil, Self.killer] {
+            #expect(!adapter.sayTopicLine(
+                topic: FormID(0x70), speaker: Self.actor, speakAs: speakAs, inPlayersHead: false
+            ))
+        }
     }
 
     @Test func withoutQuestsTheOpeningQuestCannotStart() {

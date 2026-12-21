@@ -31,6 +31,9 @@ extension ScriptPerkBindingsAdapter {
     /// Fills these natives as the bridge is built.
     public func fillSpellNatives(bridge: PapyrusWorldStateBridge, provider: any WorldRecordsPort) {
         bridge.natives.magic.casterRuntime = { [weak game = self.game] in game?.magic.caster }
+        bridge.natives.magic.interruptVoice = { [weak game = self.game] key in
+            game?.magic.shoutVoice.interruptVoice(of: key) ?? false
+        }
         bridge.natives.magic.inventoryHolder = { [weak game = self.game] key in
             key == .player ? .player : game?.streamer.inventoryHolder(of: key)
         }

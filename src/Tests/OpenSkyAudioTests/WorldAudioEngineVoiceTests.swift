@@ -38,6 +38,15 @@ struct WorldAudioEngineVoiceTests {
         #expect(source.worldPosition == SIMD3<Float>(700, 0, 0))
     }
 
+    @Test("a line without a place plays on the voice submix, so distance changes nothing")
+    func aLineInThePlayersHeadIsNotPositional() throws {
+        let engine = try OfflineAudioFixture.makeRunningEngine()
+        _ = try engine.playVoice(fuzData: makeVoiceFile(), name: "line", worldPosition: nil)
+        let source = try #require(engine.sources.first)
+        #expect(!source.isPositional)
+        #expect(source.category == .voice)
+    }
+
     @Test("a line without lip data still plays")
     func playVoiceWithoutLipData() throws {
         let engine = try OfflineAudioFixture.makeRunningEngine()

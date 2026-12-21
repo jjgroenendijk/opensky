@@ -121,6 +121,8 @@ public protocol MagicShoutVoicePort {
         events: [String],
         isPlayerControlled: Bool
     ) -> [MagicCommand]
+    /// Takes the spell of a shout that has not fired. False when there was none.
+    @discardableResult func interruptVoice(of actor: ReferenceKey) -> Bool
     /// One frame of every NPC voice cast: its lines, its spell, and its recovery.
     /// `isShouting` reads the actor graph's `IsShouting`, nil when it has none.
     func advanceNPCShouts(

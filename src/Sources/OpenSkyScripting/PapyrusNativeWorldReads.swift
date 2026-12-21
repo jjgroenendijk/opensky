@@ -38,7 +38,7 @@ extension PapyrusNativeFunctions.WorldReadsNatives {
             }
             return .returned(.integer(level))
         }
-        // Only the player's conversation is modelled; the game returns None on the player.
+        // The player's conversation comes first; the game returns None on the player.
         scriptState("Actor", "GetDialogueTarget", into: &registry) { call, bridge, key in
             guard
                 let world = bridge.world,
@@ -46,10 +46,10 @@ extension PapyrusNativeFunctions.WorldReadsNatives {
             else {
                 return needsWorld(call)
             }
-            guard key != .player, evaluator.context.dialogue.speakerInDialogue == key else {
-                return .returned(.none)
-            }
-            return .returned(.object(world.objectHandle(for: .player)))
+            guard key != .player else { return .returned(.none) }
+            let target = evaluator.context.dialogue.speakerInDialogue == key
+                ? .player : bridge.ports.story?.dialogueTarget(of: key)
+            return .returned(target.map { .object(world.objectHandle(for: $0)) } ?? .none)
         }
         // The `OBND` box of the base along X, Y, and Z, times the reference's scale.
         for (name, axis) in [("GetWidth", 0), ("GetLength", 1), ("GetHeight", 2)] {

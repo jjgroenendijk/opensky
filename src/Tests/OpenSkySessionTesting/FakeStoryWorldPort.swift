@@ -22,7 +22,7 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var runSessionStartCallCount = 0
     public var requestConversationCalls: [(speaker: ReferenceKey, partner: ReferenceKey)] = []
     public var requestConversationResult = false
-    public var sayIdSpeakerCalls: [(id: FormID, speaker: ReferenceKey)] = []
+    public var sayCalls: [(id: FormID, speaker: ReferenceKey)] = []
     public var sayOwnLineCalls: [(line: NPCSpeechLine, speaker: ReferenceKey)] = []
     public var sayTopicCalls: [SayTopicCall] = []
     public var sayTopicResult: Float?
@@ -37,8 +37,10 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var voicePathsResult: [String] = []
     public var sendStoryEventCalls: [StoryEventData] = []
     public var sendStoryEventResult = false
-    public var sayTopicSpeakerSpeakAsCalls: [SayTopicSpeakerSpeakAsCall] = []
-    public var sayTopicSpeakerSpeakAsResult = false
+    public var sayTopicLineCalls: [SayTopicLineCall] = []
+    public var sayTopicLineResult = false
+    public var dialogueTargetCalls: [ReferenceKey] = []
+    public var dialogueTargetResult: ReferenceKey?
     public var startSceneCalls: [(scene: FormID, force: Bool)] = []
     public var startSceneResult = false
     public var stopSceneCalls: [FormID] = []
@@ -95,16 +97,18 @@ extension FakeStoryWorldPort {
         }
     }
 
-    nonisolated public struct SayTopicSpeakerSpeakAsCall: CustomStringConvertible {
+    nonisolated public struct SayTopicLineCall: CustomStringConvertible {
         public let topic: FormID
         public let speaker: ReferenceKey
         public let speakAs: ReferenceKey?
+        public let inPlayersHead: Bool
 
         public var description: String {
             [
                 "topic: " + String(describing: topic),
                 "speaker: " + String(describing: speaker),
-                "speakAs: " + String(describing: speakAs)
+                "speakAs: " + String(describing: speakAs),
+                "inPlayersHead: " + String(describing: inPlayersHead)
             ].joined(separator: ", ")
         }
     }
@@ -148,7 +152,7 @@ nonisolated extension FakeStoryWorldPort {
     }
 
     public func say(_ id: FormID, speaker: ReferenceKey) {
-        sayIdSpeakerCalls.append((id: id, speaker: speaker))
+        sayCalls.append((id: id, speaker: speaker))
     }
 
     public func sayOwnLine(_ line: NPCSpeechLine, speaker: ReferenceKey) {
@@ -197,15 +201,21 @@ nonisolated extension FakeStoryWorldPort {
     }
 
     @discardableResult
-    public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?)
-        -> Bool
-    {
-        sayTopicSpeakerSpeakAsCalls.append(SayTopicSpeakerSpeakAsCall(
+    public func sayTopicLine(
+        topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?, inPlayersHead: Bool
+    ) -> Bool {
+        sayTopicLineCalls.append(SayTopicLineCall(
             topic: topic,
             speaker: speaker,
-            speakAs: speakAs
+            speakAs: speakAs,
+            inPlayersHead: inPlayersHead
         ))
-        return sayTopicSpeakerSpeakAsResult
+        return sayTopicLineResult
+    }
+
+    public func dialogueTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        dialogueTargetCalls.append(actor)
+        return dialogueTargetResult
     }
 
     public func startScene(_ scene: FormID, force: Bool) -> Bool {

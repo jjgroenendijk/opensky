@@ -78,7 +78,10 @@ extension PapyrusNativeFunctions.StoryNatives {
             guard let story = world.ports.story else {
                 return .deviated(.none, .stubbed)
             }
-            story.say(topic: topic, speaker: speaker, speakAs: other)
+            story.sayTopicLine(
+                topic: topic, speaker: speaker, speakAs: other,
+                inPlayersHead: boolean(call, at: 2, default: false)
+            )
             return .returned(.none)
         })
     }

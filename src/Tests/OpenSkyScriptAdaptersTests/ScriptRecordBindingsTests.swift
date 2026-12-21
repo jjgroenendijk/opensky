@@ -35,6 +35,8 @@ struct ScriptRecordBindingsTests {
         host.fakeStreamer.residents.inventoryHolderResult = nil
         #expect(natives.inventoryHolder?(.player)?.key == .player)
         #expect(natives.inventoryHolder?(Self.actor) == nil)
+        host.fakeMagic.shoutVoice.interruptVoiceResult = true
+        #expect(natives.interruptVoice?(Self.actor) == true)
         #expect(natives.isCommandedActor?(Self.actor) == false)
         #expect(natives.dispelEffects?(.player) { _ in true } == 2)
         #expect(natives.trapSoul?(Self.actor, .player) == false)

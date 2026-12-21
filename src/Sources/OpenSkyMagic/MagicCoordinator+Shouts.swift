@@ -85,6 +85,17 @@ extension MagicCoordinator.ShoutVoice {
         return true
     }
 
+    /// `InterruptCast` on the voice caster: a shout still in its words is lost. Its steps go
+    /// on to their end, fire nothing, and start no recovery.
+    @discardableResult
+    public func interruptVoice(of actor: ReferenceKey) -> Bool {
+        guard actor == .player else {
+            return coordinator.shoutState.npcVoices[actor]?.interrupt() ?? false
+        }
+        defer { coordinator.shoutState.voicedShout = nil }
+        return coordinator.shoutState.voicedShout != nil
+    }
+
     public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
         coordinator.hearNPCSpellFire(event, from: actor)
         guard
@@ -103,7 +114,8 @@ extension MagicCoordinator.ShoutVoice {
         let lines = state.voiceLines[actor] ?? []
         guard cast != nil || recovery > 0 || !lines.isEmpty else { return nil }
         var readout = NPCVoiceCastReadout(
-            spell: cast.flatMap { $0.hasFired ? nil : $0.spell }, words: cast?.words ?? 0,
+            spell: cast.flatMap { $0.hasFired || $0.isInterrupted ? nil : $0.spell },
+            words: cast?.words ?? 0,
             seconds: cast?.clock ?? state.playerVoiceClock ?? 0, recoverySeconds: recovery
         )
         readout.lines = lines.map(\.subtype.description)

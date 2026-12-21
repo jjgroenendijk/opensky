@@ -146,6 +146,26 @@ struct ShoutTests {
         #expect(!trial.coordinator.shoutMachine.wantsVoice)
     }
 
+    @Test func anInterruptedShoutFiresNothingAndStartsNoCooldown() throws {
+        var trial = try session()
+        let voice = trial.coordinator.shoutVoice
+        #expect(!voice.interruptVoice(of: .player))
+        _ = voice.advanceShout(
+            held: true, delta: Self.frame, events: [], isPlayerControlled: true
+        )
+        #expect(voice.interruptVoice(of: .player))
+        for events in [[], [Self.fire]] {
+            _ = voice.advanceShout(
+                held: false, delta: Self.frame, events: events, isPlayerControlled: true
+            )
+        }
+        #expect(trial.world.spellCasts.isEmpty)
+        #expect(trial.coordinator.shoutMachine.isIdle)
+        #expect(trial.coordinator.shoutMachine.cooldown == 0)
+        _ = trial.shout(holding: Self.frame)
+        #expect(trial.world.spellCasts.count == 1)
+    }
+
     @Test func theCooldownRefusesTheNextShout() throws {
         var trial = try session()
         _ = trial.shout(holding: Self.frame)
