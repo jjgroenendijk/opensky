@@ -42,13 +42,6 @@ enum GameSessionScopeCellReset {
             )?
                 .flag(ScriptedStateName.cleared) == true
         }
-        queries.holdsQuestItem = { [weak scope, weak store] key in
-            guard
-                let items = scope?.inventory.scriptItems.questItems, !items.isEmpty,
-                let inventory = store?.component(ReferenceInventoryState.self, for: key)
-            else { return false }
-            return items.contains { inventory.count(of: $0) > 0 }
-        }
         let reset = CellResetCoordinator(
             store: store, settings: provider.rules.cellResetSettings, queries: queries
         ) { [weak gameSession] in gameSession?.gameTime.clock }
