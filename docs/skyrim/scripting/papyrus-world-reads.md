@@ -47,8 +47,8 @@ a later cast or the race menu does not stall.
 
 ## Actors
 
-- `Actor.GetDialogueTarget` returns the player for the actor the player talks to, and None
-  otherwise. On the player the game returns None.
+- `Actor.GetDialogueTarget` returns the actor that this actor last addressed
+  ([the dialogue target](#the-dialogue-target)).
 
 - `Actor.GetBribeAmount` returns the price that `GetBribeSuccess` tests, with the player's
   "Mod Bribe Amount" perk factor. [Speech checks](../dialogue/speech-checks.md) gives the
@@ -60,6 +60,20 @@ a later cast or the race menu does not stall.
 
 - `Game.GetPlayersLastRiddenHorse` returns the horse the player last rode, the same horse the
   `IsPlayersLastRiddenMount` condition reads. None before the first ride.
+
+## The dialogue target
+
+The target is not only the player. It is set when:
+
+- the actor starts a line in a scene, also a conversation scene: the action's target, when that is
+  an actor, or the player when the action has the "look at the player" flag. With no target, or a
+  target that is not an actor, the old value stays;
+- a random conversation between two NPCs starts: the first speaker gets its partner;
+- the actor greets the player or talks with the player: the player;
+- the actor says a reaction line about somebody, such as a crime line: that somebody.
+
+It becomes None when the actor has no further line in its conversation, when the conversation is
+ended, and when the actor is reset. So a script can still read the partner between two lines.
 
 ## Radius searches
 
@@ -109,8 +123,24 @@ to its own file under `Logs/Script/User/`
 - A reference that is not an actor picks the line for `akActorToSpeakAs` when it is given,
   else for itself, and the reference speaks it. Its line lasts the audio plus the padding, and
   2 seconds when that gives 0 or less.
-- With `abSpeakInPlayersHead`, the actor's current speech stops and the line plays at once,
-  without a place in the world.
+
+`Say` first marks the actor's running voice line as finished, so nothing waits for it. What the
+flag `abSpeakInPlayersHead` does depends on the actor's
+[AI process level](../ai/ai-process-levels.md):
+
+| Speaker | Flag off | Flag on |
+| --- | --- | --- |
+| An actor near the player, at the High level | The line starts through the normal speech path, from the actor's mouth | The same. The flag is not read |
+| An actor at a lower level | No sound. Only the fragments of the line's record run | The running voice sound is cut. The line plays at once, without a place |
+| Not an actor | The reference speaks it, from its place | The reference speaks it, without a place |
+
+- Only the speaker's own speech is cut. Speech of other actors goes on.
+- "Without a place" means the 2D dialogue output of the game's default objects. There is no
+  fall-off by distance and no direction. The volume is the full volume of the voice category,
+  times the player's voice slider.
+- On the normal path a line is dropped when the actor's voice file is still loading.
+- When an actor says a line while the player sleeps, waits, or travels, no sound plays. Only the
+  fragments run.
 
 ## Casters, causes, controllers, and Gamebryo sequences
 
@@ -120,7 +150,15 @@ to its own file under `Logs/Script/User/`
 hand, voice, and the one for items and powers. On any other reference it does the same to the
 reference's own caster, if it has one. A caster with no current spell is left alone. Otherwise its
 charge, ready, and cast sounds stop, it is marked interrupted, and its spell is cleared. A
-concentration spell that already fires ends this way too. Nothing is refunded.
+concentration spell that already fires ends this way too, and the actor plays its "interrupt"
+action.
+
+- Nothing is refunded. Magicka is taken while a spell charges, and the part already taken is lost.
+- Voice: a shout that is still in its words is lost. The interrupt does not start the recovery time
+  and does not shorten one that runs. The shout steps go on by themselves and end when they find no
+  voice spell, at the latest after 8 seconds.
+- Powers: the spell of the power caster is cleared. A daily power that was already used stays used.
+- An effect that already landed on a target stays.
 
 ### SetActorCause
 
@@ -131,16 +169,30 @@ the position too. A cause does not run out with time or distance. It only stops 
 actor no longer exists.
 
 Projectiles and explosions copy the cause of the reference that made them, and make one when it has
-none, so a trap's arrows and blasts carry it too. When a hit has no attacker of its own, such as a
-trap or hazard hit, the game reads the cause of the hit's source. If the cause is set, its actor
-counts as the attacker for the rest of the hit:
+none, so a trap's arrows and blasts carry it too.
 
-- The victim reacts to an attack by that actor. The friendly-hit allowances apply:
-  `iFriendHitNonCombatAllowed` (0), `iFriendHitCombatAllowed` (3),
-  `iAllyHitNonCombatAllowed` (3), and `iAllyHitCombatAllowed` (1,000).
-- Detection events and other uses of the hit's actor get the cause's actor too. Whether crime
-  counts the hit as an assault by that actor is not confirmed.
-- Aggression and the combat that follows go against that actor.
+The cause counts only when a hit has no attacker of its own, such as a trap or hazard hit. The game
+reads it near the end of the hit, after the damage, the stagger, the block, and the pain steps. So
+the damage, perks, and skills of the cause play no part, and the damage has no attacker: an NPC
+does not become the killer through this step. After that, the cause is the attacker for the
+victim's reaction, the same as for a normal blow by that actor. Detection events get the cause's
+actor too.
+
+With an NPC as the cause:
+
+1. Nothing happens when the victim is dead or has no AI, or when the cause is the victim itself or
+   an actor without AI data.
+2. The [friendly hit counts](../ai/hostility.md#friendly-fire) are not used. They exist only for
+   hits by the player, so the first hit counts.
+3. When the victim is not in combat with that NPC, an assault crime is made, with the NPC as the
+   criminal. Witnesses are looked for, and the alarm goes out. Combat against the NPC follows from
+   the alarm, by the normal rules.
+4. There is no gold. A bounty exists only when the criminal is the player.
+5. There is no crime when the victim is already hostile to that NPC, when the NPC is a guard, when
+   the victim is in a kill move, or when a crime faction rule ignores assaults on this victim.
+
+With the player as the cause, the friendly hit counts apply, and the assault gives a bounty. An
+actor with the "ignore friendly hits" flag then allows 1,000 hits.
 
 Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a dart
 trap. A dart hits a guard, and the guard treats the player as the attacker.

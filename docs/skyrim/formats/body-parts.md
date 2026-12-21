@@ -89,27 +89,50 @@ does not hold. Parts can also be listed by the `BPND` part type byte.
 
 A projectile hit, from an arrow or a spell, takes its part from the node of the actor the
 projectile touched. The contact point is the hit point, and the flight direction is the hit
-direction. A melee hit, or any other hit without a projectile, draws a line toward the target
-and takes the node of the target's model that the line crosses. From the player the line follows
-the aim and is 512 units long. From an NPC it runs from the attacker's torso to the target. When
-the line finds no point on the model, the hit point is 32 units along the line between the two.
+direction.
 
-The node gives a part type. When an actor's model is set up, each part's `BPNN` name is looked
-up in its skeleton. A hit walks up from the node it struck through its parents. The first node
-that is one of those part nodes gives the part type (`BPND` byte 5). When the walk reaches the
-actor's root first, the hit has no part, not the torso: no damage multiplier, no limb damage,
-and no roll below apply. A hit aimed at one limb takes the part whose actor value matches that
-limb instead. The hit keeps only the type. A later step asks the
-actor's `BPTD` for its part of that type. The part's to-hit chance is the weight of a roll with
-one candidate, so it only matters at 0: then no part is noted. Flag `0x40` does not choose the
-part; it changes the explode roll below.
+A melee hit, a bash, or any other hit without a projectile takes the target's hit body that is
+**closest to the attacker's weapon**:
+
+1. The start point is the world position of the attacker's weapon node: the right one, or the left
+   one for a left-hand blow. It is the same for the player and an NPC.
+2. The game measures the distance from that point to the shape of each hit body of the target on
+   the collision layers for actor bodies. A body without a normal body part number is left out.
+3. The body with the smallest distance wins. There is no useful limit. On a tie the first one in
+   the model's tree wins.
+
+The node gives a part type. When an actor's model is set up, each part's `BPNN` name is looked up
+in its skeleton. The game walks up from the node of the chosen body through its parents. The first
+node that is one of those part nodes gives the part type (`BPND` byte 5). When the walk reaches the
+actor's root first, the hit has no part, not the torso: no damage multiplier, no limb damage, and
+no roll below apply. The hit keeps only the type. A later step asks the actor's `BPTD` for its part
+of that type. The part's to-hit chance is the weight of a roll with one candidate, so it only
+matters at 0: then no part is noted. Flag `0x40` does not choose the part; it changes the explode
+roll below.
+
+Only the kill camera's attack system aims at one limb. The part is then the one whose actor value
+is the planned one, and when no part matches, the hit is noted as a hit on the head. A normal blow,
+arrow, spell, or script never aims at a limb.
+
+### The hit point and direction
+
+For a hit without a projectile, these serve blood and effects. They do not choose the part.
+
+- From the player, a line of 512 units runs from the player's look position along the aim, and the
+  game finds the target's hit body that the line meets first. A second ray, 256 units long, goes
+  from the same start toward the middle of that body, against the drawn model. Its first hit is
+  the hit point. When it misses, the hit point is on the aim line at the distance of the body.
+- From an NPC, or from a player whose line meets no body, the hit point lies 32 units from the
+  middle of the target's model, on the way to the middle of the attacker's model. The middle is
+  that of the model's bounds.
+- The direction is the way the weapon node moved since the swing's "pre-hit frame" event. When that
+  is not known, it runs from the attacker's middle to the target's middle.
 
 ### Damage multiplier
 
-The part's damage multiplier counts only for a weapon outside the melee animation types (hand to
-hand up to two-handed axe), so for bows, crossbows, and staffs. A melee weapon and a spell use 1.
-The multiplier never lowers a hit: the hit's damage multiplier becomes
-`max(multiplier so far, part multiplier)`.
+The game notes the part's damage multiplier for a bow, a staff, or a crossbow, keeping the larger
+of the value so far and the part's value. No step of the game reads the noted value, so the
+multiplier changes no damage.
 
 ### Limb damage
 
@@ -117,13 +140,24 @@ The multiplier never lowers a hit: the hit's damage multiplier becomes
 limb damage = damage / (target base Health * health percent / 100) * 100
 ```
 
-A health percent of 0 gives no limb damage. A base Health of 0 or less gives the raw damage. On
-the player, limb damage is multiplied by `fCombatPlayerLimbDamageMult` (0.5 in `Skyrim.esm`). Perk
-entry point Adjust Limb Damage (4) changes it last. The part's actor value then takes that much
-damage, as a damage change that a restore can undo. A part with actor value -1 is skipped. A hit
-that takes the value from above 0 to 0 or less marks a crippled limb.
+The value is worked out for each hit, but a limb's actor value changes only for a hit by a
+projectile. A melee hit changes no limb value. For each impact of the projectile on the target:
 
-Example: base Health 200, health percent 5, damage 20. The limb takes
+1. The damage goes to Health first. It is the final damage, after armour and block.
+2. The part of the impact's node is looked up. A part with actor value -1 is skipped.
+3. The formula gives the limb damage. A health percent of 0 gives none. A base Health of 0 or less
+   gives the raw damage.
+4. Perk entry point Adjust Limb Damage (4) changes it.
+5. The part's actor value takes that much damage, as a damage change that a restore can undo.
+
+`fCombatPlayerLimbDamageMult` (0.5 in `Skyrim.esm`) changes only the number kept with a hit on the
+player, not the actor value.
+
+A hit that takes the value from above 0 to 0 or less marks a crippled limb. The mark changes
+nothing else: it is read only to choose a kill camera shot, and no step reads the limb condition
+values. Every vanilla part has actor value -1, so no limb is ever hurt.
+
+Example: base Health 200, health percent 5, damage 20 from an arrow. The limb takes
 `20 / (200 * 0.05) * 100 = 200`.
 
 ### Dismember and explode
@@ -184,8 +218,17 @@ on walls near the struck actor.
 4. The first world surface the ray meets takes exactly one decal of that impact, with the
    impact's size and colour. The decal counts in `BPND` do not change how many.
 
-Blood farther from the camera than the game's particle distance (2048 in `Skyrim.esm`) is
-skipped.
+The blood of a hit has a distance limit only while the game is told that the scene is complex.
+This is a counter that an old script command raises and lowers. It starts at 0, and then no
+distance is tested. While it is above 0:
+
+- blood is skipped when the hit is in the camera's view and farther from the camera than
+  `fGunParticleCameraDistance` (2048 in `Skyrim.esm`);
+- the limit is divided by 2 to 4 on frames longer than 0.04 seconds;
+- the test is not made for NPCs that fight each other when more than 4 actors fight.
+
+The marks that a projectile leaves always use the distance: past it the full effect is left out,
+and the limit is also divided on slow frames.
 
 Example: a sword hits a bandit from the west. The spray points east, so the ray runs east and
 down, and its decal lands on the floor or a wall east of the bandit.

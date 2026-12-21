@@ -37,10 +37,18 @@ whose marker flags turn off activation. The fields are on the
 
 ### In the game
 
-The game finds the target with one sphere cast along the camera's view direction. The sphere has
-a radius of 16 units. The cast starts at the first-person eye point. In third person, the game
-adds only the sideways and the upward part of the over-the-shoulder camera offset, not the zoom
-distance, so zooming out does not shorten the reach. The cast skips the player's own body.
+The game finds the target with one sphere cast along the view direction of the world camera. The
+sphere has a radius of 16 units. The cast skips the player's own body. The start point depends on
+the view:
+
+| Camera | Start point |
+| --- | --- |
+| First person | The position of the first-person camera |
+| Third person, on a horse or dragon, bleedout | That position, plus the sideways and upward part of the over-the-shoulder offset, turned with the camera |
+| Furniture and other special views | That position alone |
+
+The zoom and the forward part of the offset are not used, so zooming out does not shorten the
+reach.
 
 | Reach | Cast length | Activate limit |
 | --- | --- | --- |

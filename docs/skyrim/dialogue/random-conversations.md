@@ -127,8 +127,8 @@ partner that is in another dialogue makes the game try again after 1 s.
 
 The answering quest's scene takes the pair. Both get an In Game Dialogue package. The target
 place is the partner, with the partner's radius plus 384 units. The scene's trigger distance is
-`iAISocialDistanceToTriggerEvent`, raised to 500 units when the speaker sees the partner or both
-sit or sleep, plus 20 when the speaker sits.
+`iAISocialDistanceToTriggerEvent`, raised to `iAIMaxSocialDistance` (500 units) when the speaker
+sees the partner or both sit or sleep, plus 20 when the speaker sits.
 
 - The scene pauses while the speaker walks. The partner gets a wait package, so it stays
   where it is.
@@ -136,9 +136,8 @@ sit or sleep, plus 20 when the speaker sits.
   one. A height difference of more than 20 units adds 20 units to the radius.
 - Once the speaker stands still, both turn to face each other, the partner gets the wait package
   again, and the scene resumes.
-- A scene line starts only when each speaker's head points within
-  `fAIMinAngleRangeToStartSceneDialogue` (20 degrees) of the partner. While the speaker moves at 5
-  units a second or more, the limit is `fAIMaxAngleRangeMovingToStartSceneDialogue` (80 degrees).
+- A scene line with the face target flag can wait for the speaker's head to turn
+  ([the head turn test](scenes.md#the-head-turn-test)).
 - A speaker that enters combat on the way gives up the walk.
 - The speaker walks. It runs only when the actor always runs. The walk has no time limit: the
   speaker paths again when its goal is more than 100 units from the partner.

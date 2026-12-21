@@ -83,9 +83,9 @@ Unblocked damage starts from the `WEAP` `DATA` base damage, scaled by skill and 
 ## Stagger
 
 Which hit staggers, with what magnitude and direction, follows the game's rule in
-[hit reactions](hit-reactions.md). A bash gives its target a large recoil
-(`recoilLargeStart`) and never staggers. A blocked hit raises `blockHitStart` on the target and
-`recoilStart` on the attacker. `staggerDirection` is written with the magnitude.
+[hit reactions](hit-reactions.md). A bash on a target that is starting an attack gives it a large
+recoil (`recoilLargeStart`) instead of a stagger. A blocked hit raises `blockHitStart` on the
+target and `recoilStart` on the attacker. `staggerDirection` is written with the magnitude.
 
 The Disarm perk spells only fire on a second roll: `iPerkAttackDisarmChance` (50) for an attack,
 `iPerkBlockDisarmChance` (50) for a bash. UESP "Skyrim:Block" gives the 50% chance for Disarming

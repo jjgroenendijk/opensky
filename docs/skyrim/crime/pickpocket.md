@@ -104,22 +104,63 @@ The game rolls a whole number from 0 to 99. The try fails when the roll is equal
 chance. Example: a chance of 60 on a target that sees the player drops to 35, so a roll from 35 to
 99 fails. A chance of 120 is capped at 90, so a roll from 90 to 99 still fails.
 
+The HUD message shows in every case. Then the game asks whether the target's current package is
+the special "warn the pickpocket" package. Nothing in the game makes that package, so this check
+never passes in the unmodified game.
+
 ```mermaid
 flowchart TD
-    F[Failed roll] --> D[Target now detects the player]
-    D --> W{Already warning the player?}
+    F[Failed roll] --> W{Target runs the warning package?}
     W -- yes --> X[Nothing more]
-    W -- no --> I{Target's faction ignores pickpocketing,<br/>or target is trespassing?}
-    I -- yes --> N[Says its PICN line. No crime, no combat]
-    I -- no --> C[Pickpocket crime, says its PICC line]
-    C --> A[Alarm sent when the crime has a faction]
-    A --> G{Target is a guard?}
-    G -- no --> H[Target marked alerted, attacks if no guard took the crime]
-    G -- yes --> P[Takes the crime and pursues: normal guard confrontation]
+    W -- no --> D["Target detects the thief at full strength (100),<br/>the thief detects the target"]
+    D --> J{"Player serving a jail sentence, in a faction<br/>with an escape bounty above 0?"}
+    J -- yes --> E[Counts as escaping. No pickpocket crime]
+    J -- no --> I{No crime test passes?}
+    I -- yes --> N[Says its no-crime line. No crime, no fight]
+    I -- no --> C["Pickpocket crime, target is the first witness,<br/>says its line, alarm goes out"]
+    C --> G{Target is a guard?}
+    G -- no --> H[Target attacks]
+    G -- yes --> P[Takes the crime and walks to the player]
 ```
 
-- The HUD shows the failure message in every case.
-- The crime costs the faction's pickpocket price, 25 gold when the faction sets none.
-- The thief also gets the recent theft mark, so a victim who comes to take items back attacks
-  instead ([crime reports](reports.md#the-alarm-package)).
-- A guard target does not attack at once unless the player is already an enemy of its faction.
+### The no crime test
+
+It passes when one of these holds:
+
+- the target is trespassing at that moment;
+- a faction of the target has the flag "do not report crimes against members" (`0x800`), and
+  factions added by a script count;
+- the target's crime faction ignores pickpocketing (`0x2000`), and the target is not a member of it.
+
+Being the target's friend does not help here.
+
+### The crime
+
+Other actors that detect the thief are added as witnesses. The crime can move to the crime faction
+of a witness or a guard. The bounty and its message come only when the thief is the player. The
+crime costs the faction's pickpocket price, 25 gold when the faction sets none.
+
+Whether a guard took the crime is decided at once. The mark is set only when an actor that is a
+guard handles the alarm, and at this moment only the target can do that. So:
+
+- A target that is not a guard always attacks. This is a normal start of combat, so its confidence
+  can still make it flee.
+- A guard target takes the crime and gets the package that walks to the player. It does not when
+  it is in combat, flees, is unconscious or restrained, or plays in a scene that may not be
+  interrupted. `iNumberGuardsCrimeResponse` limits how many guards come. The guard attacks only
+  when the player is already an enemy of its faction.
+- A guard that hears of the crime later, through the alarm, can still take it. That does not stop
+  the first fight.
+
+### Alerted
+
+"Alerted" is a mark on the NPC. While it is set, the NPC counts the player as hostile, whatever its
+normal reaction is. A teammate of the player ignores the mark. The first time it is set, the NPC
+also looks at its state again at once. It has no timer. It goes when a script or the console stops
+the actor's combat or its combat alarm, and when the crime is removed, for example when it is paid.
+
+### The recent theft mark
+
+The thief also gets the [recent theft mark](reports.md#the-recent-theft-mark), so a victim who
+comes to take items back attacks and becomes alerted. A theft or failed pickpocket on a later day
+clears the mark instead of setting it.

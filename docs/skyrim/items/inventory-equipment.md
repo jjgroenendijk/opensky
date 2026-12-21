@@ -13,20 +13,62 @@ A null `XOWN` means no owner. It does not mean "owned by form 0".
 
 One routine decides what an NPC wears. It takes off what the NPC wears, except items a script
 locked on, then puts on the items of its current outfit. It adds an outfit item the NPC no longer
-holds. Then two picks follow:
+holds. Then it picks armour, then weapons.
 
-- Armour, for a teammate only: for each body slot, low bit first, the held armour with the
-  highest armour rating for that actor, its temper, skill, and perks included. Clothing scores 0.
-  The score starts below any rating, and only a strictly higher one wins. On a tie the item held
-  in the larger count wins, then the first one found. A later slot's pick can take off an earlier
-  one it overlaps. Enchantment and value do not count.
-- A weapon, for every NPC: the score is the weapon's damage for that actor, times its speed, times
-  1.0 for melee or 0.2 for a bow or crossbow, times the combat style's melee or ranged weight. A
-  weapon only the player may use, or one the race cannot use, is skipped. The score starts at 0,
-  and only a strictly higher one wins; on a tie the larger count wins. Of two two-handed kinds the
-  higher one stays. One weapon is worn, and a bow or crossbow also takes the first matching
-  ammunition found. A dead or dying NPC, or one whose package puts weapons away or sleeps in a
-  bed, skips this step.
+### The armour pick
+
+Armour is picked for a teammate only, for body slots 0 to 31 in turn. The score of a held armour
+is its armour rating for this actor:
+
+```text
+skill factor = 1 + (2.5 - 1) x skill / 100
+rating = armour value with temper, skill factor, and the "ArmorPerks" actor value
+```
+
+The actor's armour rating perk entry point then changes the rating. 2.5 and 1 are
+`fArmorRatingMax` and `fArmorRatingBase`. The skill is heavy or light armour. The temper counts as
+it does for the player, and one keyword of the game's default objects doubles the temper part.
+
+- Clothing scores 0. The score to beat starts below every number, so clothing is worn when nothing
+  else fits the slot.
+- A slot whose worn item a script locked on is left alone.
+- Items of the actor's own base container are tested first, in record order. Given items come
+  after, in list order.
+- A strictly higher score wins. Among given items, a tie goes to the item with the higher gold
+  value: the base value with temper and enchantment, as the inventory shows it. Two tied items of
+  the base container keep the first one. The number of copies held does not count.
+- A later slot's pick can take off an earlier one it overlaps.
+
+### The weapon pick
+
+Weapons are picked for every living actor:
+
+1. For each animation type from sword to crossbow, except staff, the best weapon of that type is
+   found. Hand to hand is not in the list.
+2. The score is the weapon's damage with the actor's skill, times its speed, times 1.0 for melee
+   or 0.2 for a bow or crossbow, times the combat style's melee or ranged weight. The temper and
+   the perks do not count here.
+3. A bound weapon gets 100,000 more, so it always wins.
+4. A weapon only the player may use, or one the race cannot use, is left out. The score to beat
+   starts at 0.
+5. A tie between weapons of the base container goes to the higher gold value. A given weapon must
+   be strictly better.
+6. Of the best two-handed sword and the best two-handed axe, only the better one stays. On a tie
+   the axe stays.
+7. The best of all types is worn. On a tie the lower animation type wins, so a sword comes before
+   a dagger.
+
+With the normal INI file only one weapon is worn. A switch there allows the number of "geared up
+weapons" of the `NPC_` record instead. A bow or crossbow also takes ammunition. Every kind of
+ammunition scores 1, so the first matching one is worn, with its whole count.
+
+Example: a teammate with `OneHanded` 30 holds an iron sword and a tempered iron sword. The temper
+does not count, so the two score the same.
+
+A dead or dying NPC, or one whose package puts weapons away or sleeps in a bed, skips the weapon
+pick.
+
+### When the routine runs
 
 The routine runs when the NPC's 3D is built fresh with nothing worn, such as after a cell change or
 a load. It runs when armour or a weapon that is not bound moves between the player and a teammate,
