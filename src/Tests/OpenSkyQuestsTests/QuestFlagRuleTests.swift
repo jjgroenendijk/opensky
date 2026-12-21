@@ -24,11 +24,11 @@ struct QuestFlagRuleTests {
     /// does the same without text, and stage 30 has text but does not complete.
     private func runtime(
         _ store: WorldStateStore = WorldStateStore(), nextFlags: UInt16 = 0, aliasFlags: UInt32 = 0,
-        startFlags: UInt32 = 0
+        startFlags: UInt32 = 0, firstFlags: UInt16 = 0
     ) throws -> QuestRuntime {
         let nextQuest = QuestFixture.word("NAM0", 0x0200)
         var first = QuestFixture.editorID("First")
-        first += QuestFixture.general(flags: 0, type: 1)
+        first += QuestFixture.general(flags: firstFlags, type: 1)
         first += QuestFixture.word("QTGL", 0x0300)
         first += QuestFixture.stage(10)
         first += QuestFixture.logEntry(flags: 0x01, text: "done") + nextQuest
@@ -105,6 +105,16 @@ struct QuestFlagRuleTests {
         quests.globalValue = { _ in 100 }
         try quests.startQuest(quest)
         quests.globalValue = { _ in 250 }
+        #expect(quests.textGlobalValue(gold, on: quest) == 100)
+        #expect(try quests.updateInstanceGlobal(gold, on: quest))
+        #expect(quests.textGlobalValue(gold, on: quest) == 250)
+    }
+
+    /// A quest that runs from the start of the game copied the plugins' values.
+    @Test func aQuestRunningFromTheStartShowsThePluginsValue() throws {
+        var quests = try runtime(firstFlags: 0x0001)
+        quests.globalValue = { _ in 250 }
+        quests.authoredGlobalValue = { _ in 100 }
         #expect(quests.textGlobalValue(gold, on: quest) == 100)
         #expect(try quests.updateInstanceGlobal(gold, on: quest))
         #expect(quests.textGlobalValue(gold, on: quest) == 250)

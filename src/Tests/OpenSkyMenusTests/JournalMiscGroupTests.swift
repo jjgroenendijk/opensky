@@ -78,5 +78,9 @@ struct JournalMiscGroupTests {
         #expect(!rows.contains { $0.name == "Whiterun Bounty" })
         #expect(rows.map(\.category.rawValue) == rows.map(\.category.rawValue).sorted())
         #expect(rows.last?.category == .crime)
+        stats.increment("Whiterun Bounty", by: 40)
+        let bounty = JournalStatRow.rows(stats).last
+        #expect(bounty?.name == "Whiterun Bounty")
+        #expect(bounty?.value == 40)
     }
 }

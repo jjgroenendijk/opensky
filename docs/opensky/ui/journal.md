@@ -87,8 +87,8 @@ loaded area shows the invalid-tag text.
 
 ## Text replacement
 
-A quest that runs from the start of the game in OpenSky has no copies, because nothing started
-it. Its tags show the current value of each listed global until the quest starts again.
+A quest that runs from the start of the game stores no copies. Its tags show the value the plugins
+give each listed global, until `UpdateCurrentInstanceGlobal` or a new start stores a copy.
 
 ## Opening the journal
 

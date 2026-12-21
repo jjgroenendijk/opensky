@@ -14,7 +14,7 @@ nonisolated public enum MiscStatCategory: Int, CaseIterable, Sendable {
 nonisolated public struct MiscStat: Equatable, Sendable {
     public let name: String
     public let category: MiscStatCategory
-    /// False for the per-hold bounties.
+    /// False for the per-hold bounties, which show only above 0.
     public let isListed: Bool
 
     /// A "Favorite" stat shows a name, not a count, and `Game.QueryStat` reads it as 0.

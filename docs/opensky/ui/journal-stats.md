@@ -50,6 +50,9 @@ The quest type's stat is
 the one its name gives: main quests count "Main Quests Completed", Dawnguard quests (type 10)
 "Dawnguard Quests Completed", and so on. Every other stat stays 0 until a script counts it.
 
+The bounty of each hold, and the shared one of the Orc strongholds, follows the crime stats while it
+is above 0.
+
 The four "Favorite" rows show a name instead of a count: the weapon, the spell, the school, and
 the shout the player used most, or "None"
 ([general stats](../../skyrim/progression/statistics.md#favourites)).

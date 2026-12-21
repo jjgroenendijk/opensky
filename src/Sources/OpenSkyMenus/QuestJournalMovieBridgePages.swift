@@ -24,11 +24,12 @@ nonisolated public struct JournalStatRow: Equatable, Sendable {
     }
 
     /// Every listed stat in the catalog's order, 0 when never counted. A "Favorite"
-    /// stat shows its name from `favorites`, or "None".
+    /// stat shows its name from `favorites`, or "None". A hold's bounty shows only while
+    /// the player has one there.
     public static func rows(
         _ stats: MiscStatsState, favorites: [String: String] = [:]
     ) -> [JournalStatRow] {
-        MiscStats.catalog.filter(\.isListed).map {
+        MiscStats.catalog.filter { $0.isListed || stats.value($0.name) > 0 }.map {
             JournalStatRow(
                 name: $0.name, value: stats.value($0.name), category: $0.category,
                 text: $0.isText ? favorites[$0.name] ?? MiscStats.noFavorite : nil
