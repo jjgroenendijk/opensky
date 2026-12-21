@@ -133,12 +133,12 @@ nonisolated public struct ESSInspection: Sendable {
             let variables = papyrus.instances.reduce(0) { $0 + $1.variables.count }
             return [
                 "\(papyrus.strings.count) strings, \(papyrus.scripts.count) scripts, "
-                    + "\(papyrus.idWidth)-byte ids",
+                    + "\(papyrus.stringWidth)-byte string indices, \(papyrus.idWidth)-byte ids",
                 "\(papyrus.instances.count) instances with \(variables) variables",
                 "\(papyrus.references.count) references, \(papyrus.arrays.count) arrays",
                 "\(papyrus.activeScripts.count) active stacks, "
                     + "\(papyrus.suspendedStacks.count) suspended",
-                "stacks: " + (papyrus.stackStatus.blockedBy ?? "read")
+                "stacks and second part: " + (papyrus.stackStatus.blockedBy ?? "read")
             ]
         }
     }

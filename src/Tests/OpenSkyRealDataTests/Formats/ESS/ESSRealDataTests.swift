@@ -27,7 +27,9 @@ struct ESSRealDataTests {
             let survey = ESSChangeFormSurvey(file.changeForms)
             #expect(!file.plugins.isEmpty, "\(url.lastPathComponent) lists no plugins")
             #expect(survey.types.reduce(0) { $0 + $1.count } == file.changeForms.count)
-            #expect((try? file.papyrus()) != nil, "\(url.lastPathComponent) Papyrus table")
+            let papyrus = try #require(try file.papyrus())
+            #expect(papyrus.stackStatus == .complete, "\(url.lastPathComponent) Papyrus table")
+            #expect(!papyrus.instances.isEmpty)
         }
     }
 

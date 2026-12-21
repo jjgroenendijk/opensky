@@ -83,32 +83,48 @@ nonisolated public struct ESSPapyrus: Equatable, Sendable {
     public internal(set) var activeScriptNames: [UInt32: String] = [:]
     /// Suspended stacks, both lists, with the script each one calls where it is named.
     public internal(set) var suspendedStacks: [ESSPapyrusSuspendedStack] = []
-    /// How far the active stack data was read; everything before it is complete.
+    /// How far the data after the variables was read: the stacks and the table's second
+    /// part. Everything before it is complete.
     public internal(set) var stackStatus = ESSDecodeStatus.complete
-    /// Bytes per object and array id. UESP documents 4; a wider save reads as 8.
+    /// Bytes per object and array id, 4 or 8.
     public let idWidth: Int
+    /// Bytes per string index, 2 or 4.
+    public let stringWidth: Int
 
-    /// Tries 4-byte ids, then 8-byte ids, and keeps the first that reads cleanly.
+    /// Tries each known set of field widths and keeps the first that reads cleanly. When
+    /// none does, the error is the one of the most likely widths.
     public init(data: Data) throws(ESSError) {
+        var header = ESSReader(data)
+        let candidates = try ESSPapyrusWidths.candidates(
+            vmVersion: header.uint16("papyrus header")
+        )
         do throws(ESSError) {
-            self = try Self(data: data, idWidth: 4)
+            self = try Self(data: data, widths: candidates[0])
         } catch {
-            guard let wide = attempt({ try Self(data: data, idWidth: 8) }) else { throw error }
-            self = wide
+            for widths in candidates.dropFirst() {
+                if let papyrus = attempt({ try Self(data: data, widths: widths) }) {
+                    self = papyrus
+                    return
+                }
+            }
+            throw error
         }
     }
 
-    public init(data: Data, idWidth: Int) throws(ESSError) {
+    init(data: Data, widths: ESSPapyrusWidths) throws(ESSError) {
         var reader = ESSReader(data)
         vmVersion = try reader.uint16("papyrus header")
-        let stringCount = try Int(reader.uint16("papyrus string count"))
+        let stringCount = widths.string == 4
+            ? try reader.count32("papyrus strings", minimumElementSize: 2)
+            : try Int(reader.uint16("papyrus string count"))
         var strings: [String] = []
         for _ in 0 ..< stringCount {
             try strings.append(reader.wstring("papyrus string"))
         }
         self.strings = strings
-        self.idWidth = idWidth
-        let context = ESSPapyrusContext(strings: strings, idWidth: idWidth)
+        idWidth = widths.id
+        stringWidth = widths.string
+        let context = ESSPapyrusContext(strings: strings, widths: widths)
         scripts = try Self.readScripts(&reader, context)
         instances = try Self.readInstances(&reader, context)
         references = try Self.readReferences(&reader, context)

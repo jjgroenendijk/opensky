@@ -29,6 +29,8 @@ nonisolated extension ESSPapyrus {
                     ))
                 }
             }
+            try readQueuedUnbinds(&reader, context, vmVersion: papyrus.vmVersion)
+            try readSecondPart(&reader)
             return .complete
         } catch {
             return .partial(blockedBy: "stack data: \(error)")
@@ -105,18 +107,18 @@ nonisolated extension ESSPapyrus {
         let flag = try reader.uint8("frame flag")
         let functionType = try reader.uint8("frame function type")
         let script = try context.string(&reader, "frame script")
-        try reader.skip(4, "frame base name and event")
+        try reader.skip(2 * context.stringWidth, "frame base name and event")
         if flag & 0x01 == 0, functionType == 0 {
-            _ = try reader.uint16("frame status")
+            try reader.skip(context.stringWidth, "frame status")
         }
-        try reader.skip(2 + 2 + 2 + 4 + 1, "frame function header")
+        try reader.skip(2 + 2 * context.stringWidth + 4 + 1, "frame function header")
         let parameters = try Int(reader.uint16("frame parameters"))
-        try reader.skip(parameters * 4, "frame parameters")
+        try reader.skip(parameters * 2 * context.stringWidth, "frame parameters")
         let locals = try Int(reader.uint16("frame locals"))
-        try reader.skip(locals * 4, "frame locals")
+        try reader.skip(locals * 2 * context.stringWidth, "frame locals")
         let opcodes = try Int(reader.uint16("frame opcodes"))
         for _ in 0 ..< opcodes {
-            try skipInstruction(&reader)
+            try skipInstruction(&reader, context)
         }
         _ = try reader.uint32("frame")
         _ = try context.value(&reader)
@@ -131,30 +133,34 @@ nonisolated extension ESSPapyrus {
     ]
     private static let variadicOpcodes: Set<UInt8> = [0x17, 0x18, 0x19]
 
-    private static func skipInstruction(_ reader: inout ESSReader) throws(ESSError) {
+    private static func skipInstruction(
+        _ reader: inout ESSReader, _ context: ESSPapyrusContext
+    ) throws(ESSError) {
         let opcode = try reader.uint8("opcode")
         guard Int(opcode) < argumentCounts.count else {
             throw .invalidValue(context: "opcode \(opcode)")
         }
         for _ in 0 ..< argumentCounts[Int(opcode)] {
-            _ = try skipArgument(&reader)
+            _ = try skipArgument(&reader, context)
         }
         guard variadicOpcodes.contains(opcode) else { return }
-        let extra = try skipArgument(&reader)
+        let extra = try skipArgument(&reader, context)
         guard extra >= 0, extra <= reader.bytesRemaining else {
             throw .invalidCount(context: "opcode arguments", count: extra)
         }
         for _ in 0 ..< extra {
-            _ = try skipArgument(&reader)
+            _ = try skipArgument(&reader, context)
         }
     }
 
     /// Returns the value of an integer argument, which is how a variadic count is stored.
-    private static func skipArgument(_ reader: inout ESSReader) throws(ESSError) -> Int {
+    private static func skipArgument(
+        _ reader: inout ESSReader, _ context: ESSPapyrusContext
+    ) throws(ESSError) -> Int {
         let type = try reader.uint8("argument type")
         switch type {
         case 0: return 0
-        case 1, 2: try reader.skip(2, "string argument")
+        case 1, 2: try reader.skip(context.stringWidth, "string argument")
         case 3: return try Int(reader.int32("int argument"))
         case 4: try reader.skip(4, "float argument")
         case 5: try reader.skip(1, "bool argument")

@@ -35,14 +35,38 @@ nonisolated public enum ESSPapyrusElementKind: UInt8, Sendable {
     case boolean = 5
 }
 
-/// Reads string table references and variables with the table's id width.
+/// The table's two field widths in bytes. An early save has 2-byte string indices, and a
+/// save of form version 78 has 4-byte ones.
+nonisolated struct ESSPapyrusWidths: Equatable {
+    let string: Int
+    let id: Int
+
+    private static let narrow = Self(string: 2, id: 4)
+    private static let wideIDs = Self(string: 2, id: 8)
+    private static let wide = Self(string: 4, id: 8)
+
+    /// The widths to try, the likely ones for the table's VM version first.
+    static func candidates(vmVersion: UInt16) -> [Self] {
+        vmVersion >= 6 ? [wide, narrow, wideIDs] : [narrow, wideIDs, wide]
+    }
+}
+
+/// Reads string table references and variables with the table's field widths.
 nonisolated struct ESSPapyrusContext {
     let strings: [String]
-    /// Bytes per object and array id: 4, or 8 if the save uses wide ids.
-    let idWidth: Int
+    let widths: ESSPapyrusWidths
+
+    var idWidth: Int {
+        widths.id
+    }
+
+    var stringWidth: Int {
+        widths.string
+    }
 
     func string(_ reader: inout ESSReader, _ context: String) throws(ESSError) -> String {
-        let index = try Int(reader.uint16(context))
+        let index = stringWidth == 4
+            ? try Int(reader.uint32(context)) : try Int(reader.uint16(context))
         guard index < strings.count else {
             throw .invalidValue(context: "\(context) names string \(index) of \(strings.count)")
         }

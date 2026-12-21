@@ -80,6 +80,9 @@ public struct ESSPapyrusFixtureArray {
 
 public struct ESSPapyrusFixture {
     public var idWidth = 4
+    /// Bytes per string index, 2 or 4. The wide form also has a `uint32` string count.
+    public var stringWidth = 2
+    public var vmVersion: UInt16 = 4
     public var scripts: [ESSPapyrusFixtureScript] = []
     public var instances: [ESSPapyrusFixtureInstance] = []
     public var references: [ESSPapyrusFixtureReference] = []
@@ -93,6 +96,10 @@ public struct ESSPapyrusFixture {
     public var instructions: [Data] = []
     /// Function messages, each naming a script.
     public var functionMessages: [String] = []
+    /// Script instance ids queued to unbind.
+    public var queuedUnbinds: [UInt64] = []
+    /// Raw elements of each second part list, by the list's place from 0 to 20.
+    public var secondPart: [Int: [Data]] = [:]
     private var strings: [String] = []
 
     public init() {}
@@ -100,8 +107,8 @@ public struct ESSPapyrusFixture {
     public mutating func build() -> Data {
         let body = bodyBytes()
         var writer = BinaryWriter()
-        writer.writeUInt16(4)
-        writer.writeUInt16(UInt16(strings.count))
+        writer.writeUInt16(vmVersion)
+        writeStringNumber(strings.count, &writer)
         strings.forEach { ESSBytes.wstring($0, into: &writer) }
         writer.write(body)
         return writer.data
@@ -141,6 +148,7 @@ public struct ESSPapyrusFixture {
         }
         writeData(&writer)
         writeStacks(&writer)
+        writeSecondPart(&writer)
         return writer.data
     }
 
@@ -196,7 +204,7 @@ public struct ESSPapyrusFixture {
             writeString(stack.script, &writer)
             writeString(stack.script, &writer)
             writeString("OnUpdate", &writer)
-            writer.write(Data(count: 2 + 2 + 2 + 4 + 1 + 2 + 2))
+            writer.write(Data(count: 2 + 2 * stringWidth + 4 + 1 + 2 + 2))
             writer.writeUInt16(UInt16(instructions.count))
             instructions.forEach { writer.write($0) }
             writer.writeUInt32(0)
@@ -224,7 +232,22 @@ public struct ESSPapyrusFixture {
             writeValue(.null, &writer)
             writer.writeUInt32(0)
         }
+    }
+
+    private func writeSecondPart(_ writer: inout BinaryWriter) {
         writer.writeUInt32(0)
+        writer.writeUInt32(0)
+        writer.writeUInt32(UInt32(queuedUnbinds.count))
+        for id in queuedUnbinds {
+            writeID(id, &writer)
+            writer.writeUInt32(0)
+        }
+        writer.writeUInt16(5)
+        for list in 0 ..< 21 {
+            let elements = secondPart[list] ?? []
+            writer.writeUInt32(UInt32(elements.count))
+            elements.forEach { writer.write($0) }
+        }
     }
 
     private func writeOwner(_ writer: inout BinaryWriter) {
@@ -281,10 +304,18 @@ public struct ESSPapyrusFixture {
 
     private mutating func writeString(_ text: String, _ writer: inout BinaryWriter) {
         if let index = strings.firstIndex(of: text) {
-            writer.writeUInt16(UInt16(index))
+            writeStringNumber(index, &writer)
             return
         }
         strings.append(text)
-        writer.writeUInt16(UInt16(strings.count - 1))
+        writeStringNumber(strings.count - 1, &writer)
+    }
+
+    private func writeStringNumber(_ number: Int, _ writer: inout BinaryWriter) {
+        if stringWidth == 4 {
+            writer.writeUInt32(UInt32(number))
+        } else {
+            writer.writeUInt16(UInt16(number))
+        }
     }
 }

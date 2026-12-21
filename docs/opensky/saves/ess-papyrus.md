@@ -9,14 +9,23 @@ tags: [format, save, ess, papyrus]
 
 The table layout is on [the Skyrim page](../../skyrim/formats/ess-papyrus.md).
 
-OpenSky reads the table with 4-byte ids first and, only if that fails, with 8-byte ids. It names
+The table has two sets of field widths. An early save has a 2-byte string count, 2-byte string
+indices, and 4-byte ids. A save with VM version 6 has a 4-byte string count, 4-byte string
+indices, and 8-byte ids. OpenSky tries the widths that fit the VM version first, then the others
+(also 2-byte indices with 8-byte ids), and keeps the first that reads cleanly. It names
 the values of an instance by member order, and drops an instance whose count fits neither the
 script's own members nor the whole parent chain.
 
-OpenSky reads the stack data only to count the stacks and name the script each one runs.
+OpenSky reads the stack data only to count the stacks and name the script each one runs. The
+numbers of a `QuestStage` stack owner and of the lists after the stacks keep their width in
+both sets.
+
+After the stacks come the queued unbinds and the table's second part, 21 lists of timers and
+event registrations. OpenSky skips them to the last byte of the table, to prove that the read
+stayed in step. List 4a has no known layout; it was empty in all 22 real saves.
 
 Where UESP leaves the layout open, the stack read stops and the table records
-`partial(blockedBy:)` for the stacks only. Scripts, instances, and variables read before
+`partial(blockedBy:)` for the data after the variables only. Scripts, instances, and variables read before
 it stay complete.
 
 ## Writing

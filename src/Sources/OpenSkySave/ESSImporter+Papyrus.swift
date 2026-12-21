@@ -21,8 +21,13 @@ nonisolated extension ESSPapyrusImport {
             importer.report.update("scripts") { $0.skip("Papyrus table: \(error)") }
             return
         }
+        // A save has tens of thousands of instances, so each one needs a direct lookup.
+        let scripts = Dictionary(
+            papyrus.scripts.map { ($0.name.lowercased(), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         for instance in papyrus.instances {
-            importInstance(instance, papyrus: papyrus)
+            importInstance(instance, scripts: scripts)
         }
         importer.report.update("scripts") { category in
             category.drop("alias and other reference objects", count: papyrus.references.count)
@@ -41,7 +46,9 @@ nonisolated extension ESSPapyrusImport {
         }
     }
 
-    private func importInstance(_ instance: ESSPapyrusInstance, papyrus: ESSPapyrus) {
+    private func importInstance(
+        _ instance: ESSPapyrusInstance, scripts: [String: ESSPapyrusScript]
+    ) {
         guard case let .success(key) = importer.key(for: instance.form) else {
             importer.report.update("scripts") { $0.drop("instance on an unmapped form") }
             return
@@ -51,7 +58,7 @@ nonisolated extension ESSPapyrusImport {
             importer.report.update("scripts") { $0.drop("script \(instance.scriptName) not found") }
             return
         }
-        guard let names = memberNames(of: instance, papyrus: papyrus) else {
+        guard let names = memberNames(of: instance, scripts: scripts) else {
             importer.report
                 .update("scripts") { $0.drop("variable count differs from the definition") }
             return
@@ -95,10 +102,12 @@ nonisolated extension ESSPapyrusImport {
 
     /// The save lists a script's own members; an instance whose count matches the
     /// whole parent chain lists the parents' first.
-    private func memberNames(of instance: ESSPapyrusInstance, papyrus: ESSPapyrus) -> [String]? {
+    private func memberNames(
+        of instance: ESSPapyrusInstance, scripts: [String: ESSPapyrusScript]
+    ) -> [String]? {
         var chain: [ESSPapyrusScript] = []
         var name = instance.scriptName
-        while let script = papyrus.script(named: name), chain.count < 32 {
+        while let script = scripts[name.lowercased()], chain.count < 32 {
             chain.insert(script, at: 0)
             name = script.parent
         }
