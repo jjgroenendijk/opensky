@@ -58,13 +58,24 @@ struct SoulTrapTests {
         let inventory: FakeInventory
     }
 
-    private func session(_ gems: [FormID]) throws -> Session {
+    private static let mage = ReferenceKey.plugin(name: "base.esm", objectID: 0x0902)
+    private static let mageHolder = ActorValueHolder(
+        key: mage, subject: .actor(base: FormID(0x0F02)), cell: nil
+    )
+
+    private func session(
+        _ gems: [FormID], caster: ActorValueHolder = .player
+    ) throws -> Session {
         let world = FakeMagicWorld()
         let inventory = try FakeInventory(baselines: Gems.resolver())
         for gem in gems {
-            try inventory.add(gem, count: 1, to: .player)
+            try inventory.add(gem, count: 1, to: InventoryHolder(actor: caster))
         }
         world.inventory = inventory
+        world.residents = [Self.victim]
+        if caster.key != .player {
+            world.holders[caster.key] = caster
+        }
         world.holders[Self.victim] = ActorValueHolder(
             key: Self.victim, subject: .actor(base: FormID(0x0F01)), cell: nil
         )
@@ -91,7 +102,7 @@ struct SoulTrapTests {
                     kind: .spell,
                     record: .plugin(name: "base.esm", objectID: 0x600)
                 ),
-                caster: .player,
+                caster: caster.key,
                 on: holder
             )
         }
@@ -117,6 +128,37 @@ struct SoulTrapTests {
         #expect(trap.inventory.count(of: Gems.black, in: .player) == 0)
         #expect(trap.inventory.count(of: Gems.blackFilled, in: .player) == 1)
         #expect(trap.inventory.count(of: Gems.grand, in: .player) == 1)
+    }
+
+    /// An NPC's trap fills the NPC's own gem and shows the player nothing.
+    @Test func anNPCCasterFillsAGemItCarries() throws {
+        let trap = try session([Gems.common, Gems.petty], caster: Self.mageHolder)
+        try trap.inventory.add(Gems.petty, count: 1, to: .player)
+        let outcome = trap.coordinator.soulTrapping.noteDeath(of: Self.victim)
+        #expect(outcome == .trapped(TrappedSoul(size: .petty, isBlack: false), gem: Gems.petty))
+        let mage = InventoryHolder(actor: Self.mageHolder)
+        #expect(trap.inventory.copies(of: Gems.petty, in: mage) == [ItemCopy(soul: 1)])
+        #expect(trap.inventory.copies(of: Gems.petty, in: .player) == [.plain])
+        #expect(trap.world.notifications.isEmpty)
+        #expect(trap.coordinator.journalStat("Souls Trapped") == 0)
+    }
+
+    @Test func anNPCCastersBlackGemIsSwappedInItsOwnInventory() throws {
+        let trap = try session([Gems.black], caster: Self.mageHolder)
+        trap.world.npcs = [Self.victim]
+        trap.coordinator.soulTrapping.noteDeath(of: Self.victim)
+        let mage = InventoryHolder(actor: Self.mageHolder)
+        #expect(trap.inventory.count(of: Gems.black, in: mage) == 0)
+        #expect(trap.inventory.count(of: Gems.blackFilled, in: mage) == 1)
+        #expect(trap.inventory.count(of: Gems.blackFilled, in: .player) == 0)
+    }
+
+    @Test func aDeadCastersTrapFillsNothing() throws {
+        let trap = try session([Gems.petty], caster: Self.mageHolder)
+        trap.coordinator.soulTrapping.noteDeath(of: Self.mage)
+        #expect(trap.coordinator.soulTrapping.noteDeath(of: Self.victim) == nil)
+        let mage = InventoryHolder(actor: Self.mageHolder)
+        #expect(trap.inventory.copies(of: Gems.petty, in: mage) == [.plain])
     }
 
     @Test func noGemLargeEnoughFillsNothing() throws {

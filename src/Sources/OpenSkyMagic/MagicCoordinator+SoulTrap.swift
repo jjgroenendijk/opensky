@@ -1,6 +1,5 @@
 // The session side of soul trap: a death under the effect, or `Actor.TrapSoul`, fills
-// the smallest empty gem the player carries. Only the player's gems are filled; an NPC
-// caster's trap catches nothing. See docs/skyrim/magic/soul-trap.md.
+// the smallest empty gem the caster carries. See docs/skyrim/magic/soul-trap.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -21,6 +20,7 @@ extension MagicCoordinator.SoulTrapping {
         of victim: ReferenceKey,
         killer: ReferenceKey? = nil
     ) -> SoulTrapOutcome? {
+        dispelTraps(castBy: victim)
         guard
             let effects = coordinator.effects,
             let holder = coordinator.world.actorValueHolder(for: victim)
@@ -37,28 +37,48 @@ extension MagicCoordinator.SoulTrapping {
         return outcome
     }
 
+    /// A soul trap ends when its caster dies, and fills no gem.
+    private func dispelTraps(castBy caster: ReferenceKey) {
+        let holders = ([.player] + coordinator.world.residentActorKeys())
+            .compactMap { coordinator.world.actorValueHolder(for: $0) }
+        coordinator.withEffects { effects in
+            for holder in holders {
+                let traps = Set(effects.active(on: holder).filter {
+                    $0.caster == caster && effects.rule(of: $0) == .world(.soulTrap)
+                }.map(\.sequence))
+                guard !traps.isEmpty else { continue }
+                effects.dispel(on: holder) { traps.contains($0.sequence) }
+            }
+        }
+    }
+
     /// `Actor.TrapSoul`: fills a gem the caster carries with `victim`'s soul.
     @discardableResult
     public func trapSoul(of victim: ReferenceKey, by caster: ReferenceKey) -> SoulTrapOutcome {
         guard
-            caster == .player,
             let inventory = coordinator.world.inventory,
             let effects = coordinator.effects,
-            let holder = coordinator.world.actorValueHolder(for: victim)
+            let holder = coordinator.world.actorValueHolder(for: victim),
+            let carrier = coordinator.world.actorValueHolder(for: caster)
+                .map(InventoryHolder.init(actor:))
         else { return .notFilled }
         let soul = SoulTrap.soul(
             level: effects.values.baseline(of: holder).level,
             isNPC: coordinator.world.actorHasKeyword("ActorTypeNPC", on: holder),
             settings: coordinator.rules.soulTrap
         )
-        guard let chosen = SoulTrap.gem(for: soul, among: carriedGems(inventory)) else {
-            coordinator.world.postNotification(coordinator.texts.magic.word(
-                "sSoulGemTooSmall",
-                or: "No soul gem large enough"
-            ))
+        guard let chosen = SoulTrap.gem(for: soul, among: carriedGems(inventory, of: carrier))
+        else {
+            if caster == .player {
+                coordinator.world.postNotification(coordinator.texts.magic.word(
+                    "sSoulGemTooSmall",
+                    or: "No soul gem large enough"
+                ))
+            }
             return .noGem(soul)
         }
-        fill(chosen, with: soul, in: inventory)
+        fill(chosen, with: soul, in: inventory, of: carrier)
+        guard caster == .player else { return .trapped(soul, gem: chosen.item) }
         coordinator.incrementStat("Souls Trapped")
         coordinator.world.postNotification(coordinator.texts.magic.word(
             "sSoulCaptured",
@@ -67,14 +87,16 @@ extension MagicCoordinator.SoulTrapping {
         return .trapped(soul, gem: chosen.item)
     }
 
-    /// The player's soul gems, one candidate per held copy.
-    func carriedGems(_ inventory: any InventoryAccess) -> [SoulGemCandidate] {
+    /// `holder`'s soul gems, one candidate per held copy.
+    func carriedGems(
+        _ inventory: any InventoryAccess, of holder: InventoryHolder = .player
+    ) -> [SoulGemCandidate] {
         let gems = inventory.baselines.items.soulGems
-        return Set(inventory.inventory(of: .player).stacks.map(\.item))
+        return Set(inventory.inventory(of: holder).stacks.map(\.item))
             .sorted { $0.rawValue < $1.rawValue }
             .flatMap { item -> [SoulGemCandidate] in
                 guard let gem = gems[item.rawValue] else { return [] }
-                return inventory.copies(of: item, in: .player).map {
+                return inventory.copies(of: item, in: holder).map {
                     SoulGemCandidate(item: item, gem: gem, copy: $0)
                 }
             }
@@ -85,18 +107,19 @@ extension MagicCoordinator.SoulTrapping {
     private func fill(
         _ gem: SoulGemCandidate,
         with soul: TrappedSoul,
-        in inventory: any InventoryAccess
+        in inventory: any InventoryAccess,
+        of holder: InventoryHolder
     ) {
         if
             let linked = gem.gem.linkedGem,
             Int(soul.size.rawValue) >= gem.capacity,
-            attempt({ try inventory.remove(gem.item, count: 1, from: .player) }) != nil
+            attempt({ try inventory.remove(gem.item, count: 1, from: holder) }) != nil
         {
-            _ = attempt { try inventory.add(linked, count: 1, to: .player) }
+            _ = attempt { try inventory.add(linked, count: 1, to: holder) }
             return
         }
         let size = soul.size.rawValue
-        inventory.editCopy(of: gem.item, in: .player, where: { $0 == gem.copy }, { $0.soul = size })
+        inventory.editCopy(of: gem.item, in: holder, where: { $0 == gem.copy }, { $0.soul = size })
     }
 }
 
