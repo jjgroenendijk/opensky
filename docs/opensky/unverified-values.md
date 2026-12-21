@@ -144,7 +144,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Quest items in jail | They stay on the player in every stay; a real jail hides them from the inventory menu | [jail](../skyrim/crime/jail.md#the-two-parameters-in-the-game) |
 | Lockpick widening per broken pick | Counts the picks broken on the open lock only | [locks](world/locks.md) |
 | Ingredient use settings | Not read: the install adds 0 uses, so no effect is ever taught | [alchemy](items/alchemy.md) |
-| Tempering skill use | Condition gain from `fHealthDataValue1`, one step per level | [crafting](items/crafting.md) |
 | Made enchantment default name | The base names joined by ` + ` when the player gives none | [enchanting](items/enchanting.md#enchanting-menu) |
 | Forge tab of each material keyword | Iron banded, steel plate, scaled, Stormcloak, dragonplate, dragonscale, and dragonbone as listed; other materials, such as silver and the Dawnguard sets, go under Misc | [crafting](ui/crafting-menu.md#crafting-menu) |
 | Lock with no `XLOC` | Level 1 when Papyrus locks it | [locks](world/locks.md) |

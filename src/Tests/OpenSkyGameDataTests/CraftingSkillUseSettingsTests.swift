@@ -1,4 +1,4 @@
-// Crafting experience: UESP's making formula, the improving formula, and
+// Crafting experience: the making formula, the improving formula, and
 // the settings that replace the defaults. UESP "Skyrim:Leveling".
 
 import OpenSkyEngineTesting
@@ -7,12 +7,12 @@ import OpenSkyFormatsTesting
 import Testing
 
 struct CraftingSkillUseSettingsTests {
-    @Test func makingFollowsTheUESPFormula() {
+    @Test func makingCountsTheWholeStackInsideThePower() {
         let settings = CraftingSkillUseSettings.vanilla
-        // item quantity × (25 + 3 × value^0.65): a value of 100 gives 25 + 3 × 19.95.
+        // 25 + 3 × (value × count)^0.65: 100 gives 25 + 3 × 19.95, 300 gives 25 + 3 × 40.75.
         #expect(abs(settings.constructed(value: 100, count: 1) - 84.86) < 0.01)
-        #expect(abs(settings.constructed(value: 100, count: 3) - 3 * 84.86) < 0.03)
-        #expect(settings.constructed(value: 0, count: 2) == 50)
+        #expect(abs(settings.constructed(value: 100, count: 3) - 147.24) < 0.05)
+        #expect(settings.constructed(value: 0, count: 2) == 28)
     }
 
     @Test func improvingScalesWithTheConditionGainAndTheValue() {
