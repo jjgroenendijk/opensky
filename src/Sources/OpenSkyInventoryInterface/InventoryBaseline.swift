@@ -293,3 +293,61 @@ nonisolated public struct InventoryBaselineResolver {
         }
     }
 }
+
+// MARK: - A reset with a quest item inside
+
+nonisolated extension InventoryBaselineResolver {
+    /// What `held` becomes when its owner resets with a quest item inside: the items that
+    /// came from leveled lists at `frozenLevel` go, and the lists roll again at the live
+    /// level. Everything else stays (docs/skyrim/world/cell-reset.md#what-resets).
+    public func rerolled(
+        _ held: ReferenceInventoryState, of holder: InventoryHolder, frozenLevel: Int?
+    ) -> ReferenceInventoryState {
+        var result = held
+        for stack in leveledStacks(of: holder, frozenLevel: frozenLevel) {
+            let count = min(stack.count, result.count(of: stack.item))
+            guard count > 0 else { continue }
+            result = attempt {
+                try result.removing(stack.item, count: count, owner: holder.key)
+            } ?? result
+        }
+        let rolled = leveledStacks(of: holder, frozenLevel: nil)
+        for stack in rolled where stack.count >= 1 {
+            result = attempt {
+                try result.adding(stack.item, count: stack.count, owner: holder.key)
+            } ?? result
+        }
+        let worn = baseline(of: holder, frozenLevel: nil).equipped.filter { item in
+            rolled.contains { $0.item == item }
+        }
+        return result.settingEquipped(result.equipped + worn)
+    }
+
+    /// The part of `holder`'s baseline that its leveled lists rolled.
+    private func leveledStacks(of holder: InventoryHolder, frozenLevel: Int?) -> [InventoryStack] {
+        guard let roll = roll(of: holder, frozenLevel: frozenLevel) else { return [] }
+        var stacks: [InventoryStack] = []
+        switch holder.owner {
+        case let .container(base):
+            for entry in items.container(base)?.entries ?? [] where isLeveled(entry.item) {
+                expand(entry.item, count: entry.count, roll: Roll(roll), into: &stacks)
+            }
+        case let .actor(base):
+            let templates = actors.rolling(roll)
+            guard let resolved = attempt({ try templates.resolve(base: base) }) else { return [] }
+            let own = templates.roll(for: base)
+            for outfit in [resolved.defaultOutfit.value, resolved.sleepOutfit].compactMap(\.self) {
+                for item in outfits[outfit.rawValue]?.items ?? [] where isLeveled(item) {
+                    expand(item, count: 1, roll: Roll(own), into: &stacks)
+                }
+            }
+            let carried = attempt { try templates.resolveCarriedItems(base: base).value } ?? []
+            for entry in carried where isLeveled(entry.item) {
+                expand(entry.item, count: entry.count, roll: Roll(own), into: &stacks)
+            }
+        case .player, .generated:
+            break
+        }
+        return ReferenceInventoryState(stacks: stacks).stacks
+    }
+}

@@ -31,6 +31,18 @@ enum GameSessionScopeCellReset {
             return provider.rules.encounterZoneStore?.resolve(zone, fromPlugin: plugin)?
                 .zone.flags.contains(.neverResets) ?? false
         }
+        queries.ownZoneNeverResets = { entry in
+            let links = entry.placedReference?.details.links ?? entry.placedActor?.details.links
+            return links?["XEZN"].flatMap {
+                provider.rules.encounterZoneStore?.resolve(
+                    $0, fromPlugin: FormIDResolver.loadOrderSpaceName
+                )
+            }?.zone.flags.contains(.neverResets)
+        }
+        queries.inventoryWithQuestItem = { [weak scope] entry in
+            guard let scope else { return nil }
+            return Self.inventoryWithQuestItem(entry, scope: scope, provider: provider)
+        }
         queries.isCleared = { [weak store] scene in
             guard
                 let link = scene.locationLink, let plugin = scene.ownerPluginName,
@@ -83,6 +95,26 @@ enum GameSessionScopeCellReset {
                 in: attachment.scene.location, sequence: store.nextJournalSequence
             )
         }
+    }
+
+    /// Nil when `entry` holds no item that a quest alias holds.
+    private static func inventoryWithQuestItem(
+        _ entry: RuntimeReferenceEntry, scope: GameSessionScope, provider: WorldDataStores
+    ) -> ReferenceInventoryState? {
+        let store = scope.worldState
+        guard
+            let baselines = provider.inventoryBaselines,
+            let held = store.component(ReferenceInventoryState.self, for: entry.key)
+        else { return nil }
+        let questItems = scope.inventory.scriptItems.questItems
+        guard held.stacks.contains(where: { questItems.contains($0.item) }) else { return nil }
+        let holder = InventoryHolder(
+            key: entry.key, owner: inventoryOwner(of: entry, baselines: baselines),
+            cell: store.delta(for: entry.key)?.cell
+        )
+        return baselines.rerolled(
+            held, of: holder, frozenLevel: store.frozenLeveledLevel(of: entry.key)
+        )
     }
 
     private static func inventoryOwner(

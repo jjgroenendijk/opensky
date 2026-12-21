@@ -17,6 +17,10 @@ cell.
 The departures are saved in the `CRST` chunk
 ([save chunks](../formats/save-world-chunks.md#crst-cell-resets)).
 
+When a reference holds a quest item, OpenSky finds what its leveled lists gave from the player
+level the reference froze ([leveled lists](../../skyrim/items/leveled-lists.md)). It takes those
+items out, as far as they are still there, and rolls the lists again at the player's level now.
+
 ## A script reset
 
 OpenSky

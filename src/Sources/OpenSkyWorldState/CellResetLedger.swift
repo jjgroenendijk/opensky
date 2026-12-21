@@ -38,10 +38,10 @@ nonisolated public struct CellResetSettings: Equatable, Sendable {
         return settings
     }
 
-    /// A cell resets when the player comes back after enough game hours away. A
+    /// A cell resets when the player comes back after more than the set game hours. A
     /// cleared location waits the longer interval.
     public func isDue(departedAt departure: Double, now: Double, cleared: Bool) -> Bool {
         guard departure.isFinite, now.isFinite else { return false }
-        return now - departure >= Double(cleared ? clearedHours : hours)
+        return now - departure > Double(cleared ? clearedHours : hours)
     }
 }
