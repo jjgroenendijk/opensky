@@ -37,6 +37,9 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     public typealias BreathPhase = DragonBreathPhase
 
     public var landingRequested = false
+    /// Started by calling a landing off; while it runs, land and cancel orders are ignored.
+    public var landTimer: Float = 0
+    static let landTimerSeconds: Float = 3
     public var lockedTarget: ReferenceKey?
     public var isAttacking = false
     /// The target the last Switch Target order picked.
@@ -50,8 +53,14 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     /// The actors gathered when the lock was taken, in order. A dropped target passes
     /// the lock to the next one.
     public var lockCandidates: [ReferenceKey] = []
+    /// A world-map fast travel the dragon flies.
+    public var travel: RiddenDragonTravel?
 
     public init() {}
+
+    public var isFastTravelling: Bool {
+        travel != nil
+    }
 
     /// Ends the lock and the attack on its target.
     mutating func unlock() {
@@ -148,6 +157,10 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     /// The flight goal: land when asked, circle the target when attacking, else circle
     /// home. `target` is nil once the target is dead or gone.
     func goal(home fallback: SIMD3<Float>, target: SIMD3<Float>?) -> DragonFlightGoal {
+        // The flight package circles the travel point as it circles home.
+        if let travel {
+            return .circle(center: travel.point, radius: Self.circleRadius)
+        }
         if landingRequested {
             return .ground(nil)
         }

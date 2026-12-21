@@ -33,8 +33,9 @@ extension MapWorldAdapter {
         return context
     }
 
+    /// A ridden dragon in the air flies to the marker in place of the teleport.
     public func travel(to marker: MapMarkerSite) -> Bool {
-        travel.travel(to: marker)
+        game.mountWorld.flyToMarker(marker.position) || travel.travel(to: marker)
     }
 
     public var questTargets: [QuestTargetMarker] {

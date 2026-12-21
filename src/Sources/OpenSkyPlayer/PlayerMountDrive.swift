@@ -26,6 +26,8 @@ public struct PlayerMountDriveStart {
     public var angularAccelerationTime: Float = 1
     /// The race's mount camera offset (`HorseRace` (0, -300, 0)).
     public var cameraOffset = SIMD3<Float>(0, -300, 0)
+    /// The race's flight radius times the mount's scale (`DragonRace` 400); 0 for none.
+    public var flightRadius: Float = 0
 
     public init(
         mount: ReferenceKey, kind: MountKind, saddleBone: String, feet: SIMD3<Float>,

@@ -25,6 +25,8 @@ public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
+    var idleWorld: any IdleWorldPort { get }
+    var dragonFlight: any DragonFlightPort { get }
     var mapWorld: any MapWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
@@ -44,6 +46,11 @@ extension RagdollRecoveryAdapter {
         of key: ReferenceKey,
         killer: ReferenceKey?
     ) -> ZeroHealthOutcome {
+        // A kill move holds both actors' deaths back, and flight holds a dragon's
+        // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
+        if game.idleWorld.idles.holdsDeath(of: key) || game.dragonFlight.holdsDeath(of: key) {
+            return .deferred
+        }
         guard let bridge = game.scripts.bridge else { return .dies }
         if bridge.scriptedState(of: key).flag(ScriptedStateName.deferredKill) == true {
             return .deferred
@@ -146,7 +153,8 @@ extension RagdollRecoveryAdapter {
         do {
             let streamer = game.streamer
             let facing = yaw ?? streamer.actors.riddenHold(of: key)?.yaw ?? 0
-            streamer.steerRiddenActor(key, to: feet, yaw: facing)
+            // The start of a get-up sets the tilt to 0 (docs/skyrim/actors/actor-tilt.md).
+            streamer.steerRiddenActor(key, to: feet, yaw: facing, flightAngles: .zero)
         }
         // The pose matcher picks the get-up clip by this variable before the event starts it.
         let swimming = getsUpSwimming(key, root: feet)

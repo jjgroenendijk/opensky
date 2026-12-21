@@ -1,4 +1,5 @@
 import Foundation
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import simd
 
@@ -22,6 +23,10 @@ nonisolated public enum MountCommand: Equatable, Sendable {
     case notify(String)
     /// The ridden dragon breathes at its locked target.
     case dragonBreath(ReferenceKey, at: ReferenceKey)
+    /// The mount says its line of the `DIAL` subtype, such as `FMAT`.
+    case sayLine(ReferenceKey, FourCC)
+    /// The mount's AI resets, which ends its fight.
+    case endMountCombat(ReferenceKey)
 }
 
 nonisolated public enum MountPhase: Equatable, Sendable {

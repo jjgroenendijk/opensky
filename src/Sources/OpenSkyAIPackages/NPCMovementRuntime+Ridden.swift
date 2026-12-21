@@ -9,10 +9,11 @@ import OpenSkyWorldState
 extension NPCMovementRuntime {
     /// Moves an actor something else steers, such as a ridden horse or a flying dragon.
     public mutating func steerRidden(
-        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?,
+        flightAngles: SIMD2<Float>? = nil
     ) {
         guard var hold = ridden[actor] else { return }
-        let crossed = hold.move(to: feet, yaw: yaw, cell: cell)
+        let crossed = hold.move(to: feet, yaw: yaw, cell: cell, flightAngles: flightAngles)
         ridden[actor] = hold
         if crossed {
             onPersist?(hold.persistence(reason: .cellHandoff))

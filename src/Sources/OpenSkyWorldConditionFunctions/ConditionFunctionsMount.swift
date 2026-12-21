@@ -18,6 +18,8 @@ nonisolated public struct MountConditionResolution: ConditionResolution, Sendabl
     public let playersLastMount: ReferenceKey?
     /// The mounts in the air, such as a tamed dragon.
     public let flyingMounts: Set<ReferenceKey>
+    /// The mounts that fly a world-map fast travel.
+    public var fastTravellingMounts: Set<ReferenceKey> = []
     /// `GetFlyingState` of each actor that is not on the ground.
     public var flyingStates: [ReferenceKey: Int32] = [:]
     /// No actor flies in an interior.
@@ -82,15 +84,17 @@ nonisolated public enum ConditionFunctionsMount {
             let requests = call.context.mounts.hastyLandRequests
             return mount(call) { _, key, _ in ConditionFunctions.isTrue(requests.contains(key)) }
         })
-        // OpenSky has no flying patrol or fast travel.
-        let flight: [String: UInt16] = [
-            "IsFlyingMountPatrolQueud": 732, "IsFlyingMountFastTravelling": 733
-        ]
-        for (name, index) in flight.sorted(by: { $0.key < $1.key }) {
-            registry.register(ConditionFunction(index: index, name: name) { call in
-                mount(call) { _, _, _ in 0 }
-            })
-        }
+        let fastTravelling = "IsFlyingMountFastTravelling"
+        registry.register(ConditionFunction(index: 733, name: fastTravelling) { call in
+            let travelling = call.context.mounts.fastTravellingMounts
+            return mount(call) { mounts, key, _ in
+                ConditionFunctions.isTrue(mounts[key].map(travelling.contains) ?? false)
+            }
+        })
+        // OpenSky has no flying patrol.
+        registry.register(ConditionFunction(index: 732, name: "IsFlyingMountPatrolQueud") { call in
+            mount(call) { _, _, _ in 0 }
+        })
     }
 
     private static func mount(

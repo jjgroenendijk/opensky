@@ -17,12 +17,11 @@ extension MountCoordinator {
         let foundCandidate = dragonOrders.takeLockButton(
             (input.jump, input.jumpHeld), isToggle: lockIsToggle
         ) { world?.lockCandidates() ?? [] }
-        let mayFight = world?.riddenMountMayStartCombat() ?? false
-        if
-            let last = dragonOrders.lastSneak, last != input.sneak,
-            dragonOrders.isAttacking || mayFight
-        {
-            _ = dragonOrders.toggleAttack()
+        dragonOrders.landTimer = max(0, dragonOrders.landTimer - input.dt)
+        var commands = advanceTravel(drive, deltaTime: input.dt)
+        let mayFight = dragonOrders.travel == nil && world?.riddenMountMayStartCombat() == true
+        if let last = dragonOrders.lastSneak, last != input.sneak {
+            commands += orderAttack(drive, mayFight: mayFight)
         }
         dragonOrders.lastSneak = input.sneak
         if let locked = dragonOrders.lockedTarget, world?.livingActorFeet(locked) == nil {
@@ -43,12 +42,15 @@ extension MountCoordinator {
             world: stepWorld
         )
         let pose = drive.transform
-        var commands: [MountCommand] = [
+        commands += [
             .steerMount(drive.mount, feet: pose.feet, yaw: pose.yaw),
             .reportMountEvents(drive.mount, step.graph)
         ]
         if !foundCandidate {
-            commands.append(.notify(settings.noLockTargetMessage))
+            commands += [
+                .notify(settings.noLockTargetMessage),
+                .sayLine(drive.mount, RiddenDragonLine.noTarget)
+            ]
         }
         let fired = step.graph.contains {
             $0.caseInsensitiveCompare(DragonFlightGraphNames.breathFire) == .orderedSame
@@ -68,6 +70,67 @@ extension MountCoordinator {
         return commands
     }
 
+    /// The attack order (a sneak change). It ends a fast travel. Turning the attack on
+    /// asks the start-combat check: the dragon accepts the target, or rejects it.
+    private func orderAttack(_ drive: PlayerMountDrive, mayFight: Bool) -> [MountCommand] {
+        let travelling = dragonOrders.travel != nil
+        dragonOrders.travel = nil
+        guard !dragonOrders.isAttacking else {
+            _ = dragonOrders.toggleAttack()
+            return []
+        }
+        guard dragonOrders.lockedTarget != nil else { return [] }
+        let fights = mayFight || world?.riddenMountMayStartCombat() == true
+        guard fights else { return [.sayLine(drive.mount, RiddenDragonLine.rejectTarget)] }
+        // A target accepted during a trip calls a landing off silently.
+        if travelling {
+            dragonOrders.landingRequested = false
+        }
+        _ = dragonOrders.toggleAttack()
+        return [.sayLine(drive.mount, RiddenDragonLine.acceptTarget)]
+    }
+
+    /// One step of a fast travel. Resetting the dragon's AI ends its fight; the arrival
+    /// leaves it circling the destination.
+    private func advanceTravel(_ drive: PlayerMountDrive, deltaTime: Float) -> [MountCommand] {
+        guard var travel = dragonOrders.travel else { return [] }
+        let result = travel.step(deltaTime: deltaTime, reads: travelReads(drive))
+        dragonOrders.travel = travel
+        switch result {
+        case .going:
+            return []
+        case .resetAI:
+            dragonOrders.unlock()
+            dragonOrders.landingRequested = false
+            return [.endMountCombat(drive.mount)]
+        case .arrived:
+            // The end of a trip calls a landing off silently.
+            dragonOrders.travel = nil
+            dragonOrders.landingRequested = false
+            dragonOrders.home = travel.destination
+            return [.sayLine(drive.mount, RiddenDragonLine.destinationReached)]
+        }
+    }
+
+    private func travelReads(_ drive: PlayerMountDrive) -> RiddenTravelReads {
+        world?.riddenTravelReads()
+            ?? RiddenTravelReads(player: drive.transform.feet, waitMarker: nil, queuedLoads: 0)
+    }
+
+    /// A world-map fast travel while riding a dragon in the air: the dragon flies there.
+    /// - Returns: false when the player rides no flying dragon, so the teleport runs.
+    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
+        guard
+            let drive, drive.kind == .dragon, phase == .riding,
+            drive.flight?.phase.isFlying == true
+        else { return false }
+        dragonOrders.travel = RiddenDragonTravel(
+            destination: destination, home: dragonOrders.home ?? drive.transform.feet,
+            reads: travelReads(drive)
+        )
+        return true
+    }
+
     /// Switch Target, the hotkeys 1 (back) and 2 (forward) while a dragon flies.
     /// - Returns: false when the player rides no dragon, so the hotkey uses its favourite.
     public func switchDragonTarget(forward: Bool) -> Bool {
@@ -76,18 +139,28 @@ extension MountCoordinator {
         return true
     }
 
-    /// The land order, or calling it off. A dragon in its approach clip lands anyway.
+    /// The land order, or calling it off. Both wait while the land timer runs, and only
+    /// calling it off starts the timer. A dragon in its approach clip lands anyway.
     func orderLanding(_ drive: PlayerMountDrive) -> [MountCommand] {
+        guard dragonOrders.landTimer == 0 else { return [] }
         guard dragonOrders.landingRequested else {
+            guard drive.flight?.phase.isFlying == true else { return [] }
             guard world?.allowsFlyingMountLandingRequests() ?? true else {
                 return [.notify(settings.cannotLandMessage)]
             }
             dragonOrders.landingRequested = true
-            return [.notify(settings.landingMessage)]
+            dragonOrders.travel = nil
+            return [
+                .notify(settings.landingMessage), .sayLine(drive.mount, RiddenDragonLine.land)
+            ]
         }
         guard drive.flight?.isApproaching != true else { return [] }
         dragonOrders.landingRequested = false
-        return [.notify(settings.cancelLandingMessage)]
+        dragonOrders.landTimer = RiddenDragonOrders.landTimerSeconds
+        return [
+            .notify(settings.cancelLandingMessage),
+            .sayLine(drive.mount, RiddenDragonLine.cancelLand)
+        ]
     }
 }
 

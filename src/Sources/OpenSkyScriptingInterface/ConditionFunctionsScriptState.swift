@@ -49,6 +49,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let restrained = "restrained"
     public static let playerTeammate = "playerTeammate"
     public static let allowFlying = "allowFlying"
+    /// The form `Actor.SetForcedLandingMarker` stores.
+    public static let forcedLandingMarker = "forcedLandingMarker"
     /// `Actor.SetHeadTracking`, and the form `Actor.SetLookAt` stores.
     public static let headTracking = "headTracking"
     public static let lookAt = "lookAt"

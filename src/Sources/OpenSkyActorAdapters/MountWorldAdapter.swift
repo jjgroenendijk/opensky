@@ -46,6 +46,8 @@ public protocol MountWorldHost: AnyObject, SendableMetatype {
     var messages: any MessageCoordinatorPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
+    var storyWorld: any StoryWorldPort { get }
+    var combat: any CombatPort { get }
 }
 
 public final class MountWorldAdapter {
@@ -102,6 +104,24 @@ public final class MountWorldAdapter {
         candidates.flyingMounts
     }
 
+    public var fastTravellingMounts: Set<ReferenceKey> {
+        guard let drive = mounts.drive, mounts.dragonOrders.isFastTravelling else { return [] }
+        return [drive.mount]
+    }
+
+    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
+        mounts.flyToMarker(destination)
+    }
+
+    public func riddenTravelReads() -> RiddenTravelReads? {
+        guard let player = game.gameSession?.walkController.feetPosition else { return nil }
+        let entry = game.streamer.referenceEntry(formID: FormID(RiddenDragonTravel.waitMarker))
+        let marker = entry?.placedReference?.placement.position
+        return RiddenTravelReads(
+            player: player, waitMarker: marker, queuedLoads: game.streamer.queuedRequestCount
+        )
+    }
+
     public var riddenMount: ReferenceKey? {
         mounts.isActive ? mounts.lastMount : nil
     }
@@ -156,7 +176,7 @@ public final class MountWorldAdapter {
         case let .releaseMount(mount):
             game.streamer.releaseRiddenActor(mount)
             game.actorGraphWorld.graphs.giveBack(mount)
-        case .reportTheft, .refused, .notify, .dragonBreath:
+        case .reportTheft, .refused, .notify, .dragonBreath, .sayLine, .endMountCombat:
             applyOutcome(command)
         }
     }
@@ -171,6 +191,9 @@ public final class MountWorldAdapter {
             _ = game.messages.postNotification("Cannot mount: \(reason.rawValue).")
         case let .notify(text): _ = game.messages.postNotification(text)
         case let .dragonBreath(mount, target): dragonRiding.breathe(from: mount, at: target)
+        case let .sayLine(mount, subtype):
+            game.storyWorld.sayTopic(subtype, speaker: mount, lookAt: nil)
+        case let .endMountCombat(mount): _ = game.combat.loop?.stopCombat(mount)
         default: break
         }
     }
@@ -261,6 +284,7 @@ struct MountCandidateReads {
                 .race(of: key)?.details.properties
         {
             start.angularAccelerationTime = properties.angularAccelerationRate
+            start.flightRadius = properties.flightRadius * hold.scale
             if let offsets = properties.mountOffsets {
                 start.cameraOffset = offsets.camera
             }
