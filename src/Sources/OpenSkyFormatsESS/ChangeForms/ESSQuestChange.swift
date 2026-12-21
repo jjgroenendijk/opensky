@@ -112,7 +112,7 @@ nonisolated enum ESSQuestRunData {
         for _ in 0 ..< dataCount {
             let type = try reader.uint32("run data item 3 type")
             switch type {
-            case 1, 2, 4: _ = try reader.refID("run data item 3")
+            case 0, 1, 2, 4: _ = try reader.refID("run data item 3")
             case 3: _ = try reader.uint32("run data item 3")
             default: throw .invalidValue(context: "quest run data item type \(type)")
             }

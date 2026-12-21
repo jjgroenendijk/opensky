@@ -98,6 +98,9 @@ nonisolated enum ESSExtraDataLayout {
             try reader.skip(count * size, "extra data \(type)")
             return .other(type: type)
         }
+        if let nested = try readNested(type: type, from: &reader) {
+            return nested
+        }
         return try readVariable(type: type, from: &reader)
     }
 

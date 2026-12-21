@@ -37,6 +37,17 @@ struct ESSExtraDataTests {
         (26, nullRef),
         (37, { $0.writeFloat32(0.5) }),
         (40, { $0.writeFloat32(12) }),
+        (45, { writer in
+            nullRef(&writer)
+            nullRef(&writer)
+            writer.writeUInt32(0)
+        }),
+        (45, { writer in
+            nullRef(&writer)
+            nullRef(&writer)
+            writer.writeUInt32(ESSChangeFlag.ActorBase.baseData | ESSChangeFlag.ActorBase.skills)
+            writer.write(Data(count: 24 + 52))
+        }),
         (50, { writer in
             ESSBytes.refID(kind: 1, value: 7, into: &writer)
             ESSBytes.vsval(1, into: &writer)
@@ -53,7 +64,29 @@ struct ESSExtraDataTests {
             ESSBytes.vsval(2, into: &writer)
             writer.write(Data(count: 12))
         }),
+        (92, { writer in
+            writer.write(Data(count: 14))
+            ESSBytes.vsval(2, into: &writer)
+            writer.write(Data(count: 4))
+            ESSBytes.vsval(2, into: &writer)
+            writer.write(Data(count: 6 + 4))
+            ESSBytes.vsval(0, into: &writer)
+        }),
         (108, { $0.writeUInt8(0xFF) }),
+        (135, { writer in
+            writer.write(Data(count: 19))
+            ESSBytes.vsval(2, into: &writer)
+            writer.write(Data(count: 62))
+        }),
+        (152, { writer in
+            ESSBytes.vsval(3, into: &writer)
+            nullRef(&writer)
+            ESSBytes.refID(kind: 1, value: 3, into: &writer)
+            writer.writeUInt16(0xFFFF)
+            ESSBytes.refID(kind: 1, value: 3, into: &writer)
+            writer.write(Data(count: 2 + 36))
+            writer.write(Data(count: 4))
+        }),
         (153, { writer in
             nullRef(&writer)
             nullRef(&writer)
@@ -106,6 +139,15 @@ struct ESSExtraDataTests {
         }
         #expect(list.blockedBy == type)
         #expect(list.entries.isEmpty)
+    }
+
+    /// Attribute data in the nested actor base has no known place.
+    @Test func leveledCreatureWithAttributesStopsTheList() throws {
+        let (list, _) = try Self.list(type: 45) { writer in
+            writer.write(Data(count: 6))
+            writer.writeUInt32(ESSChangeFlag.ActorBase.attributes)
+        }
+        #expect(list.blockedBy == 45)
     }
 
     @Test func truncatedPayloadThrows() {

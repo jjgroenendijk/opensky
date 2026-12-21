@@ -65,6 +65,12 @@ struct ESSQuestChangeTests {
         #expect(change.alreadyRun == false)
     }
 
+    @Test(arguments: [UInt32(0), 1, 2, 4])
+    func runDataItemOfAReferenceTypeIsRead(itemType: UInt32) throws {
+        let change = try Self.quest(flags: Quest.runData) { Self.runData(itemType: itemType, &$0) }
+        #expect(change.status == .complete)
+    }
+
     @Test func objectivesKeepBothStoredWords() throws {
         let change = try Self.quest(flags: Quest.objectives) { writer in
             ESSBytes.vsval(1, into: &writer)
