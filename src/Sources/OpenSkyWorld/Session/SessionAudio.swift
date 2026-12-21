@@ -2,6 +2,7 @@
 
 public import OpenSkyActorPresentation
 public import OpenSkyAudio
+public import OpenSkyFormatsESM
 import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyRenderCore
@@ -19,6 +20,9 @@ public final class SessionAudio {
     public var soundDirector: WorldAudioSoundDirector?
     /// The actors whose breath and movement loops may play; the app supplies them.
     public var actorSoundSources: (() -> [ActorSoundSource])?
+    /// Where an animation sound's source node is now, or its root for a nil node; the app
+    /// supplies it.
+    public var animationSoundPosition: ((ReferenceKey, String?) -> SIMD3<Float>?)?
     /// The placed references whose sounds play, such as lights; the app supplies them.
     public var placedSoundSources: (() -> [PlacedSoundSource])?
     /// The projectiles in the air whose flight sounds play; the app supplies them.

@@ -77,6 +77,9 @@ extension GameSession.AudioSteps {
             session.audio.waterSoundInputs?(listener), deltaTime: deltaTime
         )
         director.updatePlacedSounds(session.audio.placedSoundSources?() ?? [])
+        if let position = session.audio.animationSoundPosition {
+            director.followAnimationSounds(position)
+        }
         director.updateProjectileSounds(
             session.audio.projectileSoundSources?() ?? [], listener: listener
         )

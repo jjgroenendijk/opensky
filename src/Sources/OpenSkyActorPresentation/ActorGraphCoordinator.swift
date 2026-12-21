@@ -138,6 +138,8 @@ public final class ActorGraphCoordinator {
         var recentEvents: [String] = []
         /// The last published pose, which bone LOD holds bones in.
         var lastBones: [HKABonePose] = []
+        /// Root travel since a reader last took it; nil while nobody reads it.
+        var rootTravel: GraphRootTravel?
         /// The first rig bone bone LOD held at the last step.
         var heldFromBone: Int?
         /// The player's mount drive steps this graph while it is lent.
@@ -343,6 +345,11 @@ public final class ActorGraphCoordinator {
             entry.afterStop = []
         }
         let result = instance.update(deltaTime: seconds)
+        if let travel = entry.rootTravel {
+            entry.rootTravel = travel + ActorGraphRootMotion.travel(
+                result.rootMotion, heading: candidate.rotationZ, scale: candidate.scale
+            )
+        }
         applyRootMotion(result.rootMotion, of: instance, to: candidate)
         entry.steps += 1
         entry.noteStateTag()
@@ -354,6 +361,7 @@ public final class ActorGraphCoordinator {
             entry.pose.publish(entry.lastBones)
         }
         report(result.firedEvents.compactMap(\.name) + result.unboundEvents, from: actor)
+        warnDropped(result.unmatchedAnnotations, by: entry)
     }
 
     /// Sends the events an actor's graph fired to the readout, the listeners, and the waits.
@@ -446,6 +454,8 @@ extension ActorGraphCoordinator {
         let objects: SharedBehaviorObjectSource
         /// Every actor of the race reaches the same clips, so the first one asks for them.
         var hasPrefetched = false
+        /// The dropped clip events this project has warned about, lowercased.
+        var warnedDrops: Set<String> = []
 
         init(_ loaded: LoadedActorGraphProject, files: any GameFileSource) {
             asset = loaded.asset

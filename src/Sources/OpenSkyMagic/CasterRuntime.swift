@@ -162,6 +162,7 @@ public final class CasterRuntime {
     public var perks: (any PerkAccess)?
     /// How skill lowers a cost before the perks act. See `CasterRuntimePerkCost.swift`.
     public var costSettings = SpellCostSettings.vanilla
+    public var flyingMountSpells = FlyingMountSpellLists()
     /// True while a dual cast's effects are being applied, so a self delivery can
     /// mark its effects as dual cast.
     public private(set) var isApplyingDualCast = false
@@ -305,7 +306,7 @@ public final class CasterRuntime {
         }
         if
             world?.castsFromFlyingMount(key: caster.key) == true,
-            !FlyingMountSpellRules.allows(spell)
+            !FlyingMountSpellRules.allows(spell, lists: flyingMountSpells)
         {
             return .notFromFlyingMount
         }

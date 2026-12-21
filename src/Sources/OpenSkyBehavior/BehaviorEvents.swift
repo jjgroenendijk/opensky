@@ -29,6 +29,9 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// The game matches names without case: `trapbase` raises `loop` on a graph that
     /// declares `Loop`.
     private let indexByName: [String: Int]
+    /// The events the graph flags as sync points (`hkbEventInfo` flag 0x2).
+    public let syncPointIDs: Set<Int>
+    static let syncPointFlag: UInt32 = 0x2
 
     /// Raised but not yet promoted into an update.
     public private(set) var pending: [BehaviorEvent] = []
@@ -54,6 +57,9 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
             byName[name.lowercased()] = index
         }
         indexByName = byName
+        syncPointIDs = Set((data?.eventFlags ?? []).indices.filter { index in
+            (data?.eventFlags[index] ?? 0) & Self.syncPointFlag != 0
+        })
     }
 
     /// True when the graph declares an event spelled exactly `name`, case included.

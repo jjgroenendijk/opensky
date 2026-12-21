@@ -43,6 +43,41 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
     }
 
+    /// The sync points of the first loaded clip below `target`.
+    func clipSyncPoints(under target: HKXPointerTarget?) -> BehaviorClipSyncPoints? {
+        firstClip(under: target) { _, generator in
+            guard
+                let clip = graph.clip(
+                    named: generator.animationName, bindingIndex: generator.animationBindingIndex
+                ),
+                clip.duration > 0
+            else { return nil }
+            return syncPoints(of: clip, window: BehaviorClipWindow(clip, generator: generator))
+        }
+    }
+
+    /// The local time of the first clip below `target` that has run.
+    func clipLocalTime(under target: HKXPointerTarget?) -> Float? {
+        firstClip(under: target) { clipTarget, _ in
+            graph.nodeStates[clipTarget].flatMap { $0.hasSeeded ? $0.localTime : nil }
+        }
+    }
+
+    func syncPoints(
+        of clip: any BehaviorClip,
+        window: BehaviorClipWindow
+    ) -> BehaviorClipSyncPoints {
+        let flagged = graph.events.syncPointIDs
+        let points = flagged.isEmpty ? [] : clip.annotations.compactMap { annotation in
+            graph.events.index(of: annotation.text).flatMap { id in
+                flagged.contains(id) ? (id: id, time: annotation.time - window.start) : nil
+            }
+        }
+        return BehaviorClipSyncPoints(
+            points: points.filter { $0.time >= 0 && $0.time < window.length }, length: window.length
+        )
+    }
+
     /// The first non-nil answer over the clip generators below `target`.
     private func firstClip<Answer>(
         under target: HKXPointerTarget?,

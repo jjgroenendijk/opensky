@@ -9,7 +9,8 @@ import Testing
 
 private struct PlayedSound {
     let editorID: String
-    let position: SIMD3<Float>
+    let position: SIMD3<Float>?
+    var node: String?
 }
 
 @MainActor
@@ -34,9 +35,9 @@ private final class FakeAnimationEventWorld: AnimationEventWorld {
     }
 
     func playAnimationSound(
-        editorID: String, source: ReferenceKey, at position: SIMD3<Float>
+        editorID: String, source: ReferenceKey, node: String?, at position: SIMD3<Float>?
     ) -> Bool {
-        played.append(PlayedSound(editorID: editorID, position: position))
+        played.append(PlayedSound(editorID: editorID, position: position, node: node))
         return knownSounds.contains(editorID)
     }
 
@@ -111,12 +112,15 @@ struct AnimationEventCoordinatorTests {
         #expect(world.furnitureGraphEvents.map(\.0) == ["MLh_SpellFire_Event"])
     }
 
-    @Test func soundPlayAtPlaysAtTheNamedNodeElseAtTheSource() {
+    /// A missing node still plays, with no position; no node part plays nothing.
+    @Test func soundPlayAtFollowsTheNamedNodeElsePlaysUnplaced() {
         let (coordinator, world) = make()
         world.nodes = ["NPC Head [Head]": SIMD3(1, 2, 120)]
         coordinator.handle("SoundPlayAt.TestClap.NPC Head [Head]", from: actor)
         coordinator.handle("SoundPlayAt.TestClap.NoSuchNode", from: actor)
-        #expect(world.played.map(\.position) == [SIMD3(1, 2, 120), SIMD3(1, 2, 3)])
+        coordinator.handle("SoundPlayAt.TestClap", from: actor)
+        #expect(world.played.map(\.position) == [SIMD3(1, 2, 120), nil])
+        #expect(world.played.map(\.node) == ["NPC Head [Head]", nil])
     }
 
     @Test func releaseLetsTheLoopFinish() {

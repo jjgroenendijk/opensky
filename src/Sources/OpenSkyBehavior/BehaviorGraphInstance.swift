@@ -119,6 +119,23 @@ nonisolated public struct BehaviorUpdateResult: Equatable, Sendable {
     /// Clip annotations and child graph events this graph declares no event for. The
     /// engine still acts on them, such as `SoundPlay.<editor ID>` in any clip.
     public let unboundEvents: [String]
+    /// Clip annotations this graph and its referenced graphs matched no event of their own
+    /// for. The root warns about one the project's table knows (`ActorGraphDroppedEvents`).
+    public var unmatchedAnnotations: [BehaviorUnmatchedEvent]
+}
+
+/// A clip annotation its clip's own graph declares no event for.
+nonisolated public struct BehaviorUnmatchedEvent: Equatable, Sendable {
+    public let clipGenerator: String
+    public let name: String
+    /// The `hkbBehaviorGraph` name of the clip's own graph; empty when it has none.
+    public let graph: String
+
+    public init(clipGenerator: String, name: String, graph: String) {
+        self.clipGenerator = clipGenerator
+        self.name = name
+        self.graph = graph
+    }
 }
 
 /// One graph instance: decoded objects in, poses and events out.
@@ -200,6 +217,8 @@ nonisolated public final class BehaviorGraphInstance {
     /// imposing on the clips below the node being evaluated. `seedOnly` marks
     /// a transition's one-shot alignment apart from a blender's continuous one.
     public var pendingClipPhase: (value: Float, seedOnly: Bool)?
+    /// A synced blender's leader place between shared sync points, for its followers.
+    public var pendingSyncAnchor: BehaviorSyncAnchor?
     /// The start states a transition hands to the machines below it, outermost
     /// first. Each machine that enters below it takes the first one.
     public var pendingNestedStateIds: [Int] = []
@@ -233,6 +252,9 @@ nonisolated public final class BehaviorGraphInstance {
 
     /// What the update in progress raised that this graph declares no event for.
     public var unboundEvents: [String] = []
+    public var unmatchedAnnotations: [BehaviorUnmatchedEvent] = []
+    /// The decoded graph's `m_name`, for the dropped-event warning.
+    public var graphName: String?
     /// True when the update in progress reached a clip that is still loading.
     public var isWaitingForClip = false
     /// The bones of the last update that had every clip it reached, held while
@@ -294,6 +316,7 @@ nonisolated public final class BehaviorGraphInstance {
             clips: clips,
             tallyNameLimit: tallyNameLimit
         )
+        graphName = graph.name
     }
 
     // MARK: - Lifecycle
@@ -488,9 +511,7 @@ extension BehaviorGraphInstance {
             owner.synchronizedMarkThisUpdate = nil
             owner.referencedResults = [:]
             owner.pendingClipPhase = nil
-            owner.unboundEvents = []
-            owner.pendingNestedStateIds = []
-            owner.isWaitingForClip = false
+            resetEventOutputs()
             owner.physics.poweredRagdollControls = nil
             owner.physics.ragdollContactEvent = nil
             owner.physics.physicsRequests = BehaviorPhysicsRequests()
@@ -524,7 +545,8 @@ extension BehaviorGraphInstance {
             if owner.isWaitingForClip {
                 return BehaviorUpdateResult(
                     bones: owner.lastCompleteBones ?? [], rootMotion: .identity,
-                    firedEvents: owner.events.endUpdate(), unboundEvents: owner.unboundEvents
+                    firedEvents: owner.events.endUpdate(), unboundEvents: owner.unboundEvents,
+                    unmatchedAnnotations: owner.unmatchedAnnotations
                 )
             }
             owner.lastCompleteBones = bones
@@ -532,8 +554,16 @@ extension BehaviorGraphInstance {
                 bones: bones,
                 rootMotion: pose.rootMotion,
                 firedEvents: owner.events.endUpdate(),
-                unboundEvents: owner.unboundEvents
+                unboundEvents: owner.unboundEvents,
+                unmatchedAnnotations: owner.unmatchedAnnotations
             )
+        }
+
+        private func resetEventOutputs() {
+            owner.unboundEvents = []
+            owner.unmatchedAnnotations = []
+            owner.pendingNestedStateIds = []
+            owner.isWaitingForClip = false
         }
 
         func compiledNode(at target: HKXPointerTarget) -> BehaviorCompiledNode? {

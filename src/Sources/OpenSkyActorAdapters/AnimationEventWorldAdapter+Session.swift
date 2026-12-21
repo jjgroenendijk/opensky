@@ -22,6 +22,11 @@ extension AnimationEventWorldAdapter {
         self.init(game: game)
         guard let stage else { return }
         PlayerAnimationEventStep(game: game).registerAnimationEvent(stage: stage)
+        stage.gameSession.audio.animationSoundPosition = { [weak self] source, node in
+            guard let self else { return nil }
+            return node.map { animationEventPosition(of: source, node: $0) }
+                ?? animationEventPosition(of: source)
+        }
     }
 }
 
@@ -43,12 +48,16 @@ struct PlayerAnimationEventStep {
                 .map { $0.lead == .player ? $0.partner : $0.lead }
             let names = locomotion.graphEvents.drain(locomotion.animationEventConsumer)
             // A kill move's victim half sends `2_KillActor`, which the graph raises as
-            // `KillActor`; the other actor of the pair is the killer
+            // `KillActor`; it and `KillMoveEnd` end the held death
             // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
-            for name in names
-                where name.caseInsensitiveCompare(IdleCore.killEvent) == .orderedSame
-            {
-                game?.scripts.bridge?.killActor(.player, killer: killer)
+            for name in names {
+                guard
+                    let end = idles?.endKillMoveHold(of: .player, on: name),
+                    let kill = KillMoveHoldRules.request(
+                        after: end, event: name, unheldKiller: killer
+                    )
+                else { continue }
+                game?.scripts.bridge?.killActor(.player, killer: kill.killer)
             }
             // The AI-driven player gets up too, as from the chopping block.
             for name in names {

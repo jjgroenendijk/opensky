@@ -14,14 +14,15 @@ struct WorldAudioSoundDirectorAnimationTests {
     private let source = ReferenceKey.plugin(name: "test.esp", objectID: 0x10)
 
     private func director(
-        engine: WorldAudioEngine, loops: Bool
+        engine: WorldAudioEngine, loops: Bool, channelCount: UInt16 = 2
     ) -> WorldAudioSoundDirector {
         Fixture.makeDirector(
             engine: engine,
             soundStore: Fixture.makeSoundStore(
                 soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["fx/clap.xwm"],
                 loops: loops, editorID: "TestClap"
-            )
+            ),
+            channelCount: channelCount
         )
     }
 
@@ -34,6 +35,23 @@ struct WorldAudioSoundDirectorAnimationTests {
         #expect(engine.sources.count == 1)
         #expect(engine.sources.first?.loops == false)
         #expect(director.animationLoopCount == 0)
+    }
+
+    /// A sound follows its node each frame; one with no position follows nothing.
+    @Test func aSoundFollowsItsNodeUntilTheNodeIsGone() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = director(engine: engine, loops: false, channelCount: 1)
+        director.playAnimationSound(
+            editorID: "TestClap", source: source, node: "NPC Head [Head]", at: SIMD3(1, 0, 0)
+        )
+        director.playAnimationSound(editorID: "TestClap", source: source, node: "x", at: nil)
+        #expect(director.animationSoundAnchors.count == 1)
+        director
+            .followAnimationSounds { _, node in node == "NPC Head [Head]" ? SIMD3(5, 6, 7) : nil }
+        let followed = try #require(director.animationSoundAnchors.keys.first)
+        #expect(engine.sources.first { $0.id == followed }?.worldPosition == SIMD3(5, 6, 7))
+        director.followAnimationSounds { _, _ in nil }
+        #expect(director.animationSoundAnchors.isEmpty)
     }
 
     /// An actor's fall into water plays its one-shot at the fall's volume.

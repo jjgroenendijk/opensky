@@ -19,7 +19,8 @@ public protocol WorldAudioSoundDirectorPort: AnyObject {
     @discardableResult func playAnimationSound(
         editorID: String,
         source: ReferenceKey,
-        at position: SIMD3<Float>
+        node: String?,
+        at position: SIMD3<Float>?
     ) -> Bool
     func playScriptSound(formID: FormID, at position: SIMD3<Float>, waitToken: UInt64?) -> Int32
     @discardableResult func playSound(

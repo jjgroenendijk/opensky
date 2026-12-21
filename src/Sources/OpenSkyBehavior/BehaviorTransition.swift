@@ -40,8 +40,8 @@ nonisolated public enum BehaviorTransitionFlag: Sendable {
     public static let toNestedStateIsValid = 0x2000
 }
 
-/// `hkbBlendingTransitionEffect::FlagBits`. Only the sync bit is acted on; the others
-/// describe root motion across the blend, which the locomotion bridge owns.
+/// `hkbBlendingTransitionEffect::FlagBits`. The others describe root motion across the
+/// blend, which the locomotion bridge owns.
 nonisolated enum BehaviorTransitionEffectFlag: Sendable {
     static let ignoreFromGenerator = 0x1
     /// Align the incoming generator's clip time with the outgoing one's.

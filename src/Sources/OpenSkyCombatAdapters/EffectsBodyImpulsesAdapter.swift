@@ -217,7 +217,7 @@ struct EffectsSplashesAndActors {
         )
         guard let sound = splash.weight.sound else { return }
         game.audio.soundDirector?.playAnimationSound(
-            editorID: sound, source: splash.source ?? .player, at: splash.position
+            editorID: sound, source: splash.source ?? .player, node: nil, at: splash.position
         )
     }
 
@@ -255,7 +255,9 @@ struct EffectsSplashesAndActors {
             )
         }
         if let sound = splash.weight.sound {
-            director?.playAnimationSound(editorID: sound, source: splash.source, at: splash.feet)
+            director?.playAnimationSound(
+                editorID: sound, source: splash.source, node: nil, at: splash.feet
+            )
         }
         let player = game.gameSession?.walkController.feetPosition
         if !(player.map(isDangerousWater(at:)) ?? false) {

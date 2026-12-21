@@ -37,9 +37,10 @@ extension MagicCoordinator.CastingCueTracker {
     func advanceGraphEvents(of slot: CastSlot, state: SpellCastState, cast: Bool) {
         let old = coordinator.castingState.graphHands[slot] ?? CastingGraphHand()
         let new = graphHand(of: state, slot: slot)
-        if slot.caster != .player, old.phase.isCasting != new.phase.isCasting {
+        let wants = { (hand: CastingGraphHand) in hand.phase.isCasting && !hand.isReleasing }
+        if slot.caster != .player, wants(old) != wants(new) {
             coordinator.pendingCommands.append(.actorGraphFlag(
-                CastingGraphNames.wantCast(slot.hand), value: new.phase.isCasting,
+                CastingGraphNames.wantCast(slot.hand), value: wants(new),
                 actor: slot.caster
             ))
         }
@@ -72,7 +73,8 @@ extension MagicCoordinator.CastingCueTracker {
         hand.isDualLead = state.dualRole == .lead
         hand.isDualPartner = state.dualRole == .partner
         hand.isReleasing = slot.caster == .player
-            && coordinator.castingState.releaseLatch.isWaiting(slot.hand)
+            ? coordinator.castingState.releaseLatch.isWaiting(slot.hand)
+            : coordinator.isNPCReleaseWaiting(slot)
         guard
             let spell = state.spell.flatMap({ coordinator.caster?.spellbook.record($0) }),
             let data = spell.data

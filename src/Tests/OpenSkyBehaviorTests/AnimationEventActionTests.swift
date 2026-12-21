@@ -13,6 +13,7 @@ struct AnimationEventActionTests {
             == .playSound(editorID: "TestClap", node: nil))
         #expect(AnimationEventAction.parse("SoundPlayAt.TestSaw.Node01")
             == .playSound(editorID: "TestSaw", node: "Node01"))
+        #expect(AnimationEventAction.parse("SoundPlayAt.TestSaw") == nil)
     }
 
     /// A door mesh's sequence text key names its sound after `Sound:`.

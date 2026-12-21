@@ -150,6 +150,7 @@ extension MagicCoordinator.FrameStep {
             guard let holder = coordinator.world.actorValueHolder(for: key) else { continue }
             caster.advance(delta: delta, on: holder)
         }
+        coordinator.advanceNPCReleases()
     }
 
     /// Takes the world actions the runtime queued, leaving none.
