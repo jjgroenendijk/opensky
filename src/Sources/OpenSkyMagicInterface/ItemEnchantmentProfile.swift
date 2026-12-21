@@ -19,6 +19,18 @@ nonisolated public struct ItemEnchantmentPart: Equatable, Sendable {
     }
 }
 
+/// One effect's share of an auto-calculated cost, and the skill that lowers it.
+nonisolated public struct ItemEnchantmentEffectCost: Equatable, Sendable {
+    public let cost: Float
+    /// The actor value index of the effect's magic school, nil without one.
+    public let skill: Int32?
+
+    public init(cost: Float, skill: Int32?) {
+        self.cost = cost
+        self.skill = skill
+    }
+}
+
 /// One enchanted item's enchantment, resolved.
 nonisolated public struct ItemEnchantmentProfile: Equatable, Sendable {
     /// The WEAP or ARMO base record. What the charge and the worn effects are
@@ -45,6 +57,9 @@ nonisolated public struct ItemEnchantmentProfile: Equatable, Sendable {
     public let wornRestriction: FormID?
     /// `ENIT` flag Extend Duration on Recast: a second hit restarts the running effect.
     public var extendsOnRecast = false
+    /// The shares of an auto-calculated cost. Empty for a manual cost, which no skill
+    /// lowers; a made enchantment has one.
+    public var effectCosts: [ItemEnchantmentEffectCost] = []
 
     /// Every effect of every part. Magnitudes are pre-resistance.
     public var entries: [MagicItemEffect] {
@@ -72,6 +87,12 @@ nonisolated public struct ItemEnchantmentProfile: Equatable, Sendable {
     /// reads.
     public var fullCharge: EnchantmentCharge {
         EnchantmentCharge(capacity: capacity, costPerUse: costPerUse)
+    }
+
+    /// What one use costs when `multiplier` answers for each skill index.
+    public func cost(multiplier: (Int32) -> Float) -> Float {
+        guard !effectCosts.isEmpty else { return costPerUse }
+        return effectCosts.reduce(0) { $0 + $1.cost * ($1.skill.map(multiplier) ?? 1) }
     }
 
     /// The charge with `remaining` left of it.
@@ -128,6 +149,15 @@ nonisolated extension ItemEnchantmentProfile {
                 .first
         )
         profile.extendsOnRecast = resolved.data?.flags.contains(.extendDurationOnRecast) ?? false
+        if !resolved.cost.isManual {
+            profile.effectCosts = resolved.effects.filter(\.countsTowardCost).map { effect in
+                let skill = effect.effect?.effect.data?.magicSkill
+                return ItemEnchantmentEffectCost(
+                    cost: effect.cost,
+                    skill: skill.flatMap { ActorValueIdentity.isSkill(index: $0) ? $0 : nil }
+                )
+            }
+        }
         return profile
     }
 }

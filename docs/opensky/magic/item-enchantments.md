@@ -18,6 +18,10 @@ UESP "Skyrim:Bound Weapon" names this notice for an empty enchanted weapon. A hi
 that can pay has paid, even if every entry is an archetype OpenSky does not run. The meter moves on
 the swing, not on the effect, and a weapon with an unsupported enchantment cannot fire forever.
 
+Each hit works out its cost again. `ItemEnchantmentProfile` keeps the cost and the school of each
+effect, and the hit scales each share by the wielder's skill, then runs the Mod Spell Cost perks.
+A manual cost, which every enchantment the player makes has, keeps no shares and stays as written.
+
 ### Recharging
 
 The game lets the player pick the gem; OpenSky does the same.
@@ -57,14 +61,9 @@ Removal is exact, because the effects each item applied are recorded per item. A
 necklace can carry the same `ENCH`, as vanilla robes and circlets do, so removing by source record
 would take off the other item's effects too.
 
-The reconcile
-runs on equip, unequip, and load, not on cell build. Walking every actor's equipment as cells stream
-in is work that was not measured, and buffing an actor nobody is fighting shows nothing. The player
-starts with nothing worn.
-
-The reconcile runs on equip, unequip, and load, not on cell build. Walking every actor's equipment
-as cells stream in is work that was not measured, and buffing an actor nobody is fighting shows
-nothing.
+The reconcile runs on equip, unequip, and load. An actor that comes into the loaded area also gets
+one, on the first frame that finds its actor values, so its outfit's enchantments run before the
+first equip. `CastingState` remembers which loaded actors had theirs.
 
 ## The worn restriction
 

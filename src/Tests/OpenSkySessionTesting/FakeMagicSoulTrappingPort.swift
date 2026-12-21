@@ -6,7 +6,7 @@ public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `MagicSoulTrappingPort`.
 nonisolated public final class FakeMagicSoulTrappingPort: MagicSoulTrappingPort {
-    public var noteDeathCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
+    public var noteDeathCalls: [NoteDeathCall] = []
     public var noteDeathResult: SoulTrapOutcome?
     public var trapSoulCalls: [(victim: ReferenceKey, caster: ReferenceKey)] = []
     public var trapSoulResult: SoulTrapOutcome?
@@ -14,13 +14,30 @@ nonisolated public final class FakeMagicSoulTrappingPort: MagicSoulTrappingPort 
     public init() {}
 }
 
+extension FakeMagicSoulTrappingPort {
+    nonisolated public struct NoteDeathCall: CustomStringConvertible {
+        public let victim: ReferenceKey
+        public let killer: ReferenceKey?
+        public let weapon: FormID?
+
+        public var description: String {
+            [
+                "victim: " + String(describing: victim),
+                "killer: " + String(describing: killer),
+                "weapon: " + String(describing: weapon)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeMagicSoulTrappingPort {
     @discardableResult
     public func noteDeath(
         of victim: ReferenceKey,
-        killer: ReferenceKey?
+        killer: ReferenceKey?,
+        weapon: FormID?
     ) -> SoulTrapOutcome? {
-        noteDeathCalls.append((victim: victim, killer: killer))
+        noteDeathCalls.append(NoteDeathCall(victim: victim, killer: killer, weapon: weapon))
         return noteDeathResult
     }
 

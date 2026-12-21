@@ -13,20 +13,21 @@ import OpenSkyProgressionInterface
 import OpenSkyWorldState
 
 extension MagicCoordinator.SoulTrapping {
-    /// Called once for each death. Soul Siphon feeds the killer's weapon, then the soul
+    /// Called once for each death. Soul Siphon feeds `weapon`, which dealt the blow, then the soul
     /// is trapped when a soul trap effect is on the dying actor.
     @discardableResult
     public func noteDeath(
         of victim: ReferenceKey,
-        killer: ReferenceKey? = nil
+        killer: ReferenceKey? = nil,
+        weapon: FormID? = nil
     ) -> SoulTrapOutcome? {
         dispelTraps(castBy: victim)
         guard
             let effects = coordinator.effects,
             let holder = coordinator.world.actorValueHolder(for: victim)
         else { return nil }
-        if let killer {
-            siphonSoul(of: holder, killer: killer)
+        if let killer, let weapon {
+            siphonSoul(of: holder, killer: killer, weapon: weapon)
         }
         let casters = effects.active(on: holder)
             .filter { effects.rule(of: $0) == .world(.soulTrap) }
@@ -125,14 +126,17 @@ extension MagicCoordinator.SoulTrapping {
 
 extension MagicCoordinator.SoulTrapping {
     /// Soul Siphon: entry point 78 gives the share of `victim`'s soul that goes into
-    /// the killer's weapon. The perk's own condition leaves people out.
+    /// the weapon that dealt the blow, while the killer still holds it. The perk's own
+    /// condition leaves people out.
     @discardableResult
-    func siphonSoul(of victim: ActorValueHolder, killer: ReferenceKey) -> EnchantmentCharge? {
+    func siphonSoul(
+        of victim: ActorValueHolder, killer: ReferenceKey, weapon item: FormID
+    ) -> EnchantmentCharge? {
         guard
             let runtime = coordinator.effects,
             let items = coordinator.world.inventory?.baselines.items,
             let owner = coordinator.world.actorValueHolder(for: killer),
-            let weapon = rechargeableWeapon(on: owner, staves: false)
+            let weapon = rechargeableWeapon(on: owner, staves: false, item: item)
         else { return nil }
         let share = coordinator.world.perkModified(
             0, at: .modSoulPctCapturedToWeapon, on: killer,
@@ -152,15 +156,16 @@ extension MagicCoordinator.SoulTrapping {
 }
 
 extension MagicCoordinator.SoulTrapping {
-    /// The first equipped weapon with a metered charge below full.
-    func rechargeableWeapon(on holder: ActorValueHolder, staves: Bool)
-        -> RechargeableWeapon?
-    {
+    /// The first equipped weapon with a metered charge below full, or only `item`.
+    func rechargeableWeapon(
+        on holder: ActorValueHolder, staves: Bool, item: FormID? = nil
+    ) -> RechargeableWeapon? {
         guard
             let runtime = coordinator.effects,
             let equipment = coordinator.world.equipment else { return nil }
         let ledger = EnchantmentLedger(store: runtime.store, inventory: coordinator.world.inventory)
         return equipment.equipped(on: InventoryHolder(actor: holder)).lazy
+            .filter { item == nil || $0 == item }
             .compactMap {
                 coordinator.weaponEnchantments.enchantmentProfile(
                     of: $0,

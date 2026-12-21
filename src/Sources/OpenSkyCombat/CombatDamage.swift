@@ -27,6 +27,7 @@ extension CombatShared {
             attacker: ReferenceKey?,
             kind: CombatHitKind = .other,
             canSever: Bool = false,
+            weapon: FormID? = nil,
             at point: SIMD3<Float>? = nil
         ) -> Bool {
             guard amount > 0, !isEthereal(target), !(attacker.map(isEthereal) ?? false)
@@ -47,9 +48,10 @@ extension CombatShared {
                 shared.playerStruckTarget = target
             }
             if landed {
-                let hit = CombatHitRecord(
+                var hit = CombatHitRecord(
                     damage: scaled, kind: kind, attacker: attacker, canSever: canSever
                 )
+                hit.weapon = weapon
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
                     BodyPartHits(shared: shared).land(hit, on: part, target: target, at: point)

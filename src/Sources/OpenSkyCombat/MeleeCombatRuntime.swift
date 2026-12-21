@@ -47,6 +47,8 @@ public final class MeleeCombatRuntime {
     public var leftWeapon: MeleeWeaponProfile?
     /// The hand of the swing in progress, set with `strikeKind`.
     public internal(set) var strikeHand = MeleeStrikeHand.right
+    /// The weapon of the blow that lands now, for the hit record.
+    private(set) var landingWeapon: FormID?
     /// The hand of the press the hold clock is timing.
     var pendingHand = MeleeStrikeHand.right
     var pendingLeftAttack = false
@@ -349,6 +351,7 @@ public final class MeleeCombatRuntime {
     ) -> MeleeHitRecord {
         hitThisSwing.insert(hit.target)
         hitCount += 1
+        landingWeapon = weapon.weapon
         let damage = MeleeSwingDamage(owner: self)
             .resolveDamage(on: hit.target, weapon: weapon, world: world)
         let landing = MeleeBlowLanding(

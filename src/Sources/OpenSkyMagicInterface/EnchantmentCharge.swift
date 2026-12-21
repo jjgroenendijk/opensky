@@ -1,6 +1,6 @@
 // What an enchanted weapon spends per hit. Full charge is the weapon's `EAMT`, one
-// use costs the enchantment's cost, and the cost is not scaled by skill, because
-// no source gives that formula. Documented in docs/skyrim/magic/item-enchantments.md.
+// use costs the enchantment's cost, lowered by the wielder's skill. Documented in
+// docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 
@@ -58,13 +58,15 @@ nonisolated public struct EnchantmentCharge: Equatable, Sendable {
         return min(max(0, remaining / capacity), 1)
     }
 
-    /// This charge after one hit paid for itself, or nil when it could not.
-    public func spending() -> EnchantmentCharge? {
-        guard canFire else { return nil }
+    /// This charge after one hit paid `cost` (the full cost for nil), or nil when it could
+    /// not. The test rounds the cost down, and the payment is exact.
+    public func spending(_ cost: Float? = nil) -> EnchantmentCharge? {
         guard isMetered else { return self }
+        let cost = cost.map { $0.isFinite ? max(0, $0) : 0 } ?? costPerUse
+        guard remaining >= cost.rounded(.down) else { return nil }
         return EnchantmentCharge(
             capacity: capacity,
-            remaining: remaining - costPerUse,
+            remaining: remaining - cost,
             costPerUse: costPerUse
         )
     }

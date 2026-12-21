@@ -155,6 +155,15 @@ struct RagdollWorldTests {
         #expect(!adapter.searchCorpse(Self.actor))
     }
 
+    @Test func aDeathNamesTheWeaponOfTheKillersOwnHit() {
+        var hit = CombatHitRecord(damage: 10, kind: .melee, attacker: .player)
+        hit.weapon = FormID(0x0A01)
+        host.fakeRagdoll.lastHitResult = hit
+        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: .player)
+        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: nil)
+        #expect(host.fakeMagic.soulTrapping.noteDeathCalls.map(\.weapon) == [FormID(0x0A01), nil])
+    }
+
     /// The race's `ONAM` opens and `LNAM` closes; with no corpse or player position
     /// placed, nothing plays.
     @Test func aCorpseLootSoundComesFromItsRace() throws {

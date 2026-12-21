@@ -133,7 +133,8 @@ public protocol MagicShoutVoicePort {
 public protocol MagicSoulTrappingPort {
     @discardableResult func noteDeath(
         of victim: ReferenceKey,
-        killer: ReferenceKey?
+        killer: ReferenceKey?,
+        weapon: FormID?
     ) -> SoulTrapOutcome?
     @discardableResult func trapSoul(
         of victim: ReferenceKey,

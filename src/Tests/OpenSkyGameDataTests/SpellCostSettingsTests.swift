@@ -14,6 +14,16 @@ struct SpellCostSettingsTests {
         #expect(abs(settings.skillMultiplier(skill: 100, isPlayer: false) - 0.6464) < 0.0005)
     }
 
+    @Test func skillLowersTheChargeAHitTakes() {
+        let settings = SpellCostSettings.vanilla
+        #expect(settings.enchantmentMultiplier(skill: 0, isPlayer: true) == 1)
+        #expect(abs(settings.enchantmentMultiplier(skill: 100, isPlayer: true) - 0.5939) < 0.0005)
+        #expect(settings.enchantmentMultiplier(skill: 250, isPlayer: true)
+            == settings.enchantmentMultiplier(skill: 100, isPlayer: true))
+        #expect(settings.enchantmentMultiplier(skill: 0, isPlayer: false) == 0.5)
+        #expect(abs(settings.enchantmentMultiplier(skill: 100, isPlayer: false) - 0.1464) < 0.0005)
+    }
+
     @Test func theSettingsReplaceTheDefaults() throws {
         let store = try GameSettingFixture.store([
             "fMagicCasterPCSkillCostBase": .float(0),

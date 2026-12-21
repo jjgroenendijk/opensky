@@ -162,6 +162,11 @@ extension RagdollDeathEffects {
 
 /// Which bodies the excess-dead rule removes. Pure, so a test can drive it.
 extension RagdollCoordinator {
+    /// `key`'s last hit, while it is recent enough to have caused a death now.
+    public func lastHit(on key: ReferenceKey) -> CombatHitRecord? {
+        RagdollDeathEffects(owner: self).recentHit(on: key)
+    }
+
     /// Keeps `hit` as `key`'s last hit, for the death it may cause this frame.
     public func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey) {
         recentHits[key] = (hit, clock)

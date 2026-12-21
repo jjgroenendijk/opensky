@@ -106,4 +106,18 @@ struct SWFFontConfigTests {
         #expect(!SWFFontConfig.accepts(name: "", allowed: allowed))
         #expect(SWFFontConfig.accepts(name: "Any", allowed: nil))
     }
+
+    @Test(arguments: [
+        ("JAPANESE", "\u{3042}\u{30A2}\u{5263}", true),
+        ("japanese", "\u{F900}", false),
+        ("Chinese", "\u{5263}\u{20000}\u{F900}", true),
+        ("chinese", "\u{3042}", false),
+        ("english", "\u{5263}", false)
+    ])
+    func aLanguageAddsItsOwnCharacters(language: String, name: String, passes: Bool) {
+        #expect(SWFFontConfig.accepts(name: name, allowed: "ab", language: language) == passes)
+        #expect(SWFFontConfig.accepts(name: "a" + name, allowed: "ab", language: language)
+            == passes)
+        #expect(!SWFFontConfig.accepts(name: name + "c", allowed: "ab", language: language))
+    }
 }

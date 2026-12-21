@@ -168,8 +168,10 @@ struct CraftingMenuEnchanting {
 
     /// Names the item to make. A cancel, an empty name, or a character outside `allowed`
     /// keeps the name from before, with no message (docs/skyrim/items/enchanting.md).
-    mutating func rename(_ name: String?, allowed: String? = nil) {
-        guard let name, SWFFontConfig.accepts(name: name, allowed: allowed) else { return }
+    mutating func rename(_ name: String?, allowed: String? = nil, language: String = "") {
+        guard
+            let name, SWFFontConfig.accepts(name: name, allowed: allowed, language: language)
+        else { return }
         selection.name = String(name.prefix(Self.nameLimit))
     }
 

@@ -25,6 +25,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var knockDownCalls: [KnockDownCall] = []
     public var knockDownResult = false
     public var knockdowns: KnockdownTracker = FakeKnockdownTrackerPort()
+    public var lastHitCalls: [ReferenceKey] = []
+    public var lastHitResult: CombatHitRecord?
     public var noteHitCalls: [(hit: CombatHitRecord, key: ReferenceKey)] = []
     public var playerDeath: PlayerDeath = FakePlayerDeathPort()
     public var publishPosesCallCount = 0
@@ -135,6 +137,11 @@ nonisolated extension FakeRagdollPort {
             downTime: downTime
         ))
         return knockDownResult
+    }
+
+    public func lastHit(on key: ReferenceKey) -> CombatHitRecord? {
+        lastHitCalls.append(key)
+        return lastHitResult
     }
 
     public func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey) {

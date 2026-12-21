@@ -145,7 +145,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
             .map { damage.canSever(handType: $0.weapon.handType) } == true
         return damage.applyHealthDamage(
             amount, to: target, attacker: meleeAttacker.key, kind: .melee, canSever: severs,
-            at: point
+            weapon: melee?.landingWeapon, at: point
         )
     }
 

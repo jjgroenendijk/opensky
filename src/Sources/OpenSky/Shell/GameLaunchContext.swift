@@ -232,6 +232,7 @@ extension GameLaunchContext.ViewBuilder {
         // Both loaders run on first use, not here, because they walk the VFS.
         if let vfs = owner.virtualFileSystem {
             let language = owner.localizationLanguage.language
+            controller.swfMovies.language = language
             controller.swfMovies.fileSystem = vfs
             controller.menuTextLoader = { LocalizedLabels.load(vfs: vfs, language: language) }
             controller.controlMapLoader = {

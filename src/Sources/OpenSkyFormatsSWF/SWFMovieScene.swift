@@ -14,6 +14,8 @@ nonisolated public struct SWFMovieScene: Sendable {
     public var unresolvedFontNames: [String] = []
     /// The characters a typed name may use, from the font configuration.
     public var validNameCharacters: String?
+    /// The game's language, which allows more characters in a typed name.
+    public var nameLanguage = ""
 
     public init(
         movie: SWFMovie,

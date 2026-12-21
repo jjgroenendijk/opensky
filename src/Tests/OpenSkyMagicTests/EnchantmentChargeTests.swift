@@ -24,6 +24,15 @@ struct EnchantmentChargeTests {
         #expect(after.usesRemaining == 4)
     }
 
+    /// The test rounds the cost down; the payment does not, and stops at zero.
+    @Test func aLoweredCostRoundsDownForTheTestOnly() throws {
+        let charge = EnchantmentCharge(capacity: 100, remaining: 20, costPerUse: 60)
+        #expect(charge.spending() == nil)
+        #expect(try #require(charge.spending(12.5)).remaining == 7.5)
+        #expect(try #require(charge.spending(20.9)).remaining == 0)
+        #expect(charge.spending(21) == nil)
+    }
+
     /// Five uses, then nothing. The sixth hit cannot pay and reports so rather
     /// than firing on a negative charge.
     @Test func aWeaponRunsOutAfterItsLastUse() {

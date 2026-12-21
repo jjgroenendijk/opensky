@@ -40,16 +40,16 @@ public struct EnchantmentLedger {
 
     // MARK: - Mutating
 
-    /// Spends one use of `profile`'s charge on `holder`.
+    /// Spends one use of `profile`'s charge on `holder`: `cost`, or the full cost for nil.
     ///
     /// - Returns: the charge after the hit, or nil when it could not pay — which
     ///   is what an empty weapon is, and the caller then applies nothing.
     @discardableResult
-    public func spend(_ profile: ItemEnchantmentProfile, on holder: ActorValueHolder)
-        -> EnchantmentCharge?
-    {
+    public func spend(
+        _ profile: ItemEnchantmentProfile, cost: Float? = nil, on holder: ActorValueHolder
+    ) -> EnchantmentCharge? {
         let before = charge(of: profile, on: holder)
-        guard let after = before.spending() else { return nil }
+        guard let after = before.spending(cost) else { return nil }
         // An unmetered enchantment spends nothing, so it writes nothing: an item
         // whose record charges no magicka must not make its owner dirty on every
         // swing for a number that never changes.

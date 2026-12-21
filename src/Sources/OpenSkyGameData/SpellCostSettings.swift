@@ -42,6 +42,16 @@ nonisolated public struct SpellCostSettings: Equatable, Sendable {
         return min(1, max(0, 1 - reduction))
     }
 
+    /// The share of an effect's cost that a hit with an enchanted weapon takes from the
+    /// charge, at the wielder's skill in the effect's school.
+    public func enchantmentMultiplier(skill: Float, isPlayer: Bool) -> Float {
+        let skill = skill.isFinite ? min(max(skill, 0), 100) : 0
+        let share = isPlayer
+            ? 1 - pow(max(0, skill * playerBase), playerScale)
+            : actorMult * (1 - pow(max(0, skill * actorBase), actorScale))
+        return max(0, share)
+    }
+
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = vanilla
         store.read("fMagicCasterPCSkillCostBase", into: &settings, \.playerBase)

@@ -60,9 +60,10 @@ readout shows the magnitude and the uses.
 
 With a full choice, the third key opens the [name field](../ui/text-entry.md) titled by the
 `sEnterItemName` button text. The name takes at most 32 characters, the PC limit on
-[UESP](https://en.uesp.net/wiki/Skyrim:Enchanting). Without a name, the made enchantment is named
-after its bases, joined by ` + `. A typed name goes on the made [copy](item-copies.md),
-and the enchantment keeps the names of its bases.
+[UESP](https://en.uesp.net/wiki/Skyrim:Enchanting). In Japanese and Chinese the check also accepts
+that language's characters; the app passes the language to the movie loader. Without a name, the
+made enchantment is named after its bases, joined by ` + `. A typed name goes on the made
+[copy](item-copies.md), and the enchantment keeps the names of its bases.
 
 ## Commands
 

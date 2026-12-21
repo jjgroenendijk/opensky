@@ -23,13 +23,32 @@ nonisolated public struct SWFFontConfig: Equatable, Sendable {
     /// line, read as written. nil when the file has no such line.
     public var validNameCharacters: String?
 
+    /// The code points a typed name may also use when the game runs in `language`
+    /// (docs/skyrim/items/enchanting.md).
+    static func extraNameRanges(language: String) -> [ClosedRange<UInt32>] {
+        switch language.lowercased() {
+        case "japanese":
+            [0x3040 ... 0x309F, 0x30A0 ... 0x30FF, 0x4E00 ... 0x9FFF, 0x3400 ... 0x4DBF]
+        case "chinese":
+            [
+                0x4E00 ... 0x9FFF, 0x3400 ... 0x4DBF, 0x20000 ... 0x2A6DF, 0x2A700 ... 0x2B73F,
+                0x2B740 ... 0x2B81F, 0x2B820 ... 0x2CEAF, 0x2CEB0 ... 0x2EBEF,
+                0xF900 ... 0xFAFF, 0x2F800 ... 0x2FA1F
+            ]
+        default: []
+        }
+    }
+
     /// Whether the game takes `name`: not empty, and every character in `allowed`,
-    /// matched exactly. With no list every name passes.
-    public static func accepts(name: String, allowed: String?) -> Bool {
+    /// matched exactly, or in a range of `language`. With no list every name passes.
+    public static func accepts(name: String, allowed: String?, language: String = "") -> Bool {
         guard !name.isEmpty else { return false }
         guard let allowed else { return true }
         let characters = Set(allowed.unicodeScalars)
-        return name.unicodeScalars.allSatisfy(characters.contains)
+        let ranges = extraNameRanges(language: language)
+        return name.unicodeScalars.allSatisfy { scalar in
+            characters.contains(scalar) || ranges.contains { $0.contains(scalar.value) }
+        }
     }
 
     /// Parses fontconfig.txt text. Never throws: unrecognized content is
