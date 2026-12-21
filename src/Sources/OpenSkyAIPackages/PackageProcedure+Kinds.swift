@@ -134,7 +134,7 @@ nonisolated extension PackageProcedureMachine {
             if let seat = sandbox.seat {
                 return sitInSandboxSeat(seat)
             }
-            return beginSandboxActivity(.wandering)
+            return beginSandboxActivity(sandbox.marker == nil ? .wandering : .idleMarker)
         case .act where kind == .activate:
             return arriveToActivate()
         case .act:

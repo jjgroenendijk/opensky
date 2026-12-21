@@ -63,6 +63,11 @@ nonisolated public struct SandboxSettings: Equatable, Sendable {
     ]
     /// `fSandboxMealDurationMin` and `...Max`, in game hours.
     public var mealDuration: ClosedRange<Float> = 0.1 ... 0.25
+    /// `fSandboxSleepStartMin` and `...Max`, in hours of the day. A latest hour before the
+    /// earliest one is on the next day.
+    public var sleepStart = SandboxMealWindow(earliest: 19, latest: 1)
+    /// `fSandboxSleepDurationMin` and `...Max`, in game hours.
+    public var sleepDuration: ClosedRange<Float> = 6 ... 10
     /// `fSandboxCylinderBottom`, negative, and `fSandboxCylinderTop`: the area's height
     /// below and above its centre.
     public var cylinderBottom: Float = -100
@@ -105,17 +110,26 @@ nonisolated public struct SandboxSettings: Equatable, Sendable {
             store.read("fSandbox\(meal)Min", into: &settings.meals[index], \.earliest)
             store.read("fSandbox\(meal)Max", into: &settings.meals[index], \.latest)
         }
-        var shortest = settings.mealDuration.lowerBound
-        var longest = settings.mealDuration.upperBound
-        store.read("fSandboxMealDurationMin", into: &shortest, \.self)
-        store.read("fSandboxMealDurationMax", into: &longest, \.self)
-        settings.mealDuration = min(shortest, longest) ... max(shortest, longest)
+        settings.mealDuration = range("fSandboxMealDuration", settings.mealDuration, store)
+        store.read("fSandboxSleepStartMin", into: &settings.sleepStart, \.earliest)
+        store.read("fSandboxSleepStartMax", into: &settings.sleepStart, \.latest)
+        settings.sleepDuration = range("fSandboxSleepDuration", settings.sleepDuration, store)
         store.read("fSandboxCylinderBottom", into: &settings, \.cylinderBottom)
         store.read("fSandboxCylinderTop", into: &settings, \.cylinderTop)
         store.read("fSandBoxRadiusHysteresis", into: &settings, \.radiusHysteresis)
         store.read("fSandBoxInterMarkerMinDist", into: &settings, \.interMarkerMinDistance)
         store.read("fAISpectatorRememberThreatTimer", into: &settings, \.spectatorRememberSeconds)
         return settings
+    }
+
+    private static func range(
+        _ name: String, _ defaults: ClosedRange<Float>, _ store: GameSettingStore
+    ) -> ClosedRange<Float> {
+        var shortest = defaults.lowerBound
+        var longest = defaults.upperBound
+        store.read(name + "Min", into: &shortest, \.self)
+        store.read(name + "Max", into: &longest, \.self)
+        return min(shortest, longest) ... max(shortest, longest)
     }
 }
 

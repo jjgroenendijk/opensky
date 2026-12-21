@@ -5,16 +5,15 @@ public import OpenSkyWorldInterface
 
 extension PackageCoordinator {
     /// The cylinder round the sandbox's place, with `fSandboxCylinderBottom` and
-    /// `fSandboxCylinderTop` as its height. Nil when the actor runs no sandbox with a radius.
+    /// `fSandboxCylinderTop` as its height. Nil when the actor runs no sandbox.
     public func sandboxArea(of actor: ReferenceKey) -> IdleSearchArea? {
-        guard let machine = executions[actor]?.sandboxMachine, machine.radius > 0 else {
-            return nil
-        }
+        guard let machine = executions[actor]?.sandboxMachine else { return nil }
         return machine.idleArea(defaults: settings.sandbox)
     }
 
-    /// A sandbox with Allow Conversation sets the running package's random conversation
-    /// flag, 0x02 (docs/skyrim/dialogue/random-conversations.md#package-interrupt-flags).
+    /// A sandbox with Allow Conversation sets, once when it starts, the running package's
+    /// random conversation flag, 0x02
+    /// (docs/skyrim/dialogue/random-conversations.md#package-interrupt-flags).
     public func allowsSandboxConversation(_ actor: ReferenceKey) -> Bool {
         SandboxRules(host: self).allowsSandboxConversation(actor)
     }
@@ -26,7 +25,7 @@ extension PackageCoordinator {
         let host: PackageCoordinator
 
         func allowsSandboxConversation(_ actor: ReferenceKey) -> Bool {
-            host.executions[actor]?.sandboxMachine?.setup.sandbox?.allowsConversation ?? false
+            host.executions[actor]?.runner.allowsConversation ?? false
         }
     }
 }

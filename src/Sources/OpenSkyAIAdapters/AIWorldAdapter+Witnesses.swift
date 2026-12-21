@@ -58,10 +58,16 @@ extension AIWorldAdapter {
             seating.packageSeat(in: furniture, actor: actor, animation: animation)
         }
 
-        public func packageSandboxSeat(
+        public func packageSandboxOffers(
             for actor: ReferenceKey, in request: SandboxSeatRequest
+        ) -> [SandboxOffer] {
+            seating.packageSandboxOffers(for: actor, in: request)
+        }
+
+        public func packageSandboxSeat(
+            for actor: ReferenceKey, in furniture: ReferenceKey, index: Int
         ) -> PackageSeat? {
-            seating.packageSandboxSeat(for: actor, in: request)
+            seating.packageSandboxSeat(for: actor, in: furniture, index: index)
         }
 
         public func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat) {

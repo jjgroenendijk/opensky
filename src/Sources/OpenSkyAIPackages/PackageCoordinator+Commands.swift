@@ -156,10 +156,21 @@ extension PackageCoordinator {
                         world?.unseatPackageActor(actor, from: seat)
                     }
                     world?.packageSandboxActivityEnded(activity, actor: actor)
-                case let .seekSeat(request):
-                    let seat = world?.packageSandboxSeat(for: actor, in: request)
-                    host.step(actor, with: .seatOffered(seat), leaf: tagged.leaf)
+                case .seekActivities, .reserveSeat:
+                    answerSandbox(tagged, actor: actor)
                 }
+            }
+        }
+
+        private func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+            let world = host.world
+            if case let .seekActivities(request) = tagged.command {
+                let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
+                host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)
+            }
+            if case let .reserveSeat(furniture, index) = tagged.command {
+                let seat = world?.packageSandboxSeat(for: actor, in: furniture, index: index)
+                host.step(actor, with: .seatOffered(seat), leaf: tagged.leaf)
             }
         }
 

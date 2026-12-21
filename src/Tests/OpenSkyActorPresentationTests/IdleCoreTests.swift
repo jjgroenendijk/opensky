@@ -99,6 +99,12 @@ struct IdleCoreTests {
         #expect(IdleCore.nearestFreeMarker(
             to: .zero, among: markers, claimed: [inside.reference], area: area
         ) == nil)
+        // The sandbox picked a farther marker, so the nearest one does not count.
+        let near = try Self.marker(5, at: SIMD3(10, 0, 0))
+        area.wanted = inside.reference
+        #expect(IdleCore.nearestFreeMarker(
+            to: .zero, among: markers + [near], claimed: [], area: area
+        )?.reference == inside.reference)
     }
 
     @Test func markerFlagsSetTheOrderAndDoOnce() throws {

@@ -103,8 +103,7 @@ extension AIPackageMovesAdapter {
     public func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey) {
         switch activity {
         case .idleMarker: game.idleWorld.idles.leaveMarker(actor)
-        case .wandering: game.idleWorld.idles.allowPreviousMarker(actor)
-        default: break
+        default: game.idleWorld.idles.allowPreviousMarker(actor)
         }
     }
 

@@ -79,7 +79,7 @@ struct PackageCoordinatorReadsTests {
         #expect(!machine.follows)
         let area = machine.idleArea(defaults: .vanilla)
         #expect(area.radius == 500)
-        #expect(area.allowsMarkers)
+        #expect(!area.allowsMarkers, "the sandbox picks its marker first")
         let follow = PackageProcedureMachine(
             setup: PackageProcedureSetup(kind: .follow, center: .zero, radius: 100)
         )

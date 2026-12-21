@@ -49,8 +49,10 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case stop
     /// A sandbox activity's time ran out; the world lets go of what it used.
     case endActivity(SandboxActivity)
-    /// A sandbox wants a free seat in its area; the world answers with `seatOffered`.
-    case seekSeat(SandboxSeatRequest)
+    /// A sandbox picks its next activity; the world answers with `activitiesOffered`.
+    case seekActivities(SandboxSeatRequest)
+    /// A sandbox picked this seat; the world answers with `seatOffered`.
+    case reserveSeat(furniture: ReferenceKey, index: Int)
 }
 
 nonisolated extension PackageProcedureCommand {
@@ -72,7 +74,9 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case sensed(PackageSenses)
     /// The game clock, in game hours since the calendar's start.
     case clock(hours: Double)
-    /// The seat the world reserved for a sandbox, or nil when it found none.
+    /// The seats and idle markers a sandbox may use now.
+    case activitiesOffered([SandboxOffer])
+    /// The seat the world reserved for a sandbox, or nil when it is taken by now.
     case seatOffered(PackageSeat?)
 }
 
@@ -227,6 +231,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handleArrivalAtIdleMarker()
         case let .clock(hours):
             return handleClock(hours)
+        case let .activitiesOffered(offers):
+            return handleActivityOffers(offers)
         case let .seatOffered(seat):
             return handleSeatOffer(seat)
         case let .tick(delta):
@@ -254,7 +260,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     /// (docs/skyrim/ai/navigation.md#blocked-walks).
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
         if kind == .sandbox {
-            return leaveSandboxSeat() + beginSandboxActivity(.wandering)
+            return leaveSandboxPlace() + beginSandboxActivity(.wandering)
         }
         if kind == .patrol {
             state = .rewalking(setup.staticPathing ? goal : patrolGoal)

@@ -49,8 +49,6 @@ public final class FurnitureCoordinator {
     private var entering: Set<ReferenceKey> = []
     /// Where a seated actor's root is after an idle played over the seat moved it.
     public private(set) var displaced: [ReferenceKey: FurniturePose] = [:]
-    /// The furniture each sandboxing actor used last, which its next choice skips.
-    var lastSandboxFurniture: [ReferenceKey: ReferenceKey] = [:]
     /// The launcher switch. Off, no actor sits down; an actor already seated may still stand.
     public var isEnabled = true
     /// `Game.SetSittingRotation`, in degrees. It lasts until the player stands up.

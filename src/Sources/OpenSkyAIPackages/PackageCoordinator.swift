@@ -45,8 +45,12 @@ public protocol PackageWorld: AnyObject {
     func packageSeat(
         in furniture: ReferenceKey, actor: ReferenceKey, animation: UInt16
     ) -> PackageSeat?
-    /// A free seat in a sandbox's area that the actor may use, reserved for it.
-    func packageSandboxSeat(for actor: ReferenceKey, in request: SandboxSeatRequest) -> PackageSeat?
+    /// The free seats and idle markers in a sandbox's area that the actor may use.
+    func packageSandboxOffers(for actor: ReferenceKey, in request: SandboxSeatRequest)
+        -> [SandboxOffer]
+    /// Reserves one offered seat for the actor.
+    func packageSandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
+        -> PackageSeat?
     /// The actor sits down in `seat`.
     func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat)
     /// Turns a standing actor to `heading` and returns the turn still left, in radians.
@@ -114,12 +118,6 @@ extension PackageWorld {
 
     public func packageSeat(
         in _: ReferenceKey, actor _: ReferenceKey, animation _: UInt16
-    ) -> PackageSeat? {
-        nil
-    }
-
-    public func packageSandboxSeat(
-        for _: ReferenceKey, in _: SandboxSeatRequest
     ) -> PackageSeat? {
         nil
     }

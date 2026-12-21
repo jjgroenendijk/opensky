@@ -24,7 +24,9 @@ nonisolated public final class FakeFurniturePort: FurniturePort {
     public var releaseReservationsCalls: [ReferenceKey] = []
     public var reserveCalls: [ReserveCall] = []
     public var reserveResult: PackageSeat?
-    public var sandboxSeatCalls: [(actor: ReferenceKey, request: SandboxSeatRequest)] = []
+    public var sandboxOffersCalls: [(actor: ReferenceKey, request: SandboxSeatRequest)] = []
+    public var sandboxOffersResult: [SandboxOffer] = []
+    public var sandboxSeatCalls: [SandboxSeatCall] = []
     public var sandboxSeatResult: PackageSeat?
     public var setSittingRotationCalls: [Float] = []
     public var sitCalls: [(actor: ReferenceKey, seat: PackageSeat)] = []
@@ -65,6 +67,20 @@ extension FakeFurniturePort {
                 "furniture: " + String(describing: furniture),
                 "actor: " + String(describing: actor),
                 "animation: " + String(describing: animation)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct SandboxSeatCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let furniture: ReferenceKey
+        public let index: Int
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "furniture: " + String(describing: furniture),
+                "index: " + String(describing: index)
             ].joined(separator: ", ")
         }
     }
@@ -119,11 +135,18 @@ nonisolated extension FakeFurniturePort {
         return reserveResult
     }
 
-    public func sandboxSeat(
+    public func sandboxOffers(
         for actor: ReferenceKey,
         in request: SandboxSeatRequest
-    ) -> PackageSeat? {
-        sandboxSeatCalls.append((actor: actor, request: request))
+    ) -> [SandboxOffer] {
+        sandboxOffersCalls.append((actor: actor, request: request))
+        return sandboxOffersResult
+    }
+
+    public func sandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
+        -> PackageSeat?
+    {
+        sandboxSeatCalls.append(SandboxSeatCall(actor: actor, furniture: furniture, index: index))
         return sandboxSeatResult
     }
 

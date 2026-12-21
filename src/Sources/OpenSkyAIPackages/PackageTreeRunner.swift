@@ -49,6 +49,9 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var objectLists: [Int8: [ReferenceKey]] = [:]
     /// Activations made from each "Number to Activate" input while the package runs.
     var spentCounts: [Int8: Int] = [:]
+    /// A sandbox with Allow Conversation started: the package takes random conversations
+    /// from then on.
+    var allowsConversation = false
     /// Times the package was done: a `FNAM` procedure succeeded or the tree ran out.
     var completions = 0
     /// Set once the tree stopped for good.
@@ -146,6 +149,9 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
             machine.activations = spentCounts[input] ?? 0
         }
         let produced = machine.start()
+        if setup.setup.sandbox?.allowsConversation == true {
+            allowsConversation = true
+        }
         running[leaf.node] = PackageRunningLeaf(leaf: leaf, machine: machine, setup: setup)
         collect(produced, from: leaf.node)
         guard let success = finished(leaf.node) else { return .running }
