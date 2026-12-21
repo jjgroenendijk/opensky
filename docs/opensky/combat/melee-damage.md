@@ -16,7 +16,8 @@ The install's game settings are printed with `openskycli gmst combat`.
 OpenSky reads `fBlockAmountWeaponMult` from its name: it multiplies the weapon branch only. At 1 it
 changes nothing.
 
-Block skill is fixed at 15, the starting value UESP gives.
+Block skill is the actor's `Block` actor value. An actor whose values cannot be read uses 15, the
+starting value UESP gives.
 
 ### Two bonus terms
 

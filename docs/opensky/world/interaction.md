@@ -20,7 +20,7 @@ When the cell builder builds a cell, it records for each usable reference: the `
 FormIDs, the position, a name (base `FULL`, then `EDID`, then the FormID), and an action.
 
 `FULL` and `RNAM` are lstrings, so a localized plugin reads them from its string table. The
-action words are English for now. Localized words from game settings come later.
+action words come from string settings ([HUD](#hud)).
 
 ## Picking a target
 
@@ -78,8 +78,8 @@ sends the same talk event, with its own reference as the speaker and the base's 
 type ([world records](world-records.md)).
 
 A door with the "Open" action asks for a transition for that exact reference. With an `XTEL` it
-follows the [interior](interiors.md) path. Without one, it still sends the event, but has
-no open animation yet.
+follows the [interior](interiors.md) path. Without one, it opens and closes in place
+([object animation](../animation/object-animation.md)).
 
 ### Doors
 
@@ -139,11 +139,13 @@ game clock the roll is skipped.
 
 ## Where a drop lands
 
-A dropped object lands one step in front of the camera and one standing height below it. These are
-fixed offsets, not physics. The forward direction is flattened to the ground first, so looking at
-the sky does not throw the item behind the player. A camera looking straight up or down puts the
-item right below the eye. The object belongs to the interior if one is open, or else to the exterior
-cell at the grid center.
+A dropped object lands `fPlayerDropDistance` times the player's scale in front of the camera, and
+one standing height below it. It is placed there, not thrown with physics. A wall that a sphere of
+the item's 3D radius would meet stops it short. Drops in a row turn around the player in a fan, so
+they do not pile up ([dropped items](../../skyrim/items/dropped-items.md)). The forward direction is
+flattened to the ground first, so looking at the sky does not throw the item behind the player. A
+camera looking straight up or down puts the item right below the eye. The object belongs to the
+interior if one is open, or else to the exterior cell at the grid center.
 
 How a spawned object is named, built, and saved is on the [runtime state](../saves/runtime-state.md)
 page.

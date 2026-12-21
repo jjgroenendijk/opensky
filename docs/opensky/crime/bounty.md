@@ -57,7 +57,8 @@ Who may use it:
 
 The answer is one of: no owner, permitted, forbidden. Only forbidden is theft.
 
-OpenSky follows this order. It reads an actor's owner the same way as any other reference's.
+OpenSky follows this order. An actor takes no owner from a place, so what the player loots from a
+body is never stolen. Only a script-set owner counts for an actor.
 
 Each relationship row keeps the first rank, and a save stores it in `RELF`. A theft from a faction
 owner records the item and count. Once a friend of that faction covers the item's value, those

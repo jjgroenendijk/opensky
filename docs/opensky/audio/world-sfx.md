@@ -100,7 +100,7 @@ position, panning, or distance fade. So moving away from where the context start
 the bed. The submix applies the category volume, mute, and solo once for the whole bed.
 
 Beds are outside the positional source budget and are not purged with cells. The director alone
-stops them: on a context change, through the toggle, or with Stop ambience.
+stops them: on a context change or through the toggle.
 
 ## Threading
 

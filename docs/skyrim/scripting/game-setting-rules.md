@@ -125,8 +125,10 @@ A speaking actor has an emotion strength from 0 to 100. At the start of a line i
 random around the line's own emotion value v:
 
 ```text
-low  = max(v - fGameplayiSpeakingEmotionMinDeltaChange % of v, 0)
-high = min(v + fGameplayiSpeakingEmotionMaxDeltaChange % of v, 100)
+low  = v - fGameplayiSpeakingEmotionMinDeltaChange % of v
+high = v + fGameplayiSpeakingEmotionMaxDeltaChange % of v
+if low < 0:  low = 0            (high stays as it is)
+else:        high = min(high, 100)
 ```
 
 Both are 100 in `Skyrim.esm`, so a line with value 40 gets a strength from 0 to 80. The value is
