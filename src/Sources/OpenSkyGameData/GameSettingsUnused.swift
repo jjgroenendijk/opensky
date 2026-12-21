@@ -96,9 +96,10 @@ nonisolated public enum GameSettingsUnused: Sendable {
             "fDialogSpeechDelaySeconds", "fTeleportDoorActivateDelayTimer",
             "fGuardPackageAttackRadiusMult",
             "fInvisibilityMaxRefraction", "fPlayerDetectActorValue",
+            "fStaggerBlockAttackMult",
             "iMessIntactLimbDismemberChance", "sGenericCraftKeywordName09",
             "sGenericCraftKeywordName10"
-        ] + neverReadStaggerSettings + neverReadTextSettings,
+        ] + neverReadTextSettings,
         .wikiUnused: wikiUnusedSettings,
         .creations: creationsSettings,
         .consoles: consolesSettings,
@@ -127,20 +128,6 @@ nonisolated public enum GameSettingsUnused: Sendable {
         ]
     ]
 }
-
-/// The stagger rule reads only `iStaggerAttackChance` and `fStaggerMaxDuration`
-/// (docs/skyrim/combat/hit-reactions.md).
-nonisolated private let neverReadStaggerSettings = [
-    "fStaggerBlockAttackMult",
-    "fStaggerBlockAttackShieldBase",
-    "fStaggerBlockAttackShieldMult",
-    "fStaggerBlockBase",
-    "fStaggerBlockingMult",
-    "fStaggerBlockMult",
-    "fStaggerMassOffsetBase",
-    "fStaggerMin",
-    "fStaggerPlayerMassMult"
-]
 
 nonisolated private let vatsSettings = [
     "fActionPointsVATSMeleeMult",

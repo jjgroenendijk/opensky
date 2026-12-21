@@ -29,6 +29,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var playerMelee: CombatPlayerMelee?
     /// Each Bash line said, as speaker and target.
     public var bashLines: [[ReferenceKey]] = []
+    /// What every hit reads of its target, with the weapon's own stagger written in.
+    public var hitFacts = HitReactionFacts()
     public var awareness: [ReferenceKey: CombatAwareness] = [:]
     /// One observer's awareness of one target, read before `awareness`.
     public var pairAwareness: [CombatFoePair: CombatAwareness] = [:]
@@ -238,6 +240,15 @@ public final class FakeCombatWorld: CombatLoopWorld {
         pathPoints[key] = nil
     }
 
+    public func combatHitFacts(
+        from _: ReferenceKey, on _: ReferenceKey, event _: String, weaponStagger: Float
+    ) -> HitReactionFacts {
+        var facts = hitFacts
+        facts.weaponStagger = weaponStagger
+        facts.attackStagger = 1
+        return facts
+    }
+
     public func resumeCombatPackage(for key: ReferenceKey) {
         packageResumes.append(key)
     }
@@ -383,7 +394,8 @@ extension FakeCombatWorld {
     }
 
     public func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
-        weapons[key] ?? .unarmed
+        // No stagger, so a plain fight is not interrupted.
+        weapons[key] ?? MeleeWeaponProfile(damage: 1, reach: 1)
     }
 
     public func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {

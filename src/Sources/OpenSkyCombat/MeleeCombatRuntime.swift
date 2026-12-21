@@ -186,6 +186,11 @@ public final class MeleeCombatRuntime {
         return landed
     }
 
+    /// Ages the player's stagger mark, which lasts at most `fStaggerMaxDuration`.
+    func advanceStagger(by seconds: Float) {
+        state.ageStagger(by: seconds, limit: staggers.maxDuration)
+    }
+
     /// Forgets every edge and every in-flight swing. Called when the bridge
     /// resets, so a teleport cannot land the hit the swing before it was
     /// interrupted by.

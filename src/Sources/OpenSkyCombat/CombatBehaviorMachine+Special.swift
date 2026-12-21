@@ -15,8 +15,21 @@ nonisolated extension CombatBehaviorPhase {
 }
 
 nonisolated extension CombatBehaviorMachine {
+    /// The actor's graph started the stagger, so it lasts until the graph ends it, at
+    /// most `limit` seconds.
+    mutating func graphStartedStagger(limit: Float) {
+        guard phase == .staggered else { return }
+        staggerHold = limit
+    }
+
+    /// The graph ended the stagger: the next step leaves the phase.
+    mutating func graphEndedStagger() {
+        guard phase == .staggered, staggerHold != nil else { return }
+        staggerHold = 0
+    }
+
     mutating func advanceStaggered() -> CombatBehaviorStep {
-        guard phaseSeconds >= settings.staggerSeconds else { return unchanged() }
+        guard phaseSeconds >= staggerHold ?? settings.staggerSeconds else { return unchanged() }
         // Straight to spacing rather than to a fresh gap: the distance check at
         // the top of `advanceSpacing` sends it back to approaching if the target
         // used the stagger to walk away.

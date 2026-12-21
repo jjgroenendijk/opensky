@@ -7,6 +7,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyQuestsInterface
 import OpenSkyRenderCore
@@ -162,10 +163,37 @@ struct CombatOutcomesTests {
         host.gameSession = session
         adapter.run([
             .playerHit(attacker: Self.foe, strength: 1.5),
-            .playerHit(attacker: nil, strength: 1.5)
+            .playerHit(attacker: nil, strength: 1.5),
+            .playerStruck(blocked: false),
+            .playerStruck(blocked: true)
+        ])
+        // The player's own blows rumble without a flash.
+        let blocked = HitRumble(motor: .highFrequency, strength: 0.5, seconds: 0.3)
+        #expect(host.fakeControllerRumble.weaponHitCalls == [
+            HitRumble(motor: .lowFrequency, strength: 0.75, seconds: 0.3), blocked,
+            HitRumble(motor: .lowFrequency, strength: 0.5, seconds: 0.3), blocked
         ])
         let targets = host.fakeEffects.startTargetedModifierCalls.map(\.target)
         #expect(targets == [ModifierTarget(actor: Self.foe), nil])
+    }
+
+    @Test func aDownedEssentialAndAReanimatedActorFeelNoPain() {
+        #expect(!adapter.feelsNoPain(Self.foe))
+        host.fakeRagdoll.isDownedEssentialResult = true
+        #expect(adapter.feelsNoPain(Self.foe))
+        host.fakeRagdoll.isDownedEssentialResult = false
+        host.fakeMagic.commanded = [CommandedActor(
+            actor: Self.foe, caster: .player, kind: .reanimated, holder: Self.foe, sequence: 1
+        )]
+        #expect(adapter.feelsNoPain(Self.foe) && !adapter.feelsNoPain(.player))
+    }
+
+    @Test func godModeSparesOnlyThePlayer() {
+        let runtime = FakeActorValueRuntimePort()
+        host.fakeActorValues.runtime = runtime
+        #expect(adapter.takesDamage(.player))
+        runtime.godMode = true
+        #expect(!adapter.takesDamage(.player) && adapter.takesDamage(Self.foe))
     }
 
     @Test func aHitShaderKeyCentresGetHitOnItsReferenceAndFadesWithDistance() {

@@ -62,6 +62,8 @@ struct AgentAssistReadoutTests {
         #expect(reply.value(atPath: "autoAim") == .null)
         #expect(reply.value(atPath: "magnetism") == .null, "no session runs")
         #expect(reply.value(atPath: "hitReactions.0.largeRecoil") == .bool(false))
+        #expect(reply.value(atPath: "hitReactions.0.weaponStagger") == .init(Float(1)))
+        #expect(reply.value(atPath: "hitReactions.0.targetBlocks") == .bool(false))
         #expect(reply.value(atPath: "processLevels.high") == .number(3))
     }
 

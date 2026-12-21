@@ -77,7 +77,7 @@ extension CombatCoordinator {
         WorldCalls(owner: self).isInKillMove(key)
     }
 
-    /// Starts a pain reaction unless `actor` reacted within `fPainDelay`.
+    /// Starts a pain reaction unless `actor` reacted within `fPainDelay` or shows no pain.
     /// See docs/skyrim/combat/hit-reactions.md#pain-reaction.
     @discardableResult
     public func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
@@ -202,7 +202,7 @@ extension CombatCoordinator {
         func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
             let shared = owner.shared
             guard
-                shared.loop?.world?.combatActor(key: actor)?.isDead != true,
+                showsPain(actor),
                 !shared.world.movement.isKnockedDown(actor),
                 !shared.world.movement.isRagdolling(actor),
                 shared.painWaits.react(actor, delay: shared.pain.delaySeconds)
@@ -213,6 +213,16 @@ extension CombatCoordinator {
             )
             shared.pendingCommands.append(.painReaction(reaction))
             return true
+        }
+
+        /// An actor that is alive, at full AI detail, and not one that feels no pain. The
+        /// player always has full AI detail; an NPC has it while it is resident.
+        private func showsPain(_ actor: ReferenceKey) -> Bool {
+            let world = owner.shared.world
+            let isAwake = actor == .player
+                || world.residentActor(key: actor)?.isDead == false
+            return isAwake && (world.health(of: actor)?.current ?? 1) > 0
+                && !world.feelsNoPain(actor)
         }
 
         var impulses: ImpulseRuntime? {

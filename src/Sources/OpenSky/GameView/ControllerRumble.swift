@@ -5,6 +5,7 @@
 import CoreHaptics
 import GameController
 import OpenSkyAudio
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyMagic
 import OpenSkyMagicInterface
@@ -15,7 +16,7 @@ final class ControllerRumble {
     var isEnabled: () -> Bool = { true }
     /// The last rumble asked for, for the `state player` read.
     private(set) var lastRumble: ShoutRumble?
-    /// What asked for the last rumble: `shout` or `weapon`.
+    /// What asked for the last rumble: `shout`, `weapon`, `pain`, or `hit`.
     private(set) var lastRumbleCause: String?
     private var engines: [String: CHHapticEngine] = [:]
     /// The looping players the sound rumble steers, by engine key.
@@ -43,6 +44,15 @@ final class ControllerRumble {
         play(ShoutRumble(
             bigSeconds: 0, bigStrength: 0, smallSeconds: seconds, smallStrength: strength
         ), cause: "pain")
+    }
+
+    /// A weapon hit on or by the player: one motor alone.
+    func weaponHit(_ rumble: HitRumble) {
+        let isLow = rumble.motor == .lowFrequency
+        play(ShoutRumble(
+            bigSeconds: isLow ? rumble.seconds : 0, bigStrength: isLow ? rumble.strength : 0,
+            smallSeconds: isLow ? 0 : rumble.seconds, smallStrength: isLow ? 0 : rumble.strength
+        ), cause: "hit")
     }
 
     /// Sets both motors to the sounds' strengths this frame; silent stops them.

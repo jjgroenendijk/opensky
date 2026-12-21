@@ -8,11 +8,23 @@ import simd
 
 /// What the stagger magnitude reads of the attack and of the target's state.
 nonisolated public struct HitReactionFacts: Equatable, Sendable {
+    /// The stagger value of the weapon. 1 when there is no weapon record.
+    public var weaponStagger: Float = 1
     /// The stagger value of the attack data behind the swing. Zero when it has none.
     public var attackStagger: Float = 0
+    /// The attacker's `BowStaggerBonus`, which a bow or crossbow hit adds.
+    public var bowStaggerBonus: Float = 0
     /// The attacker's `Block` and the target's `Mass`.
     public var attackerBlock: Float = 0
     public var targetMass: Float = 1
+    /// The target's `Block`, and the armour of its shield or the number of its weapon.
+    public var targetBlock: Float = 0
+    public var guardArmor: Float = 0
+    /// The target's guard is up, whichever way it faces.
+    public var targetBlocks = false
+    /// False for a target in a kill move or a knock state, one that is dead, and one
+    /// that takes no damage. It gets no stagger and no large recoil.
+    public var targetReacts = true
     public var targetRecoils = false
     public var targetRuns = false
     /// The target winds up or swings an attack of its own.
@@ -23,6 +35,15 @@ nonisolated public struct HitReactionFacts: Equatable, Sendable {
     public var direction: Float = 0
 
     public init() {}
+
+    /// The part of a turn to each side that counts as the target's front.
+    static let frontTurn: Float = 0.25
+
+    /// The hit's first "blocked" flag: the guard is up and the hit comes from the front.
+    /// How wide the front is has no source; see docs/opensky/combat/unverified-values.md.
+    public var isGuardedFromFront: Bool {
+        targetBlocks && min(direction, 1 - direction) <= Self.frontTurn
+    }
 
     /// `staggerDirection`: 0 with no attacker, else 0 to 1 of a full clockwise turn.
     /// `targetFacing` is a yaw with `cos` on x and `sin` on y.
@@ -46,6 +67,8 @@ nonisolated public struct HitReactionHit: Equatable, Sendable {
     public var wasBlocked = false
     public var isPlayerTarget = false
     public var isMelee = true
+    /// The hit took health above 0. A hit of 0 damage gives no stagger.
+    public var dealsDamage = true
     /// `Mod Target Stagger` times `Mod Incoming Stagger`.
     public var perkMultiplier: Float = 1
 
@@ -96,11 +119,55 @@ nonisolated public enum HitReactionRule {
         }
     }
 
-    /// max(0, N / M × K × W × S), before the perks and the clamp to 1.
-    public static func magnitude(_ hit: HitReactionHit) -> Float {
+    /// The strength before the perks and the clamp to 1. A bash has its own formula.
+    public static func magnitude(_ hit: HitReactionHit, settings: StaggerSettings) -> Float {
+        hit.isBash ? bashMagnitude(hit, settings: settings) : hitMagnitude(hit, settings: settings)
+    }
+
+    /// The armour number of a weapon that blocks in place of a shield.
+    public static func guardArmor(of handType: CombatHandType) -> Float {
+        switch handType {
+        case .dagger, .bow, .crossbow: 5
+        case .sword, .axe, .mace: 10
+        case .greatsword, .battleaxe: 15
+        default: 0
+        }
+    }
+
+    /// Weapon stagger × attack stagger ÷ mass, less the heavy target's offset and,
+    /// for a target that blocks, its guard.
+    private static func hitMagnitude(_ hit: HitReactionHit, settings: StaggerSettings) -> Float {
+        let facts = hit.facts
+        let bodyMass = finite(facts.targetMass)
+        let mass = bodyMass * (hit.isPlayerTarget ? settings.playerMassMult : 1)
+        var strength = finite(facts.weaponStagger) * finite(facts.attackStagger)
+        if mass > 0 {
+            strength /= mass
+        }
+        strength -= massOffset(mass, settings: settings)
+        if hit.handType == .bow || hit.handType == .crossbow {
+            strength += finite(facts.bowStaggerBonus)
+        }
+        if facts.isGuardedFromFront, strength > 0 {
+            let guardStrength = settings.blockShieldMult * finite(facts.guardArmor)
+                + settings.blockShieldBase
+                + settings.blockSkillMult * finite(facts.targetBlock)
+                + settings.blockSkillBase
+                + massOffset(bodyMass, settings: settings)
+            strength = max(settings.minimum, strength - guardStrength)
+        }
+        return finite(strength)
+    }
+
+    private static func massOffset(_ mass: Float, settings: StaggerSettings) -> Float {
+        max(0, (mass - settings.massOffsetBase) * StaggerSettings.massOffsetMult)
+    }
+
+    /// max(0, N / M × K × W × S).
+    private static func bashMagnitude(_ hit: HitReactionHit, settings: StaggerSettings) -> Float {
         let facts = hit.facts
         let skill = 0.5 + 0.01 * finite(facts.attackerBlock)
-        var state: Float = hit.wasBlocked ? 0 : 1
+        var state: Float = facts.isGuardedFromFront ? finite(settings.blockingMult) : 1
         if facts.targetRecoils {
             state *= 1.5
         }
@@ -116,14 +183,17 @@ nonisolated public enum HitReactionRule {
         _ hit: HitReactionHit, roll: Int, settings: StaggerSettings
     ) -> HitReaction {
         var reaction = HitReaction()
-        if hit.isBash, hit.facts.targetAttacks {
+        let reacts = hit.dealsDamage && hit.facts.targetReacts
+        if reacts, hit.isBash, hit.facts.targetAttacks {
             reaction.largeRecoil = true
-        } else {
-            let magnitude = min(1, magnitude(hit) * finite(hit.perkMultiplier))
+        } else if reacts {
+            let magnitude = min(
+                1, magnitude(hit, settings: settings) * finite(hit.perkMultiplier)
+            )
             let ranged = hit.handType == .bow || hit.handType == .crossbow
                 || hit.handType == .staff
             let forced = (hit.isPlayerTarget && settings.playerAlwaysStaggered) || ranged
-                || hit.isBash
+                || hit.isBash || hit.facts.isGuardedFromFront
             let open = magnitude > 0 && !hit.facts.targetStaggered
             if open, forced || roll < settings.attackChance {
                 reaction.staggerMagnitude = magnitude

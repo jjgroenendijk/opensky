@@ -97,11 +97,13 @@ struct CombatFrameSteps {
         var hit = HitReactionHit()
         let attacker = trace.shooter ?? .player
         let fromPlayer = attacker == .player
+        hit.handType = fromPlayer ? bow.handType : trace.arrow?.handType ?? .bow
         hit.facts = shared.strikes.hitFacts(
-            attacker: attacker, target: target, event: "",
+            attacker: attacker, target: target,
+            event: hit.handType == .crossbow
+                ? ArcheryGraphNames.crossbowAttackStart : ArcheryGraphNames.bowAttackStart,
             weaponStagger: fromPlayer ? bow.stagger : trace.arrow?.stagger ?? 0
         )
-        hit.handType = fromPlayer ? bow.handType : trace.arrow?.handType ?? .bow
         hit.isMelee = false
         hit.isPlayerTarget = target == .player
         let reaction = HitReactionRule.reaction(

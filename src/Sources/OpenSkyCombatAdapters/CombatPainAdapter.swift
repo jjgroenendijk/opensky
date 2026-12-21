@@ -44,9 +44,15 @@ extension CombatPainAdapter {
     }
 
     /// A weapon hit on the player: `GetHit` centred on the attacker, or on the screen centre
-    /// for a blocked hit.
-    func flashHit(by attacker: ReferenceKey?, strength: Float) {
+    /// for a blocked hit. The controller rumbles with it.
+    func feelHit(by attacker: ReferenceKey?, strength: Float) {
         flashGetHit(strength: strength, target: attacker.map { ModifierTarget(actor: $0) })
+        game.controllerRumble.weaponHit(.hit(playerIsStruck: true, blocked: attacker == nil))
+    }
+
+    /// The player's own blow on another actor rumbles, without a flash.
+    func feelOwnBlow(blocked: Bool) {
+        game.controllerRumble.weaponHit(.hit(playerIsStruck: false, blocked: blocked))
     }
 
     /// A `HitShader` text key: `GetHit` centred on the reference that played it, stronger

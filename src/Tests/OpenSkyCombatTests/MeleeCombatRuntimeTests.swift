@@ -264,8 +264,8 @@ struct MeleeCombatRuntimeTests {
         Self.drawAndSwing(runtime)
 
         #expect(world.raisedOnTarget[.player]?.contains(CombatGraphNames.staggerStart) == true)
-        // Skill factor 0.5, mass 1, weapon factor 1 for no weapon, attack stagger 0.75.
-        #expect(world.variables[CombatGraphNames.staggerMagnitude] == .real(0.375))
+        // Weapon stagger 0.75, attack stagger 1, mass 1.
+        #expect(world.variables[CombatGraphNames.staggerMagnitude] == .real(0.75))
         #expect(runtime.trace.last?.staggered == true)
     }
 
@@ -360,5 +360,22 @@ extension MeleeCombatRuntimeTests {
             capacity: 100, costPerUse: 10, wornRestriction: nil
         )
         #expect(FakeMeleeWorld().payWeaponEnchantment(profile, by: .player))
+    }
+}
+
+@MainActor
+struct MeleeStaggerMarkTests {
+    /// A stagger mark ends after `fStaggerMaxDuration` when the graph never ends it.
+    @Test func theStaggerMarkEndsAfterThreeSeconds() {
+        let world = FakeMeleeWorld()
+        let runtime = MeleeCombatRuntime(settings: .synthetic, world: world)
+        runtime.handleGraphEvents([CombatGraphNames.staggerStart])
+        runtime.advanceStagger(by: 2.9)
+        #expect(runtime.state.isStaggering)
+        runtime.advanceStagger(by: 0.2)
+        #expect(!runtime.state.isStaggering)
+        runtime.handleGraphEvents([CombatGraphNames.staggerStart])
+        runtime.advanceStagger(by: 2.9)
+        #expect(runtime.state.isStaggering, "a new stagger starts its own clock")
     }
 }

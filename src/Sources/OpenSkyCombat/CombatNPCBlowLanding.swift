@@ -1,6 +1,6 @@
 // One NPC blow, landed through the player's own hit path: the pinned 15.4 damage
 // formula, the health write, the hit spell, the script event, and, on the player, the
-// skill uses, the block recoil, and the hit reaction. See docs/skyrim/combat/behavior.md.
+// skill uses; then the hit reactions of both sides. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -24,11 +24,14 @@ struct CombatNPCBlowLanding {
     /// The bash damage ranges.
     var powerAttacks = PowerAttackSettings.vanilla
 
-    /// What a blow on the player leaves for the runtime to note.
-    struct PlayerReaction {
-        let hit: CombatIncomingHit
-        /// The player blocked, and the attacker recoils.
+    /// What a blow leaves for the runtime to note.
+    struct BlowReaction {
+        /// The trace entry of a blow on the player; nil for a blow on an NPC.
+        var hit: CombatIncomingHit?
+        /// The target blocked, and the attacker recoils.
         let recoils: Bool
+        /// The target's graph took a stagger or a large recoil.
+        let staggers: Bool
     }
 
     /// The damage the blow would apply, without landing it.
@@ -41,13 +44,13 @@ struct CombatNPCBlowLanding {
         ).applied
     }
 
-    /// Nil unless the target is the player. `random` is drawn from only for the
+    /// Returns the reactions of both sides. `random` is drawn from only for the
     /// recoil and stagger rolls.
     func land(
         from actor: (key: ReferenceKey, feet: SIMD3<Float>),
         weapon strike: (profile: MeleeWeaponProfile, attack: NPCAttack?),
         to target: ReferenceKey, random: inout ConditionRandom
-    ) -> PlayerReaction? {
+    ) -> BlowReaction {
         let (actor, feet) = actor
         let (weapon, attack) = strike
         let blow = Self.blow(by: actor, weapon: weapon, attack: attack)
@@ -81,31 +84,49 @@ struct CombatNPCBlowLanding {
         )
         event.isNonHostile = weapon.isNonHostile
         world.reportScriptHit(event)
-        guard target == world.combatPlayer.key else { return nil }
-        noteSkillUse(from: actor, weapon: weapon, result: (damage, landed))
+        if target == world.combatPlayer.key {
+            noteSkillUse(from: actor, weapon: weapon, result: (damage, landed))
+        }
+        return react(
+            to: (blow, weapon), on: target, result: (damage, landed), random: &random
+        )
+    }
+
+    /// The hit reactions of one landed blow, raised on the target's graph: the stagger,
+    /// then the Block Hit.
+    private func react(
+        to strike: (blow: CombatBlow, weapon: MeleeWeaponProfile), on target: ReferenceKey,
+        result: (damage: MeleeDamageResult, landed: Bool), random: inout ConditionRandom
+    ) -> BlowReaction {
+        let (blow, weapon) = strike
+        let (actor, damage) = (blow.attacker, result.damage)
+        let isPlayerTarget = target == world.combatPlayer.key
         var hit = HitReactionHit()
         hit.facts = world.combatHitFacts(
             from: actor, on: target, event: blow.attackEvent ?? CombatGraphNames.attackStart,
             weaponStagger: weapon.stagger
         )
         hit.handType = weapon.handType
+        hit.isBash = blow.kind.isBash
+        hit.bashesWithShield = blow.kind.isBash && world.combatShieldRating(of: actor) != nil
         hit.wasBlocked = damage.wasBlocked
-        hit.isPlayerTarget = true
+        hit.isPlayerTarget = isPlayerTarget
+        hit.dealsDamage = result.landed && damage.applied > 0
         hit.perkMultiplier = damage.strike.staggerMultiplier
         let reaction = HitReactionRule.reaction(hit, roll: random.percent(), settings: staggers)
         world.noteCombatHitReaction(HitReactionReport(
             attacker: actor, target: target, hit: hit, reaction: reaction
         ))
-        var played = false
+        let staggers = raise(reaction, direction: hit.facts.direction, on: target)
+        var played = staggers
         if reaction.blockHit {
-            played = world.raiseCombatEvent(CombatGraphNames.blockHitStart, on: nil)
+            let graph = isPlayerTarget ? nil : target
+            played = world.raiseCombatEvent(CombatGraphNames.blockHitStart, on: graph) || played
         }
-        if let magnitude = reaction.staggerMagnitude {
-            played = raiseStagger(magnitude: magnitude, direction: hit.facts.direction) || played
-        }
-        return PlayerReaction(
-            hit: CombatIncomingHit(damage: damage, playedReaction: played),
-            recoils: reaction.attackerRecoils
+        return BlowReaction(
+            hit: isPlayerTarget ? CombatIncomingHit(damage: damage, playedReaction: played) : nil,
+            recoils: reaction.attackerRecoils,
+            staggers: staggers
         )
     }
 
@@ -200,11 +221,27 @@ struct CombatNPCBlowLanding {
         }
     }
 
-    /// The values are written before the event, so the stagger behaviour reads this
-    /// blow's numbers. Returns whether the graph declared the event.
-    private func raiseStagger(magnitude: Float, direction: Float) -> Bool {
-        world.writeCombatVariable(.real(magnitude), named: CombatGraphNames.staggerMagnitude)
-        world.writeCombatVariable(.real(direction), named: CombatGraphNames.staggerDirection)
-        return world.raiseCombatEvent(CombatGraphNames.staggerStart, on: nil)
+    /// Raises the large recoil or the stagger on the target's graph. The two stagger
+    /// variables are written before the event, so the stagger behaviour reads this blow's
+    /// numbers. Returns whether the graph declared the event.
+    private func raise(
+        _ reaction: HitReaction, direction: Float, on target: ReferenceKey
+    ) -> Bool {
+        let graph = target == world.combatPlayer.key ? nil : target
+        if reaction.largeRecoil {
+            return world.raiseCombatEvent(CombatGraphNames.recoilLargeStart, on: graph)
+        }
+        guard let magnitude = reaction.staggerMagnitude else { return false }
+        write(magnitude, named: CombatGraphNames.staggerMagnitude, on: graph)
+        write(direction, named: CombatGraphNames.staggerDirection, on: graph)
+        return world.raiseCombatEvent(CombatGraphNames.staggerStart, on: graph)
+    }
+
+    private func write(_ value: Float, named name: String, on actor: ReferenceKey?) {
+        if let actor {
+            world.writeCombatActorVariable(.real(value), named: name, on: actor)
+        } else {
+            world.writeCombatVariable(.real(value), named: name)
+        }
     }
 }

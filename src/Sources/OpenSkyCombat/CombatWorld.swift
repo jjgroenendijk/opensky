@@ -221,6 +221,11 @@ public protocol CombatWorld: AnyObject {
     func canBeKilled(_ target: ReferenceKey, by attacker: ReferenceKey) -> Bool
     /// Plays the kill move the idle tree picks for `attempt`. False when none passes.
     func startKillMove(_ attempt: KillMoveAttempt) -> Bool
+    /// True for an actor that shows no pain: a downed essential one, or one raised from
+    /// the dead.
+    func feelsNoPain(_ key: ReferenceKey) -> Bool
+    /// False for an actor that no hit costs health: the player in god mode.
+    func takesDamage(_ key: ReferenceKey) -> Bool
     /// True while `key` plays either half of a kill move.
     func isInKillMove(_ key: ReferenceKey) -> Bool
     /// `key`'s race attacks, in list order.

@@ -429,7 +429,8 @@ nonisolated extension CombatLoopWorld {
         from _: ReferenceKey, on _: ReferenceKey, event _: String, weaponStagger: Float
     ) -> HitReactionFacts {
         var facts = HitReactionFacts()
-        facts.attackStagger = weaponStagger
+        facts.weaponStagger = weaponStagger
+        facts.attackStagger = 1
         return facts
     }
 

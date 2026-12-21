@@ -78,7 +78,7 @@ extension CombatOutcomesAdapter {
             case .incrementStat, .playerUsedWeapon: countStat(command)
             case .weaponFired, .rangedKillCam, .playerBowShot: runShot(command)
             case .placeLaunchedHazard, .removeReference, .resetRagdolls, .painReaction,
-                 .playerHit:
+                 .playerHit, .playerStruck:
                 changeWorld(command)
             }
         }
@@ -93,7 +93,8 @@ extension CombatOutcomesAdapter {
         case let .removeReference(key): game.worldState.reset(key)
         case .resetRagdolls: game.ragdoll.runtime?.reset()
         case let .painReaction(reaction): pain.feelPain(reaction)
-        case let .playerHit(attacker, strength): pain.flashHit(by: attacker, strength: strength)
+        case let .playerHit(attacker, strength): pain.feelHit(by: attacker, strength: strength)
+        case let .playerStruck(blocked): pain.feelOwnBlow(blocked: blocked)
         default: return
         }
     }

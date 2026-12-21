@@ -13,6 +13,7 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
+| How wide the front of a blocking target is, for the hit's "blocked" flag | A quarter turn to each side | [hit reactions](hit-reactions.md#in-opensky) |
 | Which weapon can be too close in the combat weapon choice | Only one with a minimum range, a bow or crossbow | [combat equipment](../../skyrim/combat/equipment.md#scores) |
 | How far apart NPC foes are found | Within 4096 units | [combat loop](loop.md#npc-foes) |
 | NPC foe search in a complex scene | Always 1 to 2 s; the game's complex-scene test is not built | [combat loop](loop.md#npc-foes) |

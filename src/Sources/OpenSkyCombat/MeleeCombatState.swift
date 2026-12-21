@@ -27,6 +27,8 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     public private(set) var isBlocking = false
     /// Whether a stagger is playing, from `staggerStart` and `staggerStop`.
     private(set) var isStaggering = false
+    /// How long the stagger has played.
+    private var staggerSeconds: Float = 0
     /// Whether the swing's combo window is open, from `AttackWinStart` to
     /// `AttackWinEnd`. A press now chains into the next swing.
     public private(set) var isChainWindowOpen = false
@@ -146,6 +148,7 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
             isBlocking = false
         case CombatGraphNames.staggerStart:
             isStaggering = true
+            staggerSeconds = 0
             // The stagger transition is what takes the attack state away, so
             // the phase follows it rather than being cancelled independently.
             endSwing()
@@ -156,6 +159,14 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
             return nil
         }
         return change()
+    }
+
+    /// Drops the stagger mark once it has lasted `limit` seconds, for a graph that never
+    /// fires `staggerStop`. The animation goes on.
+    mutating func ageStagger(by seconds: Float, limit: Float) {
+        guard isStaggering, seconds > 0 else { return }
+        staggerSeconds += seconds
+        isStaggering = staggerSeconds < limit
     }
 
     /// One change report over the state as it now stands.

@@ -79,6 +79,8 @@ struct RagdollCoordinatorTests {
         let controls = RagdollGraphControls()
         let entered = coordinator.advance(events: [], controls: controls, delta: 1)
         #expect(entered == [.enterBleedout(Self.far)])
+        #expect(coordinator.isDownedEssential(Self.far))
+        #expect(!coordinator.isDownedEssential(Self.near))
         #expect(coordinator.advance(events: [], controls: controls, delta: 1).isEmpty)
         #expect(coordinator.deathState(of: Self.far) == nil)
         session.world.zeroHealth = []

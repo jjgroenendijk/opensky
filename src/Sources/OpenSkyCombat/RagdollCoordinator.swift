@@ -155,6 +155,10 @@ public final class RagdollCoordinator {
         return bones
     }
 
+    public func isDownedEssential(_ key: ReferenceKey) -> Bool {
+        bleedout.contains(key)
+    }
+
     /// The dead player's body falls as an NPC's does, pushed by the killing hit.
     public func dropPlayerBody() {
         guard let runtime else { return }

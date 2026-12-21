@@ -19,21 +19,25 @@ struct CombatAssistPartsTests {
         )
     }
 
-    /// An attack with no attack data keeps the weapon's own stagger.
+    /// An attack with no attack data has an attack stagger of 0.
     @Test func aHitReadsItsFactsAndIsListed() {
         let world = FakeCoordinatorWorld()
         world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(5, 0, 0))]
+        var data = RaceAttack.Properties()
+        data.stagger = 0.75
+        world.attackDatas[Self.foe] = [CombatGraphNames.attackStart: data]
         let coordinator = Self.coordinator(world)
         let loop = coordinator.loopWorld
         let fromFoe = loop.combatHitFacts(
             from: Self.foe, on: .player, event: CombatGraphNames.attackStart, weaponStagger: 0.5
         )
-        #expect(fromFoe.attackStagger == 0.5)
+        #expect(fromFoe.weaponStagger == 0.5 && fromFoe.attackStagger == 0.75)
         #expect(!fromFoe.targetRuns)
         let onFoe = coordinator.meleeWorld.meleeHitFacts(
             on: Self.foe, event: "attackStart", weaponStagger: 0.25
         )
-        #expect(onFoe.attackStagger == 0.25)
+        #expect(onFoe.weaponStagger == 0.25 && onFoe.attackStagger == 0)
+        #expect(onFoe.targetReacts && !onFoe.targetBlocks)
         var hit = HitReactionHit()
         hit.facts = onFoe
         let report = HitReactionReport(
