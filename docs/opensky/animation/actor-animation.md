@@ -99,10 +99,9 @@ plays. The clip names and folders creatures use are on [the Skyrim
 page](../../skyrim/animation/actor-animation.md).
 
 A dragon on the ground plays `ground_combatidle.hkx`, because no calm ground idle was found. This is
-a guess and may differ from the game. Its behaviour graph does not run, so a dragon does not fly,
-and a creature does not play its random idle variations. Actors with a missing skeleton stay in the
-bind pose. Each drawn actor is counted as animated or static, and each static one has its `ACHR` and
-a reason. So an actor with a missing clip still shows.
+a guess and may differ from the game. A creature does not play its random idle variations. Actors
+with a missing skeleton stay in the bind pose. Each drawn actor is counted as animated or static,
+and each static one has its `ACHR` and a reason. So an actor with a missing clip still shows.
 
 ## Time
 

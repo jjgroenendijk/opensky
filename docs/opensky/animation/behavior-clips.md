@@ -20,6 +20,13 @@ load is checked on every update. A file that is in no archive and not loose mark
 unavailable, and it is not tried again. On deactivation, a pending load is cancelled and a loaded
 clip is released.
 
+## Clip synchronization
+
+The game's rule is on [the Skyrim page](../../skyrim/animation/behavior-clips.md#clip-synchronization).
+A synced blender's leader publishes its phase and, when all active children share sync points,
+its place between two of them. A follower that holds those points takes the same place between
+its own; any other follows the phase.
+
 ## Body-weight layer
 
 The engine writes `weapAdj`: the actor's weight divided by 100. The range 0 to 1 is OpenSky's

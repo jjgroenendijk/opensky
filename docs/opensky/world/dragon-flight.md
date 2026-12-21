@@ -1,7 +1,8 @@
 ---
 type: Subsystem
 title: Dragon flight
-description: How OpenSky chooses a flight goal, the numbers it picked without a source, and how it raises the landing event.
+description: How OpenSky chooses a flight goal, moves a dragon by its rules and its graph, the
+  numbers it picked without a source, and how it raises the landing event.
 tags: [engine, animation, combat, player]
 ---
 
@@ -10,7 +11,10 @@ tags: [engine, animation, combat, player]
 The game's flight rules are on [the Skyrim page](../../skyrim/world/dragon-flight.md).
 
 A dragon nobody rides also flies when agent control orders a take-off. Both cases use one set of
-flight rules. In both cases, the rules move the body and its behavior graph only plays the clips.
+flight rules. While it cruises, the rules steer the body along its curve at the speed the graph
+syncs (`Speed` × scale while `bSpeedSynced` is set), or at the forward walk speed without a
+graph. During a take-off and after the fly stop, the graph's root travel moves the body. The
+graph's `FlightCruising`, `FlightPerching`, and `FlightLanded` events end those phases.
 
 ## Phases
 
@@ -19,18 +23,20 @@ flying.
 
 The goal of each step is chosen in this order:
 
-1. A dragon that dies in the air comes down with a crash landing.
-2. A dragon under Dragonrend comes down with a hasty landing. The shout's effect raises the
-   actor value `Dragon Rend`; OpenSky reads any value above 0.
-3. A forced order from agent control.
-4. An injured dragon in a fight lands beside its target.
-5. The fight stage: air circles the target at `fCombatOrbitDistance` (4,000), perch lands on a
-   perch (or hovers when none fits), and ground lands 600 units from the target, on the side
-   the dragon comes from.
-
-6. Out of a fight, the dragon's package. Each walk the package asks for becomes a flight
-   target. A point is circled at 1,024 units, and it counts as reached within 1,536 units,
-   measured flat. A sit procedure's furniture is a perch, which the dragon lands on. The
+1. A forced order from agent control.
+2. An injured dragon in a fight takes the combat land step: the forced landing marker, else the
+   nearest land or crash zone marker within 6,000 units of the player, flat, else the ground
+   under the player. The markers are the placed `DragonMarker` (`0138C0`) and
+   `DragonMarkerCrashStrip` (`03DF55`) references; a crash strip asks for a crash landing.
+3. The fight stage: air circles the target at `fCombatOrbitDistance` (4,000), perch lands on a
+   perch (or hovers when none fits), and ground is the ground attack, a hasty landing on the
+   target. An air stage ends on a perch by the style's perch chance, else in a ground attack
+   by its ground attack chance, else in another air stage. A ground attack lasts a random
+   time from `fCombatGroundAttackTimeMin` up to the style's lerp.
+4. Out of a fight, the dragon's package. Each walk the package asks for becomes a flight
+   target. A point is circled at a radius drawn from 3,000 to 3,500 units, 1,000 above the
+   point, and it counts as reached within the radius + 512 units, measured flat. A sit
+   procedure's furniture is a perch, which the dragon lands on. The
    arrival moves the package on, as a walk's arrival does. The last target stays after the
    package ends, so a perched dragon stays on its perch. A perched dragon whose next walk
    ends within 1,536 units of its perch, such as the walk before a shout, stays perched.
@@ -39,7 +45,9 @@ The goal of each step is chosen in this order:
    or the instant entry seats a dragon on its perch; a hasty or default landing does not
    ([the flight path](../../skyrim/world/dragon-flight.md#the-flight-path)).
 
-[INFO] The circle radius and the arrival distance are OpenSky's numbers.
+A death asked for while the dragon flies only notes the attempt. The flight coordinator kills
+the dragon, with the player as killer, once it is on the ground. The arrival distance and the
+radius draw's seed are OpenSky's.
 
 ## Perches
 
@@ -48,25 +56,25 @@ search distance, whatever it faces.
 
 ## Landings
 
-Where the tree gives no event, OpenSky raises the event of the landing kind directly.
+Where the tree gives no event, OpenSky raises the event of the landing kind directly. Only a
+forced order sets a hasty or crash request.
 
-The game does not show what sets a request. OpenSky's reading: death in the air is a
-crash (UESP "Skyrim:Dragon" describes dying dragons crashing down), and Dragonrend is hasty.
+The landing path is the game's curve of 2r steps with one more point 2r past the approach point,
+each point raised above the stored maximum heights. An orbit's points come from the game's
+orbit rule. The dragon steers at the point 2r ahead on its curve.
 
 ## Numbers
 
 | Number | Value | Source |
 | --- | --- | --- |
-
 | Flight height | 1,500 above the ground | OpenSky |
 | Hover height | 700 above the ground | OpenSky |
 | Climb rate in a take-off or hover | 500 units/s | OpenSky |
 | Slowest speed after the fly stop | 300 units/s | OpenSky |
-| Steering look-ahead | 0.25 s of flight | OpenSky |
 
 The OpenSky numbers cannot be read from data. The flight height, the climb, and the landing speed
 come from the game's pathing for flying actors, which no record or setting holds. They were chosen
-so the clips line up with the motion.
+so the clips line up with the motion. They apply only when the dragon runs no graph.
 
 ## The behavior graph
 
@@ -75,10 +83,11 @@ so the clips line up with the motion.
 OpenSky raises the landing event only when the dragon is less than one approach time from its
 landing point.
 
-OpenSky's step writes `TargetSpeed`, `PitchDelta`, `MoveDirZ`, `DistToGoal`, `TweenPosition`,
-`TweenRotation`, and `IsOnGround`. `IsOnGround` is 1 on the ground and on a perch. The graph step
-writes `Speed` and `TurnDelta` itself. The rider's `0_master.hkx` reads `PitchOffset`; OpenSky
-writes the mount's climb angle there. [INFO] That reading is OpenSky's.
+OpenSky's step writes `TargetSpeed`, `PitchDelta`, `DistToGoal`, `TweenPosition`, `TweenRotation`,
+`TweenEntryDirection`, `HasTweenSpeed`, and `IsOnGround`, then `TweenSpeed` while it follows a
+landing path and `MovementDirection` in the air. `IsOnGround` is 1 on the ground and on a perch. The
+graph step writes `Speed` and `TurnDelta` itself. The rider's `0_master.hkx` reads `PitchOffset`;
+OpenSky writes the mount's climb angle there. [INFO] That reading is OpenSky's.
 
 ## Clip events
 

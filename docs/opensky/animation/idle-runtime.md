@@ -53,12 +53,14 @@ the clip statically:
 3. Take the first clip generator below the target state. A state machine on the way enters
    its start state (`m_startStateId`), as a live graph does. A machine with a random start
    (`m_startStateMode` 2) enters a state picked by the states' `m_probability`, from a roll
-   made when the idle is chosen. A manual selector runs the child its authored
-   `m_selectedGeneratorIndex` names. The clip path is relative to the
+   made when the idle is chosen. A manual selector runs the child that the initial value of its
+   bound variable names, or else its authored `m_selectedGeneratorIndex`. The clip path is
+   relative to the
    project folder (`meshes\actors\character\`). Paired idles use `..\` in the path, which
    is resolved before the lookup.
 4. When that clip plays once, and one of its clip triggers fires a transition of its own state,
-   the clip of the next state follows. The chain stops at a clip that loops, or after four clips.
+   the clip of the next state follows. The chain stops at a clip that loops, at a transition
+   that waits for a condition (no graph can test it, so the clip holds), or after four clips.
 
 OpenSky remembers the state where the chain ended for each actor. The actor's next idle event
 is looked up there first: a transition of that state, then a wildcard of its machine. Only when

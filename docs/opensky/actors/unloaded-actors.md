@@ -9,15 +9,17 @@ tags: [engine, ai, packages, streaming]
 
 The game's rules are on [the Skyrim page](../../skyrim/actors/unloaded-actors.md).
 
-OpenSky runs the low level only. Every 0.3 / timescale game hours, 54 game seconds at the default,
-a pass starts over each persistent placed actor that no loaded cell holds. The pass places the
+OpenSky runs the middle-low and the low levels. An actor that stands in the loaded worldspace is
+middle-low; any other is low. When a level is due, every 0.3 / timescale game hours for the low
+level, 54 game seconds at the default, a pass starts over each persistent placed actor of that
+level that no loaded cell holds. The pass places the
 actors in turn inside the frame budget ([AI process levels](../ai/ai-process-levels.md#in-opensky)):
 
 1. It picks the actor's package by the same rules as for a loaded actor.
 2. It finds the place of the package's first input that names one: a location (a reference,
    a linked reference, the editor place, or a cell), or a target that is one reference or one
-   linked reference, such as the seat of a sit package. A location in an interior cell that is
-   not the actor's own puts it beside the first door into that cell. An
+   linked reference, such as the seat of a sit package. An "in cell" location is the actor's
+   editor place when that cell is its own, else the cell's marker point. An
    input it cannot place, such as an alias, keeps the actor where it is.
 3. An actor already in that cell and inside the location radius stays.
 4. When the place is in a loaded cell and the actor is in an interior, the actor comes out of

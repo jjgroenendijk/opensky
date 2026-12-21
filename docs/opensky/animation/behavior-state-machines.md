@@ -40,5 +40,6 @@ condition that fails, because it also catches text the game accepts and this gra
 
 ## Crossfades
 
-Of the effect's `FlagBits`, only the sync bit is used
+Of the effect's `FlagBits`, two bits are used: bit 0 draws only the incoming generator, so the
+blend shows no outgoing pose, and the sync bit aligns the clip times
 ([clip synchronization](behavior-clips.md)).

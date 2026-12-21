@@ -114,5 +114,5 @@ failures. Empty cells say so.
 The fly-path gate (`FlyPathGateRealDataTests`) records the collision time of every cell build. The
 limit is a p95 of 750 ms per build. The build limit allows for the uneven timing of the background
 queue, which shows up in repeated runs. The render limit is a mean and p95 of 33.33 ms per frame,
-and the memory limit is 1,024 MB with a steady plateau. See [walk mode](../world/walk-mode.md) for
+and the memory limit is 2,500 MB with a steady plateau. See [walk mode](../world/walk-mode.md) for
 how timing noise is handled.

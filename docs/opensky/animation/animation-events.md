@@ -65,5 +65,5 @@ OpenSky takes no action on these events either, and `make rank-gaps` counts them
 
 ## Camera shake
 
-`CameraShake` lasts `CameraShake.defaultDuration`. The payload gives only the strength, and no
-setting gives the length ([kill cam](../camera/kill-cam.md#camera-shake)).
+The payload of `CameraShake` gives only the strength. The shake lasts `fCameraShakeTime`
+([kill cam](../camera/kill-cam.md#camera-shake)).
