@@ -16,15 +16,21 @@ extension ObjectBehaviorCoordinator {
         return boneMatrices(of: reference).map(shape.positions(posed:))
     }
 
-    /// Each bone's transform in the object's own space, from the pose last published.
+    /// Each bone's transform in the object's own space, from the pose last published. A
+    /// mesh with nodes the graph does not name adds them after the graph's bones.
     public func boneMatrices(of reference: UInt32) -> [simd_float4x4]? {
         guard let entry = running[reference] else { return nil }
         let local = entry.object.nodes == nil ? entry.object.pose.bones : entry.graphBones
-        return attempt {
-            try SkeletonPoseMath.worldMatrices(
-                skeleton: entry.object.asset.skeleton, localPoses: local
-            )
-        }
+        guard
+            let graph = attempt({
+                try SkeletonPoseMath.worldMatrices(
+                    skeleton: entry.object.asset.skeleton, localPoses: local
+                )
+            })
+        else { return nil }
+        let merged = entry.object.nodes == nil ? [] : entry.object.pose.bones
+        guard merged.count > graph.count else { return graph }
+        return graph + merged[graph.count...].map(SkeletonPoseMath.localMatrix)
     }
 
     /// One named bone in the object's own space, from the pose last published. A node that

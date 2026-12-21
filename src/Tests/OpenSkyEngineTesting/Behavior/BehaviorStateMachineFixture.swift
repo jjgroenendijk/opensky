@@ -221,4 +221,39 @@ public enum BehaviorStateMachineFixture {
             unresolved: []
         )
     }
+
+    /// Two states, "Wait" and "Fire" on static clips; event 0 moves Wait to Fire.
+    public static func waitAndFire(
+        events: [String], variables: [BehaviorVariableSpec] = []
+    ) -> BehaviorGraphInstance {
+        var table = BehaviorObjectTable()
+        let wait = table.add(
+            BehaviorFixture.clipGenerator("wait", animationName: "left"),
+            at: 0x100
+        )
+        let fire = table.add(
+            BehaviorFixture.clipGenerator("fire", animationName: "right"),
+            at: 0x110
+        )
+        let leave = table.add(
+            transitions([BehaviorTransitionSpec(eventId: 0, toStateId: 1)]),
+            at: 0x200
+        )
+        let waitState = table.add(
+            stateInfo(BehaviorStateSpec(
+                stateId: 0, name: "Wait", generator: wait, transitions: leave
+            )),
+            at: 0x300
+        )
+        let fireState = table.add(
+            stateInfo(BehaviorStateSpec(stateId: 1, name: "Fire", generator: fire)),
+            at: 0x310
+        )
+        let root = table.add(machine("effect", states: [waitState, fireState]), at: 0x400)
+        return BehaviorFixture.instance(
+            root: root, table: table,
+            data: BehaviorFixture.graphData(variables: variables, events: events),
+            clips: BehaviorFixture.staticClipPair(left: 0, right: 10)
+        )
+    }
 }

@@ -172,7 +172,13 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                     recordType: base.recordType,
                     modelPath: path
                 ),
-                let rig = movingPartRig(modelPath: path, boneNames: asset.skeleton.boneNames)
+                // Nodes only a mesh sequence moves come after the graph's bones.
+                let rig = movingPartRig(
+                    modelPath: path,
+                    boneNames: owner.objectBuilder.animated
+                        .objectPoseRig(modelPath: path, asset: asset)?.skeleton.boneNames
+                        ?? asset.skeleton.boneNames
+                )
             else { continue }
             sources[ref.formID] = MovingCollisionSource(
                 ref: ref, modelPath: path, partCount: rig.rests.count,

@@ -62,11 +62,14 @@ nonisolated extension BehaviorEventClipIndex {
             )
             return descend(generator, descent, position: entered, visited: &visited)
         }
-        // Without graph variables a selector runs the child its authored index names.
+        // A selector bound to a variable runs the child its initial value names, else
+        // its authored index.
         if
             let selector = object as? HKBManualSelectorGenerator,
-            selector.generators.indices.contains(selector.selectedGeneratorIndex),
-            let chosen = selector.generators[selector.selectedGeneratorIndex]
+            case let index = boundSelection(of: selector, file: descent.file)
+            ?? selector.selectedGeneratorIndex,
+            selector.generators.indices.contains(index),
+            let chosen = selector.generators[index]
         {
             return descend(chosen, descent, position: position, visited: &visited)
         }
@@ -79,6 +82,39 @@ nonisolated extension BehaviorEventClipIndex {
             }
         }
         return nil
+    }
+
+    /// The initial value of the graph variable bound to `m_selectedGeneratorIndex`.
+    func boundSelection(of selector: HKBManualSelectorGenerator, file: String) -> Int? {
+        guard
+            let graph = graphEvents(file)?.graph,
+            let reference = selector.references.first(where: {
+                $0.field == "m_variableBindingSet"
+            }),
+            let set = HKBClassRegistry.decode(at: reference.target, in: graph)
+            as? HKBVariableBindingSet,
+            let binding = set.bindings.first(where: {
+                $0.bindingType == 0
+                    && $0.memberPath?.lowercased() == "selectedgeneratorindex"
+            }),
+            let data = graph.objects(ofClass: "hkbBehaviorGraphData").first.flatMap({ ref in
+                HKBBehaviorGraphData.decode(
+                    at: HKXPointerTarget(
+                        sectionIndex: ref.sectionIndex,
+                        dataOffset: ref.dataOffset
+                    ),
+                    in: graph
+                )
+            })
+        else { return nil }
+        let store = BehaviorVariableStore(data: data)
+        guard let value = store.value(at: binding.variableIndex) else { return nil }
+        return switch value {
+        case let .int(number): Int(number)
+        case let .bool(flag): flag ? 1 : 0
+        case let .real(number): Int(number)
+        default: nil
+        }
     }
 
     private func startStateId(
@@ -155,9 +191,12 @@ nonisolated extension BehaviorEventClipIndex {
         of triggers: [BehaviorClipTriggerEvent], at position: BehaviorStatePosition
     ) -> BehaviorEventClip? {
         let names = Set(triggers.map { $0.name.lowercased() })
+        // Without the graph no condition can be tested, so a transition that waits for one
+        // is not taken and the clip holds.
         guard
             !names.isEmpty,
             let transition = transition(on: { names.contains($0) }, at: position),
+            transition.condition == nil,
             var found = entryClip(
                 from: transition.generator, file: position.file, event: "", depth: 0
             )

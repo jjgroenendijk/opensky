@@ -51,11 +51,21 @@ struct ActorAdapterPartsTests {
     }
 
     @Test func theDecapitateEventCutsTheActorsHead() {
+        (host.fakeIdleWorld.idles as? FakeIdlePort)?.endKillMoveHoldResult = .notHeld
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
         vehicles.handleBodyEvent("SoundPlay", from: Self.actor)
         #expect(host.fakeRagdoll.decapitateCalls.isEmpty)
         vehicles.handleBodyEvent("decapitate", from: Self.actor)
         #expect(host.fakeRagdoll.decapitateCalls == [Self.actor])
+    }
+
+    /// A werewolf's graph turns its pitch off and on with these two events.
+    @Test func thePitchEventsSwitchTheActorsPitch() {
+        (host.fakeIdleWorld.idles as? FakeIdlePort)?.endKillMoveHoldResult = .notHeld
+        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
+        vehicles.handleBodyEvent("DisableCharacterPitch", from: Self.actor)
+        vehicles.handleBodyEvent("EnableCharacterPitch", from: Self.actor)
+        #expect(host.fakeStreamer.actors.setCharacterPitchCalls.map(\.enabled) == [false, true])
     }
 
     @Test func withoutASessionTheSeatViewTurnsNothing() {

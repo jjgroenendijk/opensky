@@ -47,6 +47,8 @@ nonisolated public struct HKBBehaviorCensus: Equatable, Sendable {
     public let rootGeneratorClassName: String?
     public let variables: [HKBCensusVariable]
     public let eventNames: [String?]
+    /// `hkbEventInfo` `m_flags` of each event, in the order of `eventNames`.
+    public internal(set) var eventFlags: [UInt32] = []
     public let characterPropertyNames: [String?]
     /// Behavior files this project or character references by name.
     public let referencedBehaviorFiles: [String]
@@ -82,7 +84,7 @@ nonisolated public struct HKBBehaviorCensus: Equatable, Sendable {
         }
         let variantClassNames = root.variants.compactMap(\.className)
         let content = decodeContent(root: root, graph: graph)
-        return HKBBehaviorCensus(
+        var census = HKBBehaviorCensus(
             role: role(variantClassNames: variantClassNames, classCounts: counts),
             rootVariantClassNames: variantClassNames,
             objectCount: objects.count,
@@ -106,6 +108,8 @@ nonisolated public struct HKBBehaviorCensus: Equatable, Sendable {
             ].compactMap(\.self),
             unresolved: root.unresolved + content.unresolved
         )
+        census.eventFlags = content.behavior?.data?.eventFlags ?? []
+        return census
     }
 
     // MARK: - Root variant decoding
