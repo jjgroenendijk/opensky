@@ -321,4 +321,26 @@ struct CombatCriticalStatTests {
             .incrementStat("Backstabs")
         ])
     }
+
+    /// The sound belongs to the player's critical hit on a living actor.
+    @Test func aCriticalHitShowsItsNoticeWithASound() {
+        let world = FakeCoordinatorWorld()
+        let coordinator = CombatCoordinator(
+            world: world, data: CombatSessionData(combat: .synthetic, archery: .synthetic)
+        )
+        world.healths[Self.target] = (current: 50, maximum: 50)
+        var strike = WeaponStrike.plain
+        strike.isCritical = true
+        let strikes = coordinator.shared.strikes
+        strikes.reportCriticalStrike(
+            strike, blow: CombatBlow(attacker: .generated(2), handType: .sword), on: Self.target
+        )
+        strikes.reportCriticalStrike(
+            strike, blow: CombatBlow(attacker: .player, handType: .sword), on: Self.target
+        )
+        let notice = CombatCommand.showSoundNotification(
+            "Critical Strike on Bandit", sound: "UISneakAttack"
+        )
+        #expect(coordinator.takeCommands() == [notice])
+    }
 }

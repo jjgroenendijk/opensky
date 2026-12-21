@@ -18,6 +18,7 @@ public protocol HUDPort: AnyObject, MenuLayerOwner {
     func setHelpMessage(_ text: String?)
     var shownHelpMessage: String? { get }
     func showNotification(_ text: String)
+    func showNotice(_ text: String, sound: String)
     var shownBigNotices: [HUDBigNotice] { get }
     var shownModes: [HUDMode] { get }
     var shownNotifications: [String] { get }

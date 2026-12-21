@@ -2,7 +2,7 @@
 type: Subsystem
 title: Melee combat
 description: How OpenSky drives one melee swing from the behavior graph's events: the listeners, the
-  attack phase, combos, the swept capsule, targets, stagger, and input.
+  attack phase, combos, the cone, targets, stagger, and input.
 tags: [engine, combat, melee, behavior-graph, weapons, damage, gmst]
 ---
 
@@ -89,13 +89,26 @@ The engine follows the same two marks:
 
 ## Reach and the hit volume
 
-The swing volume is a swept capsule. A swing is a blade segment moving along an arc, and a swept
-capsule is a safe outer shape for it. The arc is not rebuilt from the animation pose. A hit from
-one sampled frame of a 30 Hz clip lands wherever that frame was, and the contact frame is one mark,
-not a window. The volume uses the attacker's facing at the contact frame, which is where the
-player aimed.
+The contact frame tests each actor against the cone of the swing's `ATKD` attack data
+([attack data](../../skyrim/combat/attack-data.md#the-hit-cone)). A swing without attack data uses
+the default 35 degrees. Only the heading counts, so a target above or below is inside the cone.
 
-OpenSky sweeps a capsule. Two of its numbers are OpenSky's choices:
+The reach is the distance between the two body centres, less both radii. A radius is the forward
+half size of the actor's bounds, as in the range check of the combat loop. The distance is in 3D.
+It is flat when an NPC tests the actor it fights, the two overlap in height, and their feet are 48
+units or more apart. A rider picks its target within 135 units.
+
+The player also needs a clear line. OpenSky sends a thin ray from the top of the player's body to
+the top of the target's, against the static collision and the land.
+
+When the cone holds nobody, a cast along the swing can still hit an actor in front. The same cast
+finds destructible objects. It is a swept capsule. A swing is a blade segment moving along an arc,
+and a swept capsule is a safe outer shape for it. The arc is not rebuilt from the animation pose.
+A hit from one sampled frame of a 30 Hz clip lands wherever that frame was, and the contact frame
+is one mark, not a window. The volume uses the attacker's facing at the contact frame, which is
+where the attacker aimed.
+
+Two numbers of the cast are OpenSky's choices:
 
 - Half height: 0.25 x capsule height, centered on the chest. It reaches a target on the same
   floor, but not one standing on a table.
@@ -111,7 +124,13 @@ roughly where.
 1. Only actors. The caller gives the target list, so a barrel is never in it.
 2. Never the attacker. Matched by `ReferenceKey`, not distance. The swing starts inside the
    attacker's own capsule, so otherwise it would always be the nearest.
-3. At most one hit per swing per target. This is held by swing number, not time. A graph can fire
+3. The player hits the actor with the smallest angle from its heading, not the nearest. It may be
+   a dead one, whose cone is twice as wide. The player's own mount is left out.
+4. An NPC tests only the actor it fights.
+5. With Set Sweep Attack, the player also hits every other actor in reach and in twice the cone.
+   These come first, and the main target comes last.
+6. Never an ethereal actor.
+7. At most one hit per swing per target. This is held by swing number, not time. A graph can fire
    two contact marks in one attack (the census shows `2_HitFrame` beside `HitFrame`), and it still
    lands once. The next swing can hit the same target again.
 

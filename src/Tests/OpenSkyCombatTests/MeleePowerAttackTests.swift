@@ -2,6 +2,7 @@
 // stamina, the guard turns a press into a bash, and both change the hit.
 // Numbers from UESP "Skyrim:Combat" and "Skyrim:Block".
 
+import Foundation
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
@@ -9,7 +10,7 @@ import OpenSkyCombatFixtures
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
-import OpenSkyGameData
+@testable import OpenSkyGameData
 @testable import OpenSkyPhysics
 import OpenSkyProgressionInterface
 import simd
@@ -29,6 +30,29 @@ struct MeleePowerAttackTests {
         #expect(hold.advance(held: true, deltaTime: 0.4) == .tapped(.normal))
         hold.pressed(asBash: true)
         #expect(hold.advance(held: true, deltaTime: 0.4) == .held(.powerBash))
+    }
+
+    /// The INI delay replaces the 0.3 s, and a reset keeps it.
+    @Test func theHoldDelayComesFromTheSettings() {
+        let runtime = MeleeCombatRuntimeTests.runtime(world: FakeMeleeWorld(), damage: 10)
+        runtime.powerAttacks.holdDelay = 0.5
+        runtime.reset()
+        runtime.hold.pressed(asBash: false)
+        let early = runtime.hold.advance(held: true, deltaTime: 0.4)
+        let late = runtime.hold.advance(held: true, deltaTime: 0.2)
+        #expect(early == nil)
+        #expect(late == .held(.power))
+    }
+
+    @Test func theHoldDelayIsReadFromTheINIFiles() {
+        func delay(_ text: String) -> Float {
+            PowerAttackSettings.holdDelay(in: INISettings(sources: [INISettingsSource(
+                name: "Skyrim.ini", file: INIFile(data: Data(text.utf8))
+            )]))
+        }
+        #expect(delay("[Display]\nx=1") == 0.3)
+        #expect(delay("[Any]\nfInitialPowerAttackDelay=0.45") == 0.45)
+        #expect(delay("[Any]\nfInitialPowerAttackDelay=fast") == 0.3)
     }
 
     /// In steps of 0.125 s the delay ends at 0.375 s, then every 2 s. Release adds nothing.

@@ -42,6 +42,8 @@ public protocol CombatWorldHost: AnyObject, SendableMetatype {
     var renderer: (any RendererPort)? { get }
     var animationClips: ActorClipLoader? { get }
     var combatRecords: (any CombatRecordsPort)? { get }
+    /// The INI `fInitialPowerAttackDelay`, in seconds.
+    var powerAttackHoldDelay: Float { get }
 }
 
 /// Answers `CombatWorld` from the session systems `game` owns.
@@ -124,6 +126,7 @@ public struct CombatSessionBuilder {
         data.weaponDamage = WeaponDamageSettings.resolve(store: settings, text: text)
         data.stamina = StaminaSettings.resolve(store: settings)
         data.powerAttacks = PowerAttackSettings.resolve(store: settings)
+        data.powerAttacks.holdDelay = game.powerAttackHoldDelay
         data.skillUses = MeleeSkillUseSettings.resolve(store: settings)
         data.staggers = StaggerSettings.resolve(store: settings)
         data.danger = DangerSettings.resolve(store: settings)

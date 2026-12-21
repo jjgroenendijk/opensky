@@ -51,7 +51,7 @@ extension MagicCoordinator.EffectsPanel {
             magnitude: effect.values.first?.magnitude ?? 0,
             duration: effect.duration,
             remaining: effect.remaining,
-            valueNames: effect.values
+            valueNames: setsAggression(effect, runtime: runtime) ? [] : effect.values
                 .filter { ActorValueIdentity.isVanilla(index: $0.index) }
                 .map { ActorValueIdentity.description(of: $0.index) },
             archetype: archetypeText(of: effect, runtime: runtime)
@@ -60,6 +60,14 @@ extension MagicCoordinator.EffectsPanel {
             readout.timeLeftText = coordinator.texts.magic.timeLeft(effect.remaining)
         }
         return readout
+    }
+
+    /// Calm and Frenzy move Aggression by a share that is not their magnitude, so a line
+    /// "Aggression by 9" would be wrong.
+    private func setsAggression(_ effect: ActiveEffect, runtime: ActiveEffectRuntime) -> Bool {
+        let archetype = runtime.effects.effect(key: effect.effect)?.effect.data?.archetype
+        let rule = archetype.flatMap { MagicArchetypeRule.rule(for: $0) }
+        return rule == .influence(.calm) || rule == .influence(.frenzy)
     }
 
     /// The archetype and what it does, such as "light: carries a light".

@@ -27,6 +27,8 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
     /// Whether the attacker's perks make a swing hit every actor it reaches.
     public var sweeps = false
     public var shieldRating: Float?
+    /// Targets behind a wall.
+    public var shielded: Set<ReferenceKey> = []
     /// The race attack data by start event.
     public var attacks: [String: RaceAttack.Properties] = [:]
 
@@ -143,6 +145,10 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         }
         staminaPaid.append(cost)
         return true
+    }
+
+    public func meleeHasClearLine(to target: MeleeTarget) -> Bool {
+        !shielded.contains(target.key)
     }
 
     public func meleeAttackData(event: String) -> RaceAttack.Properties? {

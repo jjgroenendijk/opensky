@@ -65,7 +65,10 @@ public final class MeleeCombatRuntime {
     /// a probe or a headless driver put up.
     public var panelBlocking = false
     /// Power attack and bash damage, stamina, and reach.
-    var powerAttacks = PowerAttackSettings.vanilla
+    var powerAttacks = PowerAttackSettings.vanilla {
+        didSet { hold.powerAttackDelay = powerAttacks.holdDelay }
+    }
+
     /// The Block experience of a blocked blow and a bash.
     var skillUses = MeleeSkillUseSettings.vanilla
     /// Stagger strength and chance.
@@ -310,20 +313,9 @@ public final class MeleeCombatRuntime {
             hitThisSwing = []
         }
         let attacker = world.meleeAttacker
-        let volume = MeleeSwing.volume(
-            feet: attacker.feet,
-            capsule: attacker.capsule,
-            facing: attacker.facing,
-            reach: strikeReach(of: attacker)
-        )
-        let hits = MeleeHitDetector.hits(
-            swing: volume,
-            targets: world.meleeTargets(),
-            attacker: attacker.key,
-            alreadyHit: hitThisSwing
-        )
-        strikeObjects(in: volume, near: attacker, world: world)
-        return struck(hits, world: world).flatMap { hit in
+        let hits = struckActors(world: world)
+        strikeObjects(in: strikeVolume(of: attacker), near: attacker, world: world)
+        return hits.flatMap { hit in
             strikeWeapons.map { apply(hit, weapon: $0, world: world) }
         }
     }

@@ -11,11 +11,23 @@ nonisolated public struct MeleeTarget: Equatable, Sendable {
     /// Its capsule dimensions. Actors share the player's in this milestone;
     /// per-race capsules are not resolved anywhere in the engine yet.
     public let capsule: PlayerCapsule
+    /// The radius from the body's bounds, or nil to use the capsule's.
+    public var bodyRadius: Float?
+    public var isDead = false
 
     public init(key: ReferenceKey, feet: SIMD3<Float>, capsule: PlayerCapsule = .standard) {
         self.key = key
         self.feet = feet
         self.capsule = capsule
+    }
+
+    public var radius: Float {
+        bodyRadius ?? max(capsule.radius, 0)
+    }
+
+    /// The middle of the body, world space.
+    public var centre: SIMD3<Float> {
+        feet + SIMD3(0, 0, capsule.height / 2)
     }
 
     /// The capsule's core segment, bottom cap centre to top cap centre.

@@ -16,6 +16,12 @@ nonisolated public struct MeleeHit: Equatable, Sendable {
     /// an impact sound is heard between the blade and the body rather than
     /// inside either.
     public let position: SIMD3<Float>
+
+    public init(target: ReferenceKey, distance: Float, position: SIMD3<Float>) {
+        self.target = target
+        self.distance = distance
+        self.position = position
+    }
 }
 
 nonisolated public enum MeleeHitDetector: Sendable {

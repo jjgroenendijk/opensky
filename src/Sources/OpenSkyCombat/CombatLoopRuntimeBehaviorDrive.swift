@@ -233,8 +233,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
     }
 
-    /// The contact step: sweep the actor's reach at its target and apply
-    /// whatever it found.
+    /// The contact step: test the actor's own target against the swing's cone. An ethereal
+    /// target is never hit.
     func resolveContact(
         actor: CombatActorObservation,
         weapon: MeleeWeaponProfile,
@@ -243,11 +243,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
     ) {
         ObjectStrikes(strikes: self)
             .strike(actor: actor, weapon: weapon, toward: target.feet, world: world)
-        guard CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
-            actor: actor,
-            weapon: weapon,
-            target: target
-        ) else { return }
+        guard
+            !world.combatInfluence(of: target.key).isEthereal,
+            CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
+                actor: actor, weapon: weapon, target: target, world: world
+            )
+        else { return }
         apply(from: actor, weapon: weapon, to: target.key, world: world)
     }
 
@@ -321,7 +322,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         guard
             let first = swing.weapons.first,
             CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
-                actor: actor, weapon: first, target: target
+                actor: actor, weapon: first, target: target, world: world
             )
         else { return false }
         let attack = owner.swings.pickedAttacks[actor.key]

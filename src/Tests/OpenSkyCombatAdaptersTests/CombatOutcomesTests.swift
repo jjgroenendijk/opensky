@@ -34,6 +34,7 @@ struct CombatOutcomesTests {
         host.fakePerception.runtime = perception
         adapter.run([
             .showNotification("You are being attacked"),
+            .showSoundNotification("Critical Strike on Bandit", sound: "UISneakAttack"),
             .removeReference(Self.foe),
             .resetRagdolls,
             .setCombatMusic(active: true),
@@ -45,6 +46,7 @@ struct CombatOutcomesTests {
         #expect(perception.noteSoundEventCalls.map(\.level) == [200, 50])
         #expect(perception.noteSoundEventCalls.map(\.owner) == [.player, Self.foe])
         #expect(host.fakeHud.showNotificationCalls == ["You are being attacked"])
+        #expect(host.fakeHud.showNoticeCalls.map(\.sound) == ["UISneakAttack"])
         #expect(host.fakeWorldState.resetKeyCalls == [Self.foe])
         #expect(host.fakeStoryWorld.commentOnPlayerCalls.count == 1)
     }

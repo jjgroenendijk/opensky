@@ -58,6 +58,8 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     /// Deals a swing's damage to a destructible object.
     func damageMeleeDestructible(_ object: ReferenceKey, amount: Float)
     func meleeTargets() -> [MeleeTarget]
+    /// Whether nothing solid stands between the attacker and `target`.
+    func meleeHasClearLine(to target: MeleeTarget) -> Bool
 
     /// What `target` is blocking with, or nil when it is not blocking.
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind?
@@ -181,7 +183,7 @@ nonisolated extension MeleeCombatWorld {
         .plain
     }
 
-    /// Without perks a swing strikes the nearest actor alone.
+    /// Without perks a swing strikes one actor alone.
     public func meleeSweeps(_: CombatBlow) -> Bool {
         false
     }

@@ -7,6 +7,7 @@ import MetalKit
 import OpenSkyActorPresentation
 import OpenSkyAudio
 import OpenSkyCells
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyLaunch
@@ -48,6 +49,8 @@ final class GameViewController: NSViewController, GameWindowContent {
     /// The game's frame time rules from its INI files, for every clock that steps the world.
     var frameTimeSmoothing = FrameTimeSmoothing()
     var pathfindingSettings = PathfindingSettings()
+    /// The INI `fInitialPowerAttackDelay`, in seconds.
+    var powerAttackHoldDelay = PowerAttackSettings.vanilla.holdDelay
 
     /// Thread-safe effective INI and settings LOD values shared with the off-main
     /// DistantLODBuilder. AppDelegate replaces this before view load.
@@ -156,6 +159,7 @@ final class GameViewController: NSViewController, GameWindowContent {
             let newRenderer = newGameSession.renderer
             newGameSession.applyGraphicsSettings(playerSettingsStore)
             newGameSession.timeOfDay = TimeOfDaySettings.load()
+            newGameSession.powerAttackHoldDelay = powerAttackHoldDelay
             // One frame time for every clock that steps the world, as in the game: a
             // cart's body on the camera clock must not drift from its horse.
             newGameSession.worldSimClock.smoothing = frameTimeSmoothing

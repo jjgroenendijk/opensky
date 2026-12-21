@@ -33,6 +33,8 @@ public final class GameSession: RenderFrameDriver {
     public var movementMode = CameraMovementMode.fly
     /// Rings of full-detail cells the streamer keeps, from `uGridsToLoad`.
     public var loadedGridRadius = CellGridManager.defaultRadius
+    /// The INI `fInitialPowerAttackDelay`, in seconds.
+    public var powerAttackHoldDelay: Float = 0.3
     /// Where physics, NPCs, vehicles, and scripts have moved references. Published
     /// once per frame by their ticks; empty without them.
     public var instancePoses = RenderInstancePoses()

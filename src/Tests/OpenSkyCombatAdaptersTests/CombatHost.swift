@@ -65,6 +65,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeTitleMenu = FakeTitleMenuPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var combatRecords: (any CombatRecordsPort)?
+    var powerAttackHoldDelay: Float = 0.3
     var renderer: (any RendererPort)?
     var gameSession: (any GameSessionPort)?
     let fakeMountWorld = FakeMountWorldPort()

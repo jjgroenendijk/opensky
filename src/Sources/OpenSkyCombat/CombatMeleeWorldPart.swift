@@ -17,7 +17,10 @@ import simd
 /// What the melee runtime reads and changes, over the shared combat state.
 final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     var meleeAttacker: MeleeAttacker {
-        shared.meleeAttacker
+        var attacker = shared.meleeAttacker
+        attacker.bodyRadius = bodyRadius(of: attacker.key, scale: attacker.scale)
+        attacker.isMounted = shared.world.playerMount != nil
+        return attacker
     }
 
     func meleeAttackMultiplier(handType: CombatHandType) -> Float {
@@ -26,7 +29,33 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleeTargets() -> [MeleeTarget] {
-        shared.world.residentActors().map { MeleeTarget(key: $0.key, feet: $0.feet) }
+        let mount = shared.world.playerMount
+        return shared.world.residentActors().compactMap { actor in
+            guard actor.key != mount, !shared.damage.isEthereal(actor.key) else { return nil }
+            var target = MeleeTarget(key: actor.key, feet: actor.feet)
+            target.bodyRadius = bodyRadius(of: actor.key, scale: actor.scale)
+            target.isDead = actor.isDead
+            return target
+        }
+    }
+
+    func meleeHasClearLine(to target: MeleeTarget) -> Bool {
+        let attacker = shared.meleeAttacker
+        let start = MeleeTarget(
+            key: attacker.key, feet: attacker.feet, capsule: attacker.capsule
+        ).segment.second
+        let offset = target.segment.second - start
+        let length = simd_length(offset)
+        guard length > 1 else { return true }
+        let direction = offset / length
+        let movement = shared.world.movement
+        return movement.sweep(.sphere(
+            center: start, radius: 1, direction: direction, maximumDistance: length
+        )) == nil && movement.groundHit(from: start, along: direction, within: length) == nil
+    }
+
+    private func bodyRadius(of key: ReferenceKey, scale: Float) -> Float {
+        AttackTravel.radius(forwardHalfSize: shared.world.forwardHalfSize(of: key), scale: scale)
     }
 
     func meleeDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {

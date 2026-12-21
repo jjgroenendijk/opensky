@@ -113,28 +113,36 @@ extension CombatLoopRuntime.BehaviorInputReads {
             + world.combatBodyRadius(of: pair.target)
     }
 
+    /// Whether the swing hits its target: the cone, else a cast along the swing.
     func reaches(
-        actor: CombatActorObservation, weapon: MeleeWeaponProfile, target: MeleeTarget
+        actor: CombatActorObservation, weapon: MeleeWeaponProfile, target: MeleeTarget,
+        world: any CombatLoopWorld
     ) -> Bool {
-        let settings = owner.settings
-        let direction = owner.facing(from: actor.feet, toward: target.feet, fallback: actor.yaw)
+        let reach = owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
+            : reach(of: weapon, scale: actor.scale, unarmed: actor.unarmedReach)
+        var struck = target
+        struck.bodyRadius = bodyRadius(of: target.key, world: world)
+        var body = MeleeTarget(key: actor.key, feet: actor.feet, capsule: actor.capsule)
+        body.bodyRadius = bodyRadius(of: actor.key, world: world)
         // A swing without attack data uses the default 35 degree strike angle.
-        let attack = owner.swings.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties()
-        guard
-            NPCAttackPick.isInCone(
-                attack, heading: actor.yaw, directionToTarget: direction, mult: 1
-            ) else { return false }
-        let volume = MeleeSwing.volume(
-            feet: actor.feet,
-            capsule: actor.capsule,
-            facing: direction,
-            reach: owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
-                : MeleeSwing.reach(
-                    weapon: weapon, settings: settings, actorScale: actor.scale,
-                    unarmedReach: actor.unarmedReach
-                )
+        let cone = MeleeStrikeCone(
+            attacker: body, heading: actor.yaw,
+            attack: owner.swings.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties(),
+            reach: reach
         )
-        return !MeleeHitDetector.hits(swing: volume, targets: [target], attacker: actor.key)
-            .isEmpty
+        if cone.contains(struck, isCombatTarget: true) {
+            return true
+        }
+        let volume = MeleeSwing.volume(
+            feet: actor.feet, capsule: actor.capsule, facing: actor.yaw, reach: reach
+        )
+        return cone.isAhead(struck)
+            && !MeleeHitDetector.hits(swing: volume, targets: [struck], attacker: actor.key).isEmpty
+    }
+
+    /// Nil when the world knows no bounds, so the capsule's radius counts.
+    private func bodyRadius(of key: ReferenceKey, world: any CombatLoopWorld) -> Float? {
+        let radius = world.combatBodyRadius(of: key)
+        return radius > 0 ? radius : nil
     }
 }

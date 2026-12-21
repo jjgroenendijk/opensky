@@ -81,7 +81,7 @@ public final class QuestNoticeCoordinator {
             guard let line = entry.objectives.first(where: { $0.index == objective }) else {
                 return
             }
-            hud.showNotification(line.text, sound: "UIObjectiveNew")
+            hud.showNotice(line.text, sound: "UIObjectiveNew")
         }
     }
 }

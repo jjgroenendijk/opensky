@@ -38,6 +38,11 @@ nonisolated public struct INIFile: Equatable, Sendable {
     public func string(section: String, key: String) -> String? {
         values[section.lowercased()]?[key.lowercased()]
     }
+
+    /// The value of `key` in the first section, by name, that holds it.
+    func string(key: String) -> String? {
+        values.sorted { $0.key < $1.key }.lazy.compactMap { $0.value[key.lowercased()] }.first
+    }
 }
 
 nonisolated public struct INISettingsSource: Equatable, Sendable {
@@ -64,6 +69,17 @@ nonisolated public struct INISettings: Equatable, Sendable {
             guard
                 let raw = source.file.string(section: section, key: key), let value = Float(raw),
                 value.isFinite else { continue }
+            return (value, source.name)
+        }
+        return nil
+    }
+
+    /// The same for a setting whose section no source names: every section is searched.
+    public func float(key: String) -> (value: Float, source: String)? {
+        for source in sources.reversed() {
+            guard
+                let raw = source.file.string(key: key), let value = Float(raw), value.isFinite
+            else { continue }
             return (value, source.name)
         }
         return nil

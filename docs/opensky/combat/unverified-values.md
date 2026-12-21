@@ -32,7 +32,9 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Dual power attack stamina | The sum of both weapons' power attack costs | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
 | NPC dual-wield swing order | Without a combat style: right, left, then both, in turn | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
 | Dual strike damage | Each weapon lands one blow on the contact frame, right first | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
-| Melee hit volume | Half height 0.25 x capsule height, radius 0.75 x capsule radius | [melee combat](melee.md) |
+| Melee cast volume | Half height 0.25 x capsule height, radius 0.75 x capsule radius; used for objects, and for actors when the cone holds nobody | [melee combat](melee.md) |
+| Melee clear line | From the top of the player's body to the top of the target's | [melee combat](melee.md) |
+| `fInitialPowerAttackDelay` section | No source names its INI section, so every section is searched | [attack input](attack-input.md) |
 | NPC combo chance | 0.3 per swing, at most 3 swings, no Offensive Mult term | [combat behaviour](behavior.md) |
 | NPC back-off time | At most 2 s | [combat behaviour](behavior.md) |
 | Assistance range | A helper is asked within 2,048 units of its ally; perception tracks only those pairs for the detection check | [combat](loop.md#who-an-assisting-actor-fights) |

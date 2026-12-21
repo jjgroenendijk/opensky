@@ -57,8 +57,11 @@ nonisolated enum MeleeHoldOutcome: Equatable, Sendable {
 /// The hold clock of the attack button. A press waits for its release or the
 /// power-attack delay, so a power attack never has to interrupt a started swing.
 nonisolated struct MeleeHold: Equatable, Sendable {
-    /// The INI `fInitialPowerAttackDelay` default: a press held this long powers up.
-    static let powerAttackDelay: Float = 0.3
+    /// The INI `fInitialPowerAttackDelay`: a press held this long powers up.
+    var powerAttackDelay = PowerAttackSettings.vanilla.holdDelay {
+        didSet { cancel() }
+    }
+
     /// Each later power attack of one long hold starts this long after the one before
     /// (docs/skyrim/combat/attack-input.md#power-attacks).
     static let powerAttackInterval: Float = 2
@@ -73,12 +76,12 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     /// The press may still become a dual press, so a release inside the window drops it.
     private(set) var waitsForDual = false
     /// The hold time the next power attack starts at.
-    private var nextPowerTime = MeleeHold.powerAttackDelay
+    private var nextPowerTime = PowerAttackSettings.vanilla.holdDelay
 
     /// A press whose outcome is still open. After its first power attack, a press only
     /// repeats, and a new press may take its place.
     var awaitsOutcome: Bool {
-        pending != nil && nextPowerTime == Self.powerAttackDelay
+        pending != nil && nextPowerTime == powerAttackDelay
     }
 
     /// A press with the guard down starts a swing, with it up a bash.
@@ -86,7 +89,7 @@ nonisolated struct MeleeHold: Equatable, Sendable {
         self.waitsForDual = waitsForDual
         pending = asBash ? .bash : .normal
         heldSeconds = 0
-        nextPowerTime = Self.powerAttackDelay
+        nextPowerTime = powerAttackDelay
     }
 
     /// The other hand's press came in time, so the wait is over.
@@ -127,6 +130,8 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     }
 
     mutating func reset() {
+        let delay = powerAttackDelay
         self = Self()
+        powerAttackDelay = delay
     }
 }

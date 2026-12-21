@@ -46,6 +46,8 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     public var sneakNoticeEnd = "sSuccessfulSneakAttackEnd"
     /// `sCriticalStrike`, before the struck actor's name.
     public var criticalNotice = "Critical Strike on"
+    /// The sound that plays with the critical notice.
+    public static let criticalSound = "UISneakAttack"
 
     /// UESP "Skyrim:Sneak": "Melee sneak attacks give 12x as much as ranged sneak
     /// attacks." No setting holds the ranged amount.

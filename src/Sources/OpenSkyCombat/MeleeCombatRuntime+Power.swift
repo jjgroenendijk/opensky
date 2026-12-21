@@ -24,7 +24,7 @@ extension MeleeCombatRuntime {
         }
         let outcome = hold.advance(
             held: isHeld(intent) || forced,
-            deltaTime: forced ? MeleeHold.powerAttackDelay : intent.deltaTime
+            deltaTime: forced ? hold.powerAttackDelay : intent.deltaTime
         )
         if let outcome {
             queuedOutcome = outcome
@@ -65,15 +65,6 @@ extension MeleeCombatRuntime {
             kind: strikeKind,
             baseDamage: weapon.damage
         )
-    }
-
-    /// CK wiki "Perk Entry Point", Set Sweep Attack: without the perk a swing strikes
-    /// the nearest actor once.
-    func struck(_ hits: [MeleeHit], world: any MeleeCombatWorld) -> [MeleeHit] {
-        guard
-            let nearest = hits.first, !world.meleeSweeps(blow(world: world, weapon: strikeWeapon))
-        else { return hits }
-        return hitThisSwing.isEmpty ? [nearest] : []
     }
 
     /// A bash reaches `fCombatBashReach` whatever the weapon.
