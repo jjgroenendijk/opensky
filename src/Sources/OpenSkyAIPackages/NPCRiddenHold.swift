@@ -10,10 +10,11 @@ nonisolated extension NPCRiddenHold {
         ReferenceTransformOverride(
             position: feetPosition,
             rotation: SIMD3(
-                authoredPlacement.rotation.x, authoredPlacement.rotation.y,
-                NPCYawMath.heading(fromYaw: yaw)
+                flightAngles?.x ?? 0, flightAngles?.y ?? 0, NPCYawMath.heading(fromYaw: yaw)
             ),
-            scale: scale
+            scale: scale,
+            tilt: flightAngles
+                ?? SIMD2(authoredPlacement.rotation.x, authoredPlacement.rotation.y)
         )
     }
 

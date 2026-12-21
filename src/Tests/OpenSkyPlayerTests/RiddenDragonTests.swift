@@ -36,10 +36,12 @@ private final class FakeDragonMountWorld: MountWorld {
     func takeMount(_ key: ReferenceKey, kind: MountKind, saddleBone: String)
         -> PlayerMountDriveStart?
     {
-        PlayerMountDriveStart(
+        var start = PlayerMountDriveStart(
             mount: key, kind: kind, saddleBone: saddleBone, feet: SIMD3(0, 0, 0), yaw: 0,
             graph: nil, pose: SkinnedPoseBuffer(), configuration: .synthetic
         )
+        start.flightRadius = 400
+        return start
     }
 
     func dismountOffset(of _: ReferenceKey) -> SIMD3<Float> {
@@ -117,20 +119,30 @@ struct RiddenDragonTests {
         #expect(orders.goal(home: .zero, target: enemy) == .ground(nil))
     }
 
-    @Test func aSeatedRiderTakesOffAndTheUseKeyOrdersTheLanding() {
+    @Test func aSeatedRiderTakesOffAndTheUseKeyOrdersTheLanding() throws {
         let (mounts, world) = seated()
         defer { withExtendedLifetime(world) {} }
         fly(mounts, seconds: 0.1)
         #expect(mounts.drive?.flight?.phase == .takingOff)
+        #expect(mounts.drive?.flightSettings.flightRadius == 400)
         fly(mounts, seconds: 6)
         #expect(mounts.drive?.flight?.phase == .cruising)
         #expect((mounts.drive?.transform.feet.z ?? 0) > 1000)
+        let mount = try #require(mounts.drive?.mount)
         let land = mounts.dismount()
         let cancel = mounts.dismount()
+        let tooSoon = mounts.dismount()
+        #expect(land == [
+            .notify(mounts.settings.landingMessage), .sayLine(mount, RiddenDragonLine.land)
+        ])
+        #expect(cancel == [
+            .notify(mounts.settings.cancelLandingMessage),
+            .sayLine(mount, RiddenDragonLine.cancelLand)
+        ])
+        #expect(tooSoon.isEmpty, "calling a landing off starts the 3 s land timer")
+        fly(mounts, seconds: 3.1)
         let again = mounts.dismount()
-        #expect(land == [.notify(mounts.settings.landingMessage)])
-        #expect(cancel == [.notify(mounts.settings.cancelLandingMessage)])
-        #expect(again == [.notify(mounts.settings.landingMessage)])
+        #expect(again.first == .notify(mounts.settings.landingMessage))
         fly(mounts, seconds: 40)
         #expect(mounts.drive?.flight?.phase == .grounded)
         #expect(mounts.phase == .riding)
@@ -145,7 +157,7 @@ struct RiddenDragonTests {
         #expect(mounts.dismount() == [.notify(mounts.settings.cannotLandMessage)])
         #expect(!mounts.dragonOrders.landingRequested)
         world.allowsLanding = true
-        #expect(mounts.dismount() == [.notify(mounts.settings.landingMessage)])
+        #expect(mounts.dismount().first == .notify(mounts.settings.landingMessage))
     }
 
     @Test func jumpLocksAndASneakChangeAttacksWithBreath() {
@@ -325,5 +337,48 @@ struct RiddenDragonTests {
         #expect(mounts.dragonOrders.switchedTarget == FakeDragonMountWorld.enemy)
         #expect(mounts.switchDragonTarget(forward: true))
         #expect(mounts.dragonOrders.switchedTarget == FakeDragonMountWorld.other)
+    }
+}
+
+extension RiddenDragonTests {
+    /// A world-map travel while the dragon flies: it flies to the marker, says it arrived,
+    /// and then circles it as its home.
+    @Test func aFlyingDragonFliesToAMapMarkerAndSaysItArrived() {
+        #expect(!MountCoordinator(world: FakeDragonMountWorld()).flyToMarker(.zero))
+        let (mounts, world) = seated()
+        defer { withExtendedLifetime(world) {} }
+        fly(mounts, seconds: 6)
+        let marker = SIMD3<Float>(3000, 0, 0)
+        #expect(mounts.flyToMarker(marker))
+        let commands = fly(mounts, seconds: 10)
+        let dragon = FakeDragonMountWorld.dragon
+        #expect(commands.contains(.endMountCombat(dragon)))
+        #expect(commands.contains(.sayLine(dragon, RiddenDragonLine.destinationReached)))
+        #expect(mounts.dragonOrders.travel == nil)
+        #expect(mounts.dragonOrders.home == marker)
+    }
+
+    /// A sneak change ends a trip; once the dragon attacks, a second one calls it off.
+    @Test func anAttackOrderEndsATripAndASecondOneCallsItOff() {
+        let (mounts, world) = seated()
+        world.inView = FakeDragonMountWorld.enemy
+        fly(mounts, seconds: 6)
+        #expect(mounts.flyToMarker(SIMD3(9000, 0, 0)))
+        fly(mounts, seconds: 1.0 / 30)
+        fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
+        #expect(!mounts.dragonOrders.isFastTravelling)
+        // Each change of the sneak key is an order, so it stays held while jump locks.
+        fly(mounts, seconds: 1.0 / 30) {
+            $0.jump = true
+            $0.sneak = true
+        }
+        let accepted = fly(mounts, seconds: 1.0 / 30)
+        #expect(accepted.contains(.sayLine(
+            FakeDragonMountWorld.dragon,
+            RiddenDragonLine.acceptTarget
+        )))
+        #expect(mounts.dragonOrders.isAttacking)
+        fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
+        #expect(!mounts.dragonOrders.isAttacking)
     }
 }

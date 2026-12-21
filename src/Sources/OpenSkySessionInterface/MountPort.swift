@@ -26,6 +26,9 @@ public protocol MountPort: AnyObject {
     @discardableResult func mount(_ key: ReferenceKey) -> [MountCommand]
     var ridesStolenMount: Bool { get }
     var settings: MountSettings { get }
+    /// A world-map fast travel while riding a dragon in the air. False when the player
+    /// rides no flying dragon, so the teleport runs.
+    func flyToMarker(_ destination: SIMD3<Float>) -> Bool
 }
 
 extension MountPort {

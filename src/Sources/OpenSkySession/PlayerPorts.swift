@@ -16,6 +16,15 @@ extension PlayerBody: PlayerBodyPort {
 extension PlayerCoordinator: PlayerPort {}
 extension PlayerFirstPersonRig: PlayerFirstPersonRigPort {}
 extension PlayerMountDrive: PlayerMountDrivePort {}
-extension RiddenDragonOrders: RiddenDragonOrdersPort {}
+extension RiddenDragonOrders: RiddenDragonOrdersPort {
+    public var tripStage: String? {
+        travel?.stage.rawValue
+    }
+
+    public var tripPoint: SIMD3<Float>? {
+        travel?.point
+    }
+}
+
 extension TalkTargetingSeam: TalkTargetingSeamPort {}
 extension WalkController: WalkPort {}

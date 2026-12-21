@@ -33,9 +33,15 @@ public protocol MountWorld: AnyObject {
     func riddenMountMayStartCombat() -> Bool
     /// The living actors in lock range that fight the player or the mount, nearest first.
     func enemyCandidates() -> [ReferenceKey]
+    /// What a ridden dragon's fast travel reads; nil in a world without a player.
+    func riddenTravelReads() -> RiddenTravelReads?
 }
 
 extension MountWorld {
+    public func riddenTravelReads() -> RiddenTravelReads? {
+        nil
+    }
+
     /// No combat start and no enemies, as in a test world.
     public func riddenMountMayStartCombat() -> Bool {
         false
@@ -90,6 +96,7 @@ public final class MountCoordinator {
             let drive = PlayerMountDrive(start)
             drive.settings = settings
             drive.flightSettings = flightSettings
+            drive.flightSettings.flightRadius = start.flightRadius
             dragonOrders = RiddenDragonOrders()
             drive.bridge.raise(kind.events.mountEnter)
             self.drive = drive

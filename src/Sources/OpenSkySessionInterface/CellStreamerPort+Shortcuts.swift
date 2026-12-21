@@ -90,8 +90,11 @@ extension CellStreamerPort {
         actors.restActor(actor, at: transform)
     }
 
-    public func steerRiddenActor(_ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float) {
-        actors.steerRiddenActor(actor, to: feet, yaw: yaw)
+    public func steerRiddenActor(
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float,
+        flightAngles: SIMD2<Float>? = nil
+    ) {
+        actors.steerRiddenActor(actor, to: feet, yaw: yaw, flightAngles: flightAngles)
     }
 
     @discardableResult public func stopActor(_ actor: ReferenceKey) -> Bool {

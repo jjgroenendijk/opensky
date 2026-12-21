@@ -15,6 +15,10 @@ nonisolated public struct NPCRiddenHold: Equatable, Sendable {
     /// Walk yaw, counter-clockwise from +X.
     public private(set) var yaw: Float
     public private(set) var cell: CellSceneLocation?
+    /// Stored X and Y angles that the actor also takes as its tilt, as a flying actor does
+    /// (docs/skyrim/actors/actor-tilt.md#the-stored-angles-of-an-actor). Once set, they
+    /// stay until the next move that sets them; nil keeps the held tilt.
+    public private(set) var flightAngles: SIMD2<Float>?
 
     public init(
         actor: ReferenceKey, formID: FormID, placement: PlacedReference.Placement,
@@ -30,10 +34,14 @@ nonisolated public struct NPCRiddenHold: Equatable, Sendable {
 
     /// Moves the mount. Returns true when it crossed into another cell.
     public mutating func move(
-        to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?
+        to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?,
+        flightAngles: SIMD2<Float>? = nil
     ) -> Bool {
         feetPosition = feet
         self.yaw = yaw
+        if let flightAngles {
+            self.flightAngles = flightAngles
+        }
         let previous = self.cell
         self.cell = cell
         return previous != nil && cell != nil && previous != cell

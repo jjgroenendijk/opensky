@@ -9,6 +9,9 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var dismountCalls: [ReferenceKey] = []
     public var dismountResult = false
     public var flyingMounts: Set<ReferenceKey> = []
+    public var fastTravellingMounts: Set<ReferenceKey> = []
+    public var flyToMarkerCalls: [SIMD3<Float>] = []
+    public var flyToMarkerResult = false
     public var riddenMount: ReferenceKey?
     public var mountOnActivationCalls: [ReferenceKey] = []
     public var mountOnActivationResult = false
@@ -25,6 +28,11 @@ nonisolated extension FakeMountWorldPort {
     public func dismount(_ actor: ReferenceKey) -> Bool {
         dismountCalls.append(actor)
         return dismountResult
+    }
+
+    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
+        flyToMarkerCalls.append(destination)
+        return flyToMarkerResult
     }
 
     public func mountOnActivation(_ key: ReferenceKey) -> Bool {

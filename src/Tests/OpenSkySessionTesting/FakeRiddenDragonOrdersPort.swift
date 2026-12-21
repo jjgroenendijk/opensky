@@ -13,6 +13,10 @@ nonisolated public final class FakeRiddenDragonOrdersPort: RiddenDragonOrdersPor
     public var lockedTarget: ReferenceKey?
     public var lockCandidates: [ReferenceKey] = []
     public var switchedTarget: ReferenceKey?
+    public var isFastTravelling = false
+    public var landTimer: Float = 0
+    public var tripStage: String?
+    public var tripPoint: SIMD3<Float>?
 
     public init() {}
 }
