@@ -130,6 +130,18 @@ struct BarterSessionTests {
         #expect(totals(shop) == before, "selling created or destroyed something")
     }
 
+    /// Speech learns from the copy that is traded, once for a stack, not from the price.
+    @Test func aTradeKeepsTheValueOfTheCopyItMoved() throws {
+        let shop = try openShop()
+        try shop.inventory.add(
+            Fixture.helmet, count: 2, to: .player, copies: [ItemCopy(level: 6), ItemCopy(level: 6)]
+        )
+        let plain = shop.inventory.value(of: Fixture.helmet, copy: .plain)
+        let sold = try shop.session.sell(Fixture.helmet, count: 2)
+        #expect(sold.unitValue == plain * 2, "a Legendary copy is worth twice a plain one")
+        #expect(sold.gold < sold.unitValue)
+    }
+
     @Test func sellingWhatThePlayerDoesNotCarryWritesNothing() throws {
         let shop = try openShop()
         let before = totals(shop)
