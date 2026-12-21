@@ -50,6 +50,8 @@ nonisolated enum MeleeHoldOutcome: Equatable, Sendable {
     case tapped(MeleeStrikeKind)
     /// Held past the delay: a power attack or a power bash, still to be paid for.
     case held(MeleeStrikeKind)
+    /// Still held one interval after the last power attack: the next one.
+    case repeated(MeleeStrikeKind)
 }
 
 /// The hold clock of the attack button. A press waits for its release or the
@@ -57,37 +59,57 @@ nonisolated enum MeleeHoldOutcome: Equatable, Sendable {
 nonisolated struct MeleeHold: Equatable, Sendable {
     /// The INI `fInitialPowerAttackDelay` default: a press held this long powers up.
     static let powerAttackDelay: Float = 0.3
+    /// Each later power attack of one long hold starts this long after the one before
+    /// (docs/skyrim/combat/attack-input.md#power-attacks).
+    static let powerAttackInterval: Float = 2
     /// A press of the other hand this soon after the first makes a dual strike
     /// (docs/skyrim/combat/attack-input.md#merging-two-presses).
     static let dualPressWindow: Float = 0.05
 
     private(set) var heldSeconds: Float = 0
     private(set) var coolDownLeft: Float = 0
-    /// The press waiting for its outcome, or nil.
+    /// The press being timed, or nil.
     private(set) var pending: MeleeStrikeKind?
+    /// The hold time the next power attack starts at.
+    private var nextPowerTime = MeleeHold.powerAttackDelay
+
+    /// A press whose outcome is still open. After its first power attack, a press only
+    /// repeats, and a new press may take its place.
+    var awaitsOutcome: Bool {
+        pending != nil && nextPowerTime == Self.powerAttackDelay
+    }
 
     /// A press with the guard down starts a swing, with it up a bash.
     mutating func pressed(asBash: Bool) {
         pending = asBash ? .bash : .normal
         heldSeconds = 0
+        nextPowerTime = Self.powerAttackDelay
     }
 
-    /// Advances the clock by one frame. Answers once per press.
+    /// Forgets the press, but not the cooldown.
+    mutating func cancel() {
+        pending = nil
+    }
+
+    /// Advances the clock by one frame. A press answers once when released early, and once
+    /// per power attack while held.
     mutating func advance(held: Bool, deltaTime: Float) -> MeleeHoldOutcome? {
         let step = deltaTime.isFinite ? max(0, deltaTime) : 0
         coolDownLeft = max(0, coolDownLeft - step)
         guard let kind = pending else { return nil }
+        let isFirst = awaitsOutcome
         guard held else {
             pending = nil
-            return .tapped(kind)
+            return isFirst ? .tapped(kind) : nil
         }
         heldSeconds += step
-        guard heldSeconds >= Self.powerAttackDelay else { return nil }
-        pending = nil
+        guard heldSeconds >= nextPowerTime else { return nil }
+        nextPowerTime = heldSeconds + Self.powerAttackInterval
         if kind == .bash {
-            return .held(.powerBash)
+            return isFirst ? .held(.powerBash) : .repeated(.powerBash)
         }
-        return coolDownLeft > 0 ? .tapped(.normal) : .held(.power)
+        guard coolDownLeft > 0 else { return isFirst ? .held(.power) : .repeated(.power) }
+        return isFirst ? .tapped(.normal) : nil
     }
 
     /// A power attack started; the next one waits `coolDown` seconds.

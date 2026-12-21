@@ -19,6 +19,9 @@ extension MeleeCombatRuntime {
     func resolveHold(_ intent: MeleeIntent, world: any MeleeCombatWorld) {
         let forced = pendingPower
         pendingPower = false
+        if !state.drawState.canAttack || weapon.handType.isRanged {
+            hold.cancel()
+        }
         let outcome = hold.advance(
             held: isHeld(intent) || forced,
             deltaTime: forced ? MeleeHold.powerAttackDelay : intent.deltaTime
@@ -44,6 +47,11 @@ extension MeleeCombatRuntime {
                 start(kind, direction: direction, world: world)
             } else {
                 start(kind.isBash ? .bash : .normal, direction: direction, world: world)
+            }
+        case let .repeated(kind):
+            // The press already had its plain attack, so an unpaid repeat starts nothing.
+            if pay(for: kind, direction: direction, world: world) {
+                start(kind, direction: direction, world: world)
             }
         }
     }
@@ -94,6 +102,7 @@ extension MeleeCombatRuntime {
     private func start(
         _ kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
     ) {
+        guard let event = startEvent(kind, direction: direction, world: world) else { return }
         if
             kind == .bash,
             !world.payMeleeStamina(
@@ -108,7 +117,6 @@ extension MeleeCombatRuntime {
         if startsKillMove(world: world) {
             return
         }
-        let event = startEvent(kind, direction: direction)
         if kind == .power {
             hold.startedPowerAttack(coolDown: powerAttacks.coolDown)
         }
@@ -120,6 +128,8 @@ extension MeleeCombatRuntime {
     private func pay(
         for kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
     ) -> Bool {
+        // An attack that no idle starts costs nothing; `start` then drops it.
+        guard startEvent(kind, direction: direction, world: world) != nil else { return true }
         let multiplier = staminaMultiplier(kind, direction, world)
         return switch kind {
         case .power:
@@ -136,11 +146,18 @@ extension MeleeCombatRuntime {
         }
     }
 
+    private func startEvent(
+        _ kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
+    ) -> String? {
+        startEvent(kind, direction: direction, isSneaking: world.meleeAttacker.isSneaking)
+    }
+
     /// The `ATKD` stamina multiplier of the attack `kind` starts, 1 without attack data.
     private func staminaMultiplier(
         _ kind: MeleeStrikeKind, _ direction: MeleePowerDirection, _ world: any MeleeCombatWorld
     ) -> Float {
-        let multiplier = world.meleeAttackData(event: startEvent(kind, direction: direction))?
+        let multiplier = startEvent(kind, direction: direction, world: world)
+            .flatMap { world.meleeAttackData(event: $0) }?
             .staminaMultiplier ?? 1
         return multiplier.isFinite ? max(0, multiplier) : 1
     }

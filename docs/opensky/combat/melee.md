@@ -137,7 +137,7 @@ and leaves its decal ([impacts and decals](../rendering/decals.md)).
 | --- | --- | --- |
 | `R` | Draw or sheath | One press, one binding for both |
 | Left mouse | Attack | One press (the first click still captures the cursor) |
-| Right mouse | Block, or the left attack with a weapon in the left hand | Held, raised on press and release |
+| Right mouse | Block, or the left attack with a weapon or a fist in the left hand | Held, raised on press and release |
 
 These take the same input path as sneak, sprint, and jump. The fixed movement step never reads
 them: attacking does not move the capsule. The graph does that, if its attack clips carry movement.

@@ -137,7 +137,9 @@ extension CombatWorldAdapter {
     }
 
     public var playerAttacker: MeleeAttacker? {
-        actorFacts.playerAttacker
+        var attacker = actorFacts.playerAttacker
+        attacker?.isSneaking = game.player.isSneaking
+        return attacker
     }
 
     public var playerShooter: ProjectileShooter? {

@@ -14,6 +14,17 @@ extension MeleeCombatRuntime {
         wasLeftHeld = held
     }
 
+    /// After a dual press, no press counts until both buttons are up.
+    func dropPressesAfterDual(_ intent: MeleeIntent) {
+        guard awaitsDualRelease else { return }
+        guard intent.attackHeld || intent.leftAttackHeld else {
+            awaitsDualRelease = false
+            return
+        }
+        pendingAttack = false
+        pendingLeftAttack = false
+    }
+
     /// Latches this frame's presses into the hold clock. A press is dropped rather
     /// than queued when the weapon is away: a press in a latch would fire a swing the
     /// moment the draw finished. Mid-swing it may chain. A drawn bow's button is archery's.
@@ -33,7 +44,7 @@ extension MeleeCombatRuntime {
 
     /// The second hand's press joins a press still being timed into a dual strike.
     private func press(_ hand: MeleeStrikeHand, asBash: Bool) {
-        guard hold.pending != nil else {
+        guard hold.awaitsOutcome else {
             hold.pressed(asBash: asBash)
             pendingHand = hand
             return
@@ -43,12 +54,13 @@ extension MeleeCombatRuntime {
             canStrikeDual, hold.heldSeconds <= MeleeHold.dualPressWindow
         {
             pendingHand = .dual
+            awaitsDualRelease = true
         }
     }
 
-    /// Both hands hold a one-handed melee weapon.
+    /// Both hands hold a one-handed melee weapon or nothing.
     var canStrikeDual: Bool {
-        leftWeapon != nil && weapon.handType.isOneHandedMelee
+        leftWeapon != nil && (weapon.handType.isOneHandedMelee || weapon.handType == .handToHand)
     }
 
     /// A dual press powers up only while both buttons stay down.
@@ -60,11 +72,23 @@ extension MeleeCombatRuntime {
         }
     }
 
-    /// The event that starts `kind` with the pending hand. Only the right hand bashes.
-    func startEvent(_ kind: MeleeStrikeKind, direction: MeleePowerDirection) -> String {
-        switch (strikeHand, kind) {
+    /// The event that starts `kind` with the pending hand, or nil when no attack idle of
+    /// the install takes these hands. Only the right hand bashes.
+    func startEvent(
+        _ kind: MeleeStrikeKind, direction: MeleePowerDirection, isSneaking: Bool
+    ) -> String? {
+        let leftFist = leftWeapon?.handType == .handToHand
+        let rightFist = weapon.handType == .handToHand
+        return switch (pendingHand, kind) {
+        case (.left, .power) where leftFist:
+            isSneaking ? nil : CombatGraphNames.attackPowerStartUnarmedLeft
         case (.left, .power): direction.leftHandEventName
-        case (.left, _): CombatGraphNames.attackStartLeftHand
+        case (.left, _):
+            leftFist
+                ? CombatGraphNames.attackStartUnarmedLeft : CombatGraphNames.attackStartLeftHand
+        case (.dual, .power) where leftFist && rightFist:
+            CombatGraphNames.attackPowerStartUnarmedDual
+        case (.dual, _) where leftFist || rightFist: nil
         case (.dual, .power): CombatGraphNames.attackPowerStartDualWield
         case (.dual, _): CombatGraphNames.attackStartDualWield
         case (.right, .normal): CombatGraphNames.attackStart
@@ -93,6 +117,7 @@ extension MeleeCombatRuntime {
         pendingHand = .right
         pendingLeftAttack = false
         wasLeftHeld = false
+        awaitsDualRelease = false
     }
 }
 
@@ -116,6 +141,8 @@ nonisolated extension MeleeStrikeHand {
     func weapons(right: MeleeWeaponProfile, left: MeleeWeaponProfile?) -> [MeleeWeaponProfile] {
         switch (self, left) {
         case let (.left, left?): [left]
+        // The fist combo throws its punches one after the other, one per contact frame.
+        case let (.dual, left?) where left.handType == .handToHand: [right]
         case let (.dual, left?): [right, left]
         default: [right]
         }

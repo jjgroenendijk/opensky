@@ -34,11 +34,16 @@ nonisolated public enum CombatGraphNames: Sendable {
     public static let attackPowerStartBackLeftHand = "attackPowerStartBackLeftHand"
     public static let attackPowerStartLeftLeftHand = "attackPowerStartLeftLeftHand"
     public static let attackPowerStartRightLeftHand = "attackPowerStartRightLeftHand"
+    /// The left punch, its power attack, and the power attack of both fists.
+    public static let attackStartUnarmedLeft = "AttackStartH2HLeft"
+    public static let attackPowerStartUnarmedLeft = "attackPowerStartForwardH2HLeftHand"
+    public static let attackPowerStartUnarmedDual = "attackPowerStartH2HCombo"
     static let otherHandStarts = [
         attackStartLeftHand, attackStartDualWield, attackPowerStartDualWield,
         attackPowerStartInPlaceLeftHand, attackPowerStartForwardLeftHand,
         attackPowerStartBackLeftHand, attackPowerStartLeftLeftHand,
-        attackPowerStartRightLeftHand
+        attackPowerStartRightLeftHand,
+        attackStartUnarmedLeft, attackPowerStartUnarmedLeft, attackPowerStartUnarmedDual
     ]
     public static let bashPowerStart = "bashPowerStart"
     public static let bashStop = "bashStop"

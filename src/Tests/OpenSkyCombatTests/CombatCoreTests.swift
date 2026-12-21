@@ -24,7 +24,27 @@ struct CombatCoreTests {
 
     @Test func nothingWornIsUnarmedHandToHand() {
         let hands = CombatCore.hands(worn: [], readied: .none)
-        #expect(hands == CombatHands(weapon: .unarmed, offHand: .handToHand))
+        #expect(hands == CombatHands(
+            weapon: .unarmed, offHand: .handToHand, leftWeapon: .unarmed
+        ))
+    }
+
+    /// The left punch idle wants an empty left hand and no one-handed weapon in the right.
+    @Test func anEmptyLeftHandPunchesUnlessTheRightHandCanBlock() {
+        let withSword = CombatCore.hands(worn: [.weapon(Self.sword)], readied: .none)
+        #expect(withSword.leftWeapon == nil)
+        let withBow = CombatCore.hands(worn: [.weapon(Self.bow)], readied: .none)
+        #expect(withBow.leftWeapon == nil)
+        let withSpell = CombatCore.hands(
+            worn: [], readied: ReadiedHands(right: true, left: false)
+        )
+        #expect(withSpell.leftWeapon == .unarmed)
+        let withShield = CombatCore.hands(worn: [.shield], readied: .none)
+        #expect(withShield.leftWeapon == nil)
+        let leftSpell = CombatCore.hands(
+            worn: [], readied: ReadiedHands(right: false, left: true)
+        )
+        #expect(leftSpell.leftWeapon == nil)
     }
 
     @Test func aShieldAloneFillsTheOffHand() {
