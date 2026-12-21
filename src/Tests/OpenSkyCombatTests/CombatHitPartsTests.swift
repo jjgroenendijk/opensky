@@ -200,10 +200,68 @@ struct CombatRulePartsTests {
         #expect(commands.isEmpty)
     }
 
+    /// The player's own melee state answers what an NPC's hit finds it doing.
+    @Test func theHitFactsReadThePlayersGuardAndSwing() throws {
+        let coordinator = Self.coordinator(FakeCoordinatorWorld())
+        let melee = try #require(coordinator.melee)
+        melee.weapon = MeleeWeaponProfile(damage: 5, reach: 1, handType: .sword)
+        func facts() -> HitReactionFacts {
+            coordinator.loopWorld.combatHitFacts(
+                from: Self.foe, on: .player, event: CombatGraphNames.attackStart, weaponStagger: 1
+            )
+        }
+        melee.handleGraphEvents([CombatGraphNames.blockStart])
+        #expect(facts().targetBlocks && facts().guardArmor == 0, "the weapon is not drawn")
+        melee.handleGraphEvents([CombatGraphNames.weaponDraw, CombatGraphNames.beginWeaponDraw])
+        #expect(facts().guardArmor == 10)
+        melee.handleGraphEvents([CombatGraphNames.blockStop, CombatGraphNames.attackStart])
+        #expect(facts().targetAttacks && !facts().targetBlocks)
+        melee.handleGraphEvents([CombatGraphNames.staggerStart])
+        #expect(facts().targetStaggered && !facts().targetAttacks)
+    }
+
+    /// Dead, in a kill move, knocked down, or in god mode: no stagger.
+    @Test func theHitFactsSkipATargetThatCannotReact() {
+        let world = FakeCoordinatorWorld()
+        world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(100, 0, 0))]
+        let part = Self.coordinator(world).meleeWorld
+        func reacts() -> Bool {
+            part.meleeHitFacts(on: Self.foe, event: "attackStart", weaponStagger: 1).targetReacts
+        }
+        #expect(reacts())
+        world.healths[Self.foe] = (0, 100)
+        #expect(!reacts())
+        world.healths[Self.foe] = (50, 100)
+        world.inKillMove = [Self.foe]
+        #expect(!reacts())
+        world.inKillMove = []
+        world.knockedDown = [Self.foe]
+        #expect(!reacts())
+        world.knockedDown = []
+        world.unhurt = [Self.foe]
+        #expect(!reacts())
+    }
+
+    /// Only the player's own blow on another actor gives the strike rumble.
+    @Test func thePlayersBlowQueuesItsRumble() {
+        let coordinator = Self.coordinator(FakeCoordinatorWorld())
+        let damage = coordinator.shared.damage
+        damage.applyHealthDamage(5, to: Self.foe, attacker: .player, kind: .melee)
+        damage.applyHealthDamage(5, to: Self.foe, attacker: .player, kind: .ranged)
+        damage.applyHealthDamage(5, to: .player, attacker: Self.foe, kind: .melee)
+        let struck = coordinator.takeCommands().filter {
+            if case .playerStruck = $0 { true } else { false }
+        }
+        #expect(struck == [.playerStruck(blocked: false)])
+    }
+
     /// A bow always staggers when its hit has a magnitude; a spell projectile has none.
     @Test func aLandedArrowStaggersByTheHitRule() throws {
         let world = FakeCoordinatorWorld()
         world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(100, 0, 0))]
+        var draw = RaceAttack.Properties()
+        draw.stagger = 1
+        world.attackDatas[.player] = [ArcheryGraphNames.bowAttackStart: draw]
         let coordinator = Self.coordinator(world)
         let loop = try #require(coordinator.loop)
         let steps = CombatFrameSteps(shared: coordinator.shared)
@@ -224,11 +282,21 @@ struct CombatRulePartsTests {
         #expect(steps.arrowStagger(trace(damage: 5, target: nil), bow: bow, loop: loop) == nil)
         let weak = MeleeWeaponProfile(damage: 10, reach: 0, handType: .bow)
         #expect(steps.arrowStagger(trace(damage: 5), bow: weak, loop: loop) == nil)
+        // A crossbow reads its own attack event, which has no attack data here.
+        let crossbow = MeleeWeaponProfile(damage: 10, reach: 0, stagger: 1, handType: .crossbow)
+        #expect(steps.arrowStagger(trace(damage: 5), bow: crossbow, loop: loop) == nil)
+        // The bonus of the attacker's perks staggers without any other value.
+        let bonus = try #require(ActorValueIdentity.index(named: "BowStaggerBonus"))
+        world.values[.player] = [bonus: 0.4]
+        #expect(steps.arrowStagger(trace(damage: 5), bow: weak, loop: loop) == Self.foe)
     }
 
     /// An NPC's arrow uses the stagger value its own bow gave the arrow.
     @Test func anNPCArrowStaggersThePlayerByTheHitRule() throws {
         let world = FakeCoordinatorWorld()
+        var draw = RaceAttack.Properties()
+        draw.stagger = 1
+        world.attackDatas[Self.foe] = [ArcheryGraphNames.bowAttackStart: draw]
         let coordinator = Self.coordinator(world)
         let loop = try #require(coordinator.loop)
         let steps = CombatFrameSteps(shared: coordinator.shared)

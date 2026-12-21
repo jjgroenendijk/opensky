@@ -357,28 +357,29 @@ extension CombatLoopRuntime.BehaviorStrikes {
         )
     }
 
-    /// One landed blow. On the player it also plays the hit reaction, can recoil the
-    /// attacker, and joins the trace.
+    /// One landed blow and the hit reactions of both sides. A blow on the player also
+    /// joins the trace.
     func apply(
         from actor: CombatActorObservation,
         weapon: MeleeWeaponProfile,
         to target: ReferenceKey,
         world: any CombatLoopWorld
     ) {
-        guard
-            let reaction = landing(world).land(
-                from: (actor.key, actor.feet), weapon: (
-                    weapon,
-                    owner.swings.pickedAttacks[actor.key]
-                ),
-                to: target, random: &owner.staggerRandom
-            )
-        else { return }
+        let reaction = landing(world).land(
+            from: (actor.key, actor.feet),
+            weapon: (weapon, owner.swings.pickedAttacks[actor.key]),
+            to: target, random: &owner.staggerRandom
+        )
+        if reaction.staggers, target != world.combatPlayer.key {
+            owner.noteStagger(of: target)
+        }
         if reaction.recoils {
             owner.noteStagger(of: actor.key)
             owner.recoilers.insert(actor.key)
         }
-        owner.append(reaction.hit)
+        if let hit = reaction.hit {
+            owner.append(hit)
+        }
     }
 
     func landing(_ world: any CombatLoopWorld) -> CombatNPCBlowLanding {

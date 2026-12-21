@@ -91,7 +91,9 @@ struct PainCoordinatorTests {
     private static let npc = ReferenceKey.generated(7)
 
     @Test func aReactionQueuesItsCommandAndKeepsTheLastOnes() {
-        let combat = CombatCoordinator(world: FakeCoordinatorWorld(), data: nil)
+        let world = FakeCoordinatorWorld()
+        world.actors = [CombatActorObservation(key: Self.npc, feet: .zero)]
+        let combat = CombatCoordinator(world: world, data: nil)
         #expect(combat.reactToPain(.player, cause: .drowning))
         #expect(!combat.reactToPain(.player, cause: .drowning), "within fPainDelay")
         #expect(combat.reactToPain(Self.npc, cause: .hardLanding))
@@ -102,6 +104,25 @@ struct PainCoordinatorTests {
         #expect(commands.first == .painReaction(PainReaction(
             actor: .player, cause: .drowning, settings: PainSettings.vanilla
         )))
+    }
+
+    @Test func theSkippedActorsShowNoPain() {
+        let world = FakeCoordinatorWorld()
+        let combat = CombatCoordinator(world: world, data: nil)
+        #expect(!combat.reactToPain(Self.npc, cause: .hostileEffect), "not at full AI detail")
+        world.actors = [CombatActorObservation(key: Self.npc, feet: .zero, isDead: true)]
+        #expect(!combat.reactToPain(Self.npc, cause: .hostileEffect), "dead")
+        world.actors = [CombatActorObservation(key: Self.npc, feet: .zero)]
+        world.painless = [Self.npc]
+        #expect(!combat.reactToPain(Self.npc, cause: .hostileEffect))
+        world.painless = []
+        world.knockedDown = [Self.npc]
+        #expect(!combat.reactToPain(Self.npc, cause: .hostileEffect), "in a knock state")
+        world.knockedDown = []
+        world.healths[Self.npc] = (0, 100)
+        #expect(!combat.reactToPain(Self.npc, cause: .hostileEffect), "dying")
+        world.healths[Self.npc] = (10, 100)
+        #expect(combat.reactToPain(Self.npc, cause: .hostileEffect))
     }
 
     @Test func theCoordinatorAnswersWhoIsInAKillMove() {

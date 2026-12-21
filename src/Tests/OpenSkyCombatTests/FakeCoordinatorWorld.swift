@@ -46,6 +46,12 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var leftHands: [ReferenceKey: LeftHandHold] = [:]
     var unkillable: Set<ReferenceKey> = []
     var inKillMove: Set<ReferenceKey> = []
+    var painless: Set<ReferenceKey> = []
+    /// Actors no hit costs health.
+    var unhurt: Set<ReferenceKey> = []
+    /// The race attack data of each actor, by its graph event.
+    var attackDatas: [ReferenceKey: [String: RaceAttack.Properties]] = [:]
+    var knockedDown: Set<ReferenceKey> = []
     var playsKillMoves = true
     private(set) var killMoves: [KillMoveAttempt] = []
     var casting: [ReferenceKey: CombatCastingFacts] = [:]
@@ -170,10 +176,6 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
 
     func damageStamina(by amount: Float, of key: ReferenceKey) {
         staminaDamage.append((key, amount))
-    }
-
-    func enchantmentProfile(of _: FormID) -> ItemEnchantmentProfile? {
-        nil
     }
 
     func equippedItems(of key: ReferenceKey) -> [(item: FormID, temperLevel: Int32)] {
@@ -354,6 +356,28 @@ struct CoordinatorCallLog {
     var repaced: [PaceCall] = []
     var walkRunSpeeds: [ReferenceKey: CombatWalkRunSpeeds] = [:]
     var enchantmentPayers: [ReferenceKey] = []
+}
+
+extension FakeCoordinatorWorld {
+    func feelsNoPain(_ key: ReferenceKey) -> Bool {
+        painless.contains(key)
+    }
+
+    func enchantmentProfile(of _: FormID) -> ItemEnchantmentProfile? {
+        nil
+    }
+
+    func takesDamage(_ key: ReferenceKey) -> Bool {
+        !unhurt.contains(key)
+    }
+
+    func attackData(of key: ReferenceKey, event: String) -> RaceAttack.Properties? {
+        attackDatas[key]?[event]
+    }
+
+    func isKnockedDown(_ key: ReferenceKey) -> Bool {
+        knockedDown.contains(key)
+    }
 }
 
 struct LimbDamageCall {

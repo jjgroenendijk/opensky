@@ -50,6 +50,8 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     /// A weapon hit on the player starts `GetHit`, centred on `attacker`; nil for a blocked
     /// hit (docs/skyrim/rendering/image-space.md#blur-effects).
     case playerHit(attacker: ReferenceKey?, strength: Float)
+    /// The player's own blow, not a projectile, landed on another actor.
+    case playerStruck(blocked: Bool)
 }
 
 /// What the player did with a weapon outside a fight.

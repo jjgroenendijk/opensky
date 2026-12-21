@@ -62,8 +62,8 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
 
     /// The profile of a bare-handed swing on a session with no unarmed WEAP
     /// record. One point of damage and a reach multiplier of 1, so the swing
-    /// reaches exactly `fCombatDistance`.
-    public static let unarmed = MeleeWeaponProfile(damage: 1, reach: 1)
+    /// reaches exactly `fCombatDistance`. A hit without a weapon record has stagger 1.
+    public static let unarmed = MeleeWeaponProfile(damage: 1, reach: 1, stagger: 1)
 
     /// A hand holding a readied spell. It only carries `CombatHandType.spell` into
     /// `iRightHandType` for `magicbehavior.hkx`; that hand's button goes to the cast loop.

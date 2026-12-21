@@ -224,9 +224,14 @@ struct CombatLoopRuntimeTests {
 
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)
 
-        // Skill factor 0.5, mass 1, weapon factor 1 for no weapon, attack stagger 1.
+        // Stagger 1 over the player's mass of 2.5, less (2.5 - 2.1) x 0.15.
         #expect(world.raised.contains(CombatGraphNames.staggerStart))
-        #expect(world.variables[CombatGraphNames.staggerMagnitude] == .real(0.5))
+        guard case let .real(magnitude) = world.variables[CombatGraphNames.staggerMagnitude]
+        else {
+            Issue.record("no stagger magnitude was written")
+            return
+        }
+        #expect(abs(magnitude - 0.34) < 0.0001)
         #expect(world.wroteMagnitudeBeforeStagger)
         #expect(runtime.incomingTrace.last?.playedReaction == true)
     }
@@ -286,6 +291,26 @@ struct CombatLoopRuntimeTests {
 
         #expect(runtime.phase(of: Fixture.opponent) == .staggered)
         #expect(world.clips.contains { $0.clip == .stagger && $0.key == Fixture.opponent })
+    }
+
+    /// A graph that plays the stagger keeps the mark until its end event, at most 3 s.
+    @Test func theGraphEndsAnNPCsStaggerMark() {
+        let (runtime, world) = Fixture.session()
+        Fixture.engage(runtime, world)
+        runtime.notePlayerHits([Fixture.opponent], staggered: [Fixture.opponent])
+        runtime.hearGraphEvent(CombatGraphNames.staggerStart, from: Fixture.opponent)
+        Fixture.run(runtime, seconds: 2)
+        #expect(runtime.phase(of: Fixture.opponent) == .staggered)
+        runtime.hearGraphEvent(CombatGraphNames.staggerStop, from: Fixture.opponent)
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.phase(of: Fixture.opponent) != .staggered)
+
+        runtime.notePlayerHits([Fixture.opponent], staggered: [Fixture.opponent])
+        runtime.hearGraphEvent(CombatGraphNames.staggerStart, from: Fixture.opponent)
+        Fixture.run(runtime, seconds: 3.1)
+        #expect(runtime.phase(of: Fixture.opponent) != .staggered)
+        runtime.hearGraphEvent(CombatGraphNames.staggerStart, from: Fixture.second)
+        #expect(runtime.behaviors[Fixture.second] == nil)
     }
 
     @Test func aHitThatDidNotStaggerLeavesTheAttackRunning() {

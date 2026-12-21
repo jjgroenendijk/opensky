@@ -475,6 +475,13 @@ extension CombatLoopRuntime {
         record(.assisted(actor, ally: ally))
     }
 
+    /// Changes `key`'s machine in place. An actor without one stays without.
+    func updateBehavior(of key: ReferenceKey, _ change: (inout CombatBehaviorMachine) -> Void) {
+        guard var machine = behaviors[key] else { return }
+        change(&machine)
+        behaviors[key] = machine
+    }
+
     /// Interrupts `key`'s attack and plays its stagger clip.
     ///
     /// A charge in the actor's hand goes with the attack: the same blow that

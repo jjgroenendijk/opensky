@@ -41,10 +41,25 @@ nonisolated struct NPCGraphShot: Equatable, Sendable {
 }
 
 extension CombatLoopRuntime {
-    /// Hands one event an NPC's graph fired to that actor's shot. An arrow the shot
-    /// was waiting on leaves now.
+    /// Hands one event an NPC's graph fired to that actor's shot and stagger. An arrow
+    /// the shot was waiting on leaves now.
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
         GraphShotEvents(owner: self).hear(event, from: actor)
+        hearStagger(event, from: actor)
+    }
+
+    /// The graph's own start and end of a stagger set how long the mark holds.
+    private func hearStagger(_ event: String, from actor: ReferenceKey) {
+        guard actor != .player else { return }
+        switch event {
+        case CombatGraphNames.staggerStart:
+            let limit = tuning.staggers.maxDuration
+            updateBehavior(of: actor) { $0.graphStartedStagger(limit: limit) }
+        case CombatGraphNames.staggerStop:
+            updateBehavior(of: actor) { $0.graphEndedStagger() }
+        default:
+            break
+        }
     }
 
     /// Hands graph events to the archers' held shots.

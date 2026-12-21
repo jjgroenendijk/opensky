@@ -53,7 +53,9 @@ struct MeleeBlowLanding {
         )
         event.isNonHostile = weapon.isNonHostile
         world.reportScriptHit(event)
-        let staggered = stagger(hit.target, damage: damage, random: &random)
+        let staggered = stagger(
+            hit.target, damage: damage, landed: landed, random: &random
+        )
         // A swing only strikes actors; the race's impact material picks the entry.
         let swing = MeleeImpactChoice.dataSet(
             weapon: (weapon.weapon, weapon.impactDataSet),
@@ -145,26 +147,34 @@ struct MeleeBlowLanding {
         }
     }
 
-    /// The reaction the game's rule gives this hit: a bash gives a large recoil, and
-    /// any other hit with a magnitude staggers on the `iStaggerAttackChance` roll.
-    ///
-    /// `staggerMagnitude` and `staggerDirection` are written before the event, so the
-    /// stagger behaviour reads this hit's values.
+    /// The reactions `HitReactionRule` gives this hit. The stagger comes before the Block
+    /// Hit, and the attacker's recoil last.
     private func stagger(
-        _ target: ReferenceKey, damage: MeleeDamageResult, random: inout ConditionRandom
+        _ target: ReferenceKey, damage: MeleeDamageResult, landed: Bool,
+        random: inout ConditionRandom
     ) -> Bool {
         guard damage.applied > 0 || damage.wasBlocked else { return false }
-        let hit = reactionHit(on: target, damage: damage)
+        var hit = reactionHit(on: target, damage: damage)
+        hit.dealsDamage = landed && damage.applied > 0
         let reaction = HitReactionRule.reaction(hit, roll: random.percent(), settings: staggers)
         world.noteHitReaction(HitReactionReport(
             attacker: world.meleeAttacker.key, target: target, hit: hit, reaction: reaction
         ))
+        let staggered = raiseStagger(reaction, direction: hit.facts.direction, on: target)
         if reaction.blockHit {
             _ = world.raiseCombatEvent(CombatGraphNames.blockHitStart, on: target)
         }
         if reaction.attackerRecoils {
             _ = world.raiseCombatEvent(CombatGraphNames.recoilStart, on: nil)
         }
+        return staggered
+    }
+
+    /// Raises the large recoil or the stagger. The two stagger variables are written
+    /// before the event, so the stagger behaviour reads this hit's values.
+    private func raiseStagger(
+        _ reaction: HitReaction, direction: Float, on target: ReferenceKey
+    ) -> Bool {
         if reaction.largeRecoil {
             return world.raiseCombatEvent(CombatGraphNames.recoilLargeStart, on: target)
         }
@@ -173,7 +183,7 @@ struct MeleeBlowLanding {
             .real(magnitude), named: CombatGraphNames.staggerMagnitude, on: target
         )
         world.writeCombatVariable(
-            .real(hit.facts.direction), named: CombatGraphNames.staggerDirection, on: target
+            .real(direction), named: CombatGraphNames.staggerDirection, on: target
         )
         return world.raiseCombatEvent(CombatGraphNames.staggerStart, on: target)
     }

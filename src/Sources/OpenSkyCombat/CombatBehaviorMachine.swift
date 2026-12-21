@@ -70,6 +70,9 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     var lastHealthFraction: Float?
     /// The approach under way, whose pace the timers work out again.
     var pacedMove: CombatPacedMove?
+    /// How long a stagger that the actor's graph plays may last at most. Nil without a
+    /// graph: the stagger then lasts as long as its clip.
+    var staggerHold: Float?
     /// The hand whose roll passed, for an actor that rolls per hand. It keeps through a combo.
     var attackHand: MeleeStrikeHand?
 
@@ -134,6 +137,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     @discardableResult
     public mutating func stagger() -> Bool {
         guard phase != .staggered else { return false }
+        staggerHold = nil
         if !phase.isEngaged {
             fightCount += 1
         }

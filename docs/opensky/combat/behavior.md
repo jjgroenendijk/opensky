@@ -97,7 +97,7 @@ Every value here is OpenSky's. So they are chosen in the open, with a reason eac
 | Attack interval | 1.6 s | Slow enough to block, draw a bow, and see what happened between blows. Only an archer waits it; a melee actor rolls its [attack chance](../../skyrim/formats/combat-style.md#attack-and-bash-chances) |
 | Windup | 0.45 s | About where the vanilla one-handed attack clip puts its `HitFrame` |
 | Recovery | 0.35 s | Follow-through with no new attack |
-| Stagger | 0.7 s | How long a hit holds the attack away |
+| Stagger | 0.7 s | How long a hit holds the attack away when the actor's graph does not play the stagger ([hit reactions](hit-reactions.md#the-stagger-mark)) |
 | Block chance | 0.35 | About one gap in three: often enough to learn, rare enough that attacks still end fights |
 | Block time | 1.6 s | Equal to the interval, so blocking replaces the wait without changing the rhythm |
 | Reach slack | 24 units | More than the mover's 12-unit waypoint tolerance, so a target at the edge of reach does not cause back and forth |

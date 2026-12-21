@@ -89,6 +89,61 @@ struct NPCBashTests {
         #expect(world.damage[.player] != nil)
     }
 
+    private func land(
+        _ attack: NPCAttack?, on target: ReferenceKey, in world: FakeCombatWorld,
+        stagger: Float = 1
+    ) -> CombatNPCBlowLanding.BlowReaction {
+        var staggers = StaggerSettings.vanilla
+        staggers.attackChance = 100
+        let landing = CombatNPCBlowLanding(
+            world: world, settings: .synthetic, skillUses: .vanilla, staggers: staggers
+        )
+        var random = ConditionRandom(seed: 3)
+        let sword = MeleeWeaponProfile(damage: 10, reach: 1, stagger: stagger, handType: .sword)
+        return landing.land(
+            from: (Self.opponent, .zero), weapon: (sword, attack), to: target, random: &random
+        )
+    }
+
+    /// A bash on the player that swings gives the large recoil; any other one staggers by
+    /// the bash formula: (0.5 + 0.01 x Block) x the sword's 0.2.
+    @Test func anNPCsBashStaggersThePlayerOrBreaksItsSwing() {
+        let world = FakeCombatWorld()
+        let open = land(Self.attack(.bash), on: .player, in: world)
+        #expect(open.staggers && !open.recoils)
+        #expect(world.raised.contains(CombatGraphNames.staggerStart))
+        world.hitFacts.targetAttacks = true
+        let swinging = land(Self.attack(.bash), on: .player, in: world)
+        #expect(swinging.staggers && swinging.hit?.playedReaction == true)
+        #expect(world.raised.last == CombatGraphNames.recoilLargeStart)
+    }
+
+    /// A blocked bash gives Block Hit alone, and the basher does not recoil.
+    @Test func aBlockedBashDoesNotStagger() {
+        let world = FakeCombatWorld()
+        world.blocks[.player] = .weapon
+        world.hitFacts.targetBlocks = true
+        let reaction = land(Self.attack(.bash), on: .player, in: world)
+        #expect(!reaction.staggers && !reaction.recoils)
+        #expect(world.raised == [CombatGraphNames.blockHitStart])
+    }
+
+    /// A blocked blow staggers first and plays Block Hit after it, and its attacker recoils.
+    @Test func aBlowOnAnNPCReachesItsOwnGraph() {
+        let world = FakeCombatWorld()
+        let ally = CombatLoopFixture.second
+        world.graphActors = [ally]
+        world.blocks[ally] = .weapon
+        world.hitFacts.targetBlocks = true
+        let reaction = land(nil, on: ally, in: world)
+        #expect(reaction.staggers && reaction.recoils && reaction.hit == nil)
+        #expect(world.actorEvents.map(\.name) == [
+            CombatGraphNames.staggerStart, CombatGraphNames.blockHitStart
+        ])
+        #expect(world.actorEvents.allSatisfy { $0.key == ally })
+        #expect(world.actorVariables[ally]?[CombatGraphNames.staggerMagnitude] != nil)
+    }
+
     @Test func aBashWithNoPickGoesBackToTheLoop() {
         let (runtime, world) = CombatLoopFixture.session()
         world.weapons[Self.opponent] = MeleeWeaponProfile(

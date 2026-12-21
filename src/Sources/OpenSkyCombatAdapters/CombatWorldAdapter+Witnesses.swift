@@ -121,6 +121,14 @@ extension CombatWorldAdapter {
         impactEffects.startKillMove(attempt)
     }
 
+    public func feelsNoPain(_ key: ReferenceKey) -> Bool {
+        actorFacts.feelsNoPain(key)
+    }
+
+    public func takesDamage(_ key: ReferenceKey) -> Bool {
+        actorFacts.takesDamage(key)
+    }
+
     public func isInKillMove(_ key: ReferenceKey) -> Bool {
         impactEffects.isInKillMove(key)
     }

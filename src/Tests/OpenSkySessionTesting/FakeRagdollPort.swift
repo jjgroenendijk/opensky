@@ -15,6 +15,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var advanceCalls: [AdvanceCall] = []
     public var advanceResult: [RagdollCommand] = []
     public var deathSettingsValue: DeathSettings?
+    public var isDownedEssentialCalls: [ReferenceKey] = []
+    public var isDownedEssentialResult = false
     public var ragdollDefinitionCalls: [ReferenceKey] = []
     public var ragdollDefinitionResult: RagdollDefinition?
     public var dismemberCalls: [ReferenceKey] = []
@@ -100,6 +102,11 @@ nonisolated extension FakeRagdollPort {
             return deathSettingsValue
         }
         set { deathSettingsValue = newValue }
+    }
+
+    public func isDownedEssential(_ key: ReferenceKey) -> Bool {
+        isDownedEssentialCalls.append(key)
+        return isDownedEssentialResult
     }
 
     public func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition? {

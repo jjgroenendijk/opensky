@@ -149,12 +149,13 @@ extension MeleeCombatWorld {
         []
     }
 
-    /// A world with no races and no actor values reads the weapon's own stagger.
+    /// A world with no races gives every attack an attack stagger of 1.
     public func meleeHitFacts(
         on _: ReferenceKey, event _: String, weaponStagger: Float
     ) -> HitReactionFacts {
         var facts = HitReactionFacts()
-        facts.attackStagger = weaponStagger
+        facts.weaponStagger = weaponStagger
+        facts.attackStagger = 1
         return facts
     }
 

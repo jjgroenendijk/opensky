@@ -165,6 +165,7 @@ extension CombatCoordinator {
                 $0 > delta ? $0 - delta : nil
             }
             shared.painWaits.advance(by: delta)
+            shared.melee?.advanceStagger(by: delta)
             shared.loop?.advance(by: delta)
         }
     }
