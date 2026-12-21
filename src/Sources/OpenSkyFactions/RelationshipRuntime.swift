@@ -18,8 +18,14 @@ public struct RelationshipRuntime: RelationshipAccess {
     public let relationships: RelationshipStore
 
     private let worldState: WorldStateStore
+    /// Hears the observer and the target of each `setRank`.
+    private let rankSet: ((ReferenceKey, ReferenceKey) -> Void)?
 
-    public init(store: WorldStateStore, relationships: RelationshipStore) {
+    public init(
+        store: WorldStateStore, relationships: RelationshipStore,
+        rankSet: ((ReferenceKey, ReferenceKey) -> Void)? = nil
+    ) {
+        self.rankSet = rankSet
         worldState = store
         self.relationships = relationships
     }
@@ -80,6 +86,7 @@ public struct RelationshipRuntime: RelationshipAccess {
         let theirs = write(
             state(of: target).setting(rank, toward: observer), for: target, in: cells.target
         )
+        rankSet?(observer, target)
         return mine || theirs
     }
 

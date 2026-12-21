@@ -155,7 +155,105 @@ struct FactionCoordinatorTests {
         coordinator.setCrimeHostility(LoudCrime(.friend))
         #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .friend)
         coordinator.setCrimeHostility(NoCrimeHostility())
-        coordinator.setScriptedReactions([])
+        coordinator.setScriptedReactions([], reset: .nothing)
         #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
+    }
+
+    private static let guardActor = Fixture.key(Fixture.Actors.cityGuard)
+    private static let hostileFactions = [FactionReactionOverride(
+        from: Fixture.key(Fixture.Factions.bandit),
+        toward: Fixture.key(Fixture.Factions.guards),
+        reaction: .enemy
+    )]
+
+    /// The bandit and the guard are each in their own faction, so the
+    /// scripted reaction between the two decides the pair.
+    private static func pairOfFactions(_ world: FakeWorld) throws -> FactionCoordinator {
+        world.residents = [bandit, guardActor]
+        let coordinator = try wired(world)
+        coordinator.join(Fixture.key(Fixture.Factions.bandit), actor: bandit)
+        coordinator.join(Fixture.key(Fixture.Factions.guards), actor: guardActor)
+        return coordinator
+    }
+
+    /// `SetReaction` clears no kept reaction, and `SetEnemy` clears them all.
+    @Test func aKeptReactionStaysOldUntilAResetReachesIt() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        let before = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
+
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .nothing)
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == before)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .player)
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == before)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .enemy)
+    }
+
+    /// A rank clears only the first actor's record about the second.
+    @Test func aRelationshipRankClearsOneDirection() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        let back = coordinator.reaction(of: Self.guardActor, toward: Self.bandit)
+        _ = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
+
+        let relationships = try #require(coordinator.relationships)
+        relationships.setRank(
+            4, of: Self.bandit, toward: Self.guardActor, cells: (nil, nil)
+        )
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .ally)
+        #expect(coordinator.reaction(of: Self.guardActor, toward: Self.bandit) == back)
+        #expect(back != .ally)
+    }
+}
+
+@MainActor
+struct HostilityPairCacheTests {
+    private static let keys = (0 ..< 3).map {
+        ReferenceKey.plugin(name: "test.esp", objectID: UInt32($0) + 1)
+    }
+
+    private static let answer = HostilityPairAnswer(
+        derived: HostilityDecision(
+            hostility: .neutral, reaction: .neutral, source: .defaultNeutral
+        ),
+        factionReaction: .neutral
+    )
+
+    /// Every ordered pair of the three actors that still has a record.
+    private static func kept(_ cache: HostilityPairCache) -> [String] {
+        keys.indices.flatMap { mine in
+            keys.indices.compactMap { theirs in
+                cache[HostilityPair(observer: keys[mine], target: keys[theirs])] == nil
+                    ? nil : "\(mine)\(theirs)"
+            }
+        }
+    }
+
+    private static func full() -> HostilityPairCache {
+        let cache = HostilityPairCache()
+        cache.expire(restoreRevision: 1)
+        for mine in keys {
+            for theirs in keys where theirs != mine {
+                cache[HostilityPair(observer: mine, target: theirs)] = answer
+            }
+        }
+        return cache
+    }
+
+    @Test func eachResetClearsItsOwnRecords() {
+        let one = Self.full()
+        one.reset(actor: Self.keys[0])
+        #expect(Self.kept(one) == ["12", "21"])
+
+        let pair = Self.full()
+        pair.reset(of: Self.keys[0], toward: Self.keys[1])
+        #expect(Self.kept(pair) == ["02", "10", "12", "20", "21"])
+
+        let loaded = Self.full()
+        loaded.expire(restoreRevision: 1)
+        #expect(Self.kept(loaded).count == 6)
+        loaded.expire(restoreRevision: 2)
+        #expect(Self.kept(loaded).isEmpty)
     }
 }

@@ -47,6 +47,10 @@ nonisolated public struct GuardCrimeHostility: CrimeHostilitySource, Equatable, 
     /// Per witness, the criminals an alarm made it fight.
     public var alarmFighters: [ReferenceKey: Set<ReferenceKey>] = [:]
 
+    public var criminals: Set<ReferenceKey> {
+        alarmFighters.values.reduce(into: [.player]) { $0.formUnion($1) }
+    }
+
     public func crimeReaction(
         of observer: ActorSocialProfile,
         toward target: ActorSocialProfile

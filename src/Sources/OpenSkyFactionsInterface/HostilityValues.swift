@@ -26,7 +26,7 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     public let aiData: ActorAIData
     /// The session's explicit answer for this actor, when something already
     /// wrote one.
-    public let hostilityOverride: ActorHostility?
+    public var hostilityOverride: ActorHostility?
     /// The crime faction this actor reports crimes to: its authored `CRIF`.
     /// Nil for the player and for an actor that authors none.
     public var crimeFaction: ReferenceKey?
@@ -97,11 +97,17 @@ nonisolated public protocol CrimeHostilitySource: Sendable {
         of observer: ActorSocialProfile,
         toward target: ActorSocialProfile
     ) -> ActorReaction?
+    /// The actors whose crimes this source answers about.
+    var criminals: Set<ReferenceKey> { get }
     /// True when `other` gives every pair the same answer, so a reaction kept from it holds.
     func answersAlike(_ other: (any CrimeHostilitySource)?) -> Bool
 }
 
 nonisolated extension CrimeHostilitySource {
+    public var criminals: Set<ReferenceKey> {
+        [.player]
+    }
+
     /// A source that cannot compare itself never answers alike.
     public func answersAlike(_: (any CrimeHostilitySource)?) -> Bool {
         false

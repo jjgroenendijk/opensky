@@ -44,19 +44,24 @@ public final class FactionCoordinator {
 
     let store: WorldStateStore
     let world: any FactionWorld
-    /// Each ordered pair's answer, kept until something it reads is written.
-    private var pairs = HostilityPairCache()
+    /// Each ordered pair's reaction, kept until one of the game's resets clears it.
+    private let pairs: HostilityPairCache
 
     public init(store: WorldStateStore, world: any FactionWorld, data: FactionSessionData?) {
         self.store = store
         self.world = world
+        let pairs = HostilityPairCache()
+        self.pairs = pairs
         guard let data else {
             relationships = nil
             return
         }
         let relations = FactionRelationIndex(store: data.factions)
         self.relations = relations
-        relationships = RelationshipRuntime(store: store, relationships: data.relationships)
+        relationships = RelationshipRuntime(
+            store: store, relationships: data.relationships,
+            rankSet: { pairs.reset(of: $0, toward: $1) }
+        )
         runtime = FactionRuntime(
             store: store,
             factions: data.factions,
@@ -65,13 +70,21 @@ public final class FactionCoordinator {
                 relationships: data.relationships
             ),
             baselines: data.baselines,
-            pluginName: data.pluginName
+            pluginName: data.pluginName,
+            membershipsChanged: { pairs.reset(actor: $0) }
         )
     }
 
-    /// Applies the reactions scripts set, replacing the earlier set.
-    public func setScriptedReactions(_ entries: [FactionReactionOverride]) {
-        pairs.reset()
+    /// Applies the reactions scripts set, replacing the earlier set, and clears the kept
+    /// reactions `reset` names.
+    public func setScriptedReactions(
+        _ entries: [FactionReactionOverride], reset: FactionReactionReset
+    ) {
+        switch reset {
+        case .everyActor: pairs.resetAll()
+        case .player: pairs.reset(actor: .player)
+        case .nothing: break
+        }
         relations?.setScriptedReactions(entries)
         runtime?.derivation.relations.setScriptedReactions(entries)
     }
@@ -115,44 +128,53 @@ public final class FactionCoordinator {
         toward target: ReferenceKey
     ) -> (isHostile: Bool, factionReaction: ActorReaction)? {
         pairAnswer(of: observer, toward: target).map {
-            ($0.decision.isHostile, $0.factionReaction)
+            (decision($0, of: observer).isHostile, $0.factionReaction)
         }
     }
 
     /// What `observer` makes of `target`: crime, then relationship rank, then factions.
     public func reaction(of observer: ReferenceKey, toward target: ReferenceKey) -> ActorReaction? {
-        pairAnswer(of: observer, toward: target)?.decision.reaction
+        pairAnswer(of: observer, toward: target)?.derived.reaction
     }
 
     /// The game keeps each pair's reaction once it is worked out, until a reset clears it
-    /// (docs/opensky/ai/hostility.md#memberships-at-runtime). Here a write of any membership,
-    /// relationship, or hostility, a load, or a change of the reaction or crime rules clears
-    /// every pair.
+    /// (docs/skyrim/ai/hostility.md). It keeps one only about a High-level actor, and
+    /// every loaded actor is High.
     private func pairAnswer(
         of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityPairAnswer? {
-        pairs.expire(revision: store.revision(of: HostilityPairCache.readKinds))
+        pairs.expire(restoreRevision: store.revision(of: []))
         let pair = HostilityPair(observer: observer, target: target)
         // An actor that left has no profile, so it gets no answer, as before it was cached.
         if
-            let known = pairs.answers[pair], world.actorValueHolder(for: observer) != nil,
+            let known = pairs[pair], world.actorValueHolder(for: observer) != nil,
             world.actorValueHolder(for: target) != nil
         {
             return known
         }
         guard
-            let mine = profile(of: observer),
+            var mine = profile(of: observer),
             let theirs = profile(of: target),
             let derivation = runtime?.derivation
         else { return nil }
+        mine.hostilityOverride = nil
         let answer = HostilityPairAnswer(
-            decision: derivation.decide(mine, toward: theirs),
+            derived: derivation.decide(mine, toward: theirs),
             factionReaction: derivation.factionReaction(of: mine, toward: theirs) ?? .neutral
         )
-        // Seeding the pair may have written the store; the answer holds from here on.
-        pairs.expire(revision: store.revision(of: HostilityPairCache.readKinds))
-        pairs.answers[pair] = answer
+        pairs[pair] = answer
         return answer
+    }
+
+    /// The pair's decision, with the hostility stored on `observer` over the derived one.
+    private func decision(
+        _ answer: HostilityPairAnswer, of observer: ReferenceKey
+    ) -> HostilityDecision {
+        guard let stored = store.component(ActorCombatState.self, for: observer)?.hostility
+        else { return answer.derived }
+        return HostilityDecision(
+            hostility: stored, reaction: answer.derived.reaction, source: .runtimeOverride
+        )
     }
 
     /// The player and every resident actor, seeded. An unstreamed actor has
@@ -192,7 +214,7 @@ public final class FactionCoordinator {
     /// What `key` makes of the player. Nil without a runtime or for the player.
     public func derivedHostilityDecision(of key: ReferenceKey) -> HostilityDecision? {
         guard key != .player, runtime != nil else { return nil }
-        return pairAnswer(of: key, toward: .player)?.decision
+        return pairAnswer(of: key, toward: .player).map { decision($0, of: key) }
     }
 
     /// The derived answer, or the stored override alone without a runtime.
@@ -205,16 +227,25 @@ public final class FactionCoordinator {
 
     @discardableResult
     public func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool {
-        store.set(
+        let changed = store.set(
             ActorCombatState(hostility: hostility), for: key, in: world.cellLocation(of: key)
         )
+        // An actor that turns on the player, or stops, is a full reset of the player.
+        if changed {
+            pairs.reset(actor: .player)
+        }
+        return changed
     }
 
     /// What the derivation reads about the player's bounties.
-    /// The crime system sends its snapshot every frame, so only a changed one clears the pairs.
+    /// The crime system sends its snapshot every frame, so only a changed one clears pairs:
+    /// a full reset of the player and of each criminal an alarm is about.
     public func setCrimeHostility(_ source: any CrimeHostilitySource) {
         if !source.answersAlike(runtime?.derivation.crime) {
-            pairs.reset()
+            let old = runtime?.derivation.crime.criminals ?? []
+            for criminal in old.union(source.criminals) {
+                pairs.reset(actor: criminal)
+            }
         }
         runtime?.derivation.crime = source
     }

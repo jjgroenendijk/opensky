@@ -76,7 +76,9 @@ public final class FactionWorldAdapter {
             },
             socialBase: { [weak factions] key in factions?.relationshipBase(of: key) },
             relationIndex: { [weak factions] in factions?.relations },
-            reactionsChanged: { [weak factions] in factions?.setScriptedReactions($0) },
+            reactionsChanged: { [weak factions] in
+                factions?.setScriptedReactions($0, reset: $1)
+            },
             socialProfile: { [weak factions] key in factions?.profile(of: key) }
         )
     }

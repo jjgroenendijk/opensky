@@ -1,41 +1,52 @@
-// The answers `FactionCoordinator` keeps per ordered actor pair, and when they expire.
-// See docs/opensky/ai/hostility.md#memberships-at-runtime.
+// The reactions `FactionCoordinator` keeps per ordered actor pair, and the resets that
+// clear them. See docs/skyrim/ai/hostility.md.
 
-import OpenSkyActorsInterface
-public import OpenSkyFactionsInterface
-public import OpenSkyFormatsESM
+import OpenSkyFactionsInterface
+import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyWorldState
 
 nonisolated struct HostilityPair: Hashable, Sendable {
     let observer: ReferenceKey
     let target: ReferenceKey
 }
 
+/// What the records say about a pair. The stored hostility is not part of it, so a fight
+/// that starts or stops needs no new derivation.
 nonisolated struct HostilityPairAnswer: Equatable, Sendable {
-    let decision: HostilityDecision
+    let derived: HostilityDecision
     let factionReaction: ActorReaction
 }
 
-nonisolated struct HostilityPairCache: Sendable {
-    /// The components the derivation reads: memberships, relationship ranks, and the
-    /// stored hostility override.
-    static let readKinds = [
-        ActorFactionState.componentKind, ActorRelationshipState.componentKind,
-        ActorCombatState.componentKind
-    ]
+/// A class, because the faction and relationship runtimes report their writes to it.
+@MainActor
+final class HostilityPairCache {
+    private var restoreRevision: UInt64?
+    private var answers: [HostilityPair: HostilityPairAnswer] = [:]
 
-    private(set) var revision: UInt64?
-    var answers: [HostilityPair: HostilityPairAnswer] = [:]
-
-    /// Drops every answer when the store moved on since they were worked out.
-    mutating func expire(revision current: UInt64) {
-        guard revision != current else { return }
-        answers.removeAll(keepingCapacity: true)
-        revision = current
+    subscript(pair: HostilityPair) -> HostilityPairAnswer? {
+        get { answers[pair] }
+        set { answers[pair] = newValue }
     }
 
-    mutating func reset() {
+    /// Drops every answer after a new game or a load.
+    func expire(restoreRevision current: UInt64) {
+        guard restoreRevision != current else { return }
+        resetAll()
+        restoreRevision = current
+    }
+
+    func resetAll() {
         answers.removeAll(keepingCapacity: true)
+    }
+
+    /// The full reset of one actor: its own records and every record about it.
+    func reset(actor: ReferenceKey) {
+        guard !answers.isEmpty else { return }
+        answers = answers.filter { $0.key.observer != actor && $0.key.target != actor }
+    }
+
+    /// A relationship rank clears one record: the first actor's about the second.
+    func reset(of observer: ReferenceKey, toward target: ReferenceKey) {
+        answers[HostilityPair(observer: observer, target: target)] = nil
     }
 }
