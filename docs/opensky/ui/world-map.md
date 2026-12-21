@@ -94,4 +94,6 @@ OpenSky's choice: with no movement type for the walk, fast travel takes 80 units
 ## Map movie
 
 OpenSky keeps the mouse for panning, so the cursor does not reach the markers; Enter
-travels to the marker nearest the centre, which the movie shows as selected.
+travels to the marker nearest the centre, which the movie shows as selected. OpenSky writes that
+marker's name through `MarkerDescriptionObj.SetDescription`, with `sCleared` as a line under it when
+the marker's location (`LCTN` `MNAM`) has the clearable keyword and was cleared once.

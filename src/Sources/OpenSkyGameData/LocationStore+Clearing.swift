@@ -51,6 +51,20 @@ nonisolated extension LocationStore {
         }
     }
 
+    /// Each clearable location by its world marker (`LCTN` `MNAM`), the map marker that
+    /// stands for it.
+    public func clearableLocationsByMarker() -> [ReferenceKey: ResolvedFormID] {
+        var result: [ReferenceKey: ResolvedFormID] = [:]
+        for resolved in locations.values where isClearable(resolved.id) {
+            guard
+                let marker = resolved.location.worldMarker,
+                let id = resolvedID(marker, fromPlugin: resolved.sourcePlugin)
+            else { continue }
+            result[ReferenceKey(resolved: id)] = resolved.id
+        }
+        return result
+    }
+
     static func locations(
         listing type: ReferenceKey?,
         in locations: some Sequence<ResolvedLocation>,

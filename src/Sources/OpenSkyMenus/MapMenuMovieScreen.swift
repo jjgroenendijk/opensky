@@ -3,6 +3,7 @@
 // selected one, and hands the movie's button calls back to the map.
 
 import Foundation
+import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
 import OpenSkyGameData
 public import OpenSkyMenusInterface
@@ -26,6 +27,8 @@ public final class MapMenuMovieScreen {
     private var sites: [MapMarkerSite] = []
     /// The custom marker the movie holds after the sites, so a change rebuilds the list.
     private var shownPlayerMarker: SIMD3<Float>?
+    /// The site whose text the movie holds, so the text is written once per selection.
+    private var describedSite: ReferenceKey?
 
     public init(
         map: MapMenuCoordinator,
@@ -88,6 +91,7 @@ public final class MapMenuMovieScreen {
         wasCovered = false
         sites = []
         shownPlayerMarker = nil
+        describedSite = nil
         movie.stop()
     }
 
@@ -122,7 +126,19 @@ public final class MapMenuMovieScreen {
         let points = (sites.map(\.position) + (placed.map { [$0] } ?? []))
             .map { world?.mapScreenPoint($0) } + [here.flatMap { world?.mapScreenPoint($0) }]
         let selected = sites.firstIndex { $0.key == map.selected?.key }
+        if let selected, sites[selected].key != describedSite {
+            describedSite = sites[selected].key
+            MapMenuMovieBridge.describe(
+                sites[selected].name, line: clearedLine(of: sites[selected]), runtime: runtime
+            )
+        }
         MapMenuMovieBridge.refresh(points, selected: selected, runtime: runtime)
+    }
+
+    /// `sCleared` under the name of a location that was cleared, on the world map only.
+    func clearedLine(of site: MapMarkerSite) -> String? {
+        guard site.wasCleared, map.mode == .world else { return nil }
+        return map.world?.clearedText ?? WorldNoticeText.cleared.fallback
     }
 
     func handle(_ event: MapMovieEvent) {

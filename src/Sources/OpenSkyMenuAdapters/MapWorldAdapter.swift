@@ -205,6 +205,11 @@ extension MapWorldAdapter: MapMenuWorld {
         settingTexts()
     }
 
+    public var clearedText: String {
+        let texts: GameSettingTexts<WorldNoticeText> = settingTexts()
+        return texts[.cleared]
+    }
+
     public func ask(_ text: String, buttons: [String], answer: @escaping (Int) -> Void) {
         calls.ask(text, buttons: buttons, answer: answer)
     }
@@ -230,6 +235,7 @@ final class MapSiteReads {
     let hosts: any MapWorldHosts
     private var baseSites: [ResolvedFormID: [MapMarkerSite]] = [:]
     private var strings: LocalizedStrings?
+    private var clearableByMarker: [ReferenceKey: ResolvedFormID]?
 
     init(hosts: any MapWorldHosts) {
         self.hosts = hosts
@@ -324,8 +330,20 @@ final class MapSiteReads {
             if let state = game.worldState.component(MapMarkerState.self, for: site.key) {
                 site.state = state
             }
+            site.wasCleared = wasCleared(marker: site.key)
             return site
         }
+    }
+
+    /// "Ever cleared" stays set after the location's bosses come back.
+    private func wasCleared(marker: ReferenceKey) -> Bool {
+        if clearableByMarker == nil {
+            clearableByMarker = game.menuRecords?.locationStore?.clearableLocationsByMarker()
+        }
+        guard let location = clearableByMarker?[marker] else { return false }
+        return game.worldState
+            .component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
+            .flag(ScriptedStateName.everCleared) == true
     }
 
     var playerPosition: SIMD3<Float>? {

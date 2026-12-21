@@ -57,6 +57,28 @@ struct MapMenuMovieBridgeTests {
         ])
     }
 
+    /// The name is the title, and `Cleared` is a line item with no label.
+    @Test func theSelectedMarkersTextHasTheClearedLine() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let (map, _) = Self.worldMap(runtime)
+        let description = runtime.runtime.makeObject()
+        map.assign(.object(description), for: "MarkerDescriptionObj")
+        let lines = MenuMovieEventLog<[AS2Value]>()
+        AS2Runtime.method(runtime.runtime, on: description, name: "SetDescription") { context in
+            let items = context.arguments.last?.objectValue
+            let item = items?.lookup("0")?.property.value.objectValue
+            let shown = ["Item", "Value"].compactMap { item?.lookup($0)?.property.value }
+            lines.append([context.arguments.first ?? .undefined] + shown)
+            return .undefined
+        }
+        MapMenuMovieBridge.describe("Bleak Falls Barrow", line: "Cleared", runtime: runtime)
+        MapMenuMovieBridge.describe("Riverwood", line: nil, runtime: runtime)
+        #expect(lines.events == [
+            [.string("Bleak Falls Barrow"), .string(""), .string("Cleared")],
+            [.string("Riverwood")]
+        ])
+    }
+
     @Test func theMovieCallsMarkerClickAndItsButtons() throws {
         let runtime = try MenuMovieCallLog.emptyRuntime()
         let events = MenuMovieEventLog<MapMovieEvent>()

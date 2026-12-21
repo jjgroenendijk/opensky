@@ -62,6 +62,8 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     var mapWorldspaceName: String? { get }
     var playerSetMarker: PlayerSetMapMarker? { get set }
     var playerMarkerTexts: GameSettingTexts<PlayerMarkerText> { get }
+    /// `sCleared`, the line under a cleared location's name.
+    var clearedText: String { get }
     /// Asks in a message box; `answer` gets the picked button's index.
     func ask(_ text: String, buttons: [String], answer: @escaping (Int) -> Void)
     /// Puts the custom marker on the HUD compass; nil takes it off.
