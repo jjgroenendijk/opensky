@@ -69,6 +69,9 @@ extension MagicCoordinator.ControlPanels {
         else { return coordinator.recordCasting(.unavailable) }
         guard let spell = selectedKnownSpell()
         else { return coordinator.recordCasting(.noSpellSelected) }
+        if caster.spellbook.goesToVoice(spell) {
+            return coordinator.recordCasting(coordinator.shoutVoice.equipPower(spell))
+        }
         do {
             let change = try caster.spellbook.equip(
                 spell.key, in: hand, on: .player,

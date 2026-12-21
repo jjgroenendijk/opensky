@@ -11,6 +11,12 @@ nonisolated extension EquipSlotStore {
         handChoice(of: id, fromPlugin: pluginName)?.hands
     }
 
+    /// Whether the link names the `Voice` slot, where shouts and powers go.
+    public func isVoice(_ id: FormID?, fromPlugin pluginName: String) -> Bool {
+        guard let id, !id.isNull else { return false }
+        return resolve(id, fromPlugin: pluginName)?.slot.editorID?.lowercased() == "voice"
+    }
+
     /// The same answer, keeping the all-parents/choose-one distinction that equipping
     /// a spell to a named hand needs.
     public func handChoice(

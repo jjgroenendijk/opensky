@@ -12,21 +12,34 @@ import OpenSkyProgressionInterface
 import OpenSkyWorldState
 
 extension MagicCoordinator.FrameStep {
-    /// A press while the hands are away only draws them, so it casts nothing, and the
-    /// hand stays still until the button is let go (docs/skyrim/combat/attack-input.md).
+    /// How long a button held since the hands were away waits before it casts by itself.
+    static let heldPressCastSeconds: Float = 1.5
+
+    /// A press while the hands are away only draws them. The hand stays still until the
+    /// button is let go, or was held for `heldPressCastSeconds`
+    /// (docs/skyrim/combat/attack-input.md).
     /// Unknown draw state, as in a test without melee, never holds a press.
     func holdingSheathedPresses(_ intent: CastingIntent, weaponsDrawn: Bool?) -> CastingIntent {
         var held = intent
         for hand in SpellHand.allCases {
             if !intent.isHeld(hand) {
-                coordinator.castingState.sheathedPress.remove(hand)
+                coordinator.castingState.sheathedPress[hand] = nil
             } else if
                 weaponsDrawn == false,
-                !(coordinator.caster?.phase(of: hand).isCasting ?? false)
+                !(coordinator.caster?.phase(of: hand).isCasting ?? false),
+                coordinator.castingState.sheathedPress[hand] == nil
             {
-                coordinator.castingState.sheathedPress.insert(hand)
+                coordinator.castingState.sheathedPress[hand] = 0
             }
-            guard coordinator.castingState.sheathedPress.contains(hand) else { continue }
+            guard let seconds = coordinator.castingState.sheathedPress[hand] else { continue }
+            if
+                seconds >= Self.heldPressCastSeconds, weaponsDrawn != false,
+                coordinator.itemUse.hasReadiedSpell(in: hand)
+            {
+                coordinator.castingState.sheathedPress[hand] = nil
+                continue
+            }
+            coordinator.castingState.sheathedPress[hand] = seconds + max(0, intent.deltaTime)
             switch hand {
             case .left: held.leftHeld = false
             case .right: held.rightHeld = false

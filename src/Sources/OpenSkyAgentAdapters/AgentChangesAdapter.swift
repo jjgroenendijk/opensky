@@ -178,6 +178,7 @@ extension AgentChangesAdapter {
             state.setFlag(ScriptedStateName.wordUnlocked(word), true)
         }
         state.setForm(ScriptedStateName.equippedShout, shout)
+        state.setForm(ScriptedStateName.equippedPower, nil)
         state.setFlag(ScriptedStateName.shoutUnequipped, nil)
     }
 

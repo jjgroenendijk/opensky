@@ -28,6 +28,7 @@ struct CombatFrameSteps {
         let swing = melee.state.swingID
         melee.acceptFrame(CombatCore.meleeIntent(
             intent, readied: readied, staffInRight: hands.weapon.handType == .staff,
+            staffInLeft: hands.offHand == .staff,
             bowAiming: shared.archery?.state.phase.isDrawing == true,
             leftArmed: hands.leftWeapon != nil
         ))

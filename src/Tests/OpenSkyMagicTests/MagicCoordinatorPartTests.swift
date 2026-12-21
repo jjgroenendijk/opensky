@@ -216,11 +216,9 @@ struct MagicCastingPartTests {
         #expect(panels.castingControlSnapshot.castingCueText.hasPrefix("Casting cues:"))
     }
 
-    /// A press with the hands away only draws them; holding on once they are out casts
-    /// nothing until the button is let go and pressed again.
-    @Test func aPressWithTheHandsAwayCastsNothingUntilPressedAgain() throws {
-        let world = FakeMagicWorld()
-        let coordinator = try MagicCoordinatorTests.castingWired(world)
+    /// Healing readied in the right hand. The world is held by the coordinator.
+    private func coordinatorWithHealingReady() throws -> MagicCoordinator {
+        let coordinator = try MagicCoordinatorTests.castingWired(FakeMagicWorld())
         let panels = coordinator.controlPanels
         _ = panels.readSpellTome(
             FormID(SpellbookFixture.Book.healingTome),
@@ -228,6 +226,13 @@ struct MagicCastingPartTests {
         )
         _ = panels.selectNextKnownSpell()
         _ = panels.readySelectedSpell(in: .right)
+        return coordinator
+    }
+
+    /// A press with the hands away only draws them; holding on once they are out casts
+    /// nothing until the button is let go and pressed again.
+    @Test func aPressWithTheHandsAwayCastsNothingUntilPressedAgain() throws {
+        let coordinator = try coordinatorWithHealingReady()
         let step = coordinator.frameStep
         let caster = try #require(coordinator.caster)
         let held = CastingIntent(rightHeld: true, deltaTime: 0.1)
@@ -239,6 +244,23 @@ struct MagicCastingPartTests {
             CastingIntent(deltaTime: 0.1), isPlayerControlled: true, weaponsDrawn: true
         )
         _ = step.advanceCasting(held, isPlayerControlled: true, weaponsDrawn: true)
+        #expect(caster.phase(of: .right).isCasting)
+    }
+
+    /// The same press held for 1.5 s starts the cast without a new press.
+    @Test func aPressHeldFromTheDrawCastsByItselfAfterAWhile() throws {
+        let coordinator = try coordinatorWithHealingReady()
+        let step = coordinator.frameStep
+        let caster = try #require(coordinator.caster)
+        let held = CastingIntent(rightHeld: true, deltaTime: 0.1)
+        _ = step.advanceCasting(held, isPlayerControlled: true, weaponsDrawn: false)
+        for _ in 0 ..< 12 {
+            _ = step.advanceCasting(held, isPlayerControlled: true, weaponsDrawn: true)
+        }
+        #expect(!caster.phase(of: .right).isCasting)
+        for _ in 0 ..< 5 {
+            _ = step.advanceCasting(held, isPlayerControlled: true, weaponsDrawn: true)
+        }
         #expect(caster.phase(of: .right).isCasting)
     }
 }

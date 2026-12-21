@@ -25,8 +25,9 @@ extension MagicCoordinator {
         /// NPC hands whose release waits for the spell-fire event.
         var npcReleases: Set<CastSlot> = []
         var npcFired: Set<CastSlot> = []
-        /// Hands pressed while the hands were away; each stays still until released.
-        var sheathedPress: Set<SpellHand> = []
+        /// Seconds each press made while the hands were away has been held. The hand stays
+        /// still until the release, or until a spell's cast starts by itself.
+        var sheathedPress: [SpellHand: Float] = [:]
         var wasWeaponsDrawn: Bool?
         /// The spell whose art each hand shows now.
         var handArt: [CastSlot: ReferenceKey] = [:]

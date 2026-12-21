@@ -11,12 +11,18 @@ extension MagicCoordinator.HeldStaves {
     /// The staff `holder` holds in `hand`, or nil.
     func heldStaff(of holder: ActorValueHolder, in hand: SpellHand) -> HeldStaff? {
         guard
-            hand == .right, let equipment = coordinator.world.equipment,
+            let equipment = coordinator.world.equipment,
             let store = coordinator.enchantmentStore,
             let items = coordinator.world.inventory?.baselines.items
         else { return nil }
         let owner = InventoryHolder(actor: holder)
-        for item in equipment.equipped(on: owner) {
+        let left = equipment.leftHand(on: owner)
+        let held = switch hand {
+        case .left: [left?.item].compactMap(\.self)
+        case .right: equipment.equipped(on: owner)
+            .filter { $0 != left?.item || left?.paired == true }
+        }
+        for item in held {
             guard
                 let profile = coordinator.weaponEnchantments.enchantmentProfile(
                     of: item,
@@ -31,10 +37,12 @@ extension MagicCoordinator.HeldStaves {
         return nil
     }
 
-    /// The player's staff for a readout: the item, its enchantment, and its charge.
+    /// The player's staff for a readout, the right hand's first: the item, its enchantment,
+    /// and its charge.
     func playerStaff() -> (staff: HeldStaff, charge: EnchantmentCharge)? {
         guard
-            let staff = heldStaff(of: .player, in: .right), let runtime = coordinator.effects
+            let staff = heldStaff(of: .player, in: .right) ?? heldStaff(of: .player, in: .left),
+            let runtime = coordinator.effects
         else { return nil }
         let charge = EnchantmentLedger(store: runtime.store, inventory: coordinator.world.inventory)
             .charge(of: staff.profile, on: .player)

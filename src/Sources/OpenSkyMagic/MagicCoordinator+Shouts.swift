@@ -200,7 +200,11 @@ extension MagicCoordinator.ShoutVoice {
     ) -> [MagicCommand] {
         let keyHeld = held && isPlayerControlled
         if keyHeld, !coordinator.shoutState.wasShoutHeld, coordinator.shoutMachine.isIdle {
-            beginShout()
+            if let power = coordinator.world.shoutKnowledge.equippedPower {
+                castPower(power)
+            } else {
+                beginShout()
+            }
         }
         coordinator.shoutState.wasShoutHeld = keyHeld
         let panelHeld = (coordinator.shoutState.panelShoutHold ?? 0) > 0

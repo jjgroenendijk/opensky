@@ -77,6 +77,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     /// On an actor: `Actor.SetNotShowOnStealthMeter`.
     public static let notShowOnStealthMeter = "notShowOnStealthMeter"
     public static let equippedShout = "equippedShout"
+    /// On an actor: the power in the voice slot, which it shares with the shout.
+    public static let equippedPower = "equippedPower"
     public static let doingFavor = "doingFavor"
     public static let talkedToPlayer = "talkedToPlayer"
     public static let eaten = "eaten"

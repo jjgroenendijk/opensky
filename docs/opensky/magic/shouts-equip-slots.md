@@ -26,7 +26,8 @@ walk over parents works like this:
 
 - A slot with no parents is a leaf. `RightHand` and `LeftHand` fill their hand. Any other
   leaf (`Voice`, `Potion`, or a slot a mod adds) fills no hand. This is correct for shouts
-  and potions.
+  and potions. A power whose slot is `Voice` goes to the voice slot
+  ([powers](spellcasting.md#abilities-and-powers)).
 - A slot with "use all parents" set fills the union of its parents' hands. So `BothHands`
   fills both hands, and `Shield` fills the left hand.
 - A slot without that flag fills one of its parents.

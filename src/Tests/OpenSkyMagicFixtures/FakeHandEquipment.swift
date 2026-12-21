@@ -9,6 +9,7 @@ public final class FakeHandEquipment: EquipmentAccess {
     public static let oneHandedSword = FormID(0xA01)
 
     public var worn: [FormID] = []
+    public var left: LeftHandHold?
 
     public init() {}
 
@@ -42,6 +43,6 @@ public final class FakeHandEquipment: EquipmentAccess {
     }
 
     public func leftHand(on _: InventoryHolder) -> LeftHandHold? {
-        nil
+        left
     }
 }

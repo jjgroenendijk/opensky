@@ -75,7 +75,7 @@ extension MagicCoordinator {
                     spell: caster.state(of: hand, on: .player).spell,
                     readied: book?.spell(in: hand),
                     pressed: owner.castingState.castPressed.contains(hand),
-                    heldBySheathedPress: owner.castingState.sheathedPress.contains(hand),
+                    heldBySheathedPress: owner.castingState.sheathedPress[hand] != nil,
                     wantsCast: owner.castingCues.wantsCast(hand)
                 )
             }
