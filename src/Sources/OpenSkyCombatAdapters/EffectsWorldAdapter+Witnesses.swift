@@ -233,7 +233,7 @@ extension EffectsWorldAdapter {
     }
 
     public var isKillCamPlaying: Bool {
-        blasts.isKillCamPlaying
+        game.cinematicCamera.isPlaying
     }
 
     public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
@@ -330,6 +330,10 @@ extension EffectsWorldAdapter {
 
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {
         effectPlacement.effectBones(of: actor)
+    }
+
+    public func beamAim(of caster: ReferenceKey) -> SIMD3<Float>? {
+        hosts.magicWorld.aimDirection(of: caster)
     }
 
     public func effectBoneSegments(of actor: ReferenceKey) -> ParticleBoneSegments? {

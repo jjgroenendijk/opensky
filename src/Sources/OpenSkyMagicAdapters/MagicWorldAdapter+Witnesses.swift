@@ -144,6 +144,10 @@ extension MagicWorldAdapter {
         heldMagic.aimRay(of: key)
     }
 
+    public func aimDirection(of key: ReferenceKey) -> SIMD3<Float>? {
+        aimRay(of: key)?.direction
+    }
+
     public func telekinesisTarget(for caster: ReferenceKey, within reach: Float) -> ReferenceKey? {
         heldMagic.telekinesisTarget(for: caster, within: reach)
     }

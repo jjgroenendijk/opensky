@@ -72,11 +72,16 @@ final class EffectModelDrawing {
                 layer: .particles
             )
             placement.fadeOut = model.fadeOut
+            placement.shapeStretch = stretch(of: model, meshes: meshes)
             return placement
         } catch {
             failedModels.insert(model.path)
             return nil
         }
+    }
+
+    private func stretch(of model: VisualEffectModel, meshes: MeshLibrary) -> Float {
+        model.beamLength.map { meshes.beamStretch(path: model.path, length: $0) } ?? 1
     }
 
     /// Hands each particle array that follows its target the target's nodes this frame.
@@ -141,7 +146,8 @@ final class EffectModelDrawing {
             let known = meshes.knowsParticles(path: model.path)
             let playbacks = attempt {
                 try meshes.particlePlaybacks(
-                    path: model.path, placementTransform: model.transform, formID: UInt32(id)
+                    path: model.path, placementTransform: model.transform, formID: UInt32(id),
+                    stretch: stretch(of: model, meshes: meshes)
                 )
             } ?? []
             live[id] = EffectParticles(

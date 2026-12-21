@@ -68,7 +68,8 @@ struct EffectsBlastsTests {
         adapter.playExplosionImpact(Self.light, at: .zero)
     }
 
-    /// A beam draws its model stretched to the hit point and faded by its alpha, and an
+    /// A beam draws its model unscaled, with its length for the stretch, and faded by its alpha,
+    /// and an
     /// unknown light gives it no light.
     @Test func aBeamDrawsItsModelAtTheHand() {
         var beam = LightningBeam(
@@ -81,7 +82,10 @@ struct EffectsBlastsTests {
         let models = adapter.blasts.projectileModels()
         #expect(models.map(\.path) == ["Effects/Beam.nif"])
         #expect(models.first?.fadeOut == 0.5)
-        #expect(abs(simd_length(models.first?.transform.columns.1 ?? .zero) - 2) < 0.001)
+        #expect(abs(simd_length(models.first?.transform.columns.1 ?? .zero) - 1) < 0.001)
+        #expect(models.first?.beamLength == 1024)
+        host.fakeMagicWorld.aimDirectionResult = SIMD3(0, 0, 1)
+        #expect(adapter.beamAim(of: Self.actor) == SIMD3(0, 0, 1))
         #expect(adapter.projectileAndFlashLights().isEmpty)
     }
 

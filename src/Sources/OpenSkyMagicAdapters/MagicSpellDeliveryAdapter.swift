@@ -343,6 +343,7 @@ extension MagicSpellDeliveryAdapter.Aiming {
             candidates: candidates
         )
         aim.hitSomething = impact != nil
+        aim.impactPoint = impact?.position
         return aim
     }
 

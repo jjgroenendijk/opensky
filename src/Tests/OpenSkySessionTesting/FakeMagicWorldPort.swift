@@ -13,6 +13,8 @@ nonisolated public final class FakeMagicWorldPort: MagicWorldPort {
     public var actorValueHolderResult: ActorValueHolder?
     public var applySpellHitCalls: [SpellHit] = []
     public var applySpellHitResult: SpellHitReport?
+    public var aimDirectionCalls: [ReferenceKey] = []
+    public var aimDirectionResult: SIMD3<Float>?
     public var castReachCalls: [Float] = []
     public var castReachResult: Float = 0
     public var shoutCooldownCalls: [(recovery: Float, multiplier: Float)] = []
@@ -61,6 +63,11 @@ nonisolated extension FakeMagicWorldPort {
             preconditionFailure("FakeMagicWorldPort.applySpellHit has no result")
         }
         return applySpellHitResult
+    }
+
+    public func aimDirection(of key: ReferenceKey) -> SIMD3<Float>? {
+        aimDirectionCalls.append(key)
+        return aimDirectionResult
     }
 
     public func castReach(within range: Float) -> Float {

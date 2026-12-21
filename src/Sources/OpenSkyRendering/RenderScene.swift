@@ -44,6 +44,9 @@ nonisolated public struct RenderPlacement: Sendable {
     /// How far a placement that fades on its own clock, such as debris, has faded: 0 whole,
     /// 1 gone. The scene pass dissolves it with the distance fade's screen-door pattern.
     public var fadeOut: Float = 0
+    /// A beam's stretch: each shape grows by this along its own +Y, and no node moves
+    /// (docs/skyrim/magic/lightning-beams.md).
+    public var shapeStretch: Float = 1
     /// A water activator's rain ripple mesh: it shows only as strong as the rain.
     public var isRainRipple = false
     /// A weapon an actor holds or wears sheathed: a weapon membrane covers only these.
@@ -353,6 +356,7 @@ nonisolated public struct RenderScene: Sendable {
         of placement: RenderPlacement, mesh: RenderMesh, state: MaterialDrawState, seeThrough: Bool
     ) -> DrawInstance {
         let modelMatrix = placement.transform * mesh.localTransform
+            * float4x4(diagonal: SIMD4(1, placement.shapeStretch, 1, 1))
         var instance = DrawInstance(
             modelMatrix: modelMatrix,
             normalMatrix: MatrixMath.normalMatrix(modelMatrix),

@@ -28,7 +28,6 @@ import simd
 public protocol EffectsBlastsHost: AnyObject, SendableMetatype {
     var effects: any EffectsPort { get }
     var audio: any AudioPort { get }
-    var cinematicCamera: any CinematicCameraPort { get }
     var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
     var crime: any CrimePort { get }
@@ -54,10 +53,6 @@ extension EffectsBlastsAdapter {
 
     public func explosionViewer() -> SIMD3<Float>? {
         state.cameraPosition
-    }
-
-    public var isKillCamPlaying: Bool {
-        game.cinematicCamera.isPlaying
     }
 
     public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
@@ -156,16 +151,16 @@ extension EffectsBlastsAdapter {
         } + beamModels()
     }
 
-    /// The beam stretched along its +Y to the hit point, fading by its alpha.
+    /// The beam along its aim, its shapes stretched to its length, fading by its alpha.
     private func beamModels() -> [VisualEffectModel] {
         game.effects.beams.map { beam in
             var model = VisualEffectModel(
                 path: beam.model,
-                transform: VisualEffectRuntime.facing(beam.origin, forward: beam.direction)
-                    * simd_float4x4(diagonal: SIMD4(1, beam.stretch, 1, 1)),
+                transform: VisualEffectRuntime.facing(beam.origin, forward: beam.direction),
                 instanceID: Self.beamInstanceBase + beam.id
             )
             model.fadeOut = 1 - beam.alpha
+            model.beamLength = beam.length
             return model
         }
     }

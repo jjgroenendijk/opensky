@@ -4,7 +4,10 @@
 import Foundation
 @testable import OpenSkyEffects
 import OpenSkyFormatsESM
+import OpenSkyRenderCore
+import OpenSkyRendering
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 @MainActor
@@ -52,15 +55,48 @@ struct LightningBeamTests {
         #expect(beam.isGone)
     }
 
-    @Test func theModelStretchesToTheHitPoint() {
-        #expect(abs(Self.beam(length: 1200).stretch - 2.34375) < 1e-5)
-    }
-
     @Test func aHeldSpellLaunchesOnceThenEachInterval() {
         #expect(LightningBeam.launches(held: 0, relaunch: 0.15) == 1)
         #expect(LightningBeam.launches(held: 0.149, relaunch: 0.15) == 1)
         #expect(LightningBeam.launches(held: 0.31, relaunch: 0.15) == 3)
         #expect(LightningBeam.launches(held: 2, relaunch: 0) == 1)
+    }
+
+    private final class AimingWorld: EffectsWorld {
+        var aim: SIMD3<Float>? = SIMD3(1, 0, 0)
+        var effectCamera: VisualEffectRuntime.CameraPose? {
+            nil
+        }
+
+        func effectTransform(of _: ReferenceKey) -> float4x4? {
+            nil
+        }
+
+        func beamAim(of _: ReferenceKey) -> SIMD3<Float>? {
+            aim
+        }
+
+        func membraneTarget(of _: ReferenceKey) -> MembraneTarget? {
+            nil
+        }
+
+        func detonateEffectExplosion(_: ReferenceKey, at _: SIMD3<Float>) {}
+    }
+
+    /// A caster that no longer aims leaves its beam as it was.
+    @Test func aBeamTurnsWithTheAimAndKeepsItsLength() {
+        let world = AimingWorld()
+        let effects = EffectsCoordinator(world: world)
+        effects.showBeam(Self.beam())
+        effects.ageBeams(0.1)
+        #expect(effects.beams.first?.direction == SIMD3(1, 0, 0))
+        world.aim = SIMD3(0, 0, 1)
+        effects.ageBeams(0.1)
+        #expect(effects.beams.first?.direction == SIMD3(0, 0, 1))
+        #expect(effects.beams.first?.length == 1200)
+        world.aim = nil
+        effects.ageBeams(0.1)
+        #expect(effects.beams.first?.direction == SIMD3(0, 0, 1))
     }
 
     @Test func theCoordinatorAgesAndDropsBeams() {

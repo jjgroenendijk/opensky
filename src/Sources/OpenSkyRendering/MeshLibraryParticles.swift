@@ -16,13 +16,36 @@ nonisolated extension MeshLibrary {
         return particleDefinitions[cacheKey(path: pathKey, terrainLODClipMask: nil)] != nil
     }
 
+    /// How much a beam `length` long stretches the shapes of the model at `path`: the
+    /// length over the Y of its `BeamEnd` node, or 1 without that node.
+    nonisolated public func beamStretch(path: String, length: Float) -> Float {
+        guard
+            let key = attempt({ try meshKey(for: path) }), let end = beamEnd(pathKey: key),
+            end > 0, length.isFinite, length > 0
+        else { return 1 }
+        return length / end
+    }
+
+    private func beamEnd(pathKey: String) -> Float? {
+        if let known = beamEnds[pathKey] {
+            return known
+        }
+        let end = attempt { try fileSystem.contents(forPath: pathKey) }
+            .flatMap { data in attempt { try NIFEffectScene(file: NIFFile(data: data)) } }?
+            .beamEndY
+        beamEnds[pathKey] = .some(end)
+        return end
+    }
+
+    /// `stretch` is a beam's; it changes the systems, not the placement.
     nonisolated public func particlePlaybacks(
         path: String,
         surface: ModelSurfaceOverride? = nil,
         placementTransform: float4x4,
         formID: UInt32,
         emittance: EmittanceSource? = nil,
-        masterGroup: UInt32? = nil
+        masterGroup: UInt32? = nil,
+        stretch: Float = 1
     ) throws -> [ParticlePlayback] {
         let pathKey = try meshKey(for: path)
         let key = cacheKey(path: pathKey, terrainLODClipMask: nil, surface: surface)
@@ -38,7 +61,7 @@ nonisolated extension MeshLibrary {
             let seed = (UInt64(formID) << 32) ^ UInt64(index + 1)
             try playbacks.append(ParticlePlayback(
                 device: device,
-                definition: definition,
+                definition: definition.stretched(by: stretch),
                 placementTransform: placementTransform,
                 texture: texture,
                 effect: RenderEffectMaterial(shading: shader.shading, source: nil) {

@@ -108,6 +108,8 @@ nonisolated public struct SpellAim: Equatable, Sendable {
     public let candidates: [MeleeTarget]
     /// The ray hit an actor or the world, rather than ending at the range.
     public var hitSomething = false
+    /// Where the ray struck, which for an actor is not its feet; nil on a miss.
+    public var impactPoint: SIMD3<Float>?
 
     public init(
         target: ReferenceKey? = nil,

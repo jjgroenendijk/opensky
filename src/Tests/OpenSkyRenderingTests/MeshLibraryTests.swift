@@ -143,6 +143,24 @@ struct MeshLibraryTests {
         #expect(library.knowsParticles(path: "fx\\torch.nif"))
     }
 
+    /// A model whose `BeamEnd` sits at Y 256 stretches twice as much as a vanilla one.
+    @Test(.enabled(if: Self.hasDevice)) func aBeamStretchesByItsOwnBeamEnd() throws {
+        let device = try #require(Self.device)
+        let end = NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(
+            nameIndex: 0, translation: SIMD3(0, 256, 0)
+        ))
+        try writeLooseFile("meshes/fx/bolt.nif", NIFFixture.file(
+            blocks: [
+                .init("NiNode", NIFFixture.niNode(children: [1])), .init("NiNode", end)
+            ],
+            strings: ["BeamEnd"]
+        ))
+        try writeLooseFile("meshes/fx/plain.nif", staticNIF())
+        let library = try library(device: device)
+        #expect(library.beamStretch(path: "fx\\bolt.nif", length: 1024) == 4)
+        #expect(library.beamStretch(path: "fx\\plain.nif", length: 1024) == 1)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func anAnimatedObjectKeepsItsParticles() throws {
         let device = try #require(Self.device)
         try writeLooseFile("meshes/fx/mill.nif", fireNIF())
