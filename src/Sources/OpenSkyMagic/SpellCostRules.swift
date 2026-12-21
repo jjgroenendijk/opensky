@@ -29,10 +29,11 @@ struct SpellCostRules {
     func cost(
         of spell: ResolvedSpell, caster: ActorValueHolder, perks: inout (any PerkAccess)?
     ) -> Float {
-        let skill = spell.magicSkill.flatMap { values.value(at: $0, on: caster) } ?? 0
         // A staff's manual-cost enchantment costs what it says, whatever the skill.
         let share = spell.isStaff && spell.cost.isManual
-            ? 1 : settings.skillMultiplier(skill: skill, isPlayer: caster.key == .player)
+            ? 1 : settings.skillShare(of: spell, isPlayer: caster.key == .player) {
+                values.value(at: $0, on: caster)
+            }
         let authored = settings.baseCost(of: spell) * share
         guard var access = perks else { return authored }
         var cost = authored

@@ -150,6 +150,12 @@ struct CasterRuntimeStaffTests {
         values.setBase(at: skill, to: 100, on: .player)
         let skilled = runtime.cost(of: auto, caster: .player)
         let manualCost = runtime.cost(of: manual, caster: .player)
+        let npc = ActorValueHolder(
+            key: .plugin(name: "base.esm", objectID: 0x800), subject: .generated
+        )
+        values.setBase(at: skill, to: 0, on: npc)
+        #expect(runtime.cost(of: auto, caster: npc) == unskilled / 2)
+        #expect(runtime.cost(of: manual, caster: npc) == 40)
         #expect(skilled < unskilled)
         #expect(manualCost == 40)
     }
