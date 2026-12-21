@@ -54,13 +54,16 @@ reach.
 | --- | --- | --- |
 | Normal | 180 | 180 |
 | A telekinesis effect is active | the larger of 180 and the telekinesis range | 180 |
-| Commanding a follower | 800 | 800 |
+| Commanding a follower | 2,100 (`fFavorRequestPickDistance`) | 2,100 |
 | The target's race is "extra large" (dragons, giants, mammoths) | as above | 500 |
 
 All values are in game units, and game settings control the 16, 180, and 500. The telekinesis
 range is 15 feet, at 22 units per foot, so 330 units; perks change it. A loose physics object
 past the activate limit but inside that range becomes the telekinesis target only, and the
 activate target is then none. Distance runs from the start point to the hit point.
+
+The limit of 500 does not lengthen the cast. So it matters only while a telekinesis effect makes
+the cast longer than 180 units.
 
 Only physics collision can be hit, so an object without collision is never picked. The cast has
 its own collision layer. The collision layer records in `Skyrim.esm` say which layers it meets:
@@ -96,11 +99,15 @@ that path is hidden, or when a perk's "Filter Activation" entry point refuses th
 The fuzzy test is on by default; a game setting turns it off. Its line-of-sight check runs for at
 most 5 candidates. It is how a door behind a wall's edge can still be targeted: the wall is the
 nearest exact hit, it is not valid, and the door wins through the fuzzy test when the line to its
-contact point is clear. Carryable items are weapons, armour, books, notes, scrolls, ingredients,
-potions, misc items, apparatus, ammunition, keys, soul gems, and lights marked carryable.
+contact point is clear. The fuzzy test also leaves out the controller body of a sitting or sleeping
+actor, and a projectile without a body. The reach limit is applied last, to the winner only: when
+the winner is too far, no second object is tried. Carryable items are weapons, armour, books, notes,
+scrolls, ingredients, potions, misc items, apparatus, ammunition, keys, soul gems, and lights marked
+carryable.
 
-Refused targets: an object with an empty display name, any static or static collection, and a
-light that cannot be carried. A moveable static is not refused here. Disabled and deleted
+Refused targets: an object with an empty display name, any static or static collection, and a light
+that cannot be carried. An actor that sits or sleeps in furniture with the "disables activation"
+marker flag (bit 25) is refused too. A moveable static is not refused here. Disabled and deleted
 references have no collision, so the cast cannot reach them. Dead actors are valid targets.
 
 #### Actors
@@ -117,7 +124,8 @@ references have no collision, so the cast cannot reach them. Dead actors are val
 - A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC`, which the cast does not meet.
   Only its controller body can be picked. These are the dragons, the wisps, the ice wraiths, the
   swarms, and the magic anomaly ([race data](../formats/race-data.md)).
-- The reach is the same as for any object: 180 units, or 500 for an "extra large" target race.
+- The reach is the same as for any object: 180 units, with the limit of 500 above for an "extra
+  large" target race.
 
 The target is picked again in each player update, every frame, not only after the view moves.
 The "Filter Activation" test runs on each hit the pick considers. While a pausing menu is open
