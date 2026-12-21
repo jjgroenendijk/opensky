@@ -27,6 +27,7 @@ nonisolated public final class LeveledPlacements: Sendable {
         var actors: [UInt32: LeveledActorPlacement] = [:]
         var references: [ReferenceKey: LeveledActorPlacement] = [:]
         var cells: [CellSceneLocation: EncounterZone] = [:]
+        var locks: [ReferenceKey: EncounterZone] = [:]
     }
 
     private let state = Mutex(State())
@@ -44,6 +45,15 @@ nonisolated public final class LeveledPlacements: Sendable {
 
     public func record(cell: CellSceneLocation, zone: EncounterZone?) {
         state.withLock { $0.cells[cell] = zone }
+    }
+
+    /// A locked reference's own zone, which its leveled lock reads before the cell's.
+    public func record(lock: ReferenceKey, zone: EncounterZone) {
+        state.withLock { $0.locks[lock] = zone }
+    }
+
+    func zone(ofLock lock: ReferenceKey) -> EncounterZone? {
+        state.withLock { $0.locks[lock] }
     }
 
     public func placement(of base: FormID) -> LeveledActorPlacement? {
@@ -149,6 +159,16 @@ nonisolated public struct LeveledListRoller: Sendable {
         let level = roll(for: reference, base: nil, cell: cell, frozenLevel: nil).encounterLevel
         let mult = settings.actorMult(LeveledActorDifficulty(rawValue: difficulty) ?? .none)
         return Int32(max(1, (Double(level) * mult).rounded(.down)))
+    }
+
+    /// The level a leveled lock adds: that of the reference's own zone, else of its cell's.
+    /// Without a zone it is the player's level (docs/skyrim/world/locks.md#leveled-locks).
+    public func lockLevel(of reference: ReferenceKey, cell: CellSceneLocation?) -> Int {
+        EncounterLevel.level(
+            playerLevel: playerLevel.level,
+            zone: placements.zone(ofLock: reference) ?? cell.flatMap(placements.zone(of:)),
+            settings: settings
+        )
     }
 
     /// A placed actor's roll. Nil for the player and a generated actor.

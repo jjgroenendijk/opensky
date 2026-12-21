@@ -260,6 +260,19 @@ struct LeveledListRollTests {
         )?.reference.rawValue
     }
 
+    @Test func aLockTakesItsOwnZoneBeforeItsCells() throws {
+        let cell = CellSceneLocation.interior(FormID(0x10))
+        let lock = ReferenceKey.plugin(name: "test.esm", objectID: 0x20)
+        let other = ReferenceKey.plugin(name: "test.esm", objectID: 0x21)
+        let roller = LeveledListRoller(playerLevel: PlayerLevelSource(5))
+        #expect(roller.lockLevel(of: lock, cell: cell) == 5)
+        try roller.placements.record(cell: cell, zone: Self.zone(minimum: 12, maximum: 0))
+        try roller.placements.record(lock: lock, zone: Self.zone(minimum: 30, maximum: 0))
+        #expect(roller.lockLevel(of: lock, cell: cell) == 30)
+        #expect(roller.lockLevel(of: other, cell: cell) == 12)
+        #expect(roller.lockLevel(of: other, cell: nil) == 5)
+    }
+
     /// ECZN `DATA`: owner, location, rank, minimum, flags, maximum.
     private static func zone(
         minimum: Int8,

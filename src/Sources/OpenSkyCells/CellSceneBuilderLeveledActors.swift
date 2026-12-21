@@ -24,9 +24,7 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
     nonisolated func recordLeveledPlacements(
         _ collected: [CollectedActor], location: CellSceneLocation, zone: FormID?
     ) {
-        let zones = owner.caches
-            .encounterZones ?? EncounterZoneStore(plugins: owner.loadOrderPlugins)
-        owner.caches.encounterZones = zones
+        let zones = owner.encounterZonesBuildingIfNeeded()
         let cellZone = zone.flatMap { zones.resolve($0, fromPlugin: owner.pluginName)?.zone }
         owner.leveling.placements.record(cell: location, zone: cellZone)
         for collectedActor in collected {
@@ -44,6 +42,27 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
             if let key {
                 owner.leveling.placements.record(reference: key, placement)
             }
+        }
+    }
+}
+
+nonisolated extension CellSceneBuilder {
+    private func encounterZonesBuildingIfNeeded() -> EncounterZoneStore {
+        let zones = caches.encounterZones ?? EncounterZoneStore(plugins: loadOrderPlugins)
+        caches.encounterZones = zones
+        return zones
+    }
+
+    /// Records the own zone (`XEZN`) of each locked reference for its leveled lock.
+    func recordLockZones(in references: RuntimeReferenceIndex) {
+        for entry in references.sortedEntries() {
+            guard
+                let placed = entry.placedReference, placed.lock != nil,
+                let link = placed.details.links["XEZN"],
+                let zone = encounterZonesBuildingIfNeeded()
+                    .resolve(link, fromPlugin: FormIDResolver.loadOrderSpaceName)?.zone
+            else { continue }
+            leveling.placements.record(lock: entry.key, zone: zone)
         }
     }
 }

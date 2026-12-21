@@ -15,6 +15,9 @@ struct CellLockListPursuitState {
     var activeCell: FormID?
     var pursuers: Set<ReferenceKey> = []
     var sinceRetarget: Float = 0
+    /// The interior whose list an owner lock ended. It stays off while the listed actors
+    /// are still on the same way out.
+    var endedByOwner: FormID?
 }
 
 @MainActor
@@ -26,6 +29,7 @@ struct CellLockListPursuit {
 
     func step(_ state: inout CellLockListPursuitState, seconds: Float) {
         let streamer = hosts.streamer
+        let ownerCells = OwnerLocks(hosts: hosts).take()
         guard
             let scene = streamer.interiorScene, case let .interior(cell)? = scene.location,
             let lookup = streamer.placedRecords
@@ -37,10 +41,21 @@ struct CellLockListPursuit {
                 && world.resolvedState(for: entry).enableState.isEnabled
                 && world.component(ActorDeathState.self, for: entry.key)?.isDead != true
         }.map(\.key)
-        if state.activeCell != cell || actors.isEmpty {
+        if state.activeCell.map({ $0 != cell }) == true || actors.isEmpty {
             end(&state)
         }
-        guard !actors.isEmpty, state.activeCell != nil || allLeaving(actors) else { return }
+        if state.activeCell == cell, ownerCells.contains(cell) {
+            end(&state)
+            state.endedByOwner = cell
+        }
+        guard !actors.isEmpty else { return }
+        if state.activeCell == nil {
+            let isLeaving = allLeaving(actors)
+            if !isLeaving {
+                state.endedByOwner = nil
+            }
+            guard isLeaving, state.endedByOwner != cell else { return }
+        }
         if state.activeCell == nil {
             state.activeCell = cell
             state.sinceRetarget = Self.retargetSeconds

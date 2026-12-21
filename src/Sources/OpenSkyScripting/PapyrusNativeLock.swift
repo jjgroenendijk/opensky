@@ -18,7 +18,7 @@ extension PapyrusNativeFunctions.LockNatives {
     }
 
     /// `Lock(bool abLock = true, bool abAsOwner = false)` and `SetLockLevel(int)`.
-    /// `abAsOwner` is ignored: crime does not watch locks yet.
+    /// A lock as the owner is kept for the cell lock lists.
     private static func installLockWrites(into registry: inout PapyrusNativeRegistry) {
         register("Lock", into: &registry) { call, target in
             let locked = boolean(call, at: 0, default: true)
@@ -27,6 +27,11 @@ extension PapyrusNativeFunctions.LockNatives {
             )
             state.isLocked = locked
             target.world.write(state.erased, for: target.key)
+            if boolean(call, at: 1, default: false) {
+                (target.world as? PapyrusWorldStateBridge)?.gameNatives.ownerLocks.append(
+                    PapyrusOwnerLock(reference: target.key, isLocked: locked)
+                )
+            }
             return .returned(.none)
         }
         register("SetLockLevel", into: &registry) { call, target in
