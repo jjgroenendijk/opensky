@@ -4,9 +4,10 @@ import OpenSkyBehavior
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -98,6 +99,35 @@ struct CombatMotionTests {
         #expect(host.fakeStreamer.actors.faceActorCalls.map(\.actor) == [Self.foe])
         #expect(host.fakeStreamer.actors.stopActorCalls == [Self.foe])
         #expect(host.fakePackages.resumeCalls == [Self.foe])
+    }
+
+    @Test func aPaceSetsTheGaitTheBlendAndTheBraking() throws {
+        let actors = host.fakeStreamer.actors
+        actors.moveActorResult = .started
+        actors.repaceActorResult = true
+        let point = SIMD3<Float>(1, 2, 3)
+        adapter.movement.moveActor(Self.foe, to: point, pace: .sprint)
+        #expect(actors.moveActorCalls.last?.gait == .sprint)
+        let slow = CombatPace(level: 0.75, brakesHard: true)
+        #expect(adapter.movement.repaceActor(Self.foe, to: point, pace: slow))
+        let request = try #require(actors.repaceActorCalls.last)
+        #expect(request.gait == .walk)
+        #expect(request.walkRunBlend == -0.25)
+        #expect(request.brakesHard)
+        #expect(request.isCombat)
+    }
+
+    @Test func aFightersSpeedsComeFromItsMover() throws {
+        let actors = host.fakeStreamer.actors
+        #expect(adapter.movement.walkRunSpeeds(of: Self.foe) == nil)
+        actors.npcMovementSpeeds = { _ in ActorMovementSpeeds() }
+        #expect(adapter.movement.walkRunSpeeds(of: Self.foe) == nil)
+        let speeds = try #require(MovementType.Speeds(values: [
+            80, 300, 80, 300, 100, 400, 70, 200, 3, 3, 3
+        ]))
+        actors.npcMovementSpeeds = { _ in ActorMovementSpeeds(speeds: speeds, multiplier: 2) }
+        #expect(adapter.movement.walkRunSpeeds(of: Self.foe)
+            == CombatWalkRunSpeeds(walk: 200, run: 800))
     }
 
     @Test func actorGraphEventsAndVariablesReachTheGraphs() {

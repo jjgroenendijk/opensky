@@ -38,7 +38,7 @@ nonisolated extension CombatBehaviorMachine {
         _ kind: CombatPathMoves.Kind, inputs: CombatBehaviorInputs,
         settings movement: CombatMovementSettings
     ) -> [SIMD3<Float>] {
-        let inner = inputs.reach + settings.backOffRadius
+        let inner = inputs.reach + advanceRadii(inputs).inner
         switch kind {
         case .surround:
             let ring = movement.surroundRing
@@ -115,7 +115,8 @@ nonisolated extension CombatBehaviorMachine {
         step.command = command(closeMoves.startReposition(
             to: goal.point, now: phaseSeconds, inputs: inputs, settings: close
         ))
-        step.pace = settings.approachPace(inputs)
+        step.pace = approachPace(inputs)
+        step.pacesByDistance = true
         return step
     }
 

@@ -23,6 +23,8 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
     struct Order: Equatable, Sendable {
         var command: CombatMovementCommand
         var pace: CombatPace?
+        /// The pace is the approach's, which changes on the way.
+        var pacesByDistance = false
         /// The bearing of the place a flank books.
         var booksPlace: Float?
     }
@@ -103,14 +105,14 @@ nonisolated struct CombatFlankLoop: Equatable, Sendable {
             else { return nil }
             _ = begin(.flank, destination: goal.point)
             return Order(
-                command: .reposition(goal.point), pace: rules.approachPace,
+                command: .reposition(goal.point), pace: rules.approachPace, pacesByDistance: true,
                 booksPlace: goal.bearing
             )
         case .chase:
             let point = rules.chasePoint
             _ = begin(.chase, destination: point)
             return Order(
-                command: .approach(point), pace: rules.approachPace,
+                command: .approach(point), pace: rules.approachPace, pacesByDistance: true,
                 booksPlace: rules.goal?.bearing
             )
         case .flankDistant:

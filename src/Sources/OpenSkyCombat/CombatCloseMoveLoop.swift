@@ -27,7 +27,7 @@ nonisolated struct CombatCloseMoveLoop: Equatable, Sendable {
     /// A move that has not arrived after this long fails. Ours.
     static let timeoutSeconds: Float = 5
     /// Faster than this away from the actor, in units a second, a target moves away. Ours.
-    static let movingAwaySpeed: Float = 1
+    static let movingAwaySpeed = CombatApproachRule.movingAwaySpeed
 
     private(set) var move: Move?
     /// The time of the next pass, on the phase clock.

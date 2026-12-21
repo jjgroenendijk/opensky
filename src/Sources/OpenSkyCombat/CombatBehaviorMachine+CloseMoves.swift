@@ -17,7 +17,7 @@ nonisolated extension CombatBehaviorMachine {
             return place
         }
         let rules = CombatCloseMoveLoop.Rules(
-            settings: close, backOffDistance: inputs.reach + settings.backOffRadius
+            settings: close, backOffDistance: inputs.reach + advanceRadii(inputs).inner
         )
         if let issued = closeMoves.advance(
             now: phaseSeconds, inputs: inputs, rules: rules, random: &random

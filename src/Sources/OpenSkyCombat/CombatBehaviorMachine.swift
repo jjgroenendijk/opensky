@@ -65,6 +65,11 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     var paths = CombatPathMoves()
     /// The stalk and flank moves of a style with the flanking flag.
     var flankLoop = CombatFlankLoop()
+    /// Seconds since the fighter last lost health, which its advance radii read.
+    var secondsSinceDamaged: Float = .infinity
+    var lastHealthFraction: Float?
+    /// The approach under way, whose pace the timers work out again.
+    var pacedMove: CombatPacedMove?
     /// The hand whose roll passed, for an actor that rolls per hand. It keeps through a combo.
     var attackHand: MeleeStrikeHand?
 
@@ -100,7 +105,8 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         paths.tick(seconds)
         flankLoop.tick(seconds)
         advanceFlight(seconds: seconds, inputs: inputs)
-        var step = advance(inputs)
+        noteHealth(inputs.healthFraction, seconds: seconds)
+        var step = pacing(advance(inputs), inputs: inputs, seconds: seconds)
         // A released cast cleared `pendingCast` itself, so what is left here is
         // exactly a charge the machine walked away from.
         step.cancelledCast = pendingCast != nil && phase != .casting

@@ -18,6 +18,13 @@ nonisolated extension CombatAISettings {
         )
         settings.walkRadius = advanceOuterRadius.radius(at: level)
         settings.backOffRadius = advanceInnerRadius.radius(at: level)
+        var advance = advance
+        advance.offensive = style.offensiveMultiplier
+        advance.defensive = style.defensiveMultiplier
+        advance.groupOffensive = style.groupOffensiveMultiplier
+        advance.innerRadius = advanceInnerRadius
+        advance.outerRadius = advanceOuterRadius
+        settings.advance = advance
         settings.slowdownDistance = Self.nonNegative(approachSlowdownDistance)
         settings.weaponRangeHoldMult = Self.atLeastOne(currentWeaponAbsoluteMaxRangeMult)
         settings.weaponAbsoluteRangeMult = Self.atLeastOne(absoluteMaxRangeMult)

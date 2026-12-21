@@ -29,6 +29,8 @@ extension NPCMovementRuntimeTests {
             runtime.repace(other, to: target, gait: nil, walkRunBlend: nil)
         ]
         #expect(kept == [true, true, false, false])
+        runtime.setHardBraking(true, of: actor)
+        #expect(runtime.movers[actor]?.brakesHard == true)
         let stopped = runtime.stop(actor)
         let afterStop = runtime.repace(actor, to: target, gait: nil, walkRunBlend: nil)
         #expect(stopped && !afterStop)

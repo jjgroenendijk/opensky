@@ -21,6 +21,9 @@ public protocol CellStreamerActorsPort {
     ) -> Bool
     @discardableResult func knockActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) -> Bool
     @discardableResult func moveActor(_ request: ActorMoveRequest) -> NPCMoveCommandResult
+    /// Gives the walk that already runs to the request's point its gait, blend, and braking.
+    /// False when the actor has no such walk.
+    @discardableResult func repaceActor(_ request: ActorMoveRequest) -> Bool
     func moveStandingActor(
         _ actor: ReferenceKey,
         by displacement: SIMD2<Float>,

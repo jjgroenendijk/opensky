@@ -200,6 +200,11 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// The same with a pace; nil lets the mover pick its gait.
     @discardableResult
     func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
+    /// Gives the walk `key` already has to `point` a new pace. False when no such walk runs.
+    @discardableResult
+    func repaceCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
+    /// The walk and run speed of `key` before its reference scale, or nil when unknown.
+    func combatWalkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds?
     /// Turns `key` in place towards `point`, such as to aim a shout.
     func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
     /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:

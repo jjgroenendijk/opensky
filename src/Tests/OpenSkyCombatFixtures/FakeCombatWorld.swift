@@ -79,6 +79,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// Whether a move request finds a path. False is a world with no navmesh
     /// under the point asked for, which the machine has to survive.
     public var movementSucceeds = true
+    /// The new paces the running walks were given, in order.
+    public var repaces: [(key: ReferenceKey, pace: CombatPace)] = []
 
     /// Skill uses the runtime reported, recorded rather than converted.
     /// `SkillAdvancementRuntimeTests` covers the conversion.

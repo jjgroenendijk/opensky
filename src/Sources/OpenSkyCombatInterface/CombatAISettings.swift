@@ -36,6 +36,9 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     public var advanceOuterRadius = CombatRadii(low: 128, mid: 256, high: 512)
     /// `fCombatApproachTargetSlowdownDistance`: the slow band past the inner radius.
     public var approachSlowdownDistance: Float = 96
+    /// The stagger, group, sprint, and timer settings of the approach. A fighter's style and
+    /// the radii above fill the rest.
+    public var advance = CombatAdvanceSettings()
     /// `fCombatAbsoluteMaxRangeMult`: past reach times this, a weapon is out of range.
     public var absoluteMaxRangeMult: Float = 4
     /// `fCombatCurrentWeaponAbsoluteMaxRangeMult`: the weapon in use keeps to reach times this.
@@ -196,5 +199,6 @@ nonisolated extension CombatAISettings {
             store.read(editorID, into: &self, keyPath)
         }
         store.read("iAICombatRestoreHealthPercentage", into: &self, \.restoreHealthPercentage)
+        readAdvance(store: store)
     }
 }

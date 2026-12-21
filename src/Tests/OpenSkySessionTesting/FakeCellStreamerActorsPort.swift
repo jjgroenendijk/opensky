@@ -16,6 +16,8 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var knockActorResult = false
     public var moveActorCalls: [ActorMoveRequest] = []
     public var moveActorResult: NPCMoveCommandResult?
+    public var repaceActorCalls: [ActorMoveRequest] = []
+    public var repaceActorResult = false
     public var moveStandingActorCalls: [MoveStandingActorCall] = []
     public var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
     public var npcHeightScale: ((ReferenceKey) -> Float)?
@@ -177,6 +179,12 @@ nonisolated extension FakeCellStreamerActorsPort {
             preconditionFailure("FakeCellStreamerActorsPort.moveActor has no result")
         }
         return moveActorResult
+    }
+
+    @discardableResult
+    public func repaceActor(_ request: ActorMoveRequest) -> Bool {
+        repaceActorCalls.append(request)
+        return repaceActorResult
     }
 
     public func moveStandingActor(

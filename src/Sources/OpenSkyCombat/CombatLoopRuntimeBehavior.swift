@@ -321,6 +321,7 @@ extension CombatLoopRuntime {
                 reach: reach,
                 world: world
             )
+            BehaviorInputReads(owner: owner).fillApproachInputs(&inputs, of: fight, world: world)
             if !reach.shoots {
                 BehaviorInputReads(owner: owner).fillPlaceInputs(&inputs, of: fight)
             }

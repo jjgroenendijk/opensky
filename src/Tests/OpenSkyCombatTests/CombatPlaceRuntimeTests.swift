@@ -36,6 +36,22 @@ struct CombatPlaceRuntimeTests {
         #expect(runtime.places[world.player.key]?.arcs.count == 1)
     }
 
+    /// The approach asks for one path; the new pace reaches the walk without another.
+    @Test func aCloserFightersWalkGetsANewPace() {
+        let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(2000, 0, 0))
+        runtime.behaviorSettings.walkRadius = 256
+        runtime.behaviorSettings.commandIntervalSeconds = 100
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: 1.5)
+        let moves = world.moveRequests.count
+        #expect(moves > 0)
+        #expect(world.repaces.isEmpty)
+        world.actors = [.init(key: Self.opponent, feet: SIMD3(350, 0, 0), name: "Opponent")]
+        CombatLoopFixture.run(runtime, seconds: 0.4)
+        #expect(world.repaces.map(\.pace) == [.fastWalk])
+        #expect(world.moveRequests.count == moves)
+    }
+
     @Test func aStyledFighterWithNoPathSurroundsOrCircles() {
         let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(2000, 0, 0))
         world.styles[Self.opponent] = .neutral

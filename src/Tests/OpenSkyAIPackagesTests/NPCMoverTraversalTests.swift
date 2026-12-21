@@ -65,6 +65,16 @@ struct NPCMoverTraversalTests {
         #expect(abs(full.speed - run) < 1e-4)
     }
 
+    /// A blend below 0 takes its share off the walk speed.
+    @Test func aNegativeBlendIsSlowerThanAWalk() {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
+        )
+        let walk = PlayerMovementConfiguration.synthetic.walkSpeed.value
+        let plan = Self.plan(Self.mover(path: path, gait: .walk, walkRunBlend: -0.5))
+        #expect(abs(plan.speed - walk / 2) < 1e-4)
+    }
+
     /// A horse's graph names `Horse_Default_MT`, so it walks at 125 and runs at 450,
     /// times its scale.
     @Test func theGraphsMovementTypeSetsTheSpeed() {

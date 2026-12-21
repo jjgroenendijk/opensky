@@ -98,6 +98,8 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     public var slowdownDistance: Float = 0
     /// A caster closer than this backs off before it casts from range. 0 never backs off.
     public var backOffRadius: Float = 0
+    /// How the two radii change in a fight, and the timers of the pace. Nil keeps the radii.
+    public var advance: CombatAdvanceSettings?
     /// How long a caster may back off before it casts anyway. Ours.
     public var backOffSeconds: Float = 2
     /// A fighter in reach keeps waiting for its next swing until the target is farther

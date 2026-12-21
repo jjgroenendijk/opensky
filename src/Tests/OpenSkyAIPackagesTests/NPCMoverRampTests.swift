@@ -51,6 +51,24 @@ struct NPCMoverRampTests {
         #expect(abs(last.speed - walk) < 1)
     }
 
+    @Test func aFighterThatSlowsDownBrakesAtTheHarderRate() {
+        func speedAfterSlowing(hard: Bool) -> Float {
+            var mover = Self.mover(toward: SIMD3(2000, 0, 0))
+            mover.movementSpeeds.ramp = Self.ramp
+            mover.movementSpeeds.brakingRamp = MovementRamp(
+                accelerationTime: 1, decelerationTime: 0.1, angularAccelerationTime: 0.5
+            )
+            mover.preferredGait = .run
+            for _ in 0 ..< 60 {
+                _ = mover.stepPlan(frameTime: 0.05)
+            }
+            mover.preferredGait = .walk
+            mover.brakesHard = hard
+            return mover.stepPlan(frameTime: 0.02).speed
+        }
+        #expect(speedAfterSlowing(hard: true) < speedAfterSlowing(hard: false))
+    }
+
     @Test func aRampedRaceTurnsTowardTheTargetOverTime() {
         // Heading 0 faces +y, so a target on +x needs a quarter turn.
         var mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: .zero)
