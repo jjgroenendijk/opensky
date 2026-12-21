@@ -24,7 +24,15 @@ struct AgentTeleportAreaTests {
         let corner = AgentTeleportJob.areaCorner(
             outside: CellCoordinate(x: 6, y: -2), centre: [3, -2]
         )
-        #expect(corner == SIMD2(3 * 4096, -2 * 4096))
+        #expect(corner == SIMD2<Float>(3 * 4096, -2 * 4096))
+    }
+
+    @Test func theFallbackCellIsNotMovedIntoTheArea() {
+        let origin = CellCoordinate(x: 0, y: 0)
+        #expect(AgentTeleportJob.areaCorner(outside: origin, centre: [30, 30]) != nil)
+        #expect(AgentTeleportJob.areaCorner(
+            outside: origin, centre: [30, 30], keepsInArea: false
+        ) == nil)
     }
 
     @Test func onlyAnExteriorPlaceInAnUnknownWorldspaceIsMissing() throws {
