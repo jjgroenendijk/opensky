@@ -26,13 +26,15 @@ public struct CrimeRuntime {
     public var settings = CrimeSettings.vanilla
     /// The `NPC_` faction lists, for a victim that `XOWN` names by its base record.
     public var authoredFactions: AuthoredFactions?
+    /// The `NPC_` base an actor was placed from, for the factions scripts gave it.
+    var placedBase: ((ReferenceKey) -> ReferenceKey?)?
     /// Papyrus `Game.SetPlayerReportCrime`: off, the player's crimes cost nothing.
     public var reportsPlayerCrimes: Bool {
         get { worldState.playerRules.reportsCrime }
         nonmutating set { worldState.playerRules.reportsCrime = newValue }
     }
 
-    private let worldState: WorldStateStore
+    let worldState: WorldStateStore
 
     public init(
         store: WorldStateStore,
@@ -271,15 +273,6 @@ public struct CrimeRuntime {
         return nil
     }
 
-    /// Whether the crime's victim belongs to the faction that would charge for it: a
-    /// placed actor by its memberships, an `NPC_` base by its authored `SNAM` list,
-    /// or the faction itself (docs/skyrim/crime/bounty.md).
-    private func isMember(_ victim: ReferenceKey, of faction: ReferenceKey) -> Bool {
-        victim == faction || memberships(of: victim).isMember(of: faction)
-            || authoredFactions?.memberships(ofBase: victim, factions: factions)
-            .isMember(of: faction) == true
-    }
-
     /// One more crime of this kind on the perpetrator's ledger.
     private func record(_ event: CrimeEvent, gold: Int32, against faction: ReferenceKey) {
         write(
@@ -287,10 +280,6 @@ public struct CrimeRuntime {
             for: event.perpetrator,
             in: event.cell
         )
-    }
-
-    private func memberships(of key: ReferenceKey) -> ActorFactionState {
-        worldState.component(ActorFactionState.self, for: key) ?? ActorFactionState()
     }
 
     /// Stores `ledger`, dropping the whole component once it is empty so an

@@ -325,7 +325,7 @@ extension AIWorldAdapter.Worlds {
             let packageActs = owner.packageActs
             let packageMoves = owner.packageMoves
             if event.unlocksDoors {
-                _ = packageActs.references.unlockOwnedDoors(of: event.actor)
+                _ = packageActs.doorLocks.unlockOwnedDoors(of: event.actor)
             }
             if let idle = packageActs.runRecordEvent(event) {
                 packageMoves.playEventIdle(idle, on: event.actor)

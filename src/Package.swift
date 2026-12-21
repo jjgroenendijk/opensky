@@ -655,8 +655,8 @@ targets += feature(
         "OpenSkyFeaturesTesting", "OpenSkyFormatsTesting", "OpenSkyEngineTesting",
         "OpenSkyActorsInterface", "OpenSkyConditions",
         "OpenSkyCrimeFixtures", "OpenSkyCrimeInterface", "OpenSkyFactionsInterface",
-        "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyInventoryInterface",
-        "OpenSkyWorldInterface", "OpenSkyWorldState"
+        "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData",
+        "OpenSkyInventoryInterface", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ]
 )
 targets += feature(
@@ -1215,6 +1215,7 @@ targets += composition(
         "OpenSkyWorldConditions", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
+        "OpenSkyCrimeInterface",
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface",
         "OpenSkyCombatInterface", "OpenSkyConditions",
         "OpenSkyEngineTesting",

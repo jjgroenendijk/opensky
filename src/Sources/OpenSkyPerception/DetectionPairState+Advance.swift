@@ -19,6 +19,7 @@ extension DetectionPairState {
         updated.hasLineOfSight = inputs.hasLineOfSight
         updated.isInViewCone = inputs.isInViewCone
         guard seconds.isFinite, seconds > 0 else { return updated }
+        updated.secondsSinceDetected = isDetected ? 0 : secondsSinceDetected + seconds
 
         let ceiling = max(0, settings.detectedLevel.value)
         if breakdown.isPerceiving {

@@ -9,6 +9,7 @@ import OpenSkyFactionsInterface
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -25,6 +26,25 @@ struct AuthoredFactionsTests {
         let outcome = runtime.report(event)
         #expect(outcome.gold == 0)
         #expect(outcome.refusal == .victimIsMember)
+    }
+
+    /// What a script gave or took from the placed owner replaces the record's list.
+    @Test func aFactionAScriptGaveTheOwnerCounts() throws {
+        let store = WorldStateStore()
+        var runtime = try CrimeFixture.runtime(store: store)
+        let tolerant = CrimeFixture.Factions.tolerant
+        let placed = CrimeFixture.key(0x701)
+        let base = CrimeFixture.key(Self.owner)
+        runtime.placedBase = { $0 == placed ? base : nil }
+        let event = CrimeFixture.event(.trespass, faction: tolerant, victim: Self.owner)
+        #expect(runtime.report(event).refusal == nil)
+
+        store.set(CrimeFixture.state([(tolerant, 0)]), for: placed, in: nil)
+        #expect(runtime.report(event).refusal == .victimIsMember)
+
+        runtime.authoredFactions = try Self.authored(factions: [(tolerant, 0)])
+        store.set(CrimeFixture.state([(CrimeFixture.Factions.hold, 0)]), for: placed, in: nil)
+        #expect(runtime.report(event).refusal == nil)
     }
 
     @Test func aKeyThatIsNoRecordHasNoFactions() throws {

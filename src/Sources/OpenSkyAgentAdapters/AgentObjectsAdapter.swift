@@ -470,7 +470,7 @@ struct AgentFollowerCommands {
         return ["ref": .string(reference), "teammate": .bool(flag == true)]
     }
 
-    /// The reply shows `firstFriendRank`, which fixes the item allowance of a friend.
+    /// The reply shows the rank now and `firstFriendRank`, the first friendly one.
     private func setRelationship(
         _ reference: String,
         rank: Int8

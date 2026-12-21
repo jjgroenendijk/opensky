@@ -81,14 +81,42 @@ struct FavourAllowanceTests {
         #expect(settings.favourAllowance(forRank: 9) == 500)
     }
 
-    @Test func theFirstFriendRankStaysWhenTheRankRises() {
+    /// The new rank replaces the old one, and the stored first rank stays.
+    @Test func aHigherRankRaisesTheAllowance() {
         let state = ActorRelationshipState()
             .setting(0, toward: Self.friend)
             .setting(1, toward: Self.friend)
             .setting(3, toward: Self.friend)
         #expect(state.rank(toward: Self.friend) == 3)
         #expect(state.firstFriendRank(toward: Self.friend) == 1)
-        #expect(Self.gold(state) == 25)
+        #expect(Self.gold(state) == 100)
+    }
+
+    @Test func theLowestFriendlyRankDecides() {
+        let state = ActorRelationshipState()
+            .setting(4, toward: Self.friend)
+            .setting(1, toward: Self.stranger)
+            .setting(-2, toward: .generated(3))
+        let gold = FavourAllowance.gold(
+            in: Self.family, playerRelationships: state,
+            memberships: { _ in CrimeFixture.state([(CrimeFixture.Factions.shopkeepers, 0)]) },
+            settings: .vanilla
+        )
+        #expect(gold == 25)
+    }
+
+    /// The game keeps its friend counters only for factions that can own things.
+    @Test func aFactionThatOwnsNothingCountsNoFriends() throws {
+        let store = WorldStateStore()
+        store.set(ActorRelationshipState().setting(4, toward: Self.friend), for: .player, in: nil)
+        let runtime = try CrimeFixture.runtime(store: store)
+        func allowance(in faction: UInt32) -> Int32? {
+            runtime.favourAllowance(in: CrimeFixture.key(faction)) { _ in
+                CrimeFixture.state([(faction, 0)])
+            }
+        }
+        #expect(allowance(in: CrimeFixture.Factions.shopkeepers) == 500)
+        #expect(allowance(in: CrimeFixture.Factions.tolerant) == nil)
     }
 
     @Test func onlyAFriendWhoBelongsToTheFactionGrantsAnAllowance() {

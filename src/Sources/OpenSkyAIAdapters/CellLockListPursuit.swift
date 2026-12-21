@@ -95,7 +95,7 @@ struct CellLockListPursuit {
         var intruder = CellLockListIntruder()
         intruder.isDown = hosts.worldState.component(ActorDeathState.self, for: .player)?.isDead
             == true
-        intruder.isOwner = hosts.crime.playerOwnsInterior(cell)
+        intruder.isOwner = hosts.crime.isOwnerOrFriend(.player, ofInterior: cell)
         for actor in actors {
             let reaction = hosts.factions.reaction(of: actor, toward: .player)
             intruder.isAllyOrFriend = reaction.map { $0 <= .friend } ?? false

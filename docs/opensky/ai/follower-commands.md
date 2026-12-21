@@ -85,9 +85,10 @@ OpenSky sorts each order into one crime kind:
 
 Violence needs morality 0, and a property crime needs morality 2 or lower.
 
-Attacking an enemy is no crime. UESP says "you may be held responsible for the crime". OpenSky
-always reports the crime against the player, run past the witnesses as the player's own crime is.
-Items taken by theft arrive marked stolen.
+Attacking an enemy is no crime. The player answers for a follower's theft and lockpicking, run past
+the witnesses as the player's own crime is. Items taken by theft arrive marked stolen. An assault on
+command is the follower's own, and costs the player nothing. When the follower then kills that
+victim, the player answers for the murder ([crime](../crime/bounty.md#crimes-by-a-follower)).
 
 ## Load doors
 

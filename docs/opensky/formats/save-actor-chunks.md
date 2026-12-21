@@ -203,8 +203,8 @@ a pair store the row. Sizes: 12 bytes minimum per entry, 8 per override.
 ## RELF: relationship favour
 
 Key, uint32 row count, then rows: the other actor's key and an int8 rank. The rank is the one
-the pair held when it first reached Friend (1) or higher, which fixes the item allowance
-([crime](../crime/bounty.md)). A sibling of `RELS`, because `RELS` overrides have a fixed layout.
+the pair held when it first reached Friend (1) or higher. The item allowance reads the current rank
+instead ([crime](../crime/bounty.md)). A sibling of `RELS`, because `RELS` overrides have a fixed layout.
 A row with no `RELS` override is dropped on load. Sizes: 11 bytes minimum per entry, 8 per row.
 
 ## STOF: stolen origins

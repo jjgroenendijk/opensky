@@ -148,7 +148,7 @@ struct CellLockListPursuitTests {
         var state = CellLockListPursuitState()
         leaving(true)
         pursuit.step(&state, seconds: 0.1)
-        host.fakeCrime.playerOwnsInteriorResult = true
+        host.fakeCrime.isOwnerOrFriendResult = true
         pursuit.step(&state, seconds: 1)
         #expect(host.fakePackages.resumeCalls == [keeper])
         #expect(state.pursuers.isEmpty)

@@ -19,9 +19,11 @@ final class CrimeOwnershipWorld: CrimeWorld {
     let ownership: OwnershipResolver?
     let crimeFactions: CrimeFactionResolver?
     let pluginName: String?
-    let runtime: CrimeRuntime?
+    var runtime: CrimeRuntime?
     let encounterZones: EncounterZoneStore?
     let formLists: FormListStore?
+    /// The authored `RELA` ranks, for the friends of a cell's owner.
+    let relationships: RelationshipStore?
     /// The owner a script set on a reference with `SetActorOwner` or `SetFactionOwner`.
     /// `.some(nil)` means a script cleared the owner; nil means no script set one.
     var scriptedOwner: ((ReferenceKey) -> ReferenceOwner??)?
@@ -34,6 +36,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
         runtime = data?.runtime
         encounterZones = data?.encounterZones
         formLists = data?.formLists
+        relationships = data?.relationships
         ownership = data.map {
             OwnershipResolver(factions: $0.runtime.factions, pluginName: $0.pluginName)
         }
@@ -44,44 +47,38 @@ final class CrimeOwnershipWorld: CrimeWorld {
         }
     }
 
-    /// A script-set owner first (`Cell.SetActorOwner`, `Cell.SetFactionOwner`), then
-    /// the cell's own `XOWN`.
+    /// The cell's own owner, then the owner of its encounter zone. An owner a script set
+    /// or cleared (`Cell.SetActorOwner`, `Cell.SetFactionOwner`) replaces the `XOWN`.
     func cellOwner(at location: CellSceneLocation?) -> ReferenceOwner? {
-        if let scripted = scriptedCellOwner(at: location) {
-            return scripted
-        }
-        guard let location, let ownership = world.cellOwnership(at: location) else { return nil }
-        return self.ownership?.owner(of: ownership)
+        guard let location else { return nil }
+        let own = scriptedCellOwner(at: location)
+            ?? world.cellOwnership(at: location).flatMap { ownership?.owner(of: $0) }
+        return own ?? zoneOwner(world.cellZoneLink(at: location))
     }
 
-    private func scriptedCellOwner(at location: CellSceneLocation?) -> ReferenceOwner?? {
-        interiorCellKey(location).flatMap { scriptedOwner?($0) }
+    private func scriptedCellOwner(at location: CellSceneLocation) -> ReferenceOwner?? {
+        cellKey(location).flatMap { scriptedOwner?($0) }
     }
 
     /// The owner unlocked the cell's doors, or a script called `Cell.SetPublic`.
     func isCellOpened(at location: CellSceneLocation?) -> Bool {
-        interiorCellKey(location).map { scriptedCellOpened?($0) == true } ?? false
+        cellKey(location).map { scriptedCellOpened?($0) == true } ?? false
     }
 
-    /// Only an interior is named by its `CELL` FormID here; an exterior is a grid.
-    private func interiorCellKey(_ location: CellSceneLocation?) -> ReferenceKey? {
+    /// The `CELL` record of a place. An exterior location is a grid, so its loaded scene
+    /// names the record.
+    private func cellKey(_ location: CellSceneLocation?) -> ReferenceKey? {
+        guard let location else { return nil }
+        let record: FormID? = if case let .interior(cell) = location {
+            cell
+        } else {
+            world.cellRecord(at: location)
+        }
         guard
-            case let .interior(cell)? = location, let pluginName,
-            let resolved = runtime?.factions.resolvedID(cell, fromPlugin: pluginName)
+            let record, let pluginName,
+            let resolved = runtime?.factions.resolvedID(record, fromPlugin: pluginName)
         else { return nil }
         return ReferenceKey(resolved: resolved)
-    }
-
-    /// Whether the player may stay where `owner` owns the cell: they may use what it
-    /// owns, or a resident actor from the owner's base is their friend or closer.
-    func playerMayEnter(_ owner: ReferenceOwner) -> Bool {
-        if crimeActor(.player).mayUse(owner) {
-            return true
-        }
-        guard case let .actor(base) = owner, let runtime else { return false }
-        return runtime.relationships(of: .player).overrides.contains {
-            $0.rank >= 1 && actorBaseKey(of: $0.other) == base
-        }
     }
 
     func favourAllowance(in faction: ReferenceKey) -> Int32? {
@@ -124,13 +121,13 @@ final class CrimeOwnershipWorld: CrimeWorld {
             !world.isPublicArea(location), !isCellOpened(at: location),
             let owner = cellOwner(at: location)
         else { return false }
-        return !crimeActor(key).mayUse(owner)
+        return !mayEnter(key, ownedBy: owner)
     }
 
     /// The game's order: a script-set owner, the reference's own `XOWN`, the owner of the
     /// door at the other end of a teleport link, the encounter zone's owner, then the
-    /// owner of the cell, which a script may have set too. An actor takes no place's owner:
-    /// what the player loots from a body is never stolen.
+    /// owner of the cell. A door, an activator, and furniture take neither the zone's nor
+    /// the cell's. Nor does an actor: what the player loots from a body is never stolen.
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
         if let scripted = scriptedOwner?(key) {
             return scripted
@@ -144,7 +141,8 @@ final class CrimeOwnershipWorld: CrimeWorld {
         if let door = reference?.teleportDestination?.door, let owner = partnerOwner(door) {
             return owner
         }
-        if let owner = zoneOwner(of: key) {
+        guard !world.takesOnlyOwnOwner(key) else { return nil }
+        if let owner = zoneOwner(world.encounterZoneLink(of: key)) {
             return owner
         }
         return cellOwner(at: crimeCell(of: key))
@@ -171,9 +169,9 @@ final class CrimeOwnershipWorld: CrimeWorld {
 
     /// An `ECZN` owner. Only a reference's own required rank is checked, so the zone's
     /// rank is not.
-    private func zoneOwner(of key: ReferenceKey) -> ReferenceOwner? {
+    private func zoneOwner(_ link: (link: FormID, plugin: String)?) -> ReferenceOwner? {
         guard
-            let link = world.encounterZoneLink(of: key),
+            let link,
             let zone = encounterZones?.resolve(link.link, fromPlugin: link.plugin),
             let owner = zone.zone.owner, !owner.isNull
         else { return nil }
@@ -229,10 +227,12 @@ final class CrimeOwnershipWorld: CrimeWorld {
     }
 
     /// The runtime identity of the `NPC_` record `key` was placed from, which
-    /// is what an `XOWN` actor link names.
-    private func actorBaseKey(of key: ReferenceKey) -> ReferenceKey? {
+    /// is what an `XOWN` actor link names. The actor need not be loaded.
+    func actorBaseKey(of key: ReferenceKey) -> ReferenceKey? {
+        let references = world.references
         guard
-            let base = world.references?.referenceEntry(key: key)?.placedActor?.base,
+            let base = references?.referenceEntry(key: key)?.placedActor?.base
+            ?? references?.pluginPlacement(of: key)?.entry.placedActor?.base,
             let pluginName,
             let resolved = runtime?.factions.resolvedID(base, fromPlugin: pluginName)
         else { return nil }

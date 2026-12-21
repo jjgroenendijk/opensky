@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyCrimeInterface
 import OpenSkyFormatsESM
+import OpenSkyScriptingInterface
 
 extension PapyrusWorldStateBridge.Crime {
     func showBarterMenu(for actor: ReferenceKey) -> (opened: Bool, text: String)? {
@@ -57,18 +58,22 @@ extension PapyrusWorldStateBridge.Crime {
         return Int(reporter.reportWerewolfTransformation(by: bridge.playerKey)?.gold ?? 0)
     }
 
-    /// The thief taking `reference` as a witnessed theft. Zero when the thief may take it.
+    /// The thief taking `reference` as a witnessed theft. The player answers for a
+    /// teammate. Zero when the thief may take it, or is any other NPC.
     @discardableResult
     func sendStealAlarm(on reference: ReferenceKey, thief: ReferenceKey) -> Int? {
         guard
             let reporter = bridge.natives.crime.crimeReporter?(),
             let world = reporter.world else { return nil }
-        guard case let .forbidden(owner) = reporter.verdict(on: reference, by: thief) else {
-            return 0
-        }
+        let isCharged = thief == bridge.playerKey
+            || bridge.scriptedState(of: thief).flag(ScriptedStateName.playerTeammate) == true
+        guard
+            isCharged,
+            case let .forbidden(owner) = reporter.verdict(on: reference, by: bridge.playerKey)
+        else { return 0 }
         let cell = world.crimeCell(of: reference)
         return Int(reporter.report(CrimeEvent(
-            kind: .theft, perpetrator: thief, victim: owner.key,
+            kind: .theft, perpetrator: bridge.playerKey, victim: owner.key,
             crimeFaction: world.crimeFaction(in: cell), cell: cell, witnessed: true,
             stolenValue: bridge.baseObject(of: reference).map(world.crimeItemValue(of:)) ?? 0
         )).gold)

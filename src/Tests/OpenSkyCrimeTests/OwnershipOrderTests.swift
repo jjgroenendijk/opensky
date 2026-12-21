@@ -62,6 +62,17 @@ struct OwnershipOrderTests {
         #expect(coordinator.crimeOwner(of: Self.plate)?.key == Self.hold)
     }
 
+    /// A house door with no owner is nobody's, so picking its lock is no crime.
+    @Test func aDoorTakesNoOwnerFromItsZoneOrCell() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world)
+        world.zoneLinks[Self.plate] = Self.zone
+        world.cellOwners[Self.shop] = RecordOwnership(owner: FormID(CrimeFixture.Factions.hold))
+        world.ownOwnerOnly = [Self.plate]
+        #expect(coordinator.crimeOwner(of: Self.plate) == nil)
+        #expect(coordinator.reportLockpicking(of: Self.plate) == 0)
+    }
+
     /// A teleport door with no owner of its own takes the owner of the door it leads to.
     @Test func aDoorTakesTheOwnerOfItsFarDoor() throws {
         let world = FakeCrimeSessionWorld()

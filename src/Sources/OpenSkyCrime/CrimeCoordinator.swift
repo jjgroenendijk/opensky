@@ -23,6 +23,8 @@ public struct CrimeSessionData {
     public let encounterZones: EncounterZoneStore?
     /// Where a faction's shared crime list (`CRGR`) is read. Nil: no faction shares.
     public let formLists: FormListStore?
+    /// Where a `RELA` rank with the player is read. Nil: only scripts make friends.
+    public let relationships: RelationshipStore?
 
     public init(
         runtime: CrimeRuntime,
@@ -30,7 +32,8 @@ public struct CrimeSessionData {
         pluginName: String,
         texts: CrimeTexts = .vanilla,
         encounterZones: EncounterZoneStore? = nil,
-        formLists: FormListStore? = nil
+        formLists: FormListStore? = nil,
+        relationships: RelationshipStore? = nil
     ) {
         self.runtime = runtime
         self.locations = locations
@@ -38,6 +41,7 @@ public struct CrimeSessionData {
         self.texts = texts
         self.encounterZones = encounterZones
         self.formLists = formLists
+        self.relationships = relationships
     }
 }
 
@@ -168,7 +172,10 @@ public final class CrimeCoordinator {
         owners = CrimeOwnershipWorld(world: world, data: data)
         factionPanel.host = self
         guard let data else { return }
-        let reporter = CrimeReporter(runtime: data.runtime, world: owners)
+        var runtime = data.runtime
+        runtime.placedBase = { [weak owners] in owners?.actorBaseKey(of: $0) }
+        owners.runtime = runtime
+        let reporter = CrimeReporter(runtime: runtime, world: owners)
         reporter.storyEvents = storyEvents
         reporter.defersPlayerCrimeGold = true
         if let witnesses {
@@ -205,9 +212,9 @@ public final class CrimeCoordinator {
         reporter?.runtime.crimeGold(of: faction) ?? 0
     }
 
-    public func playerOwnsInterior(_ cell: FormID) -> Bool {
+    public func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool {
         guard let owner = owners.cellOwner(at: .interior(cell)) else { return false }
-        return owners.playerMayEnter(owner)
+        return owners.mayEnter(key, ownedBy: owner)
     }
 
     public func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict {
@@ -246,12 +253,13 @@ public final class CrimeCoordinator {
         TrespassAndNames(owner: self).note(outcome, as: "Assault")
     }
 
-    /// A death is murder when the player struck the victim first. A one-hit
-    /// kill is murder only (docs/skyrim/crime/bounty.md), so its assault is taken back.
-    public func reportMurder(of victim: ReferenceKey) {
+    /// A death is murder when the player struck the victim first, or a teammate that
+    /// struck first killed it: the player answers for both. A one-hit kill is murder
+    /// only (docs/skyrim/crime/bounty.md), so its assault is taken back.
+    public func reportMurder(of victim: ReferenceKey, by killer: ReferenceKey? = nil) {
         guard
             victim != .player,
-            assaultedActors.contains(victim),
+            assaultedActors.contains(victim) || isTeammateMurder(of: victim, by: killer),
             murders[victim] == nil,
             let reporter
         else { return }
@@ -263,10 +271,18 @@ public final class CrimeCoordinator {
         TrespassAndNames(owner: self).note(outcome, as: "Murder")
     }
 
-    /// The `KILL` crime status: murder when the player struck first, reported
-    /// when the murder cost gold.
+    private func isTeammateMurder(of victim: ReferenceKey, by killer: ReferenceKey?) -> Bool {
+        guard let killer, world.isPlayerTeammate(killer) else { return false }
+        return actorFirstStrikes.contains(ActorStrike(aggressor: killer, target: victim))
+    }
+
+    /// The `KILL` crime status: murder when the player or a teammate struck first,
+    /// reported when the murder cost gold.
     public func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus {
-        guard killer == .player, assaultedActors.contains(victim) else { return .notMurder }
+        let isPlayerMurder = killer == .player && assaultedActors.contains(victim)
+        guard isPlayerMurder || isTeammateMurder(of: victim, by: killer) else {
+            return .notMurder
+        }
         return (murders[victim]?.gold ?? 0) > 0 ? .reportedMurder : .murder
     }
 
@@ -282,19 +298,19 @@ public final class CrimeCoordinator {
         TrespassAndNames(owner: self).advanceTrespass(by: seconds)
     }
 
-    /// An owned interior the owner has not opened and the player may not be in.
+    /// An owned cell the owner has not opened and the player may not be in.
     func isTrespass(at location: CellSceneLocation?) -> Bool {
         guard
             !world.isPublicArea(location), !owners.isCellOpened(at: location),
             let owner = owners.cellOwner(at: location)
         else { return false }
-        return !owners.playerMayEnter(owner)
+        return !owners.mayEnter(.player, ownedBy: owner)
     }
 
     public func reportTrespass(in location: CellSceneLocation?) {
         guard
             let reporter, let owner = owners.cellOwner(at: location),
-            !owners.playerMayEnter(owner) else { return }
+            !owners.mayEnter(.player, ownedBy: owner) else { return }
         TrespassAndNames(owner: self).note(
             reporter.reportTrespass(in: location, owner: owner),
             as: "Trespass"

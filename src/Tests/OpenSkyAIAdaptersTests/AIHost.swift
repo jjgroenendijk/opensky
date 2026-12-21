@@ -11,7 +11,7 @@ import OpenSkySessionTesting
 final class AIHost: AIBumpsHost, AIDetectionSenseHost, AINavigationHost, AIPackageActsHost,
     AIPackageShoutHost,
     AIPackageMovesHost, AIPackageStateHost, AIPerceptionSenseHost, AISeatingHost, AIWorldHost,
-    FollowerCommandTasksHost, FollowerCommandWorldHost
+    FollowerCommandTasksHost, FollowerCommandWorldHost, OwnerDoorLocksHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeActorValues = FakeActorValuePort()

@@ -2,6 +2,7 @@
 
 import Foundation
 import OpenSkyAIPackages
+import OpenSkyBehavior
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
@@ -9,10 +10,11 @@ import OpenSkyConditions
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
-import OpenSkyPhysics
+@testable import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -98,7 +100,7 @@ struct RagdollWorldTests {
 
     @Test func aMurderIsReportedAndTheKillCamTold() {
         adapter.run([.reportMurder(Self.actor)])
-        #expect(host.fakeCrime.reportMurderCalls == [Self.actor])
+        #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])
         #expect(host.fakeCinematicWorld.actorDiedCalls == [Self.actor])
     }
 
