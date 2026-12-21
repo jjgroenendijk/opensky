@@ -78,6 +78,33 @@ struct ESSPapyrusTests {
         #expect(papyrus.instances.first?.variables.count == 8)
     }
 
+    @Test func readsWideStringIndices() throws {
+        var fixture = Self.fixture(idWidth: 8)
+        fixture.stringWidth = 4
+        fixture.vmVersion = 6
+        fixture.activeStacks = [(id: 7, script: "MQ101Script")]
+        fixture.stackOwner = (name: "QuestStage", tail: 6)
+        fixture.instructions = [Data([0x0D, 1, 1, 0, 0, 0, 3, 5, 0, 0, 0])]
+        fixture.functionMessages = ["DefaultOnEnter"]
+        fixture.queuedUnbinds = [0x10]
+        let papyrus = try ESSPapyrus(data: fixture.build())
+        #expect(papyrus.stringWidth == 4)
+        #expect(papyrus.idWidth == 8)
+        #expect(papyrus.scripts.first?.members.map(\.type) == ["Int", "String"])
+        #expect(papyrus.instances.first?.variables.count == 8)
+        #expect(papyrus.arrays[1].elements == [.integer(1), .integer(2)])
+        #expect(papyrus.activeScriptNames[7] == "MQ101Script")
+        #expect(papyrus.stackStatus == .complete)
+    }
+
+    @Test func readsWideStringIndicesOfAnyVersion() throws {
+        var fixture = Self.fixture(idWidth: 8)
+        fixture.stringWidth = 4
+        let papyrus = try ESSPapyrus(data: fixture.build())
+        #expect(papyrus.stringWidth == 4)
+        #expect(papyrus.stackStatus == .complete)
+    }
+
     @Test func countsAndNamesStacks() throws {
         var fixture = Self.fixture()
         fixture.activeStacks = [(id: 7, script: "MQ101Script")]
