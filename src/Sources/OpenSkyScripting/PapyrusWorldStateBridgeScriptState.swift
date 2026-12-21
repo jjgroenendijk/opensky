@@ -33,19 +33,20 @@ extension PapyrusWorldStateBridge.ScriptState {
     /// Records what a member of `faction` makes of a member of `other`, then hands every
     /// scripted reaction to the faction runtime.
     public func setFactionReaction(
-        _ reaction: ActorReaction, of faction: ReferenceKey, toward other: ReferenceKey
+        _ reaction: ActorReaction, of faction: ReferenceKey, toward other: ReferenceKey,
+        reset: FactionReactionReset
     ) {
         let name = Self.factionReactionPrefix + "\(other)"
         updateScriptedState(of: faction) { state in
             state.setForm(name, other)
             state.setValue(name, Float(reaction.rawValue))
         }
-        publishFactionReactions()
+        bridge.natives.faction.reactionsChanged(scriptedFactionReactions(), reset)
     }
 
-    /// Hands the stored reactions to `factionReactionsChanged`, also after a load.
+    /// Hands the stored reactions to `reactionsChanged` after a load.
     public func publishFactionReactions() {
-        bridge.natives.faction.reactionsChanged(scriptedFactionReactions())
+        bridge.natives.faction.reactionsChanged(scriptedFactionReactions(), .everyActor)
     }
 
     public func scriptedFactionReactions() -> [FactionReactionOverride] {

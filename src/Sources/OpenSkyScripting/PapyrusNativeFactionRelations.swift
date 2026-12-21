@@ -31,28 +31,39 @@ extension PapyrusNativeFunctions.FactionRelationsNatives {
                     .softened : pair.base
                 let theirs = boolean(call, at: 2, default: false) ? pair
                     .softened : pair.base
-                bridge.scriptState.setFactionReaction(mine, of: faction, toward: other)
-                bridge.scriptState.setFactionReaction(theirs, of: other, toward: faction)
+                bridge.scriptState.setFactionReaction(
+                    mine, of: faction, toward: other, reset: .everyActor
+                )
+                bridge.scriptState.setFactionReaction(
+                    theirs, of: other, toward: faction, reset: .everyActor
+                )
                 return .returned(.none)
             }
         }
         // `SetReaction(Faction akOther, int aiNewValue)` sets one side only. The wiki says 3
-        // makes friends, so the value is read as an `XNAM` combat reaction code.
+        // makes friends, so the value is read as an `XNAM` combat reaction code. Reactions
+        // actors already keep stay old, as in the game.
         scriptState("Faction", "SetReaction", into: &registry) { call, bridge, faction in
             guard
                 let other = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:)),
                 let code = integer(call, at: 1), code >= 0,
                 let reaction = ActorReaction(Faction.CombatReaction(rawValue: UInt32(code)))
             else { return failure(call, "SetReaction needs a faction and a reaction from 0 to 3") }
-            bridge.scriptState.setFactionReaction(reaction, of: faction, toward: other)
+            bridge.scriptState.setFactionReaction(
+                reaction, of: faction, toward: other, reset: .nothing
+            )
             return .returned(.none)
         }
         // `SetPlayerEnemy(bool abIsEnemy = true)`: enemies of the player's faction, or
         // neutral to it again.
         scriptState("Faction", "SetPlayerEnemy", into: &registry) { call, bridge, faction in
             let reaction: ActorReaction = boolean(call, at: 0, default: true) ? .enemy : .neutral
-            bridge.scriptState.setFactionReaction(reaction, of: faction, toward: playerFaction)
-            bridge.scriptState.setFactionReaction(reaction, of: playerFaction, toward: faction)
+            bridge.scriptState.setFactionReaction(
+                reaction, of: faction, toward: playerFaction, reset: .player
+            )
+            bridge.scriptState.setFactionReaction(
+                reaction, of: playerFaction, toward: faction, reset: .player
+            )
             return .returned(.none)
         }
         // `SendAssaultAlarm()` "finds a nearby member of this faction" and has it react as

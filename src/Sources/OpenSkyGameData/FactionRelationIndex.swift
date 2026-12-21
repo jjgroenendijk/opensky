@@ -78,3 +78,13 @@ nonisolated public struct FactionReactionOverride: Equatable, Sendable {
         self.reaction = reaction
     }
 }
+
+/// Which kept pair reactions a script's change clears (docs/skyrim/ai/hostility.md).
+nonisolated public enum FactionReactionReset: Sendable {
+    /// `SetAlly`, `SetEnemy`, and a load.
+    case everyActor
+    /// `SetPlayerEnemy`.
+    case player
+    /// `SetReaction`.
+    case nothing
+}

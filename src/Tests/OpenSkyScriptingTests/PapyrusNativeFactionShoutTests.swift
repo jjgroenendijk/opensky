@@ -28,7 +28,11 @@ struct PapyrusNativeFactionShoutTests {
     @Test func setEnemyAndSetAllyStoreBothDirections() throws {
         let fixture = try Fixture.make()
         var published: [FactionReactionOverride] = []
-        fixture.session.bridge.natives.faction.reactionsChanged = { published = $0 }
+        var resets: [FactionReactionReset] = []
+        fixture.session.bridge.natives.faction.reactionsChanged = {
+            published = $0
+            resets.append($1)
+        }
         let door = Fixture.key(Fixture.doorID)
         let other = fixture.handle(Fixture.doorID)
 
@@ -40,6 +44,12 @@ struct PapyrusNativeFactionShoutTests {
         _ = call(fixture, "Faction", "SetAlly", [.object(other)])
         #expect(published.allSatisfy { $0.reaction == .ally })
         #expect(published.count == 2)
+        #expect(Set(resets) == [.everyActor])
+
+        resets = []
+        _ = call(fixture, "Faction", "SetReaction", [.object(other), .integer(1)])
+        _ = call(fixture, "Faction", "SetPlayerEnemy")
+        #expect(resets == [.nothing, .player, .player])
     }
 
     @Test func setReactionSetsOneSideFromItsCombatReactionCode() throws {

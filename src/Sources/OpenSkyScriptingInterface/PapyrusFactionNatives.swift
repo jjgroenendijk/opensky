@@ -12,8 +12,9 @@ public struct PapyrusFactionNatives {
     public var socialBase: (ReferenceKey) -> ResolvedFormID?
     /// The flattened `XNAM` table, which `Faction.GetReaction` reads.
     public var relationIndex: () -> FactionRelationIndex?
-    /// Receives every scripted faction reaction after one changes.
-    public var reactionsChanged: ([FactionReactionOverride]) -> Void
+    /// Receives every scripted faction reaction after one changes, and which kept
+    /// reactions the change clears.
+    public var reactionsChanged: ([FactionReactionOverride], FactionReactionReset) -> Void
     /// For `GetCrimeFaction` and `IsGuard`.
     public var socialProfile: (ReferenceKey) -> ActorSocialProfile?
 
@@ -24,7 +25,8 @@ public struct PapyrusFactionNatives {
             { _, _ in nil },
         socialBase: @escaping (ReferenceKey) -> ResolvedFormID? = { _ in nil },
         relationIndex: @escaping () -> FactionRelationIndex? = { nil },
-        reactionsChanged: @escaping ([FactionReactionOverride]) -> Void = { _ in },
+        reactionsChanged: @escaping ([FactionReactionOverride], FactionReactionReset) -> Void =
+            { _, _ in },
         socialProfile: @escaping (ReferenceKey) -> ActorSocialProfile? = { _ in nil }
     ) {
         self.runtime = runtime

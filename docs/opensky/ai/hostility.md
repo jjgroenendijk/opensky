@@ -53,5 +53,15 @@ first time something asks, as after a restart of the app.
 
 Seeding walks the actor's template chain once per actor per session.
 
-OpenSky keeps each ordered pair's answer too. An answer is
-given only while both actors are loaded, as before.
+OpenSky keeps each ordered pair's reaction. A loaded actor is always at the High level, so an answer
+is kept for every loaded pair, and given only while both actors are loaded. These clear it:
+
+- A membership write, seeding included: every pair of that actor.
+- `SetRelationshipRank`: the first actor's record about the second.
+- `SetAlly` and `SetEnemy`: every pair. `SetPlayerEnemy`: every pair of the player. `SetReaction`:
+  nothing.
+- A change of the player's crime state, or of an actor's stored hostility: every pair of the player.
+  When an alarm is about an NPC, every pair of that NPC too.
+- A new game or a load: every pair.
+
+The stored hostility of an actor is read at each question, over the kept reaction.

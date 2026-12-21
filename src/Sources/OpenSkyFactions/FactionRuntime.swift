@@ -35,6 +35,8 @@ public struct FactionRuntime: FactionAccess {
     private var seedRestoreCount = 0
 
     private let worldState: WorldStateStore
+    /// Hears the actor of each membership write.
+    private let membershipsChanged: ((ReferenceKey) -> Void)?
     /// Walking the template chain is costly, and hostility asks every frame.
     /// Keyed by the leveled roll too, as a leveled base's memberships follow its entry.
     private let baselineMemo = BaselineMemo<LeveledActorRollKey, ActorFactionBaseline>()
@@ -44,13 +46,15 @@ public struct FactionRuntime: FactionAccess {
         factions: FactionStore,
         derivation: HostilityDerivation,
         baselines: ActorFactionBaselineResolver? = nil,
-        pluginName: String? = nil
+        pluginName: String? = nil,
+        membershipsChanged: ((ReferenceKey) -> Void)? = nil
     ) {
         worldState = store
         self.factions = factions
         self.derivation = derivation
         self.baselines = baselines
         self.pluginName = pluginName
+        self.membershipsChanged = membershipsChanged
     }
 
     var store: WorldStateStore {
@@ -277,6 +281,7 @@ public struct FactionRuntime: FactionAccess {
         } else {
             worldState.set(state, for: key, in: cell)
         }
+        membershipsChanged?(key)
         return true
     }
 }
