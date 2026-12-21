@@ -14,4 +14,9 @@ public protocol SceneFragmentDispatching: AnyObject {
         scriptName: String,
         functionName: String
     ) -> Bool
+
+    /// Whether a fragment the scene sent still loads, waits, or runs.
+    func isSceneFragmentRunning(
+        key: ReferenceKey, scriptName: String, functionName: String
+    ) -> Bool
 }

@@ -27,6 +27,7 @@ struct SceneCoreTests {
         (.resumed, "resumed"),
         (.ended(.finished), "ended (finished)"),
         (.ended(.stopped), "ended (stopped)"),
+        (.ending(.finished), "ending (finished)"),
         (.ended(.questStopped), "ended (quest stopped)"),
         (.ended(.interrupted), "ended (interrupted by another scene)"),
         (.ended(.actorBehavior), "ended (ended by an actor)"),
@@ -72,10 +73,11 @@ struct SceneCoreTests {
     }
 
     @Test func thePlayingRowCountsPhasesFromOne() throws {
-        let store = WorldStateStore()
         let scene = try SceneFixture.scene()
-        _ = try SceneFixture.runtime(store: store, scene: scene).start(scene.formID)
-        let state = try #require(store.component(SceneRuntimeState.self, for: scene.key))
+        let driver = SceneDriver(scene)
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(0))
+        let state = try #require(driver.state())
         let row = SceneCore.playingRow(scene, state: state)
         #expect(row.editorID == "TestScene")
         #expect(row.phase == 1)

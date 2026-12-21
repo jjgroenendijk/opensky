@@ -129,6 +129,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var scenes: [SaveStoryEntry<SceneRuntimeState>] = []
     /// Absent `SCNP`: no scene is paused. Each entry holds only `pausedAt`.
     var scenePauses: [SaveStoryEntry<SceneRuntimeState>] = []
+    /// Absent `SCNG`: each scene's step follows from its phase and actions.
+    var sceneStages: [SaveStoryEntry<SceneRuntimeState>] = []
     /// Absent `SMQS`: the story manager started no quest.
     var storyManagerQuests: [SaveStoryEntry<StoryManagerQuestState>] = []
     /// Absent `DLBS`: no speaker is in an exclusive branch.

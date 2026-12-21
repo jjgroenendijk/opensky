@@ -1,4 +1,4 @@
-// A scene flagged "Repeat while true" plays again at once, one run per tick
+// A scene flagged "Repeat while true" plays again right after its last phase
 // (docs/skyrim/dialogue/scenes.md).
 
 import Foundation
@@ -32,16 +32,13 @@ struct SceneRepeatTests {
         )
     }
 
-    @Test func aRepeatingScenePlaysAgainOnTheNextTick() throws {
-        let store = WorldStateStore()
-        let scene = try Self.repeatScene()
-        let started = try SceneFixture.runtime(store: store, scene: scene)
-            .start(scene.formID).map(\.step)
-        #expect(started.count { $0 == .phaseStarted(0) } == 1)
-        #expect(started.last == .repeated)
-        let again = try SceneFixture.runtime(store: store, scene: scene, now: 0.1)
-            .tick().map(\.step)
-        #expect(again.count { $0 == .phaseStarted(0) } == 1)
-        #expect(again.last == .repeated)
+    /// One frame tests the repeat; phase 1 is tested in the next one.
+    @Test func aRepeatingScenePlaysAgain() throws {
+        let driver = try SceneDriver(Self.repeatScene())
+        try driver.start()
+        _ = try driver.run(until: .phaseStarted(0))
+        #expect(try driver.frames(6) == [
+            [], [.phaseCompleted(0, byConditions: false)], [], [.repeated], [.phaseStarted(0)], []
+        ])
     }
 }

@@ -80,6 +80,30 @@ struct SpeakingEmotionTests {
         #expect(coordinator.emotionValues.isEmpty)
     }
 
+    /// In a scene the emotion of the last line stays after the line. The scene emotion shows
+    /// before the first line and after a neutral one, and both go when the actor leaves.
+    @Test func aSceneKeepsTheEmotionOfTheLastLine() {
+        let coordinator = FaceMorphCoordinator()
+        let actor = FormID(0x14)
+        coordinator.setSceneEmotion(.sad, value: 60, on: actor)
+        #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .sad)
+        #expect(coordinator.speaking(actor, mood: FaceMoodInput(isInCombat: true)) == nil)
+
+        coordinator.showEmotion(.happy, value: 40, on: actor, now: 0, seconds: 1)
+        #expect(coordinator.speaking(actor, mood: FaceMoodInput(isInCombat: true)) != nil)
+        for now in [Float(1), 2, 3] {
+            coordinator.tick(now: now)
+        }
+        #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .happy)
+
+        coordinator.showEmotion(.neutral, value: 50, on: actor, now: 4, seconds: 1)
+        #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .sad)
+        coordinator.setSceneEmotion(nil, value: 0, on: actor)
+        coordinator.tick(now: 5)
+        #expect(coordinator.speaking(actor, mood: .calm) == nil)
+        #expect(coordinator.emotionValues.isEmpty)
+    }
+
     @Test func thePluginSettingsReplaceTheDefaults() throws {
         let file = try GameSettingFixture.plugin(settings: [
             "fGameplayiSpeakingEmotionMinDeltaChange": .float(20),

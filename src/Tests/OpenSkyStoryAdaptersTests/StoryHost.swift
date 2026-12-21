@@ -44,6 +44,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
+    let fakeMagic = FakeMagicPort()
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuWorld = FakeMenuWorldPort()
     let fakeMountWorld = FakeMountWorldPort()
@@ -148,6 +149,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var inventoryWorld: any InventoryWorldPort {
         fakeInventoryWorld
+    }
+
+    var magic: any MagicPort {
+        fakeMagic
     }
 
     var mapWorld: any MapWorldPort {

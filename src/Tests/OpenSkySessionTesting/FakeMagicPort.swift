@@ -51,6 +51,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var playerStaffResult: (staff: HeldStaff, charge: EnchantmentCharge)?
     public var playerCastingCallCount = 0
     public var playerCastingResult: PlayerCastingReadout?
+    public var reanimatedActors: Set<ReferenceKey> = []
     public var raceEffectLinksCalls: [(base: FormID, actor: ReferenceKey)] = []
     public var raceEffectLinksResult: [SpellHitEffectLinks] = []
     public var shoutMachine: ShoutMachine = FakeShoutMachinePort()

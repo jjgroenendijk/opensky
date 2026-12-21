@@ -21,7 +21,6 @@ extension SceneRuntime {
         var state: SceneRuntimeState
         /// Playback writes the store only when this changed, to keep cells from rebuilding.
         private let initial: SceneRuntimeState?
-        let isNew: Bool
         var events: [SceneEvent] = []
         private var ended = false
         /// Built on the first condition, because most ticks of a waiting scene test none.
@@ -30,7 +29,6 @@ extension SceneRuntime {
         init(runtime: SceneRuntime, entry: CatalogScene, state: SceneRuntimeState, isNew: Bool) {
             self.runtime = runtime
             initial = isNew ? nil : state
-            self.isNew = isNew
             self.entry = entry
             self.state = state
         }
@@ -60,108 +58,163 @@ extension SceneRuntime {
             events.append(SceneEvent(scene: entry.formID, step: step))
         }
 
-        /// Moves through phases until one waits on a running action or the scene ends.
-        mutating func advance() {
-            guard applyActorBehavior() else { return }
-            var repeated = false
-            var budget = scene.phases.count * 2 + 4
-            while !ended, budget > 0 {
-                budget -= 1
-                completeDoneActions()
-                guard Int(state.phase) < scene.phases.count else {
-                    guard walkAwayDone() else { return }
-                    if
-                        scene.flags.contains(.repeatConditionsWhileTrue), !repeated,
-                        evaluator.evaluate(scene.conditions).isTrue
-                    {
-                        repeated = true
-                        note(.repeated)
-                        // The next tick plays it again, so one tick repeats a scene once.
-                        state = SceneRuntimeState()
-                        return
-                    }
-                    end(.finished)
-                    return
+        // MARK: - The two passes of one frame
+
+        /// The first pass: the actors' events, the start of a waiting scene, the end of
+        /// the start pause, and the final stop.
+        mutating func startPass() {
+            if state.stage != .waiting, state.stage != .ending {
+                applyActorEvents()
+            }
+            switch state.stage {
+            case .waiting:
+                guard conversationMayBegin(), claimActors() else { return }
+                hold()
+            case .held:
+                guard fragmentsReturned() else { return }
+                state.stage = .conditions
+                if state.pauses.isEmpty {
+                    state.pausedAt = nil
                 }
-                guard state.phaseEntered || (conversationMayBegin() && claimActors())
-                else { return }
-                guard enterPhaseIfNeeded() else { continue }
-                guard completePhaseIfDone() else { return }
+            case .ending:
+                guard fragmentsReturned() else { return }
+                finalStop()
+            case .conditions, .entering, .entered, .running, .leaving: break
             }
         }
 
-        /// False when the phase was skipped and the loop should go on to the next one.
-        private mutating func enterPhaseIfNeeded() -> Bool {
-            guard !state.phaseEntered else { return true }
+        /// The second pass: at most one step of the phase. A paused scene does none.
+        mutating func phasePass() {
+            guard !ended, state.pausedAt == nil else { return }
+            switch state.stage {
+            case .conditions: testPhase()
+            case .entering:
+                guard fragmentsReturned() else { return }
+                state.stage = .entered
+            case .entered:
+                state.stage = .running
+                runActions(isFirst: true)
+            case .running: runActions(isFirst: false)
+            case .leaving:
+                guard fragmentsReturned() else { return }
+                state.phase += 1
+                state.stage = .conditions
+            case .waiting, .held, .ending: break
+            }
+        }
+
+        private mutating func hold() {
+            state.stage = .held
+            runFragment(slot: 0x01)
+            joinActors()
+        }
+
+        /// A phase whose start conditions fail is skipped and costs this one frame.
+        private mutating func testPhase() {
             let index = state.phase
+            guard Int(index) < scene.phases.count else {
+                finishPhases()
+                return
+            }
             guard evaluator.evaluate(scene.phases[Int(index)].startConditions).isTrue else {
                 note(.phaseSkipped(index))
-                releaseHeldActions(endingAt: index)
                 state.phase += 1
-                return false
+                return
             }
-            state.phaseEntered = true
             note(.phaseStarted(index))
+            state.stage = .entering
             runPhaseFragments(index, flag: 0x01)
-            for (offset, action) in scene.actions.enumerated()
-                where (action.startPhase ?? 0) == index
-            {
-                start(UInt32(offset), action)
-            }
-            completeDoneActions()
-            return true
         }
 
-        /// False while the phase still waits.
-        private mutating func completePhaseIfDone() -> Bool {
-            let index = state.phase
-            guard let byConditions = phaseDone() else { return false }
-            for progress in state.running
-                where Self.endPhase(scene.actions[Int(progress.action)]) <= index
-            {
-                complete(progress.action)
+        /// After the last phase: the scene plays again from phase 1, or ends.
+        private mutating func finishPhases() {
+            guard walkAwayDone() else { return }
+            guard
+                scene.flags.contains(.repeatConditionsWhileTrue),
+                evaluator.evaluate(scene.conditions).isTrue
+            else {
+                end(.finished)
+                return
             }
-            releaseHeldActions(endingAt: index)
-            runPhaseFragments(index, flag: 0x02)
-            note(.phaseCompleted(index, byConditions: byConditions))
-            state.phase += 1
-            state.phaseEntered = false
-            return true
+            note(.repeated)
+            releaseActions()
+            state = SceneRuntimeState(stage: .conditions)
+        }
+
+        /// The action step. An end that comes in this frame is seen in the next one, but
+        /// an action that ends at its start is seen at once.
+        private mutating func runActions(isFirst: Bool) {
+            var seen = Set(state.completed)
+            let earlier = state.running.map(\.action)
+            if isFirst {
+                stopPastActions()
+                seen.formUnion(startActions())
+            }
+            updateActions(earlier)
+            guard let byConditions = phaseDone(seen: seen) else { return }
+            note(.phaseCompleted(state.phase, byConditions: byConditions))
+            state.stage = .leaving
+            runPhaseFragments(state.phase, flag: 0x02)
         }
 
         /// Nil while the current phase waits, else whether its conditions ended it.
-        /// A phase with completion conditions ends only on them, even when its actions are done.
-        mutating func phaseDone() -> Bool? {
+        /// A phase with completion conditions ends only on them, whatever its actions do.
+        private mutating func phaseDone(seen: Set<UInt32>) -> Bool? {
             let index = state.phase
             let phase = scene.phases[Int(index)]
             guard phase.completionConditions.isEmpty else {
                 return evaluator.evaluate(phase.completionConditions).isTrue ? true : nil
             }
-            let ending = scene.actions.indices.filter { Self.endPhase(scene.actions[$0]) == index }
-            // A looping line that was said once does not hold its phase.
-            let actionsDone = ending.allSatisfy {
-                !state.isRunning(UInt32($0)) || state.completed.contains(UInt32($0))
+            let holding = scene.actions.indices.contains { offset in
+                let action = scene.actions[offset]
+                let id = UInt32(offset)
+                return Self.endPhase(action) == index && !Self.isLooping(action)
+                    && (state.isRunning(id) || state.completed.contains(id))
+                    && !seen.contains(id) && !isTalkingToPlayer(action)
             }
-            return actionsDone ? false : nil
+            return holding ? nil : false
         }
 
         static func endPhase(_ action: SceneAction) -> UInt32 {
             action.endPhase ?? action.startPhase ?? 0
         }
 
+        /// Sends the end fragment. The final stop comes in the next frame.
         mutating func end(_ reason: SceneEndReason) {
-            guard !ended else { return }
-            ended = true
-            for progress in state.running {
-                releaseAction(progress.action)
-            }
-            releaseHeldActions(endingAt: state.phase, through: true)
+            guard !ended, state.stage != .ending else { return }
+            runtime.pendingLines.endReasons[entry.formID] = reason
+            note(.ending(reason))
+            state.stage = .ending
             runFragment(slot: 0x02)
-            note(.ended(reason))
+        }
+
+        /// Ends a scene whose quest no longer runs, in one step.
+        mutating func endAtOnce(_ reason: SceneEndReason) {
+            if state.stage != .ending {
+                runFragment(slot: 0x02)
+            }
+            runtime.pendingLines.endReasons[entry.formID] = reason
+            finalStop()
+        }
+
+        /// Releases the actors, then tests the "stop quest on end" flag.
+        private mutating func finalStop() {
+            let reason = runtime.pendingLines.endReasons[entry.formID] ?? .stopped
+            ended = true
+            releaseActions()
             endConversation()
-            let stopsQuest = scene.flags.contains(.stopQuestOnEnd)
-            if reason == .finished, stopsQuest, let quest = entry.quest {
+            note(.ended(reason))
+            if
+                reason != .questStopped, scene.flags.contains(.stopQuestOnEnd),
+                let quest = entry.quest
+            {
                 runtime.host?.stopQuest(quest)
+            }
+        }
+
+        private mutating func releaseActions() {
+            for action in Set(state.running.map(\.action) + state.completed).sorted() {
+                releaseAction(action)
             }
         }
 
@@ -169,10 +222,26 @@ extension SceneRuntime {
         func finish() -> [SceneEvent] {
             if ended {
                 runtime.store.reset(.scene, for: entry.key)
+                runtime.pendingLines.forget(entry.formID)
             } else if state != initial {
                 runtime.store.set(state, for: entry.key)
             }
             return events
+        }
+
+        /// A step with a fragment holds the scene until the script returns. A step without
+        /// one is answered at once.
+        private func fragmentsReturned() -> Bool {
+            let lines = runtime.pendingLines
+            guard let sent = lines.sentFragments[entry.formID] else { return true }
+            let waits = sent.contains {
+                runtime.fragments?.isSceneFragmentRunning(
+                    key: entry.key, scriptName: $0.scriptName, functionName: $0.functionName
+                ) == true
+            }
+            guard !waits else { return false }
+            lines.sentFragments[entry.formID] = nil
+            return true
         }
 
         /// Begin is slot 0x01 and end 0x02 in the VMAD SCEN tail.
@@ -203,6 +272,9 @@ extension SceneRuntime {
             let ran = runtime.fragments?.runSceneFragment(
                 of: scene, key: entry.key, scriptName: name, functionName: function
             ) ?? false
+            runtime.pendingLines.sentFragments[entry.formID, default: []].append(
+                SceneSentFragment(scriptName: name, functionName: function)
+            )
             note(ran ? .fragment(function) : .fragmentUnrun(function))
         }
     }

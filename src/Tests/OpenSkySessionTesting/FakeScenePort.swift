@@ -11,6 +11,8 @@ nonisolated public final class FakeScenePort: ScenePort {
     public var actorsInScenesResult: Set<ReferenceKey> = []
     public var conditionResolutionCalls: [QuestAliasResolution] = []
     public var conditionResolutionResult: SceneConditionResolution?
+    public var sceneEmotionsCallCount = 0
+    public var sceneEmotionsResult: [ReferenceKey: SceneEmotion] = [:]
     public var sceneSnapshotValue: SceneControlSnapshot?
     public var catalogValue: SceneCatalog?
     public var playing: Set<FormID> = []
@@ -37,6 +39,11 @@ nonisolated extension FakeScenePort {
             preconditionFailure("FakeScenePort.conditionResolution has no result")
         }
         return conditionResolutionResult
+    }
+
+    public func sceneEmotions() -> [ReferenceKey: SceneEmotion] {
+        sceneEmotionsCallCount += 1
+        return sceneEmotionsResult
     }
 
     public var sceneSnapshot: SceneControlSnapshot {

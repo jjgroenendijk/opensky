@@ -10,8 +10,9 @@ import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyPhysics
 import OpenSkySessionTesting
-import OpenSkyStoryAdapters
+@testable import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -50,6 +51,35 @@ struct StorySceneTalkTests {
         #expect(adapter.sceneSeconds == 0)
         #expect(adapter.sceneFragments == nil)
         adapter.stopQuest(FormID(0x90))
+    }
+
+    @Test func aDisabledOrRaisedActorIsNoSpeaker() {
+        host.fakeMagic.reanimatedActors = [Self.speaker]
+        #expect(adapter.sceneActorStatus(Self.speaker).contains(.dead))
+        host.fakeMagic.reanimatedActors = []
+        #expect(adapter.sceneActorStatus(Self.speaker).isDisjoint(with: [.dead, .disabled]))
+    }
+
+    /// Scene time is the sum of the frame times, and a pausing menu holds the scenes.
+    @Test func sceneTimeFollowsTheFrames() {
+        adapter.frames.runScenes(delta: 0.125)
+        adapter.frames.runScenes(delta: 0)
+        adapter.frames.runScenes(delta: 0.125)
+        #expect(adapter.sceneSeconds == 0.25)
+        #expect(host.fakeScenes.tickCallCount == 2)
+    }
+
+    @Test func aLoadedFaceGetsAndLosesItsSceneEmotion() throws {
+        let entry = try Self.actorEntry()
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        host.fakeScenes.sceneEmotionsResult = [Self.speaker: SceneEmotion(type: 5, value: 60)]
+        adapter.frames.runScenes(delta: 0.125)
+        adapter.frames.runScenes(delta: 0.125)
+        host.fakeScenes.sceneEmotionsResult = [:]
+        adapter.frames.runScenes(delta: 0.125)
+        let calls = host.fakeFaceMorphs.setSceneEmotionCalls
+        #expect(calls.map(\.emotion) == [.happy, nil])
+        #expect(calls.map(\.value) == [60, 0])
     }
 
     @Test func onlyThePlayerAndAResidentActorHaveALoadedBody() {
@@ -112,5 +142,17 @@ struct StorySceneTalkTests {
         #expect(adapter.state.framesSinceAmbientSpeech == 0)
         #expect(adapter.state.lastAmbientSpeechSeconds == 0)
         #expect(host.fakeDialogue.ambientLinesCalls.isEmpty)
+    }
+
+    private static func actorEntry() throws -> RuntimeReferenceEntry {
+        var name = Data()
+        name.appendUInt32(0x30)
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
+            "ACHR", formID: 0x20,
+            data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        )))
+        return RuntimeReferenceEntry(
+            key: speaker, formID: FormID(0x20), isPersistent: true, record: .actor(actor)
+        )
     }
 }

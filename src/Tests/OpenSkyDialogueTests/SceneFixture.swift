@@ -251,7 +251,11 @@ final class FakeSceneHost: SceneWorld {
         lineSeconds
     }
 
-    func stopQuest(_ quest: FormID) {}
+    private(set) var stoppedQuests: [FormID] = []
+
+    func stopQuest(_ quest: FormID) {
+        stoppedQuests.append(quest)
+    }
 
     func runScenePackages(
         _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
@@ -306,6 +310,39 @@ extension SceneFixture {
         return CatalogScene(
             formID: FormID(loopSceneID),
             key: .plugin(name: DialogueFixture.pluginName, objectID: loopSceneID),
+            scene: record
+        )
+    }
+}
+
+extension SceneFixture {
+    static let emotionSceneID: UInt32 = 0x4004
+
+    /// One phase and two dialogue actions of alias 0: sad, then happy at 60. The second one
+    /// belongs to a phase that does not exist, so it never runs.
+    static func emotionScene() throws -> CatalogScene {
+        func action(index: UInt32, phase: UInt32, emotion: UInt32) -> [(String, Data)] {
+            [
+                ("ANAM", ESMFixture.u16(0)), ("ALID", ESMFixture.i32(0)),
+                ("INAM", ESMFixture.u32(index)), ("SNAM", ESMFixture.u32(phase)),
+                ("ENAM", ESMFixture.u32(phase)),
+                ("DATA", ESMFixture.u32(DialogueRuntimeFixture.ordinaryTopic)),
+                ("DEMO", ESMFixture.u32(emotion)), ("DEVA", ESMFixture.u32(60)), ("ANAM", Data())
+            ]
+        }
+        let fields: [(String, Data)] = [
+            ("EDID", ESMFixture.zstring("EmotionScene")),
+            ("HNAM", Data()), ("NEXT", Data()), ("NEXT", Data()), ("HNAM", Data()),
+            ("ALID", ESMFixture.i32(0))
+        ] + action(index: 1, phase: 0, emotion: 4) + action(index: 2, phase: 1, emotion: 5) + [
+            ("PNAM", ESMFixture.u32(DialogueRuntimeFixture.runningQuest))
+        ]
+        let record = try Scene(
+            record: ESMFixture.record("SCEN", formID: emotionSceneID, fields: fields)
+        )
+        return CatalogScene(
+            formID: FormID(emotionSceneID),
+            key: .plugin(name: DialogueFixture.pluginName, objectID: emotionSceneID),
             scene: record
         )
     }

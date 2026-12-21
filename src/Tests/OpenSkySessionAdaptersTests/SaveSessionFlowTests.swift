@@ -3,11 +3,12 @@
 
 import Foundation
 import OpenSkyConditions
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenusInterface
 import OpenSkySaveInterface
-import OpenSkySessionAdapters
+@testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -65,6 +66,23 @@ struct SaveSessionFlowTests {
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)
         // No bridge runs here, so the moves stay in the store.
-        #expect(host.fakeWorldState.componentCalls == [actor, actor])
+        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor])
+    }
+
+    /// A save notes the scene clock, and a load moves the start times to the new clock.
+    @Test func theSceneClockGoesIntoTheSaveAndBack() throws {
+        let key = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0004_0000)
+        let store = host.fakeWorldState
+        store.sortedDirtyKeysResult = [key]
+        store.componentResult = SceneRuntimeState(
+            running: [SceneActionProgress(action: 0, startedAt: 10, duration: 4)]
+        )
+        RuntimeStateRunningStateSave.markSceneClock(12, in: store)
+        let saved = try #require(store.setCalls.last?.component as? SceneRuntimeState)
+        #expect(saved.savedAt == 12)
+        store.componentResult = saved
+        RuntimeStateRunningStateSave.rebaseScenes(to: 2, in: store)
+        let loaded = try #require(store.setCalls.last?.component as? SceneRuntimeState)
+        #expect(loaded.running.map(\.startedAt) == [0])
     }
 }

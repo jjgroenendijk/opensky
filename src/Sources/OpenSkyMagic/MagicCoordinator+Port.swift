@@ -41,6 +41,10 @@ extension MagicCoordinator {
         slowTimeClock.timeScales
     }
 
+    public var reanimatedActors: Set<ReferenceKey> {
+        Set(commanded.filter { $0.kind == .reanimated }.map(\.actor))
+    }
+
     public var summonFades: [ReferenceKey: Float] {
         summonCommands.summonFades
     }

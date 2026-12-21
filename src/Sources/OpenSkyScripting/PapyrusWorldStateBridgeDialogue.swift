@@ -6,6 +6,7 @@
 import Foundation
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
+import OpenSkyScriptingInterface
 
 extension PapyrusWorldStateBridge {
     /// The dialogue and scene fragment dispatcher. A class, because the dialogue
@@ -48,6 +49,15 @@ extension PapyrusWorldStateBridge {
                 fragment: (scriptName, functionName),
                 formIDResolver: bridge.formIDResolver ?? FormIDResolver(pluginName: "", masters: [])
             )
+        }
+
+        public func isSceneFragmentRunning(
+            key: ReferenceKey, scriptName: String, functionName: String
+        ) -> Bool {
+            bridge?.world?.fragmentRuns.isSceneFragmentRunning(
+                PapyrusInstanceKey(reference: key, scriptName: scriptName),
+                functionName: functionName
+            ) ?? false
         }
     }
 }

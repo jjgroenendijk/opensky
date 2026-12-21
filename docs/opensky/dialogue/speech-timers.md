@@ -11,7 +11,7 @@ The settings are on [the Skyrim page](../../skyrim/dialogue/speech-timers.md). H
 is OpenSky's reading of their names.
 
 A line is picked from the topics of its `DIAL` subtype, as the speaker's conditions allow. The clock
-is the scene clock: game seconds over the timescale.
+is the scene clock: the sum of the frame times.
 
 Who speaks:
 

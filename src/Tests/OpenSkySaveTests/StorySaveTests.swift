@@ -1,4 +1,4 @@
-// SCNS, SCNP, SMQS, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused scene,
+// SCNS, SCNP, SCNG, SMQS, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused scene,
 // a story-manager start record, an exclusive branch, the misc stats, and an untracked
 // quest come back as they were; an untouched session writes none.
 
@@ -26,11 +26,17 @@ struct StorySaveTests {
         completed: [0, 1]
     )
     private let pausedScene = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0004_0001)
-    private let pausedState = SceneRuntimeState(
-        phase: 0, phaseEntered: true,
-        running: [SceneActionProgress(action: 0, startedAt: 10, duration: 4)],
-        pausedAt: 12.5
-    )
+    private let pausedState: SceneRuntimeState = {
+        var state = SceneRuntimeState(
+            phase: 0,
+            running: [SceneActionProgress(action: 0, startedAt: 10, duration: 4)],
+            pausedAt: 12.5, stage: .leaving
+        )
+        state.pauses = [.combat, .dialogue]
+        state.savedAt = 14
+        return state
+    }()
+
     private let questState = StoryManagerQuestState(lastStartSeconds: 86400.25, startCount: 3)
     private let branchState = DialogueBranchState(exclusiveBranch: FormID(0x0002_1A3C))
     private let stats = MiscStatsState(
@@ -64,7 +70,7 @@ struct StorySaveTests {
     @Test func storyStateSurvivesAnEncodeAndDecode() throws {
         let original = snapshot()
         let data = OpenSkySaveFixture.encode(original)
-        for tag in ["SCNS", "SCNP", "SMQS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) != nil)
         }
         let file = try OpenSkySaveDecoder.decode(data)
@@ -79,11 +85,26 @@ struct StorySaveTests {
         #expect(store.component(QuestTrackingState.self, for: untracked)?.isTracked == false)
     }
 
+    /// A save from before the `SCNG` chunk tells the step from the phase and the actions.
+    @Test func aStageIsDerivedWithoutItsChunk() {
+        #expect(SceneRuntimeState().stage == .waiting)
+        #expect(SceneRuntimeState(phase: 2).stage == .conditions)
+        #expect(SceneRuntimeState(phase: 2, phaseEntered: true).stage == .running)
+    }
+
+    @Test func aLoadMovesTheTimesToTheNewClock() {
+        let moved = pausedState.rebased(to: 100)
+        #expect(moved.running.map(\.startedAt) == [96])
+        #expect(moved.pausedAt == 98.5)
+        #expect(moved.savedAt == nil)
+        #expect(sceneState.rebased(to: 100).running.map(\.startedAt) == [100, 100])
+    }
+
     @Test func noStoryStateWritesNoChunk() {
         let data = OpenSkySaveFixture.encode(
             OpenSkySaveFixture.snapshot([], bystanderCell: OpenSkySaveFixture.riverwood)
         )
-        for tag in ["SCNS", "SCNP", "SMQS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) == nil)
         }
     }

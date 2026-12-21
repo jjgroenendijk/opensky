@@ -171,8 +171,6 @@ extension StorySceneLinesAdapter {
     /// heard nor subtitled. The scene still times the line.
     public func run(_ commands: [SceneCommand]) {
         for case let .speak(line) in commands {
-            state.sceneEmotions[line.speaker] = line.emotionType == 0
-                ? nil : (line.emotionType, line.emotionValue)
             LineStart(owner: self).startLine(
                 info: line.info,
                 speaker: line.speaker,
@@ -181,6 +179,27 @@ extension StorySceneLinesAdapter {
                 checksRange: line.checksVoiceRange
             )
         }
+    }
+
+    /// Gives each loaded face the emotion of its scene, and takes it back when the actor
+    /// left the scene.
+    func showSceneEmotions(_ emotions: [ReferenceKey: SceneEmotion]) {
+        for (actor, _) in state.sceneFaces where emotions[actor] == nil {
+            state.sceneFaces[actor] = nil
+            guard let face = face(of: actor) else { continue }
+            game.faceMorphs.setSceneEmotion(nil, value: 0, on: face)
+        }
+        for (actor, emotion) in emotions where state.sceneFaces[actor] != emotion {
+            guard let face = face(of: actor) else { continue }
+            state.sceneFaces[actor] = emotion
+            game.faceMorphs.setSceneEmotion(
+                TopicInfo.ResponseEmotion(rawValue: emotion.type), value: emotion.value, on: face
+            )
+        }
+    }
+
+    private func face(of actor: ReferenceKey) -> FormID? {
+        game.streamer.referenceEntry(key: actor)?.placedActor?.formID
     }
 
     /// Says an already recorded line outside the menu, looking at the player.
@@ -273,12 +292,8 @@ extension StorySceneLinesAdapter.LineStart {
             let response = info?.responses.first,
             let face = owner.game.streamer.referenceEntry(key: speaker)?.placedActor?.formID
         {
-            // The scene action's emotion shows only while the response has none.
-            let scene = owner.state.sceneEmotions.removeValue(forKey: speaker)
-            let shown = response.emotion == .neutral
-                ? scene.map { (TopicInfo.ResponseEmotion(rawValue: $0.type), $0.value) } : nil
             owner.game.faceMorphs.showEmotion(
-                shown?.0 ?? response.emotion, value: shown?.1 ?? response.emotionValue, on: face,
+                response.emotion, value: response.emotionValue, on: face,
                 now: owner.game.renderer?.animationTime ?? 0, seconds: seconds
             )
         }

@@ -56,10 +56,7 @@ extension SceneRuntime.Playback {
             runtime.pendingLines.meeting = nil
         }
         guard ready, free, mayMeet() else {
-            // Noted once, at the start call, so ticks do not flood the trace.
-            if isNew {
-                note(.waitingForConversation)
-            }
+            noteWait(.waitingForConversation)
             return false
         }
         return partnersMet(partners[0], partners[1])

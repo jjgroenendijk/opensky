@@ -262,6 +262,23 @@ dropped. It is a separate chunk because `SCNS` entries have no length, so an old
 skips `SCNP` and loads the scene unpaused. A time that is not finite is rejected. Size: 16
 bytes per entry.
 
+## SCNG: scene steps
+
+One entry per playing scene. The decoder lays it onto the matching `SCNS` entry, and an entry
+with no scene is dropped. Without it, the step follows from the `SCNS` fields.
+
+| type | field | notes |
+| --- | --- | --- |
+| key | key | the SCEN record |
+| cell | cell | always "no cell" today |
+| uint8 | stage | 0 waiting, 1 held, 2 conditions, 3 entering, 4 entered, 5 running, 6 leaving, 7 ending |
+| uint8 | pauses | bits: 0x01 combat, 0x02 dialogue, 0x04 watching a fight, 0x08 walking to a partner |
+| uint8 | hasClock | 1 when the next field is set |
+| float64 | clock | the scene seconds at the save |
+
+A load moves every start time by the difference between this clock and the clock of the running
+session. A stage above 7 or a clock that is not finite is rejected. Size: 19 bytes per entry.
+
 ## SMQS: story-manager starts
 
 One entry per quest the [story manager](../quests/story-manager.md) started: the QUST key, the
@@ -357,5 +374,5 @@ as a float64, in key order. A chest with no entry counts as stocked at the next 
 ([vendor factions](../items/vendor-factions.md)). An hour that is not finite is dropped.
 Minimum size: 15 bytes per entry.
 
-`SCNS`, `SCNP`, `SMQS`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`, `CRST`, and `VRST` merge
-into the `RDLT` deltas by key, like the other component chunks.
+`SCNS`, `SCNP`, `SCNG`, `SMQS`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`, `CRST`, and
+`VRST` merge into the `RDLT` deltas by key, like the other component chunks.

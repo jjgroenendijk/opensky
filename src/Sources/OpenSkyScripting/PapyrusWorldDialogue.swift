@@ -99,6 +99,19 @@ extension PapyrusWorldRuntime.FragmentRuns {
         return true
     }
 
+    /// Whether the scene script still loads, the fragment is queued, or a latent call of the
+    /// script, such as `Utility.Wait`, is not over.
+    func isSceneFragmentRunning(_ target: PapyrusInstanceKey, functionName: String) -> Bool {
+        if world.instancesByKey[target] == nil {
+            return !target.scriptName.isEmpty
+                && world.lifecycle.scriptsLoading([target.scriptName])
+        }
+        return world.suspensionTracker.suspendedInstances.contains(target)
+            || world.eventQueue.contains {
+                $0.target == target && $0.functionName == functionName
+            }
+    }
+
     /// Response result scripts holding a live instance.
     var dialogueInfoCount: Int {
         Set(world.dialogueInstanceKeys.map(\.reference)).count
