@@ -35,12 +35,19 @@ nonisolated public enum DragonFlightGraphNames {
     public static let forcefulLandStart = "FlightForcefulLandStart"
     /// The body touches the ground in a long crash landing.
     public static let crashLandStart = "FlightCrashLandStart"
+    /// The take-off clip ended: the dragon cruises (phase 2).
+    public static let cruising = "FlightCruising"
+    /// The touchdown ended: the dragon is on the ground (phase 0).
+    public static let landed = "FlightLanded"
+    /// A perch state starts: the dragon sits (phase 5).
+    public static let perching = "FlightPerching"
     /// The long crash slide ends.
     public static let crashLandEnd = "FlightCrashLandEnd"
 
     /// The clip events the engine reacts to; `openskycli gaps` counts them as done.
     public static let observedEvents = [
-        landingEffect, crashLandLoadEffect, forcefulLandStart, crashLandStart, crashLandEnd
+        landingEffect, crashLandLoadEffect, forcefulLandStart, crashLandStart, crashLandEnd,
+        perching, cruising, landed
     ]
 
     public static let targetSpeed = "TargetSpeed"
@@ -115,7 +122,7 @@ nonisolated public enum DragonFlightGraphNames {
             ?? state.landingPoint.map { simd_distance($0, state.feet) } ?? noGoalDistance
         let target: Float = switch state.phase {
         case .grounded, .hovering, .perched: 0
-        case .takingOff, .cruising: settings.cruiseSpeed
+        case .takingOff, .cruising: settings.runSpeed
         case .landing: settings.landingSpeed
         }
         let heading = Float.pi / 2 - goalYaw

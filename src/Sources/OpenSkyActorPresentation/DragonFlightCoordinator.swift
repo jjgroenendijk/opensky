@@ -5,6 +5,7 @@
 
 import Foundation
 public import OpenSkyBehavior
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 import simd
@@ -26,6 +27,8 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     public var fight: DragonFightStage?
     /// The feet of whoever it fights.
     public var target: SIMD3<Float>?
+    /// That actor's heading, counter-clockwise from +X: where its orbit's points start.
+    public var targetYaw: Float = 0
     public var orbitRadius: Float = 4000
     /// The race's flight radius times the actor's scale.
     public var flightRadius: Float = 0
@@ -37,17 +40,28 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     public var isRidden = false
     /// Health below its race's injured share (`GetIsInjured`).
     public var isInjured = false
-    /// Its `DragonRend` actor value is above 0.
-    public var isRended = false
-    /// It died in the air and still has to come down.
     public var isDead = false
     /// Where its package sends it while it does not fight.
     public var packageFlight: DragonPackageFlight?
+    /// `SetForcedLandingMarker`'s marker, used at any distance.
+    public var forcedLandingMarker: SIMD3<Float>?
+    public var playerFeet: SIMD3<Float>?
 
     public init(key: ReferenceKey, feet: SIMD3<Float>, yaw: Float) {
         self.key = key
         self.feet = feet
         self.yaw = yaw
+    }
+}
+
+/// A placed land zone or crash zone marker.
+nonisolated public struct DragonLandingMarker: Equatable, Sendable {
+    public let position: SIMD3<Float>
+    public let isCrash: Bool
+
+    public init(position: SIMD3<Float>, isCrash: Bool) {
+        self.position = position
+        self.isCrash = isCrash
     }
 }
 
@@ -59,6 +73,8 @@ public protocol DragonFlightWorld: AnyObject {
     func dragonFlightCandidates() -> [DragonFlightCandidate]
     /// The perches in the loaded cells.
     func dragonPerches() -> [DragonPerch]
+    /// The enabled land and crash zone markers in the loaded cells.
+    func dragonLandingMarkers() -> [DragonLandingMarker]
     /// The clip of every `ActionFlyStop` idle whose conditions pass, depth first, testing
     /// the perch as the Target. Empty when no tree is loaded. A travel is zero while its
     /// clip still loads.
@@ -87,14 +103,19 @@ public protocol DragonFlightWorld: AnyObject {
     /// conditions of its landing tree read it before the dragon sits.
     func recordPerch(_ actor: ReferenceKey, on perch: DragonPerch?)
     func flightGroundHeight(at point: SIMD2<Float>) -> Float?
+    /// The graph's root travel since the last call, collected while `collecting`; nil
+    /// when the actor runs no graph.
+    func flightRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel?
     func raiseFlightEvent(_ name: String, on actor: ReferenceKey)
+    /// A death held while the dragon flew happens now, with the player as killer.
+    func killHeldDragon(_ actor: ReferenceKey)
     /// The wing dust of a landing approach, on the ground at `point`.
     func playLandingDust(_ actor: ReferenceKey, at point: SIMD3<Float>)
 }
 
 @MainActor
 public final class DragonFlightCoordinator {
-    public private(set) var flights: [ReferenceKey: DragonFlightState] = [:]
+    public internal(set) var flights: [ReferenceKey: DragonFlightState] = [:]
     public private(set) var orders: [ReferenceKey: DragonFlightOrder] = [:]
     /// Where a forced flight circles: the point it took off from.
     private(set) var homes: [ReferenceKey: SIMD3<Float>] = [:]
@@ -106,6 +127,13 @@ public final class DragonFlightCoordinator {
     private var attached: Set<ReferenceKey> = []
     /// The perch each dragon's sit step recorded.
     private var recordedPerches: [ReferenceKey: ReferenceKey] = [:]
+    /// Dragons whose death was tried in the air.
+    private var heldDeaths: Set<ReferenceKey> = []
+    /// This tick's markers, read only while an injured dragon flies.
+    var landingMarkers: [DragonLandingMarker] = []
+    /// Each dragon's package point and the circle radius drawn for it.
+    var packageCircles: [ReferenceKey: (point: SIMD3<Float>, radius: Float)] = [:]
+    var packageRandom = SplitMix64(seed: 0x4452_4147_4F4E)
     public let settings: DragonFlightSettings
     weak let world: (any DragonFlightWorld)?
 
@@ -117,6 +145,22 @@ public final class DragonFlightCoordinator {
     /// `GetFlyingState` of a dragon nobody rides.
     public func phase(of actor: ReferenceKey) -> DragonFlightPhase {
         flights[actor]?.phase ?? .grounded
+    }
+
+    /// A death asked for in the air waits until the dragon is on the ground; the attempt
+    /// is noted (docs/skyrim/world/dragon-flight.md#phases).
+    public func holdsDeath(of actor: ReferenceKey) -> Bool {
+        guard phase(of: actor).isFlying else { return false }
+        heldDeaths.insert(actor)
+        return true
+    }
+
+    /// A held dragon that is down dies now, with the player as killer.
+    private func endHeldDeaths(world: any DragonFlightWorld) {
+        for actor in heldDeaths.sorted() where !phase(of: actor).isFlying {
+            heldDeaths.remove(actor)
+            world.killHeldDragon(actor)
+        }
     }
 
     /// Every actor in the air, for `GetIsFlying`.
@@ -148,6 +192,7 @@ public final class DragonFlightCoordinator {
         }
         let fliers = candidates.filter { !$0.isRidden }
         let perches = fliers.isEmpty ? [] : world.dragonPerches()
+        landingMarkers = fliers.contains { $0.isInjured } ? world.dragonLandingMarkers() : []
         for candidate in fliers {
             recordPerch(candidate, perches: perches, world: world)
             if !attached.contains(candidate.key) {
@@ -157,6 +202,7 @@ public final class DragonFlightCoordinator {
         }
         attached = present
         orders = orders.filter { present.contains($0.key) }
+        endHeldDeaths(world: world)
     }
 
     /// Acts on a dragon clip event. True when the engine reads `name`.
@@ -172,6 +218,19 @@ public final class DragonFlightCoordinator {
         switch event {
         case Names.landingEffect:
             world.playLandingDust(actor, at: SIMD3(below, floor))
+        case Names.cruising:
+            flights[actor] = DragonFlightRules.enterCruiseState(state)
+        case Names.landed:
+            guard state.phase == .landing, !state.awaitsPerchState else { break }
+            touchDown(actor, state: state, floor: state.perch?.feet.z ?? floor, world: world)
+        case Names.perching:
+            let seated = DragonFlightRules.enterPerchState(state)
+            guard !seated.events.isEmpty else { break }
+            flights[actor] = seated.state
+            world.moveFlying(
+                actor, state: seated.state,
+                inputs: DragonFlightGraphNames.inputs(seated.state, settings: settings)
+            )
         case Names.forcefulLandStart, Names.crashLandStart, Names.crashLandEnd:
             guard state.phase == .landing, state.perch == nil else { break }
             touchDown(actor, state: state, floor: floor, world: world)
@@ -247,7 +306,8 @@ public final class DragonFlightCoordinator {
             heights: DragonFlightHeights(
                 ground: { [weak world] in world?.flightGroundHeight(at: $0) },
                 maxHeight: { [weak world] in world?.flightMaxHeight(at: $0) }
-            )
+            ),
+            rootTravel: world.flightRootTravel(of: key, collecting: true)
         )
         // Stored first, so the landing tree's request conditions read this step.
         flights[key] = step.state
@@ -263,7 +323,13 @@ public final class DragonFlightCoordinator {
             key, state: step.state,
             inputs: DragonFlightGraphNames.inputs(step.state, settings: settings)
         )
-        if let flight = candidate.packageFlight, Self.reached(flight, state: step.state) {
+        if
+            let flight = candidate.packageFlight,
+            Self.reached(
+                flight, state: step.state,
+                radius: packageCircles[key]?.radius ?? Self.packageRadii.upperBound
+            )
+        {
             world.flightReachedPackageTarget(key)
         }
         if !step.state.phase.isFlying {
@@ -289,42 +355,6 @@ public final class DragonFlightCoordinator {
         return name
     }
 
-    /// The first take-off clip whose way is clear, or else the last. A clip with no flat
-    /// travel climbs in place (docs/skyrim/world/dragon-landing.md#take-off).
-    private func takeOffClip(
-        for candidate: DragonFlightCandidate, stopsHover: Bool, world: any DragonFlightWorld
-    ) -> DragonLandingClip? {
-        guard let state = flights[candidate.key] else { return nil }
-        let action = stopsHover
-            ? DragonFlightGraphNames.hoverStopAction : DragonFlightGraphNames.takeOffAction
-        let clearance = DragonLandingClearance(radius: candidate.flightRadius) { [weak world] in
-            world?.flightMaxHeight(at: $0)
-        }
-        let clip = clearance.takeOff(
-            world.takeOffClips(for: candidate.key, action: action),
-            from: state.feet, yaw: state.yaw, hoverStop: stopsHover
-        )
-        if let clip, !stopsHover {
-            flights[candidate.key]?.takesOffVertically = clip.flatSpeed == 0
-                && simd_length(clip.travel) > 1
-        }
-        return clip
-    }
-
-    /// The first landing clip whose way is clear, or else the last. Before the landing
-    /// point is known, the first candidate stands in.
-    private func landingClip(
-        for candidate: DragonFlightCandidate, perch: ReferenceKey?, state: DragonFlightState,
-        world: any DragonFlightWorld
-    ) -> DragonLandingClip? {
-        let clips = world.landingClips(for: candidate.key, perch: perch)
-        guard let point = state.landingPoint, let yaw = state.landingYaw else { return clips.first }
-        let clearance = DragonLandingClearance(radius: candidate.flightRadius) { [weak world] in
-            world?.flightMaxHeight(at: $0)
-        }
-        return clearance.landing(clips, at: point, yaw: yaw)
-    }
-
     private func touchDown(
         _ actor: ReferenceKey, state: DragonFlightState, floor: Float,
         world: any DragonFlightWorld
@@ -342,6 +372,7 @@ public final class DragonFlightCoordinator {
     }
 
     private func land(_ actor: ReferenceKey, world: any DragonFlightWorld) {
+        _ = world.flightRootTravel(of: actor, collecting: false)
         flights[actor] = nil
         landingEvents[actor] = nil
         homes[actor] = nil

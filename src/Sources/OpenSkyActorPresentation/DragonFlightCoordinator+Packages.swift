@@ -1,6 +1,7 @@
 // A dragon out of a fight flies where its package sends it: round a point, or onto
 // the perch of a sit package. See docs/skyrim/world/dragon-flight.md.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
@@ -12,10 +13,23 @@ nonisolated public enum DragonPackageFlight: Equatable, Sendable {
 }
 
 extension DragonFlightCoordinator {
-    /// The circle round a package point; close enough to pass a trigger near it.
-    static let packageCircleRadius: Float = 1024
-    /// Horizontal distance at which a package point counts as reached.
-    static let packageArrivalDistance: Float = 1536
+    /// The normal flight package circles its point at a radius drawn from this range, at
+    /// the point's height + 1000.
+    static let packageRadii: ClosedRange<Float> = 3000 ... 3500
+    static let packageHeight: Float = 1000
+    /// A package point counts as reached this far outside its circle, flat.
+    static let packageArrivalMargin: Float = 512
+
+    /// The radius of `actor`'s circle, drawn once for each package point.
+    func packageRadius(of actor: ReferenceKey, around point: SIMD3<Float>) -> Float {
+        if let drawn = packageCircles[actor], drawn.point == point {
+            return drawn.radius
+        }
+        let span = Self.packageRadii.upperBound - Self.packageRadii.lowerBound
+        let radius = Self.packageRadii.lowerBound + span * packageRandom.unitFloat()
+        packageCircles[actor] = (point, radius)
+        return radius
+    }
 
     /// A perch that is not loaded keeps the dragon circling where it is.
     func goal(
@@ -23,19 +37,28 @@ extension DragonFlightCoordinator {
     ) -> DragonFlightGoal {
         switch flight {
         case let .point(point):
-            return .circle(center: point, radius: Self.packageCircleRadius)
+            return .circle(
+                center: point + SIMD3(0, 0, Self.packageHeight),
+                radius: packageRadius(of: candidate.key, around: point)
+            )
         case let .perch(furniture):
             let perch = perches.first { $0.reference == furniture }
-            return perch.map(DragonFlightGoal.perch)
-                ?? .circle(center: candidate.feet, radius: Self.packageCircleRadius)
+            return perch.map(DragonFlightGoal.perch) ?? .circle(
+                center: candidate.feet, radius: packageRadius(
+                    of: candidate.key,
+                    around: candidate.feet
+                )
+            )
         }
     }
 
-    static func reached(_ flight: DragonPackageFlight, state: DragonFlightState) -> Bool {
+    static func reached(
+        _ flight: DragonPackageFlight, state: DragonFlightState, radius: Float
+    ) -> Bool {
         switch flight {
         case let .point(point):
             let flat = SIMD2(state.feet.x - point.x, state.feet.y - point.y)
-            return state.phase.isFlying && simd_length(flat) < packageArrivalDistance
+            return state.phase.isFlying && simd_length(flat) < radius + packageArrivalMargin
         case let .perch(furniture):
             return state.phase == .perched && state.perch?.reference == furniture
         }

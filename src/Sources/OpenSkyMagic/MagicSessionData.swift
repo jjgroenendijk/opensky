@@ -80,6 +80,7 @@ nonisolated public struct MagicRules: Equatable, Sendable {
     public var runes = RuneSettings.vanilla
     public var summons = SummonSettings.vanilla
     public var world = MagicWorldSettings.vanilla
+    public var flyingMountSpells = FlyingMountSpellLists()
 
     public init() {}
 }

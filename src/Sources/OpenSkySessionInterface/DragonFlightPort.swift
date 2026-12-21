@@ -12,5 +12,7 @@ public protocol DragonFlightPort: AnyObject {
     func order(_ order: DragonFlightOrder, for actor: ReferenceKey)
     var orders: [ReferenceKey: DragonFlightOrder] { get }
     func phase(of actor: ReferenceKey) -> DragonFlightPhase
+    /// True when the dragon flies, so a death asked for now waits; the attempt is noted.
+    func holdsDeath(of actor: ReferenceKey) -> Bool
     func tick(deltaTime: Float)
 }

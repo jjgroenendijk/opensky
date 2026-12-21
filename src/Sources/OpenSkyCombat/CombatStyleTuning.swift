@@ -48,6 +48,7 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
     nonisolated public struct FlightStyle: Equatable, Sendable {
         public var hoverTime: Float = 0.5
         public var groundAttackTime: Float = 0.5
+        public var groundAttackChance: Float = 0.5
         public var perchAttackChance: Float = 0.5
         public var perchAttackTime: Float = 0.5
 
@@ -104,6 +105,7 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
         flight.hoverTime = style.value(.hoverTime) ?? flight.hoverTime
         flight.groundAttackTime = style.value(.groundAttackTime) ?? flight.groundAttackTime
         flight.perchAttackChance = style.value(.perchAttackChance) ?? flight.perchAttackChance
+        flight.groundAttackChance = style.value(.groundAttackChance) ?? flight.groundAttackChance
         flight.perchAttackTime = style.value(.perchAttackTime) ?? flight.perchAttackTime
     }
 

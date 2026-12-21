@@ -41,6 +41,10 @@ nonisolated public struct EffectRecordStore: Sendable {
     /// The default objects `MFSN` and `SFSN`: the sound of a failed cast, and of a failed shout.
     public let magicFailSound: ReferenceKey?
     public let shoutFailSound: ReferenceKey?
+    /// `FMYS` and `FMNS`: the form lists of spells a rider on a flying mount may and may
+    /// not cast.
+    public let flyingMountAllowedSpells: ResolvedFormID?
+    public let flyingMountRefusedSpells: ResolvedFormID?
 
     public init(index: RecordIndex) {
         imageSpaces = Self.store(index, "IMGS") { try ImageSpace(record: $0.record) }
@@ -73,6 +77,8 @@ nonisolated public struct EffectRecordStore: Sendable {
         menuModifier = defaults.object(tag: "IMID").map(ReferenceKey.init(resolved:))
         magicFailSound = defaults.object(tag: "MFSN").map(ReferenceKey.init(resolved:))
         shoutFailSound = defaults.object(tag: "SFSN").map(ReferenceKey.init(resolved:))
+        flyingMountAllowedSpells = defaults.object(tag: "FMYS")
+        flyingMountRefusedSpells = defaults.object(tag: "FMNS")
     }
 
     public init(plugins: [(name: String, file: ESMFile)]) {

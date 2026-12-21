@@ -3,203 +3,13 @@
 // shells. See docs/skyrim/world/dragon-flight.md.
 
 import Foundation
-public import OpenSkyFormatsESM
-public import OpenSkyGameData
+import OpenSkyFormatsESM
+import OpenSkyGameData
 import simd
-
-/// Where a dragon wants to be.
-nonisolated public enum DragonFlightGoal: Equatable, Sendable {
-    /// On the ground: at the point, or ahead of where it flies when nil.
-    case ground(SIMD3<Float>?, DragonLandingRequest = .none)
-    case circle(center: SIMD3<Float>, radius: Float)
-    /// Still in the air, turned toward the point.
-    case hover(facing: SIMD3<Float>)
-    case perch(DragonPerch)
-
-    public var isAirborne: Bool {
-        if case .ground = self {
-            return false
-        }
-        return true
-    }
-
-    var perch: DragonPerch? {
-        if case let .perch(perch) = self {
-            return perch
-        }
-        return nil
-    }
-
-    public var perchReference: ReferenceKey? {
-        perch?.reference
-    }
-}
-
-/// The flight numbers. Speeds and turns are the vanilla dragon movement types, and the
-/// take-off time is the clip length of `mttakeoff45`; the rest are OpenSky's.
-nonisolated public struct DragonFlightSettings: Equatable, Sendable {
-    /// Units per second: `Dragon_Flying_MT` forward walk.
-    public var cruiseSpeed: Float = 2000
-    /// Radians per second: `Dragon_Flying_MT` rotate in place.
-    public var turnRate: Float = .pi / 2
-    /// Radians per second: `Dragon_Hovering_MT` rotate in place.
-    public var hoverTurnRate: Float = .pi / 4
-    /// Height above the ground under the dragon while it circles.
-    var cruiseHeight: Float = 1500
-    var hoverHeight: Float = 700
-    /// Units per second, up or down.
-    var climbRate: Float = 500
-    public var takeOffSeconds: Float = 5
-    /// The slowest a dragon moves to its landing point after the fly stop.
-    public var landingSpeed: Float = 300
-    /// The race's flight radius times the actor's scale. A curve starts with a lead
-    /// point two radii ahead, and a path's goal stays one radius above the ground.
-    public var flightRadius: Float = 0
-    /// Per second: the share of the turn still wanted that the body makes, at full speed.
-    var orientationGain: Float = 9
-    /// `fAIMarkerDestinationRadius`: this close to the end of its path a dragon has arrived.
-    public var arrivalRadius: Float = 25
-    /// `fCombatLandingSearchDistance`: how far from its target a dragon looks for a perch.
-    public var perchSearchDistance: Float = 6000
-    /// `fCombatPerchMaxTargetAngle`, in radians: how far off a perch's facing the target may be.
-    public var perchMaxTargetAngle: Float = 75 * .pi / 180
-
-    public static let standard = Self()
-
-    public init() {}
-
-    public static let flyingType = "Dragon_Flying_MT"
-    public static let hoveringType = "Dragon_Hovering_MT"
-
-    /// The vanilla numbers, with the load order's dragon movement types and perch settings.
-    public static func resolve(
-        movementTypes: MovementTypeStore, settings store: GameSettingStore
-    ) -> Self {
-        var settings = Self.standard
-        if let distance = store.number("fCombatLandingSearchDistance") {
-            settings.perchSearchDistance = distance
-        }
-        if let degrees = store.number("fCombatPerchMaxTargetAngle") {
-            settings.perchMaxTargetAngle = degrees * .pi / 180
-        }
-        if let radius = store.number("fAIMarkerDestinationRadius") {
-            settings.arrivalRadius = radius
-        }
-        // A movement type without a turn rate turns at `fFlyingActorDefaultTurningSpeed`.
-        let defaultTurn = store.number("fFlyingActorDefaultTurningSpeed") ?? settings.turnRate
-        settings.turnRate = defaultTurn
-        if let flying = movementTypes.type(editorID: flyingType)?.speeds {
-            settings.cruiseSpeed = flying.forwardWalk
-            settings.turnRate = flying.rotateInPlaceWalk > 0 ? flying
-                .rotateInPlaceWalk : defaultTurn
-        }
-        if let hovering = movementTypes.type(editorID: hoveringType)?.speeds {
-            settings.hoverTurnRate =
-                hovering.rotateInPlaceWalk > 0 ? hovering.rotateInPlaceWalk : defaultTurn
-        }
-        return settings
-    }
-
-    /// Speed gained or lost per second.
-    var acceleration: Float {
-        cruiseSpeed / 2
-    }
-}
-
-nonisolated public struct DragonFlightState: Equatable, Sendable {
-    struct TweenStart: Equatable, Sendable {
-        let yaw: Float
-        let distance: Float
-    }
-
-    public var phase: DragonFlightPhase
-    public var feet: SIMD3<Float>
-    /// Walk yaw, counter-clockwise from +X.
-    public var yaw: Float
-    /// Horizontal speed, units per second.
-    public var speed: Float = 0
-    public var verticalSpeed: Float = 0
-    /// The climb angle change of the last step, radians.
-    public var pitchDelta: Float = 0
-    public var phaseSeconds: Float = 0
-    public var landingPoint: SIMD3<Float>?
-    /// The walk yaw the landing ends at: the perch's, or the way the dragon came.
-    public var landingYaw: Float?
-    /// The clip the landing idle tree picked. The path ends where this clip must start.
-    public var landingClip: DragonLandingClip?
-    /// The curve it follows while it cruises.
-    public var path: DragonFlightPath?
-    /// The fly stop ran: the dragon moves to its landing point and cannot turn back.
-    public var isApproaching = false
-    /// The yaw and the distance to the landing point when the fly stop ran.
-    var tweenStart: TweenStart?
-    /// `TweenEntryDirection`: the heading still to turn at the fly stop, as a share of
-    /// a full turn, 0 to 1.
-    public var tweenEntryDirection: Float = 0
-    public var landingRequest = DragonLandingRequest.none
-    /// The take-off idle tree picked a clip with no flat travel, so it climbs in place.
-    public var takesOffVertically = false
-    /// The perch it lands on or sits on.
-    public var perch: DragonPerch?
-    /// The last ground height known, for where the ground has no height.
-    var lastGround: Float?
-
-    public init(feet: SIMD3<Float>, yaw: Float, phase: DragonFlightPhase = .grounded) {
-        self.feet = feet
-        self.yaw = yaw
-        self.phase = phase
-    }
-
-    /// The climb angle, radians; positive climbs.
-    public var pitch: Float {
-        atan2(verticalSpeed, max(speed, 1))
-    }
-
-    /// Units per second along the flight direction.
-    public var airSpeed: Float {
-        simd_length(SIMD2(speed, verticalSpeed))
-    }
-
-    /// The unit vector of the current velocity: `speed` along the yaw and `verticalSpeed` up.
-    /// Zero at rest.
-    public var movementDirection: SIMD3<Float> {
-        let velocity = SIMD3(cos(yaw) * speed, sin(yaw) * speed, verticalSpeed)
-        let length = simd_length(velocity)
-        return length > 0.001 ? velocity / length : .zero
-    }
-
-    /// While the dragon flies a landing or hover path, which is when the game writes
-    /// `HasTweenSpeed`.
-    public var followsTweenPath: Bool {
-        isApproaching || path != nil && (phase == .landing || phase == .hovering)
-    }
-}
-
-/// What a step asks of the dragon's graph.
-nonisolated public enum DragonFlightEvent: Equatable, Sendable {
-    case takeOff
-    case startHover
-    case stopHover
-    case beginLanding
-    case cancelLanding
-    /// The fly stop: the landing path is flown, so the landing clip starts.
-    case beginApproach
-    case landed
-    /// Sat down on its perch.
-    case perched
-}
-
-nonisolated public struct DragonFlightStep: Equatable, Sendable {
-    public var state: DragonFlightState
-    public var events: [DragonFlightEvent]
-}
 
 nonisolated public enum DragonFlightRules {
     /// A dragon this close to its landing point, in units, has arrived.
     public static let arrivalDistance: Float = 8
-    /// The dragon steers at the curve point this many seconds of flight ahead, so a
-    /// body that drifts off the curve comes back to it.
-    static let lookAheadSeconds: Float = 0.25
 
     public static func step(
         _ now: (state: DragonFlightState, goal: DragonFlightGoal),
@@ -217,7 +27,7 @@ nonisolated public enum DragonFlightRules {
     public static func step(
         _ now: (state: DragonFlightState, goal: DragonFlightGoal),
         settings: DragonFlightSettings,
-        deltaTime: Float, heights: DragonFlightHeights
+        deltaTime: Float, heights: DragonFlightHeights, rootTravel: GraphRootTravel? = nil
     ) -> DragonFlightStep {
         let (state, goal) = now
         guard deltaTime.isFinite, deltaTime > 0 else {
@@ -225,7 +35,7 @@ nonisolated public enum DragonFlightRules {
         }
         var flight = Flight(
             state: state, settings: settings, deltaTime: deltaTime, ground: heights.ground,
-            maxHeight: heights.maxHeight
+            maxHeight: heights.maxHeight, rootTravel: rootTravel
         )
         flight.state.phaseSeconds += deltaTime
         let pitch = state.pitch
@@ -234,25 +44,36 @@ nonisolated public enum DragonFlightRules {
         return DragonFlightStep(state: flight.state, events: flight.events)
     }
 
-    /// How far apart, in radians round the circle, the points of a circle path are.
-    static let circleStep: Float = .pi / 4
-    /// How many points of a circle one curve takes.
-    static let circlePoints = 2
-
-    /// The next points of a circle flown counter-clockwise, from where the dragon is.
-    static func circleWaypoints(
-        from heading: (position: SIMD2<Float>, yaw: Float),
-        around circle: (center: SIMD2<Float>, radius: Float), height: Float
-    ) -> [SIMD3<Float>] {
-        let (position, yaw) = heading
-        let (center, radius) = circle
-        let offset = position - center
-        let angle = simd_length(offset) > 1 ? atan2(offset.y, offset.x) : yaw
-        return (1 ... circlePoints).map { index in
-            let turned = angle + Float(index) * circleStep
-            let flat = center + SIMD2(cos(turned), sin(turned)) * max(radius, 0)
-            return SIMD3(flat.x, flat.y, height)
+    /// The graph entered a perch state (`FlightPerching`): a dragon that a perch landing
+    /// brought onto its perch now sits (phase 5). Any other dragon is left as it is.
+    public static func enterPerchState(_ state: DragonFlightState) -> DragonFlightStep {
+        guard state.phase == .landing, let perch = state.perch else {
+            return DragonFlightStep(state: state, events: [])
         }
+        var seated = state
+        seated.feet = perch.feet
+        seated.yaw = perch.yaw
+        seated.speed = 0
+        seated.verticalSpeed = 0
+        seated.landingPoint = nil
+        seated.landingYaw = nil
+        seated.tweenStart = nil
+        seated.isApproaching = false
+        seated.awaitsPerchState = false
+        seated.phase = .perched
+        seated.phaseSeconds = 0
+        return DragonFlightStep(state: seated, events: [.perched])
+    }
+
+    /// The graph's take-off clip ended (`FlightCruising`): the dragon cruises.
+    public static func enterCruiseState(_ state: DragonFlightState) -> DragonFlightState {
+        guard state.phase == .takingOff else { return state }
+        var cruising = state
+        cruising.phase = .cruising
+        cruising.phaseSeconds = 0
+        cruising.path = nil
+        cruising.takesOffVertically = false
+        return cruising
     }
 
     /// The turn from `yaw` toward `target`, at most `limit` either way.
@@ -269,6 +90,8 @@ nonisolated private struct Flight {
     let deltaTime: Float
     let ground: DragonGroundHeight
     let maxHeight: DragonGroundHeight?
+    /// The graph's root travel since the last step; nil when the dragon runs no graph.
+    let rootTravel: GraphRootTravel?
     var events: [DragonFlightEvent] = []
 
     /// A landing path stays one radius above the stored maximum heights around it
@@ -319,6 +142,10 @@ nonisolated private struct Flight {
 
     private mutating func takeOff(_ goal: DragonFlightGoal) {
         guard goal.isAirborne else { return enterCruise(raising: nil) }
+        // The take-off clip moves the dragon; its graph's `FlightCruising` ends the phase.
+        if let rootTravel {
+            return ride(rootTravel)
+        }
         let share = min(state.phaseSeconds / max(settings.takeOffSeconds, 0.01), 1)
         // A dragon that starts high in the air does not sink to the cruise height.
         let height = max(groundHeight(at: position) + settings.cruiseHeight, state.feet.z)
@@ -343,14 +170,14 @@ nonisolated private struct Flight {
         case .hover:
             cancelLanding()
             enter(.hovering, raising: .startHover)
-        case let .circle(center, radius):
+        case let .circle(center, radius, facing):
             cancelLanding()
             if state.path?.isUsedUp != false {
-                let height = max(groundHeight(at: position), center.z) + settings.cruiseHeight
-                state.path = curve(through: DragonFlightRules.circleWaypoints(
-                    from: (position, state.yaw), around: (SIMD2(center.x, center.y), radius),
-                    height: height
-                ))
+                let points = DragonFlightWaypoints.orbit(
+                    from: (state.feet, state.yaw), around: (center, facing),
+                    radii: (radius, settings.flightRadius), ground: ground
+                )
+                state.path = curve(through: Array(points.prefix(Self.curveWaypoints)))
             }
             follow()
         }
@@ -376,9 +203,13 @@ nonisolated private struct Flight {
         return SIMD3(cos(state.yaw) * cos(climb), sin(state.yaw) * cos(climb), sin(climb))
     }
 
+    /// A curve holds at most 8 points: the dragon, the lead point, and 6 more.
+    static let curveWaypoints = DragonFlightPath.maximumPoints - 2
+
     private func curve(through waypoints: [SIMD3<Float>]) -> DragonFlightPath {
         DragonFlightPath(
-            from: state.feet, forward: forward, lead: 2 * settings.flightRadius,
+            from: state.feet, forward: forward,
+            lead: 2 * DragonFlightWaypoints.radius(settings.flightRadius),
             through: waypoints
         )
     }
@@ -396,6 +227,8 @@ nonisolated private struct Flight {
         state.landingRequest = .none
         state.perch = nil
         state.path = nil
+        state.waypoints = []
+        state.pathTarget = nil
         events.append(.cancelLanding)
     }
 
@@ -443,16 +276,36 @@ nonisolated private struct Flight {
         guard state.landingRequest == .none, let target = approachPoint() else {
             return flyStop()
         }
-        if state.path?.end != target {
-            state.path = curve(through: [target])
+        if state.pathTarget != target {
+            planLandingPath(to: target)
         }
-        if state.path?.isUsedUp == false {
-            follow()
-        } else {
-            close(on: target)
+        if state.path?.isUsedUp != false {
+            // A curve stops at the approach point; the point past it is never flown to.
+            let left = min(Self.curveWaypoints, state.waypoints.count - 1)
+            guard left > 0 else { return flyStop() }
+            state.path = curve(through: Array(state.waypoints.prefix(left)))
+            state.waypoints.removeFirst(left)
         }
-        if simd_distance(state.feet, target) <= settings.arrivalRadius {
-            flyStop()
+        follow()
+    }
+
+    /// The landing path: steps of two radii to the approach point and one step past it,
+    /// each raised above the ground and the stored heights (docs/skyrim/world/dragon-landing.md).
+    private mutating func planLandingPath(to target: SIMD3<Float>) {
+        state.pathTarget = target
+        state.path = nil
+        let radius = DragonFlightWaypoints.radius(settings.flightRadius)
+        let curve = DragonLandingCurve(
+            radius: radius, turnRate: settings.turnRate,
+            speed: max(state.airSpeed, settings.cruiseSpeed)
+        )
+        let start = DragonLandingCurve.Start(feet: state.feet, yaw: state.yaw, pitch: state.pitch)
+        state.waypoints = curve.path(from: start, to: target) { point in
+            var raised = raisedAboveMaxHeights(point)
+            if let floor = ground(SIMD2(point.x, point.y)) {
+                raised.z = max(raised.z, floor + radius)
+            }
+            return raised
         }
     }
 
@@ -462,14 +315,23 @@ nonisolated private struct Flight {
         guard var path = state.path else { return }
         var air = state.airSpeed
         var climb = air > 1 ? state.pitch : 0
-        let change = settings.acceleration * deltaTime
-        air = min(max(settings.cruiseSpeed, air - change), air + change)
+        // Without the graph's synced speed the dragon flies at cruise speed, so the turn
+        // share is measured against that instead of the run speed.
+        var fullTurnSpeed = settings.cruiseSpeed
+        if let synced = rootTravel?.syncedSpeed {
+            air = synced
+            fullTurnSpeed = settings.runSpeed
+        } else {
+            let change = settings.acceleration * deltaTime
+            air = min(max(settings.cruiseSpeed, air - change), air + change)
+        }
         path.travelled += air * deltaTime
-        let lead = max(2 * settings.flightRadius, air * DragonFlightRules.lookAheadSeconds)
+        // The game steers only at the point 2r ahead (docs/skyrim/world/dragon-flight.md).
+        let lead = 2 * DragonFlightWaypoints.radius(settings.flightRadius)
         let aim = raisedAboveMaxHeights(path.point(at: path.travelled + lead)) - state.feet
         let wanted = simd_length(aim) > 1
             ? simd_normalize(aim) : path.direction(at: path.travelled) ?? forward
-        let share = min(air / max(settings.cruiseSpeed, 1), 1)
+        let share = min(air / max(fullTurnSpeed, 1), 1)
         let gain = min(settings.orientationGain * deltaTime * share, 1)
         let limit = settings.turnRate * deltaTime
         let turn = remainder(atan2(wanted.y, wanted.x) - state.yaw, 2 * Float.pi) * gain
@@ -519,26 +381,35 @@ nonisolated private struct Flight {
 
 /// The last part of a landing: the straight run-in, the fly stop, and the touchdown.
 nonisolated extension Flight {
-    /// The body lags the curve it steers along, so the curve can end before the body
-    /// reaches the approach point. It then flies the rest in a straight line.
-    mutating func close(on target: SIMD3<Float>) {
-        let offset = target - state.feet
-        let left = simd_length(offset)
-        guard left > 0.001 else { return }
-        let air = max(state.airSpeed, settings.landingSpeed)
-        let velocity = offset / left * min(air, left / max(deltaTime, 0.0001))
-        state.feet += velocity * deltaTime
-        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
-        state.verticalSpeed = velocity.z
-        if state.speed > 1 {
-            state.yaw = atan2(velocity.y, velocity.x)
+    /// Moves the dragon by its graph's root travel. The ground stops it.
+    mutating func ride(_ travel: GraphRootTravel) {
+        let next = state.feet + travel.displacement
+        let floor = groundHeight(at: SIMD2(next.x, next.y))
+        state.feet = SIMD3(next.x, next.y, max(next.z, floor))
+        state.yaw = remainder(state.yaw + travel.yawTurn, 2 * Float.pi)
+        state.speed = simd_length(SIMD2(travel.displacement.x, travel.displacement.y)) / deltaTime
+        state.verticalSpeed = travel.displacement.z / deltaTime
+    }
+
+    /// On the perch until the graph seats it; a goal off this perch takes off again.
+    mutating func holdForPerchState(_ goal: DragonFlightGoal) {
+        if let perch = state.perch, goal.perch?.reference == perch.reference {
+            state.feet = perch.feet
+            state.yaw = perch.yaw
+            return
         }
+        state.awaitsPerchState = false
+        state.perch = nil
+        state.lastGround = groundHeight(at: position)
+        enter(.takingOff, raising: .takeOff)
     }
 
     mutating func flyStop() {
         guard let point = state.landingPoint else { return enterCruise(raising: nil) }
         let wanted = state.landingYaw ?? state.yaw
         state.path = nil
+        state.waypoints = []
+        state.pathTarget = nil
         state.isApproaching = true
         state.tweenStart = .init(yaw: state.yaw, distance: simd_distance(state.feet, point))
         // The game counts headings clockwise, so the turn left over has the other sign.
@@ -549,7 +420,15 @@ nonisolated extension Flight {
 
     /// After the fly stop: straight to the landing point at the speed it has, turning
     /// to the landing heading on the way.
-    mutating func land(_: DragonFlightGoal) {
+    mutating func land(_ goal: DragonFlightGoal) {
+        if state.awaitsPerchState {
+            return holdForPerchState(goal)
+        }
+        // The approach clip and the tweener carry the dragon; the graph's `FlightLanded`
+        // or `FlightPerching` ends the landing.
+        if let rootTravel, state.isApproaching {
+            return ride(rootTravel)
+        }
         guard let target = state.landingPoint else { return enterCruise(raising: .cancelLanding) }
         let offset = target - state.feet
         let left = simd_length(offset)
@@ -577,8 +456,10 @@ nonisolated extension Flight {
         if let perch = state.perch {
             state.feet = perch.feet
             state.yaw = perch.yaw
-            guard state.landingClip?.endsOnPerch == false else {
-                return enter(.perched, raising: .perched)
+            // Only the graph's perch state seats it; a landing with no clip does not.
+            if state.landingClip?.endsOnPerch == true {
+                state.awaitsPerchState = true
+                return
             }
             state.perch = nil
             return enter(.grounded, raising: .landed)

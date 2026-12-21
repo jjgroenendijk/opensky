@@ -1,12 +1,14 @@
 // The archetype effects read projectile and enchantment records through the records port.
 
 import Foundation
+import OpenSkyCells
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
-import OpenSkyMagicAdapters
+import OpenSkyMagic
+@testable import OpenSkyMagicAdapters
 @testable import OpenSkyMagicInterface
 import OpenSkySessionTesting
 import Testing
@@ -76,6 +78,14 @@ struct MagicRecordsTests {
         let missing = Self.payload(projectile: FormID(0x0801))
         adapter.knock([Self.target], awayFrom: .player, by: missing)
         #expect(host.fakeEffectsWorld.knockDownActorCalls.isEmpty)
+    }
+
+    /// Without the form lists loaded, the rider's spell lists are empty.
+    @Test func withoutFormListsARiderHasEmptySpellLists() {
+        let stores = WorldDataStores(
+            scriptFormIDResolver: FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+        )
+        #expect(MagicSessionBuilder.flyingMountSpells(provider: stores) == FlyingMountSpellLists())
     }
 
     @Test func anEnchantmentWithAnUnloadedRestrictionListFitsEveryItem() throws {

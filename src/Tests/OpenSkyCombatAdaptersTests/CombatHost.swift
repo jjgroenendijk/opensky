@@ -42,6 +42,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeHud = FakeHUDPort()
     let fakeIdleWorld = FakeIdleWorldPort()
+    let fakeDragonFlight = FakeDragonFlightPort()
     let fakeInventory = FakeInventoryPort()
     let fakeMagic = FakeMagicPort()
     let fakeMagicWorld = FakeMagicWorldPort()
@@ -159,6 +160,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var hud: any HUDPort {
         fakeHud
+    }
+
+    var dragonFlight: any DragonFlightPort {
+        fakeDragonFlight
     }
 
     var idleWorld: any IdleWorldPort {

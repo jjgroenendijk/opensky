@@ -44,11 +44,16 @@ extension DragonFlightCandidatesAdapter {
             let machine = loop.behaviors[actor.key]
         {
             candidate.fight = DragonFightStage(rawValue: machine.flight.stage.rawValue)
-            candidate.target = game.actorWorld.combatActor(key: target)?.feet
+            let observed = game.actorWorld.combatActor(key: target)
+            candidate.target = observed?.feet
+            candidate.targetYaw = observed?.yaw ?? 0
             candidate.orbitRadius = machine.settings.flight.orbitDistance
         }
         let scripted = game.scripts.bridge?.scriptedState(of: actor.key)
         candidate.isAllowedToFly = scripted?.flag(ScriptedStateName.allowFlying) ?? true
+        candidate.forcedLandingMarker = scripted?.form(ScriptedStateName.forcedLandingMarker)
+            .flatMap { game.scripts.bridge?.referenceState(for: $0)?.transform.position }
+        candidate.playerFeet = game.actorWorld.combatActor(key: .player)?.feet
         candidate.canFlyHere = game.streamer.interiorScene == nil
         candidate.isRidden = game.mounts.drive?.mount == actor.key
         candidate.isDead = actor.isDead
@@ -73,10 +78,6 @@ extension DragonFlightCandidatesAdapter {
             let health = ActorValueIdentity.index(named: "Health")
                 .flatMap { values.fraction(at: $0, on: holder) } ?? 1
             candidate.isInjured = health < values.baseline(of: holder).injuredHealthPercent
-            // The actor value Dragonrend's `VoiceDragonrendEffectScript` raises.
-            let rend = ActorValueIdentity.index(named: "Dragon Rend")
-                .flatMap { values.value(at: $0, on: holder) } ?? 0
-            candidate.isRended = rend > 0
         }
         return candidate
     }
