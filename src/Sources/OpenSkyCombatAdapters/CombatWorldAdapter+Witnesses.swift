@@ -299,9 +299,9 @@ extension CombatWorldAdapter {
     }
 
     public func struckBodyPart(
-        of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
+        of target: ReferenceKey, closestTo point: SIMD3<Float>
     ) -> StruckBodyPart? {
-        impactEffects.struckBodyPart(of: target, at: point, from: attacker)
+        impactEffects.struckBodyPart(of: target, closestTo: point)
     }
 
     public func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {

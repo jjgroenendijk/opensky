@@ -27,7 +27,8 @@ extension CombatShared {
             attacker: ReferenceKey?,
             kind: CombatHitKind = .other,
             weapon: FormID? = nil,
-            at point: SIMD3<Float>? = nil
+            at point: SIMD3<Float>? = nil,
+            hand: MeleeStrikeHand = .right
         ) -> Bool {
             // Read first: the swing that ends the attacker's Etherealize deals no damage.
             let attackerIsEthereal = attacker.map(isEthereal) ?? false
@@ -35,11 +36,12 @@ extension CombatShared {
                 shared.world.gearReads.breakConcealment(of: attacker)
             }
             guard amount > 0, !isEthereal(target), !attackerIsEthereal else { return false }
-            let part = kind == .other ? nil
-                : shared.world.struckBodyPart(of: target, at: point, from: attacker)
+            let parts = BodyPartHits(shared: shared)
+            let part = parts.struckPart(
+                of: target, by: (attacker, hand), kind: kind, at: point
+            )
             let scaled = DifficultyDamage.scaled(
-                amount * BodyPartHitRules.damageMultiplier(of: part, kind: kind),
-                attackerIsPlayer: attacker == .player, targetIsPlayer: target == .player,
+                amount, attackerIsPlayer: attacker == .player, targetIsPlayer: target == .player,
                 multipliers: difficultyMultipliers
             ) * (shared.world.isInKillMove(target) ? KillMoveAttempt.damageMultiplier : 1)
             let health = shared.world.health(of: target)
@@ -55,7 +57,7 @@ extension CombatShared {
                 hit.weapon = weapon
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
-                    BodyPartHits(shared: shared).land(hit, on: part, target: target, at: point)
+                    parts.land(hit, on: part, target: target, at: point)
                 }
                 if kind != .other {
                     shared.pendingCommands.append(.drewBlood(hit, target: target))

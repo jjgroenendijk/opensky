@@ -1,13 +1,15 @@
-// A hit through the body part it struck: the ranged damage multiplier, limb damage,
+// A hit through the body part it struck: which part it is, the limb damage of a projectile,
 // and the blood sprayed on a nearby surface. Rules: docs/skyrim/formats/body-parts.md.
 
 import Foundation
+import OpenSkyActorsInterface
 @testable import OpenSkyAudio
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyPhysics
+import OpenSkyProgressionInterface
 import OpenSkyRenderCore
 import simd
 import Testing
@@ -38,56 +40,98 @@ struct BodyPartHitTests {
         ))
     }
 
-    @Test func thePickTakesTheNearestPartAndSkipsAPartNoHitNotes() {
+    @Test func theFirstPartNodeOnTheWayToTheRootIsThePart() {
         let parts = [
-            BodyPartPlacement(partType: 0, position: SIMD3(0, 0, 60), toHitChance: 100),
-            BodyPartPlacement(partType: 1, position: SIMD3(0, 0, 120), toHitChance: 0)
+            BodyPartPlacement(partType: 0, node: "NPC Spine", position: .zero, toHitChance: 100),
+            BodyPartPlacement(partType: 1, node: "NPC Head", position: .zero, toHitChance: 0)
         ]
-        #expect(BodyPartHitRules.struckPart(parts, at: SIMD3(0, 0, 70))?.partType == 0)
-        #expect(BodyPartHitRules.struckPart(parts, at: SIMD3(0, 0, 115)) == nil)
-        #expect(BodyPartHitRules.struckPart([], at: .zero) == nil)
+        let arm = ["NPC L Hand", "NPC L Forearm", "npc spine", "NPC Root"]
+        #expect(BodyPartHitRules.struckPart(parts, along: arm)?.partType == 0)
+        #expect(
+            BodyPartHitRules.struckPart(parts, along: ["NPC Head", "NPC Spine"]) == nil,
+            "a part with no to-hit chance ends the walk"
+        )
+        #expect(BodyPartHitRules.struckPart(parts, along: ["NPC Root"]) == nil)
+        #expect(BodyPartHitRules.struckPart(parts, along: []) == nil)
     }
 
     @Test func theLimbTakesItsShareOfTheHit() {
         let part = StruckBodyPart(partType: 1, node: "NPC Head", healthPercent: 5, actorValue: 25)
         // docs/skyrim/formats/body-parts.md: base Health 200, health percent 5, damage 20 gives 200.
-        #expect(BodyPartHitRules.limbDamage(
-            20, part: part, baseHealth: 200, playerMultiplier: nil
-        ) == 200)
-        #expect(BodyPartHitRules.limbDamage(20, part: part, baseHealth: 200, playerMultiplier: 0.5)
-            == 100)
-        #expect(BodyPartHitRules.limbDamage(20, part: part, baseHealth: 0, playerMultiplier: nil)
-            == 20)
+        #expect(BodyPartHitRules.limbDamage(20, part: part, baseHealth: 200) == 200)
+        #expect(BodyPartHitRules.limbDamage(20, part: part, baseHealth: 0) == 20)
         var none = part
         none.healthPercent = 0
-        #expect(BodyPartHitRules.limbDamage(20, part: none, baseHealth: 200, playerMultiplier: nil)
-            == 0)
+        #expect(BodyPartHitRules.limbDamage(20, part: none, baseHealth: 200) == 0)
     }
 
-    @Test func onlyARangedHitTakesThePartMultiplierAndItNeverLowers() {
-        var part = StruckBodyPart(partType: 1, node: "NPC Head", damageMultiplier: 3)
-        #expect(BodyPartHitRules.damageMultiplier(of: part, kind: .ranged) == 3)
-        #expect(BodyPartHitRules.damageMultiplier(of: part, kind: .melee) == 1)
-        part.damageMultiplier = 0.5
-        #expect(BodyPartHitRules.damageMultiplier(of: part, kind: .ranged) == 1)
-        #expect(BodyPartHitRules.damageMultiplier(of: nil, kind: .ranged) == 1)
+    @Test func anNPCsBlowBleedsOnTheSideOfTheAttacker() {
+        let middle = SIMD3<Float>(100, 0, 64)
+        #expect(BodyPartHitRules.blowPoint(target: middle, attacker: SIMD3(0, 0, 64))
+            == SIMD3(68, 0, 64))
+        #expect(BodyPartHitRules.blowPoint(target: middle, attacker: middle) == middle)
     }
 
-    @Test func anArrowOnTheHeadHitsHarderAndHurtsTheLimb() throws {
+    @Test func onlyAProjectileHurtsTheLimbAndThePerksScaleIt() throws {
         let (coordinator, world) = try Self.coordinator()
         world.values[Self.target] = [BodyPartHitTestsValues.health: 200]
+        world.perkFactors[.adjustLimbDamage] = 1.5
         world.struckParts[Self.target] = StruckBodyPart(
-            partType: 1, node: "NPC Head", damageMultiplier: 2, healthPercent: 5, actorValue: 25
+            partType: 1, node: "NPC Head", healthPercent: 5, actorValue: 25
         )
-        coordinator.shared.damage.applyHealthDamage(
-            10, to: Self.target, attacker: nil, kind: .ranged, at: SIMD3(0, 0, 120)
+        let damage = coordinator.shared.damage
+        damage.applyHealthDamage(
+            10, to: Self.target, attacker: .player, kind: .ranged, at: SIMD3(0, 0, 120)
         )
-        #expect(world.damage.last?.amount == 20)
+        #expect(world.damage.last?.amount == 10)
         #expect(world.limbDamage.map(\.key) == [Self.target])
         #expect(world.limbDamage.map(\.index) == [25])
-        #expect(world.limbDamage.first?.amount == 200)
-        coordinator.shared.damage.applyHealthDamage(10, to: Self.target, attacker: nil)
-        #expect(world.limbDamage.count == 1, "a hit with no attack behind it finds no part")
+        #expect(world.limbDamage.first?.amount == 150)
+        damage.applyHealthDamage(10, to: Self.target, attacker: nil, kind: .ranged, at: .zero)
+        #expect(world.limbDamage.last?.amount == 100, "a trap has no perks")
+        damage.applyHealthDamage(10, to: Self.target, attacker: .player, kind: .melee)
+        damage.applyHealthDamage(10, to: Self.target, attacker: nil)
+        #expect(world.limbDamage.count == 2)
+    }
+
+    @Test func aBlowLooksForThePartFromTheWeaponThatStruck() throws {
+        let (coordinator, world) = try Self.coordinator()
+        let damage = coordinator.shared.damage
+        damage.applyHealthDamage(1, to: Self.target, attacker: .player, kind: .melee)
+        #expect(world.struckAims.last?.z == PlayerCapsule.standard.height / 2)
+        world.nodePoints = ["Weapon": SIMD3(40, 0, 80), "Shield": SIMD3(-40, 0, 80)]
+        damage.applyHealthDamage(
+            1, to: Self.target, attacker: .player, kind: .melee, at: SIMD3(60, 0, 60)
+        )
+        #expect(world.struckAims.last == SIMD3(40, 0, 80))
+        var blow = CombatBlow(attacker: .player, handType: .dagger, baseDamage: 1)
+        blow.hand = .left
+        coordinator.loopWorld.applyCombatBlow(1, to: Self.target, blow: blow)
+        #expect(world.struckAims.last == SIMD3(-40, 0, 80))
+        damage.applyHealthDamage(
+            1, to: Self.target, attacker: .player, kind: .ranged, at: SIMD3(60, 0, 60)
+        )
+        #expect(world.struckAims.last == SIMD3(60, 0, 60), "an arrow strikes where it touches")
+    }
+
+    @Test func anNPCsBloodStartsBesideTheMiddleOfItsTarget() throws {
+        let (coordinator, world) = try Self.coordinator()
+        let attacker = ReferenceKey.generated(2)
+        world.actors = [
+            CombatActorObservation(key: Self.target, feet: SIMD3(100, 0, 0)),
+            CombatActorObservation(key: attacker, feet: .zero)
+        ]
+        world.struckParts[Self.target] = StruckBodyPart(
+            partType: 0, node: "NPC Spine", bloodImpactDataSet: Self.bloodSet
+        )
+        for _ in 0 ..< 8 {
+            coordinator.shared.damage.applyHealthDamage(
+                1, to: Self.target, attacker: attacker, kind: .melee
+            )
+        }
+        #expect(!world.sweeps.isEmpty)
+        #expect(world.sweeps.allSatisfy { abs($0.first.x - 68) < 0.01 })
+        #expect(world.sweeps.allSatisfy { $0.direction.x > 0 })
     }
 
     @Test func aSwingAndAnArrowCarryTheirContactPoint() throws {

@@ -150,6 +150,11 @@ nonisolated extension MeleeStrikeHand {
         default: [right]
         }
     }
+
+    /// The hand that holds weapon `index` of `weapons(right:left:)`.
+    func hand(ofWeapon index: Int) -> MeleeStrikeHand {
+        self == .left || index > 0 ? .left : .right
+    }
 }
 
 extension MeleeCombatRuntime {

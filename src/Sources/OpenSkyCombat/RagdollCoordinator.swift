@@ -285,6 +285,24 @@ extension RagdollCoordinator: RagdollWorldSeam {
         world.ragdollPose(of: key).flatMap(definition(for:))
     }
 
+    public func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String] {
+        guard
+            let pose = world.ragdollPose(of: key),
+            let bone = definition(for: pose)?.closestBone(
+                to: point, animatedBoneMatrices: pose.animatedBoneMatrices,
+                actorToWorld: pose.actorToWorld
+            )
+        else { return [] }
+        var nodes: [String] = []
+        var index = bone.boneIndex
+        while pose.skeleton.bones.indices.contains(index), nodes.count < pose.skeleton.boneCount {
+            nodes.append(pose.skeleton.bones[index].name)
+            index = pose.skeleton.parentIndices.indices.contains(index)
+                ? pose.skeleton.parentIndices[index] : -1
+        }
+        return nodes
+    }
+
     public func ragdollActor(for key: ReferenceKey) -> RagdollActor? {
         guard
             let pose = world.ragdollPose(of: key),

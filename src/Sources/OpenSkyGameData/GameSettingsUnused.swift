@@ -60,8 +60,9 @@ nonisolated public enum GameSettingUnusedReason: String, CaseIterable, Sendable 
     /// Impact particle models the game loads once at start and never places, as OpenSky
     /// observed. Nothing on screen comes from them.
     case preloadOnly
-    /// Settings of the explode and dismember marks. The game rolls both on a killing blow,
-    /// but no step acts on a mark, so nothing explodes or is cut
+    /// Settings of values a hit only notes. The game rolls the explode and dismember marks
+    /// on a killing blow and scales the limb damage kept with a hit on the player, but no
+    /// step acts on them
     /// (docs/skyrim/formats/body-parts.md).
     case unusedMark
 }
@@ -124,7 +125,8 @@ nonisolated public enum GameSettingsUnused: Sendable {
         .favourPoints: ["iFavorPointsRestore"],
         .preloadOnly: ["sImpactParticleMetalDefault", "sImpactParticleWoodDefault"],
         .unusedMark: [
-            "iCombatDismemberPartChance", "iCombatExplodePartChance", "sDismemberParticleDefault"
+            "fCombatPlayerLimbDamageMult", "iCombatDismemberPartChance",
+            "iCombatExplodePartChance", "sDismemberParticleDefault"
         ]
     ]
 }
@@ -221,7 +223,6 @@ nonisolated private let firearmsSettings = [
     "fDamageToWeaponMeleeMult",
     "fGrenadeFriction",
     "fGrenadeRestitution",
-    "fGunParticleCameraDistance",
     "fGunShellDirectionRandomize",
     "fGunShellEjectSpeed",
     "fGunSpreadArmBase",

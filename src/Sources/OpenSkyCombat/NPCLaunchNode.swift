@@ -2,12 +2,21 @@
 // paragraph on launch nodes.
 
 public import OpenSkyActorsInterface
+import OpenSkyCombatInterface
 
 nonisolated public enum NPCLaunchNode {
     /// The node a bow or staff user launches from, in its own 3D.
     public static let weapon = "Weapon"
     /// The node a crossbow user launches from.
     public static let crossbow = "NPC R MagicNode [RMag]"
+    /// The node of the weapon in the left hand.
+    static let leftWeapon = "Shield"
+
+    /// The node of the weapon a blow of `hand` strikes with.
+    static func weapon(in hand: MeleeStrikeHand) -> String {
+        hand == .left ? leftWeapon : weapon
+    }
+
     /// Without a node, a shot starts this far above the actor's position.
     public static let fallbackHeight: Float = 96
 

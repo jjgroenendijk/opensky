@@ -169,7 +169,8 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     ) -> Bool {
         shared.damage.applyHealthDamage(
             amount, to: target, attacker: meleeAttacker.key, kind: .melee,
-            weapon: shared.melee?.landingWeapon, at: point
+            weapon: shared.melee?.landingWeapon, at: point,
+            hand: shared.melee?.landingHand ?? .right
         )
     }
 

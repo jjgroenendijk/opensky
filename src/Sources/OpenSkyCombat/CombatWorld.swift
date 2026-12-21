@@ -149,10 +149,10 @@ public protocol CombatWorld: AnyObject {
     func damageStamina(by amount: Float, of key: ReferenceKey)
     /// Holds the player's stamina regeneration for `fBowZoomStaminaRegenDelay`.
     func pauseBowZoomStamina()
-    /// The part of `target`'s body part data that a hit struck: the part nearest
-    /// `point`, or, with no point, the part nearest the attacker's torso.
+    /// The part of `target`'s body part data on the hit body closest to `point`, or on the
+    /// first parent node that belongs to a part.
     func struckBodyPart(
-        of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
+        of target: ReferenceKey, closestTo point: SIMD3<Float>
     ) -> StruckBodyPart?
     /// `key`'s base actor value at AVIF `index`.
     func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float?

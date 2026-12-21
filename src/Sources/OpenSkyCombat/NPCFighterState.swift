@@ -1,3 +1,4 @@
+import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 
 /// What each archer holds between steps, by archer.
@@ -14,6 +15,8 @@ struct NPCArcherState {
 nonisolated public struct NPCSwingState: Equatable, Sendable {
     /// The attack each NPC's pick chose for its swing in progress.
     public internal(set) var pickedAttacks: [ReferenceKey: NPCAttack] = [:]
+    /// The hand of the blow that lands now.
+    var landingHand = MeleeStrikeHand.right
     /// The NPCs that keep facing their target through a melee attack.
     public internal(set) var attackTracks: [ReferenceKey: CombatAttackTrack] = [:]
 }

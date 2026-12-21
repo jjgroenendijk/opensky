@@ -23,6 +23,8 @@ struct CombatNPCBlowLanding {
     let staggers: StaggerSettings
     /// The bash damage ranges.
     var powerAttacks = PowerAttackSettings.vanilla
+    /// The hand whose weapon lands.
+    var hand = MeleeStrikeHand.right
 
     /// What a blow leaves for the runtime to note.
     struct BlowReaction {
@@ -53,7 +55,8 @@ struct CombatNPCBlowLanding {
     ) -> BlowReaction {
         let (actor, feet) = actor
         let (weapon, attack) = strike
-        let blow = Self.blow(by: actor, weapon: weapon, attack: attack)
+        var blow = Self.blow(by: actor, weapon: weapon, attack: attack)
+        blow.hand = hand
         let damage = damage(of: blow, weapon: weapon, on: target)
         let landed = world.applyCombatBlow(damage.applied, to: target, blow: blow)
         if landed {

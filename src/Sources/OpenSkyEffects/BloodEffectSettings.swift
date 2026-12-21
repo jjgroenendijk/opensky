@@ -44,6 +44,8 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
     public var weaponBloodFadeDuration: Float = 60
     /// `fWeaponBloodFalloffThreshold`: below this strength the blood is gone.
     public var weaponBloodFalloffThreshold: Float = 0.07
+    /// `fGunParticleCameraDistance`: past this from the camera a projectile leaves no mark.
+    public var projectileMarkDistance: Float = 2048
     /// `sBloodSplatterColor01OPTFilename`, `...Alpha01OPT...`, `sBloodSplatterFlare01Filename`.
     public var splatterColorTexture = "Textures\\Blood\\ScreenBloodColor01OPT.dds"
     public var splatterAlphaTexture = "Textures\\Blood\\ScreenBloodAlpha01OPT.dds"
@@ -81,7 +83,8 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
             ("fBloodSplatterFlareOffsetScale", \.flareOffsetScale),
             ("fWeaponBloodLifetime", \.weaponBloodLifetime),
             ("fWeaponBloodFadeDuration", \.weaponBloodFadeDuration),
-            ("fWeaponBloodFalloffThreshold", \.weaponBloodFalloffThreshold)
+            ("fWeaponBloodFalloffThreshold", \.weaponBloodFalloffThreshold),
+            ("fGunParticleCameraDistance", \.projectileMarkDistance)
         ]
         for (editorID, keyPath) in numbers {
             store.read(editorID, into: &settings, keyPath)

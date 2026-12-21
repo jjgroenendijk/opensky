@@ -16,6 +16,9 @@ public protocol RagdollPort: AnyObject {
     func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition?
     @discardableResult func dismember(_ key: ReferenceKey) -> Bool
     @discardableResult func decapitate(_ key: ReferenceKey) -> Bool
+    /// The skeleton node of the hit body of `key` closest to `point`, then that node's
+    /// parents up to the root. Empty when the actor has no hit bodies.
+    func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String]
     func dropPlayerBody()
     @discardableResult func knockDown(
         _ key: ReferenceKey,

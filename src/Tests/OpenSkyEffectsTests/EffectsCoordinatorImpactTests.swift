@@ -14,9 +14,7 @@ import Testing
 
 @MainActor
 private final class FeetWorld: EffectsWorld {
-    var effectCamera: VisualEffectRuntime.CameraPose? {
-        nil
-    }
+    var effectCamera: VisualEffectRuntime.CameraPose?
 
     func effectTransform(of _: ReferenceKey) -> float4x4? {
         var transform = matrix_identity_float4x4
@@ -89,6 +87,15 @@ struct EffectsCoordinatorImpactTests {
         #expect(SIMD2(decal.center.x, decal.center.y) == SIMD2(12, 22))
         #expect(effects.impactCount == 1)
         #expect(effects.lastImpact?.decal == Self.decal)
+    }
+
+    @Test func aProjectileLeavesNoMarkFarFromTheCamera() {
+        let world = FeetWorld()
+        let effects = EffectsCoordinator(world: world)
+        #expect(effects.showsProjectileMark(at: SIMD3(9000, 0, 0)), "no camera, no limit")
+        world.effectCamera = VisualEffectRuntime.CameraPose(eye: SIMD3(100, 0, 0), target: .zero)
+        #expect(effects.showsProjectileMark(at: SIMD3(2148, 0, 0)))
+        #expect(!effects.showsProjectileMark(at: SIMD3(2149, 0, 0)))
     }
 
     @Test func sprayedBloodLeavesItsDecalAloneOnTheSurface() {

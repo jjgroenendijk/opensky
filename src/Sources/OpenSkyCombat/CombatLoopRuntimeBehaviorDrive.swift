@@ -97,7 +97,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         guard let bow = blow.bow else {
             owner.archers.firingHolds[actor.key] = nil
             guard contact else { return }
-            for swung in blow.swing.weapons {
+            for (index, swung) in blow.swing.weapons.enumerated() {
+                owner.swings.landingHand = blow.swing.hand.hand(ofWeapon: index)
                 resolveContact(actor: actor, weapon: swung, target: target, world: world)
             }
             return
@@ -389,6 +390,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
             staggers: owner.tuning.staggers
         )
         landing.powerAttacks = owner.tuning.powerAttacks
+        landing.hand = owner.swings.landingHand
         return landing
     }
 
