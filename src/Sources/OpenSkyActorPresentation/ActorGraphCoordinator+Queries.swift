@@ -25,6 +25,11 @@ extension ActorGraphCoordinator {
         setMotion(motion, for: actor)
     }
 
+    /// The drive's sneak state, or a package's sneak stance before the drive set one.
+    public func isSneaking(_ actor: ReferenceKey) -> Bool {
+        motions[actor]?.isSneaking ?? packageSneaking.contains(actor)
+    }
+
     /// Raises `event` on the actor's graph. False when it runs none or lacks the event.
     /// An arriving actor stops before its furniture entry plays
     /// (docs/skyrim/world/furniture.md#arriving-at-the-seat), so while the graph still walks after
@@ -32,6 +37,12 @@ extension ActorGraphCoordinator {
     @discardableResult
     public func raise(_ event: String, on actor: ReferenceKey) -> Bool {
         guard let entry = running[actor] else { return false }
+        // `bIsSynced` is true only while a kill move half plays, so the graph is in a pair.
+        let isSynced = entry.instance.variable(named: SyncedActionRefusal.syncedVariable)?
+            .boolValue ?? false
+        guard !SyncedActionRefusal.refuses(event, isSynced: isSynced, inPair: true) else {
+            return false
+        }
         guard entry.shown.isMoving, !entry.gait.shown(entry.motion).isMoving else {
             return entry.instance.raiseEvent(named: event)
         }
@@ -45,8 +56,19 @@ extension ActorGraphCoordinator {
         return entry.instance.handledEvent(named: event)
     }
 
+    public func wouldTake(_ event: String, on actor: ReferenceKey) -> Bool {
+        running[actor]?.instance.wouldTakeEvent(named: event) ?? false
+    }
+
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
         running[actor]?.instance.variable(named: name)
+    }
+
+    public func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
+        guard let entry = running[actor] else { return nil }
+        let travel = entry.rootTravel ?? .zero
+        entry.rootTravel = collecting ? .zero : nil
+        return travel
     }
 
     @discardableResult

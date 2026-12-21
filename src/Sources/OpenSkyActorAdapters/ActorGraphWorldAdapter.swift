@@ -140,9 +140,16 @@ extension ActorGraphWorldAdapter {
         func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey) {
             let game = owner.game
             let idles = game.idleWorld.idles
+            // A paired clip's root X and Y turns add to the tilt; the pair places the body.
+            if idles.pairs.contains(where: { $0.lead == actor || $0.partner == actor }) {
+                guard step.tiltTurn != .zero else { return }
+                game.streamer.actors.adjustTilt(
+                    of: actor, adding: step.tiltTurn, clearingUnflagged: false
+                )
+                return
+            }
             guard
                 idles.furnitureResolution.uses[actor] == nil, idles.rootMotion(of: actor) == nil,
-                !idles.pairs.contains(where: { $0.lead == actor || $0.partner == actor }),
                 game.dragonFlight.phase(of: actor) == .grounded
             else { return }
             game.streamer.moveStandingActor(

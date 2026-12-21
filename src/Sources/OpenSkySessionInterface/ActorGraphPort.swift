@@ -15,10 +15,13 @@ public protocol ActorGraphPort: AnyObject {
     /// Whether a transition started on the event since `raise` sent it; nil until the
     /// actor's graph has updated since then.
     func handled(_ event: String, on actor: ReferenceKey) -> Bool?
+    /// Whether an active node of the actor's graph has a transition on the event now.
+    func wouldTake(_ event: String, on actor: ReferenceKey) -> Bool
     func readout(for actor: ReferenceKey) -> ActorGraphReadout?
     func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey)
     /// Crouches or stands the actor up, moving or not.
     func setSneaking(_ sneaks: Bool, for actor: ReferenceKey)
+    func isSneaking(_ actor: ReferenceKey) -> Bool
     @discardableResult func setVariable(
         _ value: BehaviorVariableValue,
         named name: String,
@@ -31,5 +34,8 @@ public protocol ActorGraphPort: AnyObject {
     func awaitEvent(_ event: String, on actor: ReferenceKey) -> UInt64?
     func tick(deltaTime: Float)
     func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
+    /// The root travel the actor's graph gave since the last call, whatever drives the
+    /// actor; nil without a running graph. Travel is kept only while `collecting`.
+    func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel?
     func variableResolution(player: BehaviorVariableStore?) -> GraphVariableResolution
 }

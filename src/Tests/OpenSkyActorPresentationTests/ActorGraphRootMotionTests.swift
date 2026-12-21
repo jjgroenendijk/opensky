@@ -2,6 +2,7 @@
 
 @testable import OpenSkyActorPresentation
 import OpenSkyBehavior
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -37,5 +38,18 @@ struct ActorGraphRootMotionTests {
         ))
         #expect(step.headingTurn == 0)
         #expect(simd_distance(step.displacement, SIMD2(0, 10)) < 0.001)
+    }
+
+    /// The whole travel keeps the vertical part and turns the local axes to the heading,
+    /// whatever drives the actor; a motion that is not extracted travels nowhere.
+    @Test func theWholeTravelKeepsTheRiseAndFollowsTheHeading() {
+        var motion = Self.motion(forward: 10, turn: 0.5)
+        motion.translation.z = 3
+        let travel = ActorGraphRootMotion.travel(motion, heading: .pi / 2, scale: 2)
+        #expect(simd_distance(travel.displacement, SIMD3(20, 0, 6)) < 0.001)
+        #expect(abs(travel.yawTurn) > 0.4)
+        motion.isExtracted = false
+        #expect(ActorGraphRootMotion.travel(motion, heading: 0, scale: 1) == .zero)
+        #expect(ActorGraphRootMotion.travel(nil, heading: 0, scale: 1) == .zero)
     }
 }

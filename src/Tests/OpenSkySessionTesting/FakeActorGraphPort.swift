@@ -20,10 +20,14 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var raiseResult = false
     public var handledCalls: [(event: String, actor: ReferenceKey)] = []
     public var handledResult: Bool?
+    public var wouldTakeCalls: [(event: String, actor: ReferenceKey)] = []
+    public var wouldTakeResult = false
     public var readoutCalls: [ReferenceKey] = []
     public var readoutResult: ActorGraphReadout?
     public var setMotionCalls: [(motion: ActorGraphMotion, actor: ReferenceKey)] = []
     public var setSneakingCalls: [(sneaks: Bool, actor: ReferenceKey)] = []
+    public var isSneakingCalls: [ReferenceKey] = []
+    public var isSneakingResult = false
     public var setVariableCalls: [SetVariableCall] = []
     public var setVariableResult = false
     public var giveBackCalls: [ReferenceKey] = []
@@ -35,6 +39,8 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var tickCalls: [Float] = []
     public var variableCalls: [(name: String, actor: ReferenceKey)] = []
     public var variableResult: BehaviorVariableValue?
+    public var takeRootTravelCalls: [(actor: ReferenceKey, collecting: Bool)] = []
+    public var takeRootTravelResult: GraphRootTravel?
     public var variableResolutionCalls: [BehaviorVariableStore?] = []
     public var variableResolutionResult: GraphVariableResolution?
 
@@ -84,6 +90,11 @@ nonisolated extension FakeActorGraphPort {
         return handledResult
     }
 
+    public func wouldTake(_ event: String, on actor: ReferenceKey) -> Bool {
+        wouldTakeCalls.append((event: event, actor: actor))
+        return wouldTakeResult
+    }
+
     public func readout(for actor: ReferenceKey) -> ActorGraphReadout? {
         readoutCalls.append(actor)
         return readoutResult
@@ -95,6 +106,11 @@ nonisolated extension FakeActorGraphPort {
 
     public func setSneaking(_ sneaks: Bool, for actor: ReferenceKey) {
         setSneakingCalls.append((sneaks: sneaks, actor: actor))
+    }
+
+    public func isSneaking(_ actor: ReferenceKey) -> Bool {
+        isSneakingCalls.append(actor)
+        return isSneakingResult
     }
 
     @discardableResult
@@ -132,6 +148,11 @@ nonisolated extension FakeActorGraphPort {
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
         variableCalls.append((name: name, actor: actor))
         return variableResult
+    }
+
+    public func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
+        takeRootTravelCalls.append((actor: actor, collecting: collecting))
+        return takeRootTravelResult
     }
 
     public func variableResolution(player: BehaviorVariableStore?) -> GraphVariableResolution {

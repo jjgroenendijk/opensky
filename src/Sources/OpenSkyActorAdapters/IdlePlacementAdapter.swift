@@ -32,6 +32,7 @@ public protocol IdlePlacementHost: AnyObject, SendableMetatype {
     var actorRecords: (any ActorRecordsPort)? { get }
     var cinematicCamera: any CinematicCameraPort { get }
     var combat: any CombatPort { get }
+    var dragonFlight: any DragonFlightPort { get }
 }
 
 /// Part of `IdleWorldAdapter`, over its own narrow host.
@@ -65,6 +66,7 @@ extension IdlePlacementAdapter {
             presence.area = game.packages.sandboxArea(of: $0.key)
             presence.packageIdles = current[$0.key].flatMap(packageIdleList)
             presence.isStill = game.streamer.isActorWalking($0.key) == false
+            presence.isFlying = game.dragonFlight.phase(of: $0.key) != .grounded
             return presence
         }
         // The player has no package, so it takes no marker; a script idle still plays.
@@ -108,6 +110,15 @@ extension IdlePlacementAdapter {
             .map { PairedActorPose(feet: $0.feet, heading: $0.heading) }
     }
 
+    public func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?) {
+        game.scripts.bridge?.killActor(actor, killer: killer)
+    }
+
+    public func endPairedTilt(of actor: ReferenceKey) {
+        guard actor != .player else { return }
+        game.streamer.actors.adjustTilt(of: actor, adding: .zero, clearingUnflagged: true)
+    }
+
     public func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose) {
         guard let gameSession = game.gameSession else { return }
         if actor == .player {
@@ -139,6 +150,10 @@ extension IdlePlacementAdapter {
         game.combat.clearPlayerAttackState()
     }
 
+    public func idleGraphFlag(_ name: String, on actor: ReferenceKey) -> Bool {
+        game.actorGraphWorld.graphs.variable(named: name, on: actor)?.boolValue == true
+    }
+
     public func runsOwnGraph(_ actor: ReferenceKey) -> Bool {
         game.actorGraphWorld.graphs.instance(of: actor) != nil
     }
@@ -151,11 +166,11 @@ extension IdlePlacementAdapter {
         return true
     }
 
-    public func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool? {
+    public func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool {
         guard actor == .player else {
-            return game.actorGraphWorld.graphs.handled(name, on: actor)
+            return game.actorGraphWorld.graphs.wouldTake(name, on: actor)
         }
-        return true
+        return game.gameSession?.locomotion.graph?.wouldTakeEvent(named: name) ?? false
     }
 }
 

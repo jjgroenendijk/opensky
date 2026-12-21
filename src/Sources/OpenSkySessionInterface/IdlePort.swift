@@ -12,10 +12,22 @@ public protocol IdlePort: AnyObject {
         target: ReferenceKey?,
         ignoringConditions: Bool
     ) -> IdleReport?
+    /// True when a kill move holds `actor`'s death back; the attempt is noted.
+    func holdsDeath(of actor: ReferenceKey) -> Bool
+    /// `KillActor` or `KillMoveEnd` ends `actor`'s kill-move hold.
+    func endKillMoveHold(of actor: ReferenceKey, on event: String) -> KillMoveHoldEnd
+    /// `PlayIdle`: nil when the call returns true.
+    func playScriptedIdle(
+        _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?,
+        isKnockedDown: Bool
+    ) -> ScriptedIdleRefusal?
     func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]
     ) -> [(event: String, travel: IdleClipTravel?)]
+    func loadedActionClips(
+        _ action: String, for actor: ReferenceKey, motion: ReferenceMotionFacts?
+    ) -> [(event: String, travel: IdleClipTravel)]?
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?

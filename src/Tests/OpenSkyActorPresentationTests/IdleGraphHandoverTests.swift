@@ -80,4 +80,17 @@ struct IdleGraphHandoverTests {
         idles.sessions[Self.actor]?.playing?.source = "furniture entry"
         #expect(idles.playsSeatIdle(Self.actor))
     }
+
+    /// A refused `PlayIdle` stops the current idle only when the graph's `bForceIdleStop`
+    /// is true (docs/skyrim/animation/idle-runtime.md#papyrus-playidle).
+    @Test func aRefusalStopsTheIdleOnlyWithForceIdleStop() throws {
+        let world = Self.world(graphRuns: true)
+        let idles = IdleCoordinator(world: world, data: nil)
+        idles.sessions[Self.actor] = try IdleCoordinator.Session(playing: Self.playing(end: 10))
+        #expect(idles.forcingIdleStop(.conditions, on: Self.actor) == .conditions)
+        #expect(idles.sessions[Self.actor] != nil)
+        world.graphFlags.insert("bForceIdleStop")
+        #expect(idles.forcingIdleStop(.conditions, on: Self.actor) == .conditions)
+        #expect(idles.sessions[Self.actor] == nil)
+    }
 }

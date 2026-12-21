@@ -89,6 +89,8 @@ struct IdleBlendedTravelTests {
 
     @Test func aRootMotionGivesItsTravelAtTheEnd() {
         let travel = IdleClipTravel(Self.motion(seconds: 1.5, to: SIMD3(0, 2048, -2048)))
-        #expect(travel == IdleClipTravel(travel: SIMD3(0, 2048, -2048), seconds: 1.5))
+        #expect(travel.travel == SIMD3(0, 2048, -2048) && travel.seconds == 1.5)
+        // One straight key: the last 1/30 s moves at the clip's even flat speed.
+        #expect(abs(travel.endSpeed - 2048 / 1.5) < 0.01)
     }
 }

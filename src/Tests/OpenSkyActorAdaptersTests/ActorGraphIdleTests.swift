@@ -3,6 +3,7 @@
 import Foundation
 import OpenSkyActorAdapters
 @testable import OpenSkyActorPresentation
+import OpenSkyBehavior
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -55,7 +56,9 @@ struct ActorGraphIdleTests {
         #expect(host.fakeCinematicCamera.startShakeCalls.map(\.strength) == [2])
         #expect(host.fakeHeadTracking.setHeadTrackingCalls.map(\.actor) == [Self.actor])
         #expect(host.fakeEffectGraphs.deliverCalls.map(\.event) == ["FootLeft"])
-        #expect(events.playAnimationSound(editorID: "NPCFoot", source: Self.actor, at: .zero))
+        #expect(events.playAnimationSound(
+            editorID: "NPCFoot", source: Self.actor, node: nil, at: .zero
+        ))
         events.stopAnimationSound(editorID: "NPCFoot", source: Self.actor)
         events.releaseAnimationSound(editorID: "NPCFoot", source: Self.actor)
         #expect(!events.playSoundType(2, source: Self.actor, at: .zero), "no sound director")
@@ -161,6 +164,21 @@ struct ActorGraphIdleTests {
         #expect(idles.synchronizedMark(of: Self.actor) == nil)
     }
 
+    /// A pair's end clears the unflagged tilt of an NPC only; a graph flag reads the graph.
+    @Test func aPairsEndClearsAnNPCsTiltAndAFlagReadsTheGraph() throws {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        idles.endPairedTilt(of: .player)
+        idles.endPairedTilt(of: Self.actor)
+        #expect(host.fakeStreamer.actors.adjustTiltCalls.map(\.actor) == [Self.actor])
+        #expect(host.fakeStreamer.actors.adjustTiltCalls.first?.clearingUnflagged == true)
+        let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
+        #expect(!idles.idleGraphFlag("bForceIdleStop", on: Self.actor))
+        graphs.variableResult = .bool(true)
+        #expect(idles.idleGraphFlag("bForceIdleStop", on: Self.actor))
+        #expect(idles.idleRealSeconds == nil)
+        idles.killHeldActor(Self.actor, killer: .player)
+    }
+
     @Test func anActorWithoutARunningGraphRunsNoGraphOfItsOwn() throws {
         let idles = IdleWorldAdapter(game: host, stage: nil)
         let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
@@ -168,14 +186,15 @@ struct ActorGraphIdleTests {
         #expect(graphs.instanceCalls == [Self.actor])
     }
 
-    /// The player's graph always takes a pair's end; an NPC's graph is asked.
-    @Test func aPairEndIsHandledByThePlayerAndAskedOfAnNPCsGraph() throws {
+    /// An NPC's graph is asked whether it takes a pair's end; with no session the player's
+    /// graph takes nothing.
+    @Test func aPairEndIsAskedOfTheGraph() throws {
         let idles = IdleWorldAdapter(game: host, stage: nil)
         let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
-        graphs.handledResult = false
-        #expect(idles.idleEventHandled("PairEnd", on: .player) == true)
-        #expect(idles.idleEventHandled("PairEnd", on: Self.actor) == false)
-        #expect(graphs.handledCalls.map(\.actor) == [Self.actor])
+        graphs.wouldTakeResult = true
+        #expect(!idles.idleEventWouldBeTaken("PairEnd", on: .player))
+        #expect(idles.idleEventWouldBeTaken("PairEnd", on: Self.actor))
+        #expect(graphs.wouldTakeCalls.map(\.actor) == [Self.actor])
         idles.holdSynchronizedClips(true, of: Self.actor)
         idles.holdSynchronizedClips(true, of: .player)
         idles.cancelKillCam()
