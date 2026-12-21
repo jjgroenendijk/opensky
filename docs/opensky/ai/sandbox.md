@@ -13,14 +13,35 @@ The game's sandbox rules are on [the Skyrim page](../../skyrim/ai/sandbox.md).
 
 OpenSky reads Allow Eating
 (position 1), Allow Sleeping (2), Allow Conversation (3), Allow Idle Markers (4), Allow
-Sitting (5), Energy (8), and Allow Special Furniture (9). A missing Allow Conversation counts
-as on.
+Sitting (5), Allow Wandering (6), Energy (8), and Allow Special Furniture (9). A missing Allow
+Conversation or Allow Wandering counts as on. A missing Allow Special Furniture takes the value of
+Allow Sitting.
+
+## The choice
+
+`PackageProcedureMachine` is pure, so it cannot look for chairs itself. It works in steps:
+
+1. The machine returns `seekActivities` with its area and the kinds it allows.
+2. `FurnitureCoordinator.sandboxOffers` answers with the free seats, and
+   `IdleCoordinator.sandboxMarkers` with the free idle markers whose conditions pass.
+3. The machine turns the offers into candidates and picks one by weight. `SandboxWeights` holds
+   the counter of each kind.
+4. For a seat, it asks for a reservation with `reserveSeat`. When another actor took the seat in
+   the meantime, the actor wanders. For a marker, `IdleSearchArea.wanted` tells the idle runtime
+   which one to claim.
+
+The list is built when the actor must pick, and at no other time.
+
+A meal or a night has a start time. `servedSlot` holds the start of the last one that made the
+actor choose, so each slot cuts only one activity. A sleeper whose time runs out at night gets a new
+duration and stays in bed.
 
 ## Settings
 
 OpenSky uses the defaults from the Creation Kit wiki table, and a plugin that adds one overrides it.
 
-OpenSky reads only the `fSandbox...` names.
+OpenSky reads only the `fSandbox...` names. A night starts between `fSandboxSleepStartMin` (19)
+and `fSandboxSleepStartMax` (1, on the next day).
 
 ## Game hours
 

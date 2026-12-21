@@ -323,38 +323,62 @@ struct FurnitureCoordinatorTests {
         #expect(furniture.greet(farmer))
         #expect(furniture.occupancies[farmer] == nil)
     }
+}
 
+extension FurnitureCoordinatorTests {
     private static let area = SandboxSeatRequest(
         center: .zero, radius: 500, height: -100 ... 150,
         sits: true, sleeps: false, usesSpecialFurniture: false
     )
 
-    @Test func aSandboxTakesTheNearestAllowedSeatAndNotTheSameFurnitureTwice() throws {
+    @Test func aSandboxIsOfferedEachFreeSeatInItsArea() throws {
         let world = world()
         let furniture = FurnitureCoordinator(world: world)
-        let first = try #require(furniture.sandboxSeat(for: farmer, in: Self.area))
-        #expect(first.furniture == bench)
-        #expect(first.index == 0)
-        furniture.releaseReservations(of: farmer)
-        // The far chair is outside the area, so the bench was the only choice.
-        #expect(furniture.sandboxSeat(for: farmer, in: Self.area) == nil)
+        let offers = furniture.sandboxOffers(for: farmer, in: Self.area)
+        // The far chair is outside the area.
+        let indices = offers.compactMap { offer -> Int? in
+            guard case let .seat(furniture, index, _, _) = offer, furniture == bench else {
+                return nil
+            }
+            return index
+        }
+        #expect(indices.count == offers.count && indices.first == 0)
+        let first = try #require(furniture.sandboxSeat(for: farmer, in: bench, index: 0))
+        #expect(first.furniture == bench && first.index == 0)
+        let other = ReferenceKey.plugin(name: "seat.esm", objectID: 0xFFF)
+        #expect(furniture.sandboxSeat(for: other, in: bench, index: 0) == nil)
+        #expect(
+            furniture.sandboxOffers(for: other, in: Self.area).count == offers.count - 1
+        )
+        #expect(furniture.sandboxSeat(for: farmer, in: bench, index: 99) == nil)
+    }
+
+    @Test func specialFurnitureGivesOneOffer() {
+        let world = world()
+        world.special = [bench]
+        let area = SandboxSeatRequest(
+            center: .zero, radius: 500, height: -100 ... 150,
+            sits: false, sleeps: false, usesSpecialFurniture: true
+        )
+        let offers = FurnitureCoordinator(world: world).sandboxOffers(for: farmer, in: area)
+        #expect(offers.count == 1)
     }
 
     @Test func aSandboxSkipsIgnoredSpecialAndOwnedFurniture() {
         let world = world()
         let furniture = FurnitureCoordinator(world: world)
         world.special = [bench]
-        #expect(furniture.sandboxSeat(for: farmer, in: Self.area) == nil)
+        #expect(furniture.sandboxOffers(for: farmer, in: Self.area).isEmpty)
         world.special = []
         world.ownedByOthers = [bench]
-        #expect(furniture.sandboxSeat(for: farmer, in: Self.area) == nil)
+        #expect(furniture.sandboxOffers(for: farmer, in: Self.area).isEmpty)
         world.ownedByOthers = []
         world.seats[bench] = world.seats[bench]?.map {
             var seat = $0
             seat.rules = FurnitureRules(ignoredBySandbox: true)
             return seat
         }
-        #expect(furniture.sandboxSeat(for: farmer, in: Self.area) == nil)
+        #expect(furniture.sandboxOffers(for: farmer, in: Self.area).isEmpty)
     }
 }
 

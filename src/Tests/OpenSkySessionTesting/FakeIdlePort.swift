@@ -51,6 +51,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var recordFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse?)] = []
     public var lastKillMoveMiss: KillMoveMiss?
     public var pairs: [PairedAnimationPlay] = []
+    public var sandboxMarkersCalls: [(actor: ReferenceKey, area: IdleSearchArea)] = []
+    public var sandboxMarkersResult: [SandboxOffer] = []
     public var removeDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
     public var rootMotionCalls: [ReferenceKey] = []
     public var rootMotionResult: (motion: AnimationRootMotion, elapsed: Float)?
@@ -308,6 +310,11 @@ nonisolated extension FakeIdlePort {
 
     public func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?) {
         recordFurnitureCalls.append((actor: actor, use: use))
+    }
+
+    public func sandboxMarkers(for actor: ReferenceKey, in area: IdleSearchArea) -> [SandboxOffer] {
+        sandboxMarkersCalls.append((actor: actor, area: area))
+        return sandboxMarkersResult
     }
 
     public func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {

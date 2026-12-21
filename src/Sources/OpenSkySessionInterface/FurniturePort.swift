@@ -19,7 +19,9 @@ public protocol FurniturePort: AnyObject {
         for actor: ReferenceKey,
         animation: UInt16?
     ) -> PackageSeat?
-    func sandboxSeat(for actor: ReferenceKey, in request: SandboxSeatRequest) -> PackageSeat?
+    func sandboxOffers(for actor: ReferenceKey, in request: SandboxSeatRequest) -> [SandboxOffer]
+    func sandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
+        -> PackageSeat?
     func setSittingRotation(degrees: Float)
     @discardableResult func sit(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy?
     var sittingRotation: Float { get }

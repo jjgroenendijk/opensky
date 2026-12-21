@@ -28,17 +28,12 @@ nonisolated public struct FurnitureSeatLedger: Sendable {
         traits: FurnitureActorTraits = FurnitureActorTraits(),
         hasKeyword: (FormID) -> Bool
     ) -> PackageSeat? {
-        let free = seats.indices.filter { index in
-            let holder = holders[SeatKey(furniture: furniture, index: index)]
-            return seats[index].isEnabled && (holder == nil || holder == actor)
+        let allowed = openSeats(in: furniture, seats: seats, actor: actor) {
+            Self.admits($0, traits: traits, hasKeyword: hasKeyword)
         }.sorted { first, second in
             guard let near else { return first < second }
             return simd_distance(seats[first].position, near)
                 < simd_distance(seats[second].position, near)
-        }
-        let allowed = free.filter {
-            seats[$0].rules.admits(traits) && seats[$0].keyword.map(hasKeyword) ?? true
-                && seats[$0].rules.useKeyword.map(hasKeyword) ?? true
         }
         let keyed = allowed.filter { seats[$0].keyword != nil }
         let open = allowed.filter { seats[$0].keyword == nil }
@@ -49,6 +44,26 @@ nonisolated public struct FurnitureSeatLedger: Sendable {
         }
         holders[SeatKey(furniture: furniture, index: index)] = actor
         return PackageSeat(furniture: furniture, index: index, seat: seats[index])
+    }
+
+    /// The seats that are free for `actor` and that pass `admits`.
+    func openSeats(
+        in furniture: ReferenceKey, seats: [FurnitureSeat], actor: ReferenceKey,
+        where admits: (FurnitureSeat) -> Bool
+    ) -> [Int] {
+        seats.indices.filter { index in
+            let holder = holders[SeatKey(furniture: furniture, index: index)]
+            return seats[index].isEnabled && (holder == nil || holder == actor)
+                && admits(seats[index])
+        }
+    }
+
+    /// Whether the furniture's rules let an actor with these traits and keywords use it.
+    static func admits(
+        _ seat: FurnitureSeat, traits: FurnitureActorTraits, hasKeyword: (FormID) -> Bool
+    ) -> Bool {
+        seat.rules.admits(traits) && seat.keyword.map(hasKeyword) ?? true
+            && seat.rules.useKeyword.map(hasKeyword) ?? true
     }
 
     /// Frees the seat, but only while `actor` still holds it.

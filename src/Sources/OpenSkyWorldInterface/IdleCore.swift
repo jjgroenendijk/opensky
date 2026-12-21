@@ -1,7 +1,7 @@
 import Foundation
 import OpenSkyBehavior
 import OpenSkyFormatsAnimation
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import simd
 
@@ -16,6 +16,8 @@ nonisolated public struct IdleSearchArea: Equatable, Sendable {
     public let minimumStep: Float
     public var previous: SIMD3<Float>?
     public var allowsMarkers = true
+    /// The one marker the sandbox picked. Nil leaves the choice to the idle runtime.
+    public var wanted: ReferenceKey?
 
     public init(
         center: SIMD3<Float>, radius: Float, height: ClosedRange<Float>, minimumStep: Float

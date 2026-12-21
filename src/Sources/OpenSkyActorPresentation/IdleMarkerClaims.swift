@@ -44,6 +44,23 @@ extension IdleCoordinator {
             refreshAt = now + 1
         }
 
+        /// The markers in `area` that nobody holds and `actor` can walk to. The marker it
+        /// left last, and those too near to it, are left out.
+        func open(
+            for actor: ReferenceKey, in area: IdleSearchArea,
+            sessions: [ReferenceKey: IdleCoordinator.Session]
+        ) -> [IdleMarkerPlacement] {
+            let claimed = Set(sessions.values.compactMap { $0.marker?.reference })
+            let last = previous[actor]
+            var area = area
+            area.previous = last?.position
+            return markers.filter { marker in
+                !claimed.contains(marker.reference) && marker.reference != last?.reference
+                    && unreachable[actor]?.contains(marker.reference) != true
+                    && area.contains(marker.position)
+            }
+        }
+
         /// Sends each free sandboxing actor to the nearest free marker it can reach.
         func claim(
             actors: [ReferenceKey: IdleActorPresence],

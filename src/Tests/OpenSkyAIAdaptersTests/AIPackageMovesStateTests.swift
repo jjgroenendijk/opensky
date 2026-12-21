@@ -86,8 +86,9 @@ struct AIPackageMovesStateTests {
         #expect(adapter.worlds.packageActorHoldsIdleMarker(Self.actor))
         adapter.worlds.packageSandboxActivityEnded(.idleMarker, actor: Self.actor)
         adapter.worlds.packageSandboxActivityEnded(.wandering, actor: Self.actor)
+        adapter.worlds.packageSandboxActivityEnded(.sitting, actor: Self.actor)
         #expect(idles.leaveMarkerCalls.count == 1)
-        #expect(idles.allowPreviousMarkerCalls == [Self.actor])
+        #expect(idles.allowPreviousMarkerCalls == [Self.actor, Self.actor])
     }
 
     @Test func aMoveIsRecordedAndMapped() {

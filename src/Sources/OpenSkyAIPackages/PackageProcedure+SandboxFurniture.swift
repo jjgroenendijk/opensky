@@ -1,64 +1,215 @@
-// A sandbox's furniture activity: after another activity the actor asks the world for
-// a free seat in its area, walks to it, sits or lies there for the activity's time,
-// and gets up. Creation Kit wiki "Sandbox (Procedure)"; docs/skyrim/ai/sandbox.md.
+// How a sandbox chooses its next activity: it asks the world what is free in its area,
+// picks one by weight, and walks there. docs/skyrim/ai/sandbox.md.
 
+import OpenSkyConditions
+import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
 
-nonisolated extension PackageProcedureMachine {
-    /// The wiki drops the chance of the type just used to zero, so a sandbox never
-    /// picks furniture twice in a row.
-    var seeksSeatNext: Bool {
-        guard let sandboxSetup = setup.sandbox, sandboxSetup.sits || sandboxSetup.sleeps else {
-            return false
+/// One seat of one piece of furniture.
+nonisolated struct SandboxSeatPlace: Equatable, Sendable {
+    let furniture: ReferenceKey
+    let index: Int
+}
+
+/// One entry of the list a sandbox picks from.
+nonisolated struct SandboxCandidate: Equatable, Sendable {
+    let activity: SandboxActivity
+    var seat: SandboxSeatPlace?
+    var marker: ReferenceKey?
+    var position: SIMD3<Float>?
+}
+
+/// A counter for each activity. The one just used is rare for a while, and one not used
+/// for long becomes likely.
+nonisolated struct SandboxWeights: Equatable, Sendable {
+    static let start = 128
+    static let highest = 255
+    /// What a meal or a night gives the activity it is for.
+    static let slotWeight = 100_000
+    static let standingMealWeight = 100
+
+    private var counters: [SandboxActivity: Int] = [:]
+
+    subscript(activity: SandboxActivity) -> Int {
+        counters[activity] ?? Self.start
+    }
+
+    mutating func picked(_ activity: SandboxActivity) {
+        for other in SandboxActivity.allCases {
+            counters[other] = min(Self.highest, self[other] + 1)
         }
-        return !(sandbox.lastActivity.map(Self.isSeatActivity) ?? false)
+        counters[activity] = 1
+    }
+}
+
+nonisolated extension PackageProcedureMachine {
+    /// What a package radius of 0 searches.
+    static let unlimitedSearchRadius: Float = 6000
+
+    var searchRadius: Float {
+        radius > 0 ? radius : Self.unlimitedSearchRadius
     }
 
     var seatRequest: SandboxSeatRequest {
-        let sandboxSetup = setup.sandbox ?? PackageSandboxSetup(settings: .vanilla, start: center)
+        let sandboxSetup = sandboxSetup
         let settings = sandboxSetup.settings
-        return SandboxSeatRequest(
-            center: center, radius: radius,
+        var request = SandboxSeatRequest(
+            center: center, radius: searchRadius,
             height: settings.cylinderBottom ... max(settings.cylinderBottom, settings.cylinderTop),
             sits: sandboxSetup.sits, sleeps: sandboxSetup.sleeps,
             usesSpecialFurniture: sandboxSetup.usesSpecialFurniture
         )
+        request.eats = sandboxSetup.eats
+        request.usesIdleMarkers = sandboxSetup.usesIdleMarkers
+        request.markerStep = settings.interMarkerMinDistance
+        return request
     }
 
-    /// Asks the world for a seat; `handleSeatOffer` gets the answer.
-    mutating func seekSeat() -> [PackageProcedureCommand] {
+    /// Asks the world what is free; `handleActivityOffers` gets the answer.
+    mutating func seekActivities() -> [PackageProcedureCommand] {
         state = .ready
-        return [.seekSeat(seatRequest)]
+        return [.seekActivities(seatRequest)]
     }
 
-    /// Walks to the offered seat, or wanders when there is none.
+    /// Picks one candidate by weight and goes to it.
+    mutating func handleActivityOffers(_ offers: [SandboxOffer]) -> [PackageProcedureCommand] {
+        guard kind == .sandbox, state == .ready else { return [] }
+        let candidates = sandboxCandidates(offers)
+        let weights = candidateWeights(candidates)
+        sandbox.servedSlot = (mealSlot ?? nightSlot)?.start ?? sandbox.servedSlot
+        guard let choice = pick(from: candidates, weights: weights) else {
+            return beginSandboxActivity(.wandering)
+        }
+        sandbox.weights.picked(choice.activity)
+        sandbox.lastSeat = choice.seat
+        if let seat = choice.seat {
+            sandbox.seatActivity = choice.activity
+            return [.reserveSeat(furniture: seat.furniture, index: seat.index)]
+        }
+        if let marker = choice.marker, let position = choice.position {
+            sandbox.marker = marker
+            return move(to: position)
+        }
+        return choice.activity == .eatStanding
+            ? beginSandboxActivity(.eatStanding) : move(to: nextWanderPoint())
+    }
+
+    func sandboxCandidates(_ offers: [SandboxOffer]) -> [SandboxCandidate] {
+        let allowed = sandboxSetup
+        var list = offers.flatMap { offer -> [SandboxCandidate] in
+            switch offer {
+            case let .seat(furniture, index, animation, isSpecial):
+                let seat = SandboxSeatPlace(furniture: furniture, index: index)
+                return seatActivities(animation: animation, isSpecial: isSpecial)
+                    .filter { seat != sandbox.lastSeat || changesUse(to: $0) }
+                    .map { SandboxCandidate(activity: $0, seat: seat) }
+            case let .idleMarker(marker, position):
+                return [SandboxCandidate(
+                    activity: .idleMarker, marker: marker, position: position
+                )]
+            }
+        }
+        if allowed.eats {
+            list.append(SandboxCandidate(activity: .eatStanding))
+        }
+        if allowed.wanders {
+            list.append(SandboxCandidate(activity: .wandering))
+        }
+        return list
+    }
+
+    private func seatActivities(animation: UInt16, isSpecial: Bool) -> [SandboxActivity] {
+        let allowed = sandboxSetup
+        if isSpecial {
+            return allowed.usesSpecialFurniture ? [.furniture] : []
+        }
+        switch animation {
+        case FurnitureSeat.sleepAnimation:
+            return allowed.sleeps ? [.sleeping] : []
+        case FurnitureSeat.sitAnimation:
+            return (allowed.sits ? [.sitting] : []) + (allowed.eats ? [.eatSitting] : [])
+        default:
+            return allowed.sits ? [.furniture] : []
+        }
+    }
+
+    /// The chair just used stays in the list only to eat on it after sitting, or to sit on
+    /// after a meal.
+    private func changesUse(to activity: SandboxActivity) -> Bool {
+        switch activity {
+        case .sitting: sandbox.lastActivity == .eatSitting
+        case .eatSitting: sandbox.lastActivity == .sitting
+        default: false
+        }
+    }
+
+    /// The counters, or the slot's weights when a slot is on and has a place to use.
+    func candidateWeights(_ candidates: [SandboxCandidate]) -> [Int] {
+        let kinds = candidates.map(\.activity)
+        if mealSlot != nil, kinds.contains(.eatSitting) {
+            return kinds.map { kind in
+                switch kind {
+                case .eatSitting: SandboxWeights.slotWeight
+                case .eatStanding: SandboxWeights.standingMealWeight
+                default: 1
+                }
+            }
+        }
+        if nightSlot != nil, kinds.contains(.sleeping) {
+            return kinds.map { $0 == .sleeping ? SandboxWeights.slotWeight : 1 }
+        }
+        return kinds.map { sandbox.weights[$0] }
+    }
+
+    private mutating func pick(
+        from candidates: [SandboxCandidate], weights: [Int]
+    ) -> SandboxCandidate? {
+        let total = weights.reduce(0, +)
+        guard total > 0 else { return nil }
+        var roll = Int(random.next() % UInt64(total))
+        for (candidate, weight) in zip(candidates, weights) {
+            guard roll >= weight else { return candidate }
+            roll -= weight
+        }
+        return candidates.last
+    }
+
+    /// Walks to the reserved seat, or wanders when another actor was faster.
     mutating func handleSeatOffer(_ seat: PackageSeat?) -> [PackageProcedureCommand] {
         guard kind == .sandbox, state == .ready else { return [] }
         guard let seat else {
-            return move(to: nextWanderPoint())
+            sandbox.seatActivity = nil
+            return sandboxSetup.wanders
+                ? move(to: nextWanderPoint()) : beginSandboxActivity(.wandering)
         }
         sandbox.seat = seat
         return move(to: seat.seat.root)
     }
 
-    /// At the seat: sit down for the activity's time, unless a meal is due first.
+    /// At the seat: sit down for the activity's time.
     mutating func sitInSandboxSeat(_ seat: PackageSeat) -> [PackageProcedureCommand] {
-        guard !mealIsDue else {
-            return leaveSandboxSeat() + beginSandboxActivity(.eatStanding)
-        }
-        return beginSandboxActivity(Self.activity(of: seat)) + [.sit]
+        beginSandboxActivity(sandbox.seatActivity ?? Self.activity(of: seat)) + [.sit]
     }
 
     /// Gives the seat back, sat in or only reserved.
     mutating func leaveSandboxSeat() -> [PackageProcedureCommand] {
         guard let seat = sandbox.seat else { return [] }
+        let activity = sandbox.seatActivity ?? Self.activity(of: seat)
         sandbox.seat = nil
-        return [.endActivity(Self.activity(of: seat))]
+        sandbox.seatActivity = nil
+        return [.endActivity(activity)]
+    }
+
+    /// Gives back the seat or the idle marker of a walk that failed.
+    mutating func leaveSandboxPlace() -> [PackageProcedureCommand] {
+        guard sandbox.marker != nil else { return leaveSandboxSeat() }
+        sandbox.marker = nil
+        return [.endActivity(.idleMarker)]
     }
 
     /// A bed is the bed activity, a chair sitting, and a lean or anything else furniture.
-    static func activity(of seat: PackageSeat) -> SandboxActivity {
+    private static func activity(of seat: PackageSeat) -> SandboxActivity {
         switch seat.seat.animationType {
         case FurnitureSeat.sleepAnimation: .sleeping
         case FurnitureSeat.sitAnimation: .sitting
@@ -67,6 +218,9 @@ nonisolated extension PackageProcedureMachine {
     }
 
     static func isSeatActivity(_ activity: SandboxActivity) -> Bool {
-        activity == .sitting || activity == .sleeping || activity == .furniture
+        switch activity {
+        case .sitting, .eatSitting, .sleeping, .furniture: true
+        case .idleMarker, .eatStanding, .wandering: false
+        }
     }
 }

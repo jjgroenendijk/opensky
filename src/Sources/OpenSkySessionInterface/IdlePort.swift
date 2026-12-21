@@ -50,6 +50,8 @@ public protocol IdlePort: AnyObject {
     func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?)
     var lastKillMoveMiss: KillMoveMiss? { get }
     var pairs: [PairedAnimationPlay] { get }
+    /// The free markers in `area` whose idles pass for `actor`.
+    func sandboxMarkers(for actor: ReferenceKey, in area: IdleSearchArea) -> [SandboxOffer]
     func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func rootMotion(of actor: ReferenceKey) -> (motion: AnimationRootMotion, elapsed: Float)?
     func playsSeatIdle(_ actor: ReferenceKey) -> Bool

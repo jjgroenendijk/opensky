@@ -164,11 +164,13 @@ extension PackageProcedureMachine {
     func idleArea(defaults: SandboxSettings) -> IdleSearchArea {
         let settings = setup.sandbox?.settings ?? defaults
         var area = IdleSearchArea(
-            center: center, radius: radius,
+            center: center, radius: searchRadius,
             height: settings.cylinderBottom ... max(settings.cylinderBottom, settings.cylinderTop),
             minimumStep: settings.interMarkerMinDistance
         )
-        area.allowsMarkers = setup.sandbox?.usesIdleMarkers ?? true
+        // The actor walks to a marker only after its sandbox picked it.
+        area.allowsMarkers = sandbox.marker != nil
+        area.wanted = sandbox.marker
         return area
     }
 }

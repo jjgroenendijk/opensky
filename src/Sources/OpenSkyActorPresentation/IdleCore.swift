@@ -139,6 +139,7 @@ nonisolated public enum IdleCore {
     ) -> IdleMarkerPlacement? {
         markers
             .filter { !claimed.contains($0.reference) && !excluded.contains($0.reference) }
+            .filter { area?.wanted == nil || area?.wanted == $0.reference }
             .filter { area?.contains($0.position) ?? true }
             .map { (marker: $0, distance: simd_distance($0.position, feet)) }
             .filter { area != nil || $0.distance <= claimRadius }

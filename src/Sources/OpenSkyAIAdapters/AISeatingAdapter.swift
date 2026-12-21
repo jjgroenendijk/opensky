@@ -45,10 +45,21 @@ extension AISeatingAdapter {
         game.furniture.reserve(in: furniture, for: actor, animation: animation)
     }
 
-    public func packageSandboxSeat(
+    public func packageSandboxOffers(
         for actor: ReferenceKey, in request: SandboxSeatRequest
+    ) -> [SandboxOffer] {
+        let seats = game.furniture.sandboxOffers(for: actor, in: request)
+        guard request.usesIdleMarkers else { return seats }
+        return seats + game.idleWorld.idles.sandboxMarkers(for: actor, in: IdleSearchArea(
+            center: request.center, radius: request.radius, height: request.height,
+            minimumStep: request.markerStep
+        ))
+    }
+
+    public func packageSandboxSeat(
+        for actor: ReferenceKey, in furniture: ReferenceKey, index: Int
     ) -> PackageSeat? {
-        game.furniture.sandboxSeat(for: actor, in: request)
+        game.furniture.sandboxSeat(for: actor, in: furniture, index: index)
     }
 
     /// A package that seats the AI-driven player activates the furniture for it, as its
