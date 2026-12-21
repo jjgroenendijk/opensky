@@ -43,7 +43,7 @@ public final class MeleeCombatRuntime {
     /// two-handed weapon occupies both hands while still being one profile.
     /// Empty until equipment resolves one.
     public var offHand = CombatHandType.handToHand
-    /// The left hand's melee weapon. With one, the block button attacks with it.
+    /// The left hand's melee weapon, or its fist. With one, the block button attacks with it.
     public var leftWeapon: MeleeWeaponProfile?
     /// The hand of the swing in progress, set with `strikeKind`.
     public internal(set) var strikeHand = MeleeStrikeHand.right
@@ -51,6 +51,8 @@ public final class MeleeCombatRuntime {
     var pendingHand = MeleeStrikeHand.right
     var pendingLeftAttack = false
     var wasLeftHeld = false
+    /// A dual press was made and a button of it is still down.
+    var awaitsDualRelease = false
 
     /// Resolves the IPCT chain for a landed hit. Nil in a synthetic session,
     /// and then hits are silent rather than absent.
@@ -121,6 +123,7 @@ public final class MeleeCombatRuntime {
             requestWeaponToggle()
         }
         noteLeftButton(intent.leftAttackHeld)
+        dropPressesAfterDual(intent)
         // Variables before events, the same write-then-raise order the stagger
         // path uses: the equip event a draw raises is acted on against the hand
         // types, so a frame that equips a sword and draws it in one go must not

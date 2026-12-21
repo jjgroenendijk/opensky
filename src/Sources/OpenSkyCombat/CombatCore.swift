@@ -86,10 +86,14 @@ nonisolated public enum CombatCore {
     /// and a shield is slot 39. A weapon in the left hand wins over a shield or a torch.
     public static func hands(worn: [CombatWornItem], readied: ReadiedHands) -> CombatHands {
         let held = wornHands(worn)
+        let weapon = readied.right ? MeleeWeaponProfile.readiedSpell : held.weapon
+        let offHand = readied.left ? CombatHandType.spell : held.offHand
+        // An empty left hand punches unless the right one can block with its weapon.
+        let punches = offHand == .handToHand && !weapon.handType.isOneHandedMelee
         return CombatHands(
-            weapon: readied.right ? .readiedSpell : held.weapon,
-            offHand: readied.left ? .spell : held.offHand,
-            leftWeapon: readied.left ? nil : held.leftWeapon
+            weapon: weapon,
+            offHand: offHand,
+            leftWeapon: readied.left ? nil : held.leftWeapon ?? (punches ? .unarmed : nil)
         )
     }
 

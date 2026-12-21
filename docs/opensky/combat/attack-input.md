@@ -9,4 +9,29 @@ tags: [engine, combat, input, magic]
 
 The game's rules are on [the Skyrim page](../../skyrim/combat/attack-input.md).
 
-OpenSky builds the melee part for a weapon in the left hand ([melee combat](../../skyrim/combat/melee.md#the-left-hand)).
+## The left button
+
+The left button attacks when the left hand holds a melee weapon ([melee
+combat](../../skyrim/combat/melee.md#the-left-hand)). It punches when the left hand is empty and the
+right hand holds no one-handed weapon. These are the conditions of the install's idle
+`AttackLeftH2H`. Else the button blocks.
+
+| Press | Event with an empty left hand |
+| --- | --- |
+| Left tap | `AttackStartH2HLeft` |
+| Left hold | `attackPowerStartForwardH2HLeftHand`, in any move direction, but not while sneaking |
+| Both tapped, both hands empty | None: the install has no idle for it |
+| Both held, both hands empty | `attackPowerStartH2HCombo` |
+
+A fist beside a weapon has no dual attack, so that dual press starts nothing.
+
+## A long hold
+
+One clock times the last press. The first power attack starts after 0.3 seconds and the next ones
+2 seconds apart. Each one pays its stamina. The first falls back to a plain attack when the player
+cannot pay, and a later one starts nothing. Putting the weapon away ends the hold.
+
+## A dual press
+
+Two presses within 0.05 seconds make one dual press. After it, no new press counts until both
+buttons are up.

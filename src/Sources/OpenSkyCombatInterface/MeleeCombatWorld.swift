@@ -21,6 +21,8 @@ nonisolated public struct MeleeAttacker: Equatable, Sendable {
     public var inKillCamera = false
     /// Synced in a pair: a draw or sheathe asked for now is refused.
     public var refusesDrawAndSheathe = false
+    /// Sneaking, which no unarmed power attack starts from.
+    public var isSneaking = false
 
     public init(
         key: ReferenceKey,

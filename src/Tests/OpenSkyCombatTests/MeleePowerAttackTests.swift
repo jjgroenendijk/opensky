@@ -31,6 +31,36 @@ struct MeleePowerAttackTests {
         #expect(hold.advance(held: true, deltaTime: 0.4) == .held(.powerBash))
     }
 
+    /// In steps of 0.125 s the delay ends at 0.375 s, then every 2 s. Release adds nothing.
+    @Test func aLongHoldRepeatsPowerAttacksEveryTwoSeconds() {
+        var hold = MeleeHold()
+        hold.pressed(asBash: false)
+        var fired: [Int: MeleeHoldOutcome] = [:]
+        for frame in 1 ... 36 {
+            if let outcome = hold.advance(held: true, deltaTime: 0.125) {
+                fired[frame] = outcome
+            }
+        }
+        #expect(fired == [3: .held(.power), 19: .repeated(.power), 35: .repeated(.power)])
+        #expect(hold.advance(held: false, deltaTime: 0.1) == nil)
+        #expect(hold.pending == nil)
+    }
+
+    /// A 0-weight weapon costs (20 + 0) * 2 = 40. The second power attack is not paid for.
+    @Test func aRepeatWithoutStaminaStartsNothing() {
+        let world = FakeMeleeWorld()
+        world.stamina = 40
+        let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
+        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
+        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
+        runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 2.1))
+
+        let starts = world.raised.filter(CombatGraphNames.strikeStarts.contains)
+        #expect(starts == [CombatGraphNames.attackPowerStartInPlace])
+    }
+
     @Test func theDirectionPicksThePowerAttackEvent() {
         #expect(MeleePowerDirection(moveForward: 1, moveRight: 0).eventName
             == CombatGraphNames.attackPowerStartForward)
