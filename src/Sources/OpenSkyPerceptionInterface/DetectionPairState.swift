@@ -43,6 +43,8 @@ nonisolated public struct DetectionPairState: Equatable, Sendable {
     /// This is what 16.7 sends an actor to, and what the searching combat state
     /// derives from.
     public var lastKnownPosition: SIMD3<Float>?
+    /// Simulated time since the observer last had the target detected.
+    public var secondsSinceDetected: Float = .infinity
 
     public static let unaware = DetectionPairState()
 

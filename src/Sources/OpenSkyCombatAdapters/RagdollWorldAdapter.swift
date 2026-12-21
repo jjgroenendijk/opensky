@@ -105,7 +105,7 @@ public final class RagdollWorldAdapter {
             for command in commands {
                 switch command {
                 case let .reportMurder(key):
-                    game.crime.reportMurder(of: key)
+                    game.crime.reportMurder(of: key, by: nil)
                     game.cinematicWorld.actorDied(key)
                 case let .publishPoses(poses):
                     game.renderer?.scene.ragdollPoses = poses

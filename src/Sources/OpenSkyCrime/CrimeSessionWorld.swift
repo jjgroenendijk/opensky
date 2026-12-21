@@ -22,6 +22,12 @@ public protocol CrimeSessionWorld: AnyObject {
     func cellOwnership(at location: CellSceneLocation) -> RecordOwnership?
     /// The Public Area and Off Limits flags of a resident cell.
     func cellTrespassFlags(at location: CellSceneLocation) -> CellTrespassFlags
+    /// The `CELL` record of a resident cell, inside or outside.
+    func cellRecord(at location: CellSceneLocation) -> FormID?
+    /// The `ECZN` link of a resident cell, else outside its worldspace's, with its plugin.
+    func cellZoneLink(at location: CellSceneLocation) -> (link: FormID, plugin: String)?
+    /// Whether `key` is a door, an activator, or furniture.
+    func takesOnlyOwnOwner(_ key: ReferenceKey) -> Bool
     /// The `XLCN` of a resident cell, with the plugin that placed the cell.
     func cellLocationLink(at location: CellSceneLocation) -> (link: FormID, plugin: String)?
     /// Zero for a form no loaded plugin describes.
@@ -97,8 +103,7 @@ public protocol CrimeSessionWorld: AnyObject {
     func beginDialogue(with speaker: ReferenceKey)
 
     /// The `ECZN` link that answers for `key`, and the plugin it is written in: the
-    /// reference's own `XEZN`, else its cell's, else its worldspace's. Nil for an actor,
-    /// an activator, a door, or furniture, which never take a zone's owner.
+    /// reference's own `XEZN`, else its cell's, else its worldspace's. Nil for an actor.
     func encounterZoneLink(of key: ReferenceKey) -> (link: FormID, plugin: String)?
 
     /// Whether `key` fights anyone now. An actor in combat does not hear an alarm.
@@ -112,6 +117,8 @@ public protocol CrimeSessionWorld: AnyObject {
     /// Moves up to `count` of `item` from the player to `actor`, no longer stolen.
     func giveBack(_ item: FormID, count: Int32, to actor: ReferenceKey) -> Bool
 
+    /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
+    func isPlayerTeammate(_ key: ReferenceKey) -> Bool
     /// The followers with the player now: living teammates whose package runs.
     func playerFollowers() -> [ReferenceKey]
     /// Stands `follower` at the door `marker` and holds it there. False when it cannot.

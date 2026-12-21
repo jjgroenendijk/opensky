@@ -369,3 +369,28 @@ extension PapyrusNativeCrimeTests {
         #expect(isFailure(fixture.registry.invoke(Self.werewolfCall)))
     }
 }
+
+extension PapyrusNativeCrimeTests {
+    /// The player answers for a teammate's theft. Another NPC's theft is no crime.
+    @Test func theStealAlarmChargesATeammatesTheftToThePlayer() throws {
+        let fixture = try Self.fixture()
+        let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
+        fixture.world.owner = .actor(CrimeFixture.key(0x0004_0009))
+        fixture.world.itemValue = 50
+        let thief = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
+        call(
+            "ObjectReference", "SendStealAlarm", fixture,
+            receiver: fixture.actor, arguments: [.object(fixture.actor)]
+        )
+        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 0)
+
+        fixture.session.bridge.updateScriptedState(of: thief) {
+            $0.setFlag(ScriptedStateName.playerTeammate, true)
+        }
+        call(
+            "ObjectReference", "SendStealAlarm", fixture,
+            receiver: fixture.actor, arguments: [.object(fixture.actor)]
+        )
+        #expect(fixture.reporter.runtime.crimeGold(of: hold) > 0)
+    }
+}

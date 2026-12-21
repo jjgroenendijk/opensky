@@ -106,7 +106,7 @@ extension FollowerCommandTasksAdapter {
             ))
         case .attack:
             if task.crime == .violence {
-                game.crime.reportAssault(on: key, wasHostile: false)
+                game.crime.reportAssault(on: key, wasHostile: false, aggressor: follower)
             }
             return game.scripts.bridge?.startActorCombat(follower, target: key) == true
         }

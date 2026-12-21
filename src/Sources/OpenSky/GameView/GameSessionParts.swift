@@ -84,6 +84,7 @@ protocol SessionPortSet:
     ScriptPhysicsBindingsHost, ScriptNodeBindingsHost, ScriptSkyBindingsHost,
     ScriptFeatureBindingsHost, AISeatingHost, AIDetectionSenseHost, AIPerceptionSenseHost,
     AINavigationHost, AIPackageMovesHost, AIPackageStateHost, AIPackageActsHost, AIBumpsHost,
+    OwnerDoorLocksHost,
     CombatSpellCastsHost, CombatImpactEffectsHost, CombatReportsHost, CombatActorFactsHost,
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,

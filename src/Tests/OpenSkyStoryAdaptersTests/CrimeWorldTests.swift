@@ -1,6 +1,8 @@
 // The crime world runs crime commands and reads cells, items, and names from the ports.
 
+import Foundation
 import OpenSkyActorsInterface
+import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
@@ -12,6 +14,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -108,6 +111,58 @@ struct CrimeWorldTests {
         #expect(adapter.encounterZoneLink(of: Self.guardKey) == nil)
         #expect(host.fakeStreamer.residents.residentSceneCalls == [Self.cell, Self.cell, Self.cell])
         #expect(adapter.references != nil)
+    }
+
+    /// An exterior cell's record and zone come from its loaded scene.
+    @Test func aResidentSceneNamesItsRecordAndZone() {
+        #expect(adapter.cellRecord(at: Self.cell) == nil)
+        #expect(adapter.cellZoneLink(at: Self.cell) == nil)
+        let scene = FakeCellScenePort()
+        scene.referenceCell = ReferenceCell(cell: FormID(0x51), worldspace: FormID(0x3C))
+        scene.encounterZone = FormID(0x60)
+        scene.ownerPluginName = "base.esm"
+        host.fakeStreamer.residents.residentSceneResult = scene
+        #expect(adapter.cellRecord(at: Self.cell) == FormID(0x51))
+        #expect(adapter.cellZoneLink(at: Self.cell)?.link == FormID(0x60))
+        #expect(adapter.cellZoneLink(at: Self.cell)?.plugin == "base.esm")
+    }
+
+    @Test(arguments: [
+        (InteractionAction.open, true), (.use, true), (.activate, true), (.take, false)
+    ])
+    func aDoorAnActivatorAndFurnitureTakeOnlyTheirOwnOwner(
+        action: InteractionAction, expected: Bool
+    ) throws {
+        #expect(!adapter.takesOnlyOwnOwner(Self.faction))
+        let id = FormID(0x30)
+        let reference = try PlacedReference(record: ESMFixture.record(
+            "REFR", formID: id.rawValue, fields: [
+                ("NAME", ESMFixture.u32(0x70)), ("DATA", Data(count: 24))
+            ]
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
+            key: Self.faction, formID: id, isPersistent: false, record: .reference(reference)
+        )
+        host.fakeStreamer.cellLocationResult = Self.cell
+        let scene = FakeCellScenePort()
+        scene.interactions = [id: PlacedInteraction(
+            reference: id, base: FormID(0x70), position: .zero, name: "Thing",
+            action: action, actionLabel: "Use", sounds: nil, lock: nil
+        )]
+        host.fakeStreamer.residents.residentSceneResult = scene
+        #expect(adapter.takesOnlyOwnOwner(Self.faction) == expected)
+        scene.encounterZone = FormID(0x60)
+        scene.ownerPluginName = "base.esm"
+        #expect(adapter.encounterZoneLink(of: Self.faction)?.link == FormID(0x60))
+    }
+
+    @Test func aTeammateCarriesTheScriptsMark() {
+        host.fakeWorldState.componentResult = ScriptedReferenceState()
+        #expect(!adapter.isPlayerTeammate(Self.guardKey))
+        host.fakeWorldState.componentResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.playerTeammate: true]
+        )
+        #expect(adapter.isPlayerTeammate(Self.guardKey))
     }
 
     @Test func itemsAndNamesComeFromTheirPorts() {

@@ -16,6 +16,7 @@ import Testing
 @MainActor
 struct TrespassOpenCellTests {
     private static let shop = CellSceneLocation.interior(FormID(0x900))
+    private static let shopCell = FormID(0x900)
     private static let ownerBase: UInt32 = 0x710
     private static let ownerActor: UInt32 = 0x711
 
@@ -79,15 +80,15 @@ struct TrespassOpenCellTests {
         let store = WorldStateStore()
         let world = FakeCrimeSessionWorld()
         let coordinator = try Self.coordinator(world, store: store)
-        #expect(!coordinator.playerOwnsInterior(FormID(0x900)), "an unowned cell")
+        #expect(!coordinator.isOwnerOrFriend(.player, ofInterior: Self.shopCell), "an unowned cell")
         world.cellOwners[Self.shop] = RecordOwnership(owner: FormID(Self.ownerBase))
         let references = FakeCrimeReferences(cell: Self.shop)
         let owner = try Self.actor(Self.ownerActor, base: Self.ownerBase)
         references.entries = [owner]
         world.references = references
-        #expect(!coordinator.playerOwnsInterior(FormID(0x900)))
+        #expect(!coordinator.isOwnerOrFriend(.player, ofInterior: Self.shopCell))
         store.set(ActorRelationshipState().setting(1, toward: owner.key), for: .player, in: nil)
-        #expect(coordinator.playerOwnsInterior(FormID(0x900)))
+        #expect(coordinator.isOwnerOrFriend(.player, ofInterior: Self.shopCell))
     }
 
     private static func actor(_ objectID: UInt32, base: UInt32) throws -> RuntimeReferenceEntry {

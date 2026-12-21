@@ -5,6 +5,7 @@ import OpenSkyAIPackages
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -52,6 +53,21 @@ struct FollowerCommandWorldTests {
         adapter.endFavor(Self.follower, announces: true)
         #expect(host.fakeDialogue.favorLineCalls.map(\.subtype) == ["FEXT"])
         #expect(host.fakeStoryWorld.sayCalls.isEmpty)
+    }
+
+    /// An assault on command is the follower's own crime, not the player's.
+    @Test func aCommandedAttackIsTheFollowersAssault() {
+        let foe = ReferenceKey.plugin(name: "base.esm", objectID: 0x40)
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.startActorCombatResult = true
+        host.fakeScripts.bridge = bridge
+        let task = FollowerCommandTask(
+            action: .attack,
+            target: FollowerCommandTarget(key: foe, kind: .actor, position: .zero),
+            unlocks: false, crime: .violence
+        )
+        #expect(adapter.performFollowerTask(task, follower: Self.follower))
+        #expect(host.fakeCrime.reportAssaultCalls.map(\.aggressor) == [Self.follower])
     }
 
     @Test func holdingTheUseKeyEntersCommandMode() {

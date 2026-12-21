@@ -66,6 +66,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let publicCell = "public"
     /// On an interior cell: its owner unlocked a door into it, so the player may enter.
     public static let openedByOwner = "openedByOwner"
+    /// The owner warned the strangers in the cell before it locks the doors.
+    public static let warnedToLeave = "warnedToLeave"
     public static let essential = "essential"
     public static let protected = "protected"
     /// On an actor: `UnequipShout` took off the shout its record readies.

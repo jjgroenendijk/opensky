@@ -43,18 +43,22 @@ OpenSky locks the locks when the interior first joins the loaded world, not when
 It relocks when a listed actor walks through a load door out of the loaded interior, and when the
 off-screen schedule moves a listed actor out of an interior. Off screen, the cell's doors are the
 far sides of the loaded doors that lead into it, so a move while neither side is loaded relocks
-nothing; the next load still locks the interior's own locks. While the list is active, OpenSky sends
-each listed actor that is not in combat to the player, once a second, and frees it when the list
-ends. After an owner's lock or unlock ended the list, it stays off while the listed actors are
-still on the same way out. While the list is active, the player cannot rest.
+nothing; the next load still locks the interior's own locks. A load door the leaving actor owns
+closes the interior to visitors, as the owner's own lock does.
+
+While the list is active, OpenSky sends each listed actor that is not in combat to the player, once
+a second, and frees it when the list ends. After an owner's lock or unlock ended the list, it stays
+off while the listed actors are still on the same way out. While the list is active, the player
+cannot rest.
 
 ## Papyrus
 
 `Lock` with `abAsOwner` on a load door marks the interiors on its two sides as opened or closed by
 the owner ([bounty](../../skyrim/crime/bounty.md#opened-by-the-owner)). Only an interior with an
 owner counts: one a script set, its own `XOWN`, or the owner of its encounter zone. The lock and
-unlock package steps count as the owner too. The mark and the end of an active list come in the next
-simulation step.
+unlock package steps count as the owner too, and may first
+[warn a stranger](../crime/bounty.md#owners-that-lock-their-doors). The mark and the end of an
+active list come in the next simulation step.
 
 `Lock` on a reference with no `XLOC` gives it level 1. This is an OpenSky choice.
 

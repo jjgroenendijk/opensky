@@ -141,7 +141,7 @@ extension AISeatingAdapter {
         return (station?.workbench.benchType ?? WorkbenchType.none) != WorkbenchType.none
     }
 
-    /// The reference's own owner, then its cell's, as the crime rules read them.
+    /// Furniture takes an owner only from itself, as the crime rules read it.
     public func furnitureOwnerAllows(_ actor: ReferenceKey, _ furniture: ReferenceKey) -> Bool {
         let owner = game.crime.crimeOwner(of: furniture)
         if case .forbidden = game.crime.crimeActor(actor).verdict(on: owner) {

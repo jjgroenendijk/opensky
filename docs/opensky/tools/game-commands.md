@@ -219,7 +219,7 @@ the world stands on the surface above it, and a spot in deep water floats at the
 | `debug sit [<ref>] [--furniture <ref>]` | Seats the actor (default `player`) in that furniture, or in the nearest loaded one with a free seat |
 | `debug stand [<ref>]` | Gets the actor up from its seat |
 | `debug teammate <ref> [--off]` | Sets the player-teammate flag, as `SetPlayerTeammate` does, so a hold of `activate` on the actor opens command mode |
-| `debug relationship <ref> <rank>` | Sets the actor's relationship rank toward the player, -4 to 4, as `SetRelationshipRank` does. The reply gives `rank` and `firstFriendRank`, the rank the pair first reached as friends, which fixes how much the player may take from the actor's faction ([crime](../crime/bounty.md)) |
+| `debug relationship <ref> <rank>` | Sets the actor's relationship rank toward the player, -4 to 4, as `SetRelationshipRank` does. The reply gives `rank` and `firstFriendRank`, the rank the pair first reached as friends. The rank now decides how much the player may take from the actor's faction ([crime](../crime/bounty.md)) |
 | `debug favor <ref> [--target <ref>] [--exit]` | Puts a follower in command mode. `--target` commands it to use that reference, or to go to an `x,y,z` spot. `--exit` leaves command mode |
 | `debug flight <ref> takeoff\|land\|perch\|hasty\|crash` | Makes an actor whose race flies take off, land, land on the nearest perch, or make a hasty or crash landing. On the ridden dragon it gives the rider's land order or calls it off |
 | `debug quest <editorID> <stage>` | Sets a quest stage |

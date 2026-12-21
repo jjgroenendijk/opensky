@@ -6,6 +6,7 @@ import OpenSkyCells
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -48,9 +49,13 @@ struct CellLockLists {
                     factionRank: { factionRank(of: actor, in: $0) }
                 ),
                 lock(door, baseline: placed.lock, in: .interior(cell)),
-                let linked = placed.teleportDestination?.door,
-                let key = bridge?.referenceKey(forFormID: linked)
+                let linked = placed.teleportDestination?.door
             else { continue }
+            // The owner's lock closes the cell to visitors (`OwnerLocks`).
+            bridge?.gameNatives.ownerLocks.append(
+                PapyrusOwnerLock(reference: door, isLocked: true)
+            )
+            guard let key = bridge?.referenceKey(forFormID: linked) else { continue }
             lock(
                 key, baseline: lookup.entry(for: key)?.placedReference?.lock,
                 in: streamer.cellLocation(of: key)

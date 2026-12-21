@@ -19,6 +19,13 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
     var cellLinks: [CellSceneLocation: FormID] = [:]
     /// The `ECZN` each reference takes, written in the fixture plugin.
     var zoneLinks: [ReferenceKey: FormID] = [:]
+    /// The `CELL` record each exterior place is loaded from.
+    var cellRecords: [CellSceneLocation: FormID] = [:]
+    /// The `ECZN` each cell names, written in the fixture plugin.
+    var cellZones: [CellSceneLocation: FormID] = [:]
+    /// The doors, activators, and furniture.
+    var ownOwnerOnly: Set<ReferenceKey> = []
+    var teammates: Set<ReferenceKey> = []
     var crosshairInteraction: PlacedInteraction?
     var hasFactionData = true
     var memberships: [ReferenceKey: ActorFactionState] = [:]
@@ -147,6 +154,22 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         zoneLinks[key].map { ($0, CrimeFixture.pluginName) }
     }
 
+    func cellRecord(at location: CellSceneLocation) -> FormID? {
+        cellRecords[location]
+    }
+
+    func cellZoneLink(at location: CellSceneLocation) -> (link: FormID, plugin: String)? {
+        cellZones[location].map { ($0, CrimeFixture.pluginName) }
+    }
+
+    func takesOnlyOwnOwner(_ key: ReferenceKey) -> Bool {
+        ownOwnerOnly.contains(key)
+    }
+
+    func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
+        teammates.contains(key)
+    }
+
     func itemValue(of item: FormID) -> Int64 {
         itemValues[item] ?? 0
     }
@@ -234,6 +257,8 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
 final class FakeCrimeReferences: PapyrusWorldReferenceSource {
     let cell: CellSceneLocation
     var entries: [RuntimeReferenceEntry] = []
+    /// The plugin placements of references that are not loaded.
+    var placements: [ReferenceKey: PluginPlacement] = [:]
 
     init(cell: CellSceneLocation) {
         self.cell = cell
@@ -249,6 +274,10 @@ final class FakeCrimeReferences: PapyrusWorldReferenceSource {
 
     func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
         cell
+    }
+
+    func pluginPlacement(of key: ReferenceKey) -> PluginPlacement? {
+        placements[key]
     }
 
     func activateChildren(of _: ReferenceKey) -> [ActivateChild] {

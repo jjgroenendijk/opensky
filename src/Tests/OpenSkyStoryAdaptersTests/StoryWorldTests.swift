@@ -113,7 +113,8 @@ struct StoryWorldTests {
     @Test func aKillIsReportedAsMurderAndAStoryEvent() {
         host.fakeCrime.killStatusResult = .murder
         adapter.reportKill(victim: Self.actor, killer: Self.killer)
-        #expect(host.fakeCrime.reportMurderCalls == [Self.actor])
+        #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])
+        #expect(host.fakeCrime.reportMurderCalls.map(\.killer) == [Self.killer])
         #expect(host.fakeCrime.killStatusCalls.map(\.killer) == [Self.killer])
         #expect(host.fakeStoryManager.fireCalls.map(\.event) == ["KILL"])
     }

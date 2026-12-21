@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -94,12 +95,16 @@ struct CellLockListsTests {
     @Test func theKeeperLeavingLocksItsDoorAndTheLinkedDoor() throws {
         try installLookup()
         bridge.referenceKeyResult = Self.key(0x211)
+        bridge.gameNativesValue = PapyrusGameNatives()
         streamer.cellLocationResult = .interior(Self.street)
         lists.actorLeft(
             (Self.actor, Self.keeper), cell: Self.shop,
             doors: [Self.key(0x210), Self.key(0x213)], staying: []
         )
         #expect(lockedKeys == [Self.key(0x210), Self.key(0x211)])
+        #expect(bridge.gameNativesValue?.ownerLocks == [
+            PapyrusOwnerLock(reference: Self.key(0x210), isLocked: true)
+        ], "the owner's lock closes the shop")
         #expect(worldState.setCalls.map(\.cell) == [.interior(Self.shop), .interior(Self.street)])
     }
 

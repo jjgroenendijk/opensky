@@ -41,11 +41,10 @@ public struct AIPackageActsAdapter {
     let packageMoves: AIPackageMovesAdapter
     public let navigation: AINavigationAdapter
     let shout: AIPackageShoutAdapter
+    let doorLocks: OwnerDoorLocksAdapter
 }
 
 extension AIPackageActsAdapter {
-    /// How far an owner unlocks its doors when a package flag asks it to.
-    static let ownerDoorReach: Float = 5000
     /// How far a find looks when its place has no radius.
     public static let findReach: Float = 2048
 
@@ -55,8 +54,8 @@ extension AIPackageActsAdapter {
 
     public func packageAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult {
         switch action {
-        case let .setDoorsLocked(locked, center, radius):
-            references.setDoorsLocked(locked, around: center, radius: radius, owner: actor)
+        case let .setDoorsLocked(locked, _, _):
+            doorLocks.setDoorsLocked(locked, owner: actor)
         case let .find(selector, center, radius):
             .found(references.find(selector, around: center, radius: radius))
         case let .activate(target):

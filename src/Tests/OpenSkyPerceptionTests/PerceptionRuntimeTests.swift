@@ -141,6 +141,25 @@ struct PerceptionRuntimeTests {
         #expect(emptied.lastKnownPosition == nil)
     }
 
+    /// The clock starts when the observer loses its target.
+    @Test func aLostTargetKeepsTheTimeSinceItWasDetected() {
+        let world = FakePerceptionWorld(
+            observers: [PerceptionFixture.observer(feet: SIMD3(0, 0, 0))],
+            targets: [PerceptionFixture.target(feet: SIMD3(200, 0, 0))]
+        )
+        let runtime = PerceptionRuntime(settings: settings, world: world)
+        func since() -> Float {
+            runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+                .secondsSinceDetected
+        }
+        #expect(since() == .infinity)
+        advance(runtime, steps: 300)
+        #expect(since() == 0)
+        world.targets = [PerceptionFixture.target(feet: SIMD3(99999, 0, 0), gait: nil)]
+        advance(runtime, steps: 60)
+        #expect(since() > 0 && since() <= 1.1)
+    }
+
     @Test func anAggressiveObserverKeepsTheTargetThroughTheAlertWait() {
         var observer = PerceptionFixture.observer(feet: SIMD3(0, 0, 0))
         observer.isAggressive = true

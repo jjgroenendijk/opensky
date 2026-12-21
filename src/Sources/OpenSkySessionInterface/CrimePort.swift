@@ -11,9 +11,9 @@ public protocol CrimePort: CrimeArrestSession {
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?
-    /// Whether the player counts as the owner of the interior `cell`, so its lock list
-    /// spares them.
-    func playerOwnsInterior(_ cell: FormID) -> Bool
+    /// Whether `key` counts as the owner of the interior `cell` or as the owner's friend.
+    /// Its lock list and the owner's stranger warning spare them.
+    func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
     var isPlayerTrespassing: Bool { get }
@@ -25,7 +25,7 @@ public protocol CrimePort: CrimeArrestSession {
     func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict
     func reportAssault(on target: ReferenceKey, wasHostile: Bool, aggressor: ReferenceKey)
     @discardableResult func reportLockpicking(of lock: ReferenceKey) -> Int32
-    func reportMurder(of victim: ReferenceKey)
+    func reportMurder(of victim: ReferenceKey, by killer: ReferenceKey?)
     var reporter: CrimeReporter? { get }
     func restoreJailStay(_ stay: JailStay?)
     var scriptedOwner: ((ReferenceKey) -> ReferenceOwner??)? { get set }

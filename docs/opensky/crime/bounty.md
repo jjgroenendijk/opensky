@@ -25,18 +25,19 @@ The first match wins:
 4. Except for actors, activators, doors, and furniture: the owner of the encounter zone (`ECZN`).
    That is the reference's own `XEZN`, else the cell's, else the worldspace's. The zone's rank is
    not checked.
-5. The owner a script set on the cell it stands in with `Cell.SetActorOwner` or
-   `Cell.SetFactionOwner`, including no owner. Only an interior cell is checked, because OpenSky
-   names an exterior cell by its grid, not by its `CELL` record.
-6. The `XOWN` of the cell it stands in.
+5. Except for the same kinds: the owner a script set on the cell it stands in with
+   `Cell.SetActorOwner` or `Cell.SetFactionOwner`, including no owner. OpenSky names an exterior
+   cell by its grid, so the loaded scene gives the `CELL` record the script named.
+6. Except for the same kinds: the `XOWN` of the cell it stands in.
 7. No owner.
 
 Example: a plate with no owner stands in a cell whose encounter zone is owned by a faction. Taking
-it is theft from that faction, even when the cell itself has no owner.
+it is theft from that faction, even when the cell itself has no owner. A door in the same cell with
+no owner of its own is nobody's, so picking its lock is no crime.
 
-Trespass reads steps 5 and 6 for the player's cell. Example: a quest script calls
-`SetFactionOwner(None)` on a house cell; the house is then free to enter, and its unowned chests
-free to take.
+Trespass uses another order for the player's cell: steps 5 and 6, then the cell's encounter zone.
+Example: a quest script calls `SetFactionOwner(None)` on a house cell with no zone; the house is
+then free to enter, and its unowned chests free to take.
 
 The rules do not merge. A chest in an owned shop that names its own owner belongs to that owner
 only.
@@ -60,9 +61,14 @@ The answer is one of: no owner, permitted, forbidden. Only forbidden is theft.
 OpenSky follows this order. An actor takes no owner from a place, so what the player loots from a
 body is never stolen. Only a script-set owner counts for an actor.
 
-Each relationship row keeps the first rank, and a save stores it in `RELF`. A theft from a faction
-owner records the item and count. Once a friend of that faction covers the item's value, those
-copies lose the stolen flag, and the record goes.
+The friend allowance looks at each actor whose rank a script set to Friend (1) or higher and who
+belongs to the owning faction now. The lowest of those ranks sets the allowance, and a `RELA`
+record's rank does not count. A faction without the "can be owner" flag gives no allowance. Example:
+friends at ranks 4 and 1 in one faction give the allowance of rank 1. Each relationship row also
+keeps the first friendly rank, which a save stores in `RELF`; the allowance does not read it.
+
+A theft from a faction owner records the item and count. Once a friend of that faction covers the
+item's value, those copies lose the stolen flag, and the record goes.
 
 ## Which crime faction answers for a place
 
@@ -83,8 +89,9 @@ steal multiplier (the field came in a later record version) uses a multiplier of
 value is charged. Zero would make every theft from that faction free, which is the worse error.
 A faction with no `CRVA` charges nothing, but the crime is still counted.
 
-For an `NPC_`-owned victim, the faction check reads the base record. The base case is a theft from
-something `XOWN` gives to an `NPC_`, because then the victim is the base record, not a placed actor.
+A theft from something `XOWN` gives to an `NPC_` has a base record as its victim, not a placed
+actor. The faction check then reads the factions of the actors placed from that record, with the
+changes scripts made. When the session has none of them, it reads the record's own list.
 
 ## Witnesses
 
@@ -125,7 +132,19 @@ a second crime.
 The same set decides who is charged for a death. The zero-health check knows only that health hit
 zero, not who caused it. Charging every death to the player would put a 1000 gold bounty on a
 bandit killing a guard, on fall damage, and on a script's `Kill`. So only an actor the player hit
-first is a murder victim.
+first is a murder victim, with one more case: a teammate that struck first and made the kill.
+
+### Crimes by a follower
+
+| Crime by a teammate | Who answers |
+| --- | --- |
+| Theft, also through `SendStealAlarm` | The player |
+| Picking an owned lock | The player |
+| Murder | The player, when the teammate struck first |
+| Assault, on command too | The teammate, so it costs the player nothing |
+| Trespass | Nobody |
+
+A theft by any other NPC costs nothing.
 
 The hit is reported before the zero-health check sees the death, so the assault is charged first.
 The session counts the player's blows on each victim. When the victim dies after one blow, the
@@ -144,17 +163,41 @@ The cell's flags change this (UESP "Skyrim Mod:Mod File Format/CELL"), as the Sk
 
 ### Who may be in a private cell
 
-The player trespasses in an interior cell when all of these hold:
+The player trespasses in a cell when all of these hold:
 
 - crime reporting is on;
-- the cell has an owner: the cell's own, else its encounter zone's, else the worldspace's zone;
+- the cell has an owner: a script's or the cell's own, else its encounter zone's, else the
+  worldspace's zone;
 - the cell is not a Public Area, and the owner has not opened it (below);
 - the player may not be there.
 
-The player may be there when the owner is an NPC whose relationship rank with the player is
-Friend (1) or higher, or a faction the player belongs to at the required rank. The game checks the
-state again every frame, so becoming a friend or joining the faction ends it at once. Time of day,
-doors, locks, and whether the owner is home are not checked. Followers never trespass.
+The player may be there when one of these holds:
+
+- the owner is an NPC whose rank with the player is Friend (1) or higher. A rank a script set comes
+  first, then the `RELA` record's, then 0. The NPC need not be loaded;
+- the owner is a faction the player belongs to at the required rank;
+- the owner is a faction in which a script made the player a friend, as for the allowance above.
+
+The same test answers for an NPC in a cell, for the
+[warning at the door](#owners-that-lock-their-doors), without the two friend rules. An actor with an
+`XOWN` of its own may also be where its owner may be.
+
+The state is checked again every frame, so becoming a friend or joining the faction ends it at once.
+Time of day, doors, locks, and whether the owner is home are not checked. Followers never trespass.
+
+### Owners that lock their doors
+
+A living NPC locks and unlocks the doors it owns in its interior. The NPC owns a load door also
+through a faction, when its rank there is at least the rank on that door. A door that asks for no
+rank opens to any member.
+
+Before it locks them, the NPC looks for a stranger in the cell: the player or an NPC that it detects
+now or detected in the last 5 seconds, and that is neither its ally or friend nor allowed in the
+cell. It says a Trespass line to the first one, unlocks the doors, and tries again after 30 seconds.
+The second time it locks them without a warning. The cell keeps the "warned" mark in its script
+state until the doors lock. A Public Area needs no warning. The perception pass answers what the NPC
+detected, so another NPC counts only when that pass checks the pair. The 30 seconds are OpenSky's
+choice.
 
 ## The reporting chain
 

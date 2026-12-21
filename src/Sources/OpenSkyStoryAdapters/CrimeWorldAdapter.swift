@@ -96,7 +96,8 @@ public final class CrimeWorldAdapter {
             texts: CrimeTexts
                 .resolve(store: provider.gameSettings) { [game] in game.mapWorld.text($0) },
             encounterZones: provider.rules.encounterZoneStore,
-            formLists: provider.formListStore
+            formLists: provider.formListStore,
+            relationships: provider.rules.relationshipStore
         )
     }
 
@@ -257,23 +258,17 @@ struct CrimeSessionReads {
         return (link, plugin)
     }
 
-    /// Activators, doors, and furniture never take a zone's owner; an actor uses only its own.
+    /// The reference's own `XEZN`, else its cell's; an actor uses only its own owner.
     func encounterZoneLink(of key: ReferenceKey) -> (link: FormID, plugin: String)? {
         guard
             let entry = game.streamer.referenceEntry(key: key),
             let reference = entry.placedReference,
-            let location = game.streamer.cellLocation(of: key),
-            let scene = game.streamer.residentScene(at: location)
+            let location = game.streamer.cellLocation(of: key)
         else { return nil }
-        let action = scene.interactions[entry.formID]?.action
-        guard action != .activate, action != .open, action != .use else { return nil }
         if let own = reference.details.links["XEZN"] {
             return (own, FormIDResolver.loadOrderSpaceName)
         }
-        guard let zone = scene.encounterZone, let plugin = scene.ownerPluginName else {
-            return nil
-        }
-        return (zone, plugin)
+        return cellZoneLink(at: location)
     }
 
     func stolenPlayerStacks() -> [ItemStackReadout] {

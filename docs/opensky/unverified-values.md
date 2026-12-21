@@ -155,6 +155,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Barter shown price | The movie's use of the multipliers is a guess | [barter](items/barter.md) |
 | Alchemy value | Before or after perks is not confirmed | [alchemy](items/alchemy.md) |
 | Werewolf first change | The bounty is counted per faction | [crime](crime/bounty.md) |
+| Time a warned stranger gets | 30 s before the owner tries to lock its doors again | [crime](crime/bounty.md#owners-that-lock-their-doors) |
 | Crime warning timer | OpenSky's reading of `fWarningTimer` | [crime](crime/bounty.md) |
 | Jail skill loss | `ceil(18 x days / maximum days)` | [jail](crime/jail.md) |
 | Speech check values | Listed on the page | [speech checks](dialogue/speech-checks.md) |
