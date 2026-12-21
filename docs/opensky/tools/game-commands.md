@@ -255,7 +255,7 @@ both games. A reference may also be one outside the loaded cells.
 | --- | --- |
 | `debug book <id>` | Opens the book menu on the book or note with this editor ID, as reading it from the inventory does. `state menu` `bookModel` shows the 3D book |
 | `debug racemenu [--limited]` | Opens the race menu, as the console's `ShowRaceMenu` does. `--limited` is `Game.ShowLimitedRaceMenu` |
-| `debug skillsmenu [--sky\|--no-sky] [--levelup <n>]` | Opens the skills menu as the Quick Stats key does. `--sky` or `--no-sky` turns the perk sky on or off. `--levelup` first earns 1 to 10 character levels, so the level-up pick shows |
+| `debug skillsmenu [--sky\|--no-sky] [--levelup <n>]` | Opens the skills menu as the Quick Stats key does. `--sky` or `--no-sky` turns the perk sky on or off. `--levelup` first earns 1 to 10 character levels. The menu gives one level per attribute pick |
 | `debug fade <out\|in> [--white] [--delay <s>] [--duration <s>]` | Fades the screen to black, or to white with `--white`, as `Game.FadeOutGame` does |
 | `debug cartmode on\|off` | Puts the HUD into or out of cart mode, as `Game.SetHudCartMode` does |
 | `debug loadscreen [<id>]` | Holds the `LSCR` screen with this editor ID on screen. No ID releases it and starts its fade |
@@ -277,7 +277,7 @@ both games. A reference may also be one outside the loaded cells.
 
 | Command | Read it back with |
 | --- | --- |
-| `debug skillsmenu --levelup` | `state player` `level`. A frozen leveled roll keeps its level until its cell resets (`debug rest 240` away from it) |
+| `debug skillsmenu --levelup`, then the attribute picks | `state player` `level`. A frozen leveled roll keeps its level until its cell resets (`debug rest 240` away from it) |
 | `debug link` | `state actors` `constraints` |
 | `debug relationship` | `state target` `theft` on an item of the actor's faction |
 | `debug eyes` | `state actors` `eyeTexture` |

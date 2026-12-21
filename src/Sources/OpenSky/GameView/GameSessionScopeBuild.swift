@@ -181,12 +181,7 @@ struct GameSessionScopeBuild {
                 texts: scope.mapWorld.settingTexts()
             ))
         }
-        gameSession.worldTick.register(.survivalMode) { [weak scope] _ in
-            scope?.survivalMode.tick()
-        }
-        gameSession.worldTick.register(.miscStats) { [weak scope] _ in
-            scope?.miscStatsDays.tick()
-        }
+        registerPlayTimeSteps(gameSession: gameSession)
         // After streaming, so the HUD reads the streamer's update of this frame.
         gameSession.frameSteps.register(.hud) { [weak scope, weak gameSession] _ in
             guard let scope, let gameSession else { return }
@@ -433,4 +428,17 @@ private func playerCollision(in scope: GameSessionScope) -> ActorCollisionState 
     scope.idles.seatedCollision.state(
         of: .player, vehicle: scope.vehicles.core.links[.player]?.carrier
     )
+}
+
+extension GameSessionScopeBuild {
+    /// The steps that count time the player spends in the unpaused game.
+    private func registerPlayTimeSteps(gameSession: GameSession) {
+        gameSession.worldTick.register(.survivalMode) { [weak scope] _ in
+            scope?.survivalMode.tick()
+        }
+        gameSession.worldTick.register(.miscStats) { [weak scope] deltaTime in
+            scope?.miscStatsDays.tick()
+            scope?.progression.advanceLevelNotice(by: deltaTime)
+        }
+    }
 }

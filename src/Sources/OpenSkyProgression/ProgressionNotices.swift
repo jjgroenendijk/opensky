@@ -15,8 +15,10 @@ final class ProgressionNotices {
     /// Takes `SKIL` and `LEVL`.
     private weak let storyEvents: (any StoryEventReporting)?
     private var pending: [ProgressionCommand] = []
-    /// Earned levels the HUD has announced, so each shows its notice once.
-    private var announcedLevelsReady = 0
+    /// How long a waiting level stays quiet after its notice.
+    private static let levelNoticeSeconds: Float = 300
+    /// Play time until the next level-up notice may show.
+    private var levelNoticeDelay: Float = 0
 
     init(texts: ProgressionTexts, storyEvents: (any StoryEventReporting)?) {
         self.texts = texts
@@ -49,15 +51,21 @@ final class ProgressionNotices {
         }
     }
 
-    /// The level-up notice shows once per level earned, not once per skill point
-    /// banked while the level waits.
+    /// The notice shows as soon as a level waits, and again every 5 minutes until none does.
+    func advanceLevelNotice(by seconds: Float, levelWaits: Bool) {
+        guard levelWaits else {
+            levelNoticeDelay = 0
+            return
+        }
+        levelNoticeDelay -= max(0, seconds)
+        guard levelNoticeDelay <= 0 else { return }
+        show(texts.levelUpAvailable)
+        levelNoticeDelay = Self.levelNoticeSeconds
+    }
+
     func reportLevel(_ report: PlayerLevelUpReport) {
         if report.didLevel {
             storyEvents?.reportStoryEvent(.levelIncrease(level: report.level))
         }
-        if report.levelsReady > announcedLevelsReady {
-            show(texts.levelUpAvailable)
-        }
-        announcedLevelsReady = report.levelsReady
     }
 }

@@ -194,9 +194,60 @@ struct ProgressionCoordinatorTests {
         coordinator.skillsMenuWillOpen()
 
         #expect(recorder.events("SKIL").map(\.value1) == [Float(oneHanded)])
-        let level = try #require(coordinator.leveling?.level)
-        #expect(level > 1)
-        #expect(recorder.events("LEVL").last?.value1 == Float(level))
+        #expect(coordinator.leveling?.level == 2)
+        #expect(recorder.events("LEVL").map(\.value1) == [2])
+    }
+
+    /// Several earned levels: the menu gives one, then its pick, then the next.
+    @Test func theSkillsMenuGivesOneLevelPerPick() throws {
+        let coordinator = try coordinator(world: FakeProgressionWorld())
+        coordinator.awardCharacterExperience(250)
+        #expect(coordinator.leveling?.levelsReady == 2)
+
+        coordinator.skillsMenuWillOpen()
+        #expect(coordinator.skillsMenuPlayer.level == 2)
+        #expect(coordinator.skillsMenuPlayer.pendingAttributePicks == 1)
+        // Opening the menu again with the pick still owed gives nothing more.
+        coordinator.skillsMenuWillOpen()
+        #expect(coordinator.skillsMenuPlayer.level == 2)
+
+        _ = coordinator.skillsMenuChooseAttribute(.health)
+        #expect(coordinator.skillsMenuPlayer.level == 3)
+        #expect(coordinator.skillsMenuPlayer.pendingAttributePicks == 1)
+        _ = coordinator.skillsMenuChooseAttribute(.health)
+        #expect(coordinator.skillsMenuPlayer.level == 3)
+        #expect(coordinator.skillsMenuPlayer.pendingAttributePicks == 0)
+    }
+
+    @Test func beastFormHoldsTheLevelBack() throws {
+        let world = FakeProgressionWorld()
+        world.beastTree = .werewolf
+        let coordinator = try coordinator(world: world)
+        coordinator.awardCharacterExperience(100)
+        coordinator.skillsMenuWillOpen()
+        #expect(coordinator.leveling?.level == 1)
+        world.beastTree = nil
+        coordinator.skillsMenuWillOpen()
+        #expect(coordinator.leveling?.level == 2)
+    }
+
+    @Test func aWaitingLevelRepeatsItsNoticeEveryFiveMinutes() throws {
+        let coordinator = try coordinator(world: FakeProgressionWorld())
+        let notice = ProgressionCommand.showNotification(
+            ProgressionTexts.vanilla.levelUpAvailable
+        )
+        coordinator.advanceLevelNotice(by: 1)
+        #expect(coordinator.takeCommands().isEmpty)
+        coordinator.awardCharacterExperience(100)
+        coordinator.advanceLevelNotice(by: 1)
+        #expect(coordinator.takeCommands() == [notice])
+        coordinator.advanceLevelNotice(by: 299)
+        #expect(coordinator.takeCommands().isEmpty)
+        coordinator.advanceLevelNotice(by: 1)
+        #expect(coordinator.takeCommands() == [notice])
+        coordinator.skillsMenuWillOpen()
+        coordinator.advanceLevelNotice(by: 300)
+        #expect(!coordinator.takeCommands().contains(notice))
     }
 
     @Test func aSkillPointAndALevelUpShowTheirNotices() throws {
@@ -207,6 +258,7 @@ struct ProgressionCoordinatorTests {
 
         #expect(coordinator.incrementSkill(oneHanded))
         coordinator.awardCharacterExperience(100_000)
+        coordinator.advanceLevelNotice(by: 0)
 
         let name = coordinator.skillName(oneHanded)
         let commands = coordinator.takeCommands()

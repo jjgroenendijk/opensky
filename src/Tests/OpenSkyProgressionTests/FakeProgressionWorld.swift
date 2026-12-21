@@ -56,6 +56,12 @@ final class FakeProgressionWorld: PerkWorld, ProgressionWorld {
         "function \(condition.functionIndex)"
     }
 
+    var beastTree: BeastPerkTree?
+
+    func playerBeastTree() -> BeastPerkTree? {
+        beastTree
+    }
+
     var trainer: TrainerOffer?
     var gold = 0
     private(set) var paid: [Int] = []

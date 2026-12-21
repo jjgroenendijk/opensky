@@ -38,7 +38,9 @@ picks only records what happened.
 
 ## When the level changes
 
-OpenSky does the same as the game.
+The skills menu asks for one level when it opens and for the next one after each attribute pick.
+A pick that is still owed holds the next level back, and so does beast form. Experience for the
+levels that wait stays banked, so it is in the save.
 
 ## The attribute pick
 

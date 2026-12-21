@@ -134,16 +134,17 @@ nonisolated public enum CharacterLeveling: Sendable {
     /// Spends `experience` against the thresholds above `level`, one level at a time.
     /// The remainder carries, so over-training banks levels
     /// (<https://en.uesp.net/wiki/Skyrim:Leveling>). Experience equal to the
-    /// threshold levels up and carries nothing.
+    /// threshold levels up and carries nothing. At most `limit` levels are gained.
     public static func advance(
         experience: Float,
         from level: Int,
-        settings: CharacterLevelSettings = .documentedDefaults
+        settings: CharacterLevelSettings = .documentedDefaults,
+        limit: Int = maximumLevelsPerAward
     ) -> CharacterLevelOutcome {
         var current = max(PlayerLevelSource.startingLevel, level)
         var remaining = experience.isFinite ? max(0, experience) : 0
         var gained = 0
-        while gained < maximumLevelsPerAward {
+        while gained < limit {
             let cost = experienceForNextLevel(atLevel: current, settings: settings)
             guard cost > 0, remaining >= cost else { break }
             remaining -= cost

@@ -200,15 +200,22 @@ public final class ProgressionCoordinator {
         notices.report(report, skillName: skillName(report.skill))
     }
 
-    /// Applies the levels banked experience has earned. The skills menu calls it as it
-    /// opens, which is when the game raises the level. Nil without leveling.
-    @discardableResult
-    public func applyEarnedLevels() -> PlayerLevelUpReport? {
-        guard let leveling else { return nil }
-        let report = leveling.applyEarnedLevels()
+    /// Gives the next earned level, one at a time: the skills menu calls it as it opens
+    /// and after each attribute pick. Beast form and a pick still owed hold the level back.
+    func applyNextLevel() {
+        guard
+            let leveling, world.playerBeastTree() == nil, leveling.levelsReady > 0,
+            leveling.state.pendingAttributePicks == 0
+        else { return }
+        let report = leveling.applyNextLevel()
         skills?.noteCharacterLevels(report.levelsGained)
         notices.reportLevel(report)
-        return report
+    }
+
+    /// Shows the level-up notice while an earned level waits. `seconds` is the play time
+    /// since the last call.
+    public func advanceLevelNotice(by seconds: Float) {
+        notices.advanceLevelNotice(by: seconds, levelWaits: (leveling?.levelsReady ?? 0) > 0)
     }
 }
 

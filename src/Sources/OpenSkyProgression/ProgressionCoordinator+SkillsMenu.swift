@@ -11,7 +11,7 @@ public import OpenSkyProgressionInterface
 
 extension ProgressionCoordinator: SkillsMenuSource {
     public func skillsMenuWillOpen() {
-        applyEarnedLevels()
+        applyNextLevel()
     }
 
     public var skillsMenuPlayer: SkillsMenuPlayer {
@@ -58,6 +58,7 @@ extension ProgressionCoordinator: SkillsMenuSource {
     public func skillsMenuChooseAttribute(_ kind: ActorValueKind) -> SkillsMenuOutcome {
         switch chooseAttribute(kind) {
         case .success:
+            applyNextLevel()
             let name = ActorValueIdentity.name(at: ActorValueIdentity.index(of: kind))
             return .done("\(name ?? "Attribute") increased.")
         case let .failure(error): return .refused(String(describing: error))
