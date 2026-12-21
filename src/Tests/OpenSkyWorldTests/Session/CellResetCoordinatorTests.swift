@@ -33,7 +33,7 @@ struct CellResetCoordinatorTests {
         store.set(ReferenceDeletionState.deleted, for: Self.key(0x11), in: Self.cell)
         store.set(ReferenceEnableState.disabled, for: Self.key(0x10), in: Self.cell)
         reset.cellDetached(Self.cell)
-        now += 240
+        now += 240.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
         #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == nil)
         // The enable state and a No Respawn reference are kept.
@@ -42,13 +42,13 @@ struct CellResetCoordinatorTests {
         #expect(reset.ledger.departures.isEmpty)
     }
 
-    @Test func aShortAbsenceResetsNothing() throws {
+    @Test func exactlyTheSetHoursAwayResetNothing() throws {
         var now = 1000.0
         let reset = coordinator { now }
         let scene = try Self.scene([Self.reference(0x10)])
         store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
         reset.cellDetached(Self.cell)
-        now += 239
+        now += 240
         #expect(reset.cellAttached(scene).isEmpty)
         #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == .deleted)
         // The departure is used up, so the next visit counts from the next exit.
@@ -66,11 +66,11 @@ struct CellResetCoordinatorTests {
         now += 300
         #expect(reset.cellAttached(scene).isEmpty)
         reset.cellDetached(Self.cell)
-        now += 720
+        now += 720.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
     }
 
-    @Test func aContainerLosesWhatWasPutInItWhateverItHolds() throws {
+    @Test func aContainerWithNoQuestItemLosesWhatWasPutInIt() throws {
         var now = 1000.0
         let reset = coordinator { now }
         let scene = try Self.scene([Self.reference(0x10)])
@@ -78,10 +78,67 @@ struct CellResetCoordinatorTests {
         store.set(held, for: Self.key(0x10), in: Self.cell)
         store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
         reset.cellDetached(Self.cell)
-        now += 240
+        now += 240.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
         #expect(store.component(ReferenceInventoryState.self, for: Self.key(0x10)) == nil)
         #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == nil)
+    }
+
+    @Test func aReferenceWithAQuestItemKeepsTheInventoryItIsGiven() throws {
+        var now = 1000.0
+        let gold = ReferenceInventoryState(stacks: [InventoryStack(item: FormID(0x0F), count: 3)])
+        var queries = CellResetQueries()
+        queries.inventoryWithQuestItem = { $0.key == Self.key(0x10) ? gold : nil }
+        let reset = coordinator(queries: queries) { now }
+        let scene = try Self.scene([Self.reference(0x10)])
+        store.set(ReferenceInventoryState.empty, for: Self.key(0x10), in: Self.cell)
+        store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
+        reset.cellDetached(Self.cell)
+        now += 241
+        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
+        #expect(store.component(ReferenceInventoryState.self, for: Self.key(0x10)) == gold)
+        #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == nil)
+    }
+
+    @Test func aReferenceFollowsItsOwnZone() throws {
+        var now = 1000.0
+        var cellNever = true
+        var queries = CellResetQueries()
+        queries.neverResets = { _ in cellNever }
+        queries.ownZoneNeverResets = { $0.key == Self.key(0x10) ? !cellNever : nil }
+        let reset = coordinator(queries: queries) { now }
+        let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
+        for objectID in [UInt32(0x10), 0x11] {
+            store.set(ReferenceDeletionState.deleted, for: Self.key(objectID), in: Self.cell)
+        }
+        reset.cellDetached(Self.cell)
+        now += 241
+        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
+        cellNever = false
+        store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
+        reset.cellDetached(Self.cell)
+        now += 241
+        #expect(reset.cellAttached(scene) == [Self.key(0x11)])
+    }
+
+    @Test func aLoadDoorKeepsItsLockState() throws {
+        var now = 1000.0
+        let reset = coordinator { now }
+        let scene = try Self.scene([
+            Self.reference(0x10), Self.reference(0x11, destination: 0x20)
+        ])
+        for objectID in [UInt32(0x10), 0x11] {
+            store.set(
+                ReferenceLockState(isLocked: false, level: 25, key: nil),
+                for: Self.key(objectID),
+                in: Self.cell
+            )
+        }
+        reset.cellDetached(Self.cell)
+        now += 241
+        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
+        #expect(store.component(ReferenceLockState.self, for: Self.key(0x10)) == nil)
+        #expect(store.component(ReferenceLockState.self, for: Self.key(0x11)) != nil)
     }
 
     /// `Cell.Reset` resets on the next load even in a never-resets zone, and leaving the
@@ -136,7 +193,7 @@ struct CellResetCoordinatorTests {
         store.set(ReferenceHarvestState.harvested, for: Self.key(0x10), in: Self.cell)
         store.set(ItemCopyState(levels: [0x100: [10]]), for: Self.key(0x10), in: Self.cell)
         reset.cellDetached(Self.cell)
-        now += 240
+        now += 240.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
         #expect(store.component(ReferenceHarvestState.self, for: Self.key(0x10)) == nil)
         #expect(store.component(ItemCopyState.self, for: Self.key(0x10)) == nil)
@@ -157,7 +214,7 @@ struct CellResetCoordinatorTests {
         #expect(store.frozenLeveledLevel(of: Self.key(0x10)) == 4)
         #expect(store.frozenLeveledLevel(of: Self.key(0x11)) == nil)
         reset.cellDetached(Self.cell)
-        now += 240
+        now += 240.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
         #expect(LeveledRollFreeze
             .freeze(scene, level: 9, in: store, rolls: rolls) == [Self.key(0x10)])
@@ -169,15 +226,24 @@ struct CellResetCoordinatorTests {
     }
 
     private static func reference(
-        _ objectID: UInt32, noRespawn: Bool = false
+        _ objectID: UInt32, noRespawn: Bool = false, destination: UInt32? = nil
     ) throws -> RuntimeReferenceEntry {
         var name = Data()
         name.appendUInt32(0x100)
+        var teleport = Data()
+        if let destination {
+            var target = Data()
+            target.appendUInt32(destination)
+            teleport = ESMFixture.field("XTEL", target + Data(count: 28))
+        }
         let bytes = ESMFixture.record(
             "REFR",
             formID: objectID,
             flags: noRespawn ? 0x4000_0000 : 0,
-            data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+            data: ESMFixture.field("NAME", name) + teleport + ESMFixture.field(
+                "DATA",
+                Data(count: 24)
+            )
         )
         let reference = try PlacedReference(record: ESMFixture.parseRecord(bytes))
         return RuntimeReferenceEntry(

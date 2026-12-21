@@ -5,7 +5,7 @@ import OpenSkyActorsInterface
 public import OpenSkyCells
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-import OpenSkyInventoryInterface
+public import OpenSkyInventoryInterface
 public import OpenSkyWorldState
 
 /// One reset, for the runtime state readout.
@@ -23,6 +23,12 @@ public struct CellResetQueries {
     public var isCleared: (CellScene) -> Bool = { _ in false }
     /// The cell's encounter zone has its "never resets" flag.
     public var neverResets: (CellScene) -> Bool = { _ in false }
+    /// The same flag of the reference's own zone; nil without one, which follows the cell.
+    public var ownZoneNeverResets: (RuntimeReferenceEntry) -> Bool? = { _ in nil }
+    /// The inventory a reference that holds a quest item has after the reset. Nil drops
+    /// the whole inventory, which builds again from the record.
+    public var inventoryWithQuestItem: (RuntimeReferenceEntry) -> ReferenceInventoryState? =
+        { _ in nil }
 
     public init() {}
 }
@@ -90,14 +96,19 @@ public final class CellResetCoordinator {
         store.set(ledger, for: .player)
         let forced = departure == Self.forcedDeparture
         guard
-            forced || !queries.neverResets(scene),
             forced || settings.isDue(
                 departedAt: departure,
                 now: now,
                 cleared: queries.isCleared(scene)
             )
         else { return [] }
-        let reset = scene.references.sortedEntries().filter(reset)
+        let cellNeverResets = queries.neverResets(scene)
+        let reset = scene.references.sortedEntries().filter { entry in
+            guard forced || !(queries.ownZoneNeverResets(entry) ?? cellNeverResets) else {
+                return false
+            }
+            return reset(entry)
+        }
         lastReset = CellResetRecord(location: location, resetReferences: reset.map(\.key))
         return reset.map(\.key)
     }
@@ -106,7 +117,7 @@ public final class CellResetCoordinator {
     @discardableResult
     func makeAllDue() -> Int {
         var ledger = ledger
-        let wait = Double(max(settings.hours, settings.clearedHours))
+        let wait = Double(max(settings.hours, settings.clearedHours)) + 1
         for (location, departure) in ledger.departures {
             ledger.departures[location] = departure - wait
         }
@@ -128,10 +139,27 @@ public final class CellResetCoordinator {
             entry.placedReference?.isNoRespawn != true, entry.placedActor?.isNoRespawn != true,
             queries.respawns(entry)
         else { return false }
+        let inventory = queries.inventoryWithQuestItem(entry)
+        var kept: Set<WorldStateComponentKind> = []
+        if inventory != nil {
+            kept = [.inventory, .itemCopies]
+        }
+        if isLoadDoor(entry, delta: delta) {
+            kept.insert(.lock)
+        }
         var changed = false
-        for kind in Self.resetKinds {
+        for kind in Self.resetKinds where !kept.contains(kind) {
             changed = store.reset(kind, for: entry.key) || changed
         }
+        if let inventory {
+            changed = store.set(inventory, for: entry.key, in: delta.cell) || changed
+        }
         return changed
+    }
+
+    /// Only a door with no teleport link locks again. A random door gets its link when used.
+    private func isLoadDoor(_ entry: RuntimeReferenceEntry, delta: ReferenceStateDelta) -> Bool {
+        entry.placedReference?.teleportDestination != nil
+            || delta.component(ReferenceDoorLink.self) != nil
     }
 }

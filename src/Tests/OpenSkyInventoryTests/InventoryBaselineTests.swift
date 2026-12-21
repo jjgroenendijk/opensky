@@ -32,6 +32,26 @@ struct InventoryBaselineTests {
         #expect(baseline.equipped.isEmpty)
     }
 
+    /// A reset with a quest item inside swaps only what the leveled list gave: the level 5
+    /// cuirass becomes the level 1 sword, and the taken gold does not come back.
+    @Test func aRerollKeepsEverythingThatIsNotLeveled() throws {
+        let resolver = try Fixture.resolver(playerLevel: 1)
+        let holder = InventoryHolder(
+            key: .plugin(name: "test.esm", objectID: 0x50), owner: .container(base: Fixture.chest)
+        )
+        let held = ReferenceInventoryState(stacks: [
+            InventoryStack(item: Fixture.lockpick, count: 3),
+            InventoryStack(item: Fixture.cuirass, count: 1),
+            InventoryStack(item: Fixture.helmet, count: 1)
+        ])
+        let after = resolver.rerolled(held, of: holder, frozenLevel: 5)
+        #expect(after.count(of: Fixture.lockpick) == 3)
+        #expect(after.count(of: Fixture.helmet) == 1)
+        #expect(after.count(of: Fixture.gold) == 0)
+        #expect(after.count(of: Fixture.cuirass) == 0)
+        #expect(after.count(of: Fixture.sword) == 1)
+    }
+
     /// A `useAll` list is a bundle rather than a choice, and the CNTO count
     /// multiplies through every entry's own count.
     @Test func useAllListsContributeEveryEntryScaledByBothCounts() throws {
