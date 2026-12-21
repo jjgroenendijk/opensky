@@ -130,6 +130,7 @@ struct ArcheryRuntimeTests {
         for _ in 0 ..< 130 {
             runtime.acceptFrame(Self.held(true))
         }
+        runtime.acceptFrame(Self.held(false))
 
         let launched = runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
 
@@ -193,11 +194,46 @@ struct ArcheryRuntimeTests {
         for _ in 0 ..< 60 {
             runtime.acceptFrame(Self.held(true))
         }
+        runtime.acceptFrame(Self.held(false))
 
         runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
 
         #expect(runtime.heldSeconds == 0)
         #expect(abs(runtime.lastHeldSeconds - 1) < 0.001)
+    }
+
+    /// 1.3 s at speed 1 is a power of 0.725; the actor value 0.5 halves the rise.
+    @Test(arguments: [(1, 0.725), (0.5, 0.5375), (0, 0.725), (-1, 0.725)] as [(Float, Float)])
+    func theWeaponSpeedActorValueScalesTheDraw(multiplier: Float, power: Float) {
+        let runtime = Self.runtime(world: FakeProjectileWorld())
+        runtime.speedMultiplier = multiplier
+        runtime.acceptFrame(Self.held(true, dt: 1.3))
+        runtime.acceptFrame(Self.held(false))
+        runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
+        #expect(abs(runtime.lastDrawFraction - power) < 0.001)
+    }
+
+    @Test func onlyAPressReleasedLatelyGivesThePower() {
+        let runtime = Self.runtime(world: FakeProjectileWorld())
+        runtime.acceptFrame(Self.held(true, dt: 2))
+        runtime.acceptFrame(Self.held(false))
+        runtime.acceptFrame(Self.held(false, dt: 0.9))
+        runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
+        #expect(runtime.lastHeldSeconds == 0)
+        #expect(runtime.lastDrawFraction == ArcheryDamage.minimumDrawFraction)
+    }
+
+    /// Two short presses inside the window: the shot takes the first, and holds never add up.
+    @Test func theOldestOfTwoLatePressesCounts() {
+        let runtime = Self.runtime(world: FakeProjectileWorld())
+        runtime.acceptFrame(Self.held(true, dt: 1.3))
+        runtime.acceptFrame(Self.held(false))
+        runtime.acceptFrame(Self.held(true, dt: 0.2))
+        runtime.acceptFrame(Self.held(false))
+        runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
+        #expect(abs(runtime.lastHeldSeconds - 1.3) < 0.001)
+        runtime.handleGraphEvents([ArcheryGraphNames.arrowRelease])
+        #expect(abs(runtime.lastHeldSeconds - 0.2) < 0.001)
     }
 
     @Test func withNoArrowCarriedAReleaseLoosesNothing() {

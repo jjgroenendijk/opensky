@@ -54,6 +54,7 @@ struct CombatFrameSteps {
             archery.bow = CombatCore.bow(worn: gear.wornItems())
             archery.arrow = gear.selectedArrow(bolts: archery.bow.handType == .crossbow)
             archery.attackMultiplier = gear.archeryAttackMultiplier()
+            archery.speedMultiplier = gear.weaponSpeedMultiplier()
             archery.zoomConditions = gear.bowZoomConditions(bow: archery.bow.weapon)
             var intent = intent
             intent.hasBowEquipped = archery.bow.weapon != nil
