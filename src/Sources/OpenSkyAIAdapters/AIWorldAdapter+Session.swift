@@ -79,6 +79,7 @@ extension AIWorldAdapter {
         streamer.actors.npcDetectsPlayer = { [weak game] actor in
             game?.perception.runtime?.state(observer: actor, target: .player).state == .detected
         }
+        streamer.actors.npcStartMoves = AIStartMoves.hooks(game: game)
         streamer.actors.onPlayerPushed = { [weak gameSession] velocity in
             gameSession?.walkController.takeCharacterPush(velocity)
         }

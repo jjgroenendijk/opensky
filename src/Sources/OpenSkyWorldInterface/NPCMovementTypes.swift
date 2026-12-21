@@ -116,6 +116,9 @@ nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     public var lastStep: NPCMoveStepReadout?
     public var steering: NPCSteeringReadout?
     public var commands: NPCMoveCommandCounts?
+    /// The outcome of the walker's last start-moving check: `played <event>`, `no clips`,
+    /// `none of <n> fits`, or `graph refused <event>`.
+    public var startMove: String?
 
     public init(
         actor: ReferenceKey,

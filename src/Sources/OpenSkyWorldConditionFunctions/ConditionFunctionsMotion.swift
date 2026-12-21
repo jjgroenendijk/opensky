@@ -31,6 +31,15 @@ nonisolated public struct MotionConditionResolution: ConditionResolution, Sendab
         self.lookup = lookup
     }
 
+    /// The same resolution with `key`'s facts replaced, such as the pathing values a walker
+    /// fills in before it walks its Path Start idles.
+    public func replacing(
+        _ key: ReferenceKey, with known: ReferenceMotionFacts
+    ) -> MotionConditionResolution {
+        let others = self
+        return MotionConditionResolution(facts: [key: known]) { others.facts(of: $0) }
+    }
+
     func facts(of key: ReferenceKey) -> ReferenceMotionFacts? {
         if let known = facts?[key] {
             return known
