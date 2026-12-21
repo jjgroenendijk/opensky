@@ -7,6 +7,7 @@ import Metal
 import OpenSkyAssetCache
 import OpenSkyAudio
 import OpenSkyCells
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyLoading
@@ -224,6 +225,11 @@ extension GameLaunchContext.ViewBuilder {
                 candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
             ))
         } ?? PathfindingSettings()
+        controller.powerAttackHoldDelay = owner.gameDataRoot.map { root in
+            PowerAttackSettings.holdDelay(in: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? PowerAttackSettings.vanilla.holdDelay
         controller.settingsCatalog = owner.gameDataRoot.map { root in
             PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
                 candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)

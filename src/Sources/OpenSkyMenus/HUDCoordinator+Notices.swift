@@ -12,7 +12,7 @@ extension HUDCoordinator {
     }
 
     /// A plain notice line with its sound.
-    func showNotification(_ text: String, sound: String) {
+    public func showNotice(_ text: String, sound: String) {
         if post(text) {
             renderer?.swfSoundPlayer?(sound)
         }

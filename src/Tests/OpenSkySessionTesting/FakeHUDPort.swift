@@ -21,6 +21,7 @@ nonisolated public final class FakeHUDPort: HUDPort {
     public var setHelpMessageCalls: [String?] = []
     public var shownHelpMessage: String?
     public var showNotificationCalls: [String] = []
+    public var showNoticeCalls: [(text: String, sound: String)] = []
     public var shownBigNotices: [HUDBigNotice] = []
     public var shownModes: [HUDMode] = []
     public var shownNotifications: [String] = []
@@ -61,6 +62,10 @@ nonisolated extension FakeHUDPort {
 
     public func showNotification(_ text: String) {
         showNotificationCalls.append(text)
+    }
+
+    public func showNotice(_ text: String, sound: String) {
+        showNoticeCalls.append((text: text, sound: sound))
     }
 
     public func shows(_ clip: HUDModeClip) -> Bool {

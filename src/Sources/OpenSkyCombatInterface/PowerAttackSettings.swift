@@ -15,6 +15,8 @@ nonisolated public struct PowerAttackSettings: Equatable, Sendable {
     public var staminaPenalty: Float = 2
     /// `fPowerAttackCoolDownTime`: seconds before the next power attack.
     public var coolDown: Float = 0
+    /// The INI `fInitialPowerAttackDelay`: a press held this many seconds powers up.
+    public var holdDelay: Float = 0.3
     /// `fStaminaBashBase` and `fStaminaPowerBashBase`.
     public var bashStamina: Float = 35
     public var powerBashStamina: Float = 55
@@ -36,6 +38,13 @@ nonisolated public struct PowerAttackSettings: Equatable, Sendable {
     public func powerAttackStamina(weight: Float) -> Float {
         let load = weight.isFinite ? max(0, weight) : 0
         return max(0, (staminaWeaponBase + load * staminaWeaponMult) * staminaPenalty)
+    }
+
+    /// The hold delay from the game's INI files, 0.3 without a usable value.
+    public static func holdDelay(in ini: INISettings) -> Float {
+        guard let delay = ini.float(key: "fInitialPowerAttackDelay")?.value, delay >= 0
+        else { return vanilla.holdDelay }
+        return delay
     }
 
     public static func resolve(store: GameSettingStore) -> Self {

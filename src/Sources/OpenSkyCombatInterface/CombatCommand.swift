@@ -6,6 +6,8 @@ import simd
 /// One change to the world outside the combat domain.
 nonisolated public enum CombatCommand: Equatable, Sendable {
     case showNotification(String)
+    /// A notice line that plays an interface sound, by `SNDR` editor ID.
+    case showSoundNotification(String, sound: String)
     /// The impact sound and visual effect of a melee or projectile hit.
     case playImpact(ResolvedMeleeImpact, at: SIMD3<Float>)
     /// A projectile of `owner` landed or exploded: observers near it may hear it.

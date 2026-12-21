@@ -65,6 +65,8 @@ extension CombatOutcomesAdapter {
         for command in commands {
             switch command {
             case let .showNotification(text): game.hud.showNotification(text)
+            case let .showSoundNotification(text, sound):
+                game.hud.showNotice(text, sound: sound)
             case let .playImpact(impact, position): motion.playImpact(impact, at: position)
             case let .detectionEvent(owner, level, position):
                 noteSoundEvent(owner: owner, level: level, at: position)

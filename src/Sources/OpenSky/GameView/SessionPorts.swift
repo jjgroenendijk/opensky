@@ -393,6 +393,10 @@ extension SessionPorts {
         scope.perks
     }
 
+    var powerAttackHoldDelay: Float {
+        scope.gameSession?.powerAttackHoldDelay ?? PowerAttackSettings.vanilla.holdDelay
+    }
+
     var player: any PlayerPort {
         scope.player
     }

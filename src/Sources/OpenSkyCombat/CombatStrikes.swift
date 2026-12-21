@@ -83,7 +83,8 @@ extension CombatShared {
             )
         }
 
-        /// The player's critical hit on a living actor: "<sCriticalStrike> <name>".
+        /// The player's critical hit on a living actor: "<sCriticalStrike> <name>", with
+        /// its sound.
         func reportCriticalStrike(
             _ strike: WeaponStrike,
             blow: CombatBlow,
@@ -94,9 +95,10 @@ extension CombatShared {
                 (shared.world.health(of: target)?.current ?? 0) > 0,
                 let name = shared.world.actorName(of: target)
             else { return }
-            shared.pendingCommands.append(
-                .showNotification(shared.weaponDamage.criticalNotice(target: name))
-            )
+            shared.pendingCommands.append(.showSoundNotification(
+                shared.weaponDamage.criticalNotice(target: name),
+                sound: WeaponDamageSettings.criticalSound
+            ))
         }
 
         /// The player's hit on another living actor counts its critical and sneak events.

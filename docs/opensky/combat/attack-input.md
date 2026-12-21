@@ -27,9 +27,10 @@ A fist beside a weapon has no dual attack, so that dual press starts nothing.
 
 ## A long hold
 
-One clock times the last press. The first power attack starts after 0.3 seconds and the next ones
-2 seconds apart. Each one pays its stamina. The first falls back to a plain attack when the player
-cannot pay, and a later one starts nothing. Putting the weapon away ends the hold.
+One clock times the last press. The first power attack starts after the INI setting
+`fInitialPowerAttackDelay`, 0.3 seconds without one, and the next ones 2 seconds apart. Each one
+pays its stamina. The first falls back to a plain attack when the player cannot pay, and a later
+one starts nothing. Putting the weapon away ends the hold.
 
 ## A dual press
 
