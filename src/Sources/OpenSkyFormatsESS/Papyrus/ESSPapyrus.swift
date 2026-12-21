@@ -33,15 +33,20 @@ nonisolated public struct ESSPapyrusInstance: Equatable, Sendable {
     public let scriptName: String
     /// The form the script is attached to.
     public let form: ESSRefID
-    /// Filled from the instance's data block, in the order the save lists them.
+    /// The script state the instance is in, empty for the empty state. Filled from the
+    /// instance's data block, like the variables.
+    public internal(set) var stateName = ""
+    /// In the order the save lists them.
     public internal(set) var variables: [ESSPapyrusValue] = []
 
     public init(
-        id: UInt64, scriptName: String, form: ESSRefID, variables: [ESSPapyrusValue] = []
+        id: UInt64, scriptName: String, form: ESSRefID, stateName: String = "",
+        variables: [ESSPapyrusValue] = []
     ) {
         self.id = id
         self.scriptName = scriptName
         self.form = form
+        self.stateName = stateName
         self.variables = variables
     }
 }
@@ -233,14 +238,16 @@ nonisolated public struct ESSPapyrus: Equatable, Sendable {
         _ reader: inout ESSReader, _ context: ESSPapyrusContext
     ) throws(ESSError) {
         for index in instances.indices {
-            instances[index].variables = try Self.readObjectData(
+            let data = try Self.readObjectData(
                 &reader, context, expectedID: instances[index].id, "script data"
             )
+            instances[index].stateName = data.stateName
+            instances[index].variables = data.variables
         }
         for index in references.indices {
             references[index].variables = try Self.readObjectData(
                 &reader, context, expectedID: references[index].id, "reference data"
-            )
+            ).variables
         }
         for index in arrays.indices {
             guard try context.id(&reader, "array data id") == arrays[index].id else {
@@ -253,14 +260,14 @@ nonisolated public struct ESSPapyrus: Equatable, Sendable {
     private static func readObjectData(
         _ reader: inout ESSReader, _ context: ESSPapyrusContext, expectedID: UInt64,
         _ label: String
-    ) throws(ESSError) -> [ESSPapyrusValue] {
+    ) throws(ESSError) -> (stateName: String, variables: [ESSPapyrusValue]) {
         guard try context.id(&reader, "\(label) id") == expectedID else {
             throw .invalidValue(context: "\(label) out of order")
         }
         let flag = try reader.uint8("\(label) flag")
-        _ = try context.string(&reader, "\(label) type")
+        let stateName = try context.string(&reader, "\(label) state")
         try reader.skip(flag & 0x04 != 0 ? 8 : 4, label)
         let count = try reader.count32("\(label) members", minimumElementSize: 5)
-        return try context.values(&reader, count: count)
+        return try (stateName, context.values(&reader, count: count))
     }
 }

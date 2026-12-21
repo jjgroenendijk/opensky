@@ -67,7 +67,7 @@ nonisolated public struct ESSPapyrusWriter: Sendable {
         for instance in instances {
             try Self.id(instance.id, &writer)
             writer.uint8(0)
-            try strings.write(instance.scriptName, &writer)
+            try strings.write(instance.stateName, &writer)
             writer.uint32(0)
             try writer.count32(instance.variables.count, "script data members")
             for value in instance.variables {

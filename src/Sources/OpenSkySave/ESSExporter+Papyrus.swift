@@ -68,13 +68,11 @@ nonisolated extension ESSScriptExport {
         }
         exporter.report.update("scripts") { category in
             category.written += state.variables.count
-            if !state.activeState.isEmpty {
-                category.drop("script state name (not written)")
-            }
         }
         return ESSPapyrusInstance(
             id: UInt64(exporter.papyrus.instances.count + 1),
-            scriptName: chain.last?.name ?? state.key.scriptName, form: form, variables: values
+            scriptName: chain.last?.name ?? state.key.scriptName, form: form,
+            stateName: state.activeState, variables: values
         )
     }
 

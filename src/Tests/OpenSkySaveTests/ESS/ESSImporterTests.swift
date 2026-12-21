@@ -118,6 +118,7 @@ struct ESSImporterTests {
         #expect(script.variables.map(\.name) == ["::count_var", "::name_var"])
         #expect(script.variables.map(\.value) == [.integer(4), .string("Hadvar")])
         #expect(script.hasFiredOnInit)
+        #expect(script.activeState == "Waiting")
     }
 
     @Test func everyUnmappedPartIsCounted() throws {

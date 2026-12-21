@@ -115,7 +115,7 @@ struct ESSExporterTests {
             clock: clock,
             scripts: [PapyrusInstanceState(
                 key: PapyrusInstanceKey(reference: quest, scriptName: "MQ101Script"),
-                activeState: "",
+                activeState: "Waiting",
                 variables: [PapyrusVariableState(
                     declaringScript: "MQ101Script", name: "::count_var", value: .integer(4)
                 )],
@@ -176,6 +176,7 @@ struct ESSExporterTests {
         let script = try #require(imported.contents.scripts.first)
         let key = PapyrusInstanceKey(reference: Self.quest, scriptName: "MQ101Script")
         #expect(script.key == key)
+        #expect(script.activeState == "Waiting")
         let values = Dictionary(uniqueKeysWithValues: script.variables.map { ($0.name, $0.value) })
         #expect(values["::count_var"] == .integer(4))
         #expect(values["::name_var"] == .string("start"))
