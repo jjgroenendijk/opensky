@@ -468,7 +468,9 @@ extension Renderer {
         pruneGrassMeshlets(keeping: scene.grass)
         pointLightPicks.removeAll(keepingCapacity: true)
     }
+}
 
+extension Renderer {
     /// The scene's own depth state: test and write.
     var depthState: any MTLDepthStencilState {
         materialDepthStates.state(test: true, write: true)
@@ -479,5 +481,11 @@ extension Renderer {
     public var terrainLODBrightness: TerrainLODBrightness {
         guard shadingTerms.contains(.landscapeNoise) else { return .identity }
         return scene.terrainLODBrightness ?? .identity
+    }
+}
+
+extension Renderer {
+    public var wallSeconds: Double {
+        wallClock.now
     }
 }

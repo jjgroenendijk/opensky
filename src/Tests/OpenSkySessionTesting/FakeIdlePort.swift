@@ -11,8 +11,16 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeIdlePort: IdlePort {
     public var fireIdleCalls: [FireIdleCall] = []
     public var fireIdleResult: IdleReport?
+    public var holdsDeathCalls: [ReferenceKey] = []
+    public var holdsDeathResult = false
+    public var endKillMoveHoldCalls: [(actor: ReferenceKey, event: String)] = []
+    public var endKillMoveHoldResult: KillMoveHoldEnd?
+    public var playScriptedIdleCalls: [PlayScriptedIdleCall] = []
+    public var playScriptedIdleResult: ScriptedIdleRefusal?
     public var actionClipsCalls: [ActionClipsCall] = []
     public var actionClipsResult: [(event: String, travel: IdleClipTravel?)] = []
+    public var loadedActionClipsCalls: [LoadedActionClipsCall] = []
+    public var loadedActionClipsResult: [(event: String, travel: IdleClipTravel)]?
     public var addDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
     public var allowPreviousMarkerCalls: [ReferenceKey] = []
     public var enterFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
@@ -78,6 +86,22 @@ extension FakeIdlePort {
         }
     }
 
+    nonisolated public struct PlayScriptedIdleCall: CustomStringConvertible {
+        public let idle: ResolvedFormID
+        public let actor: ReferenceKey
+        public let target: ReferenceKey?
+        public let isKnockedDown: Bool
+
+        public var description: String {
+            [
+                "idle: " + String(describing: idle),
+                "actor: " + String(describing: actor),
+                "target: " + String(describing: target),
+                "isKnockedDown: " + String(describing: isKnockedDown)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct ActionClipsCall: CustomStringConvertible {
         public let action: String
         public let actor: ReferenceKey
@@ -90,6 +114,20 @@ extension FakeIdlePort {
                 "actor: " + String(describing: actor),
                 "target: " + String(describing: target),
                 "variables: " + String(describing: variables)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct LoadedActionClipsCall: CustomStringConvertible {
+        public let action: String
+        public let actor: ReferenceKey
+        public let motion: ReferenceMotionFacts?
+
+        public var description: String {
+            [
+                "action: " + String(describing: action),
+                "actor: " + String(describing: actor),
+                "motion: " + String(describing: motion)
             ].joined(separator: ", ")
         }
     }
@@ -128,6 +166,32 @@ nonisolated extension FakeIdlePort {
         return fireIdleResult
     }
 
+    public func holdsDeath(of actor: ReferenceKey) -> Bool {
+        holdsDeathCalls.append(actor)
+        return holdsDeathResult
+    }
+
+    public func endKillMoveHold(of actor: ReferenceKey, on event: String) -> KillMoveHoldEnd {
+        endKillMoveHoldCalls.append((actor: actor, event: event))
+        guard let endKillMoveHoldResult else {
+            preconditionFailure("FakeIdlePort.endKillMoveHold has no result")
+        }
+        return endKillMoveHoldResult
+    }
+
+    public func playScriptedIdle(
+        _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?,
+        isKnockedDown: Bool
+    ) -> ScriptedIdleRefusal? {
+        playScriptedIdleCalls.append(PlayScriptedIdleCall(
+            idle: idle,
+            actor: actor,
+            target: target,
+            isKnockedDown: isKnockedDown
+        ))
+        return playScriptedIdleResult
+    }
+
     public func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]
@@ -139,6 +203,17 @@ nonisolated extension FakeIdlePort {
             variables: variables
         ))
         return actionClipsResult
+    }
+
+    public func loadedActionClips(
+        _ action: String, for actor: ReferenceKey, motion: ReferenceMotionFacts?
+    ) -> [(event: String, travel: IdleClipTravel)]? {
+        loadedActionClipsCalls.append(LoadedActionClipsCall(
+            action: action,
+            actor: actor,
+            motion: motion
+        ))
+        return loadedActionClipsResult
     }
 
     public func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {

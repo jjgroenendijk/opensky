@@ -87,7 +87,9 @@ struct ActorGraphStartTests {
             unresolved: []
         )
         let graphs = try Self.started(behavior: behavior).graphs
+        #expect(!graphs.isSneaking(Self.actor))
         graphs.setSneaking(true, for: Self.actor)
+        #expect(graphs.isSneaking(Self.actor))
         graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
         #expect(graphs.motions[Self.actor] == ActorGraphMotion(isMoving: true, isSneaking: true))
         graphs.setMotion(.still, for: Self.actor)
@@ -95,6 +97,7 @@ struct ActorGraphStartTests {
         graphs.setSneaking(false, for: Self.actor)
         graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
         #expect(graphs.motions[Self.actor] == ActorGraphMotion(isMoving: true))
+        #expect(!graphs.isSneaking(Self.actor))
     }
 
     /// The seat entry waits for the update after `moveStop`, so the graph has left its walk.
@@ -118,6 +121,25 @@ struct ActorGraphStartTests {
         #expect(graphs.readout(for: Self.actor)?.recentEvents.last == "moveStop")
         graphs.tick(deltaTime: 0.1)
         #expect(graphs.readout(for: Self.actor)?.recentEvents.last == "Sit")
+    }
+
+    /// A started graph answers its queries; a synced graph refuses an event the pair holds,
+    /// and the root travel is collected until it is taken.
+    @Test func aStartedGraphAnswersItsQueries() throws {
+        let behavior = HKBBehaviorGraph(
+            name: nil, userData: 0, variableMode: 0, rootGenerator: nil,
+            rootGeneratorClassName: nil,
+            data: BehaviorFixture.graphData(events: ["Sit"]), unresolved: []
+        )
+        let started = try Self.started(behavior: behavior)
+        let graphs = started.graphs
+        graphs.tick(deltaTime: 0)
+        #expect(!graphs.wouldTake("Sit", on: Self.actor))
+        #expect(graphs.variable(named: "bIsSynced", on: Self.actor) == nil)
+        #expect(graphs.takeRootTravel(of: Self.actor, collecting: true) == .zero)
+        #expect(graphs.takeRootTravel(of: Self.actor, collecting: false) == .zero)
+        #expect(graphs.takeRootTravel(of: .generated(1), collecting: true) == nil)
+        _ = graphs.handled("Sit", on: Self.actor)
     }
 
     /// The coordinator holds its world weakly, so the world rides along.

@@ -27,6 +27,8 @@ public protocol IdleWorld: AnyObject {
     func runsOwnGraph(_ actor: ReferenceKey) -> Bool
     /// The clock actor clips play on; nil without a renderer.
     var idleAnimationTime: Float? { get }
+    /// A real-time clock in seconds that keeps running in menus; nil without a renderer.
+    var idleRealSeconds: Double? { get }
     func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult
     /// Turns a standing actor towards `heading` and returns how far it still has to turn,
     /// in radians. Nil when it cannot turn at all, such as a vehicle's rider.
@@ -37,9 +39,8 @@ public protocol IdleWorld: AnyObject {
     /// Sends an idle's event to an actor that runs its own behavior graph. `state` is the
     /// graph state the event enters, when the graph walk found it. False when no graph took it.
     func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool
-    /// Whether the actor's graph handled the event `raiseIdleEvent` sent, with a transition.
-    /// Nil until its graph has updated since.
-    func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool?
+    /// Whether an active node of the actor's graph has a transition on the event now.
+    func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool
     /// Each clip annotation an idle passes, in the order the clip passes them.
     func idleAnimationEvent(_ name: String, on actor: ReferenceKey)
     /// Where an actor of a pair stands now, or nil.
@@ -51,6 +52,12 @@ public protocol IdleWorld: AnyObject {
     func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey)
     /// Ends a playing kill cam at once, as a paired clip that stops early does.
     func cancelKillCam()
+    /// The pair ended: each tilt axis the actor's race does not tilt becomes 0.
+    func endPairedTilt(of actor: ReferenceKey)
+    /// A kill-move hold ran out with a death tried: the actor dies now.
+    func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?)
+    /// A bool variable of the actor's own graph; false without one.
+    func idleGraphFlag(_ name: String, on actor: ReferenceKey) -> Bool
 }
 
 /// What the idle coordinator is built from.
@@ -170,6 +177,8 @@ public final class IdleCoordinator {
     let plans: IdlePlanLoader?
     let clips: ActorClipLoader?
     var sessions: [ReferenceKey: Session] = [:]
+    /// Whether the last idle that started sent its event to a graph that took it.
+    var lastStartRaised = false
     /// Where each actor's graph is after its last idle, so the next event starts there.
     var positions: [ReferenceKey: BehaviorStatePosition] = [:]
     /// Actors on a furniture marker, for the furniture condition functions.
@@ -192,8 +201,9 @@ public final class IdleCoordinator {
     var dependents: [ReferenceKey: [ReferenceKey]] = [:]
     /// The paired animations playing now, oldest first.
     public internal(set) var pairs: [PairedAnimationPlay] = []
+    public internal(set) var killMoveHolds: [ReferenceKey: KillMoveHold] = [:]
+    var lastHoldTime: Float?
     /// Actors sent `PairEnd` whose graph has not yet shown whether it handled it.
-    var pairEndChecks: [PairEndCheck] = []
     /// The last swing that asked for a kill move and started none, for the readout.
     public internal(set) var lastKillMoveMiss: KillMoveMiss?
     var reports: [ReferenceKey: IdleReport] = [:]
@@ -253,9 +263,10 @@ public final class IdleCoordinator {
         replaySavedPlays(actors: actors)
         releaseDeparted(actors: actors, now: now)
         advanceSitStates(now: now)
-        settlePairEnds()
+        advanceKillMoveHolds(by: now - (lastHoldTime ?? now), actors: actors)
+        lastHoldTime = now
         endFinishedPairs(now: now, actors: actors)
-        approachMarks(now: now)
+        approachMarks(now: now, actors: actors)
         claimMarkers(actors: actors)
         PackageIdles(owner: self).update(actors: actors)
         for key in sessions.keys.sorted() {
@@ -476,6 +487,7 @@ extension IdleCoordinator {
         let raised = toGraph && plan.event.map {
             world?.raiseIdleEvent($0, state: plan.state, on: actor) ?? false
         } ?? false
+        lastStartRaised = raised
         // A graph that took the event plays the clips and sends their annotations; the
         // idle only times them, to show its animation objects.
         let graphPlays = raised && playback != nil

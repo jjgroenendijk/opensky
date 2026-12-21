@@ -36,6 +36,7 @@ public final class FakeRendererPort: RendererPort {
     public var swfGamepadCount = 0
     public var swfSoundPlayer: (@MainActor (String?) -> Void)?
     public var animationTime: Float = 0
+    public var wallSeconds: Double = 0
     public var areFirstPersonArmsVisible = false
     private static let startCamera = SceneCamera(
         eye: .zero, target: SIMD3(0, 1, 0), sunDirection: SceneCamera.defaultSunDirection,

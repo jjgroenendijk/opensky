@@ -31,6 +31,10 @@ extension IdleWorldAdapter {
         placement.idleAnimationTime
     }
 
+    public var idleRealSeconds: Double? {
+        game.gameSession?.renderer.wallSeconds
+    }
+
     public func turnActor(
         _ actor: ReferenceKey, toHeading heading: Float, within tolerance: Float
     ) -> Float? {
@@ -43,6 +47,14 @@ extension IdleWorldAdapter {
 
     public func pairedActorPose(of actor: ReferenceKey) -> PairedActorPose? {
         placement.pairedActorPose(of: actor)
+    }
+
+    public func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?) {
+        placement.killHeldActor(actor, killer: killer)
+    }
+
+    public func endPairedTilt(of actor: ReferenceKey) {
+        placement.endPairedTilt(of: actor)
     }
 
     public func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose) {
@@ -61,6 +73,10 @@ extension IdleWorldAdapter {
         placement.cancelKillCam()
     }
 
+    public func idleGraphFlag(_ name: String, on actor: ReferenceKey) -> Bool {
+        placement.idleGraphFlag(name, on: actor)
+    }
+
     public func runsOwnGraph(_ actor: ReferenceKey) -> Bool {
         placement.runsOwnGraph(actor)
     }
@@ -69,7 +85,7 @@ extension IdleWorldAdapter {
         placement.raiseIdleEvent(name, state: state, on: actor)
     }
 
-    public func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool? {
-        placement.idleEventHandled(name, on: actor)
+    public func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool {
+        placement.idleEventWouldBeTaken(name, on: actor)
     }
 }

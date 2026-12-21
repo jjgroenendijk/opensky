@@ -2,6 +2,7 @@
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyWorldConditionFunctions
 public import OpenSkyWorldInterface
 
 extension IdleCoordinator {
@@ -42,6 +43,35 @@ extension IdleCoordinator {
             let plan = plans?.plan(for: key).plan
             return (event, plan?.blendedTravel ?? plan?.rootMotion.map(IdleClipTravel.init))
         }
+    }
+
+    /// The event and clip travel of every passing idle under `action` whose clips move the
+    /// root, nil while a plan still loads (docs/skyrim/ai/static-pathing-patrols.md).
+    /// `motion` replaces the actor's own facts while the conditions run.
+    public func loadedActionClips(
+        _ action: String, for actor: ReferenceKey, motion: ReferenceMotionFacts?
+    ) -> [(event: String, travel: IdleClipTravel)]? {
+        guard let store, let plans else { return [] }
+        var clips: [(event: String, travel: IdleClipTravel)] = []
+        let walk = selector(for: actor, target: nil) { context in
+            if let motion {
+                context.motion = context.motion.replacing(actor, with: motion)
+            }
+        }
+        for picked in walk.passing(roots: store.roots(underAction: action)) {
+            guard let event = picked.record.animationEvent else { continue }
+            let key = IdlePlanKey(
+                store.inheritingBehaviorFile(picked), from: positions[actor],
+                variant: planVariant(for: actor), variables: [:]
+            )
+            let state = plans.plan(for: key)
+            guard state.plan != nil || state.failure != nil else { return nil }
+            let plan = state.plan
+            if let travel = plan?.blendedTravel ?? plan?.rootMotion.map(IdleClipTravel.init) {
+                clips.append((event, travel))
+            }
+        }
+        return clips
     }
 
     /// Plays `idle` on `actor`. With a `target`, the idle tree tests it as the Target, and

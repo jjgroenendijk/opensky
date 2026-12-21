@@ -27,6 +27,12 @@ struct IdleInstantEntryTests {
                 ("EDID", ESMFixture.zstring("ActionActivate"))
             ])
         ]
+        records.append(ESMFixture.recordBytes("IDLE", formID: 0x11, fields: [
+            ("EDID", ESMFixture.zstring("IdleLuteStart")),
+            ("DNAM", ESMFixture.zstring("Meshes\\Actors\\Character\\Behaviors\\0_Master.hkx")),
+            ("ENAM", ESMFixture.zstring("IdleLuteStart")),
+            ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+        ]))
         if activateIdle {
             records.append(ESMFixture.recordBytes("IDLE", formID: 0x10, fields: [
                 ("EDID", ESMFixture.zstring("EnterTowerAttackInstant")),
@@ -69,6 +75,20 @@ struct IdleInstantEntryTests {
         #expect(idles.furnitureUses[Self.dragon] == nil)
         #expect(!IdleCoordinator(world: nil, data: nil)
             .enterFurnitureInstantly(Self.dragon, use: Self.use))
+    }
+
+    /// `PlayIdle` refuses an unknown idle by its conditions, and an actor that is not loaded.
+    @Test func aScriptedIdleIsRefusedForAnActorThatIsNotLoaded() throws {
+        let idles = try idles(activateIdle: false)
+        let lute = ResolvedFormID(plugin: "Base.esm", objectID: 0x11)
+        #expect(idles.playScriptedIdle(
+            ResolvedFormID(plugin: "Base.esm", objectID: 0x99), on: Self.dragon, target: nil,
+            isKnockedDown: false
+        ) == .conditions)
+        #expect(idles.playScriptedIdle(
+            lute, on: Self.dragon, target: nil, isKnockedDown: false
+        ) != nil)
+        #expect(idles.playScriptedIdle(lute, on: .player, target: nil, isKnockedDown: false) != nil)
     }
 
     /// A recorded furniture reaches every condition context, and a seat wins over it.

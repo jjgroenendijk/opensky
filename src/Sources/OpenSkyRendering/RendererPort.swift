@@ -40,6 +40,8 @@ public protocol RendererPort: AnyObject {
     var swfSoundPlayer: (@MainActor (String?) -> Void)? { get set }
     func addWaterRipple(at position: SIMD3<Float>, strength: Float)
     var animationTime: Float { get }
+    /// The wall clock's seconds, which keep running while the world is paused.
+    var wallSeconds: Double { get }
     var areFirstPersonArmsVisible: Bool { get }
     var camera: SceneCamera { get set }
     var detectionOverlayEnabled: Bool { get set }
