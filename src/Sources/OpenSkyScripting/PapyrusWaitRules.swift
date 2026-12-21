@@ -3,7 +3,6 @@
 import Foundation
 
 nonisolated enum PapyrusWaitRules {
-    /// The longest `Utility.Wait`, in milliseconds.
     /// The shortest real-time update interval, which a value of 0 or less also becomes.
     static let shortestUpdateMilliseconds = 33
 
@@ -16,6 +15,14 @@ nonisolated enum PapyrusWaitRules {
         return max(milliseconds, Double(shortestUpdateMilliseconds)) / 1000
     }
 
+    /// A `RegisterForUpdateGameTime` interval in hours: at least one game minute, then cut
+    /// to whole thousandths of a day (0.024 hours). Below one step it is 0, due at once.
+    static func updateIntervalGameHours(_ hours: Double) -> Double {
+        let asked = hours.isFinite ? max(hours, 1.0 / 60) : 0
+        return (asked * 1000 / 24).rounded(.towardZero) * 24 / 1000
+    }
+
+    /// The longest `Utility.Wait`, in milliseconds.
     static let longestWaitMilliseconds: Double = 86_400_000
     /// The most real time one script update adds to a wait.
     static let longestUpdateSeconds = 0.166

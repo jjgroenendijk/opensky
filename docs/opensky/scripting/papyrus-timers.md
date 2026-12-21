@@ -7,7 +7,7 @@ tags: [engine, papyrus, game-clock]
 
 # Papyrus update timers
 
-The wiki's rules are on [the Skyrim page](../../skyrim/scripting/papyrus-timers.md).
+The game's rules are on [the Skyrim page](../../skyrim/scripting/papyrus-timers.md).
 
 Six `Form` natives register and clear update timers:
 
@@ -21,8 +21,7 @@ Form.UnregisterForUpdateGameTime() native
 ```
 
 `Alias` and `ActiveMagicEffect` extend no `Form`, so the Creation Kit declares the same six natives
-on each of them. OpenSky registers all six under all three scripts, and each one arms the timer of
-the calling script instance.
+on each of them. OpenSky registers all six under all three scripts.
 
 The timer registry sits beside the [VM scheduler](papyrus-vm.md#scheduler), not inside it.
 A timer has an interval and a slot, never a suspended call.
@@ -30,19 +29,20 @@ A timer has an interval and a slot, never a suspended call.
 ## Slots
 
 The first pair counts real seconds and fires `OnUpdate`. The second pair counts game hours and fires
-`OnUpdateGameTime`. The plain calls repeat, and the `Single` calls fire once. So each instance has
-four slots: real or game time, times repeating or single.
+`OnUpdateGameTime`. The plain calls repeat, and the `Single` calls fire once.
 
-Registering into a slot replaces what it held. It never stacks and never touches the other three
-slots. OpenSky applies the wiki's override rule to both real time and game time.
+Each object holds at most one real-time timer and one game-time timer. All scripts on the object
+share them. The registry stores the timer under the script that registered first.
 
-`UnregisterForUpdate()` clears both real-time slots, and `UnregisterForUpdateGameTime()` clears both
-game-time slots. The wiki does not say whether unregistering reaches the single slot, so OpenSky
-clears the whole family, to match the register side.
+A second registration changes only the interval and the next time, counted from now. The timer keeps
+its kind. Example: `RegisterForUpdate(5)` and then `RegisterForSingleUpdate(1)` gives a timer that
+repeats every second.
 
-A registration targets the exact instance behind the receiver. An opaque handle, such as an
-unscripted reference or the player, has no instance to deliver to, so registering does nothing and
-still returns `None`.
+`UnregisterForUpdate()` clears the real-time timer, repeating or single, whichever script of the
+object registered it. `UnregisterForUpdateGameTime()` does the same for the game-time timer.
+
+An opaque handle, such as an unscripted reference or the player, has no instance to deliver to, so
+registering does nothing and still returns `None`.
 
 A real-time interval is the seconds times 1,000, cut to whole milliseconds, from 33 ms to
 86,400,000 ms (one day). An interval of 0 or less, or one that is not finite, becomes 33 ms. The
@@ -52,6 +52,9 @@ pausing menu is open.
 
 Example: `RegisterForSingleUpdate(0.01)` fires after 33 ms of script time.
 
+A game-time interval is at least 1/60 hour. It is then cut to whole steps of 0.024 hours, a
+thousandth of a day. An interval below one step becomes 0, and the timer fires on the next step.
+
 ## Firing
 
 A due slot queues its event through the [event queue](papyrus-world.md#event-queue) at
@@ -60,7 +63,7 @@ activation depth 0. Slots due on the same step queue in registration order.
 A due slot queues the event on
 the script that registered first, then on every other script of the same form that handles it, in
 instance key order. Example: a quest's main script registers, and its fragment script hears the
-update too. The timer still belongs to the script that registered. Alias and effect scripts are
+update too. Alias and effect scripts are
 objects of their own: their updates reach only themselves, and they do not hear another script's.
 
 OpenSky keeps the no-events-in-menu-mode rule through the clock, not a branch. Both families move
