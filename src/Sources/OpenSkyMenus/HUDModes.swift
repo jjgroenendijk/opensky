@@ -64,6 +64,18 @@ nonisolated public enum HUDModeRules {
         return modes
     }
 
+    /// `modes` in the order each one went on: a mode of `shown` that is still on keeps its
+    /// place, and a new one goes on top.
+    static func stacked(_ modes: [HUDMode], after shown: [HUDMode]) -> [HUDMode] {
+        var new = modes
+        var kept: [HUDMode] = []
+        for mode in shown {
+            guard let index = new.firstIndex(of: mode) else { continue }
+            kept.append(new.remove(at: index))
+        }
+        return kept + new
+    }
+
     /// The mode each menu puts on while it is open (docs/skyrim/ui/hud.md#hud-under-menus).
     static let menuModes: [String: HUDMode] = [
         MenuIdentifier.dialogueMenu.name: .dialogue,

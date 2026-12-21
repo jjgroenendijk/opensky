@@ -176,10 +176,12 @@ struct GameSessionScopeBuild {
             guard let scope else { return }
             scope.hud.updateTarget(scope.inventoryWorld.perks.labelled(target))
             let item = target.flatMap { $0.interaction.action == .take ? $0.interaction.base : nil }
-            scope.hud.updateTargetStat(HUDItemStat.of(
-                item.flatMap { scope.inventory.itemCards.itemCard(for: $0) },
-                texts: scope.mapWorld.settingTexts()
-            ))
+            scope.hud.updateTargetStat(item.flatMap {
+                HUDItemStat.of(
+                    scope.inventory.itemCards.itemCard(for: $0), item: $0,
+                    stats: scope.combat.shownGearStats, texts: scope.mapWorld.settingTexts()
+                )
+            })
         }
         registerPlayTimeSteps(gameSession: gameSession)
         // After streaming, so the HUD reads the streamer's update of this frame.
@@ -293,7 +295,9 @@ struct GameSessionScopeBuild {
             ridingHorse: scope.mounts.drive?.kind == .horse,
             weaponDrawn: scope.combat.isWeaponDrawn,
             favor: scope.followerCommands.isChoosing,
-            menus: scope.menuMode.stack.identifiers,
+            menus: scope.menuMode.stack.identifiers.filter {
+                $0 != LockpickingMenuController.identifier || scope.lockpickingMenu.movie.isLoaded
+            },
             worldPaused: scope.menuMode.isWorldSimPaused
         )
     }

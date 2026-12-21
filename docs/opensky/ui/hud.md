@@ -24,7 +24,13 @@ up to 360. The player and compass angles get the same camera yaw.
 
 ## Crosshair item stat
 
-OpenSky sends the numbers the inventory item card shows.
+OpenSky sends the damage or armour rating after the player's skill and perks, the numbers the
+inventory item card shows. Ammunition counts alone, with the Archery skill.
+
+## Automatic door line
+
+The To line goes through `SetLoadDoorInfo`. The movie keeps the line and shows it whenever no
+target is under the crosshair. The Activate lock does not hide it.
 
 ## Authored placeholder clips
 
@@ -53,6 +59,10 @@ player and the scripts, bottom first:
 
 Only one of the first four is on at a time, in the order of the table. `MovementDisabled` sits above
 `CartMode`. `WarHorseMode` follows the game's rule in [HUD under menus](../../skyrim/ui/hud.md#hud-under-menus).
+
+The table's order holds for modes that go on together. After that each new mode goes on top, so
+sneaking with a menu open puts `StealthMode` above the menu's mode. The lockpicking menu's mode goes
+on when its movie has loaded.
 
 OpenSky takes every shown mode off and puts the new stack on whenever the stack changes, so the
 movie's stack always matches. The movie's own setters, such as `SetCompassAngle` and

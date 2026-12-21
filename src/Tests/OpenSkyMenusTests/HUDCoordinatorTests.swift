@@ -44,6 +44,23 @@ struct HUDCoordinatorTests {
     }
 
     @Test @MainActor
+    func onlyAnAutomaticDoorsLineShowsWhileActivateIsLocked() {
+        let hud = HUDCoordinator(movies: SWFMovieSource())
+        let door = HUDCoreTests.target()
+        hud.setActivateLocked(true)
+        hud.updateTarget(door)
+        #expect(hud.effectivePrompt == nil)
+
+        var interaction = door.interaction
+        interaction.isAutomaticDoor = true
+        hud.updateTarget(InteractionTarget(
+            interaction: interaction, hitPosition: door.hitPosition, distance: 0
+        ))
+        #expect(hud.doorLine == "Open Test Door")
+        #expect(hud.effectivePrompt == "Open Test Door")
+    }
+
+    @Test @MainActor
     func aPresentedSubtitleStaysUntilItIsCleared() {
         let hud = HUDCoordinator(movies: SWFMovieSource())
         hud.presentSubtitle("Hello there.")

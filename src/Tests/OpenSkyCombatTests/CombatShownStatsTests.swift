@@ -16,6 +16,7 @@ import Testing
 struct CombatShownStatsTests {
     private static let sword = FormID(0x800)
     private static let cuirass = FormID(0x900)
+    private static let arrow = FormID(0xA00)
 
     private static func coordinator(_ world: FakeCoordinatorWorld) throws -> CombatCoordinator {
         var weapon = ESMFixture.field("EDID", ESMFixture.zstring("Sword"))
@@ -38,7 +39,10 @@ struct CombatShownStatsTests {
         armour += ESMFixture.field("DNAM", rating)
         let items = try ItemDefinitionStore(file: SpellStoreFixture.plugin(records: [
             ESMFixture.record("WEAP", formID: sword.rawValue, data: weapon),
-            ESMFixture.record("ARMO", formID: cuirass.rawValue, data: armour)
+            ESMFixture.record("ARMO", formID: cuirass.rawValue, data: armour),
+            ESMFixture.record("AMMO", formID: arrow.rawValue, data: ESMFixture.field(
+                "DATA", InventoryFixture.ammoData(projectile: 0, flags: 0, damage: 24, value: 5)
+            ))
         ]))
         return CombatCoordinator(
             world: world,
@@ -61,6 +65,19 @@ struct CombatShownStatsTests {
 
         #expect(shown == Int((11 * skill * 1.5).rounded()))
         #expect(combat.shownDamage(of: Self.cuirass, temperLevel: 0) == nil)
+    }
+
+    /// An arrow uses the Archery skill, and the bow's own damage plays no part.
+    @Test func ammunitionShowsItsOwnDamageAfterTheSkill() throws {
+        let world = FakeCoordinatorWorld()
+        let archery = try #require(SkillUseAction.weaponHit(.bow).skillIndex)
+        world.values[.player] = [archery: 50]
+        let combat = try Self.coordinator(world)
+        let skill = WeaponStrikeRules.playerSkillMultiplier(
+            skill: 50, settings: combat.shared.weaponDamage
+        )
+
+        #expect(combat.shownDamage(of: Self.arrow, temperLevel: 0) == Int((24 * skill).rounded()))
     }
 
     /// The skill factor is rounded up before `Mod Armor Rating` scales it; an armour

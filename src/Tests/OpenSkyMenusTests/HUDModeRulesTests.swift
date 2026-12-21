@@ -9,6 +9,14 @@ struct HUDModeRulesTests {
         #expect(HUDModeRules.modes(HUDModeInputs()).isEmpty)
     }
 
+    @Test func aNewModeGoesOnTopAndTheRestKeepTheirPlace() {
+        let sneakingInMenu = HUDModeInputs(sneaking: true, menus: [.inventoryMenu])
+        let modes = HUDModeRules.modes(sneakingInMenu)
+        #expect(HUDModeRules.stacked(modes, after: []) == [.stealth, .inventory])
+        #expect(HUDModeRules.stacked(modes, after: [.inventory]) == [.inventory, .stealth])
+        #expect(HUDModeRules.stacked([.inventory], after: [.stealth, .inventory]) == [.inventory])
+    }
+
     @Test func oneMovementModeAtATimeRidingFirst() {
         let all = HUDModeInputs(sneaking: true, swimming: true, ridingHorse: true)
         #expect(HUDModeRules.modes(all) == [.horse])
