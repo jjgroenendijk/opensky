@@ -11,8 +11,15 @@ The game's rules are on [the Skyrim page](../../skyrim/animation/behavior-clips.
 
 ## Clips
 
-A ping-pong clip (mode 3) turns at each edge of its window. `BehaviorPingPongStep` splits an update
-into the stretches between turns, so a mark at an edge is raised once.
+`BehaviorClipTravel` holds the way one update took through a clip, as stretches between the loops
+or turns. A trigger or an annotation is raised once for each stretch that passes it. A stretch
+counts its earlier time and not its later one. At a loop, a turn, or the end of a play-once clip,
+the end counts too. `BehaviorPingPongStep` makes the stretches of a ping-pong clip (mode 3).
+
+A clip that plays backwards in another mode raises nothing.
+
+A blender with `m_subtractLastChild` returns an additive pose: the change from its last child to the
+blend of the others. OpenSky reads no float tracks here.
 
 Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
 not care who loads the bytes.

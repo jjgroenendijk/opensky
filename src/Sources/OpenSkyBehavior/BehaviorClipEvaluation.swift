@@ -62,11 +62,11 @@ nonisolated extension BehaviorGraphInstance.Clips {
             }
         )
         if jumped {
-            travel = .direct
+            let turns = travel.turns
+            travel = .direct(from: state.previousLocalTime, to: state.localTime)
+            travel.cyclesBefore = state.cycleCount
+            travel.turns = turns
         }
-        let crossing = BehaviorClipCrossing(
-            travel: travel, jumped: jumped, justSeeded: !wasSeeded
-        )
         state.phase = state.localTime / window.length
 
         let samples = clip.samples(at: window.start + state.localTime)
@@ -78,13 +78,13 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let motion = frame?.motion(
             from: window.start + state.previousLocalTime,
             to: window.start + state.localTime,
-            loops: crossing.loops,
+            loops: travel.loops,
             window: window.start ... window.start + window.length
         ) ?? .identity
         pose.rootMotion = mirror?.mirroring(motion) ?? motion
         if !state.isHeldAtStart {
-            fireTriggers(generator, state: state, window: window, crossing: crossing)
-            fireAnnotations(play, state: state, crossing: crossing)
+            fireTriggers(generator, window: window, travel: travel)
+            fireAnnotations(play, travel: travel)
         }
         graph.nodeStates[target] = state
         return pose
@@ -145,6 +145,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         bound: [String: BehaviorVariableValue]
     ) -> BehaviorClipTravel {
         let (window, generator) = (play.window, play.generator)
+        let start = state.localTime
         switch generator.mode {
         case 1:
             let raw = state.localTime + advance
@@ -153,14 +154,18 @@ nonisolated extension BehaviorGraphInstance.Clips {
                 state.localTime += window.length
             }
             let loops = Int(((raw - state.localTime) / window.length).rounded())
+            var travel = loops == 0
+                ? BehaviorClipTravel.direct(from: start, to: state.localTime)
+                : .looped(loops, from: start, to: state.localTime, length: window.length)
+            travel.cyclesBefore = state.cycleCount
             state.cycleCount += abs(loops)
-            return loops == 0 ? .direct : .looped(loops)
+            return travel
         case 2:
             let fraction = bound.float(
                 "m_userControlledTimeFraction", or: generator.userControlledTimeFraction
             )
             state.localTime = min(max(fraction, 0), 1) * window.length
-            return .direct
+            return .direct(from: start, to: state.localTime)
         case 3:
             let step = BehaviorPingPongStep(
                 from: state.localTime, playsBack: state.playsBack, advance: advance,
@@ -169,10 +174,12 @@ nonisolated extension BehaviorGraphInstance.Clips {
             state.localTime = step.time
             state.playsBack = step.playsBack
             state.cycleCount += step.turns
-            return .turned(step.legs)
+            return BehaviorClipTravel(legs: step.legs, turns: true)
         default:
             state.localTime = min(max(state.localTime + advance, 0), window.length)
-            return .direct
+            return .direct(
+                from: start, to: state.localTime, endsClip: state.localTime >= window.length
+            )
         }
     }
 
@@ -205,14 +212,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
     // MARK: - Triggers
 
-    /// Raises every trigger the update stepped over. The interval is half open
-    /// on the left, `(previous, current]`, so a trigger at exactly the window
-    /// start fires on the wrap that reaches it rather than twice.
+    /// Raises every trigger the update stepped over, once for each time it passed it.
     private func fireTriggers(
-        _ generator: HKBClipGenerator,
-        state: BehaviorNodeState,
-        window: BehaviorClipWindow,
-        crossing: BehaviorClipCrossing
+        _ generator: HKBClipGenerator, window: BehaviorClipWindow, travel: BehaviorClipTravel
     ) {
         guard
             let arrayTarget = generator.triggers,
@@ -222,26 +224,26 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         graph.markReached(arrayTarget)
         for trigger in array.triggers {
-            guard !trigger.acyclic || state.cycleCount == 0 else { continue }
             // `m_relativeToEndOfClip` offsets are negative (`MT_JumpLand`'s
             // `JumpLandEnd` is -0.8), so add them to the window length. Subtracting
             // put the trigger past the end, and the graph never left `JumpLandState`.
             let at = trigger.relativeToEndOfClip
                 ? window.length + trigger.localTime
                 : trigger.localTime
-            // Like an annotation, a trigger at the clip start fires on the seeding update,
-            // so the bridge's `SoundPlay` at 0.0 plays.
-            guard crossed(at, state: state, window: window, crossing: crossing) else {
-                continue
+            for _ in 0 ..< travel.passes(at, acyclic: trigger.acyclic) {
+                raise(trigger)
             }
-            let payload = graph.payload(at: trigger.event.payload)
-            guard let prefix = graph.nodeMemory.syncTrackPrefix else {
-                graph.events.raise(id: trigger.event.id, payload: payload)
-                continue
-            }
-            if let name = graph.events.name(at: trigger.event.id) {
-                raiseSynchronized(name, prefix: prefix, payload: payload)
-            }
+        }
+    }
+
+    private func raise(_ trigger: HKBClipTrigger) {
+        let payload = graph.payload(at: trigger.event.payload)
+        guard let prefix = graph.nodeMemory.syncTrackPrefix else {
+            graph.events.raise(id: trigger.event.id, payload: payload)
+            return
+        }
+        if let name = graph.events.name(at: trigger.event.id) {
+            raiseSynchronized(name, prefix: prefix, payload: payload)
         }
     }
 
@@ -285,8 +287,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
     }
 
     /// Raises each clip annotation the update stepped over, by name, measured from the
-    /// window start (`raiseAnnotation`). The seeding update is
-    /// closed at its start, so `1HM_Equip.hkx`'s `BeginWeaponDraw` at 0.0 fires.
+    /// window start (`raiseAnnotation`).
     private func clipPose(
         _ clip: any BehaviorClip, samples: [HKABoneTransformSample], mirror: BehaviorMirror?
     ) -> BehaviorPose {
@@ -301,48 +302,20 @@ nonisolated extension BehaviorGraphInstance.Clips {
         )
     }
 
-    private func fireAnnotations(
-        _ play: BehaviorClipPlay, state: BehaviorNodeState, crossing: BehaviorClipCrossing
-    ) {
+    private func fireAnnotations(_ play: BehaviorClipPlay, travel: BehaviorClipTravel) {
         let (clip, window) = (play.clip, play.window)
         let clipGenerator = play.generator.node.name ?? ""
         guard !graph.nodeMemory.mutesClipAnnotations else { return }
         for annotation in clip.annotations {
             let at = annotation.time - window.start
-            guard crossed(at, state: state, window: window, crossing: crossing) else {
-                continue
-            }
-            if let prefix = graph.nodeMemory.syncTrackPrefix {
-                raiseSynchronized(annotation.text, prefix: prefix, payload: nil)
-            } else {
-                raiseAnnotation(annotation.text, clipGenerator: clipGenerator)
-            }
-        }
-    }
-
-    /// True when `point` lies in the interval the update covered.
-    ///
-    /// The update that seeded the clip closes the interval's left edge.
-    private func crossed(
-        _ point: Float,
-        state: BehaviorNodeState,
-        window: BehaviorClipWindow,
-        crossing: BehaviorClipCrossing
-    ) -> Bool {
-        guard point.isFinite, point >= 0, point <= window.length else { return false }
-        let includingStart = crossing.justSeeded
-        if case let .turned(legs) = crossing.travel {
-            return legs.enumerated().contains { index, leg in
-                leg.crosses(point, includingStart: includingStart && index == 0)
+            for _ in 0 ..< travel.passes(at) {
+                if let prefix = graph.nodeMemory.syncTrackPrefix {
+                    raiseSynchronized(annotation.text, prefix: prefix, payload: nil)
+                } else {
+                    raiseAnnotation(annotation.text, clipGenerator: clipGenerator)
+                }
             }
         }
-        let afterStart = includingStart
-            ? point >= state.previousLocalTime
-            : point > state.previousLocalTime
-        guard crossing.loops != 0 else {
-            return afterStart && point <= state.localTime
-        }
-        return afterStart || point <= state.localTime
     }
 }
 
@@ -351,30 +324,4 @@ nonisolated struct BehaviorClipPlay {
     let generator: HKBClipGenerator
     let clip: any BehaviorClip
     let window: BehaviorClipWindow
-}
-
-/// What one update's step crossed: a window edge, a sync jump, or the seeding.
-nonisolated struct BehaviorClipCrossing {
-    let travel: BehaviorClipTravel
-    let jumped: Bool
-    let justSeeded: Bool
-
-    /// The window edges a looping clip passed, below 0 when it plays backwards.
-    var loops: Int {
-        if case let .looped(count) = travel {
-            return count
-        }
-        return 0
-    }
-}
-
-/// The way a clip took from its last time to its new one.
-nonisolated enum BehaviorClipTravel: Equatable {
-    /// Straight on, or a jump to a time set from outside.
-    case direct
-    /// Past one window edge and in again at the other, this many times. Below 0 when the
-    /// clip plays backwards.
-    case looped(Int)
-    /// A ping-pong clip's stretches, with a turn between each two.
-    case turned([BehaviorClipLeg])
 }

@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
+import simd
 import Testing
 
 struct BehaviorBlenderFlagTests {
@@ -89,6 +90,56 @@ struct BehaviorBlenderFlagTests {
         let bones = graph.update(deltaTime: 0.1).bones
         #expect(try abs(#require(bones[safe: 1]).translation.x - 15) < 1e-4)
         #expect(graph.nodeStates[clips[2]]?.hasSeeded != true)
+    }
+
+    /// The last child is mixed into the first at its weight. What is left is the change from
+    /// that mix back to the first.
+    @Test(arguments: [(Float(1), Float(6)), (0.5, 3), (0, 0)])
+    func aBlenderTakesItsLastChildAway(weight: Float, change: Float) throws {
+        var table = BehaviorObjectTable()
+        let clips = ["full", "last"].enumerated().map { index, name in
+            table.add(
+                BehaviorFixture.clipGenerator(name, animationName: name),
+                at: 0x100 + index * 0x10
+            )
+        }
+        let children = zip(clips, [Float(1), weight]).enumerated().map { index, pair in
+            table.add(
+                BehaviorFixture.blenderChild(generator: pair.0, weight: pair.1),
+                at: 0x200 + index * 0x10
+            )
+        }
+        let root = table.add(
+            BehaviorFixture.blender("difference", children: children, subtractLastChild: true),
+            at: 0x300
+        )
+        let graph = BehaviorFixture.instance(
+            root: root, table: table,
+            clips: BehaviorClipTable(byName: [
+                "full": BehaviorStaticClip(samples: [BehaviorFixture.sample(bone: 1, x: 10)]),
+                "last": BehaviorStaticClip(samples: [BehaviorFixture.sample(bone: 1, x: 4)])
+            ])
+        )
+        let fields = try #require(table.object(at: root) as? HKBBlenderGenerator).blender
+        let pose = graph.blenders.evaluateBlend(fields, bound: [:], depth: 0, deltaTime: 0.1)
+        #expect(pose.isAdditive && pose.rootMotion == .identity)
+        #expect(try abs(#require(pose.bones[safe: 1]).translation.x - change) < 1e-4)
+    }
+
+    @Test func addingTheRemovedChangeGivesThePoseBack() {
+        let base = HKABonePose(
+            translation: SIMD3(3, 4, 5), rotation: simd_quatf(angle: 1, axis: SIMD3(0, 0, 1)),
+            scale: SIMD3(2, 1, 1)
+        )
+        let other = HKABonePose(
+            translation: SIMD3(-1, 2, 0), rotation: simd_quatf(angle: 0.2, axis: SIMD3(1, 0, 0)),
+            scale: SIMD3(1, 1, 4)
+        )
+        let change = BehaviorPoseMath.removing(other, from: base, weight: 1)
+        let back = BehaviorPoseMath.adding(change, to: other, weight: 1)
+        #expect(simd_length(back.translation - base.translation) < 1e-4)
+        #expect(simd_length(back.scale - base.scale) < 1e-4)
+        #expect(abs(abs(simd_dot(back.rotation.vector, base.rotation.vector)) - 1) < 1e-5)
     }
 
     /// Loops of 1 s and 2 s at equal weight share a 1.5 s cycle: after 0.3 s both sit at

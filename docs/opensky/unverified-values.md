@@ -253,7 +253,7 @@ The rendering values are on their own page: [unverified rendering values](render
 | Static idle random roll | 12 steps, rolled when the idle is chosen, for an actor that runs no graph | [idle runtime](animation/idle-runtime.md#playback) |
 | Line speaker and listener idles | Both start with the line, without the idles' own conditions | [scenes](../skyrim/dialogue/scenes.md#idles) |
 | Package idle list | Plays only while the actor stands still and has no marker | [idle runtime](../skyrim/animation/idle-runtime.md#package-idles) |
-| Ping-pong clip events | A clip on its way back raises the triggers and annotations it passes; each turn ends a cycle for `m_acyclic` | [behaviour clips](animation/behavior-clips.md#clips) |
+| Clip playing backwards | Outside ping-pong mode, it raises no triggers and no annotations | [behaviour clips](animation/behavior-clips.md#clips) |
 | Player shove efficiency | 0.175 of the player's momentum, before the game's mass and layer factor | [dynamic bodies](physics/dynamic-bodies.md#the-players-shove) |
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](physics/dynamic-narrowphase.md#warm-starting) |
 | Swim settle | A rising swimmer stops at the 10-unit rest depth; above it, gravity pulls the float point back down | [walk mode](world/walk-mode.md#gaits-jump-and-swim) |

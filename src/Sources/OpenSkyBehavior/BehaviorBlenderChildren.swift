@@ -30,14 +30,13 @@ nonisolated extension BehaviorGraphInstance.Blenders {
             or: blender
                 .referencePoseWeightThreshold
         )
-        let children = blendChildren(
+        var children = blendChildren(
             blender, bound: bound, depth: depth, deltaTime: deltaTime, weights: weights
         )
-        let masked = children.map {
-            BehaviorPoseMath.MaskedChild(
-                pose: $0.pose, weight: $0.weight, boneWeights: $0.boneWeights
-            )
-        }
+        // A last child of weight 0 is not evaluated, and taking it away changes nothing.
+        let subtracted = blender.subtractLastChild && children.last?.isLast == true
+            ? children.removeLast() : nil
+        let masked = children.map(\.masked)
         let full = masked.filter { !$0.pose.isAdditive }
         var blended = full.isEmpty
             ? BehaviorPoseMath.unchanged(boneCount: graph.skeleton.referencePose.count)
@@ -52,6 +51,9 @@ nonisolated extension BehaviorGraphInstance.Blenders {
                 weight: layer.weight(ofBone:)
             )
         }
+        if blender.subtractLastChild {
+            return subtracting(subtracted, from: blended)
+        }
         blended.rootMotion = BehaviorPoseMath
             .blend(
                 children: children.map { ($0.pose, $0.motionWeight) },
@@ -59,6 +61,21 @@ nonisolated extension BehaviorGraphInstance.Blenders {
             )
             .rootMotion
         return blended
+    }
+
+    /// The change from the last child to `pose`, as an additive pose without travel.
+    private func subtracting(_ last: BehaviorBlendChild?, from pose: BehaviorPose)
+        -> BehaviorPose
+    {
+        guard let last else {
+            return BehaviorPoseMath.unchanged(boneCount: pose.bones.count)
+        }
+        let isSameKind = last.pose.isAdditive == pose.isAdditive
+        return BehaviorPoseMath.removing(
+            isSameKind ? last.pose : graph.skeleton.absolute(last.pose),
+            from: isSameKind ? pose : graph.skeleton.absolute(pose),
+            weight: last.masked.weight(ofBone:)
+        )
     }
 
     /// Evaluates every contributing child. A synced blender runs its leader first, so the
@@ -70,7 +87,6 @@ nonisolated extension BehaviorGraphInstance.Blenders {
         deltaTime: Float,
         weights override: [Float]? = nil
     ) -> [BehaviorBlendChild] {
-        noteBlendGaps(blender)
         let entries = blender.children.map { $0.flatMap(blenderEntry(at:)) }
         let parametric = blender.flags & BehaviorBlenderFlag.parametricBlend != 0
         let weights = override.flatMap { $0.count == entries.count ? $0 : nil }
@@ -112,6 +128,9 @@ nonisolated extension BehaviorGraphInstance.Blenders {
                 graph.pendingClipPhase = phase.map { ($0, false) } ?? outer
                 graph.pendingSyncAnchor = leaderAnchor(entry, ids: sharedSyncIDs) ?? outerAnchor
             }
+        }
+        if let last = results.indices.last {
+            results[last]?.isLast = true
         }
         return results.compactMap(\.self)
     }
@@ -219,12 +238,6 @@ nonisolated extension BehaviorGraphInstance.Blenders {
             ),
             boneWeights: entry.characterWeights ?? graph.blenders.boneWeights(at: child.boneWeights)
         )
-    }
-
-    private func noteBlendGaps(_ blender: HKBBlenderFields) {
-        if blender.subtractLastChild {
-            graph.tally.note(.blenderSubtractLastChild)
-        }
     }
 }
 

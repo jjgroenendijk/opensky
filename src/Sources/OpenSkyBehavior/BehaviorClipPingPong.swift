@@ -3,22 +3,6 @@
 
 import Foundation
 
-/// One stretch of a clip an update played, in window seconds. A stretch that plays back has
-/// its `end` before its `start`.
-nonisolated struct BehaviorClipLeg: Equatable, Sendable {
-    let start: Float
-    let end: Float
-
-    /// True when the stretch reaches `point`. The place it starts from belongs to the stretch
-    /// before it, unless `includingStart` asks for it.
-    func crosses(_ point: Float, includingStart: Bool = false) -> Bool {
-        if includingStart, point == start {
-            return true
-        }
-        return end >= start ? point > start && point <= end : point < start && point >= end
-    }
-}
-
 /// Where one ping-pong update ends, and the stretches it played on the way.
 nonisolated struct BehaviorPingPongStep: Equatable, Sendable {
     let time: Float
@@ -47,8 +31,9 @@ nonisolated struct BehaviorPingPongStep: Equatable, Sendable {
         repeat {
             let edge = back ? 0 : length
             let reach = min(left, abs(edge - time))
-            let end = reach < left ? edge : (back ? time - reach : time + reach)
-            legs.append(BehaviorClipLeg(start: time, end: end))
+            let turns = reach < left
+            let end = turns ? edge : (back ? time - reach : time + reach)
+            legs.append(BehaviorClipLeg(start: time, end: end, countsEnd: turns))
             left -= reach
             time = end
             if left > 0 {
