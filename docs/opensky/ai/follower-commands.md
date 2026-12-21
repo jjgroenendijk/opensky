@@ -22,7 +22,7 @@ The sources and the lines are on [the Skyrim page](../../skyrim/ai/follower-comm
 3. After a refusal, command mode stays open, so the player can pick another target.
 4. After `AGRE`, command mode ends. The follower stops its packages, walks to the target, and
    acts. Then its packages run again and the favour flag turns off. No `FEXT` is said.
-5. The pause key ends command mode with `FEXT`. In the game this is the Tab key.
+5. The Tween menu key (Tab) or the pause key ends command mode with `FEXT`. Neither opens its menu.
 
 `IsDoingFavor` and `IsInFavorState` stay true while the follower walks to its target.
 

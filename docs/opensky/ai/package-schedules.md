@@ -158,7 +158,8 @@ and picks again at once. When the action ends, the actor picks from its own list
 
 A procedure's place is the package's first location input (`PLDT`). OpenSky can place
 these kinds: near a reference, in a cell (the cell reference), a reference alias of the
-scene's quest, near the actor itself, and the actor's editor location. The `move` command goes
+scene's quest, near the actor itself, where the package started, the actor's editor location, and
+near the reference that another data input names. The `move` command goes
 to the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for
 another reason, such as no path, fails the machine.
 

@@ -133,7 +133,8 @@ that a record with that ID exists.
 `SetScale(float)` and `SetAngle(float, float, float)` write the whole transform, as `SetPosition`
 does; angles are in degrees. `MoveToMyEditorLocation()` drops the script's moves, so the plugin
 placement shows again. `SetOpen(bool abOpen = true)` writes the open flag of the activation state,
-and `GetOpenState()` reads it as 1 (open) or 3 (closed). `BlockActivation(bool abBlocked = true)`
+and `GetOpenState()` reads it as 1 (open) or 3 (closed). A door that its mesh sequences move also
+reads 2 (opening) and 4 (closing). `BlockActivation(bool abBlocked = true)`
 keeps `OnActivate` but stops an activation from opening or closing the reference.
 
 ## Constant globals

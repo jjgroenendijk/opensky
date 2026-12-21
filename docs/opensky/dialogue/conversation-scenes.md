@@ -12,7 +12,8 @@ The game's rules are on [the Skyrim page](../../skyrim/dialogue/conversation-sce
 In OpenSky, a conversation scene whose partners are free, and whose speaker has a loaded body, asks
 the [social pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring them
 together. The first partner walks to the second, by the same distances as after an `ADIA` event.
-After it asked for the walk, the scene pauses for 2 seconds, and it begins when the two stand
+After it asked for the walk, the scene pauses for 2 seconds. This is the value of
+`fAIWalkAwayTimerForConversation`, which OpenSky does not read. It begins when the two stand
 together. Before each line of any scene, the speaker turns to its listener: the action's look
 target, or the other partner of a conversation scene. The line starts within 20 degrees, or 80
 degrees while the speaker walks. The trace of `openskycli game state scenes` shows "waiting for its

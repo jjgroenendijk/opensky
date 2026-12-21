@@ -114,7 +114,7 @@ mirror through the Wayback Machine.
 | 594 | `GetIsFlying` | none | 1 while the actor flies ([dragon flight](../world/dragon-flight.md)) |
 | 606 | `GetKeywordDataForLocation` | `LCTN`, `KYWD` | the location's keyword data |
 | 608 | `GetKeywordDataForAlias` | location alias, `KYWD` | the keyword data of the alias's location |
-| 613 | `IsFurnitureAnimType` | animation type | 1 when the recorded furniture's `MNAM` type (sit 1, lie down 2, lean 4) is that type, at any sit state |
+| 613 | `IsFurnitureAnimType` | animation type | 1 when the recorded marker's type (sit 1, lie down 2, lean 4) is that type, at any sit state |
 | 614 | `IsFurnitureEntryType` | entry | 1 when the recorded marker's entry points share a bit with it; needs the furniture's 3D |
 | 629 | `GetVMQuestVariable` | `QUST`, variable (`CIS2`) | the quest script's variable |
 | 630 | `GetVMScriptVariable` | reference, variable (`CIS2`) | the object script's variable |
@@ -123,7 +123,7 @@ mirror through the Wayback Machine.
 | 637 | `IsExitingInstant` | none | 1 while the instant-exit flag is set and the sit state is 0, 4, or 8 |
 | 640 | `GetActorValuePercent` | actor-value index | current divided by maximum, 0 to 1 |
 | 641 | `IsUnique` | none | 1 when the base record has the unique flag |
-| 644 | `IsInFurnitureState` | animation type | 1 while seated (sit state 3, or in bed) on furniture of that `MNAM` type |
+| 644 | `IsInFurnitureState` | animation type | 1 while seated (sit state 3, or in bed) on a furniture marker of that type |
 | 650 | `IsLinkedTo` | reference, `KYWD` or null | 1 when the run-on links to it |
 | 651 | `GetKeywordDataForCurrentLocation` | `KYWD` | the keyword data of the run-on's location |
 | 659 | `EPTemperingItemIsEnchanted` | none | 1 when the item a tempering recipe improves is enchanted |
@@ -236,7 +236,7 @@ Creation Kit wiki says `GetQuestCompleted` always returned 0 before patch 1.9.32
 - The parameter enums come from xEdit `wbDefinitionsTES5.pas`: animation type 1 Sit, 2 Lay,
   4 Lean; entry `0x10000` Front, `0x20000` Behind, `0x40000` Right, `0x80000` Left,
   `0x100000` Up. A NIF marker stores the same entry bits 16 places lower.
-- The type comes from the marker, which matches the `MNAM` type on the meshes checked.
+- The type comes from the marker in the furniture's mesh.
 - The chopping block's idle tree runs `HasKeyword FurnitureExecutioner` on the Target, and only
   the block has that keyword.
 
