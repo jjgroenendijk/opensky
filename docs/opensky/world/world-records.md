@@ -36,5 +36,6 @@ OpenSky centres the loaded grid on `WCTR`. A `coc` to a cell outside the area en
 corner, on the ground there.
 
 A save whose interior cell is gone or does not build, or whose worldspace no plugin has any more,
-puts the player at the game's fallback spot. A saved place in a square without a `CELL` record is
-not treated as missing.
+puts the player at the game's fallback spot: `RiverwoodInnCenterMarker`, else cell 0, 0 of
+`Tamriel`. Neither a saved place nor the fallback spot is moved into the `WCTR` area. A saved place
+in a square without a `CELL` record is not treated as missing.

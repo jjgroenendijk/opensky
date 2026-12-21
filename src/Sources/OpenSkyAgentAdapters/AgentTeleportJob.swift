@@ -217,19 +217,21 @@ public final class AgentTeleportJob {
         }
     }
 
+    /// The cell a save falls back to when its marker is missing.
+    private func centreOnFallbackCell() throws(AgentFailure) {
+        guard searchesFallbackSpot else {
+            throw AgentFailure(.notFound, "no reference with that FormID in the load order")
+        }
+        worldspace = Self.fallbackWorldspace
+        centreOnExteriorCell(CellCoordinate(x: 0, y: 0), keepsInArea: false)
+    }
+
     private func finishLookup() throws(AgentFailure) {
         if let referenceLookup {
             self.referenceLookup = nil
             switch try referenceLookup.get() {
             case nil:
-                guard searchesFallbackSpot else {
-                    throw AgentFailure(
-                        .notFound, "no reference with that FormID in the load order"
-                    )
-                }
-                worldspace = Self.fallbackWorldspace
-                centreOnExteriorCell(CellCoordinate(x: 0, y: 0))
-                return
+                return try centreOnFallbackCell()
             case let .exterior(found):
                 exactFeet = found.placement.position
                 worldspace = found.worldspace
@@ -334,13 +336,18 @@ extension AgentTeleportJob {
 /// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 extension AgentTeleportJob {
     /// `RiverwoodInnCenterMarker` in `Skyrim.esm`, the first plugin of every load order.
-    static let fallbackSpot = FormID(0x1DC0A)
+    private static let fallbackSpotID: UInt32 = 0x1DC0A
+    static let fallbackSpot = FormID(fallbackSpotID)
     /// Without the marker, the game centres on cell 0, 0 of this world.
     static let fallbackWorldspace = "Tamriel"
 
     /// The corner a `coc` to `grid` ends at when the cell lies outside the world's area;
     /// nil when the player may stand in the cell.
-    static func areaCorner(outside grid: CellCoordinate, centre: SIMD2<Int16>?) -> SIMD2<Float>? {
+    /// The game does not check its own fallback cell, so `keepsInArea` is false there.
+    static func areaCorner(
+        outside grid: CellCoordinate, centre: SIMD2<Int16>?, keepsInArea: Bool = true
+    ) -> SIMD2<Float>? {
+        guard keepsInArea else { return nil }
         let middle = SIMD3<Float>(grid.centre, 0)
         let moved = Worldspace.clamped(middle, centre: centre)
         return moved == middle ? nil : SIMD2(moved.x, moved.y)
@@ -357,11 +364,13 @@ extension AgentTeleportJob {
         return records.worldspace(editorID: world) == nil
     }
 
-    private func centreOnExteriorCell(_ grid: CellCoordinate) {
+    private func centreOnExteriorCell(_ grid: CellCoordinate, keepsInArea: Bool = true) {
         let streamer = game.streamer
         let world = streamer.placedRecords?
             .worldspace(editorID: worldspace ?? streamer.worldspaceEditorID)
-        areaCorner = Self.areaCorner(outside: grid, centre: world?.fixedAreaCentre)
+        areaCorner = Self.areaCorner(
+            outside: grid, centre: world?.fixedAreaCentre, keepsInArea: keepsInArea
+        )
         enterGrid(areaCorner.map { CellCoordinate(containing: SIMD3($0, 0)) } ?? grid)
     }
 
