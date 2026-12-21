@@ -1,0 +1,61 @@
+// A trap hit with a cause (`SetActorCause`): the cause is the attacker for the reaction only
+// (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause).
+
+import OpenSkyActorsInterface
+import OpenSkyCombatInterface
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyPerceptionInterface
+import OpenSkyScriptingInterface
+public import OpenSkySessionInterface
+
+/// What `EffectsTrapBlameAdapter` reads from the session.
+@MainActor
+public protocol EffectsTrapBlameHost: AnyObject, SendableMetatype {
+    var actorWorld: any ActorWorldPort { get }
+    var aiWorld: any AIWorldPort { get }
+    var combat: any CombatPort { get }
+    var crime: any CrimePort { get }
+    var factions: any FactionPort { get }
+    var perception: any PerceptionPort { get }
+    var scripts: any ScriptPort { get }
+}
+
+/// Part of `EffectsWorldAdapter`, over its own narrow host.
+struct EffectsTrapBlameAdapter {
+    let game: any EffectsTrapBlameHost
+
+    /// The damage keeps no attacker, so the cause never becomes the killer. The friend and
+    /// ally allowances count only for the player; the first hit of an NPC is an assault.
+    func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
+        guard cause != victim, reacts(victim), cause == .player || isActor(cause) else { return }
+        let wasHostile = isHostile(victim, to: cause)
+        game.crime.reportAssault(on: victim, wasHostile: wasHostile, aggressor: cause)
+        game.perception.runtime?.noteAttack(by: cause)
+        game.scripts.bridge?.recordHit(
+            ScriptHitEvent(target: victim, aggressor: cause, damage: damage),
+            targetWasHostile: wasHostile
+        )
+        if cause == .player {
+            game.combat.loop?.notePlayerHits([victim], staggered: [])
+        }
+    }
+
+    /// A dead victim, and one whose AI is off, does nothing.
+    private func reacts(_ victim: ReferenceKey) -> Bool {
+        victim == .player || (
+            game.actorWorld.combatActor(key: victim)?.isDead == false
+                && !game.aiWorld.isAIDisabled(victim)
+        )
+    }
+
+    private func isActor(_ cause: ReferenceKey) -> Bool {
+        game.actorWorld.combatActor(key: cause) != nil
+    }
+
+    private func isHostile(_ victim: ReferenceKey, to cause: ReferenceKey) -> Bool {
+        guard cause != .player else { return game.combat.combatHostility(of: victim) == .hostile }
+        return game.combat.loop?.combatTarget(of: victim) == cause
+            || game.factions.reaction(of: victim, toward: cause) == .enemy
+    }
+}

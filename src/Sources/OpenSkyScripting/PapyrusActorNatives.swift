@@ -33,6 +33,8 @@ public struct PapyrusActorNatives {
 public struct PapyrusMagicNatives {
     /// The spellbook and cast loop.
     public var casterRuntime: (() -> (any SpellCasting)?)?
+    /// Takes the spell of a shout that has not fired yet.
+    public var interruptVoice: ((ReferenceKey) -> Bool)?
     /// The inventory a readied spell takes its hand from, so the weapon there goes.
     public var inventoryHolder: ((ReferenceKey) -> InventoryHolder?)?
     /// Whether a summon or a raised corpse serves a caster now.

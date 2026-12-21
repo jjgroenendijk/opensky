@@ -20,10 +20,19 @@ private final class FakeStoryBridge: PapyrusStoryBridge {
     }
 
     var said: [(topic: FormID, speaker: ReferenceKey)] = []
+    var inHead: [Bool] = []
+    var targets: [ReferenceKey: ReferenceKey] = [:]
 
-    func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
+    func sayTopicLine(
+        topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?, inPlayersHead: Bool
+    ) -> Bool {
         said.append((topic, speaker))
+        inHead.append(inPlayersHead)
         return true
+    }
+
+    func dialogueTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        targets[actor]
     }
 
     func stopScene(_ scene: FormID) {}
@@ -65,5 +74,27 @@ struct PapyrusNativeSceneTests {
 
         #expect(fixture.call("Say", arguments: [.none, .none, .boolean(false)]) == .returned(.none))
         #expect(story.said.count == 1)
+
+        _ = fixture.call("Say", arguments: [topic, .none, .boolean(true)])
+        #expect(story.inHead == [false, true])
+    }
+
+    @Test func theDialogueTargetComesFromTheStoryBridge() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        fixture.session.bridge.natives.session.conditionEvaluator = {
+            ConditionEvaluator(context: ConditionContext().using(ConditionFunctionRegistry()))
+        }
+        let story = FakeStoryBridge()
+        fixture.session.bridge.ports.story = story
+        let read = {
+            fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+                "Actor", "GetDialogueTarget", receiver: fixture.receiver,
+                returnType: .object("Actor")
+            ))
+        }
+        #expect(read() == .returned(.none))
+        story.targets[fixture.key] = .player
+        let player = fixture.session.world.objectHandle(for: .player)
+        #expect(read() == .returned(.object(player)))
     }
 }

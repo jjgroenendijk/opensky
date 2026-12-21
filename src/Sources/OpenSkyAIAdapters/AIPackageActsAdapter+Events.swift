@@ -27,7 +27,7 @@ extension AIPackageActsAdapter {
             let topic = action.topic.flatMap({ resolver?.resolve($0) }),
             let local = game.dialogue.runtime?.dialogue.resolver.localFormID(of: topic)
         {
-            game.storyWorld.say(topic: local, speaker: actor, speakAs: nil)
+            _ = speech.say(local, speaker: actor, to: nil)
         }
         return action.idle.flatMap { resolver?.resolve($0) }
     }

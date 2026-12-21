@@ -52,6 +52,7 @@ extension StoryFrameSteps {
         guard delta > 0 else { return }
         state.advanceSceneTime(by: delta)
         sceneLines.run(hosts.scenes.tick())
+        ambientTalk.dropEndedTargets()
         sceneLines.showSceneEmotions(hosts.scenes.sceneEmotions())
     }
 

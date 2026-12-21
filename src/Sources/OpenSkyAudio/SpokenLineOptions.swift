@@ -19,6 +19,8 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
     /// Set when the line must not start outside its output model's range of the listener
     /// (docs/skyrim/animation/lip-sync.md#what-stops-a-line).
     public var checksRange = false
+    /// The line plays in the player's head: at full volume, without a place, and at once.
+    public private(set) var isInPlayersHead = false
 
     public init(
         lipSync: Bool = true, outputModel: FormID? = nil, speechDelay: Double = 0,
@@ -34,6 +36,16 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
     public init(_ info: TopicInfo) {
         lipSync = !info.flags.contains(.noLipFile)
         outputModel = info.flags.contains(.hasAudioOutputOverride) ? info.audioOutputOverride : nil
+    }
+
+    /// These options for a line without a place in the world. No face and no distance
+    /// belong to it, so it does not wait for a lip track and has no range.
+    public func inPlayersHead() -> Self {
+        var options = self
+        options.isInPlayersHead = true
+        options.lipSync = false
+        options.checksRange = false
+        return options
     }
 
     /// These options for a line that follows the speech timer: the audio waits `delay`

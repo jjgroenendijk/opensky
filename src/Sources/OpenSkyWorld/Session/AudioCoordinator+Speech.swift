@@ -135,6 +135,20 @@ extension AudioCoordinator {
         speech.channels[speaker] != nil
     }
 
+    /// Whether the voice file of `speaker`'s line still loads.
+    public func isLoadingLine(_ speaker: ReferenceKey) -> Bool {
+        speech.channels[speaker]?.isWaiting == true
+    }
+
+    /// Where a line sounds from: the speaker's head, or nowhere for a line in the
+    /// player's head.
+    func voicePosition(
+        of speaker: ReferenceKey, options: SpokenLineOptions
+    ) -> SIMD3<Float>? {
+        options.isInPlayersHead
+            ? nil : world?.speakerHeadPosition(of: speaker) ?? triggerPosition()
+    }
+
     /// One row per speaking actor, for the Voice section.
     var speechDescription: String {
         let rows = speech.channels.keys.sorted().compactMap { speaker -> String? in
@@ -311,7 +325,7 @@ extension AudioCoordinator {
         return try engine.playVoice(
             fuzData: data,
             name: path,
-            worldPosition: world?.speakerHeadPosition(of: speaker) ?? triggerPosition(),
+            worldPosition: voicePosition(of: speaker, options: options),
             soundCategory: engine.voiceCategory(
                 conversation: world?.isConversationSpeaker(speaker) == true
             ),

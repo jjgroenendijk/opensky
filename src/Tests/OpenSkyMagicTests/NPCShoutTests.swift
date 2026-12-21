@@ -88,6 +88,28 @@ struct NPCShoutTests {
         #expect(voice.npcShout(word, by: holder))
     }
 
+    /// The words are still said, but the spell is lost and no recovery starts.
+    @Test func anInterruptedShoutEndsWithoutItsSpell() throws {
+        let (coordinator, world) = try session()
+        let voice = coordinator.shoutVoice
+        let holder = try #require(world.holders[Self.dragon])
+        #expect(!voice.interruptVoice(of: Self.dragon), "no voice cast runs")
+        let word = spell(ShoutPluginFixture.Form.spell2)
+        #expect(voice.npcShout(word, by: holder))
+        #expect(voice.interruptVoice(of: Self.dragon))
+        #expect(!voice.interruptVoice(of: Self.dragon), "nothing is left to lose")
+        #expect(voice.npcVoiceCast(of: Self.dragon)?.spell == nil)
+
+        voice.hearNPCGraphEvent("Voice_SpellFire_Event", from: Self.dragon)
+        let commands = voice.advanceNPCShouts(delta: 1) { _ in nil }
+        #expect(commands.contains(.voicePowerLine("VPSL", actor: Self.dragon)))
+        #expect(commands.contains(
+            .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: false, actor: Self.dragon)
+        ))
+        #expect(world.spellCasts.isEmpty)
+        #expect(voice.npcShout(word, by: holder), "the voice never had to recover")
+    }
+
     @Test func aSpellNoShoutNamesStartsNothing() throws {
         let (coordinator, world) = try session()
         let holder = try #require(world.holders[Self.dragon])

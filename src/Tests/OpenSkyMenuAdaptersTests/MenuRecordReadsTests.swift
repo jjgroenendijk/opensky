@@ -13,6 +13,7 @@ import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyQuestsInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import Testing
 
 @MainActor
@@ -49,6 +50,19 @@ struct MenuRecordReadsTests {
         let loading = LoadingScreenWorldAdapter(game: host, stage: nil, clock: { Date() })
         #expect(loading.assetLoaders.cameraPathLoader() != nil)
         #expect(menus().scriptMenus.leveledBase(of: Self.actor, base: FormID(0x40)) == FormID(0x40))
+    }
+
+    @Test func aTalkingActivatorHasItsRecordsVoice() throws {
+        let file = try Fixture.plugin(records: [
+            Fixture.recordBytes("TACT", formID: 0x60, fields: [("VNAM", Fixture.u32(0x70))]),
+            Fixture.recordBytes("ACTI", formID: 0x61, fields: [("VNAM", Fixture.u32(0x71))])
+        ])
+        #expect(menus().voiceType(ofBase: FormID(0x60)) == nil)
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("base.esm", file)])
+        )
+        #expect(menus().voiceType(ofBase: FormID(0x60)) == FormID(0x70))
+        #expect(menus().voiceType(ofBase: FormID(0x61)) == nil, "not a talking activator")
     }
 
     /// Each word slot with a spell, so scripts can tell a shout's first and last word.

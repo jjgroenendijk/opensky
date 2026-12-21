@@ -47,7 +47,8 @@ public protocol StoryWorldHost: AnyObject, SendableMetatype {
 /// Every host a `StoryWorldAdapter` part reads, all one object.
 public typealias StoryWorldHosts = StoryAmbientTalkHost &
     StoryPlayerDetectionHost & StorySceneCastHost &
-    StorySceneLinesHost & StorySocialActsHost & StorySocialSearchHost & StoryWorldHost
+    StorySceneLinesHost & StoryScriptedSayHost & StorySocialActsHost & StorySocialSearchHost &
+    StoryWorldHost
 
 public final class StoryWorldAdapter {
     public let game: any StoryWorldHost
@@ -165,8 +166,16 @@ extension StoryWorldAdapter: PapyrusStoryBridge {
         StoryEvents(host: self).sendStoryEvent(event)
     }
 
-    public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
-        ambientTalk.say(topic: topic, speaker: speaker, speakAs: speakAs)
+    public func sayTopicLine(
+        topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?, inPlayersHead: Bool
+    ) -> Bool {
+        frames.scriptedSay.say(
+            topic: topic, speaker: speaker, speakAs: speakAs, inPlayersHead: inPlayersHead
+        )
+    }
+
+    public func dialogueTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        ambientTalk.dialogueTarget(of: actor)
     }
 
     public func startScene(_ scene: FormID, force: Bool) -> Bool {
@@ -380,6 +389,10 @@ final class StoryFrameSteps {
         StoryAmbientTalkAdapter(
             game: hosts, state: state, sceneCast: sceneCast, sceneLines: sceneLines
         )
+    }
+
+    var scriptedSay: StoryScriptedSayAdapter {
+        StoryScriptedSayAdapter(game: hosts, sceneLines: sceneLines)
     }
 
     var socialSearch: StorySocialSearchAdapter {
