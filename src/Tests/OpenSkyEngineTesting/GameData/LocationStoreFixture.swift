@@ -18,8 +18,11 @@ public enum LocationStoreFixture {
         ReferenceKey(resolved: ResolvedFormID(plugin: plugin, objectID: id))
     }
 
-    /// The store, with `keywords` on the location itself.
-    public static func store(keywords: [UInt32]) throws -> LocationStore {
+    /// The store, with `keywords` and the `MNAM` world marker on the location itself.
+    public static func store(
+        keywords: [UInt32],
+        worldMarker: UInt32? = nil
+    ) throws -> LocationStore {
         var dobj = Data()
         for (tag, object) in [("LRTB", bossType), ("KWDO", clearable)] {
             dobj.append(contentsOf: tag.utf8)
@@ -31,6 +34,9 @@ public enum LocationStoreFixture {
         if !keywords.isEmpty {
             fields += ESMFixture.field("KSIZ", ESMFixture.words([UInt32(keywords.count)]))
                 + ESMFixture.field("KWDA", ESMFixture.words(keywords))
+        }
+        if let worldMarker {
+            fields += ESMFixture.field("MNAM", ESMFixture.words([worldMarker]))
         }
         let data = ESMFixture.tes4()
             + ESMFixture.topGroup("DOBJ", contents: ESMFixture.record(

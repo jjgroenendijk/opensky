@@ -52,6 +52,13 @@ struct LocationClearingTests {
         #expect(state(10, nil) == .dead)
     }
 
+    @Test func aWorldMarkerNamesItsClearableLocation() throws {
+        let store = try Fixture.store(keywords: [Self.clearable], worldMarker: 0x800)
+        #expect(store.clearableLocationsByMarker() == [Self.key(0x800): Self.barrow])
+        let plain = try Fixture.store(keywords: [], worldMarker: 0x800)
+        #expect(plain.clearableLocationsByMarker().isEmpty)
+    }
+
     @Test func theClearableKeywordMustBeOnTheLocationItself() throws {
         #expect(try Self.store(keywords: [Self.clearable]).isClearable(Self.barrow))
         #expect(try !Self.store(keywords: []).isClearable(Self.barrow))

@@ -102,6 +102,32 @@ nonisolated enum MapMenuMovieBridge: Sendable {
         call("SetSelectedMarker", arguments: [.integer(selected ?? -1)], runtime: runtime)
     }
 
+    /// The text beside the selected marker: its name, and `line` under it. The movie shows
+    /// it on `SetSelectedMarker`. A line item with no `Item` draws its `Value` alone.
+    static func describe(_ name: String, line: String?, runtime: SWFMovieRuntime) {
+        guard
+            let description = worldMap(runtime: runtime)?.lookup("MarkerDescriptionObj")?
+                .property.value.objectValue,
+            let function = description.lookup("SetDescription")?.property.value.functionValue
+        else {
+            runtime.runtime.noteMissing("SetDescription")
+            return
+        }
+        let items = line.map { text -> [AS2Value] in
+            let item = runtime.runtime.makeObject()
+            item.assign(.string(""), for: "Item")
+            item.assign(.string(text), for: "Value")
+            return [.object(item)]
+        } ?? []
+        runtime.markDirty()
+        AS2Interpreter.invoke(
+            in: runtime.runtime,
+            .object(function),
+            thisValue: .object(description),
+            arguments: [.string(name), .object(runtime.runtime.makeArray(items))]
+        )
+    }
+
     static func worldMap(runtime: SWFMovieRuntime) -> AS2Object? {
         runtime.root.object.lookup(menuName)?.property.value.objectValue
     }

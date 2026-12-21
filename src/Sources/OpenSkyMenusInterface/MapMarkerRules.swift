@@ -12,6 +12,8 @@ nonisolated public struct MapMarkerSite: Equatable, Sendable {
     public var state: MapMarkerState
     /// The `TNAM` marker type, which is also the map movie's icon index.
     public let iconType: UInt8
+    /// The marker's location was cleared at least once.
+    public var wasCleared = false
 
     public init(
         key: ReferenceKey,

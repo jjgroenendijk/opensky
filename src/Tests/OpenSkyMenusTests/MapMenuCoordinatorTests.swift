@@ -45,6 +45,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var mapPlayerPosition: SIMD3<Float>? = SIMD3(0, 0, 0)
     var playerSetMarker: PlayerSetMapMarker?
     let playerMarkerTexts = GameSettingTexts<PlayerMarkerText>.vanilla
+    let clearedText = "Cleared"
     /// Each question asked, with the answer it waits for.
     var questions: [AskedQuestion] = []
     var compassPlayerMarker: SIMD3<Float>?
