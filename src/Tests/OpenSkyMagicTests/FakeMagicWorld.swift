@@ -213,6 +213,7 @@ final class FakeMagicWorld: MagicWorld {
     var looseBody: ReferenceKey?
     var heldBodies: [ReferenceKey: MagicHeldBody] = [:]
     var living: [ReferenceKey] = []
+    private(set) var thrownByPlayer: [ReferenceKey] = []
     private(set) var pushes: [(body: ReferenceKey, impulse: SIMD3<Float>)] = []
 
     func livingActors(near _: ReferenceKey, radius _: Float) -> [ReferenceKey] {
@@ -229,6 +230,10 @@ final class FakeMagicWorld: MagicWorld {
 
     func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
         pushes.append((body: key, impulse: impulse))
+    }
+
+    func markThrownByPlayer(_ key: ReferenceKey) {
+        thrownByPlayer.append(key)
     }
 
     func commandActor(_ actor: ReferenceKey, for caster: ReferenceKey) {

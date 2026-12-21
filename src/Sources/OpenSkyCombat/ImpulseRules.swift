@@ -280,13 +280,14 @@ nonisolated public enum PhysicsDamage {
     }
 
     /// The damage an object that is not an actor takes from a contact: the separating
-    /// speed and the other side's mass, where no mass counts as the top tier.
+    /// speed and the other side's mass, where no mass counts as the top tier. The settings
+    /// read this speed in physics units, so the game-unit `speed` is converted.
     public static func objectDamage(
         otherMass: Float, speed: Float, settings: ImpulseSettings
     ) -> Float {
         damage(
             mass: otherMass > 0 ? otherMass : masslessObjectMass,
-            speed: speed,
+            speed: speed / PhysicsStep.havokToGameUnits,
             settings: settings
         )
     }
