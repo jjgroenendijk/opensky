@@ -84,6 +84,17 @@ nonisolated public struct ESSActorBaseChange: Equatable, Sendable {
         }
     }
 
+    /// Reads the actor base change that a leveled actor's reference holds inside its own
+    /// data. It has change flags but no form id of its own.
+    init(nestedWith flags: UInt32, in reader: inout ESSReader) throws(ESSError) {
+        let change = ESSChangeForm(
+            form: ESSRefID(raw: 0), flags: flags, typeIndex: 9, version: 0,
+            data: ESSChangeFormData(stored: Data())
+        )
+        form = change.form
+        try read(&reader, change: change)
+    }
+
     private mutating func read(_ reader: inout ESSReader, change: ESSChangeForm) throws(ESSError) {
         if change.has(ESSChangeFlag.formFlags) {
             formFlags = try reader.uint32("form flags")

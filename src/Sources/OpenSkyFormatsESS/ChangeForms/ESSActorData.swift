@@ -51,7 +51,7 @@ nonisolated public struct ESSActorData: Equatable, Sendable {
         _ = try reader.uint16("actor state")
         try reader.skip(2, "actor sit and fly state")
         let lifeState = try reader.uint8("actor life state")
-        try reader.skip(2 + 9, "actor knock, attack, and flag bytes")
+        try reader.skip(2 + 11, "actor knock, attack, and flag bytes")
         _ = try reader.refID("actor support")
         try skipSpellCasters(&reader)
         for _ in 0 ..< 5 {

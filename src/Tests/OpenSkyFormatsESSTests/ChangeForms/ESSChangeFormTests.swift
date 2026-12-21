@@ -116,7 +116,7 @@ struct ESSChangeFormTests {
             ESSBytes.vsval(2, into: &writer)
             writer.writeUInt8(33)
             ESSBytes.refID(kind: 1, value: 0x5, into: &writer)
-            writer.writeUInt8(45)
+            writer.writeUInt8(200)
             writer.write(Data(count: 40))
         }
         let change = try ESSReferenceChange(ESSChangeForm(
@@ -124,7 +124,7 @@ struct ESSChangeFormTests {
             flags: Ref.extraOwnership | Ref.inventory, typeIndex: 0, version: 74,
             data: ESSChangeFormData(stored: data)
         ))
-        #expect(change.status == .partial(blockedBy: "extra data type 45"))
+        #expect(change.status == .partial(blockedBy: "extra data type 200"))
         #expect(change.extraData?.entries == [.ownership(ESSRefID(kind: .default, value: 5))])
         #expect(change.inventory == nil)
     }

@@ -20,7 +20,7 @@ public enum ESSActorDataBytes {
             writer.writeUInt16(0)
             writer.write(Data(count: 2))
             writer.writeUInt8(lifeState)
-            writer.write(Data(count: 11))
+            writer.write(Data(count: 13))
             ESSBytes.refID(kind: 0, value: 0, into: &writer)
             writer.writeUInt8(0)
             for _ in 0 ..< 5 {
