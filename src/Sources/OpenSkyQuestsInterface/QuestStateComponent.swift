@@ -119,10 +119,11 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     }
 
     /// The state a quest has before anything touches it. Only DNAM
-    /// `startGameEnabled` feeds it; the completed and failed bits are authoring
-    /// state. See docs/skyrim/quests/state.md.
+    /// `startGameEnabled` feeds it, and a quest with an event loses that flag; the
+    /// completed and failed bits are authoring state. See docs/skyrim/quests/state.md
+    /// and docs/skyrim/quests/story-manager.md#start-game-pass.
     public static func baseline(for quest: Quest) -> QuestRuntimeState {
-        QuestRuntimeState(isRunning: quest.flags.contains(.startGameEnabled))
+        QuestRuntimeState(isRunning: quest.flags.contains(.startGameEnabled) && quest.event == nil)
     }
 
     // MARK: - Reading
