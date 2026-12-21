@@ -37,6 +37,8 @@ that sets a tab's string setting, the tab keeps OpenSky's English name.
 
 ## List data
 
+A filled soul gem's row carries `soulLVL`, the soul's name. An empty gem's row leaves it out.
+
 OpenSky writes
 one plain object per row into `EntriesA`: `text`, `index`, `count`, `weight`, `value`, `equipped`,
 `equipState`, `favorite`, and `enabled`.

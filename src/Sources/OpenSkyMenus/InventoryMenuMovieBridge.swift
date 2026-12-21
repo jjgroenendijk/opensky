@@ -4,7 +4,9 @@
 // back with `openskycli swf action-run`; see docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
+import OpenSkyFormatsESM
 public import OpenSkyFormatsSWF
+public import OpenSkyGameData
 public import OpenSkyMenusInterface
 
 /// What the movie asked the engine to do, as reported through its outbound
@@ -143,7 +145,7 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
         let entries = model.entries
         publish(rows: categoryRows(model), atPath: categoryListPath, runtime: runtime)
         publish(
-            rows: entries.enumerated().map { row(for: $1, index: $0) },
+            rows: entries.enumerated().map { row(for: $1, index: $0, souls: model.soulTexts) },
             atPath: itemListPath,
             runtime: runtime
         )
@@ -168,8 +170,10 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
     /// icon; `index` is what the movie hands back on an outbound call. A row has no
     /// `filterFlag`, so the movie's tab filter keeps every row; the engine has already
     /// filtered them.
-    public static func row(for entry: InventoryMenuEntry, index: Int) -> [String: AS2Value] {
-        [
+    public static func row(
+        for entry: InventoryMenuEntry, index: Int, souls: SoulTexts = .vanilla
+    ) -> [String: AS2Value] {
+        var fields: [String: AS2Value] = [
             "text": .string(entry.name),
             "index": .integer(index),
             "count": .integer(Int(entry.count)),
@@ -182,6 +186,11 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
             "favorite": .boolean(entry.isFavourite),
             "enabled": .boolean(true)
         ]
+        // A field left out draws no brackets after the name.
+        if entry.soul != .empty {
+            fields["soulLVL"] = .string(souls.name(of: entry.soul))
+        }
+        return fields
     }
 
     /// The category rows `InventoryLists.SetCategoriesList` would build: a `flag`

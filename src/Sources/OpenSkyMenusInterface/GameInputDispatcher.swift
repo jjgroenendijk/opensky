@@ -203,7 +203,7 @@ public struct GameInputDispatcher {
         case (.menuCancel, .press), (.tweenMenu, .press), (.pause, .press): .button(.cancel)
         case (.activate, .press): .activate
         case (.readyWeapon, .press): .button(.xButton)
-        case (.jump, .press): .button(.yButton)
+        case (.jump, .press), (.cameraMode, .press): .button(.yButton)
         case (_, .press): action.menuDirection.map { .move($0) }
         case (_, .release): action.menuDirection.map { .release($0) }
         }

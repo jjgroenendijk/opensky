@@ -3,6 +3,8 @@
 // into one row each.
 
 import OpenSkyFormatsESM
+import OpenSkyFormatsSWF
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyMenus
 import Testing
@@ -68,5 +70,22 @@ struct InventoryMenuHidingTests {
         #expect(rows.map(\.stolenCount) == [0, 1])
         #expect(rows.first?.copy == named)
         #expect(copies.rows(splitting: row, held: [.plain, .plain]) == [row])
+    }
+
+    /// A filled copy names its own soul after the row's name; an empty gem names none.
+    @Test func aFilledSoulGemsRowNamesItsSoul() {
+        var filled = ItemCopy()
+        filled.soul = SoulLevel.petty.rawValue
+        let row = InventoryMenuEntry(
+            item: FormID(0x13), name: "Grand Soul Gem", count: 2, weight: 0.5, value: 200,
+            isEquipped: false, family: .soulGem
+        )
+        let rows = InventoryMenuCopies().rows(splitting: row, held: [filled, .plain])
+        #expect(rows.map(\.soul) == [.petty, .empty])
+        var souls = SoulTexts.vanilla
+        souls.names[1] = "Klein"
+        let fields = rows.map { InventoryMenuMovieBridge.row(for: $0, index: 0, souls: souls) }
+        #expect(fields.first?["soulLVL"] == .string("Klein"))
+        #expect(fields.last?["soulLVL"] == nil)
     }
 }

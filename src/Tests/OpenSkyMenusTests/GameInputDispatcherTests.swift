@@ -177,6 +177,14 @@ struct GameInputDispatcherTests {
         #expect(input.makeInput(dt: 0.1).moveForward == 0)
     }
 
+    /// F, the point of view key in play, is the item menus' `YButton`.
+    @Test func thePointOfViewKeyMarksAFavouriteInAMenu() {
+        let consumer = SpyMenuConsumer()
+        menuMode.inputConsumer = consumer
+        menuMode.present(MenuIdentifier("InventoryMenu"))
+        #expect(dispatcher.apply(.cameraMode, .press) == .menu(.button(.yButton)))
+    }
+
     @Test func theTweenMenuAndPauseKeysCancelInAMenu() {
         let consumer = SpyMenuConsumer()
         menuMode.inputConsumer = consumer
