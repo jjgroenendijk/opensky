@@ -92,6 +92,11 @@ extension ScriptActorBindingsAdapter {
                     of: key, cell: game?.streamer.cellLocation(of: key), difficulty: difficulty
                 )
             }
+            bridge.natives.session.lockEncounterLevel = { [weak game] key in
+                game?.actorValues.runtime?.baselines.leveling.lockLevel(
+                    of: key, cell: game?.streamer.cellLocation(of: key)
+                )
+            }
             bridge.natives.session.cellFog = { [sky = skyBindings] cell, change in
                 sky.changeFog(change, in: cell)
             }

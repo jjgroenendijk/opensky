@@ -44,6 +44,36 @@ nonisolated public struct ReferenceLockState: WorldStateComponent, Hashable, Sen
     }
 }
 
+/// The level a leveled lock shows (docs/skyrim/world/locks.md#leveled-locks).
+nonisolated public enum LeveledLockRule {
+    public static let maximumLevel = 99
+
+    /// The authored level plus the encounter level times the whole part of
+    /// `fLeveledLockMult`, at most 99. A lock that needs a key keeps 255.
+    public static func level(
+        authored: UInt8, encounterLevel: Int, multiplier: Float = 1.5
+    ) -> UInt8 {
+        guard LockDifficulty(level: authored).isPickable, multiplier.isFinite else {
+            return authored
+        }
+        let step = Int(multiplier.rounded(.towardZero))
+        return UInt8(clamping: min(Int(authored) + max(0, encounterLevel) * step, maximumLevel))
+    }
+
+    /// Whether `state` still has the level its `XLOC` scales.
+    public static func scales(_ state: ReferenceLockState, baseline: LockData?) -> Bool {
+        baseline?.isLeveled == true && baseline?.level.rawValue == state.level
+    }
+
+    /// The level `state` shows, also the one `GetLockLevel` answers.
+    public static func shownLevel(
+        of state: ReferenceLockState, baseline: LockData?, encounterLevel: () -> Int
+    ) -> UInt8 {
+        guard scales(state, baseline: baseline) else { return state.level }
+        return level(authored: state.level, encounterLevel: encounterLevel())
+    }
+}
+
 nonisolated extension WorldStateComponentKind {
     /// Lock state, apart from activation bookkeeping, so a relock leaves counts alone.
     public static let lock = Self(rawValue: "lock", order: 21)

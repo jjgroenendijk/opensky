@@ -29,18 +29,13 @@ struct CellLockListPursuit {
 
     func step(_ state: inout CellLockListPursuitState, seconds: Float) {
         let streamer = hosts.streamer
+        defer { hosts.crime.isLockListActive = state.activeCell != nil }
         let ownerCells = OwnerLocks(hosts: hosts).take()
         guard
             let scene = streamer.interiorScene, case let .interior(cell)? = scene.location,
             let lookup = streamer.placedRecords
         else { return end(&state) }
-        let listed = lookup.lockListActors(ofCell: cell)
-        let world = hosts.worldState
-        let actors = listed.isEmpty ? [] : scene.references.sortedActorEntries.filter { entry in
-            entry.placedActor.map { listed.contains($0.base) } == true
-                && world.resolvedState(for: entry).enableState.isEnabled
-                && world.component(ActorDeathState.self, for: entry.key)?.isDead != true
-        }.map(\.key)
+        let actors = standingActors(in: scene, listed: lookup.lockListActors(ofCell: cell))
         if state.activeCell.map({ $0 != cell }) == true || actors.isEmpty {
             end(&state)
         }
@@ -48,22 +43,39 @@ struct CellLockListPursuit {
             end(&state)
             state.endedByOwner = cell
         }
-        guard !actors.isEmpty else { return }
-        if state.activeCell == nil {
-            let isLeaving = allLeaving(actors)
-            if !isLeaving {
-                state.endedByOwner = nil
-            }
-            guard isLeaving, state.endedByOwner != cell else { return }
-        }
-        if state.activeCell == nil {
-            state.activeCell = cell
-            state.sinceRetarget = Self.retargetSeconds
-        }
+        guard !actors.isEmpty, activate(&state, cell: cell, actors: actors) else { return }
         state.sinceRetarget += seconds
         guard state.sinceRetarget >= Self.retargetSeconds else { return }
         state.sinceRetarget = 0
         pursuePlayer(actors, cell: cell, state: &state)
+    }
+
+    private func standingActors(
+        in scene: any CellScenePort, listed: Set<FormID>
+    ) -> [ReferenceKey] {
+        guard !listed.isEmpty else { return [] }
+        let world = hosts.worldState
+        return scene.references.sortedActorEntries.filter { entry in
+            entry.placedActor.map { listed.contains($0.base) } == true
+                && world.resolvedState(for: entry).enableState.isEnabled
+                && world.component(ActorDeathState.self, for: entry.key)?.isDead != true
+        }.map(\.key)
+    }
+
+    /// Turns the list on when its actors leave. A list its owner ended stays off until
+    /// they stop leaving.
+    private func activate(
+        _ state: inout CellLockListPursuitState, cell: FormID, actors: [ReferenceKey]
+    ) -> Bool {
+        guard state.activeCell == nil else { return true }
+        let isLeaving = allLeaving(actors)
+        if !isLeaving {
+            state.endedByOwner = nil
+        }
+        guard isLeaving, state.endedByOwner != cell else { return false }
+        state.activeCell = cell
+        state.sinceRetarget = Self.retargetSeconds
+        return true
     }
 
     /// The list turns on once every listed actor walks towards a door.

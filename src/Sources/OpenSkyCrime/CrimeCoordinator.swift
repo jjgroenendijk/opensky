@@ -63,6 +63,8 @@ public final class CrimeCoordinator {
         set { owners.scriptedCellOpened = newValue }
     }
 
+    /// The lock list of the player's cell is active. The pursuit sets it every step.
+    public var isLockListActive = false
     /// Rises whenever a script sets or clears an owner, so the crime seam is rebuilt.
     public var scriptedOwnerRevision: (() -> UInt64)?
     /// The reporter's world: who owns what, and which faction polices where.

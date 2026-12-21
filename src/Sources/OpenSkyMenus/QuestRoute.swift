@@ -75,16 +75,9 @@ nonisolated public struct QuestRouteDoorState: Equatable, Sendable {
         }
     }
 
-    /// `fLeveledLockMult`.
-    public static let leveledLockMultiplier: Float = 1.5
-    public static let leveledLockMaximum = 99
-
-    /// A leveled lock's level: the stored level plus the player's level times
-    /// `fLeveledLockMult`, at most 99. A lock that requires a key keeps 255.
+    /// The level a lock shows at the player's level.
     public static func lockLevel(_ level: UInt8, isLeveled: Bool, playerLevel: Int) -> UInt8 {
-        guard isLeveled, level != LockLevel.requiresKey.rawValue else { return level }
-        let raised = Float(level) + Float(max(0, playerLevel)) * leveledLockMultiplier
-        return UInt8(min(Int(raised), leveledLockMaximum))
+        isLeveled ? LeveledLockRule.level(authored: level, encounterLevel: playerLevel) : level
     }
 }
 

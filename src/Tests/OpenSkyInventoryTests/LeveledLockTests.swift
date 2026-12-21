@@ -16,12 +16,12 @@ struct LeveledLockTests {
         (100, 1, 99), (255, 50, 255), (0, 5, 5), (25, -3, 25)
     ])
     func aLeveledLockAddsTheEncounterLevel(authored: UInt8, level: Int, shown: UInt8) {
-        #expect(LockCore.leveledLevel(authored: authored, encounterLevel: level) == shown)
+        #expect(LeveledLockRule.level(authored: authored, encounterLevel: level) == shown)
     }
 
     @Test func onlyTheWholePartOfTheMultiplierCounts() {
-        #expect(LockCore.leveledLevel(authored: 1, encounterLevel: 10, levelMultiplier: 2.9) == 21)
-        #expect(LockCore.leveledLevel(authored: 1, encounterLevel: 10, levelMultiplier: .nan) == 1)
+        #expect(LeveledLockRule.level(authored: 1, encounterLevel: 10, multiplier: 2.9) == 21)
+        #expect(LeveledLockRule.level(authored: 1, encounterLevel: 10, multiplier: .nan) == 1)
     }
 
     static func leveledDoor(_ level: LockLevel) -> InteractionTarget {

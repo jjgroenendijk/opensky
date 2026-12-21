@@ -25,6 +25,7 @@ public import OpenSkyWorldState
 /// What `RuntimeStateReferenceMotionAdapter` reads from the session.
 @MainActor
 public protocol RuntimeStateReferenceMotionHost: AnyObject, SendableMetatype {
+    var actorValues: any ActorValuePort { get }
     var dragonFlight: any DragonFlightPort { get }
     var dragonFlightWorld: any DragonFlightWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -166,15 +167,23 @@ struct ReferenceConditionReads {
     {
         let streamer = game.streamer
         let worldState = game.worldState
+        let leveling = game.actorValues.runtime?.baselines.leveling
         return ReferenceConditionResolution { [weak streamer, weak worldState] key in
             guard let streamer, let worldState, let entry = references[key] else { return nil }
             let state = worldState.resolvedState(for: entry)
             let action = streamer.residentInteraction(reference: entry.formID)?.action
+            let baseline = entry.placedReference?.lock
+            let lock = ReferenceLockState.resolve(
+                baseline: baseline,
+                delta: worldState.component(ReferenceLockState.self, for: key)
+            )
             return ReferenceConditionFacts(
-                lock: ReferenceLockState.resolve(
-                    baseline: entry.placedReference?.lock,
-                    delta: worldState.component(ReferenceLockState.self, for: key)
-                ),
+                lock: lock,
+                shownLockLevel: lock.map { lock in
+                    LeveledLockRule.shownLevel(of: lock, baseline: baseline) {
+                        leveling?.lockLevel(of: key, cell: streamer.cellLocation(of: key)) ?? 1
+                    }
+                },
                 isOpen: state.activation.isOpen,
                 isDoor: action == .open,
                 isDeleted: state.deletion.isDeleted,

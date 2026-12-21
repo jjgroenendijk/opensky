@@ -22,11 +22,17 @@ extension PapyrusNativeFunctions.LockNatives {
     private static func installLockWrites(into registry: inout PapyrusNativeRegistry) {
         register("Lock", into: &registry) { call, target in
             let locked = boolean(call, at: 0, default: true)
-            var state = target.world.lockState(for: target.key) ?? ReferenceLockState(
-                isLocked: false, level: defaultLockLevel, key: nil
-            )
-            state.isLocked = locked
-            target.world.write(state.erased, for: target.key)
+            let present = target.world.lockState(for: target.key)
+            if present != nil || locked {
+                var state = present ?? ReferenceLockState(
+                    isLocked: false, level: defaultLockLevel, key: nil
+                )
+                state.isLocked = locked
+                if locked {
+                    close(target.key, in: target.world)
+                }
+                target.world.write(state.erased, for: target.key)
+            }
             if boolean(call, at: 1, default: false) {
                 (target.world as? PapyrusWorldStateBridge)?.gameNatives.ownerLocks.append(
                     PapyrusOwnerLock(reference: target.key, isLocked: locked)
@@ -53,8 +59,7 @@ extension PapyrusNativeFunctions.LockNatives {
             .returned(.boolean(target.world.lockState(for: target.key)?.isLocked ?? false))
         }
         register("GetLockLevel", into: &registry) { _, target in
-            let level = target.world.lockState(for: target.key)?.level ?? 0
-            return .returned(.integer(Int32(level)))
+            .returned(.integer(Int32(shownLevel(of: target.key, in: target.world))))
         }
         register("GetKey", into: &registry) { _, target in
             guard
@@ -64,6 +69,26 @@ extension PapyrusNativeFunctions.LockNatives {
             else { return .returned(.none) }
             return .returned(.object(handle))
         }
+    }
+
+    /// The level the player sees, so a leveled lock answers its scaled one.
+    private static func shownLevel(
+        of key: ReferenceKey,
+        in world: any PapyrusWorldBridge
+    ) -> UInt8 {
+        guard let state = world.lockState(for: key) else { return 0 }
+        guard let bridge = world as? PapyrusWorldStateBridge else { return state.level }
+        return LeveledLockRule.shownLevel(
+            of: state, baseline: bridge.placedReference(for: key)?.lock
+        ) { bridge.natives.session.lockEncounterLevel?(key) ?? 1 }
+    }
+
+    /// A lock shuts an open door first.
+    private static func close(_ key: ReferenceKey, in world: any PapyrusWorldBridge) {
+        guard var activation = world.referenceState(for: key)?.activation, activation.isOpen
+        else { return }
+        activation.isOpen = false
+        world.write(activation.erased, for: key)
     }
 
     private static func register(

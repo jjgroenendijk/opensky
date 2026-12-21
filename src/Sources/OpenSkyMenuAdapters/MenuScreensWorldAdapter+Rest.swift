@@ -27,6 +27,7 @@ extension MenuScreensWorldAdapter {
             context.alarmed = game.crime.isPlayerPursued
             context.trespassing = game.crime.isPlayerTrespassing
             context.warnedToLeave = game.crime.isPlayerWarnedToLeave
+                || game.crime.isLockListActive
             if let bed, let key = game.streamer.referenceEntry(formID: bed)?.key {
                 // The theft rule decides whose a bed is, as it does for an item.
                 context.bedOwnedByOther = game.crime.ownershipVerdict(on: key).isTheft

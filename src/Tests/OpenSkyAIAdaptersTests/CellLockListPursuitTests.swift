@@ -23,27 +23,9 @@ struct CellLockListPursuitTests {
     private let keeper: ReferenceKey
 
     init() throws {
-        let fixtures = try CellSceneFixture()
-        let cells = fixtures.interiorCellGroup(
-            formID: Self.shop.rawValue,
-            refs: fixtures.refrRecord(
-                formID: Self.door.rawValue, base: 0x700,
-                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
-            ),
-            cellFields: ESMFixture.field("XILL", PackageRuntimeFixture.formIDData(0x500))
-        )
-        let file = try ESMFile(
-            data: ESMFixture.tes4(masters: [])
-                + ESMFixture.topGroup(
-                    "NPC_", contents: ESMFixture.record("NPC_", formID: 0x500, data: Data())
-                )
-                + ESMFixture.topGroup("CELL", contents: cells)
-        )
-        host.fakeStreamer.placedRecords = PlacedRecordLookup(
-            index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
-        )
         let entry = try PackageRuntimeFixture.residentActor(0x900, base: 0x500)
         keeper = entry.key
+        host.fakeStreamer.placedRecords = try Self.records(owner: 0x500)
         let scene = FakeCellScenePort()
         scene.location = .interior(Self.shop)
         scene.referencesValue = RuntimeReferenceIndex(entries: [entry])
@@ -53,6 +35,32 @@ struct CellLockListPursuitTests {
         session.locomotion.status.feetPosition = SIMD3(10, 0, 0)
         host.gameSession = session
         host.fakeStreamer.actors.moveActorResult = .started
+    }
+
+    /// The shop, its load door, and its lock list, owned by `owner` or by nobody.
+    private static func records(owner: UInt32?) throws -> PlacedRecordLookup {
+        let fixtures = try CellSceneFixture()
+        let cells = fixtures.interiorCellGroup(
+            formID: Self.shop.rawValue,
+            refs: fixtures.refrRecord(
+                formID: Self.door.rawValue, base: 0x700,
+                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
+            ),
+            cellFields: ESMFixture.field("XILL", PackageRuntimeFixture.formIDData(0x500))
+                + (owner.map {
+                    ESMFixture.field("XOWN", PackageRuntimeFixture.formIDData($0))
+                } ?? Data())
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "NPC_", contents: ESMFixture.record("NPC_", formID: 0x500, data: Data())
+                )
+                + ESMFixture.topGroup("CELL", contents: cells)
+        )
+        return PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
+        )
     }
 
     private func leaving(_ isLeaving: Bool) {
@@ -116,6 +124,24 @@ struct CellLockListPursuitTests {
         leaving(true)
         pursuit.step(&state, seconds: 0.1)
         #expect(state.activeCell == Self.shop)
+    }
+
+    @Test func anOwnersLockInACellWithNoOwnerChangesNothing() throws {
+        host.fakeStreamer.placedRecords = try Self.records(owner: nil)
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.gameNativesValue = PapyrusGameNatives()
+        bridge.referenceKeyResult = .generated(7)
+        host.fakeScripts.bridge = bridge
+        var state = CellLockListPursuitState()
+        leaving(true)
+        pursuit.step(&state, seconds: 0.1)
+        bridge.gameNativesValue?.ownerLocks = [PapyrusOwnerLock(
+            reference: .plugin(name: "test.esm", objectID: Self.door.rawValue), isLocked: false
+        )]
+        pursuit.step(&state, seconds: 0.1)
+        #expect(state.activeCell == Self.shop)
+        #expect(bridge.updateScriptedStateCalls.isEmpty)
+        #expect(host.fakeCrime.isLockListActive, "the player may not wait or sleep")
     }
 
     @Test func theOwnerIsLeftAloneAndThePursuerResumes() {

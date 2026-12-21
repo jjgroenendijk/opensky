@@ -1,5 +1,5 @@
-// An owner unlocks or locks the doors it owns and opens or closes the cells behind them
-// to the player. See docs/skyrim/crime/bounty.md#owners-lock-and-unlock.
+// An owner unlocks or locks the doors it owns, and each load door counts as an owner's lock. See
+// docs/skyrim/crime/bounty.md#owners-lock-and-unlock.
 
 import Foundation
 @testable import OpenSkyAIAdapters
@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -22,10 +23,10 @@ struct AIOwnerDoorTests {
     private let bridge = FakePapyrusWorldStateBridgePort()
     private static let ownerBase: UInt32 = 0x710
     private static let owner = PackageRuntimeFixture.key(0x711)
-    private static let cell = ReferenceKey.generated(7)
 
     init() throws {
         adapter = AIWorldAdapter(game: host, stage: nil)
+        bridge.gameNativesValue = PapyrusGameNatives()
         host.fakeScripts.bridge = bridge
         let door = try Self.door(0x950, owner: Self.ownerBase, leadsTo: 0x951)
         host.fakeStreamer.residents.residentReferenceIndexResult =
@@ -34,7 +35,6 @@ struct AIOwnerDoorTests {
             0x711, base: Self.ownerBase
         )
         host.fakeStreamer.cellLocationResult = .interior(FormID(0x900))
-        bridge.referenceKeyResult = Self.cell
         bridge.lockStateResult = ReferenceLockState(isLocked: true, level: 0, key: nil)
     }
 
@@ -45,16 +45,18 @@ struct AIOwnerDoorTests {
         ))
     }
 
-    @Test func theStartFlagUnlocksTheOwnersDoorAndOpensItsCell() throws {
+    @Test func theStartFlagUnlocksTheOwnersDoorAsTheOwner() throws {
         try start(flags: .unlockDoorsAtStart)
         #expect(bridge.writeCalls.count == 1)
-        #expect(bridge.updateScriptedStateCalls == [Self.cell])
+        #expect(bridge.gameNativesValue?.ownerLocks == [
+            PapyrusOwnerLock(reference: PackageRuntimeFixture.key(0x950), isLocked: false)
+        ])
     }
 
     @Test func aPackageWithoutTheFlagLeavesTheDoorsAlone() throws {
         try start(flags: [])
         #expect(bridge.writeCalls.isEmpty)
-        #expect(bridge.updateScriptedStateCalls.isEmpty)
+        #expect(bridge.gameNativesValue?.ownerLocks.isEmpty == true)
     }
 
     @Test func anOwnerInNoCellUnlocksNothing() throws {
@@ -78,7 +80,9 @@ struct AIOwnerDoorTests {
         )
         #expect(result == .done)
         #expect(bridge.writeCalls.count == 1)
-        #expect(bridge.updateScriptedStateCalls == [Self.cell])
+        #expect(bridge.gameNativesValue?.ownerLocks == [
+            PapyrusOwnerLock(reference: PackageRuntimeFixture.key(0x950), isLocked: true)
+        ])
     }
 
     @Test func aProcedurePlaceOutdoorsLocksNothing() {
