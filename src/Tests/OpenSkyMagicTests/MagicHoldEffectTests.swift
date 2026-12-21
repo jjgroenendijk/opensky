@@ -135,12 +135,14 @@ struct MagicHoldEffectTests {
 
         _ = coordinator.frameStep.advanceEffects(delta: 0.1)
         #expect(world.pushes.first?.body == Self.rock)
+        #expect(world.thrownByPlayer.isEmpty)
         var commands: [MagicCommand] = []
         for _ in 0 ..< 20 {
             commands += coordinator.frameStep.advanceEffects(delta: 0.1)
         }
         #expect(commands.contains(.playerGrab(Self.rock, held: false)))
         #expect(coordinator.playerGrabbedReference == nil)
+        #expect(world.thrownByPlayer == [Self.rock])
     }
 
     /// Living actors in range are painted with the hit shader, and unpainted on release.

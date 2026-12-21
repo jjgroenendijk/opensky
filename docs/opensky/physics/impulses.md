@@ -19,10 +19,13 @@ contact hurts once, until the two stop touching.
 
 - Against an object that is not an actor, the struck reference takes the second rule with the
   body's mass. The body itself takes it too, with 10,000 for a static shape on the other side. A
-  reference that is not destructible takes nothing.
+  reference that is not destructible takes nothing. The rule reads its speed in physics units, so
+  the solver's speed is divided by `PhysicsStep.havokToGameUnits` first.
 - An actor's capsule is not in the body solver, so the contact with an actor is the overlap of
   the body's bounding sphere and the actor's capsule. A body on a biped collision layer belongs
   to an actor, so it hurts no actor.
+- A body the player throws with telekinesis is marked with `markThrownByPlayer`. It does not hurt the
+  player until its first new contact, its first collision sound, or its first damaged actor.
 
 A loose body that loses at least `BodyCollisionTracker.minimumSpeedLoss` (150) units per second
 between two steps has hit something, and makes a sound. The body's material (`MATT` of its first

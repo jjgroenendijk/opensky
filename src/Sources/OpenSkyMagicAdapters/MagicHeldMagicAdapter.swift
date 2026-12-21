@@ -98,6 +98,10 @@ extension MagicHeldMagicAdapter {
         game.streamer.dynamicBodies.applyImpulse(impulse, at: body.position, to: key)
     }
 
+    public func markThrownByPlayer(_ key: ReferenceKey) {
+        game.combat.impulses?.markThrownByPlayer(key)
+    }
+
     /// An NPC is held through the ridden-actor hold, which steers its pose each frame.
     /// The player is not lifted; the grab paralyses them instead.
     public func holdActor(_ actor: ReferenceKey, at point: SIMD3<Float>?) {

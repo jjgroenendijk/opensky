@@ -160,6 +160,10 @@ extension MagicWorldAdapter {
         heldMagic.pushBody(key, impulse: impulse)
     }
 
+    public func markThrownByPlayer(_ key: ReferenceKey) {
+        heldMagic.markThrownByPlayer(key)
+    }
+
     public func holdActor(_ actor: ReferenceKey, at point: SIMD3<Float>?) {
         heldMagic.holdActor(actor, at: point)
     }

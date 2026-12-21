@@ -238,6 +238,7 @@ extension MagicCoordinator.HoldEffects {
             else { return }
             let throwVelocity = ray.direction * MagicHoldCore.telekinesisThrowSpeed
             coordinator.world.pushBody(target, impulse: (throwVelocity - body.velocity) * body.mass)
+            if hold.caster == .player { coordinator.world.markThrownByPlayer(target) }
         case .grabActor:
             guard let target = hold.held.first else { return }
             setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: -1)

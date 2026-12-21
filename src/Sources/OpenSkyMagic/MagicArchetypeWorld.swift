@@ -56,6 +56,8 @@ public protocol MagicArchetypeWorld: AnyObject {
     func telekinesisTarget(for caster: ReferenceKey, within reach: Float) -> ReferenceKey?
     func heldBody(_ key: ReferenceKey) -> MagicHeldBody?
     func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>)
+    /// Marks a body the player threw, so it does not hurt the player.
+    func markThrownByPlayer(_ key: ReferenceKey)
     /// Holds `actor` at `point`, or lets it go when `point` is nil.
     func holdActor(_ actor: ReferenceKey, at point: SIMD3<Float>?)
     /// Sends `actor` away along `direction`, as a throw.

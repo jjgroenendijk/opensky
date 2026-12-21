@@ -87,6 +87,8 @@ public final class ImpulseRuntime {
     /// Actors that fast water knocked down and that have not left it yet.
     private var inFastWater: Set<ReferenceKey> = []
     private var collisions = BodyCollisionTracker()
+    /// Bodies the player threw with telekinesis that have hit nothing yet.
+    private var thrownByPlayer: Set<ReferenceKey> = []
 
     public init(
         settings: ImpulseSettings = .vanilla,
@@ -105,10 +107,16 @@ public final class ImpulseRuntime {
         splash(actors: actors, bodies: bodies, deltaTime: deltaTime, world: world)
         strike(actors: actors, bodies: bodies, world: world)
         for collision in collisions.update(bodies) {
+            thrownByPlayer.remove(collision.body)
             world.playCollision(collision)
             record(.collision(collision))
         }
         knockInFastWater(actors, world: world)
+    }
+
+    /// Marks a body so it cannot hurt the player until its first hit.
+    public func markThrownByPlayer(_ body: ReferenceKey) {
+        thrownByPlayer.insert(body)
     }
 
     /// Notes a push another runtime made, for the readout.
@@ -167,12 +175,14 @@ public final class ImpulseRuntime {
     /// an actor (the biped layers) hurts no actor: that contact is the actors' push.
     private func strike(actors: [MeleeTarget], bodies: [ImpulseBody], world: any ImpulseWorld) {
         var nowTouching: Set<[ReferenceKey]> = []
+        thrownByPlayer.formIntersection(bodies.map(\.key))
         for body in bodies {
             strikeActors(actors, with: body, touching: &nowTouching, world: world)
             for touch in body.touches {
                 let pair = [body.key, touch.struck]
                 nowTouching.insert(pair)
                 guard !touching.contains(pair) else { continue }
+                thrownByPlayer.remove(body.key)
                 let struck = PhysicsDamage.objectDamage(
                     otherMass: touch.otherMass, speed: touch.speed, settings: settings
                 )
@@ -194,11 +204,14 @@ public final class ImpulseRuntime {
             mass: body.mass, speed: simd_length(body.velocity), settings: settings
         )
         guard damage > 0 else { return }
+        let sparesPlayer = thrownByPlayer.contains(body.key)
         for actor in actors where actor.key != body.key && Self.touches(body, actor) {
+            if sparesPlayer, actor.key == .player { continue }
             let pair = [body.key, actor.key]
             nowTouching.insert(pair)
             guard !touching.contains(pair), world.applyPhysicsDamage(damage, to: actor.key)
             else { continue }
+            thrownByPlayer.remove(body.key)
             record(.physicsDamage(body: body.key, struck: actor.key, damage: damage))
         }
     }

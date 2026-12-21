@@ -229,7 +229,9 @@ struct ImpulseRuntimeTests {
         let barrel = ReferenceKey.generated(70)
         world.destructibles = [barrel]
         var struck = body(at: SIMD3(10, 0, 50), mass: 60, speed: 1000)
-        struck.touches = [ImpulseTouch(struck: barrel, otherMass: 60, speed: 1000)]
+        struck.touches = [ImpulseTouch(
+            struck: barrel, otherMass: 60, speed: 1000 * PhysicsStep.havokToGameUnits
+        )]
         world.bodies = [struck]
         runtime.advance()
         runtime.advance()
@@ -247,8 +249,36 @@ struct ImpulseRuntimeTests {
     }
 
     @Test func aMasslessSideCountsAsTheTopTierAgainstAnObject() {
-        let damage = PhysicsDamage.objectDamage(otherMass: 0, speed: 600, settings: .vanilla)
+        let damage = PhysicsDamage.objectDamage(
+            otherMass: 0, speed: 600 * PhysicsStep.havokToGameUnits, settings: .vanilla
+        )
         #expect(abs(damage - 10 * 1.06) < 0.0001)
+    }
+
+    /// The minimum of 500 is about 35,000 game units per second for an object.
+    @Test func aFastThrowDoesNotDamageAnObject() {
+        #expect(PhysicsDamage.objectDamage(otherMass: 60, speed: 34900, settings: .vanilla) == 0)
+        #expect(PhysicsDamage.objectDamage(otherMass: 60, speed: 35100, settings: .vanilla) > 0)
+    }
+
+    @Test func aBodyThePlayerThrewHurtsOnlyOthersUntilItHits() {
+        let runtime = ImpulseRuntime(world: world)
+        world.surface = nil
+        let bandit = ReferenceKey.generated(71)
+        world.actors = [MeleeTarget(key: .player, feet: SIMD3(0, 0, 0))]
+        let thrown = body(at: SIMD3(10, 0, 50), mass: 60, speed: 1000)
+        world.bodies = [thrown]
+        runtime.markThrownByPlayer(thrown.key)
+        runtime.advance()
+        #expect(world.damage.isEmpty)
+
+        world.actors.append(MeleeTarget(key: bandit, feet: SIMD3(0, 0, 0)))
+        runtime.advance()
+        #expect(world.damage[.player] == nil)
+        #expect((world.damage[bandit] ?? 0) > 0)
+
+        runtime.advance()
+        #expect((world.damage[.player] ?? 0) > 0)
     }
 
     @Test func exactlyTheMinimumSpeedDoesNoDamage() {
