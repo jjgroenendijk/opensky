@@ -12,17 +12,39 @@ import OpenSkyTerrain
 public import OpenSkyWorldInterface
 import simd
 
+extension CellStreamer {
+    /// A door build that takes longer counts as failed, so a stuck build does not trap
+    /// the player behind the cover.
+    static let doorTransitionLimitSeconds: Float = 60
+}
+
+/// A door build that did not finish inside `CellStreamer.doorTransitionLimitSeconds`.
+nonisolated struct DoorTransitionTimeout: Error, CustomStringConvertible {
+    let sourceDoor: FormID
+
+    var description: String {
+        "the build behind door \(sourceDoor) did not finish in time"
+    }
+}
+
 extension CellStreamer.TransitionSteps {
-    /// Returns true only when a successful transition replaced current view.
     /// The finished door builds, held until the door's fade to black has passed since the
-    /// player used the door. A rebuild does not wait.
+    /// player used the door. A rebuild does not wait. A build that never arrives becomes a
+    /// failure, so the cover lifts and the next transition can start.
     func drainDoorTransitions(frameTime: Float) -> [DoorTransitionBuildResult] {
-        streamer.doorState.heldDoorTransitions += streamer.runner.drainCompletedDoorTransitions()
+        let arrived = streamer.runner.drainCompletedDoorTransitions()
+        streamer.doorState.heldDoorTransitions += arrived.filter { !dropIfAbandoned($0) }
         if frameTime.isFinite, frameTime > 0 {
             streamer.doorState.doorTransitionHold = max(
                 0,
                 streamer.doorState.doorTransitionHold - frameTime
             )
+            if streamer.transitionInFlight != nil {
+                streamer.doorState.doorTransitionWait += frameTime
+            }
+        }
+        if let timeout = abandonStuckTransition() {
+            return [timeout]
         }
         guard streamer.doorState.doorTransitionHold <= 0 || streamer.interiorRebuildInFlight
         else { return [] }
@@ -30,6 +52,40 @@ extension CellStreamer.TransitionSteps {
         return streamer.doorState.heldDoorTransitions
     }
 
+    /// Gives up on a build that passed the limit. Nil while the wait goes on.
+    private func abandonStuckTransition() -> DoorTransitionBuildResult? {
+        guard
+            let door = streamer.transitionInFlight,
+            streamer.doorState.heldDoorTransitions.isEmpty,
+            streamer.doorState.doorTransitionWait > CellStreamer.doorTransitionLimitSeconds
+        else { return nil }
+        streamer.doorState.abandonedDoors.insert(door)
+        streamer.doorState.doorTransitionHold = 0
+        return DoorTransitionBuildResult(
+            sourceDoor: door,
+            result: .failure(DoorTransitionTimeout(sourceDoor: door))
+        )
+    }
+
+    /// Drops the late result of a transition that was given up. Its build moved the runner
+    /// to the destination's worldspace, so the runner goes back to the one on screen.
+    private func dropIfAbandoned(_ entry: DoorTransitionBuildResult) -> Bool {
+        guard streamer.doorState.abandonedDoors.remove(entry.sourceDoor) != nil else {
+            return false
+        }
+        guard case let .success(transition) = entry.result else { return true }
+        streamer.coverage.evictUnused(transition.scene.assets)
+        if let world = transition.worldspaceEditorID, world != streamer.worldspaceEditorID {
+            streamer.runner.enqueueWorldspaceChange(streamer.worldspaceEditorID)
+            // Cells queued behind the late build were built in the wrong worldspace.
+            if streamer.interiorScene == nil, let position = streamer.viewerPosition {
+                streamer.builds.resetExterior(at: position)
+            }
+        }
+        return true
+    }
+
+    /// Returns true only when a successful transition replaced current view.
     public func finishDoorTransition(_ entries: [DoorTransitionBuildResult]) -> Bool {
         guard let entry = entries.last else { return false }
         streamer.transitionInFlight = nil
@@ -108,6 +164,9 @@ extension CellStreamer.TransitionSteps {
         guard streamer.transitionInFlight == nil else { return false }
         streamer.transitionInFlight = sourceDoor
         streamer.doorState.doorTransitionHold = 0
+        streamer.doorState.doorTransitionWait = 0
+        // The runner builds a door once at a time, so a build given up earlier answers this.
+        streamer.doorState.abandonedDoors.remove(sourceDoor)
         streamer.interiorRebuildInFlight = false
         // Built against the live store, so a changed interior comes back changed.
         streamer.runner.enqueueDoorTransition(from: sourceDoor, state: streamer.stateSource())
