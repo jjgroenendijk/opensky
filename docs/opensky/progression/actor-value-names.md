@@ -26,7 +26,12 @@ through a separate lookup that only [actor value information](actor-value-inform
 
 ## Names in scripts
 
-OpenSky maps the script names that differ from xEdit's spelling in more than spaces.
+OpenSky holds a second table with the game's own script name for each index. A Papyrus native
+looks a name up only there, so `Heavy Armor` or `Resist Fire` names no value in a script. The
+dev commands of `openskycli game` still use the table above.
+
+`Force`, `Mod`, `Damage`, and `Restore` calls fail for the five behaviour values, such as
+Aggression. A `SetActorValue` call on one of them fails when the number is not one of its levels.
 
 ## Every index answers
 

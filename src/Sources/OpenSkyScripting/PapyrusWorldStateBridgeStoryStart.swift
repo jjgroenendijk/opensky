@@ -62,12 +62,8 @@ extension PapyrusWorldStateBridge.StoryEvents {
         }
     }
 
-    /// The script spelling of a skill: no spaces or hyphens, and the two skills whose
-    /// script names differ from xEdit's.
     private func skillName(_ index: Float) -> String {
-        let name = ActorValueIdentity.name(at: Int32(index)) ?? ""
-        let scriptNames = ["Archery": "Marksman", "Speech": "Speechcraft"]
-        return scriptNames[name] ?? name.filter { $0 != " " && $0 != "-" }
+        ActorValueIdentity.scriptName(at: Int32(index)) ?? ""
     }
 
     private func reference(_ key: ReferenceKey?) -> PapyrusValue {

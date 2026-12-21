@@ -1,8 +1,8 @@
-// Record-authored non-primary actor values. Skills are `iAVDSkillStart` + race bonus + 8 points
-// per level spread by class weight, leftovers by weight with ties in ascending index
-// order (UESP CLAS; the opposite of the attribute rule). RACE DATA and NPC_ ACBS give
-// carry weight, mass, unarmed damage and `Speed Mult`. NPC_ DNAM skills are not read:
-// no source says how its two arrays combine. See docs/skyrim/progression/actor-values.md.
+// Record-authored non-primary actor values. An auto-calc actor's skills are
+// `iAVDSkillStart` + race bonus + 8 points per level spread by class weight, up to 100.
+// Any other actor's are DNAM's base skill plus its skill mod. RACE DATA and NPC_ ACBS give
+// carry weight, mass, unarmed damage and `Speed Mult`.
+// See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -29,15 +29,22 @@ nonisolated extension ActorValueDerivation {
         return values
     }
 
-    /// The eighteen skills: `iAVDSkillStart`, the race's bonuses, and — for
-    /// an auto-calc actor — the class's spread of the per-level skill points.
+    /// The eighteen skills. Without auto-calc they are the record's own DNAM numbers.
+    /// With it, and for a subject with no DNAM such as the player, they are
+    /// `iAVDSkillStart`, the race's bonuses, and an auto-calc actor's class spread.
     public static func skillBaseValues(
         inputs: ActorValueInputs,
         settings: ActorValueLevelSettings = .documentedDefaults,
         playerLevel: Int = 1
     ) -> [Int32: Float] {
         var values: [Int32: Float] = [:]
-        for index in ActorValueIdentity.firstSkillIndex ... ActorValueIdentity.lastSkillIndex {
+        if !inputs.autoCalculatesStats, let authored = inputs.stats.skills {
+            for index in ActorValueIdentity.skillIndices {
+                values[index] = authored.value(at: index)
+            }
+            return values
+        }
+        for index in ActorValueIdentity.skillIndices {
             values[index] = Float(max(0, settings.skillStart))
         }
         for bonus in inputs.race.skillBonuses where ActorValueIdentity.isVanilla(
@@ -46,10 +53,18 @@ nonisolated extension ActorValueDerivation {
             values[bonus.actorValue, default: 0] += finite(bonus.bonus)
         }
         guard inputs.autoCalculatesStats else { return values }
+        let maximum = Float(settings.skillMaximum)
+        var room: [Int32: Int] = [:]
+        for index in ActorValueIdentity.skillIndices {
+            let value = min(values[index] ?? 0, maximum)
+            values[index] = value
+            room[index] = Int(maximum - value)
+        }
         let levelsGained = max(0, level(inputs: inputs, playerLevel: playerLevel) - 1)
         let spread = distributeSkillPoints(
             points: settings.skillPointsPerLevel * levelsGained,
-            weights: inputs.skillWeights
+            weights: inputs.skillWeights,
+            room: room
         )
         for (index, points) in spread {
             values[index, default: 0] += Float(points)
@@ -57,15 +72,39 @@ nonisolated extension ActorValueDerivation {
         return values
     }
 
-    /// Spreads `points` across the eighteen skills by class weight (file header).
+    /// Spreads `points` across the eighteen skills by class weight. Points above a
+    /// skill's `room` go back and are spread again over the skills that still have room.
     /// Returns whole points per index, omitting zeros. Zero weights spread nothing.
     public static func distributeSkillPoints(
         points: Int,
-        weights: CharacterClass.SkillWeights
+        weights: CharacterClass.SkillWeights,
+        room: [Int32: Int]
     ) -> [Int32: Int] {
-        let total = weights.sum
-        guard points > 0, total > 0 else { return [:] }
-        let weighted = weights.byActorValue.filter { $0.weight > 0 }
+        var room = room
+        var awarded: [Int32: Int] = [:]
+        var remaining = points
+        while remaining > 0 {
+            let open = weights.byActorValue
+                .filter { $0.weight > 0 && room[$0.index, default: 0] > 0 }
+            guard !open.isEmpty else { break }
+            var returned = 0
+            for (index, share) in shares(of: remaining, among: open) {
+                let taken = min(share, room[index, default: 0])
+                awarded[index, default: 0] += taken
+                room[index, default: 0] -= taken
+                returned += share - taken
+            }
+            remaining = returned
+        }
+        return awarded.filter { $0.value > 0 }
+    }
+
+    /// Whole sets of weights first, then the leftover one point at a time by weight. Among
+    /// equal weights the higher actor value index goes first.
+    private static func shares(
+        of points: Int, among weighted: [(index: Int32, weight: Int)]
+    ) -> [Int32: Int] {
+        let total = weighted.reduce(0) { $0 + $1.weight }
         let sets = points / total
         var awarded: [Int32: Int] = [:]
         for entry in weighted {
@@ -73,25 +112,18 @@ nonisolated extension ActorValueDerivation {
         }
         var leftover = points - sets * total
         let order = weighted.sorted { lhs, rhs in
-            lhs.weight != rhs.weight ? lhs.weight > rhs.weight : lhs.index < rhs.index
+            lhs.weight != rhs.weight ? lhs.weight > rhs.weight : lhs.index > rhs.index
         }
-        var taken: [Int32: Int] = [:]
+        var pass = 0
+        // The leftover is below the sum of the weights, so the passes always use it up.
         while leftover > 0 {
-            var progressed = false
-            for entry in order where leftover > 0 {
-                guard (taken[entry.index] ?? 0) < entry.weight else { continue }
-                taken[entry.index, default: 0] += 1
+            for entry in order where leftover > 0 && entry.weight > pass {
                 awarded[entry.index, default: 0] += 1
                 leftover -= 1
-                progressed = true
             }
-            // Unreachable while the leftover is below the weight sum, which it
-            // always is by construction. Guards the loop anyway, for the reason
-            // the attribute spread does: a silent hang is the one failure mode
-            // worse than a wrong number.
-            guard progressed else { break }
+            pass += 1
         }
-        return awarded.filter { $0.value > 0 }
+        return awarded
     }
 
     private static func finite(_ value: Float) -> Float {

@@ -72,6 +72,7 @@ struct ActorValueRecordDecodeTests {
         #expect(actor.stats.bakedHealth == 300)
         #expect(actor.stats.bakedMagicka == 150)
         #expect(actor.stats.bakedStamina == 200)
+        #expect(actor.stats.skills?.base.count == 18)
 
         let short = try ActorBase(
             record: ESMFixture.parseRecord(ESMFixture.record(
@@ -84,6 +85,23 @@ struct ActorValueRecordDecodeTests {
             localized: false
         )
         #expect(short.stats.bakedHealth == nil)
+    }
+
+    /// DNAM starts with eighteen base skills and eighteen skill mods, in skill order.
+    @Test func decodesDNAMSkills() throws {
+        let bytes = Data((0 ..< 36).map { UInt8($0) })
+        let actor = try ActorBase(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "NPC_", formID: 3,
+                data: ESMFixture.field("ACBS", acbs()) + ESMFixture.field("DNAM", bytes)
+            )),
+            localized: false
+        )
+        let skills = try #require(actor.stats.skills)
+        #expect(skills.value(at: 6) == 18)
+        #expect(skills.value(at: 23) == 17 + 35)
+        #expect(skills.value(at: 24) == 0)
+        #expect(actor.stats.bakedHealth == nil)
     }
 
     // MARK: - RACE DATA

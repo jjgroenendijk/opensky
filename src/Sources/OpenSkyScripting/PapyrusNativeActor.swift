@@ -104,7 +104,9 @@ extension PapyrusNativeFunctions.ActorNatives {
                 world.roles.actors.damageActorValue(at: index, by: amount, on: key)
             }),
             ("RestoreActorValue", { world, index, amount, key in
-                world.roles.actors.restoreActorValue(at: index, by: amount, on: key)
+                _ = valuesRestoredDownwards.contains(index)
+                    ? world.roles.actors.damageActorValue(at: index, by: amount, on: key)
+                    : world.roles.actors.restoreActorValue(at: index, by: amount, on: key)
             })
         ]
         for (functionName, write) in writes {
@@ -117,6 +119,9 @@ extension PapyrusNativeFunctions.ActorNatives {
                 }
                 guard let index = actorValueIndex(call, at: 0) else {
                     return unknownActorValue(call, at: 0)
+                }
+                if let refusal = behaviorValueRefusal(call, index: index) {
+                    return refusal
                 }
                 guard let amount = float(call, at: 1), amount.isFinite else {
                     return failure(call, "\(functionName) needs a finite amount")
@@ -212,17 +217,12 @@ extension PapyrusNativeFunctions.ActorNatives {
         return ActorValueIdentity.index(scriptName: name)
     }
 
-    /// The failure for an actor-value name that names no vanilla actor value.
-    ///
-    /// It names the value rather than only the function, so the tally's
-    /// per-function counts can be read alongside a log that says *which* name
-    /// the corpus keeps asking for — which is the number that decides whether
-    /// the table is missing an alias.
+    /// The failure for a name that is not the game's script name for a value.
     public static func unknownActorValue(
         _ call: PapyrusNativeCall,
         at index: Int
     ) -> PapyrusNativeResult {
         let name = string(call, at: index) ?? "<missing>"
-        return failure(call, "\(call.functionName) knows no actor value named \"\(name)\"")
+        return failure(call, "Actor value \"\(name)\" does not exist.")
     }
 }

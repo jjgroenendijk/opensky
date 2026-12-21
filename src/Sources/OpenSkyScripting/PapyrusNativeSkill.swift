@@ -75,9 +75,7 @@ extension PapyrusNativeFunctions.SkillNatives {
         failure(call, "\(call.functionName) needs a session with skill advancement")
     }
 
-    /// Resolves the world and the skill name. Names use the record vocabulary
-    /// Papyrus speaks, so `"Marksman"` means `Archery`
-    /// (`ActorValueIdentity.recordNameAliases`). A name outside the eighteen
+    /// Resolves the world and the skill's script name. A name outside the eighteen
     /// skills is refused.
     private static func skillCall(
         _ call: PapyrusNativeCall,

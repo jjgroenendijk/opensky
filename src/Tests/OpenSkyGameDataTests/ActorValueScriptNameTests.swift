@@ -1,4 +1,4 @@
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import Testing
 
 /// The names a script gives an actor value
@@ -35,5 +35,29 @@ struct ActorValueScriptNameTests {
         #expect(ActorValueIdentity.index(scriptName: "SpeechcraftMod") == 107)
         #expect(ActorValueIdentity.index(scriptName: "EnchantingPowerMod") == 152)
         #expect(ActorValueIdentity.index(scriptName: "HealthMod") == nil)
+    }
+
+    @Test func everyValueHasOneScriptName() {
+        #expect(ActorValueIdentity.scriptNames.count == ActorValueIdentity.vanillaNames.count)
+        let anchors: [String: Int32] = [
+            "Enchanting": 23, "Health": 24, "DiseaseResist": 45, "PerceptionCondition": 46,
+            "Paralysis": 53, "IgnoreCrippledLimbs": 59, "Fame": 60, "Variable01": 68,
+            "WaitingForPlayer": 95, "OneHandedSkillAdvance": 114, "LeftWeaponSpeedMult": 132,
+            "OneHandedPowerMod": 135, "DragonRend": 153, "ReflectDamage": 163
+        ]
+        for (name, index) in anchors {
+            #expect(ActorValueIdentity.index(scriptName: name) == index)
+            #expect(ActorValueIdentity.scriptName(at: index) == name)
+        }
+    }
+
+    @Test func noOtherSpellingNamesAValue() {
+        let refused = [
+            "Heavy Armor", "One-Handed", " Health", "Resist Fire", "ResistFire",
+            "CriticalChance", "Unknown 46", ""
+        ]
+        for name in refused {
+            #expect(ActorValueIdentity.index(scriptName: name) == nil)
+        }
     }
 }
