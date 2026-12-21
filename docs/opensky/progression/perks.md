@@ -50,14 +50,16 @@ The evaluator takes a value and a list of operands. Each operand is a function, 
 payload, and its `PRKE` priority. It returns the new value, how many applied, and a reason for
 each one that did not. It uses no store, no world, and no conditions.
 
-The math is UESP's "Function Types" table. These functions are done:
+The math is UESP's "Function Types" table. Add Range to Value draws a new number for each
+evaluation, each value between its two ends equally likely, from the perk conditions' seeded
+generator. It does not round the number. These functions are done:
 
 | Id | Function | Done |
 | --- | --- | --- |
 | 01 | Set Value | yes |
 | 02 | Add Value | yes |
 | 03 | Multiply Value | yes |
-| 04 | Add Range to Value | no |
+| 04 | Add Range to Value | yes |
 | 05 | Add Actor Value Mult | yes |
 | 06 | Absolute | yes |
 | 07 | Negative ABS Value | yes |
@@ -86,7 +88,7 @@ known fact.
 
 ## Which entry points are covered
 
-Any entry point whose effects use one of the nine number functions can be evaluated. An unknown
+Any entry point whose effects use one of the ten number functions can be evaluated. An unknown
 entry point ID evaluates to no change. What differs is whether a rule asks. The
 [perk entry points](perk-entry-points.md) page lists each rule that asks, and what it
 binds.

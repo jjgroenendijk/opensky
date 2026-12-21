@@ -95,6 +95,21 @@ struct MeleePowerAttackTests {
         #expect(world.skillUses.first?.advanceAction == .powerAttack)
     }
 
+    /// `IsAttackType` reads the `ATKD` keyword of the attack the press started.
+    @Test func theAttackTypeIsTheRaceAttacksKeyword() {
+        let world = FakeMeleeWorld()
+        var attack = RaceAttack.Properties()
+        attack.attackType = FormID(0x914E8)
+        world.attacks = [CombatGraphNames.attackPowerStartInPlace: attack]
+        let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
+        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
+        #expect(runtime.actionFacts.attackType == nil)
+        runtime.handleGraphEvents([CombatGraphNames.attackPowerStartInPlace])
+        #expect(runtime.actionFacts.attackType == FormID(0x914E8))
+    }
+
     @Test func withNoStaminaAHeldPressSwingsPlainly() {
         let world = FakeMeleeWorld()
         world.stamina = 0.5

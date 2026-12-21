@@ -150,6 +150,11 @@ nonisolated public struct ConditionRandom: Equatable, Sendable {
     public mutating func percent() -> Int {
         Int(next() % 100)
     }
+
+    /// Next number in `0..<1`, each value equally likely. A `Float` holds 24 bits.
+    public mutating func unit() -> Float {
+        Float(next() >> 40) / Float(1 << 24)
+    }
 }
 
 /// Evaluates CTDA conditions against a `ConditionContext`. Mutating, because the

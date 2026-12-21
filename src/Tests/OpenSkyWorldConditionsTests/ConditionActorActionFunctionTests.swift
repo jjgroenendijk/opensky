@@ -65,13 +65,13 @@ struct ConditionActorActionFunctionTests {
         #expect(try Self.value(725, equals: 0, action: .still) == .true)
     }
 
-    /// `IsAttackType` names a keyword; the attack in progress carries its editor ID.
-    @Test func theAttackTypeMatchesTheKeywordByEditorID() throws {
+    /// An attack without race attack data has no type.
+    @Test func anAttackWithoutATypeMatchesNoKeyword() throws {
         let file = try KeywordFixture.plugin(keywords: [
             KeywordFixture.recordBytes(formID: 0x914E8, editorID: "PowerAttackTypeSide")
         ])
         var sideways = ActorActionFacts(attackState: .swing)
-        sideways.attackTypeKeyword = "PowerAttackTypeSide"
+        sideways.attackType = FormID(0x914E8)
         var outcomes: [ConditionOutcome] = []
         for action in [sideways, ActorActionFacts(attackState: .swing)] {
             var state = ActorConditionState(
@@ -91,7 +91,7 @@ struct ConditionActorActionFunctionTests {
         #expect(outcomes == [.true, .false])
     }
 
-    /// An NPC's race attack carries its `ATKD` keyword as a form; it matches the same keyword.
+    /// A race attack carries its `ATKD` keyword as a form; it matches the same keyword.
     @Test func aRaceAttackMatchesItsKeywordForm() throws {
         let file = try KeywordFixture.plugin(keywords: [
             KeywordFixture.recordBytes(formID: 0x914E8, editorID: "PowerAttackTypeSide")

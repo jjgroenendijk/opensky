@@ -48,7 +48,7 @@ nonisolated enum ConditionFunctionsActorSituation {
         }
     }
 
-    /// The keyword parameter matched by editor ID against the attack in progress.
+    /// The keyword parameter against the race attack in progress.
     private static func installAttackType(_ registry: inout ConditionFunctionRegistry) {
         registry.register(ConditionFunction(
             index: 697, name: "IsAttackType", parameter1: .formID
@@ -63,10 +63,7 @@ nonisolated enum ConditionFunctionsActorSituation {
                 let raceAttack = action.attackType.flatMap {
                     store.resolve($0, fromPlugin: FormIDResolver.loadOrderSpaceName)
                 }
-                return ConditionFunctions.isTrue(
-                    action.attackTypeKeyword == keyword.keyword.editorID
-                        || raceAttack?.id == keyword.id
-                )
+                return ConditionFunctions.isTrue(raceAttack?.id == keyword.id)
             }
         })
     }
