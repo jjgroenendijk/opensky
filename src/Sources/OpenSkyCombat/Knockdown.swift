@@ -31,18 +31,20 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
         phases[key] = nil
     }
 
-    /// Down actors get up once `isStill` or their time is out; getting-up actors stand once
-    /// their blend of `getUpDuration` ends. Keys come back in ascending order.
+    /// Down actors get up once `isStill` or their time is out, but not while `isHeld`;
+    /// getting-up actors stand once their blend of `getUpDuration` ends. Keys come back in
+    /// ascending order.
     mutating func advance(
-        by delta: Float, getUpDuration: (ReferenceKey) -> Float, isStill: (ReferenceKey) -> Bool
+        by delta: Float, getUpDuration: (ReferenceKey) -> Float, isStill: (ReferenceKey) -> Bool,
+        isHeld: (ReferenceKey) -> Bool = { _ in false }
     ) -> KnockdownStep {
         let delta = max(delta.isFinite ? delta : 0, 0)
         var step = KnockdownStep()
         for key in phases.keys.sorted() {
             switch phases[key] {
             case let .down(remaining):
-                let left = remaining - delta
-                if left <= 0 || isStill(key) {
+                let left = max(remaining - delta, 0)
+                if !isHeld(key), left <= 0 || isStill(key) {
                     phases[key] = .gettingUp(elapsed: 0, duration: max(getUpDuration(key), 0))
                     step.gettingUp.append(key)
                 } else {

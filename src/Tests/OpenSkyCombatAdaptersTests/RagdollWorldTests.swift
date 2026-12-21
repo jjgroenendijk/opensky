@@ -5,14 +5,17 @@ import OpenSkyAIPackages
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 import Testing
@@ -137,13 +140,41 @@ struct RagdollWorldTests {
         #expect(still.actorToWorld.columns.3.x == 0)
     }
 
-    @Test func remainsWithoutRecordsKeepTheCorpseAndShowDefaultBlood() {
+    @Test func remainsWithoutRecordsKeepTheCorpseAndShowNoBlood() {
         #expect(!adapter.dropWeapon(of: Self.actor))
         #expect(adapter.severableNode(of: Self.actor) == nil)
         #expect(adapter.isCorpseKept(Self.actor))
         adapter.removeCorpse(Self.actor)
-        adapter.showDismemberment(of: Self.actor, node: "NPC Head", at: .zero)
-        #expect(host.fakeEffects.showDefaultBloodCalls.count == 1)
+        adapter.showDecapitation(of: Self.actor)
+        #expect(host.fakeEffects.attachCalls.isEmpty)
+        #expect(host.fakeEffects.showDefaultBloodCalls.isEmpty)
+    }
+
+    @Test func aFallingActorLeavesItsFurnitureWithNoExitClip() {
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        adapter.run([.enterKnockdown(Self.actor)])
+        #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
+        #expect(idles.leaveFurnitureCalls.allSatisfy { !$0.playsExit })
+    }
+
+    @Test func theHoldsAndTheKillerComeFromMagicAndTheIdles() {
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        idles.pairs = [PairedAnimationPlay(
+            lead: .player, partner: Self.actor, idle: "Kill", event: "pa_Kill", start: 0
+        )]
+        idles.furnitureResolution = FurnitureConditionResolution(uses: [
+            Self.actor: FurnitureUse(
+                sitState: .sitting, animationType: 0, entry: 0, furniture: nil
+            )
+        ])
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isParalysed: true)
+        #expect(adapter.pairedKillers == [Self.actor: .player])
+        #expect(adapter.isOnFurniture(Self.actor))
+        #expect(!adapter.isOnFurniture(.player))
+        #expect(adapter.isParalysed(Self.actor))
+        #expect(!adapter.isGrabbed(Self.actor))
     }
 
     @Test func aDeathIsReportedToTheStoryAndMagic() {

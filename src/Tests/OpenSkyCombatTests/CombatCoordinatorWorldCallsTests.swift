@@ -26,8 +26,7 @@ struct CombatCoordinatorWorldCallsTests {
         #expect(!coordinator.applyHealthDamage(
             0,
             to: Self.guardKey,
-            attacker: nil,
-            canSever: false
+            attacker: nil
         ))
         #expect(world.damage.isEmpty)
         #expect(coordinator.playerWeapon() == nil)

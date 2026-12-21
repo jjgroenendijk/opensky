@@ -108,7 +108,6 @@ Each use below is OpenSky's reading. Confirm the look in a play test.
 | `fDeathForceRanged...` | The same for arrows and bolts |
 | `fDeathForceSpellImpactMult` | A spell pushes as a ranged hit times this |
 | `iDeathDropWeaponChance` | Chance in percent that the dead drop a drawn weapon |
-| `iCombatDismemberPartChance` | Chance in percent that a qualifying kill cuts the head |
 | `iRemoveExcessDeadCount` | More dead than this loaded, and the oldest go |
 | `fRemoveExcessDeadTime` | Seconds a body must be dead before it can go |
 
@@ -124,16 +123,15 @@ actor's inventory, so its cell rebuilds and the body is drawn without the weapon
 
 ## Decapitation
 
-The roll for `iCombatDismemberPartChance` cuts only an actor that the `Decapitate` rule would cut.
+Only the `Decapitate` animation event cuts a head. No hit, damage, or dismember roll does.
 
 The cut:
 
 - The node of the race's `BPTD` head part is kept in the death state. The write rebuilds the
   cell, and the build draws the actor as two pieces. A loaded save shows them the same way.
 
-- The race's `NAM7` decapitation art is attached. Without it, `sDismemberParticleDefault` plays,
-  which `Skyrim.esm` leaves empty.
-- The default blood decal goes on the ground unless the race has the no-blood-decal flag.
+- The race's `NAM7` decapitation effect plays on the body for 5 seconds. A race without it shows
+  no blood.
 
 - The body keeps every worn piece that covers more than the head, the neck stump, and the
   weapons. It loses the pieces that cover only head slots (30, 31, 41, 42, 43, and 50).
@@ -147,11 +145,13 @@ The cut:
 
 The head falls as one sphere body, 10 units in radius and 5 kg, against the static collision the
 ragdolls use. It starts at the head bone as the body is drawn, ragdoll included, so a head cut
-from a fallen body starts at its neck on the floor. It keeps the pose it was cut in. It flies 120
-units per second away from the blow and 160 units per second up, and turns at 6 radians per
-second about the axis across the blow. It throws nothing when the actor sits or
-sleeps, and nothing when a cut body loads again. The split of the speed and the turn are
-OpenSky's choice.
+from a fallen body starts at its neck on the floor. It keeps the pose it was cut in. It flies 250
+units per second along the sum of two directions of equal weight: from its parent node to the
+head, and the way the killer's weapon moves. The killer is the lead of the paired animation, or
+else the attacker of a recent hit. OpenSky reads the weapon's motion from its place in the last
+two frames. The turn of 6 radians per second across the throw is OpenSky's choice. The head only
+drops when the actor sits or lies on furniture. When a cut body loads again, the head only drops
+too, and the blood plays again.
 Once the head body sleeps, its resting place goes into the death state, and a save keeps it
 with the cut node. A cut body that loads with no resting place, such as one saved while the head
 still fell, drops its head from the neck. The head lasts as long as the body.
@@ -188,6 +188,11 @@ removes the ragdoll and returns the body to its graph.
 [WARNING] The share of each limb is read from the game's part order and mapped to bone names by
 OpenSky, and the 1 second fallback is OpenSky's. Both are in the
 [unverified values](../unverified-values.md).
+
+A paralysed actor falls the same way with no push, and leaves its furniture first. It lies as long
+as the paralysis runs. After that it gets up at once, unless Grab Actor holds it. An actor that is
+getting up falls again. The code gives it a down time of 0, so a paralysis adds no wait for a
+still body.
 
 The player falls the same way. The view steps out of first person, the controls lock as they
 do in bleedout, and the player's own graph takes the two events. At the get-up the player stands

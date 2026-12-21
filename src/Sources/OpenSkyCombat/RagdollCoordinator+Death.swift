@@ -58,21 +58,14 @@ extension RagdollDeathEffects {
         return owner.world.ragdollResidents.first { $0.key == attacker }?.position
     }
 
-    /// The rolls at the moment of death: the weapon falls, and a qualifying blow cuts.
-    func applyDeathEffects(of hit: CombatHitRecord?, to key: ReferenceKey) {
+    /// The roll at the moment of death: the weapon falls. The game's explode and dismember
+    /// rolls leave no trace (docs/skyrim/formats/body-parts.md).
+    func applyDeathEffects(to key: ReferenceKey) {
         if
             owner.deathRandom.percent() < owner.deathSettings.dropWeaponChance,
             owner.world.dropWeapon(of: key)
         {
             owner.deathEffects.droppedWeapons += 1
-        }
-        // The game rolls a cut for an explodable part on a killing blow, but nothing acts
-        // on it, so only a decapitating blow cuts (docs/skyrim/formats/body-parts.md).
-        if
-            hit?.canSever == true,
-            owner.deathRandom.percent() < owner.deathSettings.dismemberChance
-        {
-            owner.dismember(key)
         }
     }
 
@@ -129,7 +122,10 @@ extension RagdollDeathEffects {
                     actorToWorld: pose.actorToWorld, rest: state?.severedHeadRest
                 )
             else { continue }
-            owner.severedHeads[key] = head
+            if owner.severedHeads.updateValue(head, forKey: key) == nil {
+                // A model that loads again is cut again: no throw, but the blood plays.
+                owner.world.showDecapitation(of: key)
+            }
             poses[pose.reference.rawValue] = head.bonePose(actorToWorld: pose.actorToWorld)
         }
         return poses
@@ -170,48 +166,6 @@ extension RagdollCoordinator {
     /// Keeps `hit` as `key`'s last hit, for the death it may cause this frame.
     public func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey) {
         recentHits[key] = (hit, clock)
-    }
-
-    /// Cuts off `key`'s head. The node is kept with the death, so the body stays
-    /// headless after a save; the cell rebuild draws the body and the head apart.
-    /// - Returns: false for a living actor, one already cut, or one with no head part.
-    @discardableResult
-    public func dismember(_ key: ReferenceKey) -> Bool {
-        guard store.component(ActorDeathState.self, for: key)?.isDead == true else {
-            return false
-        }
-        return decapitate(key)
-    }
-
-    /// The `Decapitate` animation event: cuts the head and does not kill, so an actor
-    /// at the block loses its head before its clip kills it
-    /// (docs/skyrim/animation/idle-runtime.md).
-    /// - Returns: false for an actor already cut, or one with no head part.
-    @discardableResult
-    public func decapitate(_ key: ReferenceKey) -> Bool {
-        let state = store.component(ActorDeathState.self, for: key)
-            ?? ActorDeathState(isDead: false)
-        guard
-            state.severedNode == nil,
-            let node = world.severableNode(of: key),
-            let pose = world.ragdollPose(of: key)
-        else { return false }
-        let drawn = RagdollDeathEffects(owner: self).drawnPose(of: key, pose: pose)
-        var cut = state
-        cut.severedNode = node
-        store.set(cut, for: key, in: pose.cell)
-        let local = (drawn[node] ?? matrix_identity_float4x4).columns.3
-        let world4 = pose.actorToWorld * local
-        let position = SIMD3(world4.x, world4.y, world4.z)
-        world.showDismemberment(of: key, node: node, at: position)
-        let blow = RagdollDeathEffects(owner: self).recentHit(on: key)
-            .flatMap(RagdollDeathEffects(owner: self).source(of:)).map { position - $0 }
-        severedHeads[key] = SeveredHead(
-            key: key, cell: pose.cell, node: node, pose: drawn,
-            actorToWorld: pose.actorToWorld, away: blow ?? .zero
-        )
-        deathEffects.dismemberments += 1
-        return true
     }
 }
 

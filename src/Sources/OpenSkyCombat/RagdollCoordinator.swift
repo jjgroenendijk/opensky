@@ -46,6 +46,8 @@ public final class RagdollCoordinator {
     var deathImpulses: [ReferenceKey: SIMD3<Float>] = [:]
     /// Each cut head of a resident body, falling or at rest.
     public internal(set) var severedHeads: [ReferenceKey: SeveredHead] = [:]
+    /// The weapons of the actors that may cut a head next.
+    var weaponTracks: [ReferenceKey: WeaponTrack] = [:]
     /// Whether the scene holds cut-head poses, so an empty frame clears them once.
     var hasPublishedHeads = false
     /// The simulated bones each corpse was last drawn with, so a cut starts where the
@@ -59,7 +61,7 @@ public final class RagdollCoordinator {
     public internal(set) var deathEffects = DeathEffectCounts()
     /// The player's own zero health. The app steps it each world tick.
     public var playerDeath = PlayerDeath()
-    /// Living actors on the ground after a knock.
+    /// Living actors on the ground after a knock or a paralysis.
     public internal(set) var knockdowns = KnockdownTracker()
     /// Knockdown commands raised between frames, run with the next frame's.
     var queuedKnockdownCommands: [RagdollCommand] = []
@@ -88,6 +90,7 @@ public final class RagdollCoordinator {
         guard let runtime else { return [] }
         clock += max(delta.isFinite ? delta : 0, 0)
         runtime.retainRagdolls(in: world.residentRagdollCells)
+        trackWeapons()
         let recoveries = recoverFromBleedout(delta: delta)
         applyPlacedDeaths(runtime: runtime)
         let murders = killZeroHealthActors(runtime: runtime)
@@ -208,7 +211,7 @@ public final class RagdollCoordinator {
             deathImpulses[key] = hit.map { deathEffects.impulse(of: $0, on: resident) }
             guard runtime.noteZeroHealth(of: key, killer: hit?.attacker) else { continue }
             murders.append(.reportMurder(key))
-            deathEffects.applyDeathEffects(of: hit, to: key)
+            deathEffects.applyDeathEffects(to: key)
         }
         return murders
     }

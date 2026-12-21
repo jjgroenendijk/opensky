@@ -52,7 +52,7 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Combat style choice | Not confirmed against the game | [combat style](combat-style.md) |
 | Body parts on the head side of a cut | 30, 31, 41 to 44, 50, 55, 130 to 132, 141 to 143, 150 | [ragdoll](../physics/ragdoll.md#decapitation) |
 | Cut head sphere | 10 units radius, 5 kg | [ragdoll](../physics/ragdoll.md#decapitation) |
-| Cut head launch | 120 units/s away, 160 units/s up, 6 rad/s turn | [ragdoll](../physics/ragdoll.md#decapitation) |
+| Cut head turn | 6 rad/s across the throw | [ragdoll](../physics/ragdoll.md#decapitation) |
 | Kill cam focus | 96 units above the feet, times the actor's scale; a frame steps the shot by at most 0.1 s | [kill cam](../camera/kill-cam.md) |
 | Splash ripple strength | 1 for a heavy splash, 0.6 for the others | [sky and water](../sky/water.md) |
 | NPC archer ammunition and shot roll | Needs one arrow and spends none; the shot chance is rolled at the end of each gap between attacks | [archery](archery.md#npc-archers) |

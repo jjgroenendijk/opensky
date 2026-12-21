@@ -53,9 +53,6 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
     public var meleeParticleModel = ""
     /// `sBloodTextureDefault`: the decal under a hit with no impact data.
     public var decalTexture = "Blood\\DecalsBloodSplatterBlend01.dds"
-    /// `sDismemberParticleDefault`: the cut's model when the race has none. Empty in
-    /// `Skyrim.esm`.
-    public var dismemberParticleModel = ""
 
     public static let vanilla = Self()
 
@@ -96,8 +93,7 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
             ("sBloodSplatterFlare01Filename", \.flareTexture),
             ("sBloodParticleDefault", \.particleModel),
             ("sBloodParticleMeleeDefault", \.meleeParticleModel),
-            ("sBloodTextureDefault", \.decalTexture),
-            ("sDismemberParticleDefault", \.dismemberParticleModel)
+            ("sBloodTextureDefault", \.decalTexture)
         ]
         for (editorID, keyPath) in strings {
             store.read(editorID, into: &settings, keyPath, text: text)

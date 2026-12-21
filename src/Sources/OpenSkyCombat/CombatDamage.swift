@@ -26,7 +26,6 @@ extension CombatShared {
             to target: ReferenceKey,
             attacker: ReferenceKey?,
             kind: CombatHitKind = .other,
-            canSever: Bool = false,
             weapon: FormID? = nil,
             at point: SIMD3<Float>? = nil
         ) -> Bool {
@@ -52,9 +51,7 @@ extension CombatShared {
                 shared.playerStruckTarget = target
             }
             if landed {
-                var hit = CombatHitRecord(
-                    damage: scaled, kind: kind, attacker: attacker, canSever: canSever
-                )
+                var hit = CombatHitRecord(damage: scaled, kind: kind, attacker: attacker)
                 hit.weapon = weapon
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
@@ -74,20 +71,6 @@ extension CombatShared {
                 }
             }
             return landed
-        }
-
-        /// UESP "Skyrim:One-handed" and "Skyrim:Two-handed": Savage Strike and Devastating
-        /// Blow let a standing power attack decapitate. Maces and warhammers count, as in
-        /// the unpatched game.
-        func canSever(handType: CombatHandType, attacker: ReferenceKey = .player) -> Bool {
-            switch handType {
-            case .sword, .dagger, .axe, .mace:
-                shared.world.ownsPerk(editorID: "SavageStrike", on: attacker)
-            case .greatsword, .battleaxe:
-                shared.world.ownsPerk(editorID: "DevastatingBlow", on: attacker)
-            default:
-                false
-            }
         }
 
         func isEthereal(_ key: ReferenceKey) -> Bool {

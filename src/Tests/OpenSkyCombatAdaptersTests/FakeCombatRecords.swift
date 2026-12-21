@@ -32,13 +32,21 @@ final class FakeCombatRecords: CombatRecordsPort {
     var archerySettings = ArcherySettings.synthetic
     var difficultySettings = DifficultySettings.synthetic
 
-    /// One race record with `flags` at DATA 0x20, the only field these adapters read.
-    static func race(formID: UInt32, flags: Race.Flags) throws -> Race {
+    /// One race record with `flags` at DATA 0x20, and `NAM7` when it has a decapitation
+    /// effect.
+    static func race(
+        formID: UInt32, flags: Race.Flags, decapitationEffect: UInt32? = nil
+    ) throws -> Race {
         var data = Data(count: 0x20)
         data.appendUInt32(flags.rawValue)
         data.append(Data(count: 128 - data.count))
+        let effect = decapitationEffect.map {
+            ESMFixture.field("NAM7", ESMFixture.u32($0))
+        } ?? Data()
         let file = try ESMFixture.plugin(records: [
-            ESMFixture.record("RACE", formID: formID, data: ESMFixture.field("DATA", data))
+            ESMFixture.record(
+                "RACE", formID: formID, data: ESMFixture.field("DATA", data) + effect
+            )
         ])
         return try Race(record: ESMFixture.firstRecord(type: "RACE", in: file), localized: false)
     }

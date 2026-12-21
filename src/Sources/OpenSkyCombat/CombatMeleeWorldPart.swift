@@ -167,14 +167,9 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     private func landMeleeDamage(
         _ amount: Float, to target: ReferenceKey, at point: SIMD3<Float>?
     ) -> Bool {
-        let melee = shared.melee
-        let standingPower = melee?.strikeKind == .power && melee?.powerDirection == .inPlace
-        let damage = shared.damage
-        let severs = standingPower && melee
-            .map { damage.canSever(handType: $0.weapon.handType) } == true
-        return damage.applyHealthDamage(
-            amount, to: target, attacker: meleeAttacker.key, kind: .melee, canSever: severs,
-            weapon: melee?.landingWeapon, at: point
+        shared.damage.applyHealthDamage(
+            amount, to: target, attacker: meleeAttacker.key, kind: .melee,
+            weapon: shared.melee?.landingWeapon, at: point
         )
     }
 

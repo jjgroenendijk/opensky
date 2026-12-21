@@ -63,11 +63,28 @@ struct CombatRecordsTests {
         #expect(host.fakeEffects.bloodyWeaponCalls.isEmpty)
     }
 
-    @Test func aRaceWithNoBloodDecalShowsNoDefaultBlood() {
-        RagdollWorldAdapter(game: host)
-            .showDismemberment(of: Self.actor, node: "NPC Head", at: .zero)
+    @Test func aCutHeadPlaysTheRacesEffectOnTheBodyForFiveSeconds() throws {
+        let race = try FakeCombatRecords.race(
+            formID: Self.raceID, flags: [], decapitationEffect: 0x400
+        )
+        records.actorValueBaselines = FakeCombatRecords.baselines(
+            race: race, pluginName: "base.esm"
+        )
+        host.fakeEffects.recordsValue = try EffectRecordStore(plugins: [
+            (name: "base.esm", file: ESMFixture.plugin(records: [
+                ESMFixture.record("ARTO", formID: 0x400, data: Data())
+            ]))
+        ])
+        RagdollWorldAdapter(game: host).showDecapitation(of: Self.actor)
+        let call = try #require(host.fakeEffects.attachCalls.first)
+        #expect(call.key == .plugin(name: "base.esm", objectID: 0x400))
+        #expect(call.placement.duration == 5)
+    }
+
+    @Test func aRaceWithNoDecapitationEffectShowsNoBlood() {
+        RagdollWorldAdapter(game: host).showDecapitation(of: Self.actor)
+        #expect(host.fakeEffects.attachCalls.isEmpty)
         #expect(host.fakeEffects.showDefaultBloodCalls.isEmpty)
-        #expect(host.fakeEffects.showDismemberParticleCalls.count == 1)
     }
 
     @Test func aMeleeImpactOnAnActorShowsOnThatActor() throws {

@@ -23,7 +23,6 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var heartbeatSoundResult: FormID?
     public var recordsValue: EffectRecordStore?
     public var showDefaultBloodCalls: [ShowDefaultBloodCall] = []
-    public var showDismemberParticleCalls: [SIMD3<Float>] = []
     public var showImpactCalls: [ShowImpactCall] = []
     public var placeImpactDecalCalls: [PlaceImpactDecalCall] = []
     public var placeImpactDecalResult = false
@@ -312,10 +311,6 @@ nonisolated extension FakeEffectsPort {
             position: position,
             melee: melee
         ))
-    }
-
-    public func showDismemberParticle(at position: SIMD3<Float>) {
-        showDismemberParticleCalls.append(position)
     }
 
     public func showImpact(

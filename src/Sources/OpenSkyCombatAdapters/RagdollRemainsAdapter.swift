@@ -57,36 +57,19 @@ extension RagdollRemainsAdapter {
         return head?.nodeName
     }
 
-    /// The race's own cut: the part's severable explosion, the race's decapitation
-    /// art, and blood on the ground unless the race says none. Without race art the
-    /// default dismember model stands in.
-    public func showDismemberment(of key: ReferenceKey, node: String, at position: SIMD3<Float>) {
+    /// The program's time for the decapitation effect.
+    public static let decapitationArtSeconds: Float = 5
+
+    /// The race's decapitation effect (`NAM7`) on the body. A race without one shows no blood.
+    public func showDecapitation(of key: ReferenceKey) {
         let effects = game.effects
-        let flags = race(of: key)?.flags ?? []
-        let resolved = bodyParts(of: key)
-        if
-            !flags.contains(.noBloodSpray), let resolved,
-            let part = resolved.record.part(onNode: node)?.nodeData,
-            let explosion = effects.records.resolve(
-                part.severableExplosion, fromPlugin: resolved.sourcePlugin
-            )
-        {
-            game.effectsWorld.detonateEffectExplosion(explosion, at: position)
-        }
-        let art = race(of: key).flatMap { race in
-            loadOrderPlugin.flatMap {
-                effects.records.resolve(race.details.decapitationEffect, fromPlugin: $0)
-            }
-        }
-        let attached = art.map {
-            effects.attach($0, to: .actor(key), cause: .race, duration: nil) != nil
-        } ?? false
-        if !attached {
-            effects.showDismemberParticle(at: position)
-        }
-        if !flags.contains(.noBloodDecal) {
-            effects.showDefaultBlood(on: key, at: position, melee: true)
-        }
+        guard
+            let race = race(of: key), let plugin = loadOrderPlugin,
+            let art = effects.records.resolve(race.details.decapitationEffect, fromPlugin: plugin)
+        else { return }
+        effects.attach(
+            art, to: .actor(key), cause: .race, duration: Self.decapitationArtSeconds
+        )
     }
 
     public func isCorpseKept(_ key: ReferenceKey) -> Bool {

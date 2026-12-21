@@ -23,7 +23,6 @@ public protocol EffectsPort: AnyObject {
     func heartbeatSound(_ heartbeat: Heartbeat) -> FormID?
     var records: EffectRecordStore { get }
     func showDefaultBlood(on actor: ReferenceKey, at position: SIMD3<Float>, melee: Bool)
-    func showDismemberParticle(at position: SIMD3<Float>)
     func showImpact(
         _ impact: Impact,
         decal: ImpactDecal?,

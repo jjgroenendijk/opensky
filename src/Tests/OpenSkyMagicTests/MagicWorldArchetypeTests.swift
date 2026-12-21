@@ -170,7 +170,7 @@ struct MagicWorldArchetypeTests {
         let coordinator = try makeCoordinator()
         world.aimRays[.player] = MagicAimRay(origin: .zero, direction: SIMD3(0, 1, 0))
         Self.cast(Effect.grab, on: Self.victim, coordinator)
-        #expect(coordinator.holdEffects.isGrabbed(Self.victim))
+        #expect(coordinator.archetypeActions.isGrabbed(Self.victim))
         #expect(coordinator.archetypeActions.influence(of: Self.victim).isParalysed)
 
         _ = coordinator.frameStep.advanceEffects(delta: 0.1)
