@@ -47,8 +47,8 @@ In between, the voice sounds with a part of each category's level. A line the pa
 is in `DDSC` from its first moment.
 
 `AudioCoordinator` gives each voice a `VoiceStanding`: the feet of the actor that speaks, and
-whether it belongs in `DDSC`. A talking object has no feet there, so it never counts as near. The
-player's own flat voice is in `DDSC`, like the partner's.
+whether it belongs in `DDSC`. A talking object and a line in the player's head have no feet there, so
+they are neither near nor far. The player's own flat voice is in `DDSC`, like the partner's.
 
 ## Rumble
 

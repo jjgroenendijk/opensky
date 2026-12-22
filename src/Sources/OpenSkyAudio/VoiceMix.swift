@@ -5,7 +5,7 @@
 /// Who a voice comes from, as the voice mix sees it.
 nonisolated public struct VoiceStanding: Equatable, Sendable {
     /// Where an actor's feet are, whatever model its voice plays through. Nil for a speaker
-    /// that is no actor.
+    /// that is no actor and for a line in the player's head.
     public var feet: SIMD3<Float>?
     /// The player's dialogue partner, or the player's own flat voice.
     public var isDialoguePartner: Bool
@@ -20,8 +20,8 @@ nonisolated public struct VoiceMix: Equatable, Sendable {
     /// One playing voice.
     public struct Voice: Equatable, Sendable {
         public let id: Int
-        /// Native units from the listener to the speaker's feet; nil for a speaker that is no
-        /// actor or has no loaded place, which is never near.
+        /// Native units from the listener to the speaker's feet; nil for a voice without them,
+        /// which is neither near nor far.
         public let distance: Float?
         /// Nil when the file does not tell its length.
         public let secondsLeft: Double?
@@ -48,7 +48,7 @@ nonisolated public struct VoiceMix: Equatable, Sendable {
         }
 
         var isTurnedDown: Bool {
-            !isDialoguePartner && !isNear
+            !isDialoguePartner && distance != nil && !isNear
         }
     }
 

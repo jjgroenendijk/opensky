@@ -71,13 +71,18 @@ struct SpeechState {
 }
 
 extension AudioCoordinator {
-    /// Says `paths` in order as `speaker`, stopping what it was saying. A file
-    /// that does not load is skipped, and the reason goes to `lastSpeechError`.
+    /// Says `paths` in order as `speaker`, stopping what it was saying, unless the options
+    /// let the old voice play on. A file that does not load is skipped, and the reason goes
+    /// to `lastSpeechError`.
     public func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions = .standard,
         finished: (() -> Void)? = nil
     ) {
-        stopSpeaking(speaker)
+        if options.leavesOldVoicePlaying {
+            letGo(of: speaker)
+        } else {
+            stopSpeaking(speaker)
+        }
         guard !paths.isEmpty else { return }
         guard let engine, engine.isRunning, voiceFiles != nil else {
             speech.lastError = engine?.isRunning == true ? "no game data" : "audio is off"
@@ -93,6 +98,16 @@ extension AudioCoordinator {
             queue: SpeechQueue(paths: paths), options: options, finished: finished
         )
         advanceSpeech(speaker)
+    }
+
+    /// Forgets the line of `speaker` while its audio plays on. Its finished callback does
+    /// not run.
+    private func letGo(of speaker: ReferenceKey) {
+        guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        noteEnd("overlapped", speaker: speaker, channel: channel)
+        if let delayed = channel.delayed {
+            startDetachedAudio(delayed, options: channel.options, speaker: speaker)
+        }
     }
 
     /// Cuts `speaker` off. Its finished callback does not run.
@@ -163,14 +178,16 @@ extension AudioCoordinator {
             ?? triggerPosition()
     }
 
-    /// An actor counts by its feet, whatever its output model. The player's own flat voice
-    /// goes to the dialogue category, as the dialogue partner's does.
+    /// An actor counts by its feet, whatever its output model, but not for a line in the
+    /// player's head. The player's own flat voice goes to the dialogue category, as the
+    /// dialogue partner's does.
     func standing(of speaker: ReferenceKey, options: SpokenLineOptions) -> VoiceStanding {
         guard let world else { return VoiceStanding() }
         let isPlayersFlatVoice = speaker == .player
             && voiceModel(of: speaker, options: options)?.routing == .nonPositional
+        let hasFeet = !options.isInPlayersHead && world.isActorSpeaker(speaker)
         return VoiceStanding(
-            feet: world.isActorSpeaker(speaker) ? world.speakerFeetPosition(of: speaker) : nil,
+            feet: hasFeet ? world.speakerFeetPosition(of: speaker) : nil,
             isDialoguePartner: isPlayersFlatVoice || world.isConversationSpeaker(speaker)
         )
     }

@@ -36,7 +36,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Shout card recharge | The recovery time of the last unlocked word, or the first word with none unlocked, times Shout Recovery Mult | [magic](ui/magic-menu.md#magic-menu) |
 | Magic menu tab order | Schools as Alteration, Illusion, Destruction, Conjuration, Restoration, then shouts, powers, active effects | [magic](ui/magic-menu.md#magic-menu) |
 | Power in the voice slot | It casts at the press with no charge time, also while a hand casts | [spellcasting](magic/spellcasting.md#abilities-and-powers) |
-| Subtitle of a far speaker | A line a script plays in the player's head for an actor that is not loaded shows no subtitle | [Papyrus world reads](scripting/papyrus-world-reads.md#say) |
 | Ward power cap | `strongest ward x (base + mult x Restoration)`, so 1.3 x the stronger ward | [magic archetypes](magic/archetypes.md) |
 | Ward charge-up | A straight line over one second | [magic archetypes](magic/archetypes.md) |
 | Ward order | A ward applies before absorption | [spell delivery](magic/spell-delivery.md) |

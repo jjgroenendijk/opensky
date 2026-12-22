@@ -70,14 +70,17 @@ struct VoiceMixTests {
         #expect(mix.level(of: 1) == .full, "a voice that ended is forgotten")
     }
 
-    /// A talking object is one of the other voices, so a near actor turns it down.
-    @Test func aThingIsNeverNearAndIsTurnedDown() {
+    /// A talking object and a line in the player's head turn nothing down, and a near actor
+    /// does not turn them down.
+    @Test func aVoiceWithoutFeetIsNeitherNearNorFar() {
         var mix = VoiceMix()
         mix.advance([Self.voice(1, at: nil), Self.voice(2, at: 900)], seconds: 1)
         #expect(mix.level(of: 2).gain == 1)
         let voices = [Self.voice(1, at: nil), Self.voice(3, at: 10)]
         mix.advance(voices, seconds: 1)
         mix.advance(voices, seconds: 1)
-        #expect(Self.isClose(mix.level(of: 1).gain, Self.down))
+        #expect(mix.level(of: 1).gain == 1)
+        mix.advance(voices + [Self.voice(4, at: nil)], seconds: 0.1)
+        #expect(mix.level(of: 4).gain == 1, "also one that starts late")
     }
 }

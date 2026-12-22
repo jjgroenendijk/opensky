@@ -21,6 +21,9 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
     public var checksRange = false
     /// The line plays in the player's head: at full volume, without a place, and at once.
     public private(set) var isInPlayersHead = false
+    /// The speaker's old voice plays on to its end beside this line, without its end callback
+    /// (docs/skyrim/scripting/papyrus-world-reads.md#say).
+    public var leavesOldVoicePlaying = false
 
     public init(
         lipSync: Bool = true, outputModel: FormID? = nil, speechDelay: Double = 0,

@@ -285,6 +285,27 @@ extension AudioCoordinatorTests {
         #expect(audio.speechReadout.ended.map(\.reason) == ["timer"])
     }
 
+    /// The end callback of the old line does not run, whether its audio plays or waits.
+    @Test
+    func aLineCanLeaveTheOldVoicePlaying() {
+        let (audio, world) = Self.makeCoordinator()
+        defer { withExtendedLifetime(world) {} }
+        let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x17)
+        var finished = false
+        var old = Self.playingChannel("h.fuz", played: 1, audioDelay: 0)
+        old.finished = { finished = true }
+        var options = SpokenLineOptions.standard.inPlayersHead()
+        options.leavesOldVoicePlaying = true
+        audio.speech.channels[talker] = old
+        audio.speak(["i.fuz"], speaker: talker, options: options)
+        old.playing = nil
+        old.delayed = DelayedVoice(data: Data(), path: "h.fuz", due: 9)
+        audio.speech.channels[talker] = old
+        audio.speak(["i.fuz"], speaker: talker, options: options)
+        #expect(audio.speechReadout.ended.map(\.reason) == ["overlapped", "overlapped"])
+        #expect(!finished)
+    }
+
     @Test
     func noLipTrackStartsWithoutDataOrAFace() {
         let (audio, _) = Self.makeCoordinator()

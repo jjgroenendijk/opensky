@@ -59,7 +59,8 @@ struct StoryScriptedSayAdapter {
     }
 
     /// The flag has no effect on a near actor, which speaks with its own mouth. An actor far
-    /// away is silent without it, and only the fragments of its line run.
+    /// away is silent without it, and only the fragments of its line run. With it, the
+    /// actor's old line plays on beside the new one.
     func deliver(
         _ info: TopicInfo, by speaker: ReferenceKey, kind: Speaker, inPlayersHead: Bool
     ) {
@@ -67,9 +68,11 @@ struct StoryScriptedSayAdapter {
             guard inPlayersHead else { return }
             let voice = game.menuWorld.voiceType(ofBase: base)
                 .flatMap { game.dialogue.index?.voiceType($0)?.editorID }
+            var options = SpokenLineOptions(info).inPlayersHead()
+            options.leavesOldVoicePlaying = true
             game.audio.speak(
                 sceneLines.voicePaths(of: info.formID, voiceType: voice), speaker: speaker,
-                options: SpokenLineOptions(info).inPlayersHead()
+                options: options
             )
             sceneLines.showSubtitle(
                 of: info, from: game.aiWorld.packageActorPosition(speaker),

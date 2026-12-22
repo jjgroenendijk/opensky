@@ -172,15 +172,21 @@ extension StorySceneLinesAdapter {
 
     public func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float? {
         if nonActorPosition(of: speaker) != nil {
-            let speech = game.dialogue.speechTimers
-            let voice = voiceTypeName(of: speaker)
-            let seconds = state.voiceTimer.map {
-                $0.nonActorDuration(of: info, voiceType: voice, speech: speech)
-            } ?? speech.nonActorLineSeconds(soundSeconds: nil)
-            return seconds.map { $0 + max(speech.speechDelay, 0) }
+            return nonActorSeconds(of: info, speaker: speaker)
+                .map { $0 + max(game.dialogue.speechTimers.speechDelay, 0) }
         }
         guard hasLoadedBody(speaker) else { return 0 }
         return spokenSeconds(of: info, voiceType: voiceTypeName(of: speaker))
+    }
+
+    /// How long the text of a talking object stays: its sound with the padding, without the
+    /// pause before the sound. Nil while its voice file loads.
+    func nonActorSeconds(of info: TopicInfo, speaker: ReferenceKey) -> Float? {
+        let speech = game.dialogue.speechTimers
+        let voice = voiceTypeName(of: speaker)
+        return state.voiceTimer.map {
+            $0.nonActorDuration(of: info, voiceType: voice, speech: speech)
+        } ?? speech.nonActorLineSeconds(soundSeconds: nil)
     }
 
     /// The time an actor with this voice needs for the line. Nil while its voice file loads.
@@ -411,6 +417,9 @@ extension StorySceneLinesAdapter.LineStart {
         owner.playResponseIdles(of: id, speaker: speaker, listener: lookAt)
         // The player's own lines never get a subtitle.
         guard speaker != .player else { return }
-        owner.showSubtitle(of: info, from: head, seconds: seconds)
+        let isObject = owner.nonActorPosition(of: speaker) != nil
+        let textSeconds = isObject
+            ? info.flatMap { owner.nonActorSeconds(of: $0, speaker: speaker) } : nil
+        owner.showSubtitle(of: info, from: head, seconds: textSeconds ?? seconds)
     }
 }
