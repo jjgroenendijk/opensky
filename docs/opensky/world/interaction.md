@@ -41,7 +41,8 @@ the cast gets longer.
 
 - The exact hit is the nearest thing on the thin ray.
 - The fuzzy hit comes from a 16-unit sphere that moves along the ray. Each shape gives the point
-  where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is free.
+  where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is
+  free.
 
 Only then is each hit turned into a usable target. A wall is not usable, so a door beside the ray
 wins in front of it. The limit is checked last, and only for the winner.
@@ -61,6 +62,12 @@ horse can be picked at its head and legs. The thin ray tests the hit bodies, and
 for an actor without hit bodies. A ragdoll gives its own bodies. Only an actor near the ray gets its
 prompt worked out, such as `sRide`. A picked actor becomes a normal target with the action "Talk"
 ([dialogue menu](../ui/dialogue-menu.md)).
+
+Every actor the ray can reach takes part, also a hostile one. Only the player's own mount is left
+out. An actor the player can do nothing with is still the target, so it hides what is behind it. It
+shows no words and no marker, and the use key does nothing. In follower command mode it shows
+"Attack". An actor whose furniture disables activation is no target, but the exact ray ends at it.
+A living actor of a race with flag `0x40000` brings only its capsules, not its hit bodies.
 
 ## Activation
 

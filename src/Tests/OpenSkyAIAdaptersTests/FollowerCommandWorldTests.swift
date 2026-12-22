@@ -1,9 +1,11 @@
 // The follower command world says favour lines and moves, holds, and releases followers.
 
+import Foundation
 import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
@@ -87,6 +89,37 @@ struct FollowerCommandWorldTests {
         #expect(adapter.crosshair(for: nil, texts: texts) != nil)
         host.fakeFollowerCommands.isChoosing = false
         #expect(adapter.crosshair(for: nil, texts: texts)?.prompt == nil)
+    }
+
+    /// The words of a command show also on a target without a prompt of its own.
+    @Test func aCommandGivesATargetWithoutAPromptItsWords() throws {
+        let fields = ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
+            + ESMFixture.field("DATA", Data(count: 24))
+        let foe = ReferenceKey.plugin(name: "base.esm", objectID: 0x40)
+        let entry = try RuntimeReferenceEntry(
+            key: foe, formID: FormID(0x41), isPersistent: true,
+            record: .actor(PlacedActor(record: ESMFixture.parseRecord(
+                ESMFixture.record("ACHR", formID: 0x41, data: fields)
+            )))
+        )
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        host.fakeAiWorld.packageActorPositionResult = .one
+        host.fakeAiWorld.packageActorActivityResult = .free
+        host.fakeFollowerCommands.isChoosing = true
+        host.fakeFollowerCommands.phaseValue = .choosing(follower: Self.follower)
+        var interaction = PlacedInteraction(
+            reference: FormID(0x41), base: FormID(0x40), position: .one, name: "Bandit",
+            action: .talk, actionLabel: "Talk", sounds: nil
+        )
+        interaction.hidesPrompt = true
+        let texts = GameSettingTexts<FollowerCommandText>.vanilla
+        let shown = adapter.crosshair(
+            for: InteractionTarget(interaction: interaction, hitPosition: .one, distance: 10),
+            texts: texts
+        )
+        #expect(shown?.target?.interaction.actionLabel == texts[.attack])
+        #expect(shown?.target?.interaction.hidesPrompt == false)
     }
 
     @Test func withoutATargetAPressIsNotTaken() {

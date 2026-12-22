@@ -1,6 +1,7 @@
 // The bodies the use key can touch on an actor (docs/opensky/world/interaction.md).
 
 import OpenSkyCombatInterface
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -20,16 +21,22 @@ public protocol DialogueBodiesHost: AnyObject, SendableMetatype {
 struct DialogueBodiesAdapter {
     let game: any DialogueBodiesHost
 
-    /// Whether `ray` can reach the actor, and its furniture does not disable activation.
+    /// Whether `ray` can reach the actor.
     func mayPick(_ actor: CombatActorObservation, along ray: InteractionRay) -> Bool {
         let half = game.streamer.npcBodyHalfExtents?(actor.key).map(simd_length) ?? 0
         return TalkTargetPicker.mayReach(actor.feet, along: ray, size: half * actor.scale)
-            && game.furniture.occupancies[actor.key]?.seat.seat.rules.disablesActivation != true
     }
 
-    func fill(_ candidate: inout TalkCandidate, from actor: CombatActorObservation) {
+    /// The pick does not meet the hit bodies of a living actor whose race keeps them away
+    /// from controllers (`race`).
+    func fill(
+        _ candidate: inout TalkCandidate, from actor: CombatActorObservation, race: Race?
+    ) {
         candidate.bodyParts = longBodyParts(of: actor)
-        candidate.hitBodies = game.ragdollWorld.hitBodies(of: actor.key)
+        let avoidsPick = race?.flags.contains(.bodyAvoidsControllers) == true && !actor.isDead
+        candidate.hitBodies = avoidsPick ? [] : game.ragdollWorld.hitBodies(of: actor.key)
+        candidate.isRefused = game.furniture.occupancies[actor.key]?.seat.seat.rules
+            .disablesActivation == true
         candidate.isOffItsController = actor.isDead
             || game.furniture.occupancies[actor.key] != nil
     }

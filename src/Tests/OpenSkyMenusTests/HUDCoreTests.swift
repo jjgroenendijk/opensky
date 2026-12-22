@@ -29,6 +29,18 @@ struct HUDCoreTests {
         #expect(HUDCore.prompt(for: nil) == nil)
     }
 
+    /// An actor the player can do nothing with stays the target, without words or a marker.
+    @Test
+    func aTargetWithoutWordsShowsNothing() {
+        var interaction = Self.target().interaction
+        interaction.hidesPrompt = true
+        let target = InteractionTarget(
+            interaction: interaction.relabelled("Open"), hitPosition: [0, 10, 0], distance: 10
+        )
+        #expect(HUDCore.prompt(for: target) == nil)
+        #expect(HUDCore.markers(for: target, cameraPosition: .zero).isEmpty)
+    }
+
     @Test
     func headingCountsClockwiseFromNorth() {
         #expect(HUDCore.headingDegrees(.pi / 2) == 0)

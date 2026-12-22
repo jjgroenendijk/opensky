@@ -29,7 +29,7 @@ nonisolated public enum HUDCore {
     public static let scaleRange: ClosedRange<Float> = 0.5 ... 2
 
     static func prompt(for target: InteractionTarget?) -> String? {
-        guard let interaction = target?.interaction else {
+        guard let interaction = target?.interaction, !interaction.hidesPrompt else {
             return nil
         }
         return "\(interaction.actionLabel) \(interaction.name)"
@@ -55,8 +55,11 @@ nonisolated public enum HUDCore {
         cameraPosition: SIMD3<Float>
     ) -> [HUDCompassMarker] {
         let location = target.flatMap { target in
-            heading(to: target.interaction.position, from: cameraPosition)
-                .map { HUDCompassMarker(headingDegrees: $0, kind: .location) }
+            target.interaction.hidesPrompt ? nil : heading(
+                to: target.interaction.position,
+                from: cameraPosition
+            )
+            .map { HUDCompassMarker(headingDegrees: $0, kind: .location) }
         }
         let quests = questTargets.prefix(maximumQuestTargets).compactMap { quest in
             heading(to: quest.position, from: cameraPosition).map {

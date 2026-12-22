@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 public import OpenSkyPlayer
 import OpenSkyProgressionInterface
@@ -30,9 +31,9 @@ public protocol DialogueSpeakersHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var effectsWorld: any EffectsWorldPort { get }
+    var magic: any MagicPort { get }
     var menuWorld: any MenuWorldPort { get }
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
-    var factions: any FactionPort { get }
     var mountWorld: any MountWorldPort { get }
     var player: any PlayerPort { get }
     var scripts: any ScriptPort { get }
@@ -49,27 +50,22 @@ public struct DialogueSpeakersAdapter {
 }
 
 extension DialogueSpeakersAdapter {
-    /// Hostile actors are left out, and so are actors `ray` cannot reach and actors the
-    /// player may not talk to, or whose furniture disables activation. A dead actor stays, to
-    /// be searched. An actor with no passing topic still opens an empty menu, so the
-    /// condition trace can explain why.
+    /// Every actor `ray` can reach, because the pick stops at each of them, a hostile one
+    /// too. Only the player's own mount is left out. An actor with no passing topic still
+    /// opens an empty menu, so the condition trace can explain why.
     public func talkCandidates(along ray: InteractionRay) -> [TalkCandidate] {
         let streamer = game.streamer
+        let ownMount = game.mountWorld.riddenMount
         return game.actorWorld.combatActors().compactMap { observation in
             // The reach test comes first: the mount prompt runs perk entry points, and only
             // actors near the ray need it.
-            guard bodies.mayPick(observation, along: ray) else { return nil }
-            let mountLabel = observation.isDead ? nil
-                : game.mountWorld.promptLabel(for: observation.key)
             guard
-                observation.isDead || mayTalk(to: observation.key, mountLabel: mountLabel),
-                observation.isDead || mountLabel != nil
-                || !game.mountWorld.hidesPrompt(for: observation.key),
+                observation.key != ownMount, bodies.mayPick(observation, along: ray),
                 let entry = streamer.referenceEntry(key: observation.key),
                 let actor = entry.placedActor
-            else {
-                return nil
-            }
+            else { return nil }
+            let mountLabel = observation.isDead ? nil
+                : game.mountWorld.promptLabel(for: observation.key)
             var candidate = TalkCandidate(
                 key: observation.key,
                 reference: entry.formID,
@@ -79,26 +75,26 @@ extension DialogueSpeakersAdapter {
                 actionLabel: mountLabel
             )
             candidate.isDead = observation.isDead
-            bodies.fill(&candidate, from: observation)
-            candidate.isExtraLarge = game.effectsWorld.race(of: observation.key)?.details
-                .properties?.size == SocialLimits.largeCreatureRaceSize
-            candidate.opensPockets = !observation.isDead
-                && activationRule(observation.key).opensPockets
+            let race = game.effectsWorld.race(of: observation.key)
+            bodies.fill(&candidate, from: observation, race: race)
+            candidate.isExtraLarge = race?.details.properties?.size
+                == SocialLimits.largeCreatureRaceSize
+            guard !observation.isDead else { return candidate }
+            let rule = activationRule(observation.key)
+            candidate.opensPockets = rule.opensPockets
+            candidate.hidesPrompt = mountLabel == nil
+                && (!rule.offersPrompt || game.mountWorld.hidesPrompt(for: observation.key))
             return candidate
         }
-    }
-
-    private func mayTalk(to actor: ReferenceKey, mountLabel: String?) -> Bool {
-        game.factions.hostility(of: actor) != .hostile
-            && (mountLabel != nil || activationRule(actor).offersPrompt)
     }
 
     /// How the player may use `actor` now.
     public func activationRule(_ actor: ReferenceKey) -> TalkActivationRule {
         TalkActivationRule(
             isPlayerSneaking: game.player.isSneaking,
-            isTeammate: game.scripts.bridge?.scriptedState(of: actor)
-                .flag(ScriptedStateName.playerTeammate) == true,
+            followsPlayer: game.scripts.bridge?.scriptedState(of: actor)
+                .flag(ScriptedStateName.playerTeammate) == true
+                || game.magic.commanded.contains { $0.actor == actor && $0.caster == .player },
             raceAllowsPickpocket: game.effectsWorld.race(of: actor)?.flags
                 .contains(.allowsPickpocket) ?? true,
             mayTalk: allowsPlayerDialogue(actor)
