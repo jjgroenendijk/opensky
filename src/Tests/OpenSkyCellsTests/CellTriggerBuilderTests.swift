@@ -112,6 +112,24 @@ extension CellSceneBuilderTests {
         #expect(scene.triggerVolumes.stats.volumeCount == 0)
     }
 
+    /// The local map's box takes a collision marker on any layer, and no other primitive.
+    @Test(.enabled(if: Self.hasDevice)) func onlyACollisionMarkersBoxIsAFixedBody() throws {
+        var cameraLayer = Data()
+        cameraLayer.appendUInt32(30)
+        let box = PrimitiveFixture(halfExtents: SIMD3(10, 20, 30), type: .box)
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: primitiveRefrRecord(
+                formID: 0x200, base: 0x21, primitive: box,
+                extraFields: ESMFixture.field("XTRI", cameraLayer)
+            ) + primitiveRefrRecord(
+                formID: 0x201, base: 0x100, position: SIMD3(500, 0, 0), primitive: box
+            ),
+            statRecords: statRecord(formID: 0x21, modelPath: nil)
+                + statRecord(formID: 0x100, modelPath: nil)
+        ))
+        #expect(scene.staticCollision.fixedBodyBounds?.max == SIMD3(10, 20, 30))
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func excludesRoomMarkerBoxes() throws {
         let scene = try build(pluginData: plugin(
             temporaryRefs: primitiveRefrRecord(

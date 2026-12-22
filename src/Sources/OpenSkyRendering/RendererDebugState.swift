@@ -3,6 +3,7 @@
 // combines the layer mask with subsystem switches is `RenderLayerPolicy`.
 
 import Foundation
+import OpenSkyRenderCore
 import OpenSkyShaderTypes
 
 /// One scene role a draw belongs to. A mask over these, not more booleans beside
@@ -178,7 +179,9 @@ extension Renderer {
             precipitationEnabled: precipitationEnabled
         )
         // The local map draws only land and statics: no actors, markers, or effects.
-        if frameInput.localMapLook != nil { return layers.intersection(.localMap) }
+        if let look = frameInput.localMapLook {
+            return layers.intersection(look.hidesLand ? .statics : .localMap)
+        }
         return frameInput.showsWorldMapSky ? layers.subtracting(.treeLOD) : layers
     }
 

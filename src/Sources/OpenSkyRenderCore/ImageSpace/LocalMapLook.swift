@@ -37,8 +37,11 @@ nonisolated public struct LocalMapFogGrid: Equatable, Sendable {
 nonisolated public struct LocalMapLook: Equatable, Sendable {
     /// Nil draws no fog.
     public var fog: LocalMapFogGrid?
+    /// A world with fixed dimensions shows its map without the land.
+    public var hidesLand: Bool
 
-    public init(fog: LocalMapFogGrid?) {
+    public init(fog: LocalMapFogGrid?, hidesLand: Bool = false) {
         self.fog = fog
+        self.hidesLand = hidesLand
     }
 }

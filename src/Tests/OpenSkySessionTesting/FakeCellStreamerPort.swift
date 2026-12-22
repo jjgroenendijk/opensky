@@ -27,6 +27,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var events: Events = FakeCellStreamerEventsPort()
     public var activationGate: ActivationGateSeam = FakeActivationGateSeamPort()
     public var actorPoseRevision: UInt64 = 0
+    public var areaBoundsValue: LoadedAreaBounds?
     public var composition: CellSceneComposition = FakeCellSceneCompositionPort()
     public var currentCellLocation: CellSceneLocation?
     public var dynamicBodiesValue: DynamicBodyWorld?
@@ -112,6 +113,15 @@ extension FakeCellStreamerPort {
 }
 
 nonisolated extension FakeCellStreamerPort {
+    public var areaBounds: LoadedAreaBounds {
+        get {
+            guard let areaBoundsValue
+            else { preconditionFailure("FakeCellStreamerPort.areaBounds is unset") }
+            return areaBoundsValue
+        }
+        set { areaBoundsValue = newValue }
+    }
+
     public var dynamicBodies: DynamicBodyWorld {
         get {
             guard let dynamicBodiesValue

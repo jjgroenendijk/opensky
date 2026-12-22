@@ -45,7 +45,8 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     /// Points the view from `eye` at `lookAt`, without perspective when
     /// `orthographicWidth` gives the view's width.
     func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?)
-    /// The loaded cells' bounds, which the local map shows; nil before anything loaded.
+    /// The box the local map shows: the loaded land, or the fixed bodies of an interior,
+    /// grown on each side. Nil before anything loaded.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
     /// Loads the cloud model of the map the player sees, in place of the held one. Indoors
@@ -467,9 +468,10 @@ extension MapMenuCoordinator {
                 orthographicWidth: nil
             )
         } else if let local = localCamera {
-            // A hair behind straight down, so the view's up is the turned north.
+            // A thousandth behind straight down, so the view's up is the turned north.
+            let behind = local.up * (local.eye.z - local.top) / 1000
             world.setMapView(
-                eye: local.eye - SIMD3(local.up, 0), lookAt: SIMD3(
+                eye: local.eye - SIMD3(behind, 0), lookAt: SIMD3(
                     local.centre.x,
                     local.centre.y,
                     local.top

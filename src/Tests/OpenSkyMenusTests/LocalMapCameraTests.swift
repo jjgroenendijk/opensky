@@ -15,20 +15,21 @@ struct LocalMapCameraTests {
         #expect(camera.width == 8144)
         #expect(camera.height == 8144 * 0.5625)
         #expect(camera.centre == SIMD2(6000, 6000))
-        #expect(camera.eye == SIMD3(6000, 6000, 4000))
+        #expect(camera.eye == SIMD3<Float>(6000, 6000, 43100))
     }
 
-    /// Indoors the bounds grow by 2000 on each side, so a 200-unit room is 4200 wide; half
-    /// zoom shows 4100 units.
+    /// A box 4200 units wide shows 4100 units at half zoom. Indoors the eye's height is
+    /// added twice.
     @Test
-    func interiorsAddTheMarginAndKeepTheMinimumWidth() {
+    func aSmallInteriorKeepsTheMinimumWidth() {
         var camera = LocalMapCamera(
-            bounds: (min: SIMD3(-100, -100, 0), max: SIMD3(100, 100, 300)),
+            bounds: (min: SIMD3(-2100, -2100, 0), max: SIMD3(2100, 2100, 300)),
             interior: true, player: SIMD3(50, 50, 0)
         )
         #expect(camera.minimum == SIMD2(-2100, -2100))
         #expect(camera.maximum == SIMD2(2100, 2100))
         #expect(camera.width == 4100)
+        #expect(camera.eye.z == 300 + 80100)
         camera.zoom(by: -1)
         #expect(camera.zoom == 0)
         #expect(camera.width == 4200)

@@ -151,6 +151,10 @@ public final class CellStreamer {
         }
     }
 
+    /// The boxes the local map shows, measured by `measureAreaBounds`.
+    public internal(set) var areaBounds = LoadedAreaBounds()
+    /// The near grid was whole once since the exterior was last reset.
+    var gridWasResolved = false
     private(set) var interiorRevision: UInt64 = 0
     /// Each resident parent's activate children, and the resident revisions it was built at.
     var activateChildIndex: (revision: SIMD2<UInt64>, children: [FormID: [ActivateChild]])?
@@ -463,6 +467,7 @@ extension CellStreamer.FrameUpdate {
     ) {
         guard !owner.isHeld else { return }
         let profiler = owner.profiler
+        owner.measureAreaBounds()
         owner.viewerPosition = cameraPosition
         if let interactionRay {
             owner.viewerForward = interactionRay.direction

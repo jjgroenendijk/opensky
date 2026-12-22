@@ -216,6 +216,7 @@ extension CellStreamer.BuildSteps {
         streamer.rebuildRequests.removeAll()
         streamer.cellMutationSequence.removeAll()
         streamer.core = CellStreamCore()
+        streamer.gridWasResolved = false
         streamer.requestedLODCenter = nil
         streamer.lodRequestHiddenCells = nil
         streamer.liveLODHiddenCells = nil
