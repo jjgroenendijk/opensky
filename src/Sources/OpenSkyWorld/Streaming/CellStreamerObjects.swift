@@ -9,13 +9,17 @@ public import simd
 
 extension CellStreamer.PropSteps {
     /// Moves each graph object's collision with the model-frame bones its graph last posed.
-    public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {
+    public func poseMovingCollision(
+        bones: (UInt32) -> [simd_float4x4]?, childMove: (UInt32) -> simd_float4x4?
+    ) {
         let collisions = streamer.interiorScene.map(\.doorCollision)
             ?? streamer.composition.cells.values.flatMap(\.doorCollision)
         for collision in collisions {
-            guard let parts = collision.movingParts else { continue }
+            guard collision.movingParts != nil else { continue }
             let reference = collision.reference.rawValue
-            streamer.sequenceDoorLeaves[reference] = bones(reference).flatMap(parts.deltas(posed:))
+            streamer.sequenceDoorLeaves[reference] = collision.leafDeltas(
+                bones: bones(reference), childMove: childMove
+            )
         }
     }
 

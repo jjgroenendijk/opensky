@@ -31,8 +31,8 @@ nonisolated public final class CellSceneCaches {
     var waterCubeMapSettings: WaterCubeMapSettings?
     /// `sRefAttachNodeName` over the load order, read on the first attached reference.
     var attachNodeSettings: AttachNodeSettings?
-    /// The attach node's model-frame rest in each mesh, nil when it has none.
-    var attachNodeRests: [String: float4x4?] = [:]
+    /// Whether each mesh has the attach node.
+    var attachNodeMeshes: [String: Bool] = [:]
     /// MSTT/TREE/FURN/ACTI/CONT/DOOR; checked when a base is not a STAT.
     public var modelBaseIndex: [UInt32: ModelBase]?
     /// The scripts of the other scripted base types (`ScriptData.otherScriptedBaseTypes`).

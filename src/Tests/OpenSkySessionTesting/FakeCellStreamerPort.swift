@@ -140,7 +140,9 @@ nonisolated extension FakeCellStreamerPort {
         set { playerCellNamesValue = newValue }
     }
 
-    public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {
+    public func poseMovingCollision(
+        bones: (UInt32) -> [simd_float4x4]?, childMove: (UInt32) -> simd_float4x4?
+    ) {
         poseMovingCollisionCallCount += 1
     }
 

@@ -169,6 +169,37 @@ struct SequenceDoorTests {
         #expect(door.shapes(leafDeltas: nil, overlapping: atRest).count == 1)
     }
 
+    /// The child attached while the bone stood at 100, so at 130 it has moved 30.
+    @Test func anAttachedChildMovesByItsOwnMoveAndNotByTheBones() throws {
+        let placement = MatrixMath.placement(position: [1000, 0, 0], rotation: .zero, scale: 1)
+        func box(_ reference: UInt32) -> StaticCollisionShape {
+            StaticCollisionShape.placed(
+                reference: FormID(reference), transform: placement,
+                geometry: .box(halfExtents: [5, 5, 5])
+            )[0]
+        }
+        let file = try NIFFile(data: NIFFixture.file(
+            blocks: [.init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(nameIndex: 0), children: []
+            ))],
+            strings: ["REF_ATTACH_NODE"]
+        ))
+        let object = try CellDoorCollision(
+            reference: FormID(0x20), placement: placement, fixed: [], leaves: [[box(0x20)]],
+            children: [(FormID(0x21), [box(0x21)])],
+            movingParts: MovingPartRig(file: file, boneNames: ["REF_ATTACH_NODE"])
+        )
+        let deltas = object.leafDeltas(bones: [Self.moved([0, 0, 130])]) {
+            $0 == 0x21 ? Self.moved([0, 0, 30]) : nil
+        }
+        let everywhere = ModelBounds(
+            min: SIMD3(repeating: -10000), max: SIMD3(repeating: 10000)
+        )
+        let shapes = object.shapes(leafDeltas: deltas, overlapping: everywhere)
+        #expect(shapes.map(\.transform.columns.3.z) == [130, 30])
+        #expect(object.leafDeltas(bones: nil) { _ in nil } == nil)
+    }
+
     @Test func aLeafObstacleMovesWithItsLeafAndAFrameObstacleStays() {
         let placement = MatrixMath.placement(position: [1000, 0, 0], rotation: .zero, scale: 1)
         let bounds = ModelBounds(min: [-5, -5, -5], max: [5, 5, 5])

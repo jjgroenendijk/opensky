@@ -80,6 +80,10 @@ the bone's name, or its nearest such ancestor. After each graph step, each group
 bone's move from the node's rest transform. A body on no bone stays where it is. Sequence doors
 use the same path with their leaves ([Sequence doors](#sequence-doors)).
 
+A reference hung from the object by `XATR` has a group of its own. `AttachedReferenceFollower` keeps
+the pose the attach node had in the first frame that both references were loaded. The child's model
+and its group move by the node's move since that pose.
+
 The swinging blade's body moves with `Blade01`, so the player cannot walk through the blade. The
 blade's hit still comes from trap contact ([traps](../physics/traps.md#trap-contact)).
 
