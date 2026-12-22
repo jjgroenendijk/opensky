@@ -1,4 +1,4 @@
-// Shared rendered-frame screenshot conversion + PNG output. App, CLI, preview,
+// Shared rendered-frame screenshot conversion + PNG or TGA output. App, CLI, preview,
 // and render tests all feed the same CPU-readable BGRA8 or half-float texture path.
 
 public import CoreGraphics
@@ -17,9 +17,22 @@ public enum FrameScreenshotError: LocalizedError {
         case .imageCreationFailed:
             "Cannot create an image from the rendered frame."
         case let .destinationCreationFailed(url):
-            "Cannot create a PNG encoder for \(url.path(percentEncoded: false))."
+            "Cannot create an image encoder for \(url.path(percentEncoded: false))."
         case let .writeFailed(url):
-            "Cannot write PNG to \(url.path(percentEncoded: false))."
+            "Cannot write the image to \(url.path(percentEncoded: false))."
+        }
+    }
+}
+
+/// The image file formats a frame is written in.
+nonisolated public enum FrameScreenshotFormat: Sendable {
+    case png
+    case tga
+
+    var identifier: String {
+        switch self {
+        case .png: UTType.png.identifier
+        case .tga: "com.truevision.tga-image"
         }
     }
 }
@@ -97,18 +110,22 @@ nonisolated public enum FrameScreenshot: Sendable {
         return UInt8((encoded * 255).rounded())
     }
 
-    public static func write(texture: any MTLTexture, to url: URL) throws {
+    public static func write(
+        texture: any MTLTexture, to url: URL, format: FrameScreenshotFormat = .png
+    ) throws {
         guard let image = image(from: texture) else {
             throw FrameScreenshotError.imageCreationFailed
         }
-        try write(image: image, to: url)
+        try write(image: image, to: url, format: format)
     }
 
-    public static func write(image: CGImage, to url: URL) throws {
+    public static func write(
+        image: CGImage, to url: URL, format: FrameScreenshotFormat = .png
+    ) throws {
         guard
             let destination = CGImageDestinationCreateWithURL(
                 url as CFURL,
-                UTType.png.identifier as CFString,
+                format.identifier as CFString,
                 1,
                 nil
             )

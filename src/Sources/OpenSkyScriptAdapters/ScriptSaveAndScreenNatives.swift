@@ -58,7 +58,8 @@ extension ScriptSessionBindingsAdapter {
             return ScriptSessionBindingsAdapter.writeScreenshot(
                 named: name,
                 renderer: renderer,
-                size: size
+                size: size,
+                folder: ScriptSessionBindingsAdapter.screenshotFolder
             )
         }
         hooks.toggleCollisions = { [weak game = self.game] in

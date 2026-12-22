@@ -9,8 +9,8 @@ tags: [engine, papyrus, session, events]
 
 # Papyrus session natives and engine events
 
-The game's rules for `KnockAreaEffect` and sun gazing are on [the Skyrim
-page](../../skyrim/scripting/papyrus-session-natives.md).
+The game's rules for `TakeScreenshot`, equip events, `KnockAreaEffect`, and sun gazing are on [the
+Skyrim page](../../skyrim/scripting/papyrus-session-natives.md).
 
 Some natives act on the whole session, not on one record: they save, quit, fade the screen, or
 switch a game rule. The bridge reaches them through the `gameNatives` family
@@ -33,7 +33,7 @@ Signatures and behaviour come from the Creation Kit wiki pages named after each 
 | `Game.ShowTitleSequenceMenu`, `Game.HideTitleSequenceMenu` | Shows or removes `interface\titles.swf` over the world ([new game](../ui/main-menu.md#new-game)) |
 | `Game.StartTitleSequence` | Plays the named clip of the titles movie, such as `Sequence1` |
 | `Game.ShowFirstPersonGeometry` | Shows or hides the first-person arms |
-| `Debug.TakeScreenshot` | Writes a PNG of the view, at its size, to `~/Pictures/OpenSky/` |
+| `Debug.TakeScreenshot` | Writes a TGA of the view, at its size, to `~/Pictures/OpenSky/` ([screenshots](#screenshots)) |
 | `Debug.ToggleCollisions` | Switches the player between flying and walking |
 | `Debug.SetGodMode` | The player takes no damage while it is on. A save keeps it |
 | `Debug.SetFootIK` | Turns foot IK on or off for the player and every actor. As in the game, it is one program-wide setting that no save holds, so it stays through a new game and a load until the program quits |
@@ -74,6 +74,14 @@ frame time, so it goes on while the world is paused. `openskycli game debug fade
   waits 1.5 s after the load ends, then fades in over 1.0 s. That fade in runs only while the
   overlay is still open at the end of the load. A load door uses the same fader. The other
   fades the game opens are on the [fade overlay](../ui/fade-overlay.md) page.
+
+### Screenshots
+
+OpenSky never writes into the install, so the file goes to `~/Pictures/OpenSky/` and not to the game
+folder. The name, the content, and the overwrite rule are [the
+game's](../../skyrim/scripting/papyrus-session-natives.md#takescreenshot). A name that points out of
+that folder, such as `../inn`, writes nothing. This is OpenSky's own guard. `TakeScreenshot("inn")`
+writes `~/Pictures/OpenSky/inn.bmp`.
 
 ## Actor and reference rules
 
@@ -191,5 +199,3 @@ The sub-graph natives are in [effect graphs](../animation/effect-graphs.md).
 - `OnEnterBleedout()` and the trap contact events are on the
   [bleedout](../../skyrim/physics/ragdoll.md#bleedout) and [trap
   contact](../physics/traps.md#trap-contact) pages.
-
-The screenshot goes to `~/Pictures/OpenSky/`, because OpenSky never writes into the install.
