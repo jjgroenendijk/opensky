@@ -198,13 +198,13 @@ extension CellStreamer.TransitionSteps {
     }
 
     private func request(from sourceDoor: FormID, fade: DoorFade, isRandomDoor: Bool) -> Bool {
+        abandonInteriorRebuild()
         guard streamer.transitionInFlight == nil else { return false }
         streamer.transitionInFlight = sourceDoor
         streamer.doorState.doorTransitionHold = 0
         streamer.doorState.doorTransitionWait = 0
         // The runner builds a door once at a time, so a build given up earlier answers this.
         streamer.doorState.abandonedDoors.remove(sourceDoor)
-        streamer.interiorRebuildInFlight = false
         // Built against the live store, so a changed interior comes back changed.
         streamer.runner.enqueueDoorTransition(from: sourceDoor, state: streamer.stateSource())
         streamer.doorState.randomDoorFade = isRandomDoor ? fade : nil
@@ -214,10 +214,21 @@ extension CellStreamer.TransitionSteps {
         return true
     }
 
+    /// Gives up a rebuild of the interior the player now leaves. Its late result is dropped,
+    /// so it neither blocks a door nor brings the interior back.
+    func abandonInteriorRebuild() {
+        guard streamer.interiorRebuildInFlight, let door = streamer.transitionInFlight
+        else { return }
+        streamer.interiorRebuildInFlight = false
+        streamer.transitionInFlight = nil
+        streamer.doorState.abandonedDoors.insert(door)
+    }
+
     /// Drops the interior and shows the resident exterior again at `camera`,
     /// for a teleport out that uses no door. The grid then follows the camera.
     public func leaveInterior(camera: SceneCamera) {
         guard let previous = streamer.interiorScene else { return }
+        abandonInteriorRebuild()
         streamer.hasSeededCamera = true
         streamer.interiorScene = nil
         streamer.doorState.interiorSourceDoor = nil

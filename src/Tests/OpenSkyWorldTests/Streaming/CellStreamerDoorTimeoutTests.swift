@@ -4,6 +4,7 @@
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyRenderCore
 @testable import OpenSkyWorld
 import OpenSkyWorldFixtures
 import OpenSkyWorldTesting
@@ -102,5 +103,50 @@ struct CellStreamerDoorTimeoutTests {
         runner.completeDoorTransition(from: door, with: .success(transition()))
         wait(1, streamer)
         #expect(streamer.coverage.isInterior)
+    }
+
+    /// Stands the player in the interior behind `door` while that interior is built again.
+    private func rebuildingInterior(_ runner: ManualCellBuildRunner) -> CellStreamer {
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        _ = streamer.transitions.requestDoorTransition(from: door)
+        runner.completeDoorTransition(from: door, with: .success(transition()))
+        wait(1, streamer)
+        streamer.interiorMutationSequence = .max
+        wait(1, streamer)
+        return streamer
+    }
+
+    @Test
+    func aDoorPressReplacesARunningRebuildOfTheInterior() {
+        let runner = ManualCellBuildRunner()
+        let streamer = rebuildingInterior(runner)
+        #expect(streamer.interiorRebuildInFlight)
+        let exit = FormID(0x30)
+        #expect(streamer.transitions.requestDoorTransition(from: exit))
+        #expect(!streamer.interiorRebuildInFlight)
+        #expect(runner.enqueuedDoorTransitions == [door, door, exit])
+        // The rebuild still arrives first. It must not count as the door's result.
+        runner.completeDoorTransition(from: door, with: .success(transition()))
+        wait(1, streamer)
+        #expect(streamer.transitionInFlight == exit)
+    }
+
+    @Test(arguments: [false, true])
+    func travelOutDropsARunningRebuildOfTheInterior(toOtherWorld: Bool) {
+        let runner = ManualCellBuildRunner()
+        let streamer = rebuildingInterior(runner)
+        let camera = SceneCamera.teleport(
+            placement: PlacedReference.Placement(position: Fixture.center, rotation: .zero)
+        )
+        if toOtherWorld {
+            streamer.enterWorldspace("RiftenWorld", camera: camera)
+        } else {
+            streamer.leaveInterior(camera: camera)
+        }
+        #expect(streamer.transitionInFlight == nil)
+        runner.completeDoorTransition(from: door, with: .success(transition()))
+        wait(1, streamer)
+        #expect(!streamer.coverage.isInterior)
     }
 }
