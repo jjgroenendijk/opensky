@@ -30,6 +30,7 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var inventoryWorld: any InventoryWorldPort { get }
     var combat: any CombatPort { get }
+    var factions: any FactionPort { get }
     var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
@@ -105,6 +106,18 @@ public final class MagicWorldAdapter {
 
     public func forgetPickpocketCatch(of key: ReferenceKey) {
         game.inventoryWorld.forgetPickpocketCatch(of: key)
+    }
+
+    /// The player is judged as `actor` now. An actor that was hostile to the player stops
+    /// its combat; it is asked first, because it turns into an ally.
+    public func playerDisguiseChanged(to actor: ReferenceKey?) {
+        let factions = game.factions
+        let enemy = actor.flatMap {
+            $0 != .player && factions.hostility(of: $0) == .hostile ? $0 : nil
+        }
+        factions.disguisePlayer(as: actor)
+        guard let enemy else { return }
+        game.scripts.bridge?.stopActorCombat(enemy)
     }
 }
 

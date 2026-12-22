@@ -62,6 +62,16 @@ is kept for every loaded pair, and given only while both actors are loaded. Thes
   nothing.
 - A change of the player's crime state, or of an actor's stored hostility: every pair of the player.
   When an alarm is about an NPC, every pair of that NPC too.
+- The player's Disguise starts or ends: every pair of the player. `MagicCoordinator.playerDisguise`
+  holds the actor of the newest effect, and only the end of that effect counts.
+  `FactionCoordinator.disguisePlayer` keeps it for the pairs about the player.
+- A cell detaches: every pair whose observer left with it (`dropAbsentObservers`).
 - A new game or a load: every pair.
+
+A full reset of an actor that is not loaded clears no record about it.
+
+After `SetRelationshipRank` the first actor's detection pass runs in the next perception step. After
+a full reset of one actor, the pass of that actor does, and of each one that had a stored reaction to
+it ([detection schedule](detection-schedule.md#limits-and-repeatability)).
 
 The stored hostility of an actor is read at each question, over the kept reaction.

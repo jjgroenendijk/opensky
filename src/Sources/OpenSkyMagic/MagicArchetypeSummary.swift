@@ -66,6 +66,7 @@ nonisolated extension MagicWorldArchetype {
         case .telekinesis: "holds a loose object"
         case .grabActor: "lifts an actor"
         case .guide: "lays a trail to the quest target"
+        case .disguise: "hides who the player is"
         }
     }
 }

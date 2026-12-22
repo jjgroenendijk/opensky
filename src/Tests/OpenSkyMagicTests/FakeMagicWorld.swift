@@ -46,6 +46,8 @@ final class FakeMagicWorld: MagicWorld {
     private(set) var cloakRadii: [Float] = []
     private(set) var knocks: [(targets: [ReferenceKey], source: ReferenceKey)] = []
     private(set) var forgottenCatches: [ReferenceKey] = []
+    /// Nil stands for the end of a disguise.
+    private(set) var disguiseChanges: [ReferenceKey?] = []
 
     @discardableResult
     func reportSkillUse(_ use: SkillUseEvent) -> Float {
@@ -275,6 +277,10 @@ final class FakeMagicWorld: MagicWorld {
 
     func forgetPickpocketCatch(of key: ReferenceKey) {
         forgottenCatches.append(key)
+    }
+
+    func playerDisguiseChanged(to actor: ReferenceKey?) {
+        disguiseChanges.append(actor)
     }
 
     func noteSpellCast(_ spell: ReferenceKey, by _: ReferenceKey) {

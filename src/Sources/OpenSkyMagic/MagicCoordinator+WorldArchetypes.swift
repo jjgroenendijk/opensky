@@ -16,6 +16,8 @@ extension MagicCoordinator.WorldArchetypeActions {
         case (.commandSummoned, .began): takeCommand(of: action.target.key, by: action.caster)
         case (.changeRace, .began): changeRace(action)
         case (.werewolfFeed, .began): coordinator.world.markEaten(action.target.key)
+        case (.disguise, .began): startDisguise(as: action.target.key)
+        case (.disguise, .ended): endDisguise(as: action.target.key)
         case (.light, .began): startLight(action)
         case (.light, .ended):
             coordinator.magicLights.removeAll {
@@ -23,6 +25,21 @@ extension MagicCoordinator.WorldArchetypeActions {
             }
         default: break
         }
+    }
+
+    // MARK: - Disguise
+
+    /// Any caster disguises the player as the effect's target (docs/skyrim/ai/hostility.md).
+    private func startDisguise(as actor: ReferenceKey) {
+        coordinator.playerDisguise = actor
+        coordinator.world.playerDisguiseChanged(to: actor)
+    }
+
+    /// An effect that a newer disguise replaced ends nothing.
+    private func endDisguise(as actor: ReferenceKey) {
+        guard coordinator.playerDisguise == actor else { return }
+        coordinator.playerDisguise = nil
+        coordinator.world.playerDisguiseChanged(to: nil)
     }
 
     // MARK: - Summons

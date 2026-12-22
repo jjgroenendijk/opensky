@@ -27,6 +27,30 @@ extension PerceptionRuntimeTests {
         #expect(abs(pair.distance - 400) < 1)
     }
 
+    /// 20 observers fill more than one slice of 8 pairs, so the last one waits its turn
+    /// unless it is asked.
+    @Test func anAskedObserverIsCheckedInTheNextStep() {
+        let keys = (1 ... 20).map {
+            ReferenceKey.plugin(name: "perception.esm", objectID: UInt32($0))
+        }
+        let world = FakePerceptionWorld(
+            observers: keys.map { PerceptionFixture.observer(key: $0) },
+            targets: [PerceptionFixture.target(feet: SIMD3(100, 0, 0))]
+        )
+        let runtime = PerceptionRuntime(settings: settings, world: world)
+        runtime.detectAgain(keys[19])
+        advance(runtime, steps: 1)
+        #expect(runtime.pairs.count == 9)
+        #expect(runtime.pairs.keys.contains { $0.observer == keys[19] })
+
+        let before = runtime.lineOfSightQueryCount
+        for key in keys {
+            runtime.detectAgain(key)
+        }
+        advance(runtime, steps: 1)
+        #expect(runtime.lineOfSightQueryCount - before == 20)
+    }
+
     @Test func anArrivingObserverGetsAPairAndALeavingOneLosesIt() {
         let first = PerceptionFixture.observer(feet: SIMD3(0, 0, 0))
         let second = PerceptionFixture.observer(

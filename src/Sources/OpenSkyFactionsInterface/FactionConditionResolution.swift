@@ -13,6 +13,8 @@ nonisolated public struct FactionConditionResolution: Sendable {
     /// The same derivation the combat loop uses, so a condition and combat
     /// never disagree about hostility.
     public let derivation: HostilityDerivation?
+    /// The loaded actor a Disguise makes others judge the player as.
+    private let playerDisguise: ReferenceKey?
 
     public static let empty = FactionConditionResolution()
 
@@ -20,10 +22,12 @@ nonisolated public struct FactionConditionResolution: Sendable {
         factions: FactionStore? = nil,
         sourcePlugin: String? = nil,
         derivation: HostilityDerivation? = nil,
-        profiles: [ReferenceKey: ActorSocialProfile] = [:]
+        profiles: [ReferenceKey: ActorSocialProfile] = [:],
+        playerDisguise: ReferenceKey? = nil
     ) {
         facts = ActorConditionFacts(store: factions, sourcePlugin: sourcePlugin, facts: profiles)
         self.derivation = derivation
+        self.playerDisguise = playerDisguise
     }
 
     var isAvailable: Bool {
@@ -86,11 +90,16 @@ nonisolated public struct FactionConditionResolution: Sendable {
     }
 
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool? {
+        let disguise = target == .player ? playerDisguise : nil
         guard
             let derivation,
-            let mine = profile(of: observer),
-            let theirs = profile(of: target)
+            var mine = profile(of: observer),
+            let theirs = profile(of: disguise ?? target)
         else { return nil }
+        if disguise != nil {
+            guard disguise != observer else { return false }
+            mine.hostilityOverride = nil
+        }
         return derivation.decide(mine, toward: theirs).isHostile
     }
 }

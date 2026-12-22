@@ -15,4 +15,6 @@ public protocol FactionWorld: AnyObject {
     /// The `NPC_` record a resident actor was placed from.
     func placedActorBase(of key: ReferenceKey) -> FormID?
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
+    /// Makes `observer` detect again at its next detection update.
+    func detectAgain(_ observer: ReferenceKey)
 }

@@ -27,6 +27,7 @@ struct MagicWorldArchetypeTests {
         static let feed: UInt32 = 0x73
         static let grab: UInt32 = 0x74
         static let guide: UInt32 = 0x75
+        static let disguise: UInt32 = 0x76
         static let race: UInt32 = 0x7A
         static let hazard: UInt32 = 0x7B
     }
@@ -51,7 +52,8 @@ struct MagicWorldArchetypeTests {
         let specs = [
             Spec(Effect.banish, "Banish", 42), Spec(Effect.command, "Command", 10),
             Spec(Effect.werewolf, "Werewolf", 36, item: Effect.race), Spec(Effect.feed, "Feed", 26),
-            Spec(Effect.grab, "Grab", 45), Spec(Effect.guide, "Guide", 25, item: Effect.hazard)
+            Spec(Effect.grab, "Grab", 45), Spec(Effect.guide, "Guide", 25, item: Effect.hazard),
+            Spec(Effect.disguise, "Disguise", 44)
         ]
         return specs.map { spec in
             ActiveEffectFixture.magicEffect(
@@ -160,6 +162,32 @@ struct MagicWorldArchetypeTests {
         world.dead = [Self.victim]
         Self.cast(Effect.feed, on: Self.victim, coordinator)
         #expect(world.eaten == [Self.victim])
+    }
+
+    @Test func aDisguiseIsReportedWhenItStartsAndWhenItEnds() throws {
+        let coordinator = try makeCoordinator()
+        let effects = Self.cast(Effect.disguise, on: .player, duration: 60, coordinator)
+        #expect(world.disguiseChanges == [.player])
+
+        let sequence = try #require(effects.first?.sequence)
+        coordinator.withEffects { $0.dispel(on: .player) { $0.sequence == sequence } }
+        #expect(world.disguiseChanges == [.player, nil])
+    }
+
+    /// The disguise ends only with the effect that holds it now. Any caster gives one.
+    @Test func onlyTheNewestDisguiseEnds() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Effect.disguise, on: .player, by: Self.victim, duration: 60, coordinator)
+        Self.cast(Effect.disguise, on: Self.victim, duration: 60, coordinator)
+        #expect(world.disguiseChanges == [.player, Self.victim])
+        coordinator.withEffects { $0.dispel(on: .player) { _ in true } }
+        #expect(world.disguiseChanges.count == 2)
+        let holder = try #require(world.actorValueHolder(for: Self.victim))
+        coordinator.withEffects { $0.dispel(on: holder) { _ in true } }
+        #expect(world.disguiseChanges == [.player, Self.victim, nil])
+
+        Self.cast(Effect.disguise, on: Self.victim, by: Self.victim, duration: 60, coordinator)
+        #expect(world.disguiseChanges.last == Self.victim)
     }
 
     // MARK: - Grab Actor
