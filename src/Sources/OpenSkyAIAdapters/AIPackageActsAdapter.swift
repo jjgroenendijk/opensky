@@ -68,10 +68,12 @@ extension AIPackageActsAdapter {
             greet(actor)
         case let .talk(target):
             talk(to: target, from: actor)
-        case let .warn(intruder, _):
-            warn(intruder, from: actor)
-        case .standDown:
-            standDown(actor)
+        case let .threaten(intruder):
+            speech.threaten(intruder, from: actor)
+        case let .warn(intruder, speaks):
+            speaks ? warn(intruder, from: actor) : .done
+        case let .endWarning(intruder, sheathes):
+            speech.endWarning(of: intruder, from: actor, sheathes: sheathes)
         default:
             combatAction(action, actor: actor)
         }
@@ -153,10 +155,6 @@ extension AIPackageActsAdapter {
         speech.warn(intruder, from: guardKey)
     }
 
-    public func standDown(_ guardKey: ReferenceKey) -> PackageActionResult {
-        speech.standDown(guardKey)
-    }
-
     var speech: Speech {
         Speech(game: game)
     }
@@ -217,18 +215,33 @@ extension AIPackageActsAdapter.Speech {
         return .lasts(seconds: Float(SocialLimits.dialogueActivateAnswerSeconds))
     }
 
-    /// The guard draws its weapon and says a trespass line, when the load order has one
-    /// it may say now. Without one the warning still counts.
-    func warn(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
+    /// The guard draws its weapon and holds its head on the intruder.
+    func threaten(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
         _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.drawWeaponEvent, on: guardKey)
+        game.headTracking.setWarningLookTarget(intruder, for: guardKey, seconds: nil)
+        return .done
+    }
+
+    /// The guard says a trespass line, when the load order has one it may say now.
+    /// Without one the warning still counts.
+    func warn(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
         guard
             let seconds = game.storyWorld.sayTopic("TRES", speaker: guardKey, lookAt: intruder)
         else { return .done }
         return .lasts(seconds: seconds)
     }
 
-    func standDown(_ guardKey: ReferenceKey) -> PackageActionResult {
-        _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.sheatheWeaponEvent, on: guardKey)
+    func endWarning(
+        of intruder: ReferenceKey, from guardKey: ReferenceKey, sheathes: Bool
+    ) -> PackageActionResult {
+        if sheathes {
+            _ = game.actorGraphWorld.graphs
+                .raise(AIPackageActsAdapter.sheatheWeaponEvent, on: guardKey)
+        }
+        game.streamer.releaseActorFacing(guardKey)
+        game.headTracking.setWarningLookTarget(
+            intruder, for: guardKey, seconds: PackageProcedureMachine.guardLookSeconds
+        )
         return .done
     }
 }

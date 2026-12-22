@@ -897,17 +897,19 @@ targets += domain(
 targets += domain(
     "OpenSkyAIPackages",
     dependencies: [
-        "OpenSkyConditions", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
+        "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
+        "OpenSkyFormatsMesh",
         "OpenSkyGameData",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyRenderCore", "OpenSkyWorldConditionFunctions",
         "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
         "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyFeaturesTesting",
-        "OpenSkyWorldTesting", "OpenSkyConditions", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
-        "OpenSkyFormatsMesh", "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyPhysics",
-        "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyRenderCore", "OpenSkyNavigation",
-        "OpenSkyPlayer", "OpenSkyWorldConditions"
+        "OpenSkyWorldTesting", "OpenSkyCombatInterface", "OpenSkyConditions",
+        "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
+        "OpenSkyInventoryInterface", "OpenSkyPhysics", "OpenSkyWorldInterface",
+        "OpenSkyWorldState", "OpenSkyRenderCore", "OpenSkyNavigation", "OpenSkyPlayer",
+        "OpenSkyWorldConditions"
     ]
 )
 targets += domain(
