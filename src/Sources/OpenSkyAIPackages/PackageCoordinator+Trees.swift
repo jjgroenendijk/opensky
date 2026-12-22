@@ -96,7 +96,7 @@ extension PackageCoordinator {
             var runtime, let world, let clock = world.packageClock,
             let execution = executions[actor],
             execution.fromSchedule || runtime.completing(for: actor) == execution.package,
-            execution.runner.outcome != nil, runtime.releasesWhenEnded(actor)
+            execution.runner.hasEnded, runtime.releasesWhenEnded(actor)
         else { return }
         runtime.packageEnded(
             actor: actor, clock: clock, context: conditionContext(clock: clock)

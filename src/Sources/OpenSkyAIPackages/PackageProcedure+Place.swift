@@ -9,17 +9,22 @@ import simd
 nonisolated struct PackagePlaceProgress: Equatable, Sendable {
     var center: SIMD3<Float>?
     var reference: PackagePlaceReference?
-    /// Where the sandbox's centre goes next, and the seconds until then.
+    /// Where the sandbox's centre goes next, and the seconds until the chain starts. The
+    /// seconds are nil until the first centre is read.
     var next: PackagePlaceStep?
-    var secondsLeft: Float = 0
+    var secondsLeft: Float?
     /// The centre changed along its chain, and the actor was not checked against it yet.
     var isNew = false
+    /// The linked reference of the place is missing or gone, so the procedure failed.
+    var isLost = false
 }
 
 nonisolated extension PackageProcedureMachine {
     /// How far the reference may be from the goal before a Travel asks for a new path.
     private static let goalSlack: Float = 300
     private static let actorGoalSlack: Float = 100
+    /// A walk back to a sandbox's centre ends no closer than this to it.
+    private static let minimumReturnRadius: Float = 35
 
     var placeReference: PackagePlaceReference? {
         place.reference ?? setup.placeReference
@@ -51,17 +56,52 @@ nonisolated extension PackageProcedureMachine {
     private mutating func walkBackIntoSandbox(
         from actor: SIMD3<Float>
     ) -> [PackageProcedureCommand] {
-        guard !isInSandboxArea(actor, radius: searchRadius) else { return [] }
         switch state {
         case let .sandboxing(activity):
-            return endSandboxActivity(activity) + move(to: nextWanderPoint())
+            let position = sandbox.seat?.seat.root ?? actor
+            guard !isInSandboxArea(position, radius: searchRadius) else { return [] }
+            return endSandboxActivity(activity) + returnToCentre()
         case .moving:
             guard let goal = lastGoal, !isInSandboxArea(goal, radius: searchRadius)
             else { return [] }
-            return leaveSandboxPlace() + move(to: nextWanderPoint())
+            return leaveSandboxPlace() + returnToCentre()
         default:
             return []
         }
+    }
+
+    private mutating func returnToCentre() -> [PackageProcedureCommand] {
+        sandbox.returnsToCentre = true
+        return move(to: center)
+    }
+
+    /// The walk back to a sandbox's centre ends inside its radius.
+    func isBackAtCentre(_ feet: SIMD3<Float>) -> Bool {
+        guard state == .moving, sandbox.returnsToCentre else { return false }
+        let settings = sandboxSetup.settings
+        let offset = feet - center
+        return simd_length(SIMD2(offset.x, offset.y)) <= max(searchRadius, Self.minimumReturnRadius)
+            && offset.z >= settings.cylinderBottom && offset.z <= settings.cylinderTop
+    }
+
+    /// The linked reference of the place is gone and the link gives no other.
+    mutating func handlePlaceLost() -> [PackageProcedureCommand] {
+        var commands: [PackageProcedureCommand] = []
+        if case let .sandboxing(activity) = state {
+            commands = endSandboxActivity(activity)
+        } else if state == .moving {
+            commands = leaveSandboxPlace() + [.stop]
+        }
+        if let warnedIntruder {
+            commands.append(.act(.endWarning(warnedIntruder, sheathes: true)))
+        }
+        failWithoutPlace()
+        return commands
+    }
+
+    mutating func failWithoutPlace() {
+        place.isLost = true
+        state = .failed
     }
 
     /// Asks for the next reference of the centre's chain.
@@ -69,17 +109,25 @@ nonisolated extension PackageProcedureMachine {
         kind == .sandbox ? placeReference.map { [.seekNextPlace(after: $0.key)] } ?? [] : []
     }
 
+    /// Only the first centre's idle time counts. Without one the centre stays.
     mutating func handleNextPlace(_ step: PackagePlaceStep?) -> [PackageProcedureCommand] {
         place.next = step
-        place.secondsLeft = step?.seconds ?? 0
+        if place.secondsLeft == nil {
+            place.secondsLeft = step?.seconds ?? .infinity
+        }
         return []
     }
 
-    /// Moves the centre on once the idle time of its reference passed.
-    mutating func advanceChain(by delta: Float) -> [PackageProcedureCommand] {
-        guard let next = place.next else { return [] }
-        place.secondsLeft -= delta
-        guard place.secondsLeft <= 0 else { return [] }
+    /// Real time runs out for the list of the last pick and for the first centre.
+    mutating func advanceSandbox(by delta: Float) {
+        sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
+        place.secondsLeft = place.secondsLeft.map { max(0, $0 - delta) }
+    }
+
+    /// An activity ended: after the first centre's idle time each end moves the centre on
+    /// by one link.
+    mutating func moveAlongChain() -> [PackageProcedureCommand] {
+        guard let next = place.next, place.secondsLeft == 0 else { return [] }
         place.next = nil
         place.reference = next.reference
         place.center = next.point

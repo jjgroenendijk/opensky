@@ -68,10 +68,10 @@ extension PackageWorld {
 nonisolated public struct PackagePlaceStep: Equatable, Sendable {
     public let reference: PackagePlaceReference
     public let point: SIMD3<Float>
-    /// The patrol idle time (`XPRD`) of the reference before it.
-    public let seconds: Float
+    /// The patrol idle time (`XPRD`) of the reference before it, when that has one.
+    public let seconds: Float?
 
-    public init(reference: PackagePlaceReference, point: SIMD3<Float>, seconds: Float) {
+    public init(reference: PackagePlaceReference, point: SIMD3<Float>, seconds: Float?) {
         self.reference = reference
         self.point = point
         self.seconds = seconds

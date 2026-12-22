@@ -53,10 +53,15 @@ final class FakePackageWorld: PackageWorld {
     /// The reference the package place is near, and where each reference stands.
     var placeReference: PackagePlaceReference?
     var positions: [ReferenceKey: SIMD3<Float>] = [:]
+    /// References that are not in memory.
+    var missing: Set<ReferenceKey> = []
+    /// The place of every "near linked reference" location.
+    var linkedPlace: PackagePlace?
     var nextPlaces: [ReferenceKey: PackagePlaceStep] = [:]
 
     func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
-        positions[key] ?? feet
+        guard !missing.contains(key) else { return nil }
+        return positions[key] ?? feet
     }
 
     func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
@@ -93,7 +98,8 @@ final class FakePackageWorld: PackageWorld {
     func packagePlace(
         of location: Package.Location, actor _: ReferenceKey, aliasQuest _: FormID?
     ) -> PackagePlace? {
-        location.formID == FormID(0x700)
+        guard location.kind != .nearLinkedReference else { return linkedPlace }
+        return location.formID == FormID(0x700)
             ? PackagePlace(point: Self.place, radius: 0, reference: placeReference) : nil
     }
 
