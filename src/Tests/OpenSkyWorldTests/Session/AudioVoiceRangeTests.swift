@@ -24,6 +24,7 @@ private final class FakeSpeakerWorld: AudioWorld {
     var head: SIMD3<Float>?
     var feet: SIMD3<Float>?
     var partner: ReferenceKey?
+    var isThing = false
 
     func lipSyncTarget() -> LipSyncPlayback? {
         nil
@@ -35,6 +36,10 @@ private final class FakeSpeakerWorld: AudioWorld {
 
     func speakerHeadPosition(of _: ReferenceKey) -> SIMD3<Float>? {
         head
+    }
+
+    func isActorSpeaker(_: ReferenceKey) -> Bool {
+        !isThing
     }
 
     func speakerFeetPosition(of _: ReferenceKey) -> SIMD3<Float>? {
@@ -115,6 +120,26 @@ struct AudioVoiceRangeTests {
         let inHead = audio.voiceModel(of: Self.speaker, options: own.inPlayersHead())
         #expect(inHead?.routing == .nonPositional)
         #expect(inHead?.attenuation == nil)
+    }
+
+    /// The feet count for an actor through any model, and never for a thing. The player's flat
+    /// voice goes with the dialogue partner's.
+    @MainActor
+    @Test func anActorCountsByItsFeetAndAThingNever() throws {
+        let world = FakeSpeakerWorld()
+        world.audioWorldData = try EffectRecordsOnly(effectRecords: Self.records())
+        world.feet = SIMD3(1, 2, 3)
+        let audio = AudioCoordinator(world: world)
+        let flat = SpokenLineOptions.standard.inPlayersHead()
+        #expect(audio.standing(of: Self.speaker, options: flat) == VoiceStanding(feet: world.feet))
+        #expect(audio.standing(of: .player, options: .standard).isDialoguePartner)
+        let own = SpokenLineOptions(outputModel: FormID(0x42))
+        #expect(!audio.standing(of: .player, options: own).isDialoguePartner)
+        world.partner = Self.speaker
+        #expect(audio.standing(of: Self.speaker, options: .standard).isDialoguePartner)
+        world.partner = nil
+        world.isThing = true
+        #expect(audio.standing(of: Self.speaker, options: .standard) == VoiceStanding())
     }
 
     /// A speaker that is no actor has no head, so its voice comes from its place.

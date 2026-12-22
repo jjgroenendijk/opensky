@@ -37,7 +37,7 @@ extension WorldAudioEngine {
         name: String,
         worldPosition: SIMD3<Float>?,
         gain: Float = 1,
-        isDialoguePartner: Bool = false,
+        standing: VoiceStanding = VoiceStanding(),
         outputModel: OutputModelProfile? = nil
     ) throws -> VoicePlayback {
         let container = try FUZFile(data: fuzData)
@@ -58,7 +58,7 @@ extension WorldAudioEngine {
         if let source = sources.first(where: { $0.id == sourceID }) {
             source.voiceClock = clock
             source.voiceSeconds = duration
-            source.isDialoguePartner = isDialoguePartner
+            source.standing = standing
             startVoice(source)
         }
         return VoicePlayback(

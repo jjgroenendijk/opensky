@@ -40,7 +40,7 @@ struct StoryScriptedSayAdapter {
 
     /// The first line of the topic whose conditions pass. An actor speaks as itself, and a
     /// dead one says nothing; another reference picks the line as `speakAs`. The line of a
-    /// near actor is dropped while its last one still loads.
+    /// near actor is dropped while its last one still loads or plays.
     func say(
         topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?, inPlayersHead: Bool
     ) -> Bool {
@@ -48,7 +48,7 @@ struct StoryScriptedSayAdapter {
         let voice = kind == .thing ? speakAs ?? speaker : speaker
         guard
             game.actorWorld.combatActor(key: speaker)?.isDead != true,
-            kind != .nearActor || !game.audio.isLoadingLine(speaker),
+            kind != .nearActor || !game.audio.isSpeaking(speaker),
             let runtime = game.dialogue.runtime,
             let offer = runtime.topics(linked: [topic], speaker: voice).offers.first,
             attempt({ try runtime.choose(offer.info, speaker: voice) }) != nil,

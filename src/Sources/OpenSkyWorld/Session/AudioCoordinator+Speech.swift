@@ -163,6 +163,18 @@ extension AudioCoordinator {
             ?? triggerPosition()
     }
 
+    /// An actor counts by its feet, whatever its output model. The player's own flat voice
+    /// goes to the dialogue category, as the dialogue partner's does.
+    func standing(of speaker: ReferenceKey, options: SpokenLineOptions) -> VoiceStanding {
+        guard let world else { return VoiceStanding() }
+        let isPlayersFlatVoice = speaker == .player
+            && voiceModel(of: speaker, options: options)?.routing == .nonPositional
+        return VoiceStanding(
+            feet: world.isActorSpeaker(speaker) ? world.speakerFeetPosition(of: speaker) : nil,
+            isDialoguePartner: isPlayersFlatVoice || world.isConversationSpeaker(speaker)
+        )
+    }
+
     /// One row per speaking actor, for the Voice section.
     var speechDescription: String {
         let rows = speech.channels.keys.sorted().compactMap { speaker -> String? in
@@ -201,8 +213,8 @@ extension AudioCoordinator {
             }
             followVoiceClock(speaker, now: now)
             if let playing = channel.playing {
-                engine?.setDialoguePartner(
-                    world?.isConversationSpeaker(speaker) == true, ofSource: playing.sourceID
+                engine?.setStanding(
+                    standing(of: speaker, options: channel.options), ofSource: playing.sourceID
                 )
             }
             if let due = channel.timerDue, now >= due {
@@ -346,7 +358,7 @@ extension AudioCoordinator {
             fuzData: data,
             name: path,
             worldPosition: voicePosition(of: speaker, options: options),
-            isDialoguePartner: world?.isConversationSpeaker(speaker) == true,
+            standing: standing(of: speaker, options: options),
             outputModel: voiceModel(of: speaker, options: options)
         )
     }

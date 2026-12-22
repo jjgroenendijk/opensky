@@ -57,6 +57,10 @@ extension AudioWorldAdapter {
         listener.speakerFeetPosition(of: speaker)
     }
 
+    public func isActorSpeaker(_ speaker: ReferenceKey) -> Bool {
+        listener.isActorSpeaker(speaker)
+    }
+
     public func isConversationSpeaker(_ speaker: ReferenceKey) -> Bool {
         mix.isConversationSpeaker(speaker)
     }

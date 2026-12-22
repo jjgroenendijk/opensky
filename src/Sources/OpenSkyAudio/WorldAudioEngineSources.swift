@@ -74,8 +74,8 @@ public final class ActiveAudioSource {
     public var voiceClock: VoicePlaybackClock?
     /// The whole length of a voice line; nil when its file does not tell.
     var voiceSeconds: Double?
-    /// The voice of the actor the player talks with.
-    var isDialoguePartner = false
+    /// Whose voice it is; only a voice line reads it.
+    var standing = VoiceStanding()
 
     public var isPositional: Bool {
         routing == .positional

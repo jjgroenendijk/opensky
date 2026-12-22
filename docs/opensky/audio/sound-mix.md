@@ -17,7 +17,7 @@ The game's sound categories are on [the Skyrim page](../../skyrim/audio/sound-mi
 | `PIMC` | Pauses at once in menu mode |
 | `PDLC` | Pauses while a loading screen shows |
 | `SFDC` | Falls to `SoundCategoryMix.dialogueDuckLevel` during a conversation |
-| `NDSC` | Holds every voice except the dialogue partner's; `VoiceMix` sets their levels |
+| `NDSC` | Holds every voice except the dialogue partner's and the player's flat one; `VoiceMix` sets their levels |
 | `MDSC` | Falls to `SoundCategoryMix.musicDuckLevel` during a conversation, over `fMusicDuckingSeconds`, and comes back over `fMusicUnDuckingSeconds` |
 | `SMSC` | Silent while the skills menu is open |
 | `DDSC` | Nothing: the dialogue partner's voice stays at full level |
@@ -36,17 +36,19 @@ to: music takes `MDSC`, the conversation's speaker `DDSC`, and any other voice `
 
 ## Voices
 
-`VoiceMix` applies the [highlighting of near voices](../../skyrim/animation/lip-sync.md#what-stops-a-line).
-Each frame it gets every playing voice with its distance from the listener and the seconds it has
-left. A near voice in its last half second no longer turns the others down, but it keeps its own
-level to the end. A voice that starts while a near one plays starts turned down, with no fade.
+`VoiceMix` applies the [highlighting of near
+voices](../../skyrim/animation/lip-sync.md#what-stops-a-line). Each frame it gets every playing
+voice with the listener's distance to the speaker's feet and the seconds it has left. A near voice
+in its last half second no longer turns the others down, but it keeps its own level to the end. A
+voice that starts while a near one plays starts turned down, with no fade.
 
 When a talking actor becomes the dialogue partner, `VoiceMix` moves its share from `NDSC` to `DDSC`.
-In between, the voice sounds with a part of each category's level. A line the partner starts later is
-in `DDSC` from its first moment.
+In between, the voice sounds with a part of each category's level. A line the partner starts later
+is in `DDSC` from its first moment.
 
-[WARNING] A voice without a place, such as the player's own, neither turns voices down nor is turned
-down. That is OpenSky's reading ([unverified values](../unverified-values.md)).
+`AudioCoordinator` gives each voice a `VoiceStanding`: the feet of the actor that speaks, and
+whether it belongs in `DDSC`. A talking object has no feet there, so it never counts as near. The
+player's own flat voice is in `DDSC`, like the partner's.
 
 ## Rumble
 
