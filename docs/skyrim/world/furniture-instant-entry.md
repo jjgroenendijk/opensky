@@ -33,15 +33,17 @@ attached cell.
 A pose set-up pass runs the instant entry. It visits one actor and skips a dead, knocked-down, or
 ragdolled one. When the running package is the stand-up or a land-at package and the actor is a
 flyer with 3D, the pass first puts it in cruising flight. Then the Sit, Sleep, Sandbox, and
-Patrol steps walk their furniture candidates, each in the actor's cell or worldspace. Ordinary
+Patrol steps look at their furniture ([below](#which-furniture)). Ordinary
 furniture with no 3D, in a cell that is not attached, is sat in directly (sit state 3). A perch
 always goes on to the marker search, and a free marker gets the instant entry. The pass runs:
 
 - once after the player goes through a load door into an interior, over every actor of the new
   cell: not the player, an actor in combat, a dead one, one with no AI or low processing, one
-  whose package follows, accompanies, or escorts the player, or one with a reserved marker;
+  whose package follows, accompanies, or escorts the player, or one with a reserved marker. The
+  people of the new cell are at the High level by then ([below](#entering-an-interior));
 - when an actor's behaviour graph is built, unless that actor is in the player's cell or the
-  door sweep will visit it;
+  door sweep will visit it. While a loading screen is open, an actor in the player's cell gets the
+  pass too, such as after a door to the outside;
 - when a save finishes loading, for each loaded actor with 3D;
 - when a flying actor's 3D is attached, while no save loads and its sit state is not 3 or 7.
   This step first sets sit state 0 and clears the movement path. After the pass, unless a
@@ -51,9 +53,75 @@ always goes on to the marker search, and a free marker gets the instant entry. T
 
 Nothing in the pass tests distance, the flying state, or whether the actor already travels to the
 furniture. A flyer that heads for a perch never reserves a marker, so the door sweep always takes
-it. A low-process activate step and the player's arrival by travel into furniture also use the
-instant entry.
+it. The player's arrival by travel into furniture also uses the instant entry. An Activate step at
+the low [process levels](../ai/ai-process-levels.md) does not: it counts the furniture and seats
+nobody.
 No Papyrus function and no console command sets the quick flag.
+
+## Which furniture
+
+Only the running step of the package counts. For Sequence[Travel, Sit] a Travel that has not ended
+stays the running step, so the actor walks to its seat. In the pass a Travel step does nothing but
+put a rider on its horse.
+
+| Running step | What the pass does |
+| --- | --- |
+| Sit | Takes the first furniture, in the order of its targets, that has a free marker |
+| Sleep | The same, but nothing while the actor has a path running |
+| Sandbox | Uses the seat or bed of its activity. With no activity, or one with no object such as wandering, it first makes a pick by the normal rules |
+| Patrol | Uses a free marker of the patrol's present marker, when that is furniture, and nothing while the actor has a path |
+
+- There is no distance limit, and the actor need not be in its package's place. The furniture must
+  be in the same interior or the same worldspace. For a sandbox the actor must be in the same cell
+  or worldspace as its place.
+- On the furniture, the actor's own reserved marker wins, then the first free marker in the list,
+  not the nearest. A marker whose keyword the actor lacks comes last.
+- When the sandbox picks an idle marker, a standing meal, or wandering, the pass does nothing. The
+  normal update starts that activity later, with a walk.
+- An actor whose sandbox activity still has a seat from before gets that seat again, with no new
+  pick.
+- For an actor that the pass seats, the clock of the activity started at the pick, so it already
+  runs when the actor sits.
+
+The first frame shows the seat loop. An ordinary chair has an instant idle of its own, and the human
+graph goes from it straight to the loop. The sound of sitting down still plays. Furniture without
+such an idle most likely starts its normal entry clip.
+
+## Entering an interior
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant C as New cell
+    participant A as Its actors
+    P->>C: loading screen open, player put in the cell
+    Note over C: the cell is attached
+    C->>A: other references first, then the actors go to High
+    Note over A: from Low or Middle-low: placed on the navmesh<br/>by the rules of arriving
+    A->>A: 3D and behaviour graph are made
+    C->>A: the pass seats them
+    C->>P: loading screen closes
+```
+
+The placement is on the page about [actors outside the loaded
+area](../actors/unloaded-actors.md#arriving-in-the-loaded-area). For an actor that sat or slept before,
+it is not certain: it may stay where it is, or lose its old seat first and then be placed.
+
+So most people who should sit already do when the player sees the room. The 3D of all of them is
+most likely ready by then. An actor is not seated when its sandbox picks something without a seat,
+when no place is free, when it is dead, down, or in combat, when it follows or escorts the player,
+when it already holds a marker, when another step runs, or when the furniture refuses the entry.
+
+Example: a guest of an inn has a sandbox and was at the Low level. The player walks in. The guest
+has no activity, so the pass picks one. A chair gives a guest who already sits. An idle marker gives
+a guest who stands and then walks to it.
+
+## An exterior cell that attaches
+
+No sweep goes over the actors of an exterior cell while the player walks. Each actor gets the pass
+when its behaviour graph is built. Its level is set just before that, so the pass finds it at High
+when the cell is attached, and at Middle-high when the cell is only loaded, but never at Low. The
+pass does the same at both levels. Which of the two happens more often is not known.
 
 At Helgen, `DragonTowerAttack` (`GetIsID DragonTowerHole01` on the target) has only
 `EnterTowerAttackInstant`, which needs `IsEnteringInteractionQuick` 1 and raises
