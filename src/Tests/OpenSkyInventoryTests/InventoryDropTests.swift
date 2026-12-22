@@ -2,6 +2,7 @@
 
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyInventory
 @testable import OpenSkyInventoryInterface
 @testable import OpenSkyWorldInterface
@@ -33,7 +34,8 @@ struct InventoryDropTests {
             .value == nil)
     }
 
-    /// A chest drops from its own place, loaded or not; an item without a model stays.
+    /// A chest drops from its own place, loaded or not; an item without a model
+    /// leaves too.
     @Test func dropObjectWorksForAnyHolder() throws {
         let harness = try InventoryCoordinatorTests.harness()
         let scripts = harness.coordinator.scriptItems
@@ -62,7 +64,11 @@ struct InventoryDropTests {
             #expect(spawn?.placement.rotation == SIMD3(0, 0, 1))
         }
         #expect(inventory.count(of: Fixture.sword, in: unloaded) == 1)
-        #expect(scripts.scriptDropObject(Fixture.lockpick, count: 1, from: loaded).value == nil)
+        try inventory.add(Fixture.lockpick, count: 1, to: unloaded)
+        let held = inventory.count(of: Fixture.lockpick, in: unloaded)
+        #expect(inventory.baselines.items.definition(Fixture.lockpick)?.modelPath == nil)
+        #expect(scripts.scriptDropObject(Fixture.lockpick, count: 1, from: entry.key).value != nil)
+        #expect(inventory.count(of: Fixture.lockpick, in: unloaded) == held - 1)
     }
 
     /// The player's update runs in no menu, so the drops of one visit to a menu fan out.

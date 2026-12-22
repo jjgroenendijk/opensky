@@ -2,6 +2,7 @@
 
 import Foundation
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
@@ -77,13 +78,12 @@ struct InventoryDropAdapterTests {
     /// The nearer of a wall and the land stops the item one radius short.
     @Test func aWallOrTheLandStopsTheItem() {
         let collision = host.fakeStreamer.collision
-        collision.nearestCollisionHitResult = InteractionRayHit(
-            reference: FormID(1), position: SIMD3(0, 60, 112), distance: 60
-        )
+        let wall = DynamicBodyScene.box(center: SIMD3(0, 65, 100), half: SIMD3(50, 5, 100))
+        collision.collisionCandidatesResult = [wall]
         #expect(isNear(
             adapter.dropPlacement(of: Self.item)?.position, SIMD3(0, 60 - Self.radius, 112)
         ))
-        collision.nearestCollisionHitResult = nil
+        collision.collisionCandidatesResult = []
         collision.sampleTerrainResult = TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1))
         let pitch: Float = -.pi / 3
         session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: .pi / 2, pitch: pitch)
@@ -98,11 +98,37 @@ struct InventoryDropAdapterTests {
 
     /// A wall 10 units away on every side leaves no room past the player's own body.
     @Test func anItemWithNoFreePlaceGoesToTheFeet() {
-        host.fakeStreamer.collision.nearestCollisionHitResult = InteractionRayHit(
-            reference: FormID(1), position: .zero, distance: 10
-        )
+        host.fakeStreamer.collision.collisionCandidatesResult = [
+            DynamicBodyScene.box(center: SIMD3(0, 15, 100), half: SIMD3(50, 5, 100)),
+            DynamicBodyScene.box(center: SIMD3(0, -15, 100), half: SIMD3(50, 5, 100)),
+            DynamicBodyScene.box(center: SIMD3(15, 0, 100), half: SIMD3(5, 50, 100)),
+            DynamicBodyScene.box(center: SIMD3(-15, 0, 100), half: SIMD3(5, 50, 100))
+        ]
         #expect(isNear(
             adapter.dropPlacement(of: Self.item)?.position, SIMD3(0, 0, Self.radius)
+        ))
+    }
+
+    /// A living actor stops the item with its capsule and its hit bodies; a corpse does not.
+    @Test func aLivingActorStopsTheItem() throws {
+        let free = SIMD3<Float>(0, 100 + Self.radius, 112)
+        let actor = { (isDead: Bool) in
+            CombatActorObservation(
+                key: InventoryAdapterFixture.key, feet: SIMD3(0, 70, 50), isDead: isDead
+            )
+        }
+        host.fakeActorWorld.combatActorsResult = [actor(false)]
+        let stopped = try #require(adapter.dropPlacement(of: Self.item))
+        #expect(stopped.position.y < 70 - Self.radius)
+        host.fakeActorWorld.combatActorsResult = [actor(true)]
+        #expect(isNear(adapter.dropPlacement(of: Self.item)?.position, free))
+        host.fakeRagdollWorld.hitBodiesResult = [
+            DynamicBodyScene.box(center: SIMD3(0, 42.5, 110), half: SIMD3(5, 2.5, 10))
+        ]
+        #expect(isNear(adapter.dropPlacement(of: Self.item)?.position, free))
+        host.fakeActorWorld.combatActorsResult = [actor(false)]
+        #expect(isNear(
+            adapter.dropPlacement(of: Self.item)?.position, SIMD3(0, 40 - Self.radius, 112)
         ))
     }
 

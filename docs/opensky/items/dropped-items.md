@@ -15,12 +15,16 @@ The game's rules are on [the Skyrim page](../../skyrim/items/dropped-items.md).
 `PlayerDropRule` takes the look of the player and asks the world two questions, so a test can
 answer them without a world:
 
-- How far does a ray from the eye go? The nearer of the placed collision and the land answers.
-- Does a sphere of the item's 3D radius touch anything? The placed collision and the land's
-  triangles answer.
+- How far does a ray from the eye go? The nearest of the collision, the land, and the bodies of
+  the actors answers.
+- Does a sphere of the item's 3D radius overlap anything? The same three answer.
 
-The sphere of the second question is 0.1 units smaller than the item. An item that stops exactly
-against a wall would else count as inside it, because of rounding.
+`DropObstacles` leaves out the shapes that a drop passes through. It reads the Havok
+layer that the mesh gives to a body. A shape without a layer counts as a wall. The bodies are the
+capsule and the hit bodies of each living actor but the player.
+
+The item's whole radius counts. Only the rounding error of the number type is taken off, because
+an item that stops exactly against a wall would else count as inside it.
 
 The runtime keeps one number between drops: the angle that the last drop left. The player's own
 update clears it. That update does not run in a menu, so the drops of one visit to the inventory

@@ -8,7 +8,7 @@ import OpenSkyWorldInterface
 
 @MainActor
 final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryPickpocketHost,
-    InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost, InventoryCommandsHost,
+    InventoryDropsHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost, InventoryCommandsHost,
     LockWorldHost,
     ActivationRefusalWorldHost
 {

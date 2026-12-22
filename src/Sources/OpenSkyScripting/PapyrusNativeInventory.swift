@@ -255,8 +255,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
             let count = integer(call, at: 1) ?? 1
             guard let dropped = bridge.dropItem(item, count: count, from: holder) else {
                 return failure(
-                    call,
-                    "DropObject needs a held item with a model and a holder with a place"
+                    call, "DropObject needs a held item and a holder with a place"
                 )
             }
             return .returned(world.objectHandle(for: dropped).map { .object($0) } ?? .none)
