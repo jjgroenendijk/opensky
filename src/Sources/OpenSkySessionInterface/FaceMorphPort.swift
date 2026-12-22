@@ -2,7 +2,10 @@ public import OpenSkyFormatsESM
 
 /// What the world adapters use of `FaceMorphCoordinator`.
 public protocol FaceMorphPort: AnyObject {
+    /// The actor's conversation ended, and the emotion of its last line with it.
     func clearEmotion(on actor: FormID)
+    /// The actor's line is over. Its emotion stays on the mood shape.
+    func endLine(on actor: FormID)
     /// The emotion value each speaking face shows now, 0 to 100.
     var emotionValues: [FormID: Int] { get }
     func showEmotion(

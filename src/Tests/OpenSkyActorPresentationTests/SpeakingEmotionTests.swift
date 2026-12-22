@@ -47,21 +47,19 @@ struct SpeakingEmotionTests {
 
     @Test func afterTheLineAHighValueFallsAndALowOneStays() {
         var high = SpeakingEmotion(base: 75)
-        let settled1 = high.settle(settings: settings)
-        #expect(settled1)
+        high.settle(settings: settings)
         #expect(high.value == 65)
-        let settled2 = high.settle(settings: settings)
-        #expect(settled2)
-        let settled3 = high.settle(settings: settings)
-        #expect(!settled3)
+        for _ in 0 ..< 3 {
+            high.settle(settings: settings)
+        }
         #expect(high.value == 50)
         var low = SpeakingEmotion(base: 20)
-        let settled4 = low.settle(settings: settings)
-        #expect(!settled4)
+        low.settle(settings: settings)
         #expect(low.value == 20)
     }
 
-    @Test func theCoordinatorRollsDuringALineAndDropsItAfterwards() {
+    /// The emotion outlives its line, in and out of a scene, until the conversation ends.
+    @Test func theCoordinatorRollsDuringALineAndKeepsTheEmotionAfterwards() {
         let coordinator = FaceMorphCoordinator()
         coordinator.random = { 0.8 }
         let actor = FormID(0x14)
@@ -73,10 +71,16 @@ struct SpeakingEmotionTests {
         #expect(coordinator.emotionValues[actor] == 70)
         coordinator.tick(now: 2.1)
         coordinator.tick(now: 2.2)
-        #expect(coordinator.emotionValues[actor] == nil)
-        coordinator.showEmotion(.sad, value: 30, on: actor, now: 3)
+        coordinator.tick(now: 60)
+        #expect(
+            coordinator.speaking(actor, mood: .calm)
+                == FaceEmotion(.happy, value: 50, isAfterLine: true)
+        )
+        coordinator.showEmotion(.sad, value: 30, on: actor, now: 61)
+        #expect(coordinator.speaking(actor, mood: .calm) == FaceEmotion(.sad, value: 30))
+        coordinator.endLine(on: actor)
+        #expect(coordinator.speaking(actor, mood: .calm)?.isAfterLine == true)
         coordinator.clearEmotion(on: actor)
-        coordinator.tick(now: 3.1)
         #expect(coordinator.emotionValues.isEmpty)
     }
 
@@ -86,7 +90,8 @@ struct SpeakingEmotionTests {
         let coordinator = FaceMorphCoordinator()
         let actor = FormID(0x14)
         coordinator.setSceneEmotion(.sad, value: 60, on: actor)
-        #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .sad)
+        let silent = FaceEmotion(.sad, value: 60, isAfterLine: true)
+        #expect(coordinator.speaking(actor, mood: .calm) == silent)
         #expect(coordinator.speaking(actor, mood: FaceMoodInput(isInCombat: true)) == nil)
 
         coordinator.showEmotion(.happy, value: 40, on: actor, now: 0, seconds: 1)
@@ -97,7 +102,11 @@ struct SpeakingEmotionTests {
         #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .happy)
 
         coordinator.showEmotion(.neutral, value: 50, on: actor, now: 4, seconds: 1)
-        #expect(coordinator.speaking(actor, mood: .calm)?.emotion == .sad)
+        #expect(coordinator.speaking(actor, mood: .calm) == FaceEmotion(.sad, value: 60))
+        coordinator.setSceneEmotion(.neutral, value: 0, on: actor)
+        let neutral = coordinator.speaking(actor, mood: .calm)
+        #expect(neutral?.emotion == .neutral, "a neutral line hides the mood")
+        #expect(FacialMoodRules.goal(FaceMoodInput(mood: 3), speaking: neutral).isEmpty)
         coordinator.setSceneEmotion(nil, value: 0, on: actor)
         coordinator.tick(now: 5)
         #expect(coordinator.speaking(actor, mood: .calm) == nil)

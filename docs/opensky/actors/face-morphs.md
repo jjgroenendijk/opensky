@@ -64,7 +64,8 @@ OpenSky does not set `CombatShout` either. The player's assembled face runs the 
 NPC's.
 
 OpenSky follows the speaking rules on the Skyrim page, and `openskycli game state social` shows each
-speaker's value under `emotions`. After the line, OpenSky lowers the value once per frame.
+speaker's value under `emotions`. After the line, OpenSky lowers the value once per frame. The entry
+stays until the next line or the end of the conversation.
 
 OpenSky reads the eye offsets as radians: 0.1 radians is about 6 degrees, a small but
 visible drift. Read as degrees they would not show. The pick timer, the sign, and the scale by

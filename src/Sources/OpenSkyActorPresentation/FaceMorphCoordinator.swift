@@ -24,13 +24,14 @@ extension FaceMorphWorld {
 }
 
 public final class FaceMorphCoordinator {
-    /// An emotion on one face, until an animation time, or until cleared. After that
-    /// its value falls back, and the entry goes when it has.
+    /// The emotion of the actor's last line. It stays after the line, and goes when the next
+    /// line sets another or the conversation ends.
     private struct HeldEmotion {
         let emotion: TopicInfo.ResponseEmotion
         var speaking: SpeakingEmotion
+        /// When the line ends. Nil until `endLine`.
         var until: Float?
-        var isSettling = false
+        var isAfterLine = false
     }
 
     /// One face's automatic state between frames.
@@ -53,7 +54,7 @@ public final class FaceMorphCoordinator {
 
     private var emotions: [FormID: HeldEmotion] = [:]
     /// The emotion of each actor a scene holds.
-    private var sceneEmotions: [FormID: (emotion: TopicInfo.ResponseEmotion, value: UInt32)] = [:]
+    private var sceneEmotions: [FormID: FaceEmotion] = [:]
     private var faces: [FormID: FaceState] = [:]
     private var lastTick: Float?
 
@@ -89,34 +90,49 @@ public final class FaceMorphCoordinator {
         )
     }
 
-    /// Ends the line on `actor`'s face. The value then falls back over the next ticks.
-    public func clearEmotion(on actor: FormID) {
-        emotions[actor]?.isSettling = true
+    /// The line of `actor` is over. Its emotion stays, and the value falls back over the
+    /// next ticks.
+    public func endLine(on actor: FormID) {
+        emotions[actor]?.isAfterLine = true
     }
 
-    /// While a scene holds the actor, the emotion of its last line stays after the line.
+    /// The conversation of `actor` ended, and the emotion of its last line with it.
+    public func clearEmotion(on actor: FormID) {
+        emotions[actor] = nil
+    }
+
     public func setSceneEmotion(
         _ emotion: TopicInfo.ResponseEmotion?, value: UInt32, on actor: FormID
     ) {
-        sceneEmotions[actor] = emotion.map { ($0, value) }
+        sceneEmotions[actor] = emotion.map { FaceEmotion($0, value: value) }
         if emotion == nil {
             clearEmotion(on: actor)
         }
     }
 
     /// The emotion the face shows: that of the last line, else that of the scene. In a
-    /// fight only a line that is being said counts.
+    /// fight only a line that is being said counts. A spoken line stays an emotion when it
+    /// and the scene are neutral, because the mood shows only while the actor is silent.
     func speaking(
         _ actor: FormID, mood: FaceMoodInput
-    ) -> (emotion: TopicInfo.ResponseEmotion, value: UInt32)? {
-        let line = emotions[actor].map { ($0.emotion, UInt32($0.speaking.value)) }
-        if mood.isInCombat || mood.isAttacking {
-            return emotions[actor]?.isSettling == false ? line : nil
+    ) -> FaceEmotion? {
+        let line = emotions[actor].map { held in
+            FaceEmotion(
+                held.emotion, value: UInt32(held.speaking.value), isAfterLine: held.isAfterLine
+            )
         }
-        if let line, line.0 != .neutral {
+        if mood.isInCombat || mood.isAttacking {
+            return line?.isAfterLine == false ? line : nil
+        }
+        if let line, line.emotion != .neutral {
             return line
         }
-        return sceneEmotions[actor].flatMap { $0.emotion == .neutral ? nil : $0 }
+        let isSilent = line?.isAfterLine != false
+        guard var scene = sceneEmotions[actor], scene.emotion != .neutral else {
+            return isSilent ? nil : line
+        }
+        scene.isAfterLine = isSilent
+        return scene
     }
 
     public var emotionValues: [FormID: Int] {
@@ -127,16 +143,15 @@ public final class FaceMorphCoordinator {
         for actor in emotions.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             guard var held = emotions[actor] else { continue }
             if let until = held.until, until <= now {
-                held.isSettling = true
+                held.isAfterLine = true
             }
-            if held.isSettling {
-                let falls = held.speaking.settle(settings: settings.speakingEmotion)
-                emotions[actor] = falls || sceneEmotions[actor] != nil ? held : nil
-                continue
+            if held.isAfterLine {
+                held.speaking.settle(settings: settings.speakingEmotion)
+            } else {
+                held.speaking.speak(
+                    elapsed: elapsed, settings: settings.speakingEmotion, unit: random
+                )
             }
-            held.speaking.speak(
-                elapsed: elapsed, settings: settings.speakingEmotion, unit: random
-            )
             emotions[actor] = held
         }
     }

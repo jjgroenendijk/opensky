@@ -107,6 +107,15 @@ extension DialogueMenuController.SpeechAdapter {
             break
         }
         owner.model.showTopicList()
+        if let speaker = owner.model.speakerKey, !game.audio.isSpeaking(speaker) {
+            endLine()
+        }
+    }
+
+    /// The line is over: its emotion stays on the face, as a mood.
+    private func endLine() {
+        guard let face = speakerFace else { return }
+        game.faceMorphs.endLine(on: face)
     }
 
     // MARK: - Movie
@@ -179,7 +188,9 @@ extension DialogueMenuController.SpeechAdapter {
 
     /// The speech timer of the run ran out.
     private func voiceEnded(_ line: DialogueResponseLine) {
-        guard owner.isOpen, owner.model.line == line else { return }
+        guard owner.isOpen else { return }
+        endLine()
+        guard owner.model.line == line else { return }
         owner.advance()
         publishModel()
         publishSubtitle()

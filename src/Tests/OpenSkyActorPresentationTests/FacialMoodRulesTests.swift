@@ -7,19 +7,24 @@ import Testing
 struct FacialMoodRulesTests {
     @Test func fearWinsOverEverythingElse() {
         let input = FaceMoodInput(isFleeing: true, isInCombat: true, mood: 3)
-        #expect(FacialMoodRules.goal(input, speaking: (.happy, 50)) == ["DialogueFear": 1])
+        #expect(FacialMoodRules
+            .goal(input, speaking: FaceEmotion(.happy, value: 50)) == ["DialogueFear": 1])
     }
 
     @Test func combatShowsCombatAngerOrDialogueAngerWhileSpeaking() {
         let input = FaceMoodInput(isInCombat: true)
         #expect(FacialMoodRules.goal(input, speaking: nil) == ["CombatAnger": 1])
-        #expect(FacialMoodRules.goal(input, speaking: (.sad, 40)) == ["DialogueAnger": 1])
+        let line = FaceEmotion(.sad, value: 40)
+        #expect(FacialMoodRules.goal(input, speaking: line) == ["DialogueAnger": 1])
         let swinging = FaceMoodInput(isAttacking: true)
         #expect(FacialMoodRules.goal(swinging, speaking: nil) == ["CombatAnger": 1])
     }
 
     @Test func aSpokenLineShowsItsEmotionAtItsValue() {
-        #expect(FacialMoodRules.goal(.calm, speaking: (.sad, 40)) == ["DialogueSad": 0.4])
+        var line = FaceEmotion(.sad, value: 40)
+        #expect(FacialMoodRules.goal(.calm, speaking: line) == ["DialogueSad": 0.4])
+        line.isAfterLine = true
+        #expect(FacialMoodRules.goal(.calm, speaking: line) == ["MoodSad": 0.4])
     }
 
     @Test func aQuietFaceRestsAtHalfItsMood() {

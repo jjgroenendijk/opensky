@@ -6,6 +6,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `FaceMorphPort`.
 nonisolated public final class FakeFaceMorphPort: FaceMorphPort {
     public var clearEmotionCalls: [FormID] = []
+    public var endLineCalls: [FormID] = []
     public var emotionValues: [FormID: Int] = [:]
     public var showEmotionCalls: [ShowEmotionCall] = []
     public var setSceneEmotionCalls: [SetSceneEmotionCall] = []
@@ -49,6 +50,10 @@ extension FakeFaceMorphPort {
 nonisolated extension FakeFaceMorphPort {
     public func clearEmotion(on actor: FormID) {
         clearEmotionCalls.append(actor)
+    }
+
+    public func endLine(on actor: FormID) {
+        endLineCalls.append(actor)
     }
 
     public func showEmotion(
