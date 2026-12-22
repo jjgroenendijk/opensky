@@ -274,6 +274,8 @@ extension PapyrusNativeActorResetTests {
         menus.flags = .unique
         let bridge = actor.session.bridge
         bridge.ports.menus = menus
+        let values = FixedActorValues(store: actor.session.worldState)
+        bridge.natives.actor.actorValueRuntime = { values }
         func change() -> Float? {
             bridge.scriptedState(of: actor.key).value(ScriptedStateName.deadCountChange)
         }
