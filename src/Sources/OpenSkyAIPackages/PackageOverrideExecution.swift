@@ -57,7 +57,7 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
     /// A repeatable patrol is done after its first lap, though it keeps walking: a scene
     /// waits for the package to end, not for the actor to stop.
     public var isDone: Bool {
-        runner.outcome != nil || ends > 0
+        runner.hasEnded || ends > 0
     }
 
     static func values(of package: ResolvedPackage) -> [Int8: Package.DataValue] {

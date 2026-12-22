@@ -5,6 +5,15 @@ import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
 
+nonisolated extension PackageProcedureSetup {
+    /// A place near a linked reference can be missing, and then the procedure fails.
+    mutating func notePlace(_ place: PackagePlace?, of location: Package.Location) {
+        guard location.kind == .nearLinkedReference else { return }
+        linkedPlace = location
+        lacksPlace = place == nil
+    }
+}
+
 extension PackageProcedureInputs {
     /// Orbit walks this many points round its circle.
     static let orbitPoints = 8
@@ -32,6 +41,9 @@ extension PackageProcedureInputs {
         setup.seed = seed
         setup.placeReference = place?.reference
         setup.placeSpace = place?.space
+        if case let .location(location)? = value(at: parameters.place) {
+            setup.notePlace(place, of: location)
+        }
         setup.targets = targets
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
@@ -196,6 +208,9 @@ extension PackageProcedureInputs {
         )
         setup.seed = seed
         setup.placeReference = place?.reference
+        if let location {
+            setup.notePlace(place, of: location)
+        }
         if leaf.kind == .sandbox {
             setup.sandbox = plainSandbox
         }

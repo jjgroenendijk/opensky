@@ -56,6 +56,8 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var completions = 0
     /// Set once the tree stopped for good.
     var outcome: Outcome?
+    /// A procedure failed because the linked reference of its place is not there.
+    var lacksPlace = false
     /// The last procedure that ended, for the readout once nothing runs.
     var lastFinished: PackageProcedureMachine?
     /// The seats of ended procedures, by node. A sit that completes its package ends
@@ -92,6 +94,24 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
             rootEnded(success: entry == .succeeded, host: &host, restarts: false)
         }
         return drain()
+    }
+
+    /// The tree failed for want of a place, so it is not over: it starts again at each
+    /// update until the place is there (docs/skyrim/ai/package-schedules.md).
+    var awaitsPlace: Bool {
+        outcome == .failed && lacksPlace
+    }
+
+    var hasEnded: Bool {
+        outcome != nil && !awaitsPlace
+    }
+
+    @MainActor
+    mutating func retryPlace(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
+        guard awaitsPlace else { return [] }
+        lacksPlace = false
+        outcome = nil
+        return start(host: &host)
     }
 
     /// Feeds one event to one running procedure, then moves the tree on.

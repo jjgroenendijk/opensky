@@ -58,6 +58,10 @@ nonisolated extension PackageProcedureMachine {
             state = .failed
             return []
         }
+        if setup.lacksPlace {
+            failWithoutPlace()
+            return []
+        }
         if kind == .activate, activationsLeft <= 0 {
             state = .complete
             return []
@@ -134,7 +138,9 @@ nonisolated extension PackageProcedureMachine {
             if let seat = sandbox.seat {
                 return sitInSandboxSeat(seat)
             }
-            return beginSandboxActivity(sandbox.marker == nil ? .wandering : .idleMarker)
+            let stop: [PackageProcedureCommand] = sandbox.returnsToCentre ? [.stop] : []
+            return stop
+                + beginSandboxActivity(sandbox.marker == nil ? .wandering : .idleMarker)
         case .act where kind == .activate:
             return arriveToActivate()
         case .act:

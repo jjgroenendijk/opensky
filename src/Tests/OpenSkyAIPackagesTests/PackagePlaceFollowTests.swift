@@ -47,7 +47,7 @@ struct PackagePlaceFollowTests {
         #expect(machine.goal == far)
     }
 
-    @Test func aSandboxMeasuresFromTheNewCentreAtOnce() throws {
+    @Test func aSandboxMeasuresFromTheNewCentreAtOnce() {
         var machine = Self.sandbox()
         _ = machine.start()
         _ = machine.handle(.activitiesOffered([]))
@@ -58,14 +58,62 @@ struct PackagePlaceFollowTests {
         #expect(machine.seatRequest.center == [550, 0, 0])
         let commands = machine.handle(.placed([2000, 0, 0], actor: .zero))
         #expect(commands.first == .endActivity(.wandering))
-        let goal = try #require(machine.lastGoal)
-        #expect(commands.last == .move(to: goal))
-        #expect(simd_distance(goal, [2000, 0, 0]) <= 500)
-        // The walk goes on while its goal stays inside.
+        #expect(commands.last == .move(to: [2000, 0, 0]))
+        // The walk goes on while its goal stays inside, and ends at the area's edge.
         #expect(machine.handle(.placed([2010, 0, 0], actor: .zero)).isEmpty)
+        #expect(!machine.hasReachedArea([1500, 0, 0]))
+        #expect(machine.hasReachedArea([1520, 0, 0]))
+        #expect(machine.handle(.arrived) == [.stop])
+        #expect(machine.state == .sandboxing(.wandering))
+        #expect(!machine.hasReachedArea([1520, 0, 0]), "only the walk back ends early")
     }
 
-    @Test func aSandboxCentreMovesOnAfterTheIdleTime() {
+    /// A walk is replaced only when its goal is outside the radius plus the hysteresis.
+    @Test func aWalkWhoseGoalLeftTheSandboxIsReplaced() {
+        var machine = Self.sandbox()
+        _ = machine.start()
+        _ = machine.handle(.activitiesOffered([]))
+        machine.state = .moving
+        machine.lastGoal = .zero
+        #expect(machine.handle(.placed([550, 0, 0], actor: [5000, 0, 0])).isEmpty)
+        #expect(machine.handle(.placed([551, 0, 0], actor: [551, 0, 0]))
+            == [.move(to: [551, 0, 0])])
+    }
+
+    /// A sitting actor counts at its seat, so furniture still inside keeps its user.
+    @Test func aSeatedActorCountsAtItsSeat() {
+        var machine = Self.sandbox()
+        let seat = PackageSeat(
+            furniture: .plugin(name: "base.esm", objectID: 0x40), index: 0,
+            seat: FurnitureSeat(
+                position: [500, 0, 0], heading: 0,
+                animationType: FurnitureSeat.sitAnimation, keyword: nil
+            )
+        )
+        machine.sandbox.seat = seat
+        machine.state = .sandboxing(.sitting)
+        #expect(machine.handle(.placed([900, 0, 0], actor: .zero)).isEmpty)
+        #expect(machine.handle(.placed([2000, 0, 0], actor: .zero))
+            == [.endActivity(.sitting), .move(to: [2000, 0, 0])])
+    }
+
+    /// A linked reference that is missing or gone fails the procedure.
+    @Test func aProcedureWithoutItsLinkedPlaceFails() {
+        var setup = PackageProcedureSetup(kind: .travel, center: .zero, destination: .zero)
+        setup.notePlace(nil, of: Package.Location(rawKind: 6, value: 0x50, radius: 0))
+        var missing = PackageProcedureMachine(setup: setup)
+        #expect(missing.start().isEmpty)
+        #expect(missing.state == .failed)
+        #expect(missing.place.isLost)
+
+        var gone = Self.travel(to: .other)
+        #expect(gone.handle(.placeLost) == [.stop])
+        #expect(gone.state == .failed)
+    }
+
+    /// Only the first centre's idle time counts, and then each activity end moves the
+    /// centre on by one link.
+    @Test func aSandboxCentreMovesOnAtTheActivityEndsAfterTheIdleTime() {
         var machine = Self.sandbox()
         let started = machine.start()
         #expect(started == [
@@ -73,19 +121,43 @@ struct PackagePlaceFollowTests {
         ])
         let step = PackagePlaceStep(reference: Self.second, point: [900, 0, 0], seconds: 4)
         #expect(machine.handle(.nextPlaceFound(step)).isEmpty)
+        _ = machine.handle(.activitiesOffered([]))
+        _ = machine.handle(.arrived)
+        _ = machine.handle(.clock(hours: 100))
         #expect(machine.handle(.tick(3)).isEmpty)
-        #expect(machine.center == .zero)
-        let moved = machine.handle(.tick(1))
-        #expect(moved == [.seekNextPlace(after: Self.second.key)])
+        #expect(!machine.handle(.clock(hours: 110))
+            .contains(.seekNextPlace(after: Self.second.key)))
+        _ = machine.handle(.activitiesOffered([]))
+        _ = machine.handle(.arrived)
+        #expect(machine.handle(.tick(1)).isEmpty)
+        #expect(machine.center == .zero, "the activity still runs")
+        let moved = machine.handle(.clock(hours: 120))
+        #expect(moved == [
+            .endActivity(.wandering), .seekNextPlace(after: Self.second.key),
+            .seekActivities(machine.seatRequest)
+        ])
         #expect(machine.center == [900, 0, 0])
         #expect(machine.placeReference == Self.second)
         #expect(machine.needsPlace(machine.center), "the actor is checked against it once")
         _ = machine.handle(.placed(machine.center, actor: [900, 0, 0]))
         #expect(!machine.needsPlace(machine.center))
-        // The last reference of the chain keeps the centre.
+        // A later reference needs no idle time of its own, and the last one stays.
+        let last = PackagePlaceStep(reference: Self.first, point: .zero, seconds: nil)
+        #expect(machine.handle(.nextPlaceFound(last)).isEmpty)
+        #expect(machine.moveAlongChain() == [.seekNextPlace(after: Self.first.key)])
+        #expect(machine.center == .zero)
         #expect(machine.handle(.nextPlaceFound(nil)).isEmpty)
-        #expect(machine.handle(.tick(100)).isEmpty)
-        #expect(machine.center == [900, 0, 0])
+        #expect(machine.moveAlongChain().isEmpty)
+    }
+
+    @Test func aFirstCentreWithoutAnIdleTimeStays() {
+        var machine = Self.sandbox()
+        _ = machine.start()
+        let step = PackagePlaceStep(reference: Self.second, point: [900, 0, 0], seconds: nil)
+        _ = machine.handle(.nextPlaceFound(step))
+        _ = machine.handle(.tick(1000))
+        #expect(machine.moveAlongChain().isEmpty)
+        #expect(machine.center == .zero)
     }
 
     @Test func onlyTheTwoPlainMarkersAreMarkers() {

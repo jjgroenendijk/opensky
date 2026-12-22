@@ -82,6 +82,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case tick(Float)
     /// Where the reference of the procedure's place stands, and where the actor stands.
     case placed(SIMD3<Float>, actor: SIMD3<Float>)
+    /// The linked reference of the procedure's place is gone.
+    case placeLost
     /// The next reference of a sandbox centre's chain, or nil at its end.
     case nextPlaceFound(PackagePlaceStep?)
     case acted(PackageActionResult)
@@ -103,6 +105,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var placeReference: PackagePlaceReference?
     /// The cell or worldspace of a place that is only a point.
     var placeSpace: SceneSpace?
+    /// The location of a place near a linked reference, which can be read again.
+    var linkedPlace: Package.Location?
+    /// The place is near a linked reference, and the actor has no such link in memory.
+    var lacksPlace = false
     var radius: Float
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []
@@ -255,19 +261,22 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handleArrivalAtIdleMarker()
         case let .tick(delta):
             let delta = max(0, delta)
-            return kind == .sandbox ? advanceSandbox(by: delta) : handleTick(delta)
+            guard kind == .sandbox else { return handleTick(delta) }
+            advanceSandbox(by: delta)
+            return []
         case let .acted(result):
             return handleResult(result)
         case let .sensed(senses):
             return handleSenses(senses)
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
-        case .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated, .noFood:
-            return handleSandboxEvent(event)
+        case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
+             .noFood:
+            return handlePlaceEvent(event)
         }
     }
 
-    private mutating func handleSandboxEvent(
+    private mutating func handlePlaceEvent(
         _ event: PackageProcedureEvent
     ) -> [PackageProcedureCommand] {
         switch event {
@@ -275,6 +284,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .activitiesOffered(offers): handleActivityOffers(offers)
         case let .seatOffered(seat): handleSeatOffer(seat)
         case let .nextPlaceFound(step): handleNextPlace(step)
+        case .placeLost: handlePlaceLost()
         case .seated: handleSeated()
         case .noFood: handleNoFood()
         default: []

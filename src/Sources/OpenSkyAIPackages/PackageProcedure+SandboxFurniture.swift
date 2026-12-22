@@ -71,6 +71,7 @@ nonisolated extension PackageProcedureMachine {
     /// Asks the world what is free; `handleActivityOffers` gets the answer.
     mutating func seekActivities() -> [PackageProcedureCommand] {
         state = .ready
+        sandbox.returnsToCentre = false
         return [.seekActivities(seatRequest)]
     }
 
