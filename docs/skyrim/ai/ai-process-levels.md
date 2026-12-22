@@ -39,9 +39,8 @@ flowchart TD
 The 40960 units are 10 exterior cells of 4096 units. The player's mount is never moved down by
 that distance. The meaning of "fully attached" and "loaded" is inferred from the cell's load state.
 
-When the level changes, the actor moves to the other level's list. On leaving High, its packages
-and extra state are built again. An actor found on a list that no longer matches its level is
-moved.
+When the level changes, the actor moves to the other level's list. On leaving High, its extra state
+is built again. An actor found on a list that no longer matches its level is moved.
 
 A change of level keeps the running package. The step goes on in its other version, with its counts
 and timers. On the rise to High the game makes a pick, and when the same package wins, nothing
