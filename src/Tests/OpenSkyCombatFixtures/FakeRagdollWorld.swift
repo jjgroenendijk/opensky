@@ -44,8 +44,10 @@ public final class FakeRagdollWorld: RagdollWorldSeam {
         store?.set(state, for: key, in: cell)
     }
 
+    /// The store answers when there is one, because a `Reset` clears the death there.
     public func deathState(of key: ReferenceKey) -> ActorDeathState? {
-        states[key]
+        guard let store else { return states[key] }
+        return store.component(ActorDeathState.self, for: key)
     }
 
     /// Where a death's script events go. Nil is the seam's own
