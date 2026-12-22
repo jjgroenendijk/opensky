@@ -66,6 +66,8 @@ speed multiplier setting has no effect: only code that nothing calls reads it.
   `effect` is `fMoveEncumEffect` (0.3) with a weapon drawn, else `fMoveEncumEffectNoWeapon`
   (0.15). `fMoveWeightMax` is 115 and `fMoveWeightMin` is 0. `w` is a weight of the actor's
   equipment; which weight is not known.
+- The test whether an actor [runs](../combat/hit-reactions.md#a-bash) uses the speeds of this table,
+  so after SpeedMult and the carried weight.
 - An actor can strafe only when all four left and right speeds are above 0.
 
 ## Direction

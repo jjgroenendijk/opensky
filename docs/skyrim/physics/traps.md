@@ -67,11 +67,24 @@ applies too, and never runs out of charge: `TrapDartWeapon01` poisons with
 `TrapDartPoisonWeapEnch01`. A dart does not explode. Its projectile `TrapDartWooden01` names
 `FireBallExp01`, but its explosion flag (`0x02`) is off, and a projectile explodes only with that
 flag. Of the 93 vanilla projectiles that name an explosion, 18 have the flag off, such as
-`BoundArrowPROJ` and `VoiceFireBreathProjectile01`. The hit is credited to the
-source, so it raises `OnHit` with the trap as the aggressor and gives the player no crime and
-no sneak attack.
+`BoundArrowPROJ` and `VoiceFireBreathProjectile01`. The hit
+gives the player no crime and no sneak attack.
 
 The CK wiki says a source with no `ammo` uses the ammo it has equipped.
+
+## The aggressor of a trap's hit
+
+The aggressor that `OnHit` gets is an actor or None. It is never the trap:
+
+| Hit | Aggressor |
+| --- | --- |
+| An arrow or dart fired by an object | None. The source is the weapon, and the projectile argument is None |
+| Contact with a moving trap body | None |
+| A magic projectile | The actor who caused it, else None |
+| A magic effect that starts on the target | Its caster, or the actor blamed for it. With no such actor, or when it is the target itself, `OnHit` is not sent |
+| An explosion | The actor set as its cause, by [`SetActorCause`](../scripting/papyrus-world-reads.md#setactorcause) or by the actor's own projectile, else None |
+
+For an arrow `OnHit` gets None also when a script set a cause on the trap.
 
 ## Hazards
 

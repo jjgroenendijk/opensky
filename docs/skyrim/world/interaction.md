@@ -154,7 +154,8 @@ prompt does not test for it either:
 | The player commands a follower | Attack |
 | The actor is dead | Search |
 | The player stands | Talk, when the race allows it, else none |
-| The player sneaks | Pickpocket, when the race allows it and the actor is no teammate, else none |
+| The player sneaks, and the actor is a teammate or commanded by the player | As when the player stands |
+| The player sneaks | Pickpocket, when the race allows it, else none |
 
 ### A name from an alias only
 
@@ -169,9 +170,8 @@ A reference with `XAPR` children passes its activation on to them
 (Creation Kit wiki "Reference", <https://ck.uesp.net/wiki/Reference>). A child with a delay
 above 0 activates once that many seconds of world time have passed, so a menu pause holds it.
 A reference with `XAPD`
-"Parent Activate Only" can be activated only by its parent or a script. The use key on it shows
-`sRemoteActivation`, "This object is activated from somewhere else.", as the Creation Kit wiki
-[settings list](https://ck.uesp.net/wiki/Category:Settings) describes.
+"Parent Activate Only" refuses every activator that is not one of its parents, and shows no text
+([refused activations](#refused-activations)).
 
 ## Refused activations
 
@@ -192,31 +192,80 @@ The game checks a press in this order, and the first case that fits ends it:
 
 An ash pile passes the use on to its dead actor before all of these.
 
-A refusal plays only the "failed" sound, unless a table below names a notice.
+### The use of an actor
 
-An actor, in order:
+In order:
 
 | Case | What happens |
 | --- | --- |
-| It is dying | Nothing |
-| Its scene blocks activation | `sSceneBlockingActorActivation` |
-| It is busy, or goes through a door | Nothing |
-| It is unconscious, paralysed, or flees | Nothing |
-| It is a follower in combat | The talk opens |
+| It is dying | Refused |
+| Its scene blocks activation | Refused, with `sSceneBlockingActorActivation` |
+| It is busy, still closes a dialogue, or goes through a door | Refused |
+| It is unconscious or paralysed | Refused |
+| It flees, is no mount, and does not fight the player's group | Refused |
+| It is a follower in combat | Nothing. The use counts as a success |
 | It is in combat, in bleedout, or half in or out of a seat | Nothing |
-| It is reanimated | Refused |
+| It is reanimated, or commanded by somebody else | Refused |
 | It is dead | Its inventory opens |
-| The player sneaks | Pickpocket |
+| The player sneaks, and it is no teammate and not commanded by the player | Pickpocket. An NPC that already caught the player refuses, with `sNoPickPocketAgain` |
+| It cannot talk | Nothing. The use counts as a success |
+| It is a [mount](#mounting) | The player mounts it |
+| It is hostile | Combat starts |
 | Any other case | The talk opens |
 
-Furniture, in order:
+`OnActivate` is sent in every one of these cases, because it comes before the object's own use.
+
+### The use of furniture
+
+In order:
 
 | Case | What happens |
 | --- | --- |
 | The player already sits in furniture | The player gets up |
+| The furniture is for NPCs only | Refused |
 | The player is in combat | `sCombatCannotActivate` |
 | A bed with no free place, after the checks for using a bed | `sObjectInUse`. The owner check comes after it |
 | Other furniture with no free place | `sFailedActivation` |
+
+### The failed sound
+
+"Refused" in the tables means that the failed sound plays. It is the default object `NASD`
+("No-Activation Sound"), which names `UIActivateFail`, and it plays as a UI sound. Every refusal has
+the same sound. It also plays when the use key has no target.
+
+These play it too:
+
+- a refusal before the object's own use: a destroyed or nameless object, an inaccessible door,
+  "Parent Activate Only", and a blocked activation;
+- a kind of object with no use, such as a static;
+- a door that leads nowhere, with a notice;
+- a locked door or container, also when the lockpicking menu opens.
+
+These are silent:
+
+- furniture refused for combat, or because it has no free place: only the notice shows;
+- an actor in combat, in bleedout, or half in or out of a seat, and one that cannot talk;
+- a target that is at least 87.5 % under water;
+- an `ACTI`, and a use that opens a perk's choice menu;
+- a use while the activate control is off. Only character creation shows a notice, "hands are bound".
+
+A failed harvest has its own sound, the default object `HVFS`.
+
+### Mounting
+
+Mounting comes after all the actor checks, so `OnActivate` is sent first. A horse skips the pickpocket
+step and the fleeing refusal, and one that fights can still be mounted. All of these must hold:
+
+- The target has the mount keyword, is alive, does not fly, and has no rider.
+- It is not in bleedout or a similar state.
+- The player is not getting on or off already.
+- The player is within 3000 units.
+- A dragon also needs the perk entry point and a worldspace that allows it.
+
+A seated player stands up first. A failed try is silent. The theft of a mount is reported when the
+player has finished getting on.
+
+### What the game never shows
 
 A child player is not tested. The game never shows `sNoChildUse`, `sNoTalkFleeing`,
 `sNoTalkUnConscious`, `sActivateCreatureCalmed`, `sActivateNPCCalmed`, and `sRemoteActivation`.

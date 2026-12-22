@@ -12,8 +12,20 @@ A null `XOWN` means no owner. It does not mean "owned by form 0".
 ## What an NPC wears
 
 One routine decides what an NPC wears. It takes off what the NPC wears, except items a script
-locked on, then puts on the items of its current outfit. It adds an outfit item the NPC no longer
-holds. Then it picks armour, then weapons.
+locked on, then puts on the items of its current outfit. Then it picks armour, then weapons.
+
+### The outfit
+
+Each outfit piece carries a mark of its outfit. The outfit is given again only as a whole, and only
+when the NPC holds no piece with that mark:
+
+- One piece of several is taken: nothing new is given. The next run puts on the pieces that are left.
+- All marked pieces are gone: the next run gives a living NPC the whole outfit again. Leveled entries
+  are rolled again at the actor's level.
+- A dead NPC whose inventory has changed gets nothing. Any removal counts as a change.
+
+When outfit armour needs a slot that a locked worn item still covers, the outfit pieces are not put
+on. A horse is an example.
 
 ### The armour pick
 
@@ -72,12 +84,30 @@ pick.
 
 ### When the routine runs
 
-The routine runs when the NPC's 3D is built fresh with nothing worn, such as after a cell change or
-a load. It runs when armour or a weapon that is not bound moves between the player and a teammate,
-either way. It also runs on a reset or respawn, when a script changes the outfit, and when a worn
-item is removed. It has no timer, and the start of combat does not run it. So an NPC that is not a
-teammate never wears armour it is given, and a dismissed follower goes back to its outfit at its
-next run.
+| Event | The routine |
+| --- | --- |
+| The 3D of a living NPC is built fresh, with nothing worn | Runs. While a save loads, it does not run for an NPC whose changed inventory the save holds |
+| Reset, respawn, or an outfit change by a script | Runs |
+| Armour or a weapon that is not bound moves between the player and a teammate, either way | Runs |
+| Papyrus `AddItem` on an NPC | Runs |
+| Papyrus `RemoveItem` on an NPC, or the console's | Runs only when the item was worn, the NPC has 3D, and its cell is attached |
+| Looting or pickpocketing | Does not run. Only the model is refreshed, so the slot looks empty |
+
+After a `RemoveItem`, an NPC at the High or Middle-high
+[AI process level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an NPC
+at another level runs it at once.
+
+The routine has no timer, and the start of combat does not run it. So an NPC that is not a teammate
+never wears armour it is given, and a dismissed follower goes back to its outfit at its next run.
+
+One step works without the routine: when a weapon is removed from a living NPC that is not fighting,
+and its hand is now empty, the NPC equips its best remaining weapon at once.
+
+A dead NPC whose cell loads:
+
+- Killed in play: the routine does not run. The body keeps what it wears.
+- Placed with "Starts Dead": the routine runs when the 3D is built fresh. It adds the outfit when
+  none is held, and puts it on. It picks no weapon.
 
 ## Hand occupancy
 
