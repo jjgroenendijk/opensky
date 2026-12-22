@@ -32,6 +32,11 @@ nonisolated public struct HKBClipGenerator: HKBClass, Equatable, Sendable {
     public let flags: Int
     public let unresolved: [HKXUnresolvedReference]
 
+    /// A play-once clip goes on travelling after its end.
+    public var continuesMotion: Bool {
+        flags & 0x1 != 0
+    }
+
     /// The clip raises only its authored triggers
     /// (docs/skyrim/animation/behavior-clips.md#clip-triggers-and-annotations).
     public var skipsAnnotations: Bool {

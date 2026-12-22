@@ -20,7 +20,8 @@ A clip that plays backwards in another mode raises nothing.
 
 `HKBClipGenerator` names the flags that change this. `skipsAnnotations` (0x10) leaves only the
 authored triggers, also for the sync points. `BehaviorEventQueue.silentIDs` holds the events no clip
-raises.
+raises. `continuesMotion` (0x1) gives an ended play-once clip the travel of
+`BehaviorClipPlay.pieceAfterEnd`.
 
 A blender with `m_subtractLastChild` returns an additive pose: the change from its last child to the
 blend of the others. OpenSky reads no float tracks here.
