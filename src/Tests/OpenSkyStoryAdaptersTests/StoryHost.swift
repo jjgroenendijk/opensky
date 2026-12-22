@@ -15,7 +15,8 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueOutcomesHost,
     DialogueSpeakersHost, DialogueWorldHost,
     MiscStatsDaysHost,
-    StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost, StorySocialSearchHost,
+    StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost,
+    StorySceneFacingHost, StorySocialSearchHost,
     StoryScriptedSayHost, StorySocialActsHost, StoryWorldHost, StoryPlayerDetectionHost
 {
     let fakeActorValues = FakeActorValuePort()
@@ -61,6 +62,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
     let fakeSubtitles = FakeSubtitlePort()
+    let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var audioFileSystem: (any GameFileSource)?
     var gameSession: (any GameSessionPort)?
@@ -198,6 +200,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var scripts: any ScriptPort {
         fakeScripts
+    }
+
+    var vehicleWorld: any VehicleWorldPort {
+        fakeVehicleWorld
     }
 
     var storyManager: any StoryManagerPort {

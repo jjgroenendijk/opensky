@@ -34,8 +34,8 @@ extension SceneRuntime.Playback {
     /// longer talk, which ends it. Every other scene may always begin.
     mutating func conversationMayBegin() -> Bool {
         guard entry.isConversation, !state.isForced else { return true }
+        guard !endsForDeathFlag() else { return false }
         let partners = partners
-        guard !endsForDeadPartner(partners) else { return false }
         let lines = runtime.pendingLines
         guard
             partners.count == 2,
@@ -57,6 +57,19 @@ extension SceneRuntime.Playback {
         return true
     }
 
+    /// Before its start only the "end on death" flag of an actor counts. A dead partner
+    /// without the flag fails the pair's check once the gap is over.
+    private mutating func endsForDeathFlag() -> Bool {
+        let ends = runtime.filledActors(of: entry).contains { actor, reference in
+            actor.behavior.contains(.deathEnd) && !actor.behavior.contains(.deathPause)
+                && runtime.host?.sceneActorStatus(reference).contains(.dead) == true
+        }
+        if ends {
+            end(.actorBehavior)
+        }
+        return ends
+    }
+
     private mutating func endsForDeadPartner(_ partners: [ReferenceKey]) -> Bool {
         let isDead = partners.contains {
             runtime.host?.sceneActorStatus($0).contains(.dead) == true
@@ -71,8 +84,12 @@ extension SceneRuntime.Playback {
     /// with it the quest.
     private func mayStillTalk(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
         guard let host = runtime.host else { return true }
-        let blocksSpeaker: SceneActorStatus = [.inPlayerDialogue, .farFromPlayer, .talkForbidden]
-        let blocksPartner: SceneActorStatus = [.inCombat, .talkForbidden, .changingSeat]
+        let blocksSpeaker: SceneActorStatus = [
+            .dead, .inPlayerDialogue, .farFromPlayer, .talkForbidden
+        ]
+        let blocksPartner: SceneActorStatus = [
+            .dead, .inCombat, .talkForbidden, .changingSeat
+        ]
         return host.hasLoadedBody(speaker)
             && host.sceneActorStatus(speaker).isDisjoint(with: blocksSpeaker)
             && host.sceneActorStatus(partner).isDisjoint(with: blocksPartner)

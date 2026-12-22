@@ -51,7 +51,7 @@ extension StoryFrameSteps {
     func runScenes(delta: Float) {
         guard delta > 0 else { return }
         state.advanceSceneTime(by: delta)
-        sceneLines.run(sceneLines.runTurning(hosts.scenes.tick))
+        sceneLines.run(sceneFacing.runTurning(hosts.scenes.tick))
         ambientTalk.dropEndedTargets()
         sceneLines.showSceneEmotions(hosts.scenes.sceneEmotions())
     }

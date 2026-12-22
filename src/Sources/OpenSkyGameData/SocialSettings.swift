@@ -28,6 +28,11 @@ nonisolated public struct SocialSettings: Equatable, Sendable {
     public var lookPlayerDistance: Float = 2000
     public var largeCreatureLookDistance: Float = 12000
 
+    /// How far away a head tracks a target.
+    public func lookReach(isLargeCreature: Bool) -> Float {
+        isLargeCreature ? largeCreatureLookDistance : lookDistance
+    }
+
     public static let documentedDefaults = SocialSettings(
         radius: 500, interiorRadius: 500, timerMin: 10, timerMax: 30, triggerDistance: 200,
         observeCombatChance: 10, spectatorRememberSeconds: 5
