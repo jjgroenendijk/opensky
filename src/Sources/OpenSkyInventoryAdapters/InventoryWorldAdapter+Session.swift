@@ -92,6 +92,9 @@ final class InventoryInteractions {
         if action == .take, openBook(interaction) {
             return
         }
+        if leaveSeat(interaction) {
+            return
+        }
         if useBed(interaction) || useFurniture(interaction) || searchCorpse(interaction) {
             return
         }
@@ -103,6 +106,15 @@ final class InventoryInteractions {
         if action == .use, game.inventory.isCrafting {
             game.menuScreens.crafting.open()
         }
+    }
+
+    /// Any furniture makes a player who already sits get up.
+    func leaveSeat(_ interaction: PlacedInteraction) -> Bool {
+        let isFurniture = !interaction.seats.isEmpty || interaction.station != nil
+            || interaction.isBed
+        guard isFurniture, game.furniture.occupancies[.player] != nil else { return false }
+        game.furniture.stand(.player)
+        return true
     }
 
     /// A bed opens the rest menu; an inmate's bed asks to serve the sentence (UESP

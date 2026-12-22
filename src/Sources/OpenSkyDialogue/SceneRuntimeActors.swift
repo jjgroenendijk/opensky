@@ -60,6 +60,15 @@ extension SceneRuntime {
         })
     }
 
+    /// Whether a playing scene holds `reference` with the "no player activation" flag.
+    func blocksActivation(of reference: ReferenceKey) -> Bool {
+        holders(of: reference).contains { scene in
+            filledActors(of: scene).contains {
+                $0.reference == reference && $0.actor.blocksActivation
+            }
+        }
+    }
+
     /// The emotion a playing scene gives each actor it holds: that of the last action in its
     /// list for the actor, running or not. Only a dialogue action has one
     /// (docs/skyrim/dialogue/scenes.md#emotion).

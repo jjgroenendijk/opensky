@@ -49,6 +49,9 @@ extension ScriptWorldAdapter {
             bridge.activations.handleInteraction(event)
             searchAshPileOwner(of: event, bridge: bridge)
         }
+        streamer.activationGate.refusals.register(.scripts) { [weak self] event in
+            self?.state.bridge?.activations.handleRefusal(event)
+        }
         // The streamer tests trigger volumes once per walk-mode frame; each edge
         // queues one event per script on the volume's reference.
         streamer.events.onTriggerTransition.register(.scripts) { [weak self] event in

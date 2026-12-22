@@ -11,10 +11,12 @@ nonisolated public enum RestRefusal: String, Equatable, Sendable, CaseIterable {
     /// A trespass warning was given and the player has not left yet.
     case warnedToLeave = "WarnToLeave"
     case trespass = "Trespass"
-    /// Sleep only: the bed belongs to someone else.
-    case ownedBed = "InOwnedBed"
     case inAir = "InAir"
     case takingHealthDamage = "TakingHealthDamage"
+    /// Sleep only: other actors hold every place of the bed.
+    case bedInUse = "BedInUse"
+    /// Sleep only: the bed belongs to someone else.
+    case ownedBed = "InOwnedBed"
     /// `SetInChargen` turned waiting off.
     case disabled = "Default"
     /// The cell or its worldspace has the Can't Wait flag.
@@ -31,6 +33,7 @@ nonisolated public enum RestRefusal: String, Equatable, Sendable, CaseIterable {
         case .alarm: sleeping ? .sleepWhileAlarm : .waitWhileAlarm
         case .warnedToLeave: sleeping ? .sleepWarnToLeave : .waitWarnToLeave
         case .trespass: sleeping ? .sleepTrespass : .waitTrespass
+        case .bedInUse: .bedInUse
         case .ownedBed: .sleepInOwnedBed
         case .inAir: sleeping ? .sleepInAir : .waitInAir
         case .takingHealthDamage: sleeping ? .sleepTakingHealthDamage : .waitTakingHealthDamage
@@ -47,6 +50,7 @@ nonisolated public enum RestText: String, GameSettingTextKey {
     case sleepWarnToLeave = "sNoSleepWarnToLeave"
     case sleepTrespass = "sNoSleepTrespass"
     case sleepInOwnedBed = "sNoSleepInOwnedBed"
+    case bedInUse = "sObjectInUse"
     case sleepInAir = "sNoSleepInAir"
     case sleepTakingHealthDamage = "sNoSleepTakingHealthDamage"
     case waitHostileActorsNear = "sNoWaitHostileActorsNear"
@@ -69,6 +73,7 @@ nonisolated public enum RestText: String, GameSettingTextKey {
         case .sleepWarnToLeave, .waitWarnToLeave: "You were told to leave; you cannot \(verb)."
         case .sleepTrespass, .waitTrespass: "You are trespassing; you cannot \(verb)."
         case .sleepInOwnedBed: "This bed is not yours."
+        case .bedInUse: "This object is already in use by someone else."
         case .sleepInAir, .waitInAir: "You cannot \(verb) in the air."
         case .sleepTakingHealthDamage, .waitTakingHealthDamage:
             "You are losing health; you cannot \(verb)."
@@ -85,6 +90,8 @@ nonisolated public struct RestContext: Equatable, Sendable {
     public var trespassing = false
     /// A trespass warning is running and the grace period has not ended.
     public var warnedToLeave = false
+    /// Other actors hold every place of the bed the player chose.
+    public var bedInUse = false
     /// The bed the player chose belongs to someone else. False for the wait key.
     public var bedOwnedByOther = false
     public var inAir = false
@@ -129,14 +136,17 @@ nonisolated public enum RestRule {
         if context.trespassing {
             return .trespass
         }
-        if context.bedOwnedByOther {
-            return .ownedBed
-        }
         if context.inAir {
             return .inAir
         }
         if context.takingHealthDamage {
             return .takingHealthDamage
+        }
+        if context.bedInUse {
+            return .bedInUse
+        }
+        if context.bedOwnedByOther {
+            return .ownedBed
         }
         return nil
     }

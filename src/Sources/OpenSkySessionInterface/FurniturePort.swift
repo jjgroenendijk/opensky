@@ -30,3 +30,11 @@ public protocol FurniturePort: AnyObject {
         -> Result<FurnitureOccupancy, FurnitureUseRefusal>
     @discardableResult func vacate(_ actor: ReferenceKey) -> FurnitureOccupancy?
 }
+
+extension FurniturePort {
+    /// Whether actors other than the player sit at or walk to every place of the furniture.
+    public func isFull(_ furniture: ReferenceKey, seats: [FurnitureSeat]) -> Bool {
+        let taken = ledger.holders(of: furniture).values.count { $0 != .player }
+        return taken > 0 && taken >= seats.count(where: \.isEnabled)
+    }
+}

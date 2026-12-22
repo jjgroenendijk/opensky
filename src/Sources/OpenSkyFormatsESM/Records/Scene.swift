@@ -149,6 +149,11 @@ nonisolated extension SceneActor {
         behaviorFlags.map(Behavior.init(rawValue:)) ?? .standard
     }
 
+    /// LNAM 0x01: the player cannot activate this actor while the scene plays.
+    public var blocksActivation: Bool {
+        (flags ?? 0) & 0x01 != 0
+    }
+
     /// LNAM 0x02: the scene does not wait for this actor to leave another scene.
     public var isOptional: Bool {
         (flags ?? 0) & 0x02 != 0

@@ -40,6 +40,19 @@ struct SceneActorTests {
         #expect(actor.behavior == [.deathEnd, .combatEnd, .dialoguePause])
     }
 
+    /// `LNAM` 0x01 keeps the player from using the actor while the scene plays.
+    @Test func aFlaggedActorBlocksActivationWhileItsScenePlays() throws {
+        let blocking = try SceneDriver(timerScene(0x4100, actorFlags: 0x01))
+        #expect(try !blocking.runtime().blocksActivation(of: speaker))
+        try blocking.start()
+        try blocking.tick()
+        #expect(try blocking.runtime().blocksActivation(of: speaker))
+        let open = try SceneDriver(timerScene(0x4101))
+        try open.start()
+        try open.tick()
+        #expect(try !open.runtime().blocksActivation(of: speaker))
+    }
+
     /// Marks both scenes as playing, the second one frame after the first took the actor.
     private func contest(
         _ first: CatalogScene, _ second: CatalogScene
