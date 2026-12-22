@@ -59,8 +59,14 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 split.fixed,
                 refs: resolved.references
             )
+            let walls = solidPrimitives(refs: resolved.references)
+            var solid = doors.fixed.adding(walls)
+            solid.fixedBodyBounds = walls
+                .reduce(products.collision.fixedBodyBounds) { whole, wall in
+                    whole?.union(wall.bounds) ?? wall.bounds
+                }
             return CellCollisionBuild(
-                staticCollision: doors.fixed.adding(solidPrimitives(refs: resolved.references)),
+                staticCollision: solid,
                 triggerVolumes: buildTriggerVolumes(
                     refs: resolved.references, entries: resolved.entries, location: location
                 ),

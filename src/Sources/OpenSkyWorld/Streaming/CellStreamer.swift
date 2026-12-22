@@ -151,6 +151,8 @@ public final class CellStreamer {
         }
     }
 
+    /// The boxes the local map shows, measured by `measureAreaBounds`.
+    public internal(set) var areaBounds = LoadedAreaBounds()
     private(set) var interiorRevision: UInt64 = 0
     /// Each resident parent's activate children, and the resident revisions it was built at.
     var activateChildIndex: (revision: SIMD2<UInt64>, children: [FormID: [ActivateChild]])?
@@ -242,6 +244,7 @@ public final class CellStreamer {
 
     /// Trigger volumes and automatic doors the player stands in, then the world systems.
     private func updatePlayerSpaces(_ capsule: PlayerCapsuleState?, frameTime: Float) {
+        measureAreaBounds()
         profiler.measure("triggers") {
             triggers.updateTriggerOccupancy(capsule)
             transitions.updateAutomaticDoors(feet: capsule?.feetPosition ?? doorState.riderFeet)

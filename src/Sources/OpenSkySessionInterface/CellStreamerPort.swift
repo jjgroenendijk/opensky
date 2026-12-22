@@ -25,6 +25,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     associatedtype TalkTargetingSeam: TalkTargetingSeamPort
     var activationGate: ActivationGateSeam { get set }
     var actorPoseRevision: UInt64 { get }
+    /// The boxes the local map shows.
+    var areaBounds: LoadedAreaBounds { get }
     var composition: CellSceneComposition { get set }
     var currentCellLocation: CellSceneLocation? { get }
     var dynamicBodies: DynamicBodyWorld { get set }

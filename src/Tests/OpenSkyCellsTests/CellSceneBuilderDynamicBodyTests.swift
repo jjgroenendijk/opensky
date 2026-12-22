@@ -133,6 +133,7 @@ extension CellSceneBuilderTests {
 
         #expect(scene.dynamicBodies.isEmpty)
         #expect(scene.staticCollision.stats.shapeCount == 1)
+        #expect(scene.staticCollision.fixedBodyBounds != nil)
     }
 
     /// A static never moves, even where its mesh carries a simulated body, such as
@@ -159,6 +160,7 @@ extension CellSceneBuilderTests {
 
         #expect(scene.dynamicBodies.isEmpty)
         #expect(scene.staticCollision.stats.shapeCount == 1)
+        #expect(scene.staticCollision.fixedBodyBounds != nil)
     }
 
     /// A collision-only build has no runtime reference index behind it, so a
@@ -229,6 +231,39 @@ extension CellSceneBuilderTests {
         let held = build("clutter\\barrel.nif", .keyframed)
         #expect(held.dynamicBodies.isEmpty)
         #expect(held.collision.stats.shapeCount == 1)
+        #expect(held.collision.fixedBodyBounds == nil, "the body has mass, so it is not fixed")
+        #expect(build("clutter\\rock.nif", nil).collision.fixedBodyBounds == nil)
+    }
+
+    /// The map's box takes a body without mass, but not after a script set its motion type.
+    @Test(.enabled(if: Self.hasDevice))
+    func aScriptedMotionTypeLeavesTheFixedBox() throws {
+        try writeLooseFile(
+            "meshes/clutter/wall.nif",
+            Self.clutterNIF(motionSystem: 5, dynamics: NIFCollisionFixture.Dynamics())
+        )
+        let device = try #require(Self.device)
+        let builder = try makeBuilder(
+            pluginData: plugin(
+                temporaryRefs: refrRecord(formID: 0x200, base: 0x100),
+                statRecords: statRecord(formID: 0x100, modelPath: "clutter\\wall.nif")
+            ),
+            device: device
+        )
+        var placement = CellCollisionPlacement(
+            reference: FormID(0x200), modelPath: "clutter\\wall.nif",
+            transform: matrix_identity_float4x4
+        )
+        let location = CellSceneLocation.exterior(CellCoordinate(x: 6, y: -2))
+        let fixed = builder.collisionBuilder.buildCollisionProducts(
+            placements: [placement], location: location
+        )
+        #expect(fixed.collision.fixedBodyBounds != nil)
+        placement.hasScriptedMotion = true
+        let scripted = builder.collisionBuilder.buildCollisionProducts(
+            placements: [placement], location: location
+        )
+        #expect(scripted.collision.fixedBodyBounds == nil)
     }
 
     /// The same movable body with geometry hanging off the node, because the

@@ -27,6 +27,10 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public let scale: Float
     /// The motion type a script set, which overrides the model's own.
     public var motionType: ReferenceMotionType?
+    /// A script set the motion type, so no body of the reference keeps its own.
+    public var hasScriptedMotion = false
+    /// The base is a `STAT`, which never moves.
+    public var isStatic = false
     /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
     public var isNavmeshObstacle = false
 
@@ -56,6 +60,8 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     public var dynamicBodies: [DynamicBodyPlacement] = []
     public var stats = StaticCollisionStats()
     public var navigationObstacles: [NavigationObstaclePiece] = []
+    /// The box around the bodies fixed in place.
+    public var fixedBodyBounds: ModelBounds?
 
     /// The per-model tallies that hold whether or not any body is placed.
     mutating func record(model: NIFCollisionModel) {
@@ -238,6 +244,8 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             // such as wall-mounted antlers (CK wiki, Bethesda Tutorial Clutter).
             placement.motionType = motionTypes[ref.formID]
                 ?? (base.recordType == "STAT" ? .keyframed : nil)
+            placement.isStatic = base.recordType == "STAT"
+            placement.hasScriptedMotion = motionTypes[ref.formID] != nil
             placement.isNavmeshObstacle = base.isNavmeshObstacle
             return placement
         }
@@ -348,6 +356,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             location: location, shapes: accumulator.shapes, stats: stats, buildDurationMS: duration
         )
         collision.navigationObstacles = accumulator.navigationObstacles
+        collision.fixedBodyBounds = accumulator.fixedBodyBounds
         return CellCollisionProducts(collision: collision, dynamicBodies: accumulator.dynamicBodies)
     }
 

@@ -49,6 +49,9 @@ extension CellSceneBuilderTests {
         let scale = NIFCollisionModel.havokToEngineScale
         #expect(abs(shape.bounds.min.x - (100 - 2 * scale)) < 0.01)
         #expect(abs(shape.bounds.max.z - (300 + 2 * scale)) < 0.01)
+        let fixed = try #require(collision.fixedBodyBounds)
+        #expect(abs(fixed.min.x - (-100 - scale)) < 0.01)
+        #expect(abs(fixed.max.z - (300 + 2 * scale)) < 0.01)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func countsDegenerateGeometryAsDecodeFailure() throws {

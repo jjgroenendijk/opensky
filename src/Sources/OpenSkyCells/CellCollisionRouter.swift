@@ -58,6 +58,12 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                 Array(fixed), placement: placement, modelKey: modelKey
             )
         }
+        if !placement.hasScriptedMotion {
+            let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
+            accumulator.fixedBodyBounds = boxes.reduce(accumulator.fixedBodyBounds) { whole, box in
+                whole?.union(box) ?? box
+            }
+        }
         for (bodyIndex, body) in remaining {
             for (shapeIndex, shape) in body.shapes.enumerated() {
                 place(
@@ -71,6 +77,26 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                     materialTypes: materialTypes,
                     into: &accumulator
                 )
+            }
+        }
+    }
+
+    /// The world box of each shape on a body that stays in place, solid or not
+    /// (docs/skyrim/ui/local-map.md).
+    nonisolated private func fixedBodyBounds(
+        of model: NIFCollisionModel, placement: CellCollisionPlacement, modelKey: String
+    ) -> [ModelBounds] {
+        model.bodies.enumerated().flatMap { bodyIndex, body -> [ModelBounds] in
+            guard body.staysInPlace(onStatic: placement.isStatic) else { return [] }
+            return body.shapes.enumerated().flatMap { shapeIndex, shape in
+                owner.collisionPartitionCache.partitions(
+                    key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
+                    geometry: shape.geometry
+                ).partitions.map {
+                    $0.localBounds.transformed(
+                        by: placement.transform * body.transform * shape.transform
+                    )
+                }
             }
         }
     }

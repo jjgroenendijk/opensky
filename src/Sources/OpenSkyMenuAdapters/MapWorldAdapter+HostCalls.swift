@@ -32,12 +32,18 @@ extension MapWorldAdapter.HostCalls {
         game.streamer.isInterior ? nil : game.streamer.worldspaceEditorID
     }
 
-    /// Indoors the exterior grid can stay resident; only the interior's own box counts.
+    /// The land outdoors. An interior, or a world without landscape, takes its fixed bodies,
+    /// grown on each horizontal side.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
-        guard let interior = game.streamer.interiorScene else {
-            return game.streamer.composition.composedBounds()
+        let boxes = game.streamer.areaBounds
+        let world = game.menuRecords?.menuRecords?.worldspaces[game.streamer.worldspaceEditorID]
+        let measuresBodies = game.streamer.isInterior
+            || world?.flags.contains(.noLandscape) == true
+        guard measuresBodies else {
+            return boxes.land.map { ($0.min, $0.max) }
         }
-        return interior.bounds
+        let margin = SIMD3(SIMD2(repeating: LocalMapCamera.interiorMargin), 0)
+        return boxes.fixedBodies.map { ($0.min - margin, $0.max + margin) }
     }
 
     /// The map camera is a world map view when it has perspective.

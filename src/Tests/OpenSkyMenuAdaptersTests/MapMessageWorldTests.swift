@@ -4,7 +4,10 @@ import Foundation
 
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
 import OpenSkyMenuAdapters
 import OpenSkyMenusInterface
 import OpenSkySessionTesting
@@ -48,6 +51,7 @@ struct MapMessageWorldTests {
 
     @Test func theMapViewIsKeptUntilCleared() {
         let map = MapWorldAdapter(game: host)
+        host.fakeStreamer.areaBounds = LoadedAreaBounds()
         map.setMapView(eye: .one, lookAt: .zero, orthographicWidth: 4000)
         #expect(map.mapViewPose?.orthographicWidth == 4000)
         #expect(map.localMapBounds == nil)
@@ -57,16 +61,43 @@ struct MapMessageWorldTests {
         #expect(host.fakeWorldState.resetKindForCalls.map(\.key) == [.player])
     }
 
-    @Test func indoorsTheLocalMapTakesOnlyTheInteriorBounds() {
+    /// The fixed bodies' box grows by 2000 units on each horizontal side.
+    @Test func theLocalMapTakesTheLandOutdoorsAndTheFixedBodiesIndoors() {
         let map = MapWorldAdapter(game: host)
-        host.fakeStreamer.composition.composedBoundsResult = (
-            min: SIMD3(-8192, -8192, 0), max: SIMD3(8192, 8192, 9000)
-        )
+        var boxes = LoadedAreaBounds()
+        boxes.measure(.init(worldspace: "Tamriel", cell: nil), cells: [.init(
+            land: ModelBounds(min: SIMD3(-8192, -8192, 0), max: SIMD3(8192, 8192, 9000)),
+            fixedBodies: ModelBounds(min: SIMD3(0, 0, 0), max: SIMD3(600, 400, 300))
+        )])
+        host.fakeStreamer.areaBounds = boxes
         #expect(map.localMapBounds?.max == SIMD3(8192, 8192, 9000))
-        let interior = FakeCellScenePort()
-        interior.bounds = (min: SIMD3(0, 0, 0), max: SIMD3(600, 400, 300))
-        host.fakeStreamer.interiorScene = interior
-        #expect(map.localMapBounds?.max == SIMD3(600, 400, 300))
+        host.fakeStreamer.isInterior = true
+        #expect(map.localMapBounds?.min == SIMD3(-2000, -2000, 0))
+        #expect(map.localMapBounds?.max == SIMD3(2600, 2400, 300))
+    }
+
+    @Test func aWorldWithoutLandscapeIsMeasuredLikeAnInterior() throws {
+        let world = ESMFixture.recordBytes("WRLD", formID: 0x3C, fields: [
+            ("EDID", ESMFixture.zstring("Sovngarde")), ("DATA", ESMFixture.u8(0x10))
+        ])
+        let records = FakeMenuRecords()
+        records.menuRecords = try MenuRecordData(
+            loadOrder: LoadOrderPlugins([(
+                "Skyrim.esm",
+                ESMFile(data: ESMFixture.tes4() + ESMFixture.topGroup("WRLD", contents: world))
+            )]),
+            settings: GameSettingStore(plugins: [])
+        )
+        host.menuRecords = records
+        host.fakeStreamer.worldspaceEditorID = "Sovngarde"
+        let box = ModelBounds(min: .zero, max: .one)
+        var boxes = LoadedAreaBounds()
+        boxes.measure(
+            .init(worldspace: "Sovngarde", cell: nil), cells: [.init(land: nil, fixedBodies: box)]
+        )
+        host.fakeStreamer.areaBounds = boxes
+        let map = MapWorldAdapter(game: host)
+        #expect(map.localMapBounds?.max == SIMD3(2001, 2001, 1))
     }
 
     @Test func withoutASessionTravelIsRefused() {

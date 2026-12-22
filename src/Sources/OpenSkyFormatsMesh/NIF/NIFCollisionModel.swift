@@ -114,6 +114,22 @@ nonisolated public struct NIFCollisionBody: Sendable {
         dynamics.rawMotionSystem
     }
 
+    /// Whether the body stays in place. The motion byte alone does not say it, because
+    /// vanilla walls have a moving type and no mass (docs/skyrim/formats/nif-rigid-body.md).
+    /// The bodies of a static stay even with mass.
+    public func staysInPlace(onStatic: Bool) -> Bool {
+        guard carrier != .shapePhantom, !isTriggerVolume, collisionLayer != Self.animatedLayer
+        else { return false }
+        return switch dynamics.motionSystem {
+        case .fixed: true
+        case .keyframed, .character: false
+        default: onStatic || !dynamics.hasMass
+        }
+    }
+
+    /// `L_ANIMSTATIC`, whose bodies an animation moves.
+    private static let animatedLayer: UInt8 = 2
+
     /// The Havok layer number of the body's own filter.
     public var collisionLayer: UInt8 {
         rigidBodyFilter.layer & 0x7F

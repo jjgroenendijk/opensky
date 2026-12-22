@@ -47,6 +47,18 @@ struct TerrainHeightFieldTests {
     }
 
     @Test
+    func theBoxSpansTheCellAndItsHeights() throws {
+        var heights = Self.heights(5)
+        heights[7] = -300
+        heights[9] = 900
+        let field = try #require(TerrainHeightField(
+            coordinate: CellCoordinate(x: -1, y: 2), heights: heights
+        ))
+        #expect(field.bounds.min == SIMD3(-4096, 8192, -300))
+        #expect(field.bounds.max == SIMD3(0, 12288, 900))
+    }
+
+    @Test
     func hiddenQuadrantHasNoGround() throws {
         let field = try #require(TerrainHeightField(
             coordinate: CellCoordinate(x: 0, y: 0),

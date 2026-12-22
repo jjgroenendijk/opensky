@@ -1,0 +1,92 @@
+// The local map's boxes: when the streamer measures them, and what stays between.
+
+import OpenSkyCells
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyPhysics
+import OpenSkyRenderCore
+import OpenSkyRendering
+import OpenSkyTerrain
+@testable import OpenSkyWorld
+import OpenSkyWorldFixtures
+import OpenSkyWorldInterface
+import OpenSkyWorldTesting
+import simd
+import Testing
+
+@MainActor
+struct CellStreamerAreaBoundsTests {
+    private static func box(_ size: Float) -> ModelBounds {
+        ModelBounds(min: .zero, max: SIMD3(repeating: size))
+    }
+
+    private static func scene(
+        location: CellSceneLocation? = nil, fixedBodies: ModelBounds?, landHeight: Float? = nil
+    ) throws -> CellScene {
+        var collision = StaticCollisionSet(
+            location: location, shapes: [], stats: StaticCollisionStats()
+        )
+        collision.fixedBodyBounds = fixedBodies
+        let land = try landHeight.map { height in
+            try #require(TerrainHeightField(
+                coordinate: CellCoordinate(x: 0, y: 0),
+                heights: [Float](repeating: height, count: Land.vertexCount)
+            ))
+        }
+        let empty = CellStreamerFixture.cellScene()
+        return CellScene(
+            renderScene: empty.renderScene, summary: empty.summary, bounds: nil,
+            location: location, terrainHeightField: land, staticCollision: collision
+        )
+    }
+
+    @Test func anInteriorIsMeasuredOnce() throws {
+        let streamer = CellStreamerFixture.makeStreamer(runner: ManualCellBuildRunner())
+        let first = CellSceneLocation.interior(FormID(0x10))
+        streamer.interiorScene = try Self.scene(location: first, fixedBodies: nil)
+        streamer.measureAreaBounds()
+        #expect(streamer.areaBounds.fixedBodies == nil)
+        streamer.interiorScene = try Self.scene(location: first, fixedBodies: Self.box(10))
+        streamer.measureAreaBounds()
+        #expect(streamer.areaBounds.fixedBodies == Self.box(10), "an empty cell is tried again")
+        streamer.interiorScene = try Self.scene(location: first, fixedBodies: Self.box(20))
+        streamer.measureAreaBounds()
+        #expect(streamer.areaBounds.fixedBodies == Self.box(10), "a rebuild changes nothing")
+        let second = CellSceneLocation.interior(FormID(0x11))
+        streamer.interiorScene = try Self.scene(location: second, fixedBodies: Self.box(30))
+        streamer.measureAreaBounds()
+        #expect(streamer.areaBounds.fixedBodies == Self.box(30))
+    }
+
+    @Test func anExteriorIsMeasuredWhenItsGridIsIn() throws {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        let cell = CellStreamerFixture.coordinate(0, 0)
+        let camera = CellGridManager.cellCenter(of: cell)
+        streamer.update(cameraPosition: camera)
+        #expect(streamer.areaBounds.land == nil)
+        try runner.complete(cell, with: .success(
+            Self.scene(fixedBodies: Self.box(10), landHeight: 7)
+        ))
+        streamer.update(cameraPosition: camera)
+        #expect(streamer.areaBounds.land?.max == SIMD3(4096, 4096, 7))
+        #expect(streamer.areaBounds.fixedBodies == Self.box(10))
+    }
+
+    @Test func aPlaceWithoutLandKeepsTheOldLand() {
+        var boxes = LoadedAreaBounds()
+        let home = LoadedAreaBounds.Place(worldspace: "Tamriel", cell: nil)
+        boxes.measure(home, cells: [
+            .init(land: Self.box(1), fixedBodies: nil), .init(land: Self.box(2), fixedBodies: nil)
+        ])
+        #expect(boxes.land == Self.box(2))
+        #expect(boxes.isMeasured(home))
+        let inside = LoadedAreaBounds.Place(worldspace: nil, cell: .interior(FormID(1)))
+        boxes.measure(inside, cells: [])
+        #expect(!boxes.isMeasured(inside), "nothing was loaded")
+        boxes.measure(inside, cells: [.init(land: nil, fixedBodies: Self.box(3))])
+        #expect(boxes.land == Self.box(2))
+        #expect(boxes.fixedBodies == Self.box(3))
+    }
+}
