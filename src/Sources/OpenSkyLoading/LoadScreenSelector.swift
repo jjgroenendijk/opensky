@@ -35,13 +35,23 @@ nonisolated struct LoadScreenSelector: Sendable {
     /// game is loaded, the main menu screens count instead of the passing ones. A
     /// screen with conditions is specific: when one counts, only specific screens do.
     func candidates(_ state: GameState) -> [ResolvedRecord<LoadScreen>] {
-        let shown = switch state {
+        Self.specificFirst(shown(state).filter { $0.record.model != nil })
+    }
+
+    /// The screens that may show, with a model or not. Each gives at most one tip.
+    func shown(_ state: GameState) -> [ResolvedRecord<LoadScreen>] {
+        switch state {
         case .noGame: screens.filter(\.record.displaysInMainMenu)
         case .gameLoaded: passing()
         }
-        let modelled = shown.filter { $0.record.model != nil }
-        let specific = modelled.filter { !$0.record.conditions.isEmpty }
-        return specific.isEmpty ? modelled : specific
+    }
+
+    /// The specific screens of `screens`, or all of them when none is specific.
+    static func specificFirst(
+        _ screens: [ResolvedRecord<LoadScreen>]
+    ) -> [ResolvedRecord<LoadScreen>] {
+        let specific = screens.filter { !$0.record.conditions.isEmpty }
+        return specific.isEmpty ? screens : specific
     }
 
     /// One candidate, picked with the seeded generator.
