@@ -126,6 +126,8 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumRandomDoorMemorySize = 11
     /// Smallest `EQLK` entry: the smallest key and cell (8) and an item count (4).
     static let minimumRemovalLockEntrySize = 12
+    /// Smallest `APQL` entry: the smallest key and cell (8) and an item count (4).
+    static let minimumApparatusQualityEntrySize = 12
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).
     static let minimumLeveledRollEntrySize = 12
     /// Smallest `QDNM` entry: the smallest key and cell (8), the message, the quest, and the

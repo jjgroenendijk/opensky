@@ -61,8 +61,8 @@ nonisolated enum OpenSkySaveMotionTypeDecoder: Sendable {
 }
 
 nonisolated extension OpenSkySaveDecoder {
-    /// The chunks that say where a reference is, how it moves, and the level it rolls
-    /// at. False for any other tag.
+    /// The chunks that say where a reference is, how it moves, the level it rolls at, and
+    /// what scripts changed on items. False for any other tag.
     static func applyPlacement(tag: String, payload: Data, to body: inout Body) throws -> Bool {
         switch tag {
         case OpenSkySaveFormat.ChunkTag.relocations:
@@ -75,6 +75,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.doorLinks = try OpenSkySaveDoorLinkDecoder.decodeDoorLinks(payload)
         case OpenSkySaveFormat.ChunkTag.removalLocks:
             body.side.removalLocks = try OpenSkySaveRemovalLockDecoder.decodeRemovalLocks(payload)
+        case OpenSkySaveFormat.ChunkTag.apparatusQualities:
+            body.side.apparatusQualities = try OpenSkySaveApparatusQuality.decode(payload)
         case OpenSkySaveFormat.ChunkTag.leveledRolls:
             body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
         case OpenSkySaveFormat.ChunkTag.questDisplayNames:

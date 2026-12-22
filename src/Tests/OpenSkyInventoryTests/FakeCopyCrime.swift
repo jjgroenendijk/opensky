@@ -9,6 +9,9 @@ import OpenSkyWorldState
 final class FakeCopyCrime: CrimeReporting {
     let owners: [ReferenceKey: ItemOwner]
     private(set) var judged: [ItemOwner] = []
+    private(set) var thefts: [InventoryStack] = []
+    /// Who owns every reference; nil for nobody.
+    var placeOwner: ReferenceOwner?
 
     init(owners: [ReferenceKey: ItemOwner]) {
         self.owners = owners
@@ -21,7 +24,7 @@ final class FakeCopyCrime: CrimeReporting {
     func verdict(
         on _: ReferenceKey, item _: FormID?, by _: ReferenceKey
     ) -> OwnershipVerdict {
-        .unowned
+        placeOwner.map(OwnershipVerdict.forbidden) ?? .unowned
     }
 
     func copyVerdict(
@@ -36,10 +39,11 @@ final class FakeCopyCrime: CrimeReporting {
     }
 
     func reportTheft(
-        of _: (item: FormID, count: Int32), from _: ReferenceKey,
+        of stack: (item: FormID, count: Int32), from _: ReferenceKey,
         owner _: ReferenceOwner?, by _: ReferenceKey
     ) -> CrimeOutcome {
-        .refused(.unwitnessed)
+        thefts.append(InventoryStack(item: stack.item, count: stack.count))
+        return .refused(.unwitnessed)
     }
 
     func reportPickpocket(of _: ReferenceKey, by _: ReferenceKey) -> CrimeOutcome {

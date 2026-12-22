@@ -105,6 +105,7 @@ struct TemperedItemSaveTests {
 
     @Test func noQualityWritesNoChunk() {
         #expect(!encode(ItemCopyState()).contains(Data("TMPR".utf8)))
+        #expect(encode(ItemCopyState()).contains(Data("ICPY".utf8)))
         #expect(encode(ItemCopyState(levels: [sword.rawValue: [2]]))
             .contains(Data("TMPR".utf8)))
     }

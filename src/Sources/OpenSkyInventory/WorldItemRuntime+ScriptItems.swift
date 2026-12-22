@@ -77,12 +77,18 @@ extension WorldItemRuntime {
         _ list: FormID, count: Int32, to holder: InventoryHolder
     ) throws -> [InventoryStack] {
         let roll = inventory.roll(of: holder)
-        let stacks = inventory.baselines.expanded(
+        let owned = inventory.baselines.ownedStacks(
             list, count: count, request: roll.request,
             seed: roll.seed ^ (store.nextJournalSequence &* 0x9E37_79B9_7F4A_7C15)
-        ).filter { isCarryable($0.item) }
+        ).filter { isCarryable($0.stack.item) }
+        let stacks = ReferenceInventoryState(stacks: owned.map(\.stack)).stacks
         guard !stacks.isEmpty else { return [] }
+        let before = inventory.inventory(of: holder)
         try inventory.apply(removing: [], adding: stacks, on: holder)
+        for (item, copies) in ItemCopyState(owned: owned).copies {
+            let item = FormID(item)
+            inventory.recopy(item, in: holder, before: before.count(of: item), arriving: copies)
+        }
         return stacks
     }
 

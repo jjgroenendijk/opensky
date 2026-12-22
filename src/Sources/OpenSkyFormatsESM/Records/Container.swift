@@ -14,11 +14,11 @@ nonisolated public struct ContainerEntry: Equatable, Sendable {
     /// Stack count. Signed on disk; vanilla never writes a negative.
     public let count: Int32
     /// COED owner — an NPC_ or FACT. Nil when the entry is unowned.
-    let owner: FormID?
+    public let owner: FormID?
     /// COED union word: a GLOB FormID for an NPC_ owner, a required
     /// faction rank for a FACT owner. Raw because the decoder cannot tell
     /// which without resolving `owner`'s record type.
-    let ownerCondition: UInt32?
+    public let ownerCondition: UInt32?
     /// COED item condition (health fraction).
     let condition: Float?
 }
