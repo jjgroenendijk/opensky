@@ -106,12 +106,14 @@ extension SceneRuntime {
         holder(of: reference)?.formID
     }
 
-    /// Starts the scene after stopping every playing scene that shares an actor
-    /// with it, as `ForceStart()` does.
+    /// Starts the scene after stopping every playing scene that shares an actor with it, as
+    /// `ForceStart()` does. A playing scene is one of those, so it ends instead.
     @discardableResult
     public func forceStart(_ id: FormID) throws -> [SceneEvent] {
         guard let entry = catalog.scene(id) else { throw SceneError.unknownScene(id) }
-        guard !isPlaying(id) else { return [] }
+        guard dialogue.isRunning(quest: entry.quest) else {
+            throw SceneError.questNotRunning(entry.quest ?? FormID(0))
+        }
         let mine = Set(filledActors(of: entry).map(\.reference))
         var events: [SceneEvent] = []
         for other in playingScenes() where other.formID != id {
@@ -119,7 +121,12 @@ extension SceneRuntime {
                 events += stop(other.formID, reason: .interrupted)
             }
         }
-        return try events + start(id, isForced: true)
+        guard let state = store.component(SceneRuntimeState.self, for: entry.key) else {
+            return try events + start(id, isForced: true)
+        }
+        var playback = Playback(runtime: self, entry: entry, state: state, isNew: false)
+        playback.forceAgain(hasActors: !mine.isEmpty)
+        return events + playback.finish()
     }
 }
 
@@ -143,6 +150,24 @@ extension SceneRuntime.Playback {
             noteWait(.waitingForActors)
         }
         return !waits
+    }
+
+    /// A forced start of this playing scene. Its own actors stop it, and its begin fragment
+    /// runs after its end fragment. A scene without actors goes back to its first phase.
+    mutating func forceAgain(hasActors: Bool) {
+        switch state.stage {
+        case .ending: break
+        case .waiting: state.isForced = true
+        default:
+            if hasActors {
+                end(.interrupted)
+                runFragment(slot: 0x01)
+            } else {
+                releaseActions()
+                state = SceneRuntimeState()
+                state.isForced = true
+            }
+        }
     }
 
     /// Noted once for each scene, so ticks do not flood the trace.

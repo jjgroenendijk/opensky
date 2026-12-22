@@ -213,7 +213,7 @@ extension SceneRuntime {
             }
         }
 
-        private mutating func releaseActions() {
+        mutating func releaseActions() {
             for action in Set(state.running.map(\.action) + state.completed).sorted() {
                 releaseAction(action)
             }
