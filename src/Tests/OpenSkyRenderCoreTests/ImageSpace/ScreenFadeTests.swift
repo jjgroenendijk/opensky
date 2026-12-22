@@ -35,6 +35,17 @@ struct ScreenFadeTests {
         #expect(abs(fade.cover - 0.25) < 0.0001)
     }
 
+    @Test func aWaitThatInterruptsAFadeCountsFromTheEarlierStart() {
+        var fade = ScreenFade()
+        fade.start(fadingOut: true, black: true, delay: 0, duration: 2)
+        fade.advance(1)
+        fade.start(fadingOut: false, black: true, delay: 1.5, duration: 1)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.5) < 0.0001)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.25) < 0.0001)
+    }
+
     @Test func aFadeInShowsTheColourDuringItsWait() {
         var fade = ScreenFade()
         fade.start(fadingOut: false, black: false, delay: 2, duration: 1)

@@ -28,6 +28,12 @@ private final class QuestionWorld: SkillsMenuWorld, SkillsMenuSource {
     var asked: [Box] = []
     var chosen: [ActorValueKind] = []
     var picks = 1
+    /// The fades to black asked for, each with what waits for the black.
+    var fades: [(length: Float, action: (@MainActor () -> Void)?)] = []
+
+    func fadeOverlayToBlack(length: Float, then action: (@MainActor () -> Void)?) {
+        fades.append((length, action))
+    }
 
     var skillsMenuSource: (any SkillsMenuSource)? {
         self
@@ -89,5 +95,25 @@ struct SkillsMenuQuestionTests {
         #expect(world.chosen == [.health])
         #expect(menu.model?.question == nil)
         #expect(!menu.questionAsked)
+    }
+
+    @Test func theMenuOpensOnceTheFadeIsBlack() throws {
+        let world = QuestionWorld()
+        let menuMode = MenuModeController()
+        let menu = SkillsMenuCoordinator(menuMode: menuMode, world: world)
+        #expect(menu.open())
+        #expect(menu.model == nil)
+        #expect(menuMode.topMenu == nil)
+        let fade = try #require(world.fades.first)
+        #expect(fade.length == FadeOverlayTimes.skillsMenuOpen)
+        fade.action?()
+        #expect(menu.model?.page == .levelUp)
+        #expect(menuMode.topMenu == SkillsMenuCoordinator.identifier)
+        #expect(!menu.open())
+        // A second black while the menu is open changes nothing.
+        menu.route(.move(.left))
+        let page = menu.model
+        fade.action?()
+        #expect(menu.model == page)
     }
 }

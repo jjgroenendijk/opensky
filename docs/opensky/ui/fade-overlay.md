@@ -17,4 +17,5 @@ OpenSky draws the door and load fades with the loading screen cover
 while it drops the player's input. Wait opens no fade.
 
 A sleep and a fast travel wait under the black: the hours pass, or the travel starts, once the
-fade out ends. The map closes the same way after Cancel.
+fade out ends. The map closes the same way after Cancel. The skills menu opens the same way: it
+joins the menu stack once the fade out ends.
