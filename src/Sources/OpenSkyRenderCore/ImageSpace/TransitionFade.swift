@@ -71,8 +71,9 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
         SIMD4(0, 0, 0, cover)
     }
 
-    /// A fade that starts part way keeps the cover and the clock of the earlier fade. At
-    /// clear or black it is a new start, from the start value of its own kind.
+    /// A fade that starts part way keeps the cover and the clock of the earlier fade, and
+    /// takes only the share of `length` that is left. At clear or black it is a new start,
+    /// from the start value of its own kind.
     private mutating func begin(target: Float, hold: Float, length: Float) {
         let isPartWay = cover > 0 && cover < 1
         isOpen = true
@@ -80,7 +81,7 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
         elapsed = isPartWay ? elapsed : 0
         self.target = target
         self.hold = Self.seconds(hold)
-        self.length = Self.seconds(length)
+        self.length = Self.seconds(length) * abs(target - from)
         rampStart = max(elapsed, self.hold)
         advance(0)
     }

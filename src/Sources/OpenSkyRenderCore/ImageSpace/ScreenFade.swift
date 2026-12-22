@@ -25,8 +25,8 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
 
     /// A fade in starts covered, so its wait shows the colour, as the wiki example says. A
     /// fade started while one is part way goes on from the current cover, and its wait counts
-    /// from the start of the earlier fade. At clear or covered it starts anew
-    /// (docs/skyrim/ui/fade-overlay.md).
+    /// from the start of the earlier fade. It takes only the share of `duration` that is
+    /// left to cover. At clear or covered it starts anew (docs/skyrim/ui/fade-overlay.md).
     public mutating func start(fadingOut: Bool, black: Bool, delay: Float, duration: Float) {
         colour = black ? .zero : SIMD3(repeating: 1)
         let isPartWay = isRunning && cover > 0 && cover < 1
@@ -38,6 +38,7 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
         let start: Float = fadingOut ? 0 : 1
         from = isPartWay && !holdsOpen ? cover : start
         target = holdsOpen ? start : 1 - start
+        self.duration *= abs(target - from)
         cover = from
         advance(0)
     }

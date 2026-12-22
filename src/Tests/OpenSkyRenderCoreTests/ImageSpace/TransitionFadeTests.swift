@@ -46,8 +46,22 @@ struct TransitionFadeTests {
         fade.advance(0.5)
         fade.fadeOut(length: 1)
         #expect(abs(fade.cover - 0.5) < 0.001)
-        fade.advance(0.5)
+        fade.advance(0.25)
         #expect(abs(fade.cover - 0.75) < 0.001)
+        fade.advance(0.25)
+        #expect(fade.isBlack, "half the cover takes half the time")
+    }
+
+    /// A 0.7 s fade in that takes over at 40 % black takes 0.28 s.
+    @Test func aFadeInTakesOnlyTheShareThatIsLeft() {
+        var fade = TransitionFade()
+        fade.fadeOut(length: 1)
+        fade.advance(0.4)
+        fade.fadeIn(length: FadeOverlayTimes.sleep)
+        fade.advance(0.27)
+        #expect(fade.isOpen)
+        fade.advance(0.011)
+        #expect(!fade.isOpen)
     }
 
     @Test(arguments: [(hold: Float(0.75), left: Float(0.25)), (hold: 0.25, left: 0)])
@@ -59,7 +73,7 @@ struct TransitionFadeTests {
         #expect(left == 0 || fade.cover == 1, "black while hold is left")
         fade.advance(left)
         #expect(abs(fade.cover - 0.5) < 0.001)
-        fade.advance(0.5)
+        fade.advance(0.25)
         #expect(abs(fade.cover - 0.25) < 0.001)
     }
 

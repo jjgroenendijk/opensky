@@ -31,8 +31,10 @@ struct ScreenFadeTests {
         fade.advance(1)
         fade.start(fadingOut: false, black: true, delay: 0, duration: 2)
         #expect(abs(fade.cover - 0.5) < 0.0001)
-        fade.advance(1)
+        fade.advance(0.5)
         #expect(abs(fade.cover - 0.25) < 0.0001)
+        fade.advance(0.5)
+        #expect(!fade.isOpen, "half the cover takes half the time")
     }
 
     @Test func aWaitThatInterruptsAFadeCountsFromTheEarlierStart() {
@@ -43,7 +45,7 @@ struct ScreenFadeTests {
         #expect(fade.cover == 1, "covered while the wait is left")
         fade.advance(0.5)
         #expect(abs(fade.cover - 0.5) < 0.0001)
-        fade.advance(0.5)
+        fade.advance(0.25)
         #expect(abs(fade.cover - 0.25) < 0.0001)
     }
 
