@@ -42,6 +42,23 @@ struct ScriptDataTests {
         #expect(properties[10].value == .booleans([true, false]))
     }
 
+    /// Flags 3 stays on both, because it hides the base's value.
+    @Test("only a placed record drops a property with flags 2")
+    func aPlacedRecordDropsRemovedProperties() throws {
+        let payload = VMADFixture.payload(scripts: [.init("Trap", properties: [
+            .init("Gone", .integer(1), flags: 2), .init("Hidden", .integer(2), flags: 3)
+        ])])
+        for (owner, names) in [
+            ("REFR", ["Hidden"]), ("ACHR", ["Hidden"]), ("PGRE", ["Hidden"]),
+            ("ACTI", ["Gone", "Hidden"]), ("ARMO", ["Gone", "Hidden"])
+        ] as [(FourCC, [String])] {
+            var decoder = ScriptDataDecoder(data: payload, ownerType: owner)
+            let data = try decoder.decode()
+            #expect(data.scripts.first?.properties.map(\.name) == names)
+            #expect(data.skipped.total == 2 - names.count)
+        }
+    }
+
     @Test("decodes both object word orders")
     func decodesBothObjectFormats() throws {
         let object = VMADFixture.object(0x0102_0304, alias: 19, unused: 0xABCD)

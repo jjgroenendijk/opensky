@@ -157,8 +157,9 @@ struct ScriptDataBindingTests {
         #expect(binding.skipped.ranked.first?.name == "unfilled quest alias")
     }
 
-    @Test("removed and unknown VMAD properties preserve PEX defaults")
-    func preservesDefaultsForRemovedAndMissingProperties() throws {
+    /// Only the record of a placed reference drops a property with flags 2, when it loads.
+    @Test("a flags 2 property binds, and an unknown one is skipped")
+    func bindsRemovedPropertiesAndSkipsMissingOnes() throws {
         let runtime = makeRuntime()
         let attached = try script(properties: [
             .init("Count", .integer(99), flags: 2),
@@ -170,13 +171,8 @@ struct ScriptDataBindingTests {
         ) { _ in nil }
         let instance = try #require(runtime.instance(for: bound.handle))
         #expect(instance.value(named: "::count_storage", declaredBy: "BoundScript")
-            == .integer(5))
-        #expect(bound.binding.initialValues.isEmpty)
-        #expect(bound.binding.skipped.total == 2)
-        #expect(bound.binding.skipped.ranked.map(\.name) == [
-            "property missing from PEX",
-            "removed property"
-        ])
+            == .integer(99))
+        #expect(bound.binding.skipped.ranked.map(\.name) == ["property missing from PEX"])
     }
 
     @Test("a full property binds through its setter, and one without a setter is skipped")

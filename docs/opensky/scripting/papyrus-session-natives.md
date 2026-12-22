@@ -182,9 +182,9 @@ The sub-graph natives are in [effect graphs](../animation/effect-graphs.md).
   from an inventory.
 - `OnGrab()` and `OnRelease()` go to a body the player takes or lets go with telekinesis.
 - `OnEquipped(akActor)` and `OnUnequipped(akActor)` go to the item's own base scripts. An item in
-  an inventory has no reference, so OpenSky keeps one persistent instance per base form. As the
-  wiki says, an equip by a script (`EquipItem`, `UnequipItem`, `UnequipAll`, `UnequipItemSlot`)
-  sends neither. An item a scripted equip pushes out of its slot sends nothing either.
+  an inventory has no reference, so OpenSky keeps one persistent instance per base form. An
+  equip and an unequip by a script send them too, also for an item pushed out of its slot
+  ([the order](../../skyrim/scripting/papyrus-session-natives.md#events-of-a-scripted-equip)).
 - `OnPlayerBowShot(akWeapon, akAmmo, afPower, abSunGazing)` goes to the player's scripts when an
   arrow leaves the bow.
 - `OnEnterBleedout()` and the trap contact events are on the

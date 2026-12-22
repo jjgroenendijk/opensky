@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyScriptingInterface
 import OpenSkyWorldInterface
@@ -23,7 +24,14 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 return failure(call, "AddItem needs an item")
             }
             let count = integer(call, at: 1) ?? 1
-            guard let added = bridge.addItem(source, count: count, to: holder) else {
+            let add = { bridge.addItem(source, count: count, to: holder) }
+            // A reference exists already; anything else is made here.
+            let added = if case .reference = source {
+                add()
+            } else {
+                world.inventoryEvents.makingItems(add)
+            }
+            guard let added else {
                 return failure(call, "AddItem could not add the item")
             }
             if !boolean(call, at: 2, default: false) {

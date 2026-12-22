@@ -507,8 +507,11 @@ extension PapyrusWorldStateBridge {
         public var inventoryJournalCursor: UInt64?
         /// The next `Sound.PlayAndWait` token.
         public var latentWaitToken = PapyrusWorldStateBridge.Sounds.firstLatentWaitToken
-        /// Holders a script equipped or unequipped since the last `queueInventoryEvents`.
-        public var scriptedEquipHolders: Set<ReferenceKey> = []
+        /// The journal entries since the last `queueInventoryEvents` in which `AddItem` made
+        /// items from a base form.
+        var madeItemEntries: [Range<UInt64>] = []
+        /// The same for `SetOutfit`, whose new pieces send no `OnItemAdded`.
+        var outfitEntries: [Range<UInt64>] = []
         /// The first journal entry `queueMagicEffectEvents` has not read; nil before its first
         /// call.
         public var effectJournalCursor: UInt64?

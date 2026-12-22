@@ -267,9 +267,9 @@ extension InventoryCoordinator.ScriptItems {
             )
         else { return InventoryResult(false) }
         let inventory = equipment.inventory
-        let kept = Set(pieces.map(\.item))
         let current = coordinator.gearRoutine.outfit(of: holder, in: inventory)
-        for item in current where !kept.contains(item) {
+        // The whole old outfit goes, then the new one comes, then the actor dresses.
+        for item in current {
             let held = inventory.count(of: item, in: holder)
             if held > 0 {
                 _ = move(item, count: held, from: holder, to: nil)
