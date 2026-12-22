@@ -133,10 +133,11 @@ flag `abSpeakInPlayersHead` does depends on the actor's
 | Speaker | Flag off | Flag on |
 | --- | --- | --- |
 | An actor near the player, at the High level | The line starts through the normal speech path, from the actor's mouth | The same. The flag is not read |
-| An actor at a lower level | No sound. Only the fragments of the line's record run | The running voice sound is cut. The line plays at once, without a place |
+| An actor at a lower level | No sound. Only the fragments of the line's record run | The line plays at once, without a place. An old line of the actor plays on, so the two overlap |
 | Not an actor | The reference speaks it, from its place | The reference speaks it, without a place |
 
-- Only the speaker's own speech is cut. Speech of other actors goes on.
+- No speech is cut. When a new line overlaps an old one, the end fragment of the old line does not run.
+  The new line is the actor's current topic, and the speech timer follows it.
 - "Without a place" means the 2D dialogue output of the game's default objects. There is no
   fall-off by distance and no direction. The volume is the full volume of the voice category,
   times the player's voice slider.

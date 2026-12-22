@@ -110,8 +110,9 @@ track removed and its face reset, on the first update after its audio stops. Unt
 actor counts as talking. Example: a script calls `Say` for a second line in the middle of the first.
 The first line plays to its end, and the second is lost.
 
-There is one exception. An actor below the high AI level cuts the old line at once and plays the new
-one when `Say` has "speak in player's head" set.
+There is one exception. An actor below the high AI level plays the new line at once when `Say` has
+"speak in player's head" set. The old line is not cut, so the two overlap
+([Say](../scripting/papyrus-world-reads.md#say)).
 
 A speaker with no loaded body has no lips to move:
 

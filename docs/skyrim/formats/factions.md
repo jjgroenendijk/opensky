@@ -100,9 +100,10 @@ The field grew over record versions, so it is 12, 16, or 20 bytes.
 UESP says `CRVA` is normally required, but `MS08AlikrFaction` has none. Such a faction charges no
 gold, but its crimes are still counted.
 
-These values are where crime gold comes from. It does not come from game settings: the
-install has only two `iCrimeGold*` settings, and neither prices murder, assault, trespass,
-or theft.
+A value that the field is too short to hold is 0.
+
+These values are where crime gold comes from. Only a faction with the flag "crime gold: use defaults"
+(`0x1000`) gets the [default prices](../crime/bounty.md#the-crimes) in place of its own.
 
 Example, `CrimeFactionWhiterun`: murder 1000, assault 40, trespass 5, pickpocket 25, steal
 multiplier 0.5, escape 100, werewolf 1000.

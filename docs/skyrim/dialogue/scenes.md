@@ -224,51 +224,50 @@ A dialogue action has three flags of its own:
 
 | Flag | Name | What it does |
 | --- | --- | --- |
-| `0x8000` | Face target | The line may wait until the speaker's head turns to its listener ([the head turn test](#the-head-turn-test)) |
+| `0x8000` | Face target | The speaker's body may turn to its listener ([facing the listener](#facing-the-listener)) |
 | `0x10000` | Looping | The line is said again after a pause, as described below |
 | `0x20000` | Head-track player | The speaker looks at the player and talks to the player |
 
 Without `0x20000`, the speaker looks at the reference of the action's `HTID` alias, and an
-empty `HTID` clears its head tracking. Without `0x8000`, the line starts at once, whatever way
-the speaker faces.
+empty `HTID` clears its head tracking.
 
-### The head turn test
+### Facing the listener
 
-A dialogue action with the face target flag tests the angle in every scene. Only the horizontal
-plane counts, so height has no part. One side is the forward (+Y) axis of the speaker's head node.
-The other side is the line from the head node to the listener's position. The limit is
-`fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or
-`fAIMaxAngleRangeMovingToStartSceneDialogue` (80 degrees) while the speaker moves at 5 units a
-second or faster. The test runs again in every update until it passes, with no time limit.
+Between NPCs a line starts at once, whatever way the speaker faces. The head looks at the listener
+from the start of the line. Without `0x8000` only the head turns. With it the body turns too, once
+the listener is [out of the head's reach](../animation/head-tracking.md#the-reach-of-the-head): it
+starts above 95 degrees and stops within 5 degrees of the listener. Example: a listener 90 degrees
+to the side moves only the head. One 120 degrees to the side turns the body as well.
+
+The body does not turn when the speaker:
+
+- is the player, has no loaded body, or has a race with `DATA` flag `0x1000`;
+- sits, lies, or uses furniture, follows a path, or is in combat;
+- has no look target, or only its default one;
+- is in the player's dialogue menu, and the listener is not the player;
+- runs one of some package types, such as sleep and "use item at". The full list is not known.
+
+A line can wait only while its speaker still holds the player as its dialogue target, for example
+from a greeting that has not ended. The test then uses the player, not the listener:
 
 ```mermaid
 flowchart TD
-    A{"Speaker has full 3D, there is a target,<br/>and the head can track it?"} -- no --> S[Line starts]
-    A -- yes --> B{Head within the limit?}
+    A{"0x8000 set, the speaker holds the player<br/>as dialogue target, and can track the player?"} -- no --> S[Line starts]
+    A -- yes --> B{"Player within 20 degrees of the head's front,<br/>or 80 when the speaker moves at 5 units a second?"}
     B -- yes --> S
-    B -- no --> C{"Race uses head tracking animations,<br/>head tracking is on, and the behaviour graph<br/>says the look target is out of range?"}
+    B -- no --> C{"The body may turn, and the graph<br/>says the player is out of reach?"}
     C -- yes --> W[Line waits]
     C -- no --> S
 ```
 
-A head cannot track a target that is more than 120 degrees to the side, or more than 180 for the
-actor's own conversation partner. So a speaker 90 degrees off whose graph can still reach the
-listener says its line at once.
+The angle of this test is flat, and the wait has no time limit. The two limits are
+`fAIMinAngleRangeToStartSceneDialogue` and `fAIMaxAngleRangeMovingToStartSceneDialogue`.
 
 A speaker that still says another line is cut off. The voice stops at once, and the new line
 starts on a later update. This happens when the old line comes from another source: a hello,
 idle chatter, a script's `Say`, or another scene. Two lines of one scene never cut each other,
 because an action ends only when its line and the padding after it have ended. A line that was
 not started when its phase ends is lost.
-
-These cases start the line without a turn:
-
-- the speaker and the listener both sit or lie, and neither is the player. One seated speaker alone
-  follows the normal rule;
-- the listener is past the head tracking distance;
-- both ride the same mount.
-
-While the line waits, the body is asked to turn. So a standing speaker turns first and then speaks.
 
 The line also waits while the speaker's body loads.
 
@@ -327,12 +326,12 @@ In each frame the game takes the face of an actor from the first of these that a
 1. The dead or sleeping face, then fear at full strength while it flees, then the combat face.
 2. The emotion of the actor's last response (`TRDT`), when it is not neutral.
 3. The scene emotion: that of the **last action in the scene's list that belongs to this
-   actor**, whether that action runs or not. A package action or a timer action counts as neutral
-   with strength 0.
-4. The normal face from the actor's `Mood`, at 0.5.
+   actor**, whether it runs or not. A package or timer action counts as neutral with strength 0.
+4. While the actor is silent, the normal face from its `Mood`, at 0.5. While it speaks, no shape.
 
-The response emotion is set when a line starts. It stays after the line, on the matching mood shape
-([mood and combat](../actors/face-morphs.md#mood-and-combat)), until the actor's next line starts or
+Emotions 2 and 3 use the `Dialogue*` shapes while the actor speaks, else the `Mood*` shapes
+([mood and combat](../actors/face-morphs.md#mood-and-combat)). The response emotion is set when a
+line starts. It stays after the line until the actor's next line starts or
 its conversation ends. So the scene emotion shows only before the first line and after a neutral
 line. The rule is the same inside and outside a scene.
 

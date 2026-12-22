@@ -25,8 +25,11 @@ The race decides the prompt on a living target, with `DATA` flag `0x800000`
 | Sneaks | Not a teammate, race has the flag | "Pickpocket", opens the pickpocket menu |
 | Sneaks | Not a teammate, already caught the player | `sNoPickPocketAgain` |
 | Sneaks | Not a teammate, race lacks the flag | No prompt |
-| Sneaks | A teammate | No prompt |
-| Does not sneak | | "Talk", when the actor can talk (race flag `0x200000`, or its override) |
+| Sneaks | A teammate, or an actor the player commands | As if the player does not sneak |
+| Does not sneak | | "Talk", when the actor can talk (race flag `0x200000`, or the setting on the reference, which wins over the race). Else no prompt |
+
+What a use without a prompt does is on the [interaction](../world/interaction.md#the-use-of-an-actor)
+page.
 
 ## The chance
 

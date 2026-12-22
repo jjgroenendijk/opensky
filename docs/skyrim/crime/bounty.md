@@ -87,12 +87,11 @@ For a cell owned by an NPC, the game reads the relationship itself. A `RELA` rec
 that says Friend or higher counts, and so does a change by a script. No record means acquaintance, 0.
 For a thing owned by an NPC, friendship does not help: taking it is theft.
 
-Becoming friends also forgives earlier thefts. UESP
-[Skyrim:Crime](https://en.uesp.net/wiki/Skyrim:Crime): "When your disposition raises with someone,
-they will often let you take things from their home. If you had previously stolen any of these
-items, they will also have their stolen status removed from your inventory." So each theft from a
-faction owner records the item and count. Once a friend of that faction covers the item's value,
-those copies lose the stolen flag, and the record goes.
+Becoming friends does not forgive an earlier theft. Nothing is rewritten when a rank changes, and no
+bounty goes. But the game tests "stolen" each time it shows an item
+([owners of a copy](../items/item-copies.md#owners)). So once a friend in the owning faction covers
+the value, the copies of that faction stop showing as stolen. They keep the owner mark, and show as
+stolen again when the friendship is lost.
 
 ## Which crime faction answers for a place
 
@@ -151,7 +150,7 @@ gives the same numbers.
 
 | Crime | Bounty | Source |
 | --- | --- | --- |
-| Theft | Item value x steal multiplier, rounded down | `CRVA`, and UESP "Half of the stolen item's value, rounded down" |
+| Theft | Item value x steal multiplier, rounded down, at least 1 | `CRVA`, and UESP "Half of the stolen item's value, rounded down" |
 | Assault | `CRVA` assault (40 in Whiterun) | `CRVA`, and UESP "Assault ... 40" |
 | Murder | `CRVA` murder (1000) | `CRVA`, and UESP "Murder ... 1000" |
 | Trespass | `CRVA` trespass (5) | `CRVA`, and UESP "Trespassing ... 5" |
@@ -163,7 +162,9 @@ The Creation Kit's Category:Settings page gives them: `iCrimeGoldMurder` 1000,
 0.5, and `iCrimeGoldEscape` 100. A setting a plugin does set wins. The werewolf price has no
 default: the game never reads `iCrimeGoldWerewolf`, so the price stays the one in the `CRVA`, or 0.
 
-Rounding down makes a one-gold item free. Nothing adds a minimum. A faction with no `CRVA`
+A theft costs at least 1 gold when the multiplier is not 0. A `CRVA` that is too short to hold a
+value gives 0 for it. So a 12-byte `CRVA` has a steal multiplier of 0, and a theft costs 0. Such a
+faction also cannot be chosen as the faction of a witness that charges a theft. A faction with no `CRVA`
 charges 0 for every crime, a pickpocket too, but the crime is still counted. Such a faction still
 arrests and attacks on sight. In vanilla only `MS08AlikrFaction` has no `CRVA`.
 
