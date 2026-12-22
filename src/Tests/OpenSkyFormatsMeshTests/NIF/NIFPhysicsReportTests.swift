@@ -74,6 +74,11 @@ struct NIFPhysicsReportTests {
         #expect(carriage?.contains("allowed penetration 0.150") == true)
     }
 
+    /// The top bit of the layer byte is no part of the layer.
+    @Test func theLayerIsTheBodysOwnFilter() {
+        #expect(Self.cart.bodies.map(\.collisionLayer) == [4, 4])
+    }
+
     @Test func listsAConvexHullByItsStoredPointsAndShell() {
         let lines = Self.cart.physicsReport
         #expect(lines.contains(

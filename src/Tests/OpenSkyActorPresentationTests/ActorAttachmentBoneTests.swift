@@ -68,7 +68,11 @@ struct ActorAttachmentBoneTests {
 
     /// With no runtime equipped set, the NPC holds the weapon it carries beside its outfit.
     @Test func anOutfitWearerHoldsItsCarriedWeapon() throws {
-        let visual = try makeResolver().resolve(
+        let sword = EquippableItem(
+            occupancy: EquipmentOccupancy(hands: .rightHand),
+            modelPath: "sword.nif", animationType: .oneHandSword, rating: 7
+        )
+        let visual = try resolver(equipment: makeEquipmentCatalog(extra: [0x600: sword])).resolve(
             appearance: appearance(outfit: 0x400),
             carried: CarriedItems(
                 entries: [ContainerEntry(
