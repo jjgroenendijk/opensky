@@ -109,7 +109,7 @@ protocol SessionPortSet:
     AudioListenerHost, AudioMixHost, CrimeFactionsHost, CrimeJailHost, CrimeActorsHost,
     ProgressionTrainingHost, ProgressionEffectsHost, MapRecordsHost, MapTravelHost, MapQuestsHost,
     DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueSpeakersHost,
-    DialogueOutcomesHost, InventoryReadoutsHost,
+    DialogueOutcomesHost, InventoryDropsHost, InventoryReadoutsHost,
     InventoryPickpocketHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
     InventoryCommandsHost, MiscStatsDaysHost {}
 

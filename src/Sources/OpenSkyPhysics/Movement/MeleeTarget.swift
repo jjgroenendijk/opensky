@@ -1,4 +1,6 @@
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import simd
 
 /// One actor a swing can connect with.
@@ -37,6 +39,17 @@ nonisolated public struct MeleeTarget: Equatable, Sendable {
         return (
             feet + SIMD3(0, 0, radius),
             feet + SIMD3(0, 0, height - radius)
+        )
+    }
+
+    /// The capsule as a collision shape of no reference.
+    public var body: StaticCollisionShape {
+        let (first, second) = segment
+        let radius = max(capsule.radius, 0)
+        return StaticCollisionShape(
+            reference: FormID(0), transform: matrix_identity_float4x4,
+            geometry: .capsule(first: first, second: second, radius: radius),
+            bounds: ModelBounds(min: first - radius, max: second + radius)
         )
     }
 }
