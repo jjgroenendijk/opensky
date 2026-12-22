@@ -85,9 +85,8 @@ roll, and scale. A target Ptr of -1 is resolved by the look-at name.
 
 ## What the controllers drive
 
-- Cinematic cameras. A camera on a path moves by its percent keys. With constant
-  velocity, equal fractions cover equal distances along the points; without it, a fraction
-  picks the point time between the first and last key. A `BSFrustumFOVController` on the
+- Cinematic cameras. A camera on a path moves by its percent keys
+  ([the place on a path](#the-place-on-a-path)). A `BSFrustumFOVController` on the
   camera's chain gives the horizontal field of view in degrees.
 - Sequences. `BSNiAlphaPropertyTestRefController` keys set an animated shape's alpha
   test threshold (0 to 255). `NiFloatExtraDataController` keys feed the
@@ -99,6 +98,26 @@ roll, and scale. A target Ptr of -1 is resolved by the look-at name.
   blend interpolator it points at.
 - Lightning bolts. A `BSProceduralLightningController` is fed by the interpolator IDs
   `Generation`, `Mutation`, `ArcOffset`, `Length`, and `Width`.
+
+### The place on a path
+
+Percent 0 is the start of the path and exactly 1 is its end. Any other value uses only its fraction,
+and a negative one gets 1 added.
+
+Without constant velocity, the percent is compared with the key times as they are. It is not scaled
+between the first and the last key. With constant velocity, equal fractions cover equal distances:
+
+1. The length of a segment is the integral of the curve's speed, with the curve type of the keys. It
+   is not the straight distance between the two points. The integral takes five Gauss-Legendre
+   points:
+
+   | Place in the segment | 0.04691 | 0.23077 | 0.5 | 0.76923 | 0.95309 |
+   | --- | --- | --- | --- | --- | --- |
+   | Weight | 0.11846 | 0.23931 | 0.28444 | 0.23931 | 0.11846 |
+
+2. The percent times the whole length finds the segment.
+3. The place in the segment starts as the linear share of its length. Newton steps, at most 32,
+   correct it until the error is 0.0001 units.
 
 ### Shader property controllers
 

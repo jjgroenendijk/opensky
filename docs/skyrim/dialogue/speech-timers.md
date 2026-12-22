@@ -35,7 +35,16 @@ describes the first three.
 | `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts, [set to 0](conversation-scenes.md#the-gap) when one ends. It has no link to "Repeat while true" ([scenes](scenes.md)) |
 | `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
 
-A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. A
+A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. The
+time counts from the first update after the sound has loaded. The text shows when the line is said to
+the player, or when its output model has no place in the world; else the distance rule holds.
+
+A `Say` with several responses keeps the chosen list. When a response ends, or is cut short, the next
+one plays, and the topic is not looked up again. For a speaker that is not an actor, the output model
+and the "in the head" choice of the call count only for the first response. A later one uses the model
+of its own `INFO`, else the normal 3D dialogue model.
+
+A
 per-actor state bit skips the padding; what sets it is not known. A scene with "Repeat while true"
 goes back to phase 1 at once, with no wait, when its conditions pass after the last phase, and
 ends when they fail.

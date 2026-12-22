@@ -86,7 +86,8 @@ closing time.
 The stored faction follows these rules:
 
 - A new choice is made only while no faction is stored. The first try has no wait, and a later try
-  needs 20 s since the last try.
+  needs 20 s since the last try, also a failed one. These are seconds of unpaused play: menus stop
+  them, and a wait does not add its hours.
 - A stored faction is not tested again.
 - The stored faction goes away when the actor changes cell. The 20 s do not start again then, so
   the actor can be without a faction for up to 20 s.
@@ -96,8 +97,12 @@ Example: a vendor is asked at 19:59 and stores a faction open `8-20`. At 20:05, 
 the vendor still offers services.
 
 The step that opens the barter menu tests neither whether the vendor is loaded nor the faction's
-conditions, so the menu opens. With no vendor faction there is no buy and sell list, and the item
-test passes for every item.
+conditions, so the menu opens. With no vendor faction the menu is not empty:
+
+- The vendor's side shows the actor's own tradable items, with no list filter and no chest.
+- The gold is the actor's own gold.
+- The player's side shows every tradable item. Stolen ones show too, because the test for stolen
+  goods needs a faction.
 
 ## Restocking
 
@@ -169,5 +174,5 @@ the speaker. On the local install, 32 of the 39 scripted `INFO` records with a
 `JobMerchantFaction` condition do this. The native function opens the barter menu with the
 speaker's vendor, so dialogue needs no extra code for barter.
 
-The Creation Kit says the original shows an empty menu for an actor that is not loaded, or whose
-merchant conditions fail.
+The menu of an actor with no vendor faction, loaded or not, shows the actor's
+[own items](#offers-services).

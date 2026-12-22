@@ -100,8 +100,10 @@ These read what a native or the dialogue stored on the actor:
 - `GetAlarmed` (61), `IsTrespassing` (145), `IsActorAVictim` (314), and `GetArrestingActor`
   (657) read the crime state of the current frame.
 - `GetArrestedState` (656) is 1 for the player while a guard confronts them.
-- `GetTrespassWarningLevel` (144) counts the warnings the guard gave under its Guard
-  package ([package schedules](../ai/package-schedules.md#guard)).
+- `GetTrespassWarningLevel` (144) counts the warnings an actor gave under its Guard package
+  ([package schedules](../ai/package-schedules.md#guard)) or by its [aggro
+  radius](../ai/aggro-radius.md). For a home owner it counts the spoken lines of the owner's
+  trespass package. For anything else it is -1.
 - `IsGuard` (125) and `CanPayCrimeGold` (497) use the same guard faction rule as the arrest
   dialogue ([crime](../crime/bounty.md)).
 - `GetDaysInJail` (499) is the length of the last sentence served.
@@ -198,7 +200,8 @@ letter: 88 X, 89 Y, 90 Z.
 
 ## Locations
 
-- `GetDeadCount` (84) counts the dead references of one base form.
+- `GetDeadCount` (84) counts the deaths of one base form. A Papyrus `Reset` lowers the count of a
+  Unique base only ([cell reset](../world/cell-reset.md#a-script-reset-of-one-actor)).
 - `IsPlayerInRegion` (117) reads the regions of the cell the player stands in.
 - `GetMapMarkerVisible` (491) is 1 when the marker reference is visible on the map.
 - `IsLocationLoaded` (625) is 1 when the player stands inside the location or one of its
@@ -225,9 +228,13 @@ Some functions ask about something that happened earlier.
 - `GetGroupMemberCount` (415) counts the actors in the run-on's fight.
 - `GetIsInjured` (645) is 1 when health is below the race's injured health share
   (<https://ck.uesp.net/wiki/GetIsInjured>).
-- `IsAttackType` (697), `GetIsUsedItemType` (247),
-  `GetPlayerAction` (305), `IsSmallBump` (274), and `GetLastBumpDirection` (642) read attack
-  types, item-use reactions, player actions, and bump reactions.
+- `GetIsUsedItemType` (247) is 1 when the kind of the used object has the number of the parameter.
+  The numbers are not the record type numbers: 0 activator, 1 armour, 2 book, 3 container, 4 door,
+  5 ingredient, 6 light, 7 miscellaneous item, 8 static, 10 tree, 12 weapon, 13 NPC, 17 potion or
+  food, 19 key, 20 ammunition, 21 flora, 22 furniture, and 97 soul gem. The vanilla idles use 17
+  (`EatingRoot`, `DrinkingRoot`), 5 (`TableBarDrinkingRoot`), and 4 (`activateDoor`).
+- `IsAttackType` (697), `GetPlayerAction` (305), `IsSmallBump` (274), and `GetLastBumpDirection`
+  (642) read attack types, player actions, and bump reactions.
 - `GetBribeSuccess` (654) and `GetIntimidateSuccess` (655) follow the
   [speech checks](../dialogue/speech-checks.md).
 

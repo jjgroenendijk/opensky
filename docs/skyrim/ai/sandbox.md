@@ -41,8 +41,10 @@ Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.
   random time between `fSandboxBreakfastMin` and `fSandboxBreakfastMax` (then Lunch, then
   Dinner), and lasts between `fSandboxMealDurationMin` and `fSandboxMealDurationMax`. The
   times are rolled once per game day. A meal that starts cuts the current activity short.
-  Inside a meal with a free seat found, the actor almost always eats on a seat. EatStanding asks
-  for the eat loop.
+  Inside a meal with a free seat found, the actor almost always eats on a seat
+  ([eating](#eating)).
+- The centre can move along a chain of references ([a centre that
+  moves](#a-centre-that-moves)).
 - When the Allow Idle Markers input is false, the idle runtime gives the actor no marker.
 - Each pick uses the whole list of [candidates](#candidates), and is random by weight. Allow
   Sitting (default true) admits sit and lean markers, Allow Sleeping admits beds, and Allow
@@ -51,10 +53,37 @@ Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.
   Sleeping, or Furniture activity, then stands and walks on. Only the seat just used is left
   out, so the actor can go from one seat to another.
 
+## A centre that moves
+
+The centre follows its reference. The actor counts at its own position, or at the seat it uses. When
+that is outside the place and no path runs, the actor stops its activity, gets up, and walks to the
+centre. The walk ends within the area radius, but at least 35 units. Furniture that is still inside
+the place keeps its user. A running path is replaced when its goal is outside the radius plus
+`fSandBoxRadiusHysteresis` (50).
+
+The centre can also go along a chain. The first centre needs a link without a keyword to another
+reference, and a patrol idle time (`XPRD`). The sandbox reads that time once, at its start, and
+counts it in real seconds of unpaused play. After that time the centre moves one link each time an
+activity ends. The `XPRD` values of later references are not read. The chain stops at a link that
+points to nothing or to itself. Example: the first centre has an `XPRD` of 30 and links to a second
+and a third. An activity that ends at 40 s moves the centre to the second. The next end moves it to
+the third.
+
 ## Candidates
 
-The game builds the list of possible activities at a random time every 3 to 6 s, or at once when
-it must pick. These two times are built into the program, as are the 6,000 and 100 units below.
+The game builds the list of possible activities only when it picks one. Each list gets a random life
+of 3 to 6 s: a pick inside that time uses it again, and a later pick builds a new one first. Every
+pick tests each entry again with the present place of its object. An entry in another cell or
+worldspace than the centre, further than the radius in 3D, or without a free place gets no weight
+for this pick. It can come back at a later pick. The height limit is not tested again. A seat in use
+is not dropped because it moved, unless the actor is then outside the place.
+
+The life ends early when Allow Eating or Allow Sleeping is switched off during that activity, when
+another actor takes the seat, and when the centre moves on along its link chain. A new pick is also
+forced, with a new list, when the actor is placed as its cell loads, where it can start on a seat,
+and when the game places it during a wait. Example: a list is built at 0 s with a life of 4 s. The
+walk to its chair fails at 2 s, and the next pick uses the same list without that chair. A pick at 5
+s builds a new one. These times are built into the program, as are the 6,000 and 100 units below.
 
 - It takes furniture and idle markers inside the package radius. A radius of 0 searches 6,000
   units.
@@ -91,7 +120,14 @@ The pick is random by weight. Distance has no weight.
 ## Duration values
 
 These are the values in the masters. The base is 0.2, `fSandboxEnergyMult` is 0.05, and
-`fSandboxDurationRangeMult` is 0.25. Without an Energy input, the actor's own Energy is used.
+`fSandboxDurationRangeMult` is 0.25. When the procedure has no Energy input, the Energy of the NPC
+record's AI data is used: a whole number from 0 to 100, read once when the procedure starts. It is
+not an actor value. An input of 0 still counts as an input, and the vanilla `Sandbox` template
+always has one.
+
+The duration is rolled when the activity starts. Its clock starts when the actor sits (`GetSitting`
+is 3) or lies in the bed (`GetSleeping` is 3), at once for eating while standing, and on arrival for
+an idle marker.
 
 | Kind | Multiplier | Change per energy |
 | --- | --- | --- |
@@ -102,11 +138,40 @@ These are the values in the masters. The base is 0.2, `fSandboxEnergyMult` is 0.
 | Eat sitting, eat standing | 1.5 | -0.05 |
 | Wandering | 0.5 | 0.2 |
 
+## Eating
+
+Eat sitting is only the walk to the seat and the sitting down. Once the actor sits, the activity
+changes to eating on that seat, with a new duration. So eat standing means "eat where you are".
+
+The food is one random entry of the default object "Eat Package Default Food", each with the same
+chance. In `Skyrim.esm` that is the list `EatPackageDefaultFood`: a sweetroll, a tomato, a carrot,
+two apples, and two breads. The food must be a potion, a food, or an ingredient. The actor's
+inventory is not used and does not change. Without such an item the activity fails: its entry gets
+no weight, and another activity is picked in the same update.
+
+The actor then performs `ActionIdle` with the food as the target, and the idle tree picks the clip.
+`EatingRoot` needs a food item (`GetIsUsedItemType`) and a `GetRandomPercent` below 50. Its next
+sibling `DrinkingRoot` needs only the food item. So half of the picks eat and half drink. When no
+idle plays, the actor asks again at each update until one plays, and only then it counts as eating.
+The idle of a standing eater stops when the actor starts to move, when the player waits or rests,
+and when the activity ends.
+
+The Eat procedure is different: it takes the item from the inventory before it asks for the idle. So
+the item counts as eaten also when no idle plays.
+
+| Actor | Eats: idle, event | Drinks: idle, event |
+| --- | --- | --- |
+| Sits (`GetSitting` is 3) | `ChairEating`, `ChairEatingStart` | `ChairDrinkingStart`, same event |
+| Sits on the Dawnguard vampire chair | `VampireChairEating`, `ChairVampireEatingStart` | `VampireChairDrinking`, `ChairVampireEatingStart` |
+| Stands | `idleEatingStandingStart`, same event | `IdleDrinkingStandingStart`, `idleDrinkingStandingStart` |
+
+`ChairEatingSoupStart` has no parent in the tree, so this never picks it.
+
 ## Conversation
 
 Allow Conversation is not an activity and changes nothing in the list. When it is true, the
-running package may take part in talks with others, from the start of the procedure. A talk
-between two NPCs in a sandbox reaches the package radius plus 384 units.
+running package may take part in talks with others, from the start of the procedure. Whom the actor
+can talk to is on the [random conversations](../dialogue/random-conversations.md) page.
 
 ## Parameters
 

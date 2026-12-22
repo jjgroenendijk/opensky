@@ -35,6 +35,19 @@ A line with no lip file, or with the response flag for no lip file, starts its a
 Example: a line with a 5-frame lead starts the lip track at 0 s and the audio at
 0.1 + 5/30 = 0.267 s.
 
+## Creature mouths
+
+A speaker whose race lacks the "FaceGen Head" flag has no face morphs. Its lip file sets
+[behaviour graph variables](../formats/lip.md#creature-slots) instead. The speaker must be fully
+simulated.
+
+- The mouth has its own clock. It starts at 0 with the line and adds the frame time at each update.
+  It does not read the audio position.
+- The row is the time times 30, cut to a whole number, with no blend between rows.
+- Before the first row and after the last one, every variable is 0.
+- When the line ends, or another file takes over, all variables are set to 0 once and the lip file is
+  dropped. They stay 0 until the next file runs.
+
 ## How long a line lasts
 
 Every line, from a scene, the AI, a script's `Say`, or the dialogue menu, uses one speech timer
@@ -91,10 +104,22 @@ A line from the AI, such as a hello, a combat bark, or a detection line, is drop
 actor is still talking or its voice still loads. Nothing is queued, and no kind of line has
 priority at this check. Different actors may talk at the same time.
 
-A script's `Say` is dropped the same way. Before that check, `Say` sets the actor's speech timer
-to −1, so the old line ends, with its lip track removed and its face reset, on the first update
-after its audio stops. With "speak in player's head" set, `Say` cuts the old line at once and
-plays the new one.
+A script's `Say` is dropped the same way, while the voice loads and while the actor still talks.
+Before that check, `Say` sets the actor's speech timer to its end, so the old line ends, with its lip
+track removed and its face reset, on the first update after its audio stops. Until that update the
+actor counts as talking. Example: a script calls `Say` for a second line in the middle of the first.
+The first line plays to its end, and the second is lost.
+
+There is one exception. An actor below the high AI level cuts the old line at once and plays the new
+one when `Say` has "speak in player's head" set.
+
+A speaker with no loaded body has no lips to move:
+
+- At the high AI level the line has no audio and a length of 0. It ends on the next update, and its
+  script fragments still run.
+- Below the high AI level, without "speak in player's head", only the fragments run.
+
+The length from the number of characters is only for a speaker with a loaded body and no voice file.
 
 A line is never started when the speaker is farther than the voice output model's maximum distance
 from the listener on any one axis, a box rather than a sphere. A distance equal to the maximum
@@ -109,10 +134,19 @@ NPC uses the "Dialogue Output Model (3D)" default object, `SOMDialogue3DDefault`
 whose maximum distance is 3000. The player uses "Dialogue Output Model (2D)", `SOMDialogue2D`,
 which has no `ANAM` and so no limit. The voice type plays no part.
 
-Voices close to the listener are made easier to hear. A voice within 250 units of the listener
-counts as highlighted; every other voice is in a non-highlighted group. While any highlighted
-voice plays, the non-highlighted group is turned down by 12 dB; otherwise it plays at full volume.
-The change takes 0.5 s, and a voice leaves the highlighted list 0.5 s before its audio ends. The
-player's dialogue partner is left out of these groups: it moves to the dialogue sound category
-with a 1 s fade. A voice without a place, and the player's own voice, neither count nor get quieter.
-These lower the volume only; they never stop a line.
+Voices close to the listener are made easier to hear. The normal speech of an actor nearer than 250
+units, that is not in a conversation, counts as highlighted. The speech of actors farther away is
+in a non-highlighted group. While any highlighted voice plays, the non-highlighted group is turned
+down by 12 dB; otherwise it plays at full volume. The change takes 0.5 s, and a voice leaves the
+highlighted list 0.5 s before its audio ends. The distance is measured to an NPC's feet, whatever
+voice output model it uses.
+
+These voices are in neither group, so they turn nothing down and are not turned down:
+
+- a talking object that is not an actor;
+- a `Say` in the player's head by an actor below the high AI level;
+- the player's own voice and the player's dialogue partner, which are in the dialogue sound category.
+
+How a new line starts, and when a line fades between groups, is on the
+[sound mix](../audio/sound-mix.md#the-dialogue-menu) page. These rules lower the volume only; they
+never stop a line.

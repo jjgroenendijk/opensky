@@ -41,9 +41,14 @@ The game picks a screen when the loading menu opens:
 2. A screen with conditions counts as a specific screen. If any specific screen is a
    candidate, the game picks at random among the specific ones only. Otherwise it picks at
    random among all candidates.
-3. The chosen screen's tip shows first. Each later tip request from the loading movie picks
-   another random screen's tip. An option, off by default, uses up every specific screen
-   before one repeats.
+3. The chosen screen's tip shows first. Each later tip request from the loading movie picks a
+   random screen that gave no tip yet, from all screens that may show, also those without a
+   model. So no tip comes twice in one loading screen. When every screen gave its tip, the last
+   one stays.
+
+When no candidate has a model, no screen is chosen. The first tip then comes from a specific
+screen when there is one, and the later tips from all the others. Each opening of the menu starts
+again with all screens: nothing is remembered from the last one.
 
 ## On the install
 

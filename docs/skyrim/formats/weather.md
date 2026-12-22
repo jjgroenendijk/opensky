@@ -210,14 +210,22 @@ and Skyrim SE does not use it.
 `RDMP` names a place in an exterior world. The game takes the first of these that gives a name:
 
 1. When a cell is loaded at the point: the map name of that cell's regions, merged by priority,
-   else the cell's name.
+   else the cell's name. A cell counts as loaded while it is in memory, also when the player is
+   indoors: the cells around an entrance often stay in the cell buffer after the player walks in.
 2. When no cell is loaded there: the map name of the highest-priority region whose area holds the
    point. A region with the override flag beats one without.
 3. The world's name.
 4. The built-in text "Wilderness".
 
-This name is the location the load menu shows for a save, the name of a map entry with no name
-of its own, and the name a general location lookup gives for a reference.
+For a point in an interior the name is the cell's name. The game shows the name in four places:
+
+- the location of a save, in the load menu;
+- the prompt of a load door, locked or not, for a door with no
+  [transition name](../world/doors.md#load-doors) of its own;
+- the place name on the HUD when the player comes near an auto-load door, by the same rule;
+- the label of a load door on the local map, by the same rule.
+
+For a door, the name is taken where the arrival door stands, not where the player stands.
 
 Seven vanilla regions
 have an `RDMP`: Markarth, Riften, Solitude, Whiterun, Windhelm, and "Skyrim" twice. `ICON` is kept

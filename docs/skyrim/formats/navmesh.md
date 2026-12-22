@@ -161,13 +161,19 @@ A piece whose body moves, such as an animated gate or a pushed cart, is cut agai
 of these are true:
 
 - it moved more than 5 units, or turned more than 5 degrees, since its last cut;
-- at least 1 s has passed since that cut. The INI default sets the 1 s.
+- at least 1 s has passed since that cut. The INI default sets the 1 s. Each piece has its own time.
 
 A body the physics moves counts as moving only while the physics engine keeps it awake. When it
-goes to sleep, it is cut again at once, and it leaves the list of moving pieces.
+goes to sleep, it is cut again without the 1 s, and it leaves the list of moving pieces.
 
-Cuts reach the navmesh in batches, no more often than once every 0.5 s. While a batch is being
-built, no move checks run.
+Cuts reach the navmesh in batches. A new batch starts at the earliest 0.5 s after the last one was
+finished, so the first door in a quiet time starts its cut on that same frame. The work runs in the
+background, and the cut shows when it is done. A door that opens during a batch waits for the next
+one. The 0.5 s is one clock for the whole game. A batch also waits while a navmesh it must cut is
+not ready yet. When a cell has loaded in full, the game does not wait for the clock and finishes the
+waiting work at once. While a batch is being built, no move checks run; the changes come after it.
+Example: a second door opens while the first one's cut is being built. Its cut starts 0.5 s after
+that batch ends.
 
 A piece stores its body and the reference's FormID, nothing door-specific. Each cut triangle keeps
 a list of the pieces on it. A door and an obstacle reference look the same to the search; only the
@@ -186,8 +192,13 @@ Doors and obstacle references cut the same way. Each collision body is cut on it
 4. The box's thinnest side, in its own frame, is shrunk by 0.49 of its length on each side, so
    the box becomes a slab about 2% as thick, through the middle. No actor radius and no other
    margin is added.
-5. In an exterior cell, a corner within 15 units of a cell border (a multiple of 4096 on x or y)
-   is pushed 30 units in the positive direction on that axis.
+
+In an exterior cell, a corner just past a cell border is pushed 30 units in the positive direction.
+This happens before the boxes of step 3 are measured. The x and the y of each of the 8 corners are
+tested apart, along the world axes: the remainder of the coordinate divided by 4096, with its sign
+kept, must be less than 15 units from 0. So above 0 only the side away from 0 moves: 4100 becomes
+4130, and 4090 stays. Below 0 it is also the side away from 0, and the push crosses the border: -4100
+becomes -4070. At coordinate 0 both sides move.
 
 A triangle that already has flag `0x20` is skipped. A triangle is tested in two steps:
 

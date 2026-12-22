@@ -66,13 +66,22 @@ For the player in a kill camera, the reach is also multiplied by `fVATSMeleeReac
 each attack against a cone from its [attack data](attack-data.md#the-hit-cone): a half-angle of the
 `ATKD` strike angle (default 35 degrees), turned by the attack angle.
 
+The distance is 3D, from centre to centre, less both radii. When both actors swim and their bodies
+overlap in height, the flat distance counts instead. The reach is the same as on land.
+
 ## Targets
 
 A swing hits one target. The CK wiki "Perk Entry Point" page says the game's default swing is
 "akin to firing a single invisible bullet". An NPC hits only its combat target. An attacker with
 no combat target, normally the player, hits the actor with the smallest angle from its heading,
 not the nearest one. The `Set Sweep Attack` perk entry point (the Sweep perk) adds every other
-actor in reach and within twice the cone ([the hit cone](attack-data.md#the-hit-cone)).
+actor in reach and within twice the cone ([the hit cone](attack-data.md#the-hit-cone)). It works for
+an NPC with the perk too. Each extra target gets its own full hit: damage, armour, block, and stagger.
+
+An NPC in combat hurts only its combat targets. Its hit on any other actor does no damage and no
+stagger, and only the contact effect and sound follow. So a sweeping NPC hurts all its enemies in the
+arc and none of its allies. The player has no such rule: the player's sweep hurts everyone, followers
+too.
 
 ## Damage
 
@@ -118,8 +127,9 @@ in the set, the hit has no impact. When the player is the attacker of a normal h
 a second sound (`NAM1`) plays that one in place of its main sound. A bash falls back from the
 shield's `BIDS` to the weapon's `BIDS`, then to the equipped weapon's. A hit blocked by a weapon
 with no `BAMT` has no impact.
-The blood spray is the impact's model and the blood decal its texture set; race flag `0x2000`
-drops the spray and `0x4000` the decal ([race data](../formats/race-data.md)).
+The blood spray is the impact's model and the blood decal its texture set. A race with both
+flags `0x2000` and `0x4000` shows no blood step at all; one flag alone changes nothing
+([blood around a hit](../formats/body-parts.md#blood-around-a-hit)).
 
 The game's two-button rules, with left, dual, and power attacks, are in
 [attack input](attack-input.md).

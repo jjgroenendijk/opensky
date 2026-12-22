@@ -67,8 +67,8 @@ flowchart TD
 
 Vanilla depends on this rule. At Helgen, the Imperial soldiers and the Stormcloak prisoners are in
 `CWImperialFaction` and `CWSonsFaction`, which are enemies, and both sides are also in
-`MQ101TemporaryFriendsFaction`, whose only relation is Friend to itself. The shared Friend pair makes
-them Friends, so nobody fights during the execution. `MQ103TemporaryFriendsFaction` and
+`MQ101TemporaryFriendsFaction`, whose only relation is Friend to itself. The shared Friend pair
+makes them Friends, so nobody fights during the execution. `MQ103TemporaryFriendsFaction` and
 `MQ306TemporaryFriendsFaction` work the same way.
 
 Worked example: an Imperial Soldier regards a Stormcloak prisoner. No `RELA` record names them, so
@@ -124,20 +124,26 @@ reaction is worked out on every call and nothing is stored.
 Two resets clear the stored reactions:
 
 - A full reset for one actor works only when that actor is at the High level. It clears its
-  records, every High-level actor's record about it, and the player's record about it. Each of
-  them then runs detection again at once.
+  records, every High-level actor's record about it, and the player's record about it. The actor and
+  each one that had such a record run detection again at their next detection update. An actor with
+  no record about it does not look earlier.
 - A smaller reset clears only some records, as in the table below.
 
 A full reset of an actor happens when:
 
 - its faction membership or rank changes, by script or by console, for example through
-  `RemoveFromAllFactions`;
+  `RemoveFromAllFactions`. This holds for any actor;
 - the actor is the player, and the "player is an enemy" mark of a crime faction is set, cleared,
   or runs out;
 - the actor is the player, and an actor's own "angry with the player" mark changes. That happens
   when combat with the player or an alarm about the player starts or stops, and when the marked
   actor dies or is resurrected;
 - the actor is the player, and a Disguise effect on the player starts or ends.
+
+A Disguise works for the player only, and does nothing for an NPC that has it. At its start the
+effect's target is stored as the player's disguise, the player gets one full reset, and a target
+that is hostile to the player stops combat. At its end the disguise is cleared and the player gets a
+full reset, but only when the stored actor is still the one of this effect.
 
 | Cause | What is cleared |
 | --- | --- |

@@ -45,6 +45,25 @@ lives there. A door in the same house does not.
   not checked.
 - Only the reference's own rank requirement is checked, never one for the cell or the zone.
 
+### What is a theft
+
+- **From a container.** Only the container's own verdict counts, tested once when it opens. When the
+  player may not take from it, each copy without an owner gets the container's owner as its mark, but
+  gold and ammunition do not. One theft is reported for the total when the menu closes. Putting an
+  item back does not lower the total. When the player may take from it, nothing in it is a theft,
+  also an item that is marked as somebody else's.
+- **From the world.** The player may take a thing that is the player's own, that belongs to a faction
+  the player is in, or that a friend in the owner faction allows. An allowed take removes the owner.
+- **From a dead body.** It is never a theft. The item keeps its mark.
+- **An owned plant.** Harvesting is a theft. A plain ingredient gets the plant's owner as its mark
+  and gives one report. A leveled harvest gives one report for each item, and no mark.
+- **By a follower.** The item gets no mark, and the player is charged. Another NPC that takes a thing
+  that is not its own keeps the mark, and no crime is reported.
+
+A loaded victim that sees a theft can warn the player instead of adding a bounty, when the player is
+in no scene. That happens at most twice in one game. A second theft on the same day is a full crime
+at once. Horses and leveled harvests have no warning.
+
 ### Friends let the player take cheap things
 
 A friend lets the player take an item from their faction's property without theft, up to a gold
@@ -64,9 +83,9 @@ change the old rank is taken off, when it was Friend or higher, and the new one 
 faction the NPC is in at that moment. The **lowest** friendly rank present in the faction decides.
 So a faction with one Friend and one Lover allows 25 gold. An item worth more is theft as before.
 
-For a thing or a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of
-`Skyrim.esm` that says Friend or higher counts, and so does a change by a script. No record means
-acquaintance, 0.
+For a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of `Skyrim.esm`
+that says Friend or higher counts, and so does a change by a script. No record means acquaintance, 0.
+For a thing owned by an NPC, friendship does not help: taking it is theft.
 
 Becoming friends also forgives earlier thefts. UESP
 [Skyrim:Crime](https://en.uesp.net/wiki/Skyrim:Crime): "When your disposition raises with someone,
@@ -107,9 +126,17 @@ escape. The ledger counts each kind, the werewolf change too.
 The change is a crime only when somebody sees it. `Game.SendWereWolfTransformation` "has an
 actor in high who can detect the player call a werewolf crime against the player"
 (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>). The Creation Kit's Crime page
-calls it a "Special Crime". Only the first seen change costs gold: "The bounty is only incurred
-for the first witnessed transformation" (UESP [Crime](https://en.uesp.net/wiki/Skyrim:Crime)).
-UESP does not say whether "first" is per hold or for the whole game. The "Werewolf
+calls it a "Special Crime". Each call charges the crime faction of its first witness once, and a
+later call can charge again. The faction is the one a script set on the witness, else the one of its
+`NPC_` record. A witness with neither gives the charge to the owner of its own placed reference
+(`XOWN`), which is almost never set on an actor:
+
+- a faction: the crime faction of its living, loaded member nearest to the player;
+- an NPC: that actor's crime faction, else the one of its `NPC_` record.
+
+The owner of the cell is not used. With no owner either, no faction gets a bounty and no message
+shows. The call still ends at that witness: it asks no other one, even when one with a crime faction
+stands near, and the crime still counts. The "Werewolf
 Transformations" stat is the change script's own count. See [beast forms](../actors/beast-forms.md).
 
 A crime by the player that costs gold shows a HUD notice: the gold, the `sAddCrimeGold` words
@@ -133,11 +160,12 @@ gives the same numbers.
 A faction with the "Use Defaults" flag ignores its own `CRVA` and charges the default prices.
 The Creation Kit's Category:Settings page gives them: `iCrimeGoldMurder` 1000,
 `iCrimeGoldAttack` 40, `iCrimeGoldTrespass` 5, `iCrimeGoldPickpocket` 25, `fCrimeGoldSteal`
-0.5, `iCrimeGoldEscape` 100, and `iCrimeGoldWerewolf` 1000. The install sets only the last two,
-so the others fall back to the wiki's values. A setting a plugin does set wins.
+0.5, and `iCrimeGoldEscape` 100. A setting a plugin does set wins. The werewolf price has no
+default: the game never reads `iCrimeGoldWerewolf`, so the price stays the one in the `CRVA`, or 0.
 
 Rounding down makes a one-gold item free. Nothing adds a minimum. A faction with no `CRVA`
-charges nothing, but the crime is still counted.
+charges 0 for every crime, a pickpocket too, but the crime is still counted. Such a faction still
+arrests and attacks on sight. In vanilla only `MS08AlikrFaction` has no `CRVA`.
 
 Faction flags control the charge. `trackCrime` must be set. The ignore bit for the crime
 (`ignoreStealing`, `ignoreAssault`, `ignoreMurder`, `ignoreTrespass`) must be clear. A faction
@@ -194,9 +222,9 @@ UESP goes on: "if your attack is a one-hit kill then you will only be charged wi
 ## Trespass
 
 UESP "Skyrim:Crime": an owner who sees the player in a private place first warns them, and charges
-the trespass if they stay 30 seconds. The setting `iTrespassWarnings` is 2. The CK wiki
-"Category:Settings" describes `fAITrespassWarningTimer` (5 s) as the "Time before an NPC will call
-the guards when the player is trespassing in their home"
+the trespass if they stay 30 seconds. The setting `iTrespassWarnings` is 2; it is not in
+`Skyrim.esm`. The CK wiki "Category:Settings" describes `fAITrespassWarningTimer` (5 s) as the "Time
+before an NPC will call the guards when the player is trespassing in their home"
 (<https://ck.uesp.net/wiki/Category:Settings>). `fWarningTimer` is 5 s; the wiki names no use for
 it. The first witness also speaks its trespass line (`DIAL` subtype `TRES`) when one passes its
 conditions. The grace period runs on real seconds.
@@ -279,8 +307,29 @@ when the cell is public, when the package has no warning option, or when the cel
 - would be an enemy if the NPC were more aggressive.
 
 With a stranger there, the NPC unlocks the doors instead, marks the cell, and gets the package that
-warns the stranger. It tries again on the next update, and it also waits while the detection data
-of a candidate is not ready. Without a stranger it locks each door once and ends.
+warns the stranger. It also waits while the detection data of a candidate is not ready. Without a
+stranger it locks each door once and ends.
+
+The warning option is the second input of the LockDoors procedure, a Bool that the vanilla templates
+call "Warn Before Locking?". A procedure without the input warns. The NPC must also be at the High
+[AI process level](../ai/ai-process-levels.md).
+
+The warning package has no time limit: the NPC goes after the stranger inside the cell. It ends when
+the stranger leaves the cell, dies, or is disabled or deleted, when the NPC leaves the cell, when
+the cell loses its "warned to leave" state, or when something more urgent such as combat takes over.
+The NPC then looks for a stranger again.
+
+The "warned to leave" mark is on the interior cell, not on the player. While it is set, the player
+cannot wait or sleep there. It has no timer, and it goes in one of these ways:
+
+- The warning package ends.
+- The last owner in the cell leaves it. The owner's doors are locked and the mark goes. An owner is
+  an NPC that owns the cell, or that is in the cell's owner list.
+- An owned load door of the cell is locked or unlocked by its owner, or by a script or the console as
+  the owner. This clears both cells of the door.
+
+An owner that still sees a stranger unlocks the doors first and sets the mark after that. So the
+mark stays until the stranger is gone.
 
 ## Lockpicking
 

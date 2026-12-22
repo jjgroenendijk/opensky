@@ -74,13 +74,17 @@ While it warns:
   gravity, within 10 degrees. It does not pull the string and plays no aim idle. With a melee
   weapon, bare hands, or a spell, it turns to face the target's position. A mage does not ready
   its spell.
-- A timer runs while the target is inside any distance. Every 5 s (a value built into the
-  program) the actor says a warning line. The line needs the actor to face the target within 20
-  degrees (80 while moving) and to detect it. The timer then starts again.
-- The warning counts only inside the Warn/Attack distance. `GetTrespassWarningLevel` returns
+- A timer runs while the target is inside any distance. Every `fWarningTimer` seconds (5) the actor
+  says a warning line. The line needs the actor to face the target within 20 degrees (80 while
+  moving) and to detect it at that moment. The timer then starts again. If the actor does not face
+  or detect the target, there is no line and no count, and the timer does not start again: the actor
+  tries again at each update.
+- The warning counts only inside the Warn/Attack distance. Outside it, inside the Warn distance, the
+  line is said and the timer starts again, but nothing is counted. `GetTrespassWarningLevel` returns
   the count, and `GetActorAggroRadiusViolated` returns 1 while the actor warns.
-- At a timer end with more than 2 warnings counted, the actor attacks. So it warns three
-  times and attacks after about 20 s. Inside the Warn distance alone it warns for ever.
+- At a timer end with more than 2 warnings counted, the actor attacks, unless the target is in the
+  Warn distance alone. So it warns three times and attacks after about 20 s. Inside the Warn
+  distance alone it warns for ever.
 - Inside the Attack distance it attacks at once.
 - An actor with Aggression 0 and Confidence 0, both together, flees where another would attack.
   This applies at two moments: when a warning turns into an attack, and when a shot of the player
@@ -99,5 +103,5 @@ While it warns:
   gone or dead, or when the actor has not detected it for more than 5 s.
 - An actor that is attacked while it warns attacks (the wiki).
 
-The line has the Trespass subtype (`TRES`) and is aimed at the target. A running package of the
-guard kind with its own warning data replaces the 2 by its own number.
+The line has the Trespass subtype (`TRES`) and is aimed at the target. The Guard procedure warns by
+these rules too, with its own three distances ([guard](package-schedules.md#guard)).

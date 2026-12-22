@@ -1,11 +1,34 @@
 ---
 type: Game Behaviour
 title: Papyrus session natives and engine events
-description: How KnockAreaEffect staggers actors in a radius and when Game.IsPlayerSungazing is true.
+description: How KnockAreaEffect staggers actors in a radius, when Game.IsPlayerSungazing is true,
+  where TakeScreenshot writes, and the event order of a scripted equip.
 tags: [engine, papyrus, session, events]
 ---
 
 # Papyrus session natives and engine events
+
+## TakeScreenshot
+
+`Debug.TakeScreenshot(asFilename)` writes the file `asFilename` + `.bmp` in the game folder. The
+content is a TGA image, whatever the name says. A file with that name is overwritten. An empty name
+writes nothing. Example: `TakeScreenshot("inn")` writes `inn.bmp`, and a second call replaces it.
+
+## Events of a scripted equip
+
+An item that a scripted equip pushes out of its slot gets its unequip events, all before the equip
+events of the new item:
+
+1. for each item pushed out: `OnObjectUnequipped` on the actor, then `OnUnequipped` on the item;
+2. `OnObjectEquipped` on the actor, then `OnEquipped` on the new item.
+
+Example: an actor wears a fur helmet, and a script equips an iron helmet. The order is
+`OnObjectUnequipped(fur)`, `OnUnequipped` on the fur helmet, `OnObjectEquipped(iron)`, `OnEquipped`
+on the iron helmet.
+
+`SetOutfit` first removes every copy that the old outfit made, each with its unequip events and
+`OnItemRemoved`. Then it makes the new pieces, with no `OnItemAdded`, and equips them one by one. The
+[outfit rules](../items/inventory-state.md#outfits) give the details.
 
 ## KnockAreaEffect
 
@@ -19,7 +42,9 @@ tags: [engine, papyrus, session, events]
   - The actor then starts the normal stagger ([starting a
     stagger](../combat/hit-reactions.md#starting-a-stagger)), with `staggerDirection` 0, as if hit
     from the front. The "No Knockdowns" race flag is not read. An actor already staggered, dead,
-    unconscious, restrained, or knocked down is skipped.
+    dying, unconscious, paralysed, restrained, or knocked down is skipped. A reanimated actor counts
+    as living, and an actor that is getting up is hit. A stagger that already runs goes on
+    unchanged. The mark of a stagger ends with its animation, or after 3 s.
   - Example: Helgen's tower wall calls it with magnitude 1 and r = 1.5 × the wall's length. An
     actor at half of r staggers with 0.75, an actor at 90 % of r with 0.19.
 

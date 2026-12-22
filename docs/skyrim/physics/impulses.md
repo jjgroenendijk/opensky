@@ -112,13 +112,13 @@ A contact does no damage when:
 Whether one contact hurts once or every frame while the two touch is not known.
 
 A second rule handles a contact between a body and a reference that is not an actor. It runs for
-each side of the pair, and only when the struck reference carries a flag; this is most likely the
-destructible path. Here the speed is the separating speed at the contact point, the other body's
-mass counts, and a body with no mass counts as 10,000, the top tier. Its 500 is in the physics
-engine's own units. One unit is 69.99 game units, so 500 is about 35,000 game units per second, and
-this damage almost never happens. The same contact sends an impact
-event only when the separating speed times 69.99 is at least 60, except between some collision
-layer pairs.
+each side of the pair, and only when the struck reference is destructible. Here the speed is the
+closing speed along the contact normal, the other body's mass counts, and a body with no mass counts
+as 10,000, the top tier. Its 500 is in metres per second of the physics engine, about 35,000 game
+units per second, so this damage does not happen in play
+([physics impacts](../scripting/papyrus-destruction.md#physics-impacts)). The same contact sends an
+impact event only when the separating speed times 69.99 is at least 60, except between some
+collision layer pairs.
 
 For the second rule, the struck reference must also not be destroyed and not be an actor. Neither
 side may be a projectile.
@@ -131,9 +131,9 @@ flowchart TD
     O -- no --> S{Speed above 500?}
     S -- no --> N
     S -- yes --> D[Tier damage times 1 + 0.0001 x speed]
-    A -- no --> F{Struck reference has the flag?}
+    A -- no --> F{Struck reference is destructible?}
     F -- no --> N
-    F -- yes --> P[Separating speed and the other body's mass; no mass counts as 10,000]
+    F -- yes --> P[Closing speed and the other body's mass; no mass counts as 10,000]
 ```
 
 ## Water

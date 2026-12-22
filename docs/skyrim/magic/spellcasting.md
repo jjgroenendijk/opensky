@@ -200,6 +200,14 @@ because the Voice slot has no hand to choose from. Equipping sends the unequip e
 and then the equip event of the new one. For the player, the "magic select" interface sound plays.
 Example: equipping a lesser power while a shout is equipped removes the shout from the slot.
 
+A shout starts when the shout key is pressed. A power is cast when the key is released:
+
+- It is cast at once. There is no charge time and no wait for an animation, and how long the key was
+  held does not matter.
+- It can be cast while a hand casts. Only a shout is refused then. One power is refused too: an
+  Invisibility on the caster while a hand casts shows `sMagicCastMultiCast`.
+- A greater power already used today is refused with `sMagicCastPowerUsed`.
+
 ## Input
 
 There is no new key. Casting uses the same two buttons as melee and archery, chosen by what the hand

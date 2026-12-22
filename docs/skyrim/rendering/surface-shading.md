@@ -153,14 +153,21 @@ The game draws two kinds:
 - **Single pass** (`MATO` `DATA` flag set, as on every snow material). The layer is part of the
   shape's own shading. The direction is world up, not the `MATO` projection vector, and the
   textures are the game's shared `textures\effects\projecteddiffuse.dds` and
-  `projectednoise.dds`; the `MATO` model is a placeholder box. The layer UV is the world
+  `projectednoise.dds`; `MATO` `DNAM` plays no part. The layer UV is the world
   position turned 90 degrees, `(y, -x)`. The noise repeats every noise-UV-scale units and the
   diffuse map every two of them.
-- **Overlay** (flag clear, such as dirt, moss, and ice). The game draws the `MATO` model's
-  texture as a second pass. Faces take it when they point against the projection vector:
+- **Overlay** (flag clear, such as dirt, moss, and ice). The game draws a second pass with a copy
+  of the last lighting shader property in the `MATO` `DNAM` fields: its textures, shader flags,
+  colours, and values. The `MATO` model is never loaded. The second pass keeps the base mesh's
+  normal map, its vertex colour switch, and its light data. The falloff, the UV scales, and the
+  normal dampener of `DATA` are applied after that.
+  Faces take it when they point against the projection vector:
   the vanilla vectors point down, such as (0, 0, -1), so the overlay lies on top. The texture
-  repeats every material-UV-scale units, with a hard cut at the edge. A `MATO` whose model has
-  no texture, such as the missing `ShaderTests\ShaderBox.nif`, draws no overlay. The
+  repeats every material-UV-scale units, with a hard cut at the edge. A `MATO` with no lighting
+  shader property in `DNAM` shows no overlay, and the base mesh draws as usual. The overlay
+  is lit as the saved property's own shader type, so a saved glow map and emissive colour show.
+  An empty or missing diffuse texture draws the flat normal colour, (128, 128, 255). A shape
+  that is blended, alpha tested, or already a decal takes no overlay. The
   texture coordinate is the world position in a frame across that direction, so a slanted
   vector, such as the moss of `TundraMossMaterialObject`, does not stretch the texture on
   steep faces. For a vector straight down it is the world `(y, -x)`, as for a single-pass

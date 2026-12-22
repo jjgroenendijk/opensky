@@ -92,6 +92,15 @@ output model sets Allows Rumble ([output models](sound-output-reverb.md)).
 | 3 | uint8 | Decibel variance |
 | 4 | uint16 | Static attenuation, in 1/100 dB |
 
+[Sound mix](../audio/sound-mix.md#pitch-and-level-of-one-play) gives how a play uses the pitch and
+level values. The priority does not choose which sounds may play. It decides how the file loads:
+
+- 64 or less: at once. 64 is the built-in default of an INI setting.
+- Above 64: in the background.
+- Above 128: in the background with a lower rank, and the file does not stay in the sound cache.
+
+So a lower number is more important. Most vanilla records have 128, then 64 and 192.
+
 ## SNCT
 
 | Field | Type | Meaning |

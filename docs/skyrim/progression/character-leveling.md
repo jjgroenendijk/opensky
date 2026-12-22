@@ -68,6 +68,10 @@ No screen opens by itself when the experience is enough for the next level. Only
 every 5 minutes, not once per level. In beast form the level is not given, unless a special state of
 the player allows it.
 
+The 5 minutes are real time. They also run in menus, and stop only while the game window is not
+active. The HUD looks for a waiting level when they are over, and then starts them again, also when
+no level waits. A notice that a skill went up starts them again too.
+
 Example: a level 5 player has experience for level 7. Opening the skills menu gives level 6 and its
 choice, and then level 7 and its choice.
 

@@ -328,9 +328,20 @@ Only the `DATA` flags byte is read. The `SNAM` open sound plays at the container
 activates it and the lock lets it in. The `QNAM` close sound plays when the container menu
 closes. Neither waits for an animation event. A container whose model has a
 `NiControllerManager` with a sequence plays them only when flag `0x01` is set; any other
-container always plays them. With flag `0x04` (show owner), the activate prompt puts the
-owner's name and "'s" in front of the container's name. In `Skyrim.esm` only `WRBurialUrn01`
-and `WRCoffin01` set it; 39 containers set `0x01`.
+container always plays them. In `Skyrim.esm` 39 containers set `0x01`, and only `WRBurialUrn01` and
+`WRCoffin01` set `0x04` (show owner).
+
+### The owner in the prompt
+
+With flag `0x04`, the second line of the activate prompt is the owner's name, "'s ", and the
+container's name. " (Empty)" may follow. The first line is Search, Unlock, Take All, or Steal from.
+
+- The owner is the reference's own owner, else the owner of its encounter zone, else the cell's.
+- A faction gives its full name. A faction with no name gives an empty one: "'s Burial Urn".
+- The player gives the character's own name, not "your".
+- Without an owner the line is the container's name alone.
+
+Example: a burial urn owned by the faction "Clan Gray-Mane" reads "Clan Gray-Mane's Burial Urn".
 
 ## ARMO inventory fields
 

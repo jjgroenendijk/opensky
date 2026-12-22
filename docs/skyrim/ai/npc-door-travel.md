@@ -64,7 +64,7 @@ flowchart TD
     D -- no --> F[Use the door at once]
     E --> G[Door open sound and door animation]
     F --> H
-    G --> H[Fade out over 0.5 s]
+    G --> H[Fade out over 0.5 s, together with the sound and animation]
     H --> M
     M --> L{Far cell loaded?}
     L -- yes --> I[Take the marker's heading, pitch 0]
@@ -82,11 +82,25 @@ flowchart TD
   while unloaded](../actors/unloaded-actors.md#moving-while-unloaded)). One with no valid place is
   put on the navmesh when its cell loads
   ([arriving](../actors/unloaded-actors.md#arriving-in-the-loaded-area)).
-- An actor that leads followers lands ahead of the marker along its heading, by the sum over all
-  its followers, followers of followers included, of (2 x that follower's collision radius + 10),
-  minus the first follower's radius, plus its own radius. The point stays on the navmesh where it
-  can. An actor with no followers lands on the marker.
+- An actor that leads followers lands ahead of the marker along the marker's heading, by the sum
+  over its followers of (2 x that follower's collision radius + 10), minus the first follower's
+  radius, plus its own radius. The point is kept on the navmesh. Where that fails, a walk along the
+  line limits it. At 0 or less, or with no followers, the actor lands on the marker.
+- The followers are the actors registered as following the leader, and their followers in turn. Each
+  counts once, and the leader never counts. Each must have running AI. Distance, cell, and a loaded
+  body play no part. An actor is registered by its running package, not by the teammate mark: a
+  follow or accompany procedure, the game's own "follow my master" package of a summoned or commanded
+  creature, or the package that keeps an NPC with the player during a talk or a warning. It stays
+  registered while that package has the leader as its target.
+- When the game places a leader directly, because it is not loaded or its path failed, the followers
+  out of view are set in a line behind it: the first at the sum of the two radii, each next one
+  farther by the two radii between them.
+- A summoned creature fades over 3 s instead of 0.5 s.
+- The "done" event is an animation event of the actor's own graph. No timer replaces it.
 - The 0.5 s fades and the 150 units are fixed in the program.
+
+Example: a leader of radius 20 has two followers of radius 20. It lands 50 + 50 - 20 + 20 = 100
+units ahead of the marker.
 
 The same steps serve every load door, so an actor in a loaded interior whose place is outdoors,
 or in another interior, leaves the same way. The player's distance, sight, and following play no

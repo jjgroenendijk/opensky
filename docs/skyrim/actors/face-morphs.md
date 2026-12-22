@@ -32,8 +32,11 @@ Each face moves toward one goal. The goal is the first rule that fits:
 1. The actor flees: `DialogueFear` at 1.
 2. An NPC in combat: `DialogueAnger` at 1 while it speaks, else `CombatAnger` at 1. The player
    shows `CombatAnger` at 1 while it draws or swings a weapon.
-3. The actor speaks: the target of the line's `TRDT` emotion, at its emotion value out of 100.
-4. Otherwise: the `Mood*` target of the actor's `Mood` actor value, at 0.5.
+3. The emotion of the actor's last line, when it is not neutral. While the actor speaks, it is the
+   line target of the `TRDT` emotion, at the emotion value out of 100. After the line the same
+   emotion stays on its mood target, and the value moves toward 50.
+4. The [scene emotion](../dialogue/scenes.md#emotion), when the actor plays in a scene.
+5. Otherwise: the `Mood*` target of the actor's `Mood` actor value, at 0.5.
 
 | Emotion or mood | Line target | Mood target | `Mood` value |
 | --- | --- | --- | --- |
@@ -50,8 +53,10 @@ The target names were read from `malehead.tri` on the install. It has no `MoodNe
 a neutral mood shows nothing. The `Mood` order is the order of the `Mood*` slots in the
 `SetExpressionOverride` list (<https://ck.uesp.net/wiki/SetExpressionOverride_-_Actor>).
 
-In the dialogue menu a line's emotion holds until the next response or the end of the
-conversation. A scene line holds it for the line's length.
+A line's emotion does not end with the line. It ends when the actor's next line sets another one, or
+when the actor's conversation ends. This is the same in the dialogue menu, inside a scene, and
+outside one. Example: after a line with anger 80, the face shows `MoodAnger`, first at 0.8 and then
+down to 0.5.
 
 The face does not jump to a new goal. Every weight moves toward the goal at 2 plus the goal's
 strength per second, where the strength is the goal's largest weight. So a full emotion fades in

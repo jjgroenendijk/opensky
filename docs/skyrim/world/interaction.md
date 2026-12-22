@@ -29,14 +29,10 @@ An actor is not in this table: a living one is Talk, a dead one Search, which op
 menu on its inventory ([ragdoll](../physics/ragdoll.md#looting-a-corpse)). How the cast finds an
 actor is under [actors](#actors).
 
-Not usable: `MSTT`, and a `DOOR` reference marked Inaccessible (header flag `0x100`). Such a door is
-picked, so nothing behind it is, but it shows no prompt and refuses the use key.
-
-An `ACTI` with "ignore object interaction" (header bit 20), such as the lever `NorLever01`, is
-usable. The flag only changes an NPC's activation: the NPC does not walk to the object's interaction
-point and plays no paired action. An automatic `DOOR` has no test of its own either. The mesh
-`AutoLoadDoor01` has no collision, so the cast never meets it. The fields are on the
-[world records](../formats/world-records.md) page.
+Not usable: `MSTT`. An automatic `DOOR` has no test of its own: the model of `AutoLoadDoor01` has no
+collision, so the pick never hits it. A door reference marked inaccessible (header `0x100`) can be
+picked, but it shows no prompt and refuses use. An `ACTI` with "ignore object interaction" works for
+the player. The fields are on the [world records](../formats/world-records.md) page.
 
 ## Picking a target
 
@@ -111,11 +107,10 @@ scrolls, ingredients, potions, misc items, apparatus, ammunition, keys, soul gem
 carryable.
 
 Refused targets: an object with an empty display name, any static or static collection, and a light
-that cannot be carried. An actor that sits or sleeps in furniture with the "disables activation"
-marker flag (bit 25) is refused too, but the furniture itself is not. After a refused actor the
-exact ray does not go on, and only the fuzzy test can give another object. A moveable static is not
-refused here. Disabled and deleted references have no collision, so the cast cannot reach them.
-Dead actors are valid targets.
+that cannot be carried. An actor that sits or sleeps in furniture with marker flag bit 25 is refused
+too ([hidden sitters](furniture.md#hidden-sitters)). A moveable static is not refused here. Disabled
+and deleted references have no collision, so the cast cannot reach them. Dead actors are valid
+targets.
 
 #### Actors
 
@@ -149,6 +144,24 @@ off.
 A bed is a `FURN` whose model has a sleep marker (animation type 2). Its prompt reads "Sleep",
 and using it opens the [rest menu](sleep-wait.md).
 
+### Prompt of an actor
+
+The pick stops at an actor. It has no test for a hostile one, so nothing behind it can be used. The
+prompt does not test for it either:
+
+| Case | Prompt |
+| --- | --- |
+| The player commands a follower | Attack |
+| The actor is dead | Search |
+| The player stands | Talk, when the race allows it, else none |
+| The player sneaks | Pickpocket, when the race allows it and the actor is no teammate, else none |
+
+### A name from an alias only
+
+An object whose base has no name, but that a quest alias names, can be picked and shows that name.
+But the use tests the name of the base. With no base name it is refused with the "failed" sound.
+Actors, talking activators, and water skip this test. For doors, an NPC is refused too.
+
 ### Activate parents
 
 A reference with `XAPR` children passes its activation on to them
@@ -156,8 +169,9 @@ A reference with `XAPR` children passes its activation on to them
 (Creation Kit wiki "Reference", <https://ck.uesp.net/wiki/Reference>). A child with a delay
 above 0 activates once that many seconds of world time have passed, so a menu pause holds it.
 A reference with `XAPD`
-"Parent Activate Only" can be activated only by its parent or a script. The use key on it is
-[refused](#refused-activations).
+"Parent Activate Only" can be activated only by its parent or a script. The use key on it shows
+`sRemoteActivation`, "This object is activated from somewhere else.", as the Creation Kit wiki
+[settings list](https://ck.uesp.net/wiki/Category:Settings) describes.
 
 ## Refused activations
 
@@ -165,12 +179,18 @@ The game checks a press in this order, and the first case that fits ends it:
 
 1. Activation is switched off: nothing happens. While the player commands a follower, the press goes
    to the command.
-2. The object is destroyed, has no name, or is an inaccessible door: refused. An actor is never
-   "destroyed" here.
+2. The object is destroyed, its base [has no name](#a-name-from-an-alias-only), or it is an
+   inaccessible door: refused. An actor is never "destroyed" here. A nameless door is refused for
+   everybody, and any other nameless object only for the player. Activators, plants, and furniture
+   with a water type pass, and so do talking activators.
 3. The object has "Parent Activate Only", and the activator is not one of its activate parents:
    refused.
 4. The `OnActivate` event is sent. An object with blocked activation stops here.
-5. The object's own use runs. The [lock](#locks) check is part of it.
+5. The activate children are activated, except when the player uses furniture.
+6. The object's own use runs. The [lock](#locks) check is part of it, so a locked door still sends
+   `OnActivate`.
+
+An ash pile passes the use on to its dead actor before all of these.
 
 A refusal plays only the "failed" sound, unless a table below names a notice.
 
@@ -203,7 +223,8 @@ A child player is not tested. The game never shows `sNoChildUse`, `sNoTalkFleein
 
 ## Locks
 
-A door or container with `XLOC` lock data checks the lock before the press goes on. A carried key
+A door or container with `XLOC` lock data checks the lock at the start of its own use, after its
+`OnActivate` event. A carried key
 unlocks it and the press goes on. A pickable lock opens the lockpicking menu instead; a "requires
 key" lock refuses. The prompt reads "Unlock" and the name gains the difficulty, such as "Chest
 (Adept)". See [locks](locks.md).

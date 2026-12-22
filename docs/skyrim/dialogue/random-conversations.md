@@ -29,9 +29,16 @@ An actor's current package decides what it may do. The package `PKDT` interrupt 
 | 0x80 | Idle chatter ([dialogue](speech-timers.md)) |
 
 An actor with no package takes part in nothing. A sandbox package whose "Allow Conversation"
-option is on sets flag 0x02 on the running package when the procedure starts. Sandboxing adds
-no other rule: the actor then follows the random conversation check below. A commanded follower
+option is on sets flag 0x02 on the running package when the procedure starts. A commanded follower
 follows the flags of the package it runs, like any other actor.
+
+For a speaker that runs a sandbox, the sandbox place takes the place of the social radius. The
+partner must be in the same interior cell or worldspace, within the package radius of the place's
+centre across, and within the package radius of it in height. Both limits are at least 100. The one
+across is at least 150 when the centre is furniture, and at least 50 when it is a plain marker or a
+heading marker. Only the speaker's place counts, and the distance between the two actors does not.
+Example: in a sandbox with radius 1000, two actors 1800 units apart can talk when both stand inside
+the place.
 
 ## Settings
 
@@ -131,14 +138,14 @@ for this.
 The answering quest's scene takes the pair. Both get an In Game Dialogue package. The target
 place is the partner, with the partner's radius plus 384 units. The scene's trigger distance is
 `iAISocialDistanceToTriggerEvent`, raised to `iAIMaxSocialDistance` (500 units) when the speaker
-sees the partner or both sit or sleep, plus 20 when the speaker sits.
+sees the partner or both sit or sleep, plus 20 when their heights differ by more than 20 units.
 
-- The scene pauses while the speaker walks. The partner gets a wait package, so it stays
-  where it is.
+- The scene pauses until the pair [has met](conversation-scenes.md#the-check-before-the-start). The
+  partner gets a wait package, so it stays where it is.
 - The speaker stops within 170 units of the partner, or the package's own radius when it has
   one. A height difference of more than 20 units adds 20 units to the radius.
-- Once the speaker stands still, both turn to face each other, the partner gets the wait package
-  again, and the scene resumes.
+- Once they have met, both turn to face each other, the partner gets the wait package again, and the
+  scene resumes. A speaker at the High level can still walk its last steps then.
 - A scene line with the face target flag can wait for the speaker's head to turn
   ([the head turn test](scenes.md#the-head-turn-test)).
 - A speaker that enters combat on the way gives up the walk.

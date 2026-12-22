@@ -19,7 +19,7 @@ stateDiagram-v2
     Waiting --> Waiting: a partner is in a scene,\nor another conversation plays,\nor the gap has not passed
     Waiting --> [*]: the pair may no longer talk
     Waiting --> Meeting: the pair passes / draw the gap,\nask the walk
-    Meeting --> Playing: the walker stands still\nwithin the talk distance
+    Meeting --> Playing: the pair has met
     Meeting --> [*]: a partner gets another package
     Playing --> Holding: last phase done
     Holding --> [*]: 2 seconds / gap = 0
@@ -34,11 +34,22 @@ stateDiagram-v2
 
 ## The check before the start
 
-While a conversation scene waits for its first phase, the game checks the pair on every update:
+While a conversation scene waits for its first phase, two steps run at every update, also while the
+gap is above 0:
 
-1. While the gap is above 0, nothing is checked.
+- The scene tests its actors for death. An actor with the "end on death" flag
+  ([behaviour flags](scenes.md#actor-behaviour-flags)) stops the scene in that update. The "pause on
+  death" flag does nothing before the start.
+- The scene frees each of its actors that another playing scene holds, when that scene is
+  interruptible, and tells that scene to stop. A scene that is not interruptible goes on, and the
+  wait has no end.
+
+The game checks the pair only while the gap is 0. In an update this comes before the freeing step:
+
+1. The pair is the first two filled actors. An optional alias counts too.
 2. A partner that is in a scene sets the gap to 1 second, so the check runs again a second
-   later.
+   later. The same update then stops that other scene, if it is interruptible. When the other scene
+   was a conversation, its end sets the gap to 0, so the check runs again at once.
 3. Else the pair must still be allowed to talk. The speaker has a loaded body, is not the
    player, is not in dialogue, and is within 3000 units of the player. Both packages allow
    conversation (flag 0x02). The partner is not in combat, and is not part way into or out of a
@@ -51,19 +62,20 @@ While a conversation scene waits for its first phase, the game checks the pair o
    begin fragment is sent, phase 1 is chosen, and "a conversation plays" is set. The scene stays
    paused.
 
-The scene goes on when both of these are true, with no time limit:
+The scene goes on when the pair has met, with no time limit. The talk distance is
+`iAISocialDistanceToTriggerEvent` (200 units), or `iAIMaxSocialDistance` when the actor sees the
+partner or both sit. When the heights of the two differ by more than 20 units, 20 units are added.
 
-- the actor that walks stands still;
-- it is within the talk distance of its partner. This is `iAISocialDistanceToTriggerEvent` (200
-  units), or `iAIMaxSocialDistance` when the actor sees the partner or both sit. A sitting
-  speaker adds 20 units.
+| The [AI process level](../ai/ai-process-levels.md) of the walker | The pair has met when |
+| --- | --- |
+| High | The end of its path is within 100 units of the partner, and it is nearer than the talk distance. It may still walk |
+| Lower | It is at the place and stands still |
 
-The two do not have to face each other. A pair that is already together starts at the pair's first
-AI update. The scene is stopped when one of them gets another current package while it waits.
+When a High walker meets its partner, the two turn to each other if they stand. The scene goes on
+from that moment, so the two do not have to face each other yet. The conversation package runs on
+through the scene; only its walk step ends. A pair that is already together starts at the pair's
+first AI update. The scene is stopped when one of them gets another current package while it waits.
 [Walking together](random-conversations.md#walking-together) describes the walk.
-
-A scene waits without end at step 2 only when a partner is held by a scene that cannot be
-interrupted, and that partner's alias is not optional.
 
 ## The gap
 

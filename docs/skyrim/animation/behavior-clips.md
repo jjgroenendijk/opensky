@@ -64,8 +64,13 @@ A clip tells the rest of the graph where it is with events. They come from two p
 `hkbClipTriggerArray` holds the authored triggers. A trigger fires when the update steps over it,
 when its time is at or after the earlier time of the update and before the later time, the
 half-open interval `[previous, current)`. So the start counts and the end does not. At a loop, a
-turn, or the end of a play-once clip, the end counts too. `m_acyclic` fires on the first cycle
-only. Clip-done events are triggers, not a separate mechanism.
+turn, or the end of a play-once clip, the end counts too. Clip-done events are triggers, not a
+separate mechanism.
+
+An acyclic trigger (`m_acyclic`) is tested against a clock of its own. The clock adds each time step
+times the playback speed. It does not go back to 0 at a loop, and nothing counts the cycles. So a
+trigger inside the clip fires in the first cycle and not again. The clock also goes on after a
+play-once clip has ended, so an acyclic trigger later than the clip's length can still fire.
 
 The animation's own `hkaAnnotationTrack`s are the second source. They are not the same thing,
 even though the `m_isAnnotation` flag suggests it. Skyrim's movement clip generators have an empty
@@ -99,6 +104,21 @@ Vanilla places such marks: `1HM_Equip.hkx` has `BeginWeaponDraw` at 0.0, and
 [melee combat](../combat/melee.md) needs it to see a drawn weapon reach the hand. The same rule
 holds for triggers and annotations.
 
+A clip generator with flag 0x10 raises none of its animation's annotations, only its authored
+triggers. 831 vanilla clips set it, and 816 of those have authored triggers: the author placed the
+marks by hand. Without the flag nothing looks for doubles, so an annotation and an authored trigger
+that name the same event raise it twice. A clip never raises an event that its graph marks as silent
+(event flag 0x1).
+
+A play-once clip with flag 0x1 keeps moving after its end. Each update gives the travel and the turn
+of the clip's last piece, a piece as long as the update's time step. So the actor keeps the speed and
+the turn rate of the clip's end. The playback speed does not count here: a clip that played twice as
+fast goes on at its normal speed. A clip that plays backwards uses its first piece. The update that
+reaches the end stops at the end and adds nothing. The pose stays on the last frame, and no more
+events fire. It lasts until the graph leaves the clip. Example: the last 1/30 s moves 10 units, so
+the actor goes on at 300 units a second, 5 units in an update of 1/60 s. 21 vanilla clips set the
+flag: dragon take-offs and perch launches, and the flee turns of four-legged animals.
+
 `m_relativeToEndOfClip` applies to authored triggers only. It holds an offset from the end, not a
 distance back from it, and vanilla writes it negative. Example: in `0_master.hkx`, the
 `MT_JumpLand` clip places `JumpLandEnd` at `m_localTime` -0.8, meaning 0.8 s before the clip ends.
@@ -108,17 +128,27 @@ and never left, and every movement state below it was out of reach. A positive o
 names a time outside the clip. It is refused, not folded back in, because firing it would fire an
 event the author never placed.
 
+### Clips that play backwards
+
+A clip with a negative playback speed fires its triggers and annotations too. The interval is turned
+round: the new time counts and the old time does not.
+
+- At the wrap of a looping clip, first the marks from 0 to the old time fire, 0 included. Then the
+  marks from the new time to the end fire, the end not included. So a mark exactly at the end does
+  not fire at the wrap.
+- A play-once clip starts at the end of its window, and counts its start offset from there. It stops
+  at 0, and a mark at 0 fires.
+- The acyclic clock runs back, so acyclic triggers never fire.
+
 ### Ping-pong clips
 
 A ping-pong clip (mode 3) plays forward and then back.
 
 - Events fire on the way back too.
-- Each turn, at the end and at the start, ends one cycle. So one trip there and back is two
-  cycles.
 - An event exactly at the end fires once at that turn. An event exactly at the start fires twice
   at that turn: once for the way in and once for the way out.
-- Acyclic triggers use a clock of their own. On the way back this clock runs backwards and fires
-  nothing. On the next way forward it passes the same marks, so they fire again.
+- A turn does not end a cycle for acyclic triggers. On the way back their clock runs backwards and
+  fires nothing. On the next way forward it passes the same marks, so they fire again.
 - The clip's travel also runs backwards on the way back. No loop step is added.
 
 ## Clip synchronization
@@ -139,8 +169,22 @@ Each result goes back at its own index, so the blend still adds up in declared o
 leader raises its clips' annotations. The vanilla speed blenders play one clip file at several
 speeds, so every follower would repeat the leader's `FootLeft` and `FootRight`.
 
-A clip's sync points are the times of its events that the graph flags as sync points, at most 8
-per clip. A synced blender keeps the sync points that all its active children share, in the
+A clip's sync points come from the list of events the clip raises. Each time a clip starts, that
+list holds first the clip's own triggers in file order, then the annotations of the animation file
+in file order. With clip flag 0x10 the annotations stay out of the list, so they give no sync points
+either. An annotation counts only when its name is an event of the graph, and its time minus the
+crop at the start lies from 0 to the cropped length.
+
+- The first 8 events of the list that the graph flags as sync points count. The list is not sorted
+  by time, so with more than 8 the clip's own triggers win over annotations.
+- The time of a sync point is the event time divided by the size of the playback speed. A trigger
+  that counts from the end of the clip first gets the cropped length added. The time is kept between
+  0 and the cropped length, except for an acyclic trigger, which keeps its own time.
+- A clip with playback speed 0, or with no animation file, gives no sync points and no loop length.
+- A ping-pong clip counts as twice as long, unless clip flag 0x2 is set. Its sync points are not
+  repeated for the way back.
+
+A synced blender keeps the sync points that all its active children share, in the
 first child's order, and lines their phases up on them. With none shared, it matches only the
 cycle rates: f = Σw / Σ(w / fᵢ), which is the weighted mean loop above. Additive children are
 left out.

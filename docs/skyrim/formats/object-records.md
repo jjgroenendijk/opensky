@@ -62,10 +62,12 @@ them.
 A projectile that is not a cone sends no hit event to an
 overlapped trigger at all, so only a cone's hit event is checked.
 
-ACTI record-header bit 20 means `Ignore Object Interaction`. It changes only an NPC's activation
-([interaction](../world/interaction.md)). xEdit lines: ACTI 3297-3332, CONT
-4492-4521, DOOR 4908-4933, FURN 5205-5260, MSTT 5409-5437, TREE 10221-10253. CONT contents
-are on [item records](item-records.md).
+ACTI record-header bit 20 means `Ignore Object Interaction`. It does not block the player. It only
+skips the step that puts an NPC activator on the object's interaction point and plays the paired
+action. For example, the vanilla levers have it, and the player can pull them. The FURN bit 25 is
+on the [furniture](../world/furniture.md#record-flags) page. xEdit lines: ACTI 3297-3332, CONT
+4492-4521, DOOR 4908-4933, FURN 5205-5260, MSTT 5409-5437, TREE 10221-10253. CONT contents are on
+[item records](item-records.md).
 
 Sound fields by meaning:
 
