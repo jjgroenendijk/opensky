@@ -262,6 +262,7 @@ extension CellStreamer {
     /// runner switches after the builds it already holds, whose results are dropped.
     public func enterWorldspace(_ editorID: String, camera: SceneCamera) {
         if let previous = interiorScene {
+            transitions.abandonInteriorRebuild()
             interiorScene = nil
             doorState.interiorSourceDoor = nil
             interiorMutationSequence = 0
