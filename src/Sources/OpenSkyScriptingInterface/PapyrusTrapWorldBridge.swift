@@ -23,6 +23,8 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
         -> Bool
     /// Staggers an actor by `magnitude`, 0 to 1. False when it cannot stagger.
     func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool
+    /// True for the player and for an actor whose AI runs at the High process level.
+    func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool
     /// `strength` after the actor's "Mod Incoming Stagger" perk entry points.
     func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float
     /// A trap hit `victim` for `damage` while its cause, set by `SetActorCause`, was

@@ -203,6 +203,11 @@ extension EffectsTrapControlAdapter {
         game.magicWorld.staggerActor(actor, magnitude: magnitude)
     }
 
+    /// An actor with a loaded body is High (docs/opensky/ai/ai-process-levels.md).
+    public func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool {
+        actor == .player || game.streamer.residentActorEntry(key: actor) != nil
+    }
+
     public func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
         game.magicWorld.incomingStagger(strength, on: actor)
     }
