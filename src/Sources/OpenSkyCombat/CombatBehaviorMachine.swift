@@ -401,6 +401,14 @@ nonisolated extension CombatBehaviorMachine {
         nextAttackRoll = 0
     }
 
+    /// A new combat target ends the move under way, and the loop starts again from its top
+    /// (docs/skyrim/combat/movement.md#close-movement).
+    mutating func changeTarget() {
+        closeMoves = CombatCloseMoveLoop(startedCount: closeMoves.startedCount)
+        paths.dropMove()
+        flankLoop.reset()
+    }
+
     /// Records that a command was issued this step and returns it, so the
     /// re-path interval is reset in exactly one place.
     mutating func command(_ issued: CombatMovementCommand) -> CombatMovementCommand {

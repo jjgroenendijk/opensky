@@ -110,6 +110,13 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         return alternate
     }
 
+    /// The move under way ends, and with it the pass that chose it.
+    mutating func dropMove() {
+        move = nil
+        pending = nil
+        refusedSince = nil
+    }
+
     /// A strafe keeps going through the attack cycle; any other move ends with its phase.
     mutating func entering(_ phase: CombatBehaviorPhase) {
         refusedSince = nil

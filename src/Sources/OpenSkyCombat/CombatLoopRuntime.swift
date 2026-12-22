@@ -184,27 +184,6 @@ public final class CombatLoopRuntime: CombatControlling {
 
     // MARK: - Reading
 
-    /// Where `key` is in a fight, or nil when it has no machine.
-    public func phase(of key: ReferenceKey) -> CombatBehaviorPhase? {
-        behaviors[key]?.phase
-    }
-
-    /// What `key`'s combat mind is doing, as the condition functions read it.
-    /// A swing in progress carries its picked attack's type keyword.
-    public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
-        guard var facts = behaviors[key].map(ActorActionFacts.init) else { return nil }
-        if facts.attackState != .none {
-            facts.attackType = swings.pickedAttacks[key]?.data.attackType
-        }
-        return facts
-    }
-
-    /// What `key` is blocking with, or nil when its guard is down. The answer
-    /// `combatBlock(of:)` gives for every actor that is not the player.
-    public func blockKind(of key: ReferenceKey) -> MeleeBlockKind? {
-        behaviors[key]?.blockKind
-    }
-
     /// The player's combat state as `GetCombatState` and `IsInCombat` read it: it fights
     /// while an actor fights it or its allies.
     public var isPlayerInCombat: Bool {
@@ -329,6 +308,14 @@ public final class CombatLoopRuntime: CombatControlling {
     /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
         behaviors[key]?.cancelBash()
+    }
+
+    /// The actor fights `target` from now on. A new target ends its move under way.
+    func setTarget(_ target: ReferenceKey, of key: ReferenceKey) {
+        if let old = targets[key], old != target {
+            behaviors[key]?.changeTarget()
+        }
+        targets[key] = target
     }
 
     public func parkBehavior(of key: ReferenceKey) {
