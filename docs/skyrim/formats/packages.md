@@ -231,9 +231,13 @@ A procedure input that names one reference resolves every kind the same way:
 - Kinds 5 and 6 give the actor that runs the package.
 - Kinds 1 and 2 give nothing. An input never searches for an object.
 
-A target selector input, such as the shout a Shout procedure uses, reads its kind per
-procedure: kinds 1 and 0 name the form, kinds 5 and 6 name nothing
-([Shouts](../magic/shouts.md#an-npc-shout)).
+A target selector input reads its kind per procedure:
+
+- For the shout of a Shout procedure, kinds 1 and 0 name the form, and kinds 5 and 6 name nothing
+  ([Shouts](../magic/shouts.md#an-npc-shout)).
+- For [UseWeapon](../ai/use-weapon-procedure.md) and Eat, kind 6 means the item in the actor's hand.
+- For [Guard](../ai/guard-procedure.md#who-is-an-intruder), a selector without a value means any
+  actor.
 
 Only the package's own target searches for kind 1. The search:
 
@@ -249,10 +253,27 @@ Only the package's own target searches for kind 1. The search:
 "Is this reference the target?" tests: kind 6 matches only the actor that runs the package,
 kind 2 matches every reference, and kinds 5 and 7 match none.
 
-Kind 7 has no handler in the game. The object types, from 0: none, activators, armour, books,
-containers, doors, ingredients, lights, miscellaneous, flora, furniture, any weapon, ammunition,
-keys, alchemy, food, all combat wearable, all wearable, no weapon, melee weapons, ranged weapons,
-any spell, target spells, touch spells, self spells, any actor, beds, chairs, shouts.
+Kind 7 has no handler in the game. In a [Find](../ai/find-procedure.md) the object types match:
+
+| Number | What matches |
+| --- | --- |
+| 0 | Everything |
+| 1, 2, 3, 4, 5 | Activator, armour, book, container, door |
+| 6, 7, 8 | Ingredient, light, miscellaneous item |
+| 9 | Flora, and a tree with an ingredient |
+| 10 | Furniture |
+| 11, 12, 13 | Any weapon, ammunition, key |
+| 14 | Any potion, poison, or food |
+| 15 | Food: a potion or ingredient record that is food |
+| 16, 17 | Both the same: any weapon, armour, or ammunition. The editor calls them "all combat wearable" and "all wearable" |
+| 18 | Nothing. The editor calls it "no weapon" |
+| 19 | Melee weapon, also fists |
+| 20 | Bow, crossbow, or staff |
+| 21 | Any spell |
+| 22, 23, 24 | Spell that is aimed, touch, or on oneself |
+| 25 | An actor |
+| 26, 27 | Furniture that is a bed, or a chair |
+| 28 | Shout |
 
 ## Procedure tree
 
@@ -265,6 +286,11 @@ type. Its conditions, `PRCB` root data (branch count and flags), `PNAM` procedur
 After the branches come the template's own data inputs. Each one is a `UNAM` index, a `BNAM` name,
 and a 4-byte `PNAM` public flag. The game uses neither the name nor the flag while it runs; they
 serve the editor. A short procedure name such as `Sit` is also 4 bytes.
+
+No procedure needs to read an input. Several inputs of the vanilla templates work only through the
+conditions of a branch, such as "Player must be detected?" of a
+[force greet](../ai/force-greet-procedure.md#the-template). So the inputs of the procedures alone do
+not show all that a package does.
 
 ## Events
 
