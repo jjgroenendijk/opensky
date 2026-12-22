@@ -13,6 +13,8 @@ nonisolated public final class FakeSocialEventPort: SocialEventPort {
     public var approachingSpeakers: Set<ReferenceKey> = []
     public var isWatchingCombatCalls: [ReferenceKey] = []
     public var isWatchingCombatResult = false
+    public var headTrackReachCalls: [Bool] = []
+    public var headTrackReachResult: Float = 0
     public var requestConversationCalls: [RequestConversationCall] = []
     public var requestConversationResult = false
     public var meetForSceneCalls: [MeetForSceneCall] = []
@@ -69,6 +71,11 @@ nonisolated extension FakeSocialEventPort {
     public func isWatchingCombat(_ actor: ReferenceKey) -> Bool {
         isWatchingCombatCalls.append(actor)
         return isWatchingCombatResult
+    }
+
+    public func headTrackReach(isLargeCreature: Bool) -> Float {
+        headTrackReachCalls.append(isLargeCreature)
+        return headTrackReachResult
     }
 
     @discardableResult

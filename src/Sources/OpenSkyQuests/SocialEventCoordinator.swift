@@ -158,6 +158,10 @@ public final class SocialEventCoordinator {
         state.spectators[actor] != nil
     }
 
+    public func headTrackReach(isLargeCreature: Bool) -> Float {
+        settings.lookReach(isLargeCreature: isLargeCreature)
+    }
+
     /// Forgets everything for a new game.
     public func reset() {
         restore(SocialState())

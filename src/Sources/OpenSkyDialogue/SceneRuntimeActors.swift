@@ -133,15 +133,18 @@ extension SceneRuntime {
 @MainActor
 extension SceneRuntime.Playback {
     /// False while a required actor is in another scene. An interruptible scene that
-    /// holds one is stopped, and its actor is taken over at once.
+    /// holds one is stopped, and its actor is taken over at once. A conversation scene
+    /// frees its optional actors too.
     mutating func claimActors() -> Bool {
         guard !state.isForced else { return true }
         var waits = false
-        for (actor, reference) in runtime.filledActors(of: entry) where !actor.isOptional {
+        for (actor, reference) in runtime.filledActors(of: entry)
+            where !actor.isOptional || entry.isConversation
+        {
             for other in runtime.holders(of: reference, except: entry.formID) {
                 if other.scene.flags.contains(.interruptible) || other.isConversation {
                     events += runtime.stop(other.formID, reason: .interrupted)
-                } else {
+                } else if !actor.isOptional {
                     waits = true
                 }
             }

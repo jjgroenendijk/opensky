@@ -116,12 +116,25 @@ struct SceneConversationTests {
         #expect(try driver.run(until: .phaseStarted(0), limit: 5).last == .phaseStarted(0))
     }
 
-    /// A partner that dies ends the scene, before its turn and during the walk.
+    /// Before the start, "end on death" ends the scene also in the gap. Without the flag the
+    /// pair's check finds the dead partner once the gap is over.
     @Test func aDeadPartnerEndsIt() throws {
+        let flagged = try driver([SceneFixture.timerScene(
+            0x4200, actors: [
+                TimerSceneActor(alias: 0),
+                TimerSceneActor(alias: 1, behavior: SceneActor.Behavior.deathEnd.rawValue)
+            ], isConversation: true
+        )])
+        flagged.pending.conversationGap = 10
+        flagged.host.statuses[partner] = .dead
+        try flagged.start()
+        #expect(try flagged.frames(1) == [[.ending(.actorBehavior)]])
         let waiting = try driver([scene()])
+        waiting.pending.conversationGap = SceneDriver.frame * 3
         waiting.host.statuses[partner] = .dead
         try waiting.start()
-        #expect(try waiting.frames(2).last == [.ended(.actorBehavior)])
+        #expect(try waiting.frames(1) == [[.waitingForConversation]])
+        #expect(try waiting.run(until: .ended(.stopped), limit: 6).last == .ended(.stopped))
         let walking = try driver([scene()])
         walking.host.partnersMet = false
         try walking.start()
@@ -136,16 +149,37 @@ struct SceneConversationTests {
         let second = try scene(0x4201)
         let driver = driver([first, second])
         try driver.start(first)
-        try driver.tick()
-        #expect(driver.pending.conversationGap == 6)
+        try driver.frames(8)
+        #expect(driver.pending.conversationGap == 6, "it stands still while one plays")
         try driver.start(second)
         let events = try driver.tick()
         #expect(driver.steps(events, of: second) == [.waitingForConversation])
-        try driver.frames(8)
-        #expect(driver.pending.conversationGap == 6, "it stands still while one plays")
-        _ = try driver.run(until: .ended(.finished))
+        #expect(driver.steps(events) == [.ending(.interrupted)], "it frees its actors")
+        try driver.tick()
         #expect(driver.state(of: first) == nil)
         #expect(driver.state(of: second)?.stage == .held, "the next pair begins at once")
+    }
+
+    /// The gap is set first, then the waiting conversation stops the interruptible scene that
+    /// holds its partner. The end of a plain scene leaves the gap alone.
+    @Test func aWaitingConversationStopsTheInterruptibleSceneOfItsPartner() throws {
+        let talk = try scene(0x4200)
+        let plain = try SceneFixture.timerScene(
+            0x4201, sceneFlags: 0x10, actors: [TimerSceneActor(alias: 0)]
+        )
+        let driver = driver([talk, plain])
+        try driver.start(plain)
+        try driver.tick()
+        try driver.start(talk)
+        let events = try driver.tick()
+        let stopped = driver.steps(events, of: plain)
+        #expect(stopped == [.ending(.interrupted), .ended(.interrupted)], "its turn comes later")
+        #expect(driver.pending.conversationGap == 1)
+        try driver.frames(8)
+        #expect(driver.state(of: plain) == nil)
+        #expect(driver.state(of: talk)?.stage == .waiting)
+        try driver.frames(10)
+        #expect(driver.state(of: talk)?.holdsActors == true)
     }
 
     /// A partner in another scene gives the waiting pair a gap of 1 second.

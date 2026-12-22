@@ -12,6 +12,7 @@ import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 import Testing
@@ -153,6 +154,36 @@ struct StoryConversationSceneTests {
         setSpeaker(facing: 150)
         #expect(!faces(isPartner: true))
         #expect(faces(isPartner: false))
+    }
+
+    /// A listener past the head tracking distance is not waited for.
+    @Test func aListenerOutOfTrackingReachIsNotWaitedFor() {
+        host.fakeHeadTracking.isLookOutOfRangeResult = true
+        host.fakeStreamer.actors.turnActorResult = 1
+        setSpeaker(facing: 90)
+        host.fakeStoryManager.social.headTrackReachResult = 400
+        #expect(!faces())
+        host.fakeStoryManager.social.headTrackReachResult = -1
+        #expect(faces())
+    }
+
+    /// Two riders of one mount talk without a turn. Two riders of a cart do not count.
+    @Test func ridersOfOneMountDoNotWait() {
+        host.fakeHeadTracking.isLookOutOfRangeResult = true
+        host.fakeStreamer.actors.turnActorResult = 1
+        setSpeaker(facing: 90)
+        let core = FakeVehicleCorePort()
+        let vehicles = FakeVehiclePort()
+        vehicles.core = core
+        host.fakeVehicleWorld.vehicles = vehicles
+        func ride(_ seat: VehicleSeat) {
+            let link = VehicleLink(carrier: .generated(9), seat: seat)
+            core.links = [Self.speaker: link, Self.partner: link]
+        }
+        ride(.fixed(matrix_identity_float4x4))
+        #expect(!faces())
+        ride(.bone("SaddleBone"))
+        #expect(faces())
     }
 
     /// A speaker that OpenSky cannot turn does not hold its line for ever.
