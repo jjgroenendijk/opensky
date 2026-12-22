@@ -36,7 +36,8 @@ nonisolated public enum AudioFileAsset: Sendable {
     }
 }
 
-/// Loads sound files by path and keeps them, so a repeated effect is not read again.
+/// Loads sound files by path. It keeps them, so a repeated effect is not read again, except
+/// those of the lowest rank.
 public final class AudioAssetLoader {
     public typealias Use = (Result<AudioFileAsset, AssetLoadFailure>) -> Void
 
@@ -46,31 +47,49 @@ public final class AudioAssetLoader {
         case immediate((String) throws -> Data)
     }
 
+    private struct Waiting {
+        let path: String
+        let rank: SoundLoadRank
+        let use: Use
+    }
+
     private let source: Source
-    private var waiting: [(path: String, use: Use)] = []
+    private var waiting: [Waiting] = []
+    /// Files a play asked to keep; any other goes once its plays have started.
+    private var kept: Set<String> = []
 
     /// Reads from `files` on the shared play-time queue. Sounds are not cached:
     /// the asset cache measured no gain for them (docs/opensky/core/asset-cache.md).
-    public init(files: any GameFileSource) {
-        source = .worker(AssetLoader { path in
+    public convenience init(files: any GameFileSource) {
+        self.init(worker: SerialAssetLoadWorker { path in
             try AudioFileAsset(data: files.contents(forPath: path))
         })
+    }
+
+    init(worker: any AssetLoadWorking<String, AudioFileAsset>) {
+        source = .worker(AssetLoader(worker: worker))
     }
 
     public init(immediate load: @escaping (String) throws -> Data) {
         source = .immediate(load)
     }
 
-    /// Calls `use` now when the file is known, else after the drain that brings it.
-    public func request(_ path: String, then use: @escaping Use) {
+    /// Calls `use` now when the file is known, else after the drain that brings it. `rank` is
+    /// the descriptor's; a file played by name loads first.
+    public func request(
+        _ path: String, rank: SoundLoadRank = .atOnce, then use: @escaping Use
+    ) {
         switch source {
         case let .immediate(load):
             use(Result { try AudioFileAsset(data: load(path)) }.mapError(AssetLoadFailure.init))
         case let .worker(loader):
-            switch loader.state(of: path) {
+            if rank != .backgroundNotKept {
+                kept.insert(path)
+            }
+            switch loader.state(of: path, priority: rank.assetPriority) {
             case let .ready(asset): use(.success(asset))
             case let .failed(failure): use(.failure(failure))
-            case .loading: waiting.append((path, use))
+            case .loading: waiting.append(Waiting(path: path, rank: rank, use: use))
             }
         }
     }
@@ -81,12 +100,19 @@ public final class AudioAssetLoader {
         loader.drain()
         let pending = waiting
         waiting = []
+        var started: Set<String> = []
         for entry in pending {
-            switch loader.state(of: entry.path) {
-            case let .ready(asset): entry.use(.success(asset))
+            switch loader.state(of: entry.path, priority: entry.rank.assetPriority) {
+            case let .ready(asset):
+                started.insert(entry.path)
+                entry.use(.success(asset))
             case let .failed(failure): entry.use(.failure(failure))
             case .loading: waiting.append(entry)
             }
+        }
+        started.subtract(kept)
+        if !started.isEmpty {
+            loader.evict(where: started.contains)
         }
     }
 }

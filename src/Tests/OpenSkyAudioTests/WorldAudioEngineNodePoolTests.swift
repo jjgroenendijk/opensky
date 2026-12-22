@@ -21,15 +21,15 @@ struct WorldAudioEngineNodePoolTests {
     }
 
     @Test
-    func evictedOneShotsHandTheirNodesToTheNextOnes() throws {
+    func stoppedOneShotsHandTheirNodesToTheNextOnes() throws {
         let engine = try OfflineAudioFixture.makeRunningEngine()
-        let first = try play(engine, name: "first")
-        let firstNode = try #require(engine.sources.first { $0.id == first }?.node)
-        for index in 0 ..< WorldAudioEngine.maxConcurrentSources {
-            try play(engine, name: "filler \(index)")
+        for index in 0 ..< 4 {
+            let id = try play(engine, name: "first \(index)")
+            #expect(engine.stopSource(id: id))
         }
-        #expect(!engine.sources.contains { $0.id == first })
-        #expect(engine.engine.attachedNodes.contains(firstNode))
+        let ids = try (0 ..< 4).map { try play(engine, name: "together \($0)") }
+        ids.forEach { engine.stopSource(id: $0) }
+        #expect(engine.bufferNodePool.idleCount == 4)
 
         let attached = engine.engine.attachedNodes.count
         for index in 0 ..< 4 {

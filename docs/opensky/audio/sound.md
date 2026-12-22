@@ -16,6 +16,15 @@ OpenSky keeps any other `LNAM` byte 1 value as unknown. It does not guess what i
 
 OpenSky reads the looping from `FNAM` in the same way.
 
+The `BNAM` priority picks the place of the file among the sound files that wait. File work
+never runs on the main actor, so even a file that the game loads at once is read by the asset worker.
+
+| Priority | Place among them | Kept for the next play |
+| --- | --- | --- |
+| 64 or less | First | Yes |
+| 65 to 128 | After those | Yes |
+| Above 128 | Last | No, unless a more important sound uses the same file |
+
 ## SNCT
 
 OpenSky also plays each sound through one of four submixes. It picks the submix by walking up from

@@ -17,6 +17,8 @@ nonisolated public enum SoundCategoryRole: String, CaseIterable, Sendable {
     case nonDialogueVoice = "NDSC"
     case music = "MDSC"
     case statsMute = "SMSC"
+    /// Its sounds change pitch with the speed of time.
+    case timeSensitive = "TSSC"
 
     /// Each role's category, merged by tag over every plugin's `DOBJ`; the last wins.
     public static func roles(
@@ -67,6 +69,8 @@ nonisolated public struct SoundMixInputs: Equatable, Sendable {
     public var statsMenu = false
     /// A movie that mutes audio plays.
     public var movieMute = false
+    /// The world's share of normal speed: slow time, times the kill camera's factor.
+    public var timeScale: Float = 1
 
     public init(
         menuMode: Bool = false, loading: Bool = false, dialogue: Bool = false,
@@ -95,6 +99,8 @@ nonisolated public struct SoundCategoryMix: Sendable {
     /// A movie that mutes audio pauses the master category with a fade time of 0; a sound
     /// that cannot pause plays 40 dB down (docs/skyrim/ui/movies.md#sound).
     public static let movieMuteLevel: Float = 0.01
+    /// The time pitch follows only a larger change of the time scale.
+    static let timePitchStep: Float = 0.05
 
     public let categories: [UInt32: SoundCategory]
     public let roles: [SoundCategoryRole: FormID]
@@ -105,6 +111,8 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public private(set) var dialogueLevel: Float = 1
     public private(set) var musicLevel: Float = 1
     public private(set) var movieLevel: Float = 1
+    /// The pitch multiplier of the time-sensitive category.
+    public private(set) var timePitch: Float = 1
     /// The audio menu value of each category, by FormID; a category without one keeps 1.
     public private(set) var menuValues: [UInt32: Float] = [:]
 
@@ -133,6 +141,9 @@ nonisolated public struct SoundCategoryMix: Sendable {
             spans: (down: timings.musicDuckSeconds, up: timings.musicUnduckSeconds)
         )
         movieLevel = inputs.movieMute ? Self.movieMuteLevel : 1
+        if abs(inputs.timeScale - timePitch) > Self.timePitchStep {
+            timePitch = inputs.timeScale
+        }
     }
 
     /// The settings key of a category: its editor ID, or its FormID in hex without one.
@@ -182,6 +193,21 @@ nonisolated public struct SoundCategoryMix: Sendable {
         return SoundCategoryLevel(gain: max(gain, 0), paused: paused)
     }
 
+    /// The pitch multipliers of `category` and its parents. Only a sound that starts reads
+    /// it: one that plays keeps its rate.
+    func pitchMultiplier(of category: FormID?) -> Float {
+        guard let timed = roles[.timeSensitive] else { return 1 }
+        var current = category
+        var visited: Set<FormID> = []
+        while let id = current, visited.insert(id).inserted {
+            if id == timed {
+                return timePitch
+            }
+            current = categories[id.rawValue]?.parent
+        }
+        return 1
+    }
+
     private func apply(_ role: SoundCategoryRole, gain: inout Float, paused: inout Bool) {
         switch role {
         case .pausedDuringMenuFade:
@@ -199,7 +225,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
             if inputs.statsMenu {
                 gain = 0
             }
-        case .dialogueVoice, .nonDialogueVoice:
+        case .dialogueVoice, .nonDialogueVoice, .timeSensitive:
             break
         }
     }

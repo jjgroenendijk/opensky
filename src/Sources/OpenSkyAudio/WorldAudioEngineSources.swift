@@ -1,5 +1,5 @@
 // Source lifecycle for WorldAudioEngine: start (positional and
-// non-positional), budget/eviction, finished-stream retirement, cell-unload
+// non-positional), finished-stream retirement, cell-unload
 // purge. Split from WorldAudioEngine.swift (graph + volumes) to stay inside the
 // file-size limits; gain ramps live in WorldAudioEngineFades.swift.
 
@@ -20,7 +20,7 @@ nonisolated public enum AudioRouting: String, Sendable {
     case nonPositional
 }
 
-/// One playing source. Reference type: identity is what the eviction,
+/// One playing source. Reference type: identity is what the
 /// retirement and readout rows track.
 @MainActor
 public final class ActiveAudioSource {
@@ -36,6 +36,8 @@ public final class ActiveAudioSource {
     public internal(set) var cell: CellCoordinate
     /// Per-source gain, multiplied with the category, master and fade gains.
     public let gain: Float
+    /// The plain ratio the file plays at, fixed at the start.
+    public let rate: Float
     /// Continuous source: it restarts at the beginning instead of ending.
     public let loops: Bool
     /// The sound category the mix reads; see docs/skyrim/audio/sound-mix.md.
@@ -57,7 +59,7 @@ public final class ActiveAudioSource {
     /// rather than by `init`, because the clock belongs to the engine.
     public var startClockSeconds: Double = 0
     /// Set when a buffer source has played out. Without it a one-shot `.wav` stays in
-    /// `sources` until evicted, which leaks with footsteps. Set on the main actor;
+    /// `sources`, which leaks with footsteps. Set on the main actor;
     /// read by `retireFinishedSources`.
     public var bufferFinished = false
     /// Fade multiplier in [0, 1], folded into the node volume on top of `gain`.
@@ -101,6 +103,7 @@ public final class ActiveAudioSource {
         cell = CellCoordinate(containing: position)
         let speakers = routing == .nonPositional ? request.outputModel?.speakers : nil
         gain = request.gain * (speakers?.gain ?? 1)
+        rate = request.rate
         loops = request.loops
         soundCategory = request.soundCategory
         self.node = node
@@ -116,6 +119,8 @@ nonisolated public struct AudioPlayRequest: Sendable {
     public let category: AudioCategory
     public let worldPosition: SIMD3<Float>
     public var gain: Float = 1
+    /// The plain ratio the file plays at; see `SoundPlayback`.
+    public var rate: Float = 1
     /// Continuous playback: the source restarts at the beginning instead of
     /// ending. Ambience beds and music tracks set this; one-shot effects do
     /// not.
@@ -177,15 +182,9 @@ extension WorldAudioEngine {
         guard isRunning else { throw AudioEngineError.notRunning }
         // Positional inputs must be mono: the environment node spatializes
         // mono and passes stereo through flat.
-        guard
-            let format = AVAudioFormat(
-                standardFormatWithSampleRate: Double(file.codec.sampleRate), channels: 1
-            )
-        else {
-            throw AudioEngineError.formatUnavailable
-        }
-        makeRoomForNewSource()
-        let node = makePositionalNode(request: request, format: format)
+        let rate = try PlaybackRate(request.rate, routing: .positional)
+        let format = try rate.format(sampleRate: Double(file.codec.sampleRate), channels: 1)
+        let node = makePositionalNode(request: request, rate: rate, format: format)
         let streamer = AudioSourceStreamer(
             file: file,
             node: node,
@@ -214,9 +213,10 @@ extension WorldAudioEngine {
     @discardableResult
     public func playPositional(buffer: AVAudioPCMBuffer, request: AudioPlayRequest) throws -> Int {
         guard isRunning else { throw AudioEngineError.notRunning }
-        guard request.loops else { return playPooled(buffer, request: request) }
-        makeRoomForNewSource()
-        let node = makePositionalNode(request: request, format: buffer.format)
+        let rate = try PlaybackRate(request.rate, routing: .positional)
+        let buffer = try rate.scaled(buffer)
+        guard request.loops else { return playPooled(buffer, rate: rate, request: request) }
+        let node = makePositionalNode(request: request, rate: rate, format: buffer.format)
         let source = ActiveAudioSource(
             id: takeSourceID(),
             request: request,
@@ -231,10 +231,12 @@ extension WorldAudioEngine {
     }
 
     /// A one-shot positional buffer on a pooled node; see WorldAudioEngineNodePool.swift.
-    private func playPooled(_ buffer: AVAudioPCMBuffer, request: AudioPlayRequest) -> Int {
+    private func playPooled(
+        _ buffer: AVAudioPCMBuffer, rate: PlaybackRate, request: AudioPlayRequest
+    ) -> Int {
         let id = takeSourceID()
         // By id: an interrupted buffer's handler must not end the node's next source.
-        let node = startPooledBuffer(buffer, request: request) { [weak self] in
+        let node = startPooledBuffer(buffer, rate: rate, request: request) { [weak self] in
             Task { @MainActor in
                 self?.sources.first { $0.id == id }?.bufferFinished = true
             }
@@ -250,8 +252,8 @@ extension WorldAudioEngine {
     /// Starts a non-positional streamed source from framed `.xwm` bytes: the
     /// file's own channel layout (no mono downmix), wired into the category
     /// submix instead of the environment node. This is the 2D-bed path — it
-    /// never pans, never attenuates with distance, and is exempt from both the
-    /// concurrent-source cap and the cell purge.
+    /// never pans, never attenuates with distance, and is exempt from the
+    /// cell purge.
     @discardableResult
     func playNonPositional(fileData: Data, request: AudioPlayRequest) throws -> Int {
         guard isRunning else { throw AudioEngineError.notRunning }
@@ -262,15 +264,10 @@ extension WorldAudioEngine {
     @discardableResult
     public func playNonPositional(file: XWMFile, request: AudioPlayRequest) throws -> Int {
         guard isRunning else { throw AudioEngineError.notRunning }
-        let channels = AVAudioChannelCount(file.codec.channelCount)
-        guard
-            channels > 0,
-            let format = AVAudioFormat(
-                standardFormatWithSampleRate: Double(file.codec.sampleRate), channels: channels
-            )
-        else {
-            throw AudioEngineError.formatUnavailable
-        }
+        let format = try PlaybackRate(request.rate, routing: .nonPositional).format(
+            sampleRate: Double(file.codec.sampleRate),
+            channels: AVAudioChannelCount(file.codec.channelCount)
+        )
         let node = try makeNonPositionalNode(request: request, format: format)
         let streamer = AudioSourceStreamer(
             file: file,
@@ -301,6 +298,7 @@ extension WorldAudioEngine {
         request: AudioPlayRequest
     ) throws -> Int {
         guard isRunning else { throw AudioEngineError.notRunning }
+        let buffer = try PlaybackRate(request.rate, routing: .nonPositional).scaled(buffer)
         let node = try makeNonPositionalNode(request: request, format: buffer.format)
         let source = ActiveAudioSource(
             id: takeSourceID(),
@@ -397,7 +395,7 @@ extension WorldAudioEngine {
 
     /// Detaches sources whose stream completed; called from the audio tick.
     /// `onSourceFinished` fires only here, so it means "played to the end", not
-    /// stopped or evicted. Dialogue subtitles rely on that.
+    /// stopped. Dialogue subtitles rely on that.
     public func retireFinishedSources(only: Set<Int>? = nil) {
         for source in sources
             where only?.contains(source.id) ?? true
@@ -454,6 +452,7 @@ extension WorldAudioEngine {
 
     func makePositionalNode(
         request: AudioPlayRequest,
+        rate: PlaybackRate,
         format: AVAudioFormat
     ) -> AVAudioPlayerNode {
         let node = AVAudioPlayerNode()
@@ -462,11 +461,14 @@ extension WorldAudioEngine {
         // Equal-power panning is deterministic and cheap; HRTF waits for the
         // authored attenuation data.
         node.renderingAlgorithm = .equalPowerPanning
-        configure(node, for: request)
+        configure(node, for: request, rate: rate)
         return node
     }
 
-    func configure(_ node: AVAudioPlayerNode, for request: AudioPlayRequest) {
+    func configure(
+        _ node: AVAudioPlayerNode, for request: AudioPlayRequest, rate: PlaybackRate
+    ) {
+        node.rate = rate.node
         node.reverbBlend = request.outputModel?.reverbSend ?? 0
         let position = AudioSpace.listenerPosition(fromWorld: request.worldPosition)
         node.position = AVAudio3DPoint(x: position.x, y: position.y, z: position.z)
@@ -475,8 +477,7 @@ extension WorldAudioEngine {
 
     /// Non-positional node: stereo (or whatever the material carries) straight
     /// into the category submix, with no 3D position and no rendering
-    /// algorithm. Exempt from the concurrent-source budget, so it never evicts
-    /// a positional source and is never evicted by one.
+    /// algorithm.
     private func makeNonPositionalNode(
         request: AudioPlayRequest,
         format: AVAudioFormat
@@ -494,18 +495,6 @@ extension WorldAudioEngine {
         node.volume = request.gain * (speakers?.gain ?? 1)
         node.pan = speakers?.pan ?? 0
         return node
-    }
-
-    /// At `maxConcurrentSources` positional sources, a new one evicts the oldest
-    /// (FIFO): predictable, and short effects expire first anyway. Non-positional
-    /// beds are outside the budget, so SFX cannot evict them.
-    func makeRoomForNewSource() {
-        while
-            sources.count(where: \.isPositional) >= Self.maxConcurrentSources,
-            let oldest = sources.first(where: \.isPositional)
-        {
-            stop(oldest)
-        }
     }
 
     private func adoptSource(_ source: ActiveAudioSource) {

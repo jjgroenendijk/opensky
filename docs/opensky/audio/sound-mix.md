@@ -20,6 +20,7 @@ The game's sound categories are on [the Skyrim page](../../skyrim/audio/sound-mi
 | `NDSC` | Holds every voice except the dialogue partner's; `VoiceMix` sets their levels |
 | `MDSC` | Falls to `SoundCategoryMix.musicDuckLevel` during a conversation, over `fMusicDuckingSeconds`, and comes back over `fMusicUnDuckingSeconds` |
 | `SMSC` | Silent while the skills menu is open |
+| `TSSC` | Its sounds start at a pitch that follows the speed of time |
 | `DDSC` | Nothing: the dialogue partner's voice stays at full level |
 
 OpenSky reads them through the same INI chain as the LOD settings, so a user's `Skyrim.ini`
@@ -28,6 +29,23 @@ wins. The `SFDC` fade uses the music seconds.
 [WARNING] How far music and the dialogue sounds duck is not in the data. The two levels are
 OpenSky's values, and the fade timing of `SFDC` is borrowed from the music duck.
 Both are in the [unverified values](../unverified-values.md).
+
+## Pitch and level of one play
+
+`SoundPlay` draws the [rate and level of each play](../../skyrim/audio/sound-mix.md#pitch-and-level-of-one-play)
+from the descriptor's `BNAM`. Every sound with a descriptor passes it: effects, footsteps, impacts,
+and interface sounds. The draw happens when the sound is asked for, before its file is loaded.
+
+- A placed sound takes its rate on the player node, which allows 0.5 to 2. This keeps one-shots on
+  their shared nodes. What is left of the rate goes into the sample rate of the PCM.
+- A flat sound takes the whole rate in the sample rate, because only the environment node reads the
+  node's rate.
+- The level is part of the source's gain.
+
+Example: rate 0.46 gives a placed sound a node rate of 0.5 and 0.92 times its sample rate.
+
+The time factor of `TSSC` is the speed the world runs at: slow time, the bow zoom, and the kill
+camera.
 
 ## A sound with no descriptor
 
@@ -61,7 +79,7 @@ only on some, are OpenSky's reading. Both are in the
 ## Reading it
 
 `state frame` shows `soundMix`: the inputs (`menuMode`, `loading`, `dialogue`, `submerged`,
-`statsMenu`), the `menuLevel`, `dialogueLevel`, `musicLevel`, and `otherVoicesLevel` (the voices
-that are not near), the level and pause of
-each role's category, and `menuValues`, the audio menu value of each category by its editor ID.
+`statsMenu`), the `menuLevel`, `dialogueLevel`, `musicLevel`, `timePitch` (the pitch multiplier of
+`TSSC`), and `otherVoicesLevel` (the voices that are not near), the level and pause of each role's
+category, and `menuValues`, the audio menu value of each category by its editor ID.
 `debug setting audio.category.AudioCategoryMUS=0.2` sets one.

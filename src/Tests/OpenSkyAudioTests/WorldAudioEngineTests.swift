@@ -103,18 +103,14 @@ struct WorldAudioEngineTests {
         #expect(!engine.sources.isEmpty)
     }
 
-    /// Budget rule: at the cap, starting another source evicts the oldest
-    /// (FIFO by start order).
+    /// The game has no voice limit and steals no voice.
     @Test
-    func sourceCapEvictsOldestFirst() throws {
+    func aNewSourceStopsNoOther() throws {
         let engine = try OfflineAudioFixture.makeRunningEngine()
-        for index in 0 ..< (WorldAudioEngine.maxConcurrentSources + 1) {
+        for index in 0 ..< 40 {
             try play(engine, at: .zero, name: "source-\(index)")
         }
-        #expect(engine.sources.count == WorldAudioEngine.maxConcurrentSources)
-        let names = engine.sources.map(\.name)
-        #expect(!names.contains("source-0"), "oldest source must be evicted")
-        #expect(names.first == "source-1")
+        #expect(engine.sources.map(\.name) == (0 ..< 40).map { "source-\($0)" })
     }
 
     /// Cell-unload cleanup: sources beyond the purge radius stop on the tick.
@@ -172,7 +168,6 @@ struct WorldAudioEngineTests {
         let snapshot = engine.statsSnapshot()
         #expect(snapshot.enabled)
         #expect(snapshot.engineRunning)
-        #expect(snapshot.sourceCap == WorldAudioEngine.maxConcurrentSources)
         let source = try #require(snapshot.sources.first)
         #expect(source.name == "music\\test.xwm")
         #expect(abs(source.distanceMeters - 2) < 0.01)

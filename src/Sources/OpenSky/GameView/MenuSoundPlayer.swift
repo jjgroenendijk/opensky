@@ -60,14 +60,15 @@ final class MenuSoundPlayer {
             dependencies.audio.musicDirector?.addInterfaceMusic(named: editorID)
             return
         }
-        guard let path = engine.filePicker.path(for: resolved) else { return }
-        let request = AudioPlayRequest(
-            name: path,
+        guard let play = engine.nextPlay(of: resolved) else { return }
+        var request = AudioPlayRequest(
+            name: play.path,
             category: resolved.audioCategory ?? .effects,
             worldPosition: gameSession.freeFlyCamera.position,
             soundCategory: resolved.descriptor.category
         )
-        assets.request(path) { result in
+        request.apply(play)
+        assets.request(play.path, rank: play.loadRank) { [request] result in
             _ = try? engine.playNonPositional(asset: result.get(), request: request)
         }
     }

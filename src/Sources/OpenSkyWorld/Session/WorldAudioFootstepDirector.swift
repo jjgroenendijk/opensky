@@ -222,19 +222,20 @@ public final class WorldAudioFootstepDirector {
         guard let soundStore else { return refuse(.noSoundRecords) }
         guard
             let sound = attempt({ try soundStore.resolveAny(resolved.sound) }),
-            let path = engine.filePicker.path(for: sound)
+            let play = engine.nextPlay(of: sound)
         else { return refuse(.soundUnresolved(tag: tag, sound: resolved.sound)) }
         if culls, isOutOfRange(sound, at: position) {
             return nil
         }
         // The SNCT chain places vanilla footstep descriptors under
         // `AudioCategoryFST`; the fallback is for a chain that reaches no menu category.
-        let request = AudioPlayRequest(
-            name: path, category: sound.audioCategory ?? .footsteps, worldPosition: position,
+        var request = AudioPlayRequest(
+            name: play.path, category: sound.audioCategory ?? .footsteps, worldPosition: position,
             soundCategory: sound.descriptor.category
         )
+        request.apply(play)
         var reason: AudioTriggerRefusal?
-        assets.request(path) { [weak self] result in
+        assets.request(play.path, rank: play.loadRank) { [weak self, request] result in
             reason = self?.start(result, request: request)
         }
         return reason

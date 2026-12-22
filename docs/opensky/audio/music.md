@@ -112,8 +112,8 @@ and the `stopping` tracks.
 
 ## Lifetime
 
-Music sources have no position. The engine leaves them out of the source budget and the cell
-purge. So the director alone stops them.
+Music sources have no position. The engine leaves them out of the cell purge. So the director
+alone stops them.
 
 The director follows the same rules as the sound effects director:
 
