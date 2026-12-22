@@ -106,7 +106,9 @@ nonisolated extension CellSceneBuilder.CellActorBuilder {
                 byID.values.sorted { $0.actor.formID.rawValue < $1.actor.formID.rawValue },
                 into: (.exterior(coordinate), world.worldspace?.editorID),
                 deltas: deltas
-            ) + spawns.spawnedActors(in: .exterior(coordinate), deltas: deltas),
+            ) + spawns.spawnedActors(
+                in: .exterior(coordinate), worldspace: world.worldspace?.editorID, deltas: deltas
+            ),
             collision: collision
         )
         spawns.recordLeveledPlacements(
@@ -133,7 +135,7 @@ nonisolated extension CellSceneBuilder.CellActorBuilder {
         let collected = CellSceneBuilder.CellActorSpawnBuilder.standingOnFloors(
             owner.referenceBuilder.states.relocating(
                 decodeActors(in: cell, malformed: &malformed), into: (location, nil), deltas: deltas
-            ) + spawns.spawnedActors(in: location, deltas: deltas),
+            ) + spawns.spawnedActors(in: location, worldspace: nil, deltas: deltas),
             collision: collision
         )
         spawns.recordLeveledPlacements(

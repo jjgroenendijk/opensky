@@ -191,6 +191,11 @@ The cell is where the object is, not where it last changed. An absent cell is
 `invalidValue`, because an object with no cell is not in the world. A count below 1, or a
 scale that is not a positive finite number, becomes 1. Minimum entry size: 48 bytes.
 
+After the last entry comes one string for each entry, in the same order: the editor ID of its
+worldspace, empty for an interior or an unknown world. Two worldspaces share grid coordinates, so
+the cell alone does not name the place. A chunk that ends after its entries still loads. Its
+objects then appear in that cell of any worldspace.
+
 ## QSTS: quest state
 
 One entry per quest whose state differs from the plugins:

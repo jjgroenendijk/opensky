@@ -126,7 +126,9 @@ struct RagdollWeaponDrop {
         position.z += RagdollRemainsAdapter.droppedWeaponLift
         return game.inventory.itemActions.dropWeapon(
             of: holder,
-            at: DropPlacement(location: cell, position: position, rotation: .zero)
+            at: DropPlacement(
+                location: cell, worldspace: streamer.residentWorldspace, position: position
+            )
         ) != nil
     }
 }

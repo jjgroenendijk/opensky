@@ -10,7 +10,7 @@ import simd
 /// One saved spawned object, before it is merged back into its delta.
 nonisolated struct SaveSpawnEntry: Equatable, Sendable {
     let key: ReferenceKey
-    let spawn: ReferenceSpawnState
+    var spawn: ReferenceSpawnState
 }
 
 nonisolated enum OpenSkySaveSpawnDecoder: Sendable {
@@ -27,6 +27,11 @@ nonisolated enum OpenSkySaveSpawnDecoder: Sendable {
         entries.reserveCapacity(Int(count))
         for _ in 0 ..< count {
             try entries.append(decodeEntry(&reader))
+        }
+        guard reader.bytesRemaining > 0 else { return entries }
+        for index in entries.indices {
+            let worldspace = try reader.string("SPWN worldspace")
+            entries[index].spawn.worldspace = worldspace.isEmpty ? nil : worldspace
         }
         return entries
     }

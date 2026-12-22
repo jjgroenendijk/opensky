@@ -17,10 +17,12 @@ nonisolated public struct SpawnedReferenceBuild: Sendable {
 }
 
 nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
-    /// Every spawned object `state` places in `location`, in `ReferenceKey` order. A spawn
+    /// Every spawned object `state` places in `location` of `worldspace`, in `ReferenceKey` order.
+    /// A spawn
     /// past the 24-bit object ID has no FormID, so it is dropped and counted.
     nonisolated public func spawnedReferences(
         in location: CellSceneLocation,
+        worldspace: String?,
         state: WorldStateSnapshot,
         counts: inout BuildCounts
     ) -> SpawnedReferenceBuild {
@@ -30,7 +32,7 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
         for entry in state.entries {
             guard
                 let spawn = entry.delta.component(ReferenceSpawnState.self),
-                spawn.location == location, !spawnsActor(spawn)
+                spawn.lands(in: location, worldspace: worldspace), !spawnsActor(spawn)
             else { continue }
             guard let formID = SpawnedReferenceIdentity.formID(for: entry.key) else {
                 counts.unaddressableSpawns += 1
@@ -69,12 +71,13 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
     /// The actors the running game created in `location`, in key order.
     nonisolated func spawnedActors(
         in location: CellSceneLocation,
+        worldspace: String?,
         deltas: [ReferenceKey: ReferenceStateDelta]
     ) -> [CollectedActor] {
         let spawns = deltas.compactMap { key, delta -> (ReferenceKey, ReferenceSpawnState)? in
             guard
                 let spawn = delta.component(ReferenceSpawnState.self),
-                spawn.location == location, spawnsActor(spawn)
+                spawn.lands(in: location, worldspace: worldspace), spawnsActor(spawn)
             else { return nil }
             return (key, spawn)
         }

@@ -221,9 +221,11 @@ nonisolated extension ESSSpawnAndInventoryImport {
                 }
             return
         }
+        let isExterior = if case .exterior = location { true } else { false }
         importer.add(
             ReferenceSpawnState(
                 base: baseID, location: location,
+                worldspace: isExterior ? importer.records.editorID(of: space) : nil,
                 placement: PlacedReference.Placement(
                     position: placement.position, rotation: placement.rotation
                 ),

@@ -66,6 +66,7 @@ nonisolated extension CellSceneBuilder.CellReferenceStateBuilder {
         let (refs, collected) = references
         let spawned = owner.actorBuilder.spawns.spawnedReferences(
             in: location,
+            worldspace: worldspace,
             state: state,
             counts: &counts
         )
