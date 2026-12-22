@@ -126,8 +126,8 @@ characters and fails. The choice is stored on the reference,
 saved in the `RMOT` chunk ([save format](../formats/save.md)), and read by the next build
 of its cell:
 
-- Dynamic: every body in the model with a positive mass simulates, whatever motion system the
-  NIF gives it.
+- Dynamic: every body in the model with a positive mass and a known motion number simulates, also a
+  keyframed one.
 - Keyframed: no body simulates. A body that was moving keeps the pose it has now.
 
 The rebuild of a shipped trap's objects takes a few frames, so the impulse can reach

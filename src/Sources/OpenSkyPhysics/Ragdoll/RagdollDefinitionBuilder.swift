@@ -38,7 +38,8 @@ nonisolated extension RagdollDefinition {
         var skipped: [RagdollBuildSkip] = []
     }
 
-    /// One simulable body per named bone the animation skeleton has.
+    /// One simulable body per named bone the animation skeleton has. A skeleton stores its
+    /// bodies as keyframed with a mass, and the ragdoll makes them dynamic.
     private static func resolveBodies(
         model: NIFCollisionModel,
         boneNames: [String],
@@ -51,7 +52,7 @@ nonisolated extension RagdollDefinition {
         }
         let scaling = MatrixMath.scale(uniform: scale)
         var resolved = ResolvedBodies()
-        for body in model.bodies where body.dynamics.isSimulated {
+        for body in model.bodies where body.dynamics.canBecomeDynamic {
             guard let name = body.targetName, !name.isEmpty else {
                 resolved.skipped.append(.unnamedBody(block: body.bodyBlock))
                 continue
@@ -61,7 +62,9 @@ nonisolated extension RagdollDefinition {
                 continue
             }
             guard
-                let definition = DynamicBodyDefinition(bodies: [body], referenceScale: scale)
+                let definition = DynamicBodyDefinition(
+                    bodies: [body], referenceScale: scale, forcesSimulation: true
+                )
             else {
                 resolved.skipped.append(.unsimulableBody(name))
                 continue

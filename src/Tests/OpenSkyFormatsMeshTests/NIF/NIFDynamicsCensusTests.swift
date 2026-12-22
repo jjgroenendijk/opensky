@@ -12,14 +12,14 @@ import Testing
 struct NIFDynamicsCensusTests {
     @Test func aggregatesMotionSystemsLayersAndMasses() throws {
         var census = NIFDynamicsCensus()
-        try census.record(model: model(motionSystem: 7, mass: 0, layer: 1), path: "static.nif")
-        try census.record(model: model(motionSystem: 4, mass: 8, layer: 4), path: "clutter.nif")
-        try census.record(model: model(motionSystem: 4, mass: 250, layer: 4), path: "crate.nif")
+        try census.record(model: model(motionSystem: 5, mass: 0, layer: 1), path: "static.nif")
+        try census.record(model: model(motionSystem: 2, mass: 8, layer: 4), path: "clutter.nif")
+        try census.record(model: model(motionSystem: 2, mass: 250, layer: 4), path: "crate.nif")
 
         #expect(census.modelCount == 3)
         #expect(census.collisionBearingModelCount == 3)
         #expect(census.bodyCount == 3)
-        #expect(census.motionSystemCounts == [7: 1, 4: 2])
+        #expect(census.motionSystemCounts == [5: 1, 2: 2])
         #expect(census.layerCounts == [1: 1, 4: 2])
         #expect(census.carrierCounts == ["bhkCollisionObject": 3])
         #expect(census.simulatedBodyCount == 2)

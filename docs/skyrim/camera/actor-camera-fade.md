@@ -140,15 +140,58 @@ An actor keeps one refraction strength: how much its body bends the light behind
 Invisibility effect sets it, and so does a script or console call for refraction.
 
 - At the start and at each update of an Invisibility effect, the target alpha is set to 1. So the
-  body is not made thin; it is drawn as bent light.
+  body is not made thin; it is drawn as bent light, without a tint.
 - The strength is `0.01 + (max - 0.01) × (1 - invisibility / 100)`, where `max` is the game setting
-  `fInvisibilityMaxRefraction` (0.5 in `Skyrim.esm`). The 0.01 is an INI value. Example:
-  invisibility 100 gives 0.01, almost nothing to see, and 50 gives 0.255.
+  `fInvisibilityMaxRefraction` (0.5 in `Skyrim.esm`) and invisibility is held to 0 to 100. The 0.01
+  is the built-in value of a game setting that no vanilla plugin sets. Example: invisibility 100
+  gives 0.01, almost nothing to see, and 50 gives 0.255.
+- The strength is held to 0 to 1. At 0 or less there is no refraction.
 - With an invisibility value of 0 there is no refraction.
 - The end of the effect removes the refraction, and the alpha formula works again.
+- When two Invisibility effects run and one ends, the end step divides the invisibility by 10000 in
+  place of 100. So the strength is about 0.495 until the next update of the other effect.
 
 So the invisibility part of the alpha formula counts only for an actor with an invisibility value but
 no refraction, such as a value a script set.
+
+### The bend image
+
+The lit shapes of a refracted actor leave the normal pass. They are drawn only into an off-screen
+image that holds, for each pixel, how far to move the picture behind it. This pass tests depth against
+the scene and writes no depth. A drawn alpha of exactly 0 skips it. A shape whose own material has the
+refraction flag keeps its own strength.
+
+The image is cleared to (0.5, 0.5, 0, 0). A pixel of the actor writes:
+
+| Value | Formula |
+| --- | --- |
+| T | `0.9 × clamp(2 × (t - 0.5), -0.1, 0.1)`, where `t` is the normal map's red and green, 0 to 1 |
+| Nc | The vertex normal in view space (x right, y up), each part held to -0.1 to 0.1 |
+| D | The larger of 1 and `0.8 + depth / 750` |
+| Red, green | `0.5 + 0.5 × (T + Nc) / D` |
+| Blue | strength × vertex alpha × distance fade |
+| Alpha | 1 |
+
+- A shape with a model-space normal map, such as skin, has no vertex normal here. The game uses the
+  fixed direction (1, 1, 1), turned by the bone and the camera.
+- A refraction shape of a mesh that is not an actor has no limits on T and Nc, and its T is
+  `1.8 × (t - 0.5)`.
+- The distance fade takes blue from full to 0 over about 750 to 900 units, and past the end the actor
+  is not drawn. A shape with the "no fade" flag skips this.
+
+### The bent picture
+
+Before tone mapping, each pixel at (u, v), with v downwards, reads the bend image:
+
+1. `shift x = 0.1 × blue × (red - 0.5)` and `shift y = 0.1 × blue × (green - 0.5)`.
+2. The pixel takes the scene colour at (u - shift x, v + shift y).
+3. Near a screen edge each part `c` of that point changes. Above 0.85 it becomes
+   `0.85 + 0.78 × (c - 0.85)`, and below 0.15 it becomes `0.15 - 0.78 × (0.15 - c)`. Blue is the
+   share of this change that is mixed in.
+4. When the bend image's alpha is 0 at that point, the pixel keeps its unbent colour.
+
+The result is opaque. Example: a strength of 0.5 close to the camera moves the picture by at most about
+0.00475 of the screen, 9 pixels of 1920. A strength of 0.01 moves it by about 0.2 pixels.
 
 ## Other dither fades of an actor
 

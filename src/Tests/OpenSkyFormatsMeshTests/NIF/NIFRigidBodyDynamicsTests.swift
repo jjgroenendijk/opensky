@@ -49,7 +49,7 @@ struct NIFRigidBodyDynamicsTests {
         #expect(decoded.penetrationDepth == 0.15)
         #expect(decoded.timeFactor == 1.5)
         #expect(decoded.gravityFactor == 2)
-        #expect(decoded.motionSystem == .boxInertia)
+        #expect(decoded.motionSystem == .keyframed)
         #expect(decoded.deactivatorType == .spatial)
         #expect(decoded.solverDeactivation == .medium)
         #expect(decoded.qualityType == .moving)
@@ -70,10 +70,14 @@ struct NIFRigidBodyDynamicsTests {
 
     @Test(arguments: [
         (UInt8(1), Float(10), true),
-        (UInt8(4), Float(10), true),
-        (UInt8(7), Float(10), false),
-        (UInt8(6), Float(10), false),
+        (UInt8(2), Float(10), true),
+        (UInt8(3), Float(10), true),
+        (UInt8(6), Float(10), true),
+        (UInt8(7), Float(10), true),
+        (UInt8(4), Float(10), false),
+        (UInt8(5), Float(10), false),
         (UInt8(1), Float(0), false),
+        (UInt8(0), Float(10), false),
         (UInt8(200), Float(10), false)
     ])
     func simulationEligibilityNeedsMotionSystemAndMass(
@@ -89,10 +93,25 @@ struct NIFRigidBodyDynamicsTests {
         #expect(decoded.dynamics.isSimulated == expected)
     }
 
+    @Test(arguments: [
+        (UInt8(4), Float(10), true), (UInt8(5), Float(10), true), (UInt8(4), Float(0), false),
+        (UInt8(0), Float(10), false), (UInt8(8), Float(10), false), (UInt8(9), Float(10), false)
+    ])
+    func aScriptMovesOnlyABodyWithAMassAndAKnownMotion(
+        motionSystem: UInt8, mass: Float, expected: Bool
+    ) throws {
+        var dynamics = NIFCollisionFixture.Dynamics()
+        dynamics.mass = mass
+        let body = try #require(model(dynamics: dynamics, motionSystem: motionSystem).bodies.first)
+        #expect(body.dynamics.canBecomeDynamic == expected)
+    }
+
     /// The game's own numbers: 4 keyframed, 5 fixed. The layer decides without a mass.
     @Test(arguments: [
         (UInt8(5), Float(10), UInt8(1), true),
         (UInt8(4), Float(10), UInt8(1), false),
+        (UInt8(7), Float(10), UInt8(1), false),
+        (UInt8(8), Float(10), UInt8(1), true),
         (UInt8(2), Float(0), UInt8(1), true),
         (UInt8(4), Float(0), UInt8(15), true),
         (UInt8(4), Float(0), UInt8(2), false),
@@ -135,7 +154,7 @@ struct NIFRigidBodyDynamicsTests {
 
     private func model(
         dynamics: NIFCollisionFixture.Dynamics = NIFCollisionFixture.Dynamics(),
-        motionSystem: UInt8 = 7,
+        motionSystem: UInt8 = 5,
         layer: UInt8 = 1
     ) throws -> NIFCollisionModel {
         try NIFFile(data: NIFFixture.file(blocks: [

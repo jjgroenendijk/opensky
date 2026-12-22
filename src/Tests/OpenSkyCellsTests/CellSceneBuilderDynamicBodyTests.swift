@@ -16,7 +16,7 @@ import simd
 import Testing
 
 extension CellSceneBuilderTests {
-    /// Mass 12 kg with `MO_SYS_BOX_INERTIA`: a barrel, not a wall.
+    /// Mass 12 kg: a barrel, not a wall.
     private static var movableDynamics: NIFCollisionFixture.Dynamics {
         var dynamics = NIFCollisionFixture.Dynamics()
         dynamics.mass = 12
@@ -31,7 +31,7 @@ extension CellSceneBuilderTests {
     func aMovableBodyLeavesTheStaticSetAndJoinsTheDynamicWorld() throws {
         try writeLooseFile(
             "meshes/clutter/barrel.nif",
-            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
+            Self.clutterNIF(motionSystem: 3, dynamics: Self.movableDynamics)
         )
         let device = try #require(Self.device)
         let builder = try makeBuilder(
@@ -109,13 +109,12 @@ extension CellSceneBuilderTests {
     }
 
     /// The census finding that the motion byte alone does not separate movable
-    /// from static: vanilla exports walls as `MO_SYS_BOX_STABILIZED` with zero
-    /// mass, and a consumer that trusts it would simulate the world.
+    /// from static: a body without mass takes its motion from its layer.
     @Test(.enabled(if: Self.hasDevice))
     func aMasslessBodyStaysStaticWhateverItsMotionSystemSays() throws {
         try writeLooseFile(
             "meshes/clutter/wall.nif",
-            Self.clutterNIF(motionSystem: 5, dynamics: NIFCollisionFixture.Dynamics())
+            Self.clutterNIF(motionSystem: 1, dynamics: NIFCollisionFixture.Dynamics())
         )
         let device = try #require(Self.device)
         let builder = try makeBuilder(
@@ -142,11 +141,11 @@ extension CellSceneBuilderTests {
     func aStaticBaseKeepsItsSimulatedBodyFixed() throws {
         try writeLooseFile(
             "meshes/clutter/antlers.nif",
-            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics, bsxFlags: 0x2)
+            Self.clutterNIF(motionSystem: 3, dynamics: Self.movableDynamics, bsxFlags: 0x2)
         )
         try writeLooseFile(
             "meshes/clutter/bare.nif",
-            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
+            Self.clutterNIF(motionSystem: 3, dynamics: Self.movableDynamics)
         )
         let device = try #require(Self.device)
         let builder = try makeBuilder(
@@ -182,7 +181,7 @@ extension CellSceneBuilderTests {
     func aReferenceWithNoRuntimeKeyKeepsItsStaticShapes() throws {
         try writeLooseFile(
             "meshes/clutter/barrel.nif",
-            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
+            Self.clutterNIF(motionSystem: 3, dynamics: Self.movableDynamics)
         )
         let device = try #require(Self.device)
         let builder = try makeBuilder(
@@ -209,11 +208,11 @@ extension CellSceneBuilderTests {
     func aScriptedMotionTypeOverridesTheModels() throws {
         try writeLooseFile(
             "meshes/clutter/rock.nif",
-            Self.clutterNIF(motionSystem: 6, dynamics: Self.movableDynamics)
+            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
         )
         try writeLooseFile(
             "meshes/clutter/barrel.nif",
-            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
+            Self.clutterNIF(motionSystem: 3, dynamics: Self.movableDynamics)
         )
         let device = try #require(Self.device)
         let builder = try makeBuilder(
@@ -313,7 +312,7 @@ extension CellSceneBuilderTests {
             )),
             .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(body: 3)),
             .init("bhkRigidBody", NIFCollisionFixture.rigidBody(
-                shape: 4, motionSystem: 4, dynamics: dynamics
+                shape: 4, motionSystem: 3, dynamics: dynamics
             )),
             .init("bhkSphereShape", NIFCollisionFixture.sphere(radius: 1)),
             .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty())

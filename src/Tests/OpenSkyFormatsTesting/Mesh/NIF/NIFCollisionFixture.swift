@@ -40,7 +40,7 @@ public enum NIFCollisionFixture: Sendable {
         rigidResponse: UInt8 = 1,
         translation: SIMD3<Float> = .zero,
         rotation: SIMD4<Float> = SIMD4(0, 0, 0, 1),
-        motionSystem: UInt8 = 7,
+        motionSystem: UInt8 = 5,
         dynamics: Dynamics = Dynamics(),
         constraints: [Int32] = [],
         constraintCountOverride: UInt32? = nil,

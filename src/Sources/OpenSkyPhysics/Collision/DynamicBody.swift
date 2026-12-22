@@ -126,7 +126,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     ) {
         guard referenceScale > 0, referenceScale.isFinite else { return nil }
         let simulated = bodies.filter {
-            forcesSimulation ? $0.dynamics.hasMass : $0.dynamics.isSimulated
+            forcesSimulation ? $0.dynamics.canBecomeDynamic : $0.dynamics.isSimulated
         }
         guard !simulated.isEmpty else { return nil }
         let scaling = MatrixMath.scale(uniform: referenceScale)

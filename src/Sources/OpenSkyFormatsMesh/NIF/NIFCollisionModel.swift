@@ -123,15 +123,13 @@ nonisolated public struct NIFCollisionBody: Sendable {
             if Self.keyframedLayers.contains(collisionLayer) { return false }
             if !Self.animatedLayers.contains(collisionLayer) { return true }
         }
-        return Self.fixedMotions.contains(motionSystem)
+        return dynamics.motionSystem == .fixed || dynamics.motionSystem == nil
     }
 
     /// `L_ANIMSTATIC` and `L_TRANSPARENT_SMALL_ANIM`, which keep the file's number.
     private static let animatedLayers: Set<UInt8> = [2, 28]
     /// `L_TRAP` and `L_WARD`.
     private static let keyframedLayers: Set<UInt8> = [14, 29]
-    /// The game reads 5 as fixed; nif.xml names 7 so.
-    private static let fixedMotions: Set<UInt8> = [5, NIFMotionSystem.fixed.rawValue]
 
     /// The Havok layer number of the body's own filter.
     public var collisionLayer: UInt8 {

@@ -20,6 +20,18 @@ compressed triangle mesh inside its own bounding volume tree, and each cell's la
 such a tree too. A moving body is tested only against the triangles whose boxes overlap its box,
 never against a whole shape.
 
+## Land
+
+Each loaded cell with heights gets a land body: four height fields, fixed, on the ground layer. The
+game does not read the worldspace's "no landscape" flag or a quadrant's hidden flag for it. Both hide
+only the drawn land. In a "no landscape" world:
+
+- the land body still takes part in collision;
+- a lookup of the land height gives -2048;
+- an arriving player is not lifted to the land height plus 32;
+- the use key skips a hit on hidden land;
+- the [local map](../ui/local-map.md) takes its box from the fixed bodies in place of the land.
+
 ## Movable bodies
 
 A solid body whose Havok data says it can move is simulated as a [dynamic rigid body](dynamic-bodies.md).
