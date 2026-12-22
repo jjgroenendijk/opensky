@@ -83,8 +83,14 @@ moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Che
 - A base form: plain stacks go first. A worn piece is unequipped.
 
 Items that move to another container keep their owner, enchantment, and quest item status. Gold keeps
-its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. Without another
-container the items are destroyed.
+its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that the
+player's own base record owns loses its owner when it enters the player's inventory. A move that does
+not keep ownership, such as `RemoveAllItems` without its second argument, clears every owner. Without
+another container the items are destroyed.
+
+Nothing cleans the owners of the player's gold later. Gold [stolen from a
+container](../crime/bounty.md#what-is-a-theft) or a pocket gets no owner, but loose gold stolen from
+the world does. A pick-up of free gold, or of the player's own, clears its owner.
 
 One move sends `OnContainerChanged` on the item, then `OnItemRemoved` on the old container, then
 `OnItemAdded` on the new one. When the items are destroyed, only the container's `OnItemRemoved` is
@@ -123,3 +129,19 @@ on at once. The Creation
 Kit wiki says the Ssleep Outfit field is "Not used" (<https://ck.uesp.net/wiki/Inventory_Tab>), and
 that the package flag that wore it "was removed from the final game"
 (<https://ck.uesp.net/wiki/Package_Flags>). A save still stores it (`CHANGE_NPC_SLEEP_OUTFIT`).
+
+The default outfit goes back on the next time the game chooses the actor's gear. That choice takes
+everything off, puts the default outfit on, and then picks the other gear. It never picks the sleep
+outfit. Waking up, the time of day, and the end of a package do not start it. These do:
+
+- the body of a living actor is built again, such as when its cell loads;
+- a script's `AddItem` gives an NPC armour, a weapon, ammunition, or a light;
+- a script's `RemoveItem` takes a worn item;
+- armour, or a weapon that is not bound, passes between the player and a teammate;
+- the actor or its inventory resets;
+- a package step that dresses or equips the actor, or the start of a fight after an equip that had
+  to wait.
+
+A loaded actor changes at its next body update, and a far actor at once. A disabled actor is not
+dressed. `SetOutfit` with the present default outfit does nothing, so it cannot end the sleep
+outfit.

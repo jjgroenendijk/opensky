@@ -295,6 +295,8 @@ The land height under an actor is:
 
 - A player who arrives outdoors below land height plus 32 is put at land height plus 32, and then
   settles in up to 100 body steps. A world without landscape leaves out the first part.
-- In every update, a walking actor outdoors whose feet are more than 30 units below the land is put
-  on the land height. A world without landscape uses -2048 here.
+- In every update, an actor outdoors whose feet are more than 30 units below the land is put on the
+  land height when nothing supports its body, it is not knocked down, and its own movement controller
+  moves it. A world without landscape uses -2048 here. Example: an actor that stands on the floor of
+  a cave below the land stays there, and one that jumps there is put on the land.
 - A point that a package takes from an outdoor cell is raised to the land height when it is lower.
