@@ -192,7 +192,8 @@ public final class CrimeReporter: CrimeReporting {
     /// player call a werewolf crime against the player"
     /// (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>). The first actor
     /// that detects `actor` and does not ignore the change calls it, one kept off the stealth
-    /// meter left out, and `CrimeWorld.beastChangeFaction(witness:)` says who charges it. Nil when nobody does.
+    /// meter left out, and `CrimeWorld.beastChangeFaction(witness:)` says who charges it.
+    /// Nil when nobody does.
     @discardableResult
     public func reportWerewolfTransformation(by actor: ReferenceKey = .player) -> CrimeOutcome? {
         let change = CrimeEvent(kind: .werewolf, perpetrator: actor)

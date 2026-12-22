@@ -34,6 +34,12 @@ private final class FakeSpeakerWorld: AudioWorld {
         nil
     }
 
+    func lipVariableNames(of _: ReferenceKey) -> [String] {
+        []
+    }
+
+    func setLipVariables(_: [String: Float], of _: ReferenceKey) {}
+
     func speakerHeadPosition(of _: ReferenceKey) -> SIMD3<Float>? {
         head
     }

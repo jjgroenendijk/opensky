@@ -28,5 +28,10 @@ row past the end of the grid.
 OpenSky matches TRI target names without case, because a few TRI files spell a name
 differently. A TRI without a target leaves that slot unused.
 
+A creature grid drives no morph. Each frame sets the
+[graph variables](../../skyrim/formats/lip.md#creature-slots) that the speaker's race names.
+`CreatureLipTrack` runs on the animation clock from the start of the line, so it does not follow the
+sound as a humanoid face does. The end of the line sets the variables to 0.
+
 Morph weights are clamped to 0 to 1. The head angles keep their sign and turn the neck and
 head on top of the clip and of [head tracking](head-tracking.md).
