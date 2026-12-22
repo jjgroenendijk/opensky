@@ -18,18 +18,36 @@ struct NPCAvoidanceTests {
         NPCNeighbour(key: other, position: SIMD2(x, y), radius: 20)
     }
 
-    /// An actor ahead on the path gets a zone; one behind and one out of watch range do not.
-    @Test func onlyWatchedActorsAheadGetAZone() {
-        let path: [SIMD2<Float>] = [SIMD2(200, 0), SIMD2(200, 200)]
+    /// Every actor in the watch range gets a zone, also one behind; one out of range does not.
+    @Test func everyWatchedActorGetsAZone() {
         let actors = [
             Self.neighbour(150, 0), Self.neighbour(-50, 0), Self.neighbour(200, 100),
             Self.neighbour(200, 900)
         ]
-        let walker = NPCNeighbour(key: Self.other, position: .zero, radius: 20)
-        let ahead = NPCActorAvoidance.ahead(on: path, from: walker, neighbours: actors)
-        #expect(ahead.map(\.position) == [SIMD2(150, 0), SIMD2(200, 100)])
-        let zones = NPCActorAvoidance.zones(round: ahead, feetHeight: 5)
-        #expect(zones.first == NavigationAvoidZone(center: SIMD3(150, 0, 5), radius: 31, cost: 24))
+        let watched = NPCActorAvoidance.watched(
+            from: .zero, speed: 0, halfLength: 16, neighbours: actors
+        )
+        #expect(watched.map(\.position) == [SIMD2(-50, 0), SIMD2(150, 0), SIMD2(200, 100)])
+        let zones = NPCActorAvoidance.zones(round: watched, feetHeight: 5)
+        #expect(zones.first == NavigationAvoidZone(center: SIMD3(-50, 0, 5), radius: 31, cost: 24))
+    }
+
+    /// The range is 3 s of walking, from 256 to 512, plus both sizes. Only ten count.
+    @Test func theWatchRangeGrowsWithTheSpeedAndBothSizes() {
+        var big = Self.neighbour(600, 0)
+        big.halfSize = SIMD2(30, 70)
+        func watched(speed: Float, _ actors: [NPCNeighbour]) -> Int {
+            NPCActorAvoidance.watched(
+                from: .zero, speed: speed, halfLength: 20, neighbours: actors
+            ).count
+        }
+        #expect(watched(speed: 200, [big]) == 1)
+        #expect(watched(speed: 100, [big]) == 0)
+        #expect(watched(speed: 200, [Self.neighbour(600, 0)]) == 0)
+        #expect(watched(speed: 0, (0 ..< 12).map { Self.neighbour(Float($0), 0) }) == 10)
+        #expect(NPCActorAvoidance.avoidRadius(of: big) == 70)
+        big.halfSize = SIMD2(5, 6)
+        #expect(NPCActorAvoidance.avoidRadius(of: big) == 16)
     }
 
     @Test func aStuckWalkerAvoidsTheSpotOneRadiusAhead() {
@@ -73,7 +91,11 @@ struct NPCAvoidanceTests {
         }
         var closest = Float.greatestFiniteMagnitude
         for _ in 0 ..< 600 where runtime.activeMoverCount > 0 {
-            runtime.advance(by: 1 / 60, world: NPCMovementRuntimeTests.world())
+            runtime.advance(
+                by: 1 / 60,
+                world: NPCMovementRuntimeTests
+                    .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
+            )
             let feet = runtime.readouts().map(\.feetPosition)
             if feet.count == 2 {
                 let gap = simd_distance(SIMD2(feet[0].x, feet[0].y), SIMD2(feet[1].x, feet[1].y))

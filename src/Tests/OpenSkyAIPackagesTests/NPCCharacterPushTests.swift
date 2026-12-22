@@ -18,7 +18,8 @@ struct NPCCharacterPushTests {
         )
         var runtime = NPCMovementRuntime()
         _ = runtime.start(NPCMovementRuntimeTests.start(actor: walker, path: path))
-        var world = NPCMovementRuntimeTests.world()
+        var world = NPCMovementRuntimeTests
+            .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
         let standing = NPCNeighbour(key: bystander, position: SIMD2(60, 0), radius: 20, speed: 0)
         world.standingActors = { [standing] }
         world.isPushable = { _ in pushable }

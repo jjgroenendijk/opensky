@@ -21,42 +21,52 @@ nonisolated enum NPCActorAvoidance {
     /// `fDefaultAvoidNodeCost`: the zone just ahead of a stuck walker.
     static let stuckCost: Float = 32
 
-    /// The actors a walker watches that lie ahead along `path`, nearest first, at most
-    /// `maximumActors`.
-    static func ahead(
-        on path: [SIMD2<Float>], from walker: NPCNeighbour, neighbours: [NPCNeighbour]
+    /// The least half size of an actor's box: 32 units across.
+    static let minimumHalfSize: Float = 16
+
+    /// The actors a walker watches: the nearest `maximumActors` within the watch range.
+    static func watched(
+        from feet: SIMD2<Float>, speed: Float, halfLength: Float, neighbours: [NPCNeighbour]
     ) -> [NPCNeighbour] {
-        let watch = min(max(walker.speed * watchTime, watchRange.lowerBound), watchRange.upperBound)
-            + walker.radius / 2
-        let feet = walker.position
-        let line = [feet] + path
-        return neighbours.filter { neighbour in
-            simd_distance(neighbour.position, feet) <= watch + neighbour.radius
-                && isAhead(neighbour.position, along: line)
+        let range = min(max(speed * watchTime, watchRange.lowerBound), watchRange.upperBound)
+            + halfLength
+        return neighbours.filter {
+            simd_distance($0.position, feet) <= range + avoidRadius(of: $0)
         }
         .sorted { simd_distance($0.position, feet) < simd_distance($1.position, feet) }
         .prefix(maximumActors).map(\.self)
+    }
+
+    /// Half the larger side of the actor's box, at least 16; the body's radius when no box
+    /// is known.
+    static func avoidRadius(of actor: NPCNeighbour) -> Float {
+        max(actor.halfSize?.max() ?? actor.radius, minimumHalfSize)
     }
 
     static func isStanding(_ actor: NPCNeighbour) -> Bool {
         actor.speed < standingSpeed
     }
 
-    /// True when the walker's body on `line` would touch `actor`. An actor at the very end
-    /// of the path does not count.
+    /// True when the walker's body on `line` would touch `actor`, in 3D when the actor's
+    /// height is known. An actor at the very end of the path does not count.
     static func isInTheWay(
-        _ actor: NPCNeighbour, along line: [SIMD2<Float>], walkerRadius: Float
+        _ actor: NPCNeighbour, along line: [SIMD3<Float>], halfWidth: Float
     ) -> Bool {
-        let nearest = nearestPoint(to: actor.position, on: line)
+        let height = actor.span?.lowerBound
+        let nearest = nearestPoint(
+            to: SIMD3(actor.position, height ?? 0),
+            on: height == nil ? line.map { SIMD3($0.x, $0.y, 0) } : line
+        )
         let isEnd = nearest.segment == line.count - 2 && nearest.along >= 1
-        return !isEnd && nearest.distance < walkerRadius + actor.radius
+        return !isEnd && nearest.distance < halfWidth + avoidRadius(of: actor)
     }
 
     /// A sphere round each actor at the height of `feetHeight`.
     static func zones(round actors: [NPCNeighbour], feetHeight: Float) -> [NavigationAvoidZone] {
         actors.map { actor in
             NavigationAvoidZone(
-                center: SIMD3(actor.position, feetHeight), radius: actor.radius + radiusAdd,
+                center: SIMD3(actor.position, feetHeight),
+                radius: avoidRadius(of: actor) + radiusAdd,
                 cost: cost
             )
         }
@@ -72,13 +82,6 @@ nonisolated enum NPCActorAvoidance {
         return NavigationAvoidZone(center: ahead, radius: radius, cost: stuckCost)
     }
 
-    /// True when the nearest point of `line` to `point` lies past the line's first point:
-    /// on a later segment, or further along the first one.
-    static func isAhead(_ point: SIMD2<Float>, along line: [SIMD2<Float>]) -> Bool {
-        let nearest = nearestPoint(to: point, on: line)
-        return nearest.segment > 0 || nearest.along > 0
-    }
-
     /// A point on a path: its segment, how far along it from 0 to 1, and how far away it is.
     private struct PathPlace {
         let distance: Float
@@ -88,7 +91,7 @@ nonisolated enum NPCActorAvoidance {
 
     /// The place on `line` nearest to `point`.
     private static func nearestPoint(
-        to point: SIMD2<Float>, on line: [SIMD2<Float>]
+        to point: SIMD3<Float>, on line: [SIMD3<Float>]
     ) -> PathPlace {
         var best = PathPlace(distance: .greatestFiniteMagnitude, segment: 0, along: 0)
         for index in 0 ..< max(line.count - 1, 0) {
@@ -105,7 +108,7 @@ nonisolated enum NPCActorAvoidance {
     }
 }
 
-/// What a walker remembers of the actors ahead, which tells when it plans its path again.
+/// What a walker remembers of the actors it watches, which tells when it plans its path again.
 nonisolated struct NPCAvoidanceMemory: Equatable, Sendable {
     /// Seconds after which a walker without velocity obstacles plans again round an actor
     /// that stays in the way.
@@ -119,17 +122,17 @@ nonisolated struct NPCAvoidanceMemory: Equatable, Sendable {
 
     private var entries: [ReferenceKey: Entry] = [:]
 
-    /// Notes the actors `ahead` this frame. True when one of them asks for a new path.
+    /// Notes the actors `watched` this frame. True when one of them asks for a new path.
     /// `blocking` holds the ones in the way.
     mutating func needsPlan(
-        ahead: [NPCNeighbour], blocking: Set<ReferenceKey>, usesVelocityObstacles: Bool,
+        watched: [NPCNeighbour], blocking: Set<ReferenceKey>, usesVelocityObstacles: Bool,
         frameTime: Float
     ) -> Bool {
         for key in entries.keys {
             entries[key]?.secondsSincePlan += max(frameTime, 0)
         }
         var isNeeded = false
-        for actor in ahead {
+        for actor in watched {
             let isStanding = NPCActorAvoidance.isStanding(actor)
             let known = entries[actor.key]
             let isBlocking = blocking.contains(actor.key)
@@ -156,8 +159,8 @@ nonisolated struct NPCAvoidanceMemory: Equatable, Sendable {
         }
     }
 
-    /// Forgets the actors that are no longer near, so a later meeting is a first sight.
-    mutating func keepOnly(_ near: Set<ReferenceKey>) {
-        entries = entries.filter { near.contains($0.key) }
+    /// Forgets the actors that are no longer watched, so a later meeting is a first sight.
+    mutating func keepOnly(_ watched: Set<ReferenceKey>) {
+        entries = entries.filter { watched.contains($0.key) }
     }
 }

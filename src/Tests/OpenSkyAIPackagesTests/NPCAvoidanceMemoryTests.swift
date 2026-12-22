@@ -26,7 +26,7 @@ struct NPCAvoidanceMemoryTests {
         return speeds.indices.filter { index in
             let actor = neighbour(speed: speeds[index])
             let needsPlan = memory.needsPlan(
-                ahead: [actor], blocking: blocking ? [other] : [],
+                watched: [actor], blocking: blocking ? [other] : [],
                 usesVelocityObstacles: obstacles, frameTime: frameTime
             )
             if needsPlan {
@@ -65,7 +65,7 @@ struct NPCAvoidanceMemoryTests {
         var memory = NPCAvoidanceMemory()
         func sees(_ memory: inout NPCAvoidanceMemory) -> Bool {
             memory.needsPlan(
-                ahead: [Self.neighbour(speed: 0)], blocking: [], usesVelocityObstacles: false,
+                watched: [Self.neighbour(speed: 0)], blocking: [], usesVelocityObstacles: false,
                 frameTime: 0
             )
         }
@@ -79,22 +79,25 @@ struct NPCAvoidanceMemoryTests {
 
     /// Closer to the path than both radii is in the way, except at the path's very end.
     @Test func onlyABodyOnThePathIsInTheWay() {
-        let line: [SIMD2<Float>] = [.zero, SIMD2(200, 0), SIMD2(200, 200)]
+        let line: [SIMD3<Float>] = [.zero, SIMD3(200, 0, 0), SIMD3(200, 200, 0)]
         func isInTheWay(_ x: Float, _ y: Float) -> Bool {
             NPCActorAvoidance.isInTheWay(
                 NPCNeighbour(key: Self.other, position: SIMD2(x, y), radius: 20), along: line,
-                walkerRadius: 15
+                halfWidth: 16
             )
         }
-        #expect(isInTheWay(100, 34))
-        #expect(!isInTheWay(100, 36))
+        #expect(isInTheWay(100, 35))
+        #expect(!isInTheWay(100, 37))
         #expect(isInTheWay(200, 190))
         #expect(!isInTheWay(200, 200))
+        var above = NPCNeighbour(key: Self.other, position: SIMD2(100, 0), radius: 20)
+        above.span = 200 ... 328
+        #expect(!NPCActorAvoidance.isInTheWay(above, along: line, halfWidth: 16))
     }
 
     /// A wall holds the walker while an actor stands behind it on the path: the walker plans
-    /// again each second, and its stuck time still runs out.
-    @Test func aHeldWalkerPlansAgainAndStillGivesUp() {
+    /// again each second, and each new path starts its stuck time again.
+    @Test func aHeldWalkerPlansAgainEachSecond() {
         let walker = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
         let target = SIMD3<Float>(400, 0, 0)
         let path = NPCMovementRuntimeTests.path(waypoints: [target], target: target)
@@ -115,14 +118,28 @@ struct NPCAvoidanceMemoryTests {
         world.standingActors = {
             [NPCNeighbour(key: Self.other, position: SIMD2(60, 0), radius: 20)]
         }
-        var gaveUp = false
-        for _ in 0 ..< 400 where runtime.activeMoverCount > 0 {
+        for _ in 0 ..< 120 {
             runtime.advance(by: 0.05, world: world)
-            gaveUp = gaveUp || runtime.readouts().first?.state == .gaveUp
         }
-        #expect(log.zoneCounts.count >= 3)
+        #expect(log.zoneCounts.count >= 4)
         #expect(log.zoneCounts.allSatisfy { $0 == 1 })
-        #expect(gaveUp || runtime.activeMoverCount == 0)
+        #expect(runtime.readouts().first?.state == .moving)
+    }
+
+    /// The search round an actor finds no way: the old path is dropped and the walk fails.
+    @Test func aFailedSearchRoundAnActorFailsTheWalk() {
+        let walker = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
+        let target = SIMD3<Float>(400, 0, 0)
+        let path = NPCMovementRuntimeTests.path(waypoints: [target], target: target)
+        var runtime = NPCMovementRuntime()
+        let started = runtime.start(NPCMovementRuntimeTests.start(actor: walker, path: path))
+        #expect(started)
+        var world = NPCMovementRuntimeTests.world()
+        world.standingActors = {
+            [NPCNeighbour(key: Self.other, position: SIMD2(200, 0), radius: 20)]
+        }
+        runtime.advance(by: 0.05, world: world)
+        #expect(runtime.activeMoverCount == 0)
     }
 }
 

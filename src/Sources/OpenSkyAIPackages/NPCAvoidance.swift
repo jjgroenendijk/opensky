@@ -26,6 +26,8 @@ nonisolated public struct NPCNeighbour: Equatable, Sendable {
     /// The long body of a walker such as a horse, which collides with its end spheres and
     /// body capsule in place of an upright capsule of `radius`.
     public var longBody: NPCNeighbourLongBody?
+    /// Half the x and y sizes of its box, scaled, when known.
+    public var halfSize: SIMD2<Float>?
     /// From the feet to the top of the body, when known.
     public var span: ClosedRange<Float>?
 

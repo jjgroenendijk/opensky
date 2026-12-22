@@ -254,6 +254,11 @@ extension NPCMovementRuntimeTests {
         )
     }
 
+    /// A free floor: every search finds the straight way.
+    static func straightPath(_ query: NavigationPathQuery) -> NavigationPathResult {
+        .path(path(waypoints: [query.target], target: query.target))
+    }
+
     static let wall = StaticCollisionShape(
         reference: FormID(0x900),
         transform: MatrixMath.translation(SIMD3(30, 0, 64)),

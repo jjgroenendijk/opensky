@@ -74,6 +74,8 @@ public struct NPCMover {
     let isCombat: Bool
     /// This step's movement type speeds and their adjustments.
     var movementSpeeds = ActorMovementSpeeds()
+    /// Half the x and y sizes of the actor's box, scaled.
+    let halfSize: SIMD2<Float>?
     /// The other actors near this one for the step in progress.
     private(set) var neighbours: [NPCNeighbour] = []
     /// The jump across a ledge link in progress.
@@ -115,6 +117,7 @@ public struct NPCMover {
         walkRunBlend = start.walkRunBlend
         longBody = start.longBody
         heightScale = start.heightScale
+        halfSize = start.halfSize
         isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
