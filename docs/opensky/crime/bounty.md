@@ -102,8 +102,8 @@ A suspicious observer has not seen a crime. Charging on suspicion would make sne
 random.
 
 Picking up an owned item, picking a lock, and the werewolf change ask the narrower stealth meter
-test. `StealthTestWitnesses` answers it: the crime counts as seen only when an actor on the meter
-detects the player. The rule is on the [script state
+test. `StealthTestWitnesses` answers it: the crime counts as seen only when an actor on the meter,
+or the unique person who alone owns the thing, detects the player. The rule is on the [script state
 page](../../skyrim/scripting/papyrus-script-state.md).
 
 With no perception pass, the answer is "nobody saw". That is the safe side: an unseen theft still

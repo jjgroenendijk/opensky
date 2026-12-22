@@ -6,6 +6,7 @@
 import Foundation
 import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 
@@ -189,7 +190,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
                 $0.setFlag(ScriptedStateName.noCrimeFaction, nil)
             }
             if runtime.rank(of: key, in: faction) == nil {
-                runtime.join(key, to: faction, rank: 0, in: bridge.cellLocation(of: key))
+                runtime.join(key, to: faction, rank: 1, in: bridge.cellLocation(of: key))
             }
             return .returned(.none)
         }

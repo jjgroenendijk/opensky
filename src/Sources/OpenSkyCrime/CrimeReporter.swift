@@ -172,7 +172,7 @@ public final class CrimeReporter: CrimeReporting {
         picksLock: Bool = false
     ) -> CrimeOutcome {
         let source: any CrimeWitnessSource = picksLock
-            ? StealthTestWitnesses(seeing: runtime.witnesses) : runtime.witnesses
+            ? stealthTest(owner: owner) : runtime.witnesses
         let outcome = record(CrimeEvent(
             kind: .trespass,
             perpetrator: actor,

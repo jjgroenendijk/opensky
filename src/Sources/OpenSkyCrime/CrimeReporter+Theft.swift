@@ -52,8 +52,15 @@ extension CrimeReporter {
         noteStolen(stack, owner: owner, by: actor)
         return record(
             theftEvent(stack, from: reference, by: actor, owner: owner),
-            seenBy: StealthTestWitnesses(seeing: runtime.witnesses)
+            seenBy: stealthTest(owner: owner)
         )
+    }
+
+    /// Who sees a crime against `owner`'s things that asks the player's highest detection.
+    func stealthTest(owner: ReferenceOwner?) -> StealthTestWitnesses {
+        StealthTestWitnesses(seeing: runtime.witnesses) { [world] witness in
+            owner.flatMap { world?.isUniqueOwner(witness, $0) } == true
+        }
     }
 
     private func noteStolen(

@@ -185,7 +185,7 @@ struct PapyrusNativeGuardTests {
         set(.object(fixture.faction))
         #expect(state().form(ScriptedStateName.crimeFaction) == hold)
         let runtime = try #require(fixture.session.bridge.natives.faction.runtime(actor))
-        #expect(runtime.rank(of: actor, in: hold) == 0)
+        #expect(runtime.rank(of: actor, in: hold) == 1)
 
         set(.none)
         #expect(state().form(ScriptedStateName.crimeFaction) == nil)

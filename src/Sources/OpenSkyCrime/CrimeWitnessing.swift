@@ -148,14 +148,17 @@ struct FavouredWitnesses: CrimeWitnessSource {
 }
 
 /// A source for the crimes that ask whether the player's highest detection sees them.
-/// Nobody witnesses such a crime when only actors kept off the stealth meter watch.
+/// Nobody witnesses such a crime when only actors kept off the stealth meter watch, except
+/// a unique person who alone owns the thing: the game asks that person directly.
 @MainActor
 struct StealthTestWitnesses: CrimeWitnessSource {
     let seeing: any CrimeWitnessSource
+    var isUniqueOwner: (ReferenceKey) -> Bool = { _ in false }
 
     func witnesses(of perpetrator: ReferenceKey) -> [ReferenceKey] {
         let watching = seeing.witnesses(of: perpetrator)
-        let isSeen = perpetrator != .player || watching.contains { !isOffStealthMeter($0) }
+        let isSeen = perpetrator != .player
+            || watching.contains { !isOffStealthMeter($0) || isUniqueOwner($0) }
         return isSeen ? watching : []
     }
 

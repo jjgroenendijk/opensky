@@ -94,6 +94,11 @@ final class CrimeOwnershipWorld: CrimeWorld {
         return CrimeFavourTest.ignores(crimeValue: value, terms: terms, settings: runtime.settings)
     }
 
+    func isUniqueOwner(_ witness: ReferenceKey, _ owner: ReferenceOwner) -> Bool {
+        guard case let .actor(base) = owner, actorBaseKey(of: witness) == base else { return false }
+        return world.crimeFavourTerms(of: witness, target: nil)?.witnessIsUnique == true
+    }
+
     /// The target trespasses now, one of its factions, script-set ones too, does not
     /// report crimes against members, or its crime faction ignores pickpocketing and the
     /// target is no member of it. A friend does not let it go.
