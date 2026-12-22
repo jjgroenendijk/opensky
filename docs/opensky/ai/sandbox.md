@@ -21,7 +21,16 @@ Allow Sitting. A missing Energy takes the actor's own Energy, read once when the
 
 An actor that runs a sandbox looks for a partner inside its sandbox place, and not inside the social
 radius. The partner must be at most the package radius from the centre, both flat and in height. A
-radius below 100 counts as 100.
+radius below 100 counts as 100. The flat limit of a small place depends on its centre: at least 150
+for furniture and at least 50 for a plain marker.
+
+## Eating
+
+`eatSitting` ends when `GetSitting` reads 3 for the actor. The coordinator then sends `seated`, and
+the machine starts `eatStanding` on the same seat with a new time. `IdleCoordinator.eat` picks one
+entry of `IdleStore.foods`, which comes from the default object `EPDF`. It runs the `ActionIdle` tree
+with that food as the target and as the used item that `GetIsUsedItemType` reads. Without a food the
+machine gets `noFood`: the actor leaves its seat and wanders where it stands.
 
 ## The choice
 
@@ -36,7 +45,10 @@ radius below 100 counts as 100.
    the meantime, the actor wanders. For a marker, `IdleSearchArea.wanted` tells the idle runtime
    which one to claim.
 
-The list is built when the actor must pick, and at no other time.
+The machine asks for the offers at each pick. It keeps the offers of the pick that built the list,
+with a random life of 3 to 6 real seconds. A pick inside that life takes only the offers that are on
+the old list and still free. A taken seat, a new centre, and an idle marker the idle runtime gives a
+wandering actor end the life early.
 
 A meal or a night has a start time. `servedSlot` holds the start of the last one that made the
 actor choose, so each slot cuts only one activity. A sleeper whose time runs out at night gets a new

@@ -46,6 +46,8 @@ nonisolated struct SandboxWeights: Equatable, Sendable {
 nonisolated extension PackageProcedureMachine {
     /// What a package radius of 0 searches.
     static let unlimitedSearchRadius: Float = 6000
+    /// How long one list of activities serves.
+    static let listSeconds: ClosedRange<Float> = 3 ... 6
 
     var searchRadius: Float {
         radius > 0 ? radius : Self.unlimitedSearchRadius
@@ -75,7 +77,7 @@ nonisolated extension PackageProcedureMachine {
     /// Picks one candidate by weight and goes to it.
     mutating func handleActivityOffers(_ offers: [SandboxOffer]) -> [PackageProcedureCommand] {
         guard kind == .sandbox, state == .ready else { return [] }
-        let candidates = sandboxCandidates(offers)
+        let candidates = sandboxCandidates(listed(offers))
         let weights = candidateWeights(candidates)
         sandbox.servedSlot = (mealSlot ?? nightSlot)?.start ?? sandbox.servedSlot
         guard let choice = pick(from: candidates, weights: weights) else {
@@ -93,6 +95,18 @@ nonisolated extension PackageProcedureMachine {
         }
         return choice.activity == .eatStanding
             ? beginSandboxActivity(.eatStanding) : move(to: nextWanderPoint())
+    }
+
+    /// The last list while it lives, without what is not free now; else a new list.
+    private mutating func listed(_ free: [SandboxOffer]) -> [SandboxOffer] {
+        guard sandbox.offersSecondsLeft <= 0 else {
+            return sandbox.offers.filter(free.contains)
+        }
+        let life = Self.listSeconds
+        sandbox.offersSecondsLeft = life.lowerBound
+            + (life.upperBound - life.lowerBound) * randomUnit()
+        sandbox.offers = free
+        return free
     }
 
     func sandboxCandidates(_ offers: [SandboxOffer]) -> [SandboxCandidate] {
@@ -180,6 +194,7 @@ nonisolated extension PackageProcedureMachine {
         guard kind == .sandbox, state == .ready else { return [] }
         guard let seat else {
             sandbox.seatActivity = nil
+            sandbox.offersSecondsLeft = 0
             return sandboxSetup.wanders
                 ? move(to: nextWanderPoint()) : beginSandboxActivity(.wandering)
         }

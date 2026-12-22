@@ -38,14 +38,28 @@ nonisolated enum ConditionFunctionsActorSituation {
             call.actorState().map { ConditionFunctions.isTrue($0.isInjured) }
         })
         installAttackType(&registry)
-        // OpenSky has no item use by an actor, no reaction to a player action, and no bump
-        // reaction, so these read 0.
+        installUsedItemType(&registry)
+        // OpenSky has no reaction to a player action and no bump reaction, so these read 0.
         for function in [
-            unmodelled(247, "GetIsUsedItemType", .integer), unmodelled(305, "GetPlayerAction"),
-            unmodelled(274, "IsSmallBump"), unmodelled(642, "GetLastBumpDirection")
+            unmodelled(305, "GetPlayerAction"),
+            unmodelled(274, "IsSmallBump"),
+            unmodelled(642, "GetLastBumpDirection")
         ] {
             registry.register(function)
         }
+    }
+
+    /// Run on the used item, which is no actor. Without a used item an actor reads 0.
+    private static func installUsedItemType(_ registry: inout ConditionFunctionRegistry) {
+        registry.register(ConditionFunction(
+            index: 247, name: "GetIsUsedItemType", parameter1: .integer
+        ) { call in
+            let used = call.context[resolution: UsedItemResolution.self]
+            return call.referenceKey().flatMap { key in
+                guard key == used.item else { return call.actorState().map { _ in 0 } }
+                return .success(ConditionFunctions.isTrue(call.parameter1?.rawValue == used.type))
+            }
+        })
     }
 
     /// The keyword parameter against the race attack in progress.
@@ -68,10 +82,8 @@ nonisolated enum ConditionFunctionsActorSituation {
         })
     }
 
-    private static func unmodelled(
-        _ index: UInt16, _ name: String, _ parameter: ConditionParameterType = .unused
-    ) -> ConditionFunction {
-        ConditionFunction(index: index, name: name, parameter1: parameter) { call in
+    private static func unmodelled(_ index: UInt16, _ name: String) -> ConditionFunction {
+        ConditionFunction(index: index, name: name) { call in
             call.actorState().map { _ in 0 }
         }
     }

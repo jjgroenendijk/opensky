@@ -7,7 +7,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
 nonisolated public struct IdleStore: Sendable {
-    public static let types: Set<FourCC> = ["IDLE", "IDLM", "ANIO", "AACT"]
+    public static let types: Set<FourCC> = ["IDLE", "IDLM", "ANIO", "AACT", "DOBJ", "FLST"]
 
     public let idles: TypedRecordStore<IdleAnimation>
     public let markers: TypedRecordStore<IdleMarker>
@@ -18,6 +18,8 @@ nonisolated public struct IdleStore: Sendable {
     public let actions: Set<ResolvedFormID>
     /// AACT actions by lowercased editor ID, such as `actionactivate`.
     public let actionsByEditorID: [String: ResolvedFormID]
+    /// `EPDF`: what an eating actor picks from (docs/skyrim/ai/sandbox.md).
+    public let foods: [ReferenceKey]
 
     public init(index: RecordIndex) {
         idles = TypedRecordStore(
@@ -49,6 +51,14 @@ nonisolated public struct IdleStore: Sendable {
             parent: \.parent, previousSibling: \.previousSibling
         )
         forest = RecordForest(actionLinks + idleLinks)
+        foods = Self.foods(in: index)
+    }
+
+    /// The entries of the default object's form list, or the object itself when it is no list.
+    private static func foods(in index: RecordIndex) -> [ReferenceKey] {
+        guard let object = DefaultObjectStore(index: index).object(tag: "EPDF") else { return [] }
+        let list = FormListStore(index: index).flattened(object)?.entries ?? [object]
+        return list.compactMap { $0.map(ReferenceKey.init(resolved:)) }
     }
 
     public init(plugins: [(name: String, file: ESMFile)]) {

@@ -74,6 +74,10 @@ public protocol PackageWorld: AnyObject {
     func unseatPackageActor(_ actor: ReferenceKey, from seat: PackageSeat?)
     /// The seat the actor sits in now; nil while it stands or gets up.
     func packageActorSeat(_ actor: ReferenceKey) -> PackageSeat?
+    /// True once the actor sits, after its entry clip.
+    func packageActorIsSeated(_ actor: ReferenceKey) -> Bool
+    /// The actor eats a random food where it is. False when the game names no food.
+    func packageActorEats(_ actor: ReferenceKey) -> Bool
     /// A held package started, finished, or was left. Its fragments run here.
     func packageProcedure(_ event: PackageScriptEvent)
     /// Seats `rider` on its horse and returns the horse, or nil when it has none loaded.
@@ -192,8 +196,6 @@ extension PackageWorld {
     public func packageActorFlies(_: ReferenceKey) -> Bool {
         false
     }
-
-    public func packageSandboxActivityEnded(_: SandboxActivity, actor _: ReferenceKey) {}
 }
 
 /// Which actors to drop from and add to the selector after a residency change.

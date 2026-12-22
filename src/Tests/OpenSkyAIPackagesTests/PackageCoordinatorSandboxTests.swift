@@ -55,5 +55,10 @@ struct PackageCoordinatorSandboxTests {
         #expect(world.sandboxRequests.map(\.actor) == [Self.actor])
         #expect(world.reservedSeats.map(\.furniture) == [Self.chair])
         #expect(world.moves.last == Self.seat.seat.root)
+
+        coordinator.apply(
+            [PackageTreeCommand(leaf: 0, command: .eat)], actor: Self.actor, endsBefore: 0
+        )
+        #expect(world.meals == [Self.actor])
     }
 }
