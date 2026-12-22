@@ -32,11 +32,14 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public var isGory = false
     /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
     public var artFacesCaster = false
-    /// `MGEF` Effects Persist: the hit shader, art, and sound last for `duration`. Without
-    /// it they play once (docs/skyrim/formats/magic-records.md).
+    /// `MGEF` Effects Persist: the hit shader and art last until the active effect ends, the
+    /// sound for `duration`. Without it they play once (docs/skyrim/formats/magic-records.md).
     public var persists = false
+    /// The MGEF itself, whose active effect a persisting look follows.
+    public var magicEffect: ReferenceKey?
 
-    /// How long the hit shader, art, and sound last, or nil when they play once.
+    /// How long the sound lasts, and the look of an effect no active effect stands for. Nil
+    /// when they play once.
     public var lastingSeconds: Float? {
         persists && duration > 0 ? Float(duration) : nil
     }
@@ -129,6 +132,7 @@ nonisolated extension MagicEffectStore {
             links.isMain = index == main
             links.isGory = effect.flags.contains(.goryVisuals)
             links.persists = effect.flags.contains(.effectsPersist)
+            links.magicEffect = resolved.key
             links.artFacesCaster = resolved.hitVisuals?.facesTarget == true
             links.hitSound = resolved.effect.sounds.first { $0.kind == Self.onHitSoundKind }
                 .flatMap(\.descriptor)

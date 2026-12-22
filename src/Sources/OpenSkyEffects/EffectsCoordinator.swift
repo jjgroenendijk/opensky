@@ -7,7 +7,7 @@ import Foundation
 public import OpenSkyAudio
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-public import OpenSkyMagicInterface
+import OpenSkyMagicInterface
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -34,6 +34,8 @@ public protocol EffectsWorld: AnyObject {
     /// The actor's race has `DATA` flag `0x20000000`: a new membrane runs beside a
     /// matching one instead of replacing it.
     func stacksMembranes(on actor: ReferenceKey) -> Bool
+    /// `magicEffect`, an `MGEF`, acts on `actor` now.
+    func hasActiveEffect(_ magicEffect: ReferenceKey, on actor: ReferenceKey) -> Bool
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>)
     /// Sets `explosion` off on `actor`, raised by its vertical offset, for `caster`.
     func detonateEffectExplosion(
@@ -51,6 +53,10 @@ extension EffectsWorld {
     }
 
     public func stacksMembranes(on _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func hasActiveEffect(_: ReferenceKey, on _: ReferenceKey) -> Bool {
         false
     }
 
@@ -76,8 +82,8 @@ public final class EffectsCoordinator {
     public weak let world: (any EffectsWorld)?
     public let records: EffectRecordStore
     public internal(set) var visualEffects = VisualEffectRuntime()
-    public private(set) var spellHitCount = 0
-    public private(set) var lastSpellHit = "No spell hit yet."
+    public internal(set) var spellHitCount = 0
+    public internal(set) var lastSpellHit = "No spell hit yet."
     /// Model paths that failed to load, so a bad path is tried once.
     /// Marks impacts leave on surfaces.
     public internal(set) var decals = DecalRuntime()
@@ -238,38 +244,6 @@ public final class EffectsCoordinator {
         }
     }
 
-    /// One landed spell: the modifier when the player was hit, and the hit shader and art
-    /// on each target. `detonateAreaExplosions(of:)` runs after, because an explosion
-    /// starts its own modifier on the same image-space state.
-    public func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState) {
-        spellHitCount += 1
-        let targets = event.hit.targets.map(\.key)
-        var started = 0
-        var attached = 0
-        for link in event.links {
-            if
-                targets.contains(.player),
-                let modifier = records.resolve(link.imageSpaceModifier, fromPlugin: link.plugin),
-                startModifier(modifier, strength: 1, on: &imageSpace)
-            {
-                started += 1
-            }
-            attached += attachHitEffects(link, to: targets, caster: event.hit.payload.caster)
-        }
-        lastSpellHit = "\(event.hit.payload.name): \(targets.count) target(s), "
-            + "\(attached) effect(s), \(started) image-space modifier(s)"
-    }
-
-    /// The lasting look of an actor's race abilities: hit shaders and art that stay.
-    public func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey) {
-        for link in links {
-            for (effect, plugin) in link.hitEffects {
-                guard let key = records.resolve(effect, fromPlugin: plugin) else { continue }
-                attach(key, to: .actor(actor), cause: .race, duration: nil)
-            }
-        }
-    }
-
     /// Ages the effects and hands the renderer this frame's models and membranes.
     /// `extraModels` are the debris and hazard models other runtimes own.
     public func step(
@@ -278,6 +252,7 @@ public final class EffectsCoordinator {
         renderer: Renderer
     ) throws {
         visualEffects.advance(seconds)
+        endFinishedLooks()
         visualEffects.aim { [world] in world?.effectCentre(of: $0) }
         ageFlashLights(seconds)
         ageBeams(seconds)
@@ -293,55 +268,6 @@ public final class EffectsCoordinator {
         try MembraneUpload(owner: self).set(renderer: renderer)
         ShaderParticleUpload(owner: self).step(seconds, renderer: renderer)
         renderer.setBloodyWeapons(weaponBlood.strengths)
-    }
-
-    private func attachHitEffects(
-        _ link: SpellHitEffectLinks, to targets: [ReferenceKey], caster: ReferenceKey
-    ) -> Int {
-        guard goreEnabled || !link.isGory else { return 0 }
-        var attached = 0
-        for (slot, (effect, plugin)) in link.hitEffects.enumerated() {
-            let facing = slot == SpellHitEffectLinks.artSlot && link.artFacesCaster ? caster : nil
-            guard
-                let key = records.resolve(effect, fromPlugin: plugin),
-                let spec = records.visualEffectSpec(key)
-            else { continue }
-            let instant = link.isAbsorb && absorbVisualSeconds > 0
-                ? absorbVisualSeconds
-                : spec.membrane?.hitDuration ?? Self.instantArtDuration
-            let duration = link.lastingSeconds ?? instant
-            for target in targets
-                where visualEffects.attach(
-                    spec,
-                    to: .actor(target),
-                    cause: .spellHit,
-                    duration: duration,
-                    facing: facing,
-                    replacesMembrane: world?.stacksMembranes(on: target) != true
-                )
-                != nil
-            {
-                attached += 1
-            }
-        }
-        return attached
-    }
-
-    /// The main effect's explosion at the struck actor. One impact sets off one explosion;
-    /// the other effects still reach the targets, each by its own conditions.
-    public func detonateAreaExplosions(of event: SpellHitEvent) {
-        for link in event.links where link.isMain {
-            detonateAreaExplosion(link, hit: event.hit)
-        }
-    }
-
-    private func detonateAreaExplosion(_ link: SpellHitEffectLinks, hit: SpellHit) {
-        guard
-            link.area > 0,
-            let explosion = records.resolve(link.explosion, fromPlugin: link.plugin),
-            let struck = hit.targets.first(where: \.isDirect) ?? hit.targets.first
-        else { return }
-        world?.detonateEffectExplosion(explosion, onActor: struck.key, from: hit.payload.caster)
     }
 
     /// An actor's membrane covers its body; a weapon's only the unskinned meshes it holds.

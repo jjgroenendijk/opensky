@@ -62,4 +62,21 @@ struct EffectsHitSoundTests {
         #expect(director.stopSoundCalls.map(\.source) == [Self.actor, Self.actor])
         #expect(director.forcePlaySoundCalls.isEmpty)
     }
+
+    @Test func onlyAnEffectOnTheActorIsActive() {
+        let active = ReferenceKey.plugin(name: "base.esm", objectID: 0x31)
+        let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x32)
+        host.fakeWorldState.componentResult = ActiveEffectState(effects: [ActiveEffect(
+            sequence: 1,
+            source: ActiveEffectSource(kind: .spell, record: active),
+            effect: active,
+            mode: .modifier,
+            isDetrimental: true,
+            duration: 5,
+            values: [ActiveEffectValue(index: 24, magnitude: 10)]
+        )])
+        #expect(adapter().hasActiveEffect(active, on: Self.actor))
+        #expect(!adapter().hasActiveEffect(other, on: Self.actor))
+        #expect(host.fakeWorldState.componentCalls == [Self.actor, Self.actor])
+    }
 }
