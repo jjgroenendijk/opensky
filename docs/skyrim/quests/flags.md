@@ -63,14 +63,18 @@ does nothing.
 | `0x04` | Shut-down stage |
 | `0x08` | Keep instance data from here on |
 
-Every start-up stage runs when the quest starts, in stage order, and the current stage becomes
-the highest of them ([starting a quest](state.md#starting-a-quest)). The scenes flagged
+Every start-up stage runs when the quest starts, in stage order, and the current stage becomes the
+highest of them ([starting a quest](start-and-stop.md#the-phases-of-a-start)). The scenes flagged
 "begin on quest start" start only after the start-up fragments have finished.
 
-The shut-down stages run when a running quest is found stopped: after `Stop()`, or after a start
-that failed or was stopped while it started. They do not run when the quest completes. When
-their fragments have finished, the quest's scenes stop, its aliases empty, and their
-reservations end.
+The shut-down flag means "run this stage when the quest stops". The shut-down stages run after
+`Stop()`, also when the quest is stopped while it starts. They do not run when the quest completes,
+or when an alias fill fails, because the quest never ran. The steps are on [stopping a
+quest](start-and-stop.md#stopping-a-quest).
+
+A script that sets a shut-down stage with `SetStage` only runs the log entries of that stage. The
+quest goes on until a script calls `Stop()`. This is not yet confirmed in the running game. At that
+stop the stage is already done, so it is skipped, and the other shut-down stages still run.
 
 The instance data is the text a quest keeps for one run: the copies of its text globals
 ([text replacement](../ui/journal.md#text-replacement)) and the objects its aliases stored for
@@ -96,6 +100,9 @@ these:
   allows repeated stages.
 - The entry completes the quest (`QSDT` `0x01`).
 - The next quest does not run.
+
+The start does not check whether the next quest has a story manager event (`ENAM`). Such a quest
+starts without event data.
 
 The start goes through the queue like a script's `Start()`, so "Run Once" still applies. It is
 asked for before the entry's fragment is queued, and both happen later.
@@ -150,23 +157,14 @@ quest fills its aliases and runs its start-up stages.
   started. The text and where it shows are in [display names](../ui/journal.md#display-names).
 - **Initially disabled.** It applies to a "create reference to object" alias only. The game
   does not enable the reference again by itself; a script does.
-- **Allow reserved and allow cleared.** A location alias tests each candidate location in two
-  steps. Without `0x200`, a location that another quest's alias reserves is rejected. Without
-  `0x10000`, a location that is cleared now is rejected. Three fill types run both tests: find
-  a matching location, the location of a reference alias, and from an event. A specific location
-  runs only the reserved test, so a cleared one fills even without `0x10000`. An external alias
-  runs neither. Every fill type skips a deleted location. Reference aliases never read `0x10000`.
-- **Which match wins with allow cleared.** Find a matching location sorts the candidates that
-  pass the conditions into a cleared list and a list that is not cleared. It picks at random from
-  the list that is not cleared, and uses the cleared list only when that one is empty. Without
-  `0x8`, a pick that another alias of the same quest holds is removed and the pick runs again,
-  until no candidate is left.
-- **The cleared state.** Each location keeps a stored cleared state. A test without `0x10000`
-  first refreshes it, at most once per game hour (the hour is floor(game days passed x 24)).
-  The refresh looks at the location's references of one location reference type, likely the boss
-  type. A location with at least one such reference is cleared when every one of them is
-  defeated. A location with none keeps its stored state. With `0x10000` the stored state is read
-  without a refresh, so it can be up to one game hour old.
+- **Allow reserved and allow cleared.** Without `0x200`, a reference or location that another
+  quest's alias reserves is refused. Without `0x10000`, a location that is cleared now is refused.
+  Which fill types run these tests is on [alias fills](alias-fills.md#location-aliases). Reference
+  aliases never read `0x10000`. The reserved test is off for every quest during the start-game pass
+  of a new game.
+- **The cleared state.** A test without `0x10000` first runs the check on [cleared
+  locations](cleared-locations.md#checking-a-location), which keeps its answer for the rest of the
+  game hour. With `0x10000` the stored state is read without a check.
 
   Example: two dungeons match. A is cleared and B is not. Without the flag only B can fill. With
   the flag B still fills, because a match that is not cleared wins. When only A matches, the fill

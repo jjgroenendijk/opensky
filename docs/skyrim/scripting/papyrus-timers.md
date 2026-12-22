@@ -56,3 +56,9 @@ Form`](https://ck.uesp.net/wiki/OnUpdate_-_Form)).
 Both event pages say "This event will not be sent if the game is in menu mode" ([`OnUpdate -
 Form`](https://ck.uesp.net/wiki/OnUpdate_-_Form), [`OnUpdateGameTime -
 Form`](https://ck.uesp.net/wiki/OnUpdateGameTime_-_Form)).
+
+## End of a timer
+
+A timer goes on while the cell of its reference is unloaded. The timer of a scripted item moves with
+the item into and out of an inventory. It ends when the item is used up, when a magic effect ends,
+and at the end of a [quest's stop](papyrus-quests.md#after-a-stop).
