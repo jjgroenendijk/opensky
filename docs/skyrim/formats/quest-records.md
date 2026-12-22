@@ -122,7 +122,8 @@ stages, 1 objective, 1 forced-reference alias, 2 fragments, no conditions), `DBE
 ## Objective targets
 
 The compass marker of an objective target follows a route from the player to the target
-reference. The route search runs in two steps:
+reference. Both ends of the route get their navmesh by [one
+rule](navmesh.md#the-navmesh-of-a-routes-end). The route search runs in two steps:
 
 1. A search over the navmesh info map ([navmesh](navmesh.md#how-the-game-uses-an-entry)), not
    the full triangle navmesh. A door the player may pass costs 1 more. A door whose base `DOOR`

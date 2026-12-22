@@ -197,8 +197,8 @@ In an exterior cell, a corner just past a cell border is pushed 30 units in the 
 This happens before the boxes of step 3 are measured. The x and the y of each of the 8 corners are
 tested apart, along the world axes: the remainder of the coordinate divided by 4096, with its sign
 kept, must be less than 15 units from 0. So above 0 only the side away from 0 moves: 4100 becomes
-4130, and 4090 stays. Below 0 it is also the side away from 0, and the push crosses the border: -4100
-becomes -4070. At coordinate 0 both sides move.
+4130, and 4090 stays. Below 0 it is also the side away from 0, and the push crosses the border:
+-4100 becomes -4070. At coordinate 0 both sides move.
 
 A triangle that already has flag `0x20` is skipped. A triangle is tested in two steps:
 
@@ -265,8 +265,18 @@ a marker to itself holds only its own navmesh. An `NVER` below 5 marks an old la
 | then | struct | The same parent cell field that `NVNM` has |
 
 Island data: 3 x float32 minimum, 3 x float32 maximum, a counted list of triangles (3 x
-uint16 vertex indices), and a counted list of vertices (3 x float32). It is a rough summary
-mesh.
+uint16 vertex indices), and a counted list of vertices (3 x float32). It is a rough summary mesh,
+which the game uses while the real navmesh is not loaded:
+
+- to pick [the navmesh of a route's end](#the-navmesh-of-a-routes-end);
+- to gather the loaded navmeshes near a point or box. The game goes from the point's navmesh to its
+  neighbours for as long as a neighbour's island box overlaps the search box. Without island data
+  the loaded bounds are used. The search for [open
+  edges](../ai/velocity-obstacles.md#open-navmesh-edges) and for nearby triangles depends on this;
+- to find the navmesh of a [stuck spot](../ai/path-fitting.md#stuck-spots), and of a road marker
+  when that table is built again.
+
+After loading, the game drops an entry that has no neighbours, no doors, and no island data.
 
 The preferred path percentage is the share of the navmesh's triangles that are preferred, from
 0 to 1. The game uses flag bit 3 for its own state while it runs.
@@ -296,8 +306,11 @@ navmeshes first, and the triangle search then enters only the navmeshes on that 
   a door the player may not pass is always refused here, whatever the mode. The three modes take
   effect in the fallback search over cell doors, which skips disabled doors. A fourth mode drops
   the Minimal Use cost.
-- The estimate to the goal is the distance times 0.1 when the start and the goal pass a
-  same-area test, probably the same worldspace or cell. Otherwise it is 1.
+- The estimate to the goal is 0.1 times the 3D distance from the navmesh centre to the goal, when
+  the start and the goal are in the same area. For a step through a door, the distance starts at the
+  near door. Otherwise the estimate is 1 everywhere. The areas come from the `NVMI` parents of the
+  first and the last navmesh, and the test is made once per search. Outdoors the worldspace must be
+  the same, and the grid square does not matter. Indoors the cell must be the same.
 - The search stops at the goal's navmesh, or at any navmesh whose `NVMI` flag byte has bit
   `0x40`, the road-marker navmeshes. When the search stops before the
   goal's navmesh, a second search runs back from the goal. The game uses the backward route
@@ -317,6 +330,40 @@ flowchart TD
 Example: a navmesh with half its triangles preferred has a percentage of 0.5. A neighbour of
 its second list, 1,000 units away, costs 1,000 x 0.5 x 1 = 500. The same neighbour in the first
 list costs 1,500.
+
+### The navmesh of a route's end
+
+The quest marker, package walks, and unloaded actors all pick the navmesh of a start or a goal by
+the same rule. The candidates are the navmeshes whose `NVMI` parent is the cell of the point ([which
+cell](../ai/navigation-off-mesh.md#a-point-on-a-triangle)). A single candidate is taken with no
+test.
+
+In a loaded cell:
+
+1. The triangle that holds the point in X and Y and is nearest in height wins. Triangles with flag
+   `0x20` are skipped. On a tie the first wins, and a triangle less than 40 units away in height
+   ends the search.
+2. When no triangle holds the point, the triangle whose centre is nearest gives the navmesh. The
+   measure is dx² + dy² + k × dz², where k is 5 for a point at or above the centre and 10 for one
+   below it. The point itself does not move.
+
+In a cell that is not loaded, the [island data](#nvmi-entry) decides, outdoors and indoors:
+
+1. The first navmesh whose island holds the point. X and Y must be inside the box, its edges
+   included, and the height within the box ± 180. When the island has triangles, X and Y must also
+   be inside one of them, with the triangle's height there within ± 180.
+2. Else the nearest navmesh with island data, when it is less than 128 units away in 3D. The
+   distance goes to its triangles, or to its box when it has none. On a tie the first wins.
+3. Else the last candidate that has no island data and has at least one door or neighbour.
+4. Else none, and the route fails.
+
+"First" and "last" follow an order that the game makes when it loads the records. It is not the
+order in the file, and it is not known. It matters only for islands that overlap, for exact ties,
+and in step 3 when several candidates fit.
+
+When a path is planned again for a later leg, the rule is shorter: the first island that holds the
+point, else the only navmesh that is not ruled out, else the first one when all navmeshes of the
+cell are connected.
 
 ## Vanilla navmeshes around Whiterun
 
