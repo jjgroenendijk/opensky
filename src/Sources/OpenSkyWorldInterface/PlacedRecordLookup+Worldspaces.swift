@@ -105,14 +105,14 @@ nonisolated extension PlacedRecordLookup {
         return cell?.encounterZone ?? worldspaceRecord(world)?.encounterZone
     }
 
-    private func cellRecord(_ formID: FormID) -> Cell? {
+    func cellRecord(_ formID: FormID) -> Cell? {
         guard let found = index.record(withFormID: formID), found.record.type == "CELL" else {
             return nil
         }
         return attempt { try found.decode { try Cell(record: $0, localized: found.localized) } }
     }
 
-    private func worldspaceRecord(_ formID: FormID) -> Worldspace? {
+    func worldspaceRecord(_ formID: FormID) -> Worldspace? {
         guard let found = index.record(withFormID: formID), found.record.type == "WRLD" else {
             return nil
         }

@@ -24,7 +24,8 @@ struct InCellPointTests {
             cell: { $0.rawValue < 0x1000 ? nil : $0.rawValue < 0x2000 ? house : street },
             world: { $0 == street || $0.rawValue >= 0x2000 ? FormID(0x3C) : nil },
             arrival: { _ in PlacedReference.Placement(position: SIMD3(7, 7, 7), rotation: .zero) },
-            baseType: { $0.rawValue == wall ? "STAT" : $0.rawValue == doorBase ? "DOOR" : "FURN" }
+            baseType: { $0.rawValue == wall ? "STAT" : $0.rawValue == doorBase ? "DOOR" : "FURN" },
+            ground: { cell, point in cell == street ? (point.x > 5000 ? 60 : -5) : 1000 }
         )
     }
 
@@ -89,5 +90,13 @@ struct InCellPointTests {
         let inside = try Self.placement(0x2002, base: 0x3B, at: SIMD3(4200, 100, 0))
         let interior = try Self.placement(0x1001, base: 0x3B, at: SIMD3(4300, 100, 0))
         #expect(Self.point([outside, interior, inside], in: Self.street) == SIMD3(4200, 100, 0))
+    }
+
+    /// Only an exterior point below the ground is raised; an interior one stays.
+    @Test func anExteriorPointBelowTheGroundIsRaisedToIt() throws {
+        let sunken = try Self.placement(0x2001, base: 0x3B, at: SIMD3(6000, 100, 20))
+        #expect(Self.point([sunken], in: Self.street) == SIMD3(6000, 100, 60))
+        let indoors = try Self.placement(0x1001, base: 0x3B, at: SIMD3(6000, 100, 20))
+        #expect(Self.point([indoors]) == SIMD3(6000, 100, 20))
     }
 }
