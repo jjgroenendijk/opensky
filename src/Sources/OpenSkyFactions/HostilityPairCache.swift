@@ -22,10 +22,16 @@ nonisolated struct HostilityPairAnswer: Equatable, Sendable {
 final class HostilityPairCache {
     private var restoreRevision: UInt64?
     private var answers: [HostilityPair: HostilityPairAnswer] = [:]
-    /// Runs the next detection pass of one actor at once, or of every actor with nil.
-    private let detectAgain: (ReferenceKey?) -> Void
+    /// Whether an actor is at the High process level. Only such an actor holds records.
+    private let isHigh: (ReferenceKey) -> Bool
+    /// Makes one actor detect again at its next detection update.
+    private let detectAgain: (ReferenceKey) -> Void
 
-    init(detectAgain: @escaping (ReferenceKey?) -> Void = { _ in }) {
+    init(
+        isHigh: @escaping (ReferenceKey) -> Bool = { _ in true },
+        detectAgain: @escaping (ReferenceKey) -> Void = { _ in }
+    ) {
+        self.isHigh = isHigh
         self.detectAgain = detectAgain
     }
 
@@ -45,11 +51,18 @@ final class HostilityPairCache {
         answers.removeAll(keepingCapacity: true)
     }
 
-    /// The full reset of one actor: its own records and every record about it.
+    /// The full reset of one actor: its own records and every record about it. The actor and
+    /// each one that had such a record detect again. It works only for a High actor.
     func reset(actor: ReferenceKey) {
-        guard !answers.isEmpty else { return }
+        guard isHigh(actor) else {
+            answers = answers.filter { isHigh($0.key.observer) }
+            return
+        }
+        let observers = answers.keys.filter { $0.target == actor }.map(\.observer)
         answers = answers.filter { $0.key.observer != actor && $0.key.target != actor }
-        detectAgain(nil)
+        for observer in Set(observers + [actor]).sorted() {
+            detectAgain(observer)
+        }
     }
 
     /// A relationship rank clears one record: the first actor's about the second.

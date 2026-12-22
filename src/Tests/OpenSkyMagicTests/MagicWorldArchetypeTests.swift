@@ -171,7 +171,23 @@ struct MagicWorldArchetypeTests {
 
         let sequence = try #require(effects.first?.sequence)
         coordinator.withEffects { $0.dispel(on: .player) { $0.sequence == sequence } }
-        #expect(world.disguiseChanges == [.player, .player])
+        #expect(world.disguiseChanges == [.player, nil])
+    }
+
+    /// The disguise ends only with the effect that holds it now, and an NPC gets none.
+    @Test func onlyThePlayersNewestDisguiseEnds() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Effect.disguise, on: .player, by: Self.victim, duration: 60, coordinator)
+        Self.cast(Effect.disguise, on: Self.victim, duration: 60, coordinator)
+        #expect(world.disguiseChanges == [.player, Self.victim])
+        coordinator.withEffects { $0.dispel(on: .player) { _ in true } }
+        #expect(world.disguiseChanges.count == 2)
+        let holder = try #require(world.actorValueHolder(for: Self.victim))
+        coordinator.withEffects { $0.dispel(on: holder) { _ in true } }
+        #expect(world.disguiseChanges == [.player, Self.victim, nil])
+
+        Self.cast(Effect.disguise, on: Self.victim, by: Self.victim, duration: 60, coordinator)
+        #expect(world.disguiseChanges.count == 3)
     }
 
     // MARK: - Grab Actor

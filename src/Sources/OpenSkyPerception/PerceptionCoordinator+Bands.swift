@@ -33,13 +33,9 @@ nonisolated struct PerceptionBandedRoster {
         return due || isAsked || candidates[key] == nil
     }
 
-    /// Builds `observer` again at the next refresh, or every observer with nil.
-    mutating func ask(_ observer: ReferenceKey?) {
-        if let observer {
-            asked.insert(observer)
-        } else {
-            asked.formUnion(candidates.keys)
-        }
+    /// Builds `observer` again at the next refresh.
+    mutating func ask(_ observer: ReferenceKey) {
+        asked.insert(observer)
     }
 
     /// Keeps the fresh candidates, drops the departed ones, and lists the roster in the
@@ -62,7 +58,7 @@ nonisolated struct PerceptionBandedRoster {
 }
 
 extension PerceptionCoordinator {
-    public func detectAgain(_ observer: ReferenceKey?) {
+    public func detectAgain(_ observer: ReferenceKey) {
         bandedRoster.ask(observer)
         runtime?.detectAgain(observer)
     }

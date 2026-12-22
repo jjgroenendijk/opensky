@@ -11,7 +11,7 @@ nonisolated public final class FakePerceptionPort: PerceptionPort {
     public typealias PerceptionRuntime = FakePerceptionRuntimePort
     public var advanceCalls: [Float] = []
     public var advanceResult: [PerceptionCommand] = []
-    public var detectAgainCalls: [ReferenceKey?] = []
+    public var detectAgainCalls: [ReferenceKey] = []
     public var appendWorldOverlayCalls: [(
         context: WorldOverlayFrameContext,
         list: WorldOverlayDrawList
@@ -31,7 +31,7 @@ nonisolated extension FakePerceptionPort {
         return advanceResult
     }
 
-    public func detectAgain(_ observer: ReferenceKey?) {
+    public func detectAgain(_ observer: ReferenceKey) {
         detectAgainCalls.append(observer)
     }
 

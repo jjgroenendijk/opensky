@@ -111,14 +111,10 @@ public final class PerceptionRuntime {
 
     // MARK: - Frames
 
-    /// Checks every pair of `observer` in the next step, or every pair with nil, as after
-    /// a reset of its stored reactions (docs/skyrim/ai/hostility.md).
-    public func detectAgain(_ observer: ReferenceKey?) {
-        if let observer {
-            askedObservers.insert(observer)
-        } else {
-            askedObservers.formUnion(observerIndex.keys)
-        }
+    /// Checks every pair of `observer` in the next step, as after a reset of its stored
+    /// reactions (docs/skyrim/ai/hostility.md).
+    public func detectAgain(_ observer: ReferenceKey) {
+        askedObservers.insert(observer)
     }
 
     /// Advances perception by a wall delta, running whole fixed steps only. A zero,

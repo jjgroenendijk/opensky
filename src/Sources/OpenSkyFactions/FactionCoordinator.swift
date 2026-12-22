@@ -50,7 +50,10 @@ public final class FactionCoordinator {
     public init(store: WorldStateStore, world: any FactionWorld, data: FactionSessionData?) {
         self.store = store
         self.world = world
-        let pairs = HostilityPairCache(detectAgain: { [weak world] in world?.detectAgain($0) })
+        let pairs = HostilityPairCache(
+            isHigh: { [weak world] in world?.actorValueHolder(for: $0) != nil },
+            detectAgain: { [weak world] in world?.detectAgain($0) }
+        )
         self.pairs = pairs
         guard let data else {
             relationships = nil

@@ -54,13 +54,11 @@ struct PerceptionBandedRosterTests {
         var roster = PerceptionBandedRoster()
         let feet = SIMD3<Float>(9000, 0, 0)
         _ = roster.apply((present: [Self.far], fresh: [Self.candidate(Self.far, at: feet)]))
-        for observer in [Self.far, nil] {
-            roster.ask(observer)
-            let asked = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
-            let after = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
-            #expect(asked)
-            #expect(!after)
-        }
+        roster.ask(Self.far)
+        let asked = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
+        let after = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
+        #expect(asked)
+        #expect(!after)
     }
 
     @Test func aDepartedObserverIsDropped() {

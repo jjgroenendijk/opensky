@@ -108,10 +108,12 @@ public final class MagicWorldAdapter {
         game.inventoryWorld.forgetPickpocketCatch(of: key)
     }
 
-    /// Only a disguise of the player clears stored reactions.
-    public func disguiseChanged(on key: ReferenceKey) {
-        guard key == .player else { return }
-        game.factions.resetReactions(of: key)
+    /// Clears the reactions to the player, and an actor that fights the player stops.
+    public func playerDisguiseChanged(to actor: ReferenceKey?) {
+        let factions = game.factions
+        factions.resetReactions(of: .player)
+        guard let actor, actor != .player, factions.hostility(of: actor) == .hostile else { return }
+        game.scripts.bridge?.stopActorCombat(actor)
     }
 }
 

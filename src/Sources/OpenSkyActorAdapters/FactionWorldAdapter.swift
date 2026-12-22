@@ -104,7 +104,7 @@ extension FactionWorldAdapter: FactionWorld {
         dependencies.streamer()?.residents.cellLocation(of: key)
     }
 
-    public func detectAgain(_ observer: ReferenceKey?) {
+    public func detectAgain(_ observer: ReferenceKey) {
         dependencies.perception().detectAgain(observer)
     }
 }

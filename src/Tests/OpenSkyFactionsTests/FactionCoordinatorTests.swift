@@ -40,9 +40,8 @@ struct FactionCoordinatorTests {
             nil
         }
 
-        /// Nil stands for every actor.
-        var detections: [ReferenceKey?] = []
-        func detectAgain(_ observer: ReferenceKey?) {
+        var detections: [ReferenceKey] = []
+        func detectAgain(_ observer: ReferenceKey) {
             detections.append(observer)
         }
     }
@@ -224,7 +223,7 @@ struct FactionCoordinatorTests {
         world.detections = []
 
         coordinator.resetReactions(of: .player)
-        #expect(world.detections == [nil])
+        #expect(Set(world.detections) == [.player, Self.bandit])
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == old)
         coordinator.resetReactions(of: Self.guardActor)
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .enemy)
@@ -263,6 +262,32 @@ struct HostilityPairCacheTests {
             }
         }
         return cache
+    }
+
+    /// Only an actor that had a record about the reset one looks again.
+    @Test func aResetAsksTheActorAndThoseThatKnewIt() {
+        var asked: [ReferenceKey] = []
+        let cache = HostilityPairCache(detectAgain: { asked.append($0) })
+        cache[HostilityPair(observer: Self.keys[1], target: Self.keys[0])] = Self.answer
+        cache[HostilityPair(observer: Self.keys[2], target: Self.keys[1])] = Self.answer
+        cache.reset(actor: Self.keys[0])
+        #expect(asked == [Self.keys[0], Self.keys[1]])
+        #expect(Self.kept(cache) == ["21"])
+    }
+
+    /// An actor that is not at the High level resets nobody, and holds no records itself.
+    @Test func anActorBelowTheHighLevelIsNotReset() {
+        var asked: [ReferenceKey] = []
+        let cache = HostilityPairCache(
+            isHigh: { $0 != Self.keys[0] }, detectAgain: { asked.append($0) }
+        )
+        for (mine, theirs) in [(0, 1), (1, 0)] {
+            cache[HostilityPair(observer: Self.keys[mine], target: Self.keys[theirs])]
+                = Self.answer
+        }
+        cache.reset(actor: Self.keys[0])
+        #expect(asked.isEmpty)
+        #expect(Self.kept(cache) == ["10"])
     }
 
     @Test func eachResetClearsItsOwnRecords() {

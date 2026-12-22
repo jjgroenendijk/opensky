@@ -44,7 +44,9 @@ extension PerceptionRuntimeTests {
         #expect(runtime.pairs.keys.contains { $0.observer == keys[19] })
 
         let before = runtime.lineOfSightQueryCount
-        runtime.detectAgain(nil)
+        for key in keys {
+            runtime.detectAgain(key)
+        }
         advance(runtime, steps: 1)
         #expect(runtime.lineOfSightQueryCount - before == 20)
     }
