@@ -227,8 +227,11 @@ extension ActiveEffectRuntime {
     /// Makes room for `application` before it is stored. "You may only have one
     /// cloak spell active at any given time, casting a second will cancel the
     /// first" (<https://en.uesp.net/wiki/Skyrim:Cloak>).
-    mutating func clearRivals(of application: MagicEffectApplication, on target: ActorValueHolder) {
-        dispelSharingKeywords(with: application, on: target)
+    mutating func clearRivals(
+        of application: MagicEffectApplication, from source: ActiveEffectSource,
+        on target: ActorValueHolder
+    ) {
+        dispelSharingKeywords(with: application, from: source, on: target)
         dispelSingleInstances(for: application, on: target)
         guard application.rule == .world(.cloak) else { return }
         let rivals = active(on: target).filter { rule(of: $0) == .world(.cloak) }
@@ -238,9 +241,10 @@ extension ActiveEffectRuntime {
     }
 
     /// `MGEF` flag Dispel with Keywords: the new effect ends the target's running effects
-    /// that carry one of its keywords.
+    /// that carry one of its keywords. Effects of the same spell stay.
     private mutating func dispelSharingKeywords(
-        with application: MagicEffectApplication, on target: ActorValueHolder
+        with application: MagicEffectApplication, from source: ActiveEffectSource,
+        on target: ActorValueHolder
     ) {
         guard
             let own = effects.effect(key: application.effect),
@@ -249,7 +253,8 @@ extension ActiveEffectRuntime {
         let keywords = effects.keywordKeys(of: own)
         guard !keywords.isEmpty else { return }
         let doomed = active(on: target).filter { effect in
-            guard let other = effects.effect(key: effect.effect) else { return false }
+            guard effect.source != source, let other = effects.effect(key: effect.effect)
+            else { return false }
             return !effects.keywordKeys(of: other).isDisjoint(with: keywords)
         }
         guard !doomed.isEmpty else { return }

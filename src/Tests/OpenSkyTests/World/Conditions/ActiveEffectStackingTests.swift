@@ -117,6 +117,18 @@ struct ActiveEffectStackingTests {
         #expect(resistFire(runtime) == 0)
     }
 
+    /// The time of a waiting peak runs on, so it can end without acting again.
+    @Test func aWaitingPeakCanEndWhileItWaits() throws {
+        var (runtime, _) = try runtime()
+        applyPeak(10, seconds: 2, spell: 0x51, to: &runtime)
+        applyPeak(25, seconds: 4, spell: 0x52, to: &runtime)
+        step(&runtime, seconds: 3)
+        #expect(runtime.active(on: .player).count == 1)
+        #expect(resistFire(runtime) == 25)
+        step(&runtime, seconds: 2)
+        #expect(resistFire(runtime) == 0)
+    }
+
     @Test func theSameSpellByTheSameCasterReplacesItsOlderCast() throws {
         var (runtime, _) = try runtime()
         applyPeak(10, seconds: 20, spell: 0x51, to: &runtime)

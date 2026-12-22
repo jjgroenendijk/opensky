@@ -209,7 +209,7 @@ public struct ActiveEffectRuntime {
         if let restarted = recastEnchantment(application, source: source, on: target) {
             return restarted
         }
-        clearRivals(of: application, on: target)
+        clearRivals(of: application, from: source, on: target)
         var state = state(of: target)
         let sequence = state.nextSequence
         if application.stackKeyword != nil {

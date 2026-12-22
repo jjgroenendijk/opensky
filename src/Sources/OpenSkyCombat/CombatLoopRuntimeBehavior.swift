@@ -100,6 +100,7 @@ extension CombatLoopRuntime {
             // An actor whose package ignores combat still enters it, and keeps its
             // behaviour; only the drive waits (docs/skyrim/ai/package-schedules.md).
             let joining = CombatFightJoining(owner: owner)
+            joining.settleFrenzy(influences: influences, hostility: hostility, world: world)
             joining.watchAggroRadii(actors, hostility: &hostility, world: world)
             joining.recruitAssistants(among: actors, hostility: &hostility, world: world)
             joining.scanFoes(actors, world: world)
