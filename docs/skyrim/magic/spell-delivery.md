@@ -24,7 +24,7 @@ Magic Overview describes the shapes:
 | Delivery | Fire and forget | Concentration |
 | --- | --- | --- |
 | Self | Applies to the caster; an entry with an area reaches the actors around the caster instead | Applies to the caster once a second |
-| Aimed | Fires the `MGEF`'s `PROJ` | Applies to whatever the aim ray reaches, once a second |
+| Aimed | Fires the `MGEF`'s `PROJ` | Applies to whatever the aim ray reaches, once a second; a flame `PROJ` launches at its own interval |
 | Target Actor | Applies to the aimed actor, within `SPIT` range | The same, once a second |
 | Touch | Applies to the aimed actor within touch reach | Applies to the aimed actor within touch reach, once a second |
 | Target Location | Lands where the caster aims, or waits there as a rune | No spell has this shape |
@@ -88,8 +88,10 @@ touch spell lands on the actor the aim ray finds within that reach, at the momen
 
 The `PROJ` is found by the form ID the `MGEF` holds, not through an `AMMO`.
 
-Aimed concentration, the flamethrower shape, fires nothing. It uses the aim ray and applies to
-whatever the ray reaches, once at the start and once per second held. The ray is taken again on
+Aimed concentration without a flame `PROJ` fires nothing. It uses the aim ray and applies to whatever
+the ray reaches, once at the start and once per second held. With a flame `PROJ`, the flamethrower
+shape, the game launches that projectile at the start and again after each relaunch interval
+([held flames](../scripting/papyrus-destruction.md#held-flames)). The ray is taken again on
 every application, so moving the beam off a target stops applying to it while the cast keeps running
 and costing.
 

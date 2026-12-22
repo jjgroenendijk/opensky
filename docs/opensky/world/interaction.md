@@ -165,6 +165,9 @@ reference shows `Harvested` in place of the action word, and activating it does 
 component is saved in the `HRVS` and `HRVD` chunks ([OpenSky save](../formats/save.md)). Without a
 game clock the roll is skipped.
 
+Harvesting an owned plant reports a [theft](../../skyrim/crime/bounty.md#what-is-a-theft) with the
+same witness test as a pick-up.
+
 ## Where a drop lands
 
 A dropped object lands `fPlayerDropDistance` times the player's scale in front of the camera, and

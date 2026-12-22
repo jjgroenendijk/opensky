@@ -1,5 +1,6 @@
 // What `AddItem` and `RemoveItem` ask of the inventory for each kind of first argument.
 
+import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -146,7 +147,8 @@ final class FakeScriptInventory: PapyrusInventoryBridge {
     }
 
     func removeAllItems(
-        from _: ReferenceKey, to _: ReferenceKey?, removeQuestItems _: Bool
+        from _: ReferenceKey, to _: ReferenceKey?, keepOwnership _: Bool,
+        removeQuestItems _: Bool
     ) -> Bool {
         false
     }

@@ -223,7 +223,10 @@ public final class BarterSession {
         guard available >= count else {
             throw BarterError.notCarried(item: item, wanted: count, available: available)
         }
-        let stolen = inventory.inventory(of: player).split(taking: count, of: item).stolen
+        let stolen = inventory.split(
+            of: inventory.leavingCopies(count, of: item, in: player), item, in: player,
+            state: inventory.judgedInventory(of: player)
+        ).stolen
         if rules.vendor != nil, stolen > 0, !rules.buysStolen {
             throw BarterError.vendorRefusesStolen(item: item, stolen: stolen)
         }

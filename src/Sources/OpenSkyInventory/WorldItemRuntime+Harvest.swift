@@ -4,6 +4,7 @@
 // See docs/skyrim/world/interaction.md.
 
 import Foundation
+import OpenSkyCrimeInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -133,12 +134,42 @@ extension WorldItemRuntime.Harvesting {
             roll: WorldItemRuntime.harvestRoll(entry.key, day: moment.day)
         )
         let granted = yields ? produce : []
-        try owner.inventory.apply(removing: [], adding: granted, on: owner.player)
+        try grant(granted, from: interaction, of: entry.key)
         owner.store.set(
             ReferenceHarvestState(isHarvested: true, harvestedOnDay: moment.day),
             for: entry.key,
             in: owner.references?.cellLocation(of: entry.key)
         )
         return HarvestOutcome(reference: entry.key, granted: granted)
+    }
+
+    /// Gives the player the produce. From an owned plant that is a theft: a plain ingredient
+    /// has the plant's owner as its mark and gives one report, and a leveled harvest gives
+    /// one report for each item and no mark (docs/skyrim/crime/bounty.md#what-is-a-theft).
+    private func grant(
+        _ stacks: [InventoryStack], from plant: PlacedInteraction, of key: ReferenceKey
+    ) throws {
+        let isLeveled = plant.produce?.ingredient
+            .map(owner.inventory.baselines.isLeveled) ?? false
+        for stack in stacks {
+            let verdict = owner.verdict(on: key, item: stack.item)
+            var copy = ItemCopy.plain
+            if verdict.isTheft, !isLeveled {
+                copy.owner = verdict.owner.flatMap { owner.crime?.ownerMark(for: $0) }
+            }
+            try owner.inventory.add(
+                stack.item, count: stack.count, to: owner.player,
+                stolen: verdict.isTheft && !isLeveled && copy.owner == nil,
+                copies: Array(repeating: copy, count: Int(stack.count))
+            )
+            guard verdict.isTheft else { continue }
+            let reports = isLeveled ? Array(repeating: Int32(1), count: Int(stack.count))
+                : [stack.count]
+            for count in reports {
+                owner.crime?.reportPickUpTheft(
+                    of: (stack.item, count), from: key, owner: verdict.owner, by: .player
+                )
+            }
+        }
     }
 }

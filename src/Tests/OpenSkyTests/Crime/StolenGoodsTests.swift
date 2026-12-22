@@ -113,7 +113,7 @@ struct StolenGoodsTests {
         try harness.runtime.add(sword, count: 2, to: harness.chest)
 
         try harness.runtime.transfer(
-            sword, count: 2, from: harness.chest, to: .player, markingStolen: true
+            sword, count: 2, from: harness.chest, to: .player, owners: .stolen(from: nil)
         )
 
         #expect(harness.runtime.stolenCount(of: sword, in: .player) == 2)

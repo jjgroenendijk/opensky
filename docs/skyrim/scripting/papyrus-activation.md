@@ -60,6 +60,23 @@ for the player while the controls are locked.
 `BlockActivation` test. The destroyed test, the name test, "parent activate only", the activate
 children, and the object's own action stay. The children always get normal processing.
 
+A call with an activator, `Activate(actor, true)` included, runs these steps. The first one that fits
+ends it:
+
+1. An ash or goo pile passes the call on to its dead actor, with the flag.
+2. While the player gives a follower a command, the use goes to the command.
+3. A destroyed object is refused, but an actor is not tested. Then come the name test, the
+   inaccessible door, and "parent activate only".
+4. Without the flag, `OnActivate` is sent, and an object with blocked activation stops here. Both are
+   also left out while the activator is in its door fade. The block does not count when the player
+   activates the furniture that the player uses now, so the player can always leave it.
+5. An NPC plays the object's interaction animation, when the model has one and the base does not
+   ignore it. If it cannot, the call is refused.
+6. An idle marker or a static is refused.
+7. The activate children are activated, except when the player uses furniture.
+8. The object's own action runs, the lock first. When it succeeds, invisibility and etherealness on
+   the activator end.
+
 The flag is not kept through a lock. After a key or a lockpicking success the game starts a new,
 normal activation, so `OnActivate` is sent again and `BlockActivation` counts.
 

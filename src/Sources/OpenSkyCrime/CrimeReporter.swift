@@ -64,36 +64,53 @@ public final class CrimeReporter: CrimeReporting {
     ) -> OwnershipVerdict {
         guard let world else { return .unowned }
         return allowing(
-            item, world.crimeActor(actor).verdict(on: world.crimeOwner(of: reference)),
+            item.map(world.crimeItemValue(of:)),
+            world.crimeActor(actor).verdict(on: world.crimeOwner(of: reference)),
             by: actor, in: world
         )
     }
 
     public func copyVerdict(
-        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+        ownedBy owner: ItemOwner, value: Int32, by actor: ReferenceKey
     ) -> OwnershipVerdict {
-        guard let world else { return .unowned }
-        return allowing(
-            item, world.crimeActor(actor).verdict(on: world.crimeOwner(of: owner)),
+        guard let world, actor != .player || !owner.isPlayer else { return .unowned }
+        let verdict = allowing(
+            Int64(value), world.crimeActor(actor).verdict(on: world.crimeOwner(of: owner)),
             by: actor, in: world
         )
+        // Friendship with a person covers only a worthless copy.
+        if
+            actor == .player, value == 0, case let .forbidden(person) = verdict,
+            case .actor = person, world.isPlayerFriend(of: person)
+        {
+            return .permitted(person)
+        }
+        return verdict
+    }
+
+    public func ownerMark(for owner: ReferenceOwner) -> ItemOwner? {
+        world?.ownerMark(for: owner)
+    }
+
+    public func isTrespassing(_ actor: ReferenceKey) -> Bool {
+        world?.isTrespassing(actor) ?? false
     }
 
     public func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
         world?.ownOwner(of: reference)
     }
 
-    /// `verdict`, unless a friend's faction lets the player take a cheap `item`.
+    /// `verdict`, unless a friend's faction lets the player take a thing worth `value`.
     private func allowing(
-        _ item: FormID?, _ verdict: OwnershipVerdict,
+        _ value: Int64?, _ verdict: OwnershipVerdict,
         by actor: ReferenceKey, in world: any CrimeWorld
     ) -> OwnershipVerdict {
         guard
-            actor == .player, let item,
+            actor == .player, let value,
             case let .forbidden(owner) = verdict,
             case let .faction(faction, _) = owner,
             let allowance = world.favourAllowance(in: faction),
-            world.crimeItemValue(of: item) <= Int64(allowance)
+            value <= Int64(allowance)
         else { return verdict }
         return .permitted(owner)
     }

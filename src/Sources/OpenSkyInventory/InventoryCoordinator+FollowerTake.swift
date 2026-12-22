@@ -10,7 +10,8 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension InventoryCoordinator.FollowerTakes {
-    /// Moves every stack `key` holds to `follower`, marked stolen when the take is theft.
+    /// Moves every stack `key` holds to `follower`. A theft is the player's crime, and the
+    /// items get no mark.
     /// True when anything moved.
     public func followerTakeAll(
         from key: ReferenceKey, by follower: ReferenceKey
@@ -32,8 +33,7 @@ extension InventoryCoordinator.FollowerTakes {
                 ? .unowned : runtime.crime?.verdict(on: key, item: stack.item) ?? .unowned
             let transferred: Void? = attempt {
                 try runtime.inventory.transfer(
-                    stack.item, count: stack.count, from: source, to: destination,
-                    markingStolen: verdict.isTheft
+                    stack.item, count: stack.count, from: source, to: destination
                 )
             }
             guard transferred != nil else { continue }
@@ -56,11 +56,12 @@ extension InventoryCoordinator.FollowerTakes {
             let reference = entry.placedReference
         else { return false }
         let count = max(1, reference.itemCount ?? 1)
-        let verdict = runtime.crime?.verdict(on: item, item: reference.base) ?? .unowned
+        let verdict = runtime.verdict(on: item, item: reference.base)
         do {
             try runtime.inventory.add(
-                reference.base, count: count, to: destination, stolen: verdict.isTheft,
+                reference.base, count: count, to: destination,
                 copies: runtime.arrivingCopies(of: reference.base, count: count, from: item)
+                    .map(\.unowned)
             )
         } catch {
             return false

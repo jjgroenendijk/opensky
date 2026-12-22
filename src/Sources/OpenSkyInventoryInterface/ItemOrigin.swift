@@ -9,6 +9,9 @@ nonisolated public struct ItemOwner: Hashable, Sendable {
     /// The player's `NPC_` record and its reference.
     private static let playerForms: Set<FormID> = [FormID(0x7), FormID(0x14)]
 
+    /// Set on a placed item whose record has an owner that a pick-up took off.
+    public static let nobody = ItemOwner(form: FormID(0), data: 0)
+
     public let form: FormID
     public let data: UInt32
 

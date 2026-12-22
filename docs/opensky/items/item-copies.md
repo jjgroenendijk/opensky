@@ -14,14 +14,14 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 
 | Fact | Set by | Read by |
 | --- | --- | --- |
-| Temper level | [Crafting](crafting.md) at a grindstone or workbench | Weapon damage, armour rating, price |
+| Temper level | [Crafting](crafting.md) at a grindstone or workbench; `XHLP` of a placed item; the `COED` condition of a leveled entry | Weapon damage, armour rating, price |
 | Trapped soul | [Soul trap](../magic/soul-trap.md) | Recharging and enchanting |
 | Enchantment charge | A hit with an enchanted weapon | [Item enchantments](../magic/item-enchantments.md) |
 | Made enchantment | [Enchanting](enchanting.md) | Item enchantments |
 | Custom name | The enchanter's name field | The inventory rows and the item card |
 | Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
 | Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book |
-| Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference | The theft check and the stolen mark when the stack reaches the player |
+| Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference; a theft; a drop by a trespasser | The stolen mark of a row, the vendor's refusal, an arrest, and the pick-up of a dropped copy |
 | Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it |
 | Chosen mark | A menu row action | The order below |
 
@@ -34,9 +34,17 @@ The owners from `COED` are derived with the baseline. The first change to a hold
 the whole list, and from then on the list is kept even when it is empty. Otherwise the owned copies
 of an emptied chest would come back.
 
-Taking a copy that has an owner out of a container is a theft from that owner, also when the
-container itself is free to use. Example: a chest holds two free cups and one of a shopkeeper. The
-first two cups are free to take, and the third is stolen.
+## Stolen copies
+
+The owner on a copy is the theft mark. `InventoryRuntime.judgedInventory(of:)` asks the crime rules
+about each owned copy and gives the inventory with its stolen counts. The menus, the vendor, the
+gift list, and an arrest read that. So a new friend makes a cup read as free, and the mark stays.
+
+Example: a chest that the player may use holds two free cups and one of a shopkeeper. Taking all
+three is no theft. One cup reads as stolen in the inventory.
+
+A stack also keeps a stolen count of its own. It covers goods whose owner no loaded plugin names.
+A judged count replaces it for owned copies.
 
 ## Order
 
@@ -59,9 +67,16 @@ to the new reference. So two copies of one book, bound by two quests, each keep 
 
 The first copy of a stack also names the reference the stack was, with its count. So a script can
 move or remove what the player picked up. Example: a player with five lockpicks picks up three
-more. `RemoveItem` with that reference takes three of the eight. A drop makes a new
-reference, so the old name ends there. The owner goes when a fence or a vendor buys the copy, and
-when gold moves to the player.
+more. `RemoveItem` with that reference takes three of the eight.
+
+`ItemMoveOwners` says what a move does with the owners: keep them, clear them (`RemoveAllItems`
+without `abKeepOwnership`, and a sale to a fence), or mark a theft. The
+[rules](../../skyrim/items/inventory-state.md#what-removeitem-accepts) for gold, ammunition, and the
+player's own things are in `InventoryRuntime.arriving`.
+
+A drop of the whole stack brings the old reference back when it was made in play or its record is
+persistent. A drop of a part makes a new reference. A returned placement whose record has an owner
+gets the owner `ItemOwner.nobody` when the copy has none, so the record's owner does not count.
 
 The save keeps the levels in `TMPR` and the whole copy in `ICPY`
 ([save chunks](../formats/save-actor-chunks.md)).

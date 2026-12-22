@@ -240,6 +240,7 @@ public protocol InventoryScriptItemsPort {
     func scriptRemoveAllItems(
         from key: ReferenceKey,
         to other: ReferenceKey?,
+        keepOwnership: Bool,
         removeQuestItems: Bool
     ) -> InventoryResult<Bool>
     func scriptRemoveItem(

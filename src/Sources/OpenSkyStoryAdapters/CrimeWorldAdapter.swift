@@ -274,7 +274,7 @@ struct CrimeSessionReads {
     func stolenPlayerStacks() -> [ItemStackReadout] {
         guard let runtime = game.inventory.runtime else { return [] }
         return game.inventory.readout(
-            runtime.inventory.inventory(of: runtime.player).stacks.filter(\.stolen)
+            runtime.inventory.judgedInventory(of: runtime.player).stacks.filter(\.stolen)
         )
     }
 }

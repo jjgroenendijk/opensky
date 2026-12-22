@@ -165,7 +165,8 @@ extension InventoryCoordinator.Pickpocketing {
         let worn = runtime.inventory.inventory(of: target).equipped
         do {
             try runtime.inventory.transfer(
-                item, count: count, from: target, to: runtime.player, markingStolen: true
+                item, count: count, from: target, to: runtime.player,
+                owners: .stolen(from: target.actorBase.map { ItemOwner(form: $0, rank: nil) })
             )
             coordinator.gearRoutine.itemsMoved(
                 [item], from: target, to: runtime.player, wornBefore: worn

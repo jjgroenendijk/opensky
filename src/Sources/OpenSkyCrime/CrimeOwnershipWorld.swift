@@ -115,7 +115,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
     }
 
     /// Whether `key` stands in an owned cell that is not open and that it may not use.
-    private func isTrespassing(_ key: ReferenceKey) -> Bool {
+    func isTrespassing(_ key: ReferenceKey) -> Bool {
         let location = crimeCell(of: key)
         guard
             !world.isPublicArea(location), !isCellOpened(at: location),
@@ -154,11 +154,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
 
     func ownOwner(of key: ReferenceKey) -> ItemOwner? {
         if let scripted = scriptedOwner?(key) {
-            guard
-                let scripted, let pluginName,
-                let form = runtime?.factions.localFormID(of: scripted.key, inPlugin: pluginName)
-            else { return nil }
-            return ItemOwner(form: form, rank: nil)
+            return scripted.flatMap(ownerForm(of:)).map { ItemOwner(form: $0, rank: nil) }
         }
         let references = world.references
         let placed = references?.referenceEntry(key: key)?.placedReference
@@ -166,6 +162,19 @@ final class CrimeOwnershipWorld: CrimeWorld {
         return placed.flatMap(RecordOwnership.init(reference:)).map {
             ItemOwner(form: $0.owner, rank: $0.requiredRank)
         }
+    }
+
+    func ownerMark(for owner: ReferenceOwner) -> ItemOwner? {
+        let rank: Int32? = if case let .faction(_, rank) = owner {
+            rank
+        } else {
+            nil
+        }
+        return ownerForm(of: owner).map { ItemOwner(form: $0, rank: rank) }
+    }
+
+    private func ownerForm(of owner: ReferenceOwner) -> FormID? {
+        pluginName.flatMap { runtime?.factions.localFormID(of: owner.key, inPlugin: $0) }
     }
 
     private func ownOwner(of reference: PlacedReference) -> ReferenceOwner? {
