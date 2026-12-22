@@ -27,9 +27,14 @@ nonisolated public struct HKBClipGenerator: HKBClass, Equatable, Sendable {
     /// controlled, 3 ping pong, 4 count.
     public let mode: Int
     /// `hkbClipGenerator::ClipFlags`, a bit set (1 continue motion at end,
-    /// 2 sync half cycle in ping pong, 4 mirror, 8 force density).
+    /// 2 sync half cycle in ping pong, 4 mirror, 8 force density, 0x20 ignore motion).
     public let flags: Int
     public let unresolved: [HKXUnresolvedReference]
+
+    /// The clip poses the body and gives no travel (docs/skyrim/animation/behavior-runtime.md).
+    public var ignoresMotion: Bool {
+        flags & 0x20 != 0
+    }
 
     public static let className = "hkbClipGenerator"
 

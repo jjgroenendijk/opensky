@@ -72,9 +72,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let samples = clip.samples(at: window.start + state.localTime)
         let mirror = clipMirror(for: generator)
         var pose = clipPose(clip, samples: samples, mirror: mirror)
-        // A clip without a reference frame animates in place, and a jump in time is not
-        // walking either.
-        let frame = jumped ? nil : clip.referenceFrame
+        // A clip without a reference frame, or with its flag to ignore motion, animates in
+        // place. A jump in time is not walking either.
+        let frame = jumped || generator.ignoresMotion ? nil : clip.referenceFrame
         let motion = frame?.motion(
             from: window.start + state.previousLocalTime,
             to: window.start + state.localTime,
