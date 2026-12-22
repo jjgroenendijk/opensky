@@ -81,6 +81,16 @@ struct DropPlacementRulesTests {
         #expect(Self.isNear(position, SIMD3(120 * sin(turn), 120 * cos(turn), 112)))
     }
 
+    /// A look at the ground is blocked, and the first level direction is straight ahead.
+    @Test func aLookAtTheGroundDropsLevelStraightAhead() {
+        let down = simd_normalize(SIMD3<Float>(0, 1, -1))
+        let space = DropSpace(
+            hit: { direction, _ in direction.z < 0 ? 30 : nil }, isClear: { _ in true }
+        )
+        let position = PlayerDropRule.position(of: Self.drop(along: down), in: space)
+        #expect(Self.isNear(position, SIMD3(0, 120, 112)))
+    }
+
     /// With no free place, the item goes to the feet, raised by its radius up to 64.
     @Test func withoutAFreePlaceTheItemGoesToTheFeet() {
         var tested = 0

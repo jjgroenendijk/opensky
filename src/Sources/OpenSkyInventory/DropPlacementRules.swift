@@ -50,7 +50,8 @@ public struct DropSpace {
 }
 
 public enum PlayerDropRule {
-    /// The other directions the game tries, all level, 36 degrees apart.
+    /// The other directions the game tries, all level, 36 degrees apart to the right. The
+    /// first is straight ahead.
     static let otherDirections = 10
     /// The highest an item goes above the feet when no direction is free.
     static let highestAtFeet: Float = 64
@@ -70,7 +71,7 @@ public enum PlayerDropRule {
         let flat = SIMD3(drop.direction.x, drop.direction.y, 0)
         guard simd_length(flat) > 1e-4 else { return [drop.direction] }
         let level = simd_normalize(flat)
-        return [drop.direction] + (1 ... otherDirections).map { step in
+        return [drop.direction] + (0 ..< otherDirections).map { step in
             DropFan.turned(level, by: Float(step) * 2 * .pi / Float(otherDirections))
         }
     }
