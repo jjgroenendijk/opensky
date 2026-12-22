@@ -22,6 +22,9 @@ categories. The list runs in the six groups' order: General ends at
 Trapped", Crafting at "Wings Plucked", and Crime holds the rest.
 
 `Game.IncrementStat` and `Game.QueryStat` change and read any of them. Persuasions, Bribes, and
-Intimidations stay 0 until a script counts them in the game.
+Intimidations stay 0 until a script counts them in the game. The same holds for Side Quests
+Completed and Nirnroots Found: completing a side quest (type 8) raises only Quests Completed, and
+picking a nirnroot raises neither. A miscellaneous quest (type 6) does not raise Quests Completed.
+The quest types 1 to 5, 7, and 9 to 11 raise Quests Completed and the stat of their type.
 
 What raises each stat in the game is on [General stats](../progression/statistics.md).

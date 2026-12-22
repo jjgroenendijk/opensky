@@ -13,23 +13,37 @@ The journal shows quest state on the Quests page of Skyrim's own
 
 ## What a row shows
 
-Two record facts decide what shows:
+A quest is listed when at least one of its objectives has been shown, and is now open, completed, or
+failed. The game tests neither the quest type nor whether the quest runs:
 
-- A quest is listed only when its `DNAM` type is not 0. Type 0 keeps a quest out of the journal
-  ([quest records](../formats/quest-records.md)). Vanilla always runs many type-0 controller
-  quests, so without this filter the page would be a list of script hosts.
+| Quest | Listed? |
+| --- | --- |
+| Running, with a shown objective | Yes |
+| Completed or failed | Yes, as completed |
+| Stopped, not completed | Yes, still as open |
+| Never started, or no objective shown yet | No |
+| Objective shown, but no log entry yet | Yes |
+| Objective completed or failed without being shown | No |
+| Type 0 with a shown objective | Yes. 41 vanilla quests have type 0 and objectives, such as `dunBleakFallsBarrowQST` |
+| Miscellaneous (type 6) | Never as its own row |
+
+- **Several runs.** Each run of a quest with a shown objective is its own row. An older run is
+  always sent as completed, and never as tracked.
+- **Order.** The game sends the newest entry first, by when an objective first joined the list. A
+  quest takes the place of its newest entry.
+- **Limit.** The game keeps up to 3,000 objective entries. Above that, the entries of the oldest
+  quest go first.
 - An objective shows only while one of its three display flags is set. `SetObjectiveDisplayed`
   controls exactly that. If several flags are set, failed wins over completed, and completed
   wins over displayed.
 - An objective whose `FNAM` has the ORed-with-previous flag is an alternative to the one before
   it. Its text starts with `sOr`, "OR", on the page and in the HUD notice.
 
-A quest can be on both lists. `CompleteQuest()` marks a quest complete but does not stop it.
-The page then lists it once, as finished. A
-quest a Fail Quest stage item failed leaves the active list and is listed with the completed ones,
-marked failed ([quest state](../quests/state.md#stage-items)).
+`CompleteQuest()` marks a quest complete but does not stop it. A quest that a Fail Quest stage item
+failed is sent as completed, and its row has no failed mark ([stage
+items](../quests/state.md#stage-items)).
 
-Running misc quests (type 6) share one row at the end of the active list, as in the game. Its
+Misc quests (type 6) share one row at the end of the active list. Its
 objectives are the open objectives of all of them, and each keeps its own quest. The movie
 builds that row itself in `onQuestsDataComplete`: text `$MISCELLANEOUS`, FormID 0, and type 0.
 
@@ -91,7 +105,7 @@ Row fields are the names the movie's own code uses, checked by driving them:
 fills the same field in this movie, which confirms the name.
 
 An objective entry clip stops on one of these frame labels: `Normal`, `NormalSelected`,
-`Completed`, `CompletedSelected`, `Failed`, `FailedSelected`, `Active`, `ActiveSelected`,
+`Completed`, `CompletedSelected`, `Failed`, `FailedSelected`, `Active`, `ActiveSelected`, or `None`.
 With the objective driven to completed it moves from `Normal` to
 `Completed`, and with failed to `Failed`. That confirms `completed` and `failed`. `active`
 marks an open objective of a tracked quest.
@@ -131,10 +145,10 @@ sequenceDiagram
 
 - `startPage` sends `RequestQuestsData` once per open, while `bUpdated` is false. A tab change
   calls `startPage`.
-- The answer goes through `GameDelegate`'s callback with five values. The first two name the
-  quest to select. The third adds the misc row and sets
-  `bHasMiscQuests`. The fourth is the misc switch, which the row shows as its `active`. The
-  fifth, `bAllowShowOnMap`, enables the "Show on map" button.
+- The answer goes through `GameDelegate`'s callback with five values. The first two name the quest
+  to select. The third adds the misc row and sets `bHasMiscQuests`. It is true when at least one
+  misc objective is shown and still open. The fourth is the misc switch, which the row shows as its
+  `active`. The fifth, `bAllowShowOnMap`, enables the "Show on map" button.
 - `onQuestHighlight` sends `RequestObjectivesData` with no arguments when the highlighted row
   has no `objectives`, and reads them straight after the call. The game finds the row through
   the title list's selection. FormID 0 is the misc row.
@@ -232,14 +246,18 @@ Example: a bounty quest lists `BountyGold`, which is 100 when the quest starts. 
 "Collect <Global=BountyGold> gold" shows 100. A script sets the global to 250; the text still
 shows 100 until the script calls `UpdateCurrentInstanceGlobal`.
 
-`<Global.Time=Name>` reads the value as hours. One hour or more prints with one decimal and
-`sTimeHours`, such as "1.5 Hours". Less prints the minutes and `sTimeMinutes`, and a value of 0
-or less prints "0 Minutes".
+`<Global.Timer=Name>` reads the value as hours. One hour or more prints with one decimal and
+`sTimeHours`, such as "1.5 Hours". Less prints the minutes without decimals and `sTimeMinutes`, and
+a value of 0 or less prints "0 Minutes". The Creation Kit wiki page writes this subtag as
+`Global.Time`, which the game does not know. No English text of the install uses `Global.Timer`,
+`Global.Time`, or `Relationship`. It uses `Global.Year`, `Global.MonthWord`, and `Global.Day` 4
+times each.
 
 The other subtags read the value as `GameDaysPassed`, a day count from the vanilla start date:
 
 | Subtag | Text |
 | --- | --- |
+| `Hour` | the hour, 0 to 23 |
 | `Hour12` | the hour on a 12-hour clock |
 | `Minutes` | the minutes past the hour |
 | `Month`, `MonthWord` | the month's number or name |
@@ -250,6 +268,28 @@ The other subtags read the value as `GameDaysPassed`, a day count from the vanil
 The spans are `sTimeSpanMidnight` (23 to 1), `sTimeSpanNight` (1 to 5), `sTimeSpanSunrise` (5 to
 8), `sTimeSpanMorning` (8 to 12), `sTimeSpanAfternoon` (12 to 17), `sTimeSpanSunset` (17 to 19),
 and `sTimeSpanEvening` (19 to 23). A "Cap" suffix on any subtag capitalises the text.
+
+`<Relationship.A=B>` gives the word for what alias `A` is to alias `B`. The word comes from the
+association type of their relationship record. `A` gets the parent word when it is the parent in
+that record, else the child word. The sex of `A` picks the male or the female word, and an empty
+female word falls back to the male one. `Player` works for both names, and both aliases need "stores
+text". The tag shows `sInvalidTagString` when there is no relationship, no association type, or no
+word, or when an alias is empty or holds no NPC.
+
+### Tags the game cannot read
+
+Upper and lower case do not matter in a tag, except in `Cap`.
+
+| Tag | What shows |
+| --- | --- |
+| An unknown family, no `=`, or no `>` | The text as written, with its brackets. How the movie draws the brackets is not known |
+| `Relationship` without a dot part | The same |
+| An unknown alias or global name | `sInvalidTagString` |
+| An unknown subtag of `Alias` | The full name |
+| An unknown subtag of `Global`, `Time` included | An empty text. It can also be the text that an earlier `Global` tag in the same string left behind |
+| `Cap` in a tag that stays as written | The text ends at `Cap`, and the rest is lost |
+
+`<BaseName>` works only in an alias [display name](#display-names).
 
 ## HUD notices
 
