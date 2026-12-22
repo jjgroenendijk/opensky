@@ -53,14 +53,14 @@ public final class InventoryWorldAdapter {
 
     let hosts: any InventoryWorldHosts
 
-    var drops: InventoryDropsAdapter {
-        InventoryDropsAdapter(game: hosts)
-    }
-
     public var readouts: InventoryReadoutsAdapter {
         InventoryReadoutsAdapter(
             game: hosts
         )
+    }
+
+    var drops: InventoryDropsAdapter {
+        InventoryDropsAdapter(game: hosts)
     }
 
     public var pickpocket: InventoryPickpocketAdapter {
@@ -122,6 +122,18 @@ extension InventoryWorldAdapter: InventoryWorld {
 
     public func actorValue(_ index: Int32, of key: ReferenceKey) -> Float? {
         pickpocket.actorValue(index, of: key)
+    }
+
+    public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
+        pickpocket.isPlayerTeammate(key)
+    }
+
+    public func isDead(_ key: ReferenceKey) -> Bool {
+        pickpocket.isDead(key)
+    }
+
+    public func isFighting(_ key: ReferenceKey) -> Bool {
+        pickpocket.game.actorWorld.isInCombat(key)
     }
 
     public func carryWeight(of key: ReferenceKey) -> Float? {

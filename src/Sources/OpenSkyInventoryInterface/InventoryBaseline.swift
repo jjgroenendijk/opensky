@@ -226,6 +226,11 @@ nonisolated public struct InventoryBaselineResolver {
         return (style.map(WeaponPreference.init(style:)), rule)
     }
 
+    /// The default outfit of `base`, its template chain walked by `roll`.
+    public func defaultOutfit(ofActor base: FormID, roll: LeveledRoll) -> FormID? {
+        attempt { try actors.rolling(roll).resolve(base: base) }?.defaultOutfit.value
+    }
+
     /// One of each `OTFT` item, leveled entries rolled by `roll`, as
     /// `ActorVisualResolver` rolls them. Nil when no outfit has the ID.
     public func outfitStacks(_ outfitID: FormID, roll: LeveledRoll) -> [InventoryStack]? {

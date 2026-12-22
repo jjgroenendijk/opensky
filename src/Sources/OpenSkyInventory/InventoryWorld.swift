@@ -43,6 +43,12 @@ public protocol InventoryWorld: AnyObject {
     func pickpocketSkill(of key: ReferenceKey) -> Float?
     /// `key`'s current value of the actor value `index`. Nil without actor values.
     func actorValue(_ index: Int32, of key: ReferenceKey) -> Float?
+    /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
+    func isPlayerTeammate(_ key: ReferenceKey) -> Bool
+    /// Whether the actor `key` has died.
+    func isDead(_ key: ReferenceKey) -> Bool
+    /// Whether the actor `key` is in combat.
+    func isFighting(_ key: ReferenceKey) -> Bool
     /// `key`'s current `CarryWeight`. Nil without actor values.
     func carryWeight(of key: ReferenceKey) -> Float?
     /// The game day `key` last caught the player pickpocketing, kept in the save.
@@ -86,6 +92,18 @@ public protocol InventoryWorld: AnyObject {
 extension InventoryWorld {
     public func pickpocketSkill(of _: ReferenceKey) -> Float? {
         nil
+    }
+
+    public func isPlayerTeammate(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isDead(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isFighting(_: ReferenceKey) -> Bool {
+        false
     }
 
     public func carryWeight(of _: ReferenceKey) -> Float? {

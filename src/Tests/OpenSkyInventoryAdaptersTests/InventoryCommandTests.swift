@@ -86,7 +86,9 @@ struct InventoryCommandTests {
         inventory.alchemyLab.learnIngredientEffectsResult = true
         inventory.alchemyLab.learnNextIngredientEffectResult = 2
         inventory.alchemyLab.isHostileItemResult = false
+        inventory.scriptItems.scriptDressAfterAddResult = Self.done
         #expect(adapter.addItem(Self.item, count: 3, to: .player))
+        #expect(inventory.scriptItems.scriptDressAfterAddCalls == [.player])
         #expect(adapter.baselineInventory(of: Self.actor) == nil)
         #expect(adapter.itemCount(Self.item, in: .player) == 3)
         #expect(adapter.isEquipped(Self.item, on: Self.actor) == true)

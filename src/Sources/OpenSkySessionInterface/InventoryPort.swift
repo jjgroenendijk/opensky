@@ -211,6 +211,7 @@ public protocol InventoryScriptItemsPort {
     var questItems: Set<FormID> { get }
     var hiddenItems: Set<FormID> { get }
     func scriptAddItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool
+    func scriptDressAfterAdd(on key: ReferenceKey) -> InventoryResult<Bool>
     func scriptBaselineInventory(of key: ReferenceKey) -> ReferenceInventoryState?
     func scriptDropObject(
         _ item: FormID,
@@ -257,6 +258,12 @@ public protocol InventoryTeammateTradesPort {
     ) -> TeammateTradeText?
     /// Dresses `teammate` again after `item` moved between it and the player.
     @discardableResult func redress(_ teammate: InventoryHolder, after item: FormID) -> Bool
+    /// Dresses `actor` again after a gift, when it is a teammate or lost what it wore.
+    func giftMoved(
+        _ item: FormID, with actor: InventoryHolder, giving: Bool, wornBefore: [FormID]
+    )
+    /// Dresses each actor of `keys` that wears nothing.
+    func dressBareActors(_ keys: [ReferenceKey])
 }
 
 /// The default arguments a protocol requirement cannot carry.

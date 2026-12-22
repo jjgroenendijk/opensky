@@ -135,6 +135,9 @@ extension InventoryCoordinator.Pickpocketing {
                 return .poisoned(item: name, chance: Int(chance))
             }
             try runtime.inventory.transfer(item, count: count, from: runtime.player, to: target)
+            coordinator.gearRoutine.itemsMoved(
+                [item], from: runtime.player, to: target, wornBefore: []
+            )
         } catch {
             return .failed(String(describing: error))
         }
@@ -159,9 +162,13 @@ extension InventoryCoordinator.Pickpocketing {
         guard roll < chance else {
             return caught(by: target, item: name, chance: chance, runtime: runtime)
         }
+        let worn = runtime.inventory.inventory(of: target).equipped
         do {
             try runtime.inventory.transfer(
                 item, count: count, from: target, to: runtime.player, markingStolen: true
+            )
+            coordinator.gearRoutine.itemsMoved(
+                [item], from: target, to: runtime.player, wornBefore: worn
             )
         } catch {
             return .failed(String(describing: error))

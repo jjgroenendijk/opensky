@@ -1,5 +1,6 @@
 // The Inventory world adapter answers the coordinators from the session ports.
 
+import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsESM
@@ -50,6 +51,19 @@ struct InventoryWorldAdapterTests {
         adapter.revealPlayer(to: Self.key)
         #expect(perception.revealCalls.map(\.target) == [.player])
         #expect(perception.revealCalls.map(\.observer) == [Self.key])
+    }
+
+    @Test func theTeammateMarkAndTheStoredDeathAnswerForAnActor() {
+        #expect(!adapter.isPlayerTeammate(Self.key))
+        #expect(!adapter.isDead(Self.key))
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.playerTeammate: true]
+        )
+        host.fakeScripts.bridge = bridge
+        host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
+        #expect(adapter.isPlayerTeammate(Self.key))
+        #expect(adapter.isDead(Self.key))
     }
 
     @Test func readoutsForwardToTheirPorts() {
