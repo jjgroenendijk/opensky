@@ -121,6 +121,13 @@ Some package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fl
 
 ## Procedure machines
 
+Some procedures have a page of their own: [Activate](activate-procedure.md),
+[Find](find-procedure.md), [ForceGreet](force-greet-procedure.md), [Guard](guard-procedure.md),
+[HoldPosition and KeepAnEyeOn](hold-and-watch-procedures.md), [Sandbox](sandbox.md),
+[UseWeapon](use-weapon-procedure.md), and FlightGrab, the [dragon grab](../world/dragon-grab.md).
+What each procedure does far from the player is in
+[procedures by level](ai-process-levels.md#procedures-by-level).
+
 A follower sneaks while its target sneaks. It sprints while the target sprints, or while it is more
 than 300 units behind (`fFollowStartSprintDistance`, <https://ck.uesp.net/wiki/Follow_(Procedure)>).
 

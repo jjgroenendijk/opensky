@@ -111,7 +111,10 @@ An actor whose step is a [sandbox](../ai/sandbox.md) is placed by its place and 
 - outside its place, or with an idle marker as its activity, it stays where it is and is only put on
   the navmesh.
 
-For an activity with a seat or a bed the point is not certain: it may be at that furniture.
+For an activity with a seat or a bed the point is not certain: it may be at that furniture. The rise
+does not force a new activity. Only an actor with no activity, or with one that has no object, such
+as wandering, gets a pick here. That happens only while a menu pauses the game, most likely the
+loading screen too, and the normal limit on searches in a frame does not count.
 
 The actor loses the seat it had before. Afterwards the [instant
 entry](../world/furniture-instant-entry.md) can seat it.
