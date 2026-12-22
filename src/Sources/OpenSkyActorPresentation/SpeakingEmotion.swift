@@ -64,10 +64,8 @@ nonisolated struct SpeakingEmotion: Equatable, Sendable {
 
     /// One update after the line. A value above the listen value falls by the step;
     /// one below it is never raised.
-    /// - Returns: false once the value has nothing left to fall.
-    mutating func settle(settings: SpeakingEmotionSettings) -> Bool {
-        guard value > settings.listenValue else { return false }
+    mutating func settle(settings: SpeakingEmotionSettings) {
+        guard value > settings.listenValue else { return }
         value = max(value - settings.settleStep, settings.listenValue)
-        return value > settings.listenValue
     }
 }

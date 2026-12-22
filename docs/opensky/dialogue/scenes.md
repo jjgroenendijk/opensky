@@ -50,8 +50,9 @@ only when something began or ended. After a load, the first frame only looks.
 
 ## Emotion
 
-The scene gives each actor it holds one emotion, and `FaceMorphCoordinator` keeps it. While an actor
-is in a scene, the emotion of its last line stays after the line.
+The scene gives each actor it holds one emotion, and `FaceMorphCoordinator` keeps it. The
+emotion of an actor's last line stays after the line, on the mood shape. `clearEmotion` takes it
+away when the scene lets go of the actor, or when the dialogue menu closes.
 
 ## Looping lines
 
