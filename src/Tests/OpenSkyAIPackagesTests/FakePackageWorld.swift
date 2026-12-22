@@ -32,6 +32,8 @@ final class FakePackageWorld: PackageWorld {
     var flies = false
     /// The turn still left that `turnPackageActor` answers. Nil: the actor cannot turn.
     var turnLeft: Float?
+    var ownedCell: CellSceneLocation?
+    var ownedCellIsLoaded = true
     var feet = SIMD3<Float>.zero
     private(set) var seatings: [PackageSeat] = []
     private(set) var stops: [ReferenceKey] = []
@@ -238,6 +240,14 @@ final class FakePackageWorld: PackageWorld {
 }
 
 extension FakePackageWorld {
+    func packageOwnedCell(of _: ReferenceKey) -> CellSceneLocation? {
+        ownedCell
+    }
+
+    func isPackageCellLoaded(_: CellSceneLocation) -> Bool {
+        ownedCellIsLoaded
+    }
+
     func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
         aliasStacks
     }

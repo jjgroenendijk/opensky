@@ -104,6 +104,15 @@ public struct OwnerDoorLocksAdapter {
         return .done
     }
 
+    /// The cell the actor stands in, when the actor is its owner.
+    func ownedCell(of actor: ReferenceKey) -> CellSceneLocation? {
+        game.crime.ownedCell(of: actor)
+    }
+
+    func isLoaded(_ cell: CellSceneLocation) -> Bool {
+        game.streamer.residentCellLocations.contains(cell)
+    }
+
     private var scan: DoorStrangerScan {
         DoorStrangerScan(game: game)
     }

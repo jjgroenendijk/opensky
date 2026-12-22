@@ -118,6 +118,26 @@ struct CellEntryTests {
         #expect(!isTrespassing(coordinator))
     }
 
+    @Test func aCellIsItsOwnersBaseOrAFactionMembersOfTheRank() throws {
+        let owner = try Self.actor(0x711)
+        references.entries = [owner]
+        let coordinator = try makeCoordinator()
+        #expect(coordinator.ownedCell(of: owner.key) == nil, "no owner")
+        world.cellOwners[Self.home] = RecordOwnership(owner: FormID(Self.ownerBase))
+        #expect(coordinator.ownedCell(of: owner.key) == Self.home)
+        world.cellOwners[Self.home] = RecordOwnership(
+            owner: FormID(CrimeFixture.Factions.shopkeepers), requiredRank: 2
+        )
+        world.memberships[owner.key] = CrimeFixture.state(
+            [(CrimeFixture.Factions.shopkeepers, 1)]
+        )
+        #expect(coordinator.ownedCell(of: owner.key) == nil)
+        world.memberships[owner.key] = CrimeFixture.state(
+            [(CrimeFixture.Factions.shopkeepers, 2)]
+        )
+        #expect(coordinator.ownedCell(of: owner.key) == Self.home)
+    }
+
     /// A guest that somebody owns may be where its owner may be.
     @Test func anOwnedActorMayStayWithItsOwner() throws {
         let cell = FormID(0x900)

@@ -319,6 +319,14 @@ extension AIWorldAdapter {
         {
             packageActs.packageSituations(of: actors)
         }
+
+        public func packageOwnedCell(of actor: ReferenceKey) -> CellSceneLocation? {
+            packageActs.doorLocks.ownedCell(of: actor)
+        }
+
+        public func isPackageCellLoaded(_ cell: CellSceneLocation) -> Bool {
+            packageActs.doorLocks.isLoaded(cell)
+        }
     }
 }
 
