@@ -14,48 +14,8 @@ record is on the [packages](../formats/packages.md) page.
 
 ## Guard
 
-The Guard procedure reads RestrictedArea, SuspiciousOf, WarnOnlyRadius, and
-ImmediateAttackRadius, in that order (<https://ck.uesp.net/wiki/Guard_(Procedure)>). The guard then
-warns by the [aggro radius](aggro-radius.md) rules, with these distances:
-
-| Distance | Value | Without the input |
-| --- | --- | --- |
-| Warn | WarnOnlyRadius | The radius of RestrictedArea |
-| Warn or attack | The radius of RestrictedArea | |
-| Attack at once | ImmediateAttackRadius | 0 |
-
-- They are 3D distances from the area's centre reference, not from its edge. An area with no
-  reference is measured from the guard itself, and follows it. Its radius stays the same, and for a
-  point the point's cell also counts as inside while the guard warns.
-- A whole cell has no limit: the intruder is always inside, every warning counts, and
-  WarnOnlyRadius does nothing. ImmediateAttackRadius still works, from the guard.
-- The first search for an intruder uses the place's own point. The largest of the area's radius,
-  WarnOnlyRadius, and ImmediateAttackRadius is the limit, both flat and in height, and a point's
-  area radius is at least 100 units. The guard must be in the point's cell or worldspace. For a cell
-  the search takes in everybody the guard detects.
-- The guard takes the first match in its own detection list, not the nearest.
-- The guard draws its weapon (graph event `WeapEquip`). A timer starts at 0, and each time it
-  reaches `fWarningTimer` seconds (5) the guard says a `TRES` trespass line and the timer starts
-  again. So the first line comes after 5 s.
-- A warning needs the guard to face the intruder within 20 degrees (80 while moving) and to detect
-  it at that moment. If not, there is no line and no count, and the guard tries again at each
-  update.
-- Only warnings inside the area's radius count. The guard attacks when the timer ends after more
-  than 2 counted warnings, so after the third. In the ring outside the area it warns for ever.
-- When the intruder leaves all distances, the count goes back to 0 and the guard sheathes
-  (`Unequip`). Both event names were read from the human graph of the install.
-- `fAITrespassWarningTimer` belongs only to trespass in a home. `iGuardWarnings` (2) is in
-  `Skyrim.esm`, but the game never reads it.
-- When the guard warn list (`GWOR`) gives a valid package, that package runs in place of the
-  warning. The intruder is its threat, and the area's reference its guarded place.
-
-Example: an intruder stands in the area. The guard warns at 5, 10, and 15 s and attacks at 20 s.
-Example of the first search: a point with an area radius of 512 and a WarnOnlyRadius of 1,024 is
-searched up to 1,024 units flat and up to 1,024 units up or down.
-
-`GetTrespassWarningLevel` gives the counted warnings. In a home owner's trespass package it gives
-that package's own count, one more for each spoken line, and in any other package -1. The graph
-event names are the vanilla ones as far as known; they are not in an open spec.
+The Guard procedure warns and attacks an actor that enters a guarded area. Its distances, its
+warnings, and who counts as an intruder are on the [Guard procedure](guard-procedure.md) page.
 
 ## A place near a linked reference
 
