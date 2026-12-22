@@ -58,6 +58,9 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let pcDialogue = "pcDialogue"
     public static let flyingMountLandingRefused = "flyingMountLandingRefused"
     public static let alerted = "alerted"
+    /// The value `Actor.SetAlpha` stores, and whether it asked for a fade.
+    public static let alpha = "SetAlpha"
+    public static let alphaFades = "alphaFades"
     public static let bribed = "bribed"
     public static let cleared = "cleared"
     /// Stays set once a location was cleared, also after it stops being cleared.

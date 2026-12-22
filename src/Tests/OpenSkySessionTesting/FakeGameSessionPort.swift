@@ -40,6 +40,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var imageSpaceValue: ImageSpaceState?
     public var instancePosesValue: RenderInstancePoses?
     public var actorCameraBodies: [ActorCameraFade.Candidate] = []
+    public var actorLooks: [UInt32: ActorCameraFade.Look] = [:]
     public var lastScriptUpdateMS: Double = 0
     public var lastSimulationMS: Double = 0
     public var locomotion: LocomotionBridge = FakeLocomotionBridgePort()

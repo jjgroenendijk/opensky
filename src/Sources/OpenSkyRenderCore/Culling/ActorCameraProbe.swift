@@ -60,6 +60,18 @@ nonisolated extension ActorCameraFade {
         }
     }
 
+    /// What ends the sweep before the wanted eye: a wall, a floor, a tree.
+    public struct Blocker: Equatable, Sendable {
+        /// The share of the sweep, 0 to 1, where the sphere touches it.
+        public let along: Float
+        public let contact: SIMD3<Float>
+
+        public init(along: Float, contact: SIMD3<Float>) {
+            self.along = along
+            self.contact = contact
+        }
+    }
+
     /// Where the sweep touched a body, and the bound of the node that owns it.
     private struct ProbeHit {
         let along: Float
@@ -68,14 +80,19 @@ nonisolated extension ActorCameraFade {
     }
 
     /// The actor to fade this frame, or nil: the last actor the sweep touches when it is
-    /// near enough to the eye, else the player when the eye is inside it.
-    public static func choose(
-        eye: SIMD3<Float>, pivot: SIMD3<Float>, actors: [Candidate], target: Target?
-    ) -> UInt32? {
+    /// near enough to the sweep's end, else the player when the eye is inside it.
+    public static func choose(in scene: Scene) -> UInt32? {
+        // A blocker ends the sweep: no actor behind it is touched, and its contact point
+        // stands in for the wanted eye.
+        let limit = scene.blocker?.along ?? 1
+        let end = scene.blocker?.contact ?? scene.wantedEye
         var last: (formID: UInt32, hit: ProbeHit)?
-        for actor in actors {
+        for actor in scene.actors {
             for body in actor.bodies {
-                guard let hit = sweep(from: pivot, to: eye, against: body) else { continue }
+                guard
+                    let hit = sweep(from: scene.pivot, to: scene.wantedEye, against: body),
+                    hit.along <= limit
+                else { continue }
                 if hit.along >= (last?.hit.along ?? -1) {
                     last = (actor.formID, ProbeHit(
                         along: hit.along, contact: hit.contact, bound: body.boundRadius
@@ -83,10 +100,12 @@ nonisolated extension ActorCameraFade {
                 }
             }
         }
-        if let last, simd_distance(last.hit.contact, eye) < fadeOutLimit + last.hit.bound {
+        if let last, simd_distance(last.hit.contact, end) < fadeOutLimit + last.hit.bound {
             return last.formID
         }
-        guard let target, isInside(eye: eye, target: target) else { return nil }
+        guard
+            let target = scene.target,
+            isInside(eye: scene.eye, target: target) else { return nil }
         return target.formID
     }
 

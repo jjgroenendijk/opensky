@@ -136,6 +136,11 @@ struct ThirdPersonCameraTests {
         #expect(camera.isCollisionLimited)
         #expect(camera.resolvedDistance < ThirdPersonCamera.orbitDistance)
         #expect(eye.x > wallX)
+        // The camera still knows where it wanted this eye, and no other one.
+        let wanted = camera.wantedEye(resolvedTo: eye)
+        #expect(wanted == ThirdPersonCamera.pivot(feetPosition: .zero)
+            + ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0))
+        #expect(camera.wantedEye(resolvedTo: .zero) == nil)
         // Still on the orbit line, just shorter.
         let pivot = ThirdPersonCamera.pivot(feetPosition: .zero)
         let direction = simd_normalize(ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0))

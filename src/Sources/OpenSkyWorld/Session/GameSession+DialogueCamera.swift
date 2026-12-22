@@ -23,11 +23,31 @@ extension GameSession.DialogueCameraSteps {
             formID: PlayerBody.referenceFormID, feet: feet, radius: capsule.radius,
             height: capsule.height, seatedHead: session.motion.seatedHeadInWorld
         )
-        return ActorCameraFade.Scene(
+        var scene = ActorCameraFade.Scene(
             camera: session.movementMode == .thirdPerson ? .startsFades : .holdsFades,
             eye: eye, pivot: ThirdPersonCamera.pivot(feetPosition: feet),
             actors: session.actorCameraBodies, target: target
         )
+        // The blocker only decides which actor fades, so with no actor near it is not looked for.
+        guard !scene.actors.isEmpty else { return scene }
+        scene.wantedEye = session.rigs.thirdPersonCamera.wantedEye(resolvedTo: eye) ?? eye
+        scene.blocker = fadeBlocker(from: scene.pivot, to: scene.wantedEye)
+        return scene
+    }
+
+    /// The first world surface the fade's sphere touches between the pivot and the wanted eye.
+    private func fadeBlocker(
+        from pivot: SIMD3<Float>, to eye: SIMD3<Float>
+    ) -> ActorCameraFade.Blocker? {
+        let length = simd_distance(pivot, eye)
+        guard length > 0, let shapes = session.motion.collisionQuery else { return nil }
+        let sweep = ShapeSweepQuery.sphere(
+            center: pivot, radius: ActorCameraFade.probeRadius, direction: eye - pivot,
+            maximumDistance: length
+        )
+        return ShapeSweeper.firstHit(query: sweep, shapes: shapes(sweep.bounds)).map {
+            ActorCameraFade.Blocker(along: $0.distance / length, contact: $0.position)
+        }
     }
 
     public var restorePose: FreeFlyCamera? {

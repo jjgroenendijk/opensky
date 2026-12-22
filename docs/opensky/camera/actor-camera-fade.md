@@ -19,6 +19,11 @@ OpenSky follows the rule, with these choices:
   movement capsule's bound is half its height.
 - The pivot is the player's feet plus the third-person pivot height. The target is the player's
   movement capsule, and its height is the capsule height.
+- The sweep goes to where the camera wanted the eye. Its blocker is looked for only while an actor
+  is near, because it only decides which actor fades.
+- Every loaded actor is at the high process level. Each frame the actors with the Invisibility actor
+  value or an `Actor.SetAlpha` publish both numbers, and the same step that runs the camera fade
+  multiplies them in.
 - A seated player measures from the seat idle's head bone.
 - Third person starts fades; first person holds them; the free camera and a loading screen
   freeze them.

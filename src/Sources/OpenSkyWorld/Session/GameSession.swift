@@ -41,6 +41,8 @@ public final class GameSession: RenderFrameDriver {
     /// The living actors near the camera with their collision bodies, published once per
     /// frame for the actor camera fade.
     public var actorCameraBodies: [ActorCameraFade.Candidate] = []
+    /// The actors whose magic or scripts change their drawn alpha, published once per frame.
+    public var actorLooks: [UInt32: ActorCameraFade.Look] = [:]
     /// The post-process values and running modifiers the composite pass applies.
     public var imageSpace = ImageSpaceState()
     /// The HUD, menus, and dev overlays the UI pass draws. Default empty -> zero draws.
@@ -361,6 +363,7 @@ extension GameSession {
             )
             input.movementMode = owner.movementMode
             input.actorCameraScene = owner.dialogueCameraSteps.actorCameraScene(eye: view.position)
+            input.actorLooks = owner.actorLooks
             input.fovYRadians = owner.viewFOVYRadians
             input.horizontalFOVRadians = rigs.cinematicCameraState.pose?.horizontalFieldOfView
             input.orthographicWidth = rigs.cinematicCameraState.pose?.orthographicWidth

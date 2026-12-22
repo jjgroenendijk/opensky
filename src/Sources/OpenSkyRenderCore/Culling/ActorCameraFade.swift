@@ -39,6 +39,10 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         public var camera: Camera
         public var eye: SIMD3<Float>
         public var pivot: SIMD3<Float>
+        /// Where the camera wants the eye before a wall pushes it in. The sweep ends here.
+        public var wantedEye: SIMD3<Float>
+        /// The first thing but an actor that the sweep touches.
+        public var blocker: Blocker?
         public var actors: [Candidate]
         public var target: Target?
 
@@ -49,8 +53,27 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
             self.camera = camera
             self.eye = eye
             self.pivot = pivot
+            wantedEye = eye
             self.actors = actors
             self.target = target
+        }
+    }
+
+    /// What an actor's magic and scripts do to its drawn alpha.
+    public struct Look: Equatable, Sendable {
+        /// The Invisibility actor value; 100 hides the actor.
+        public var invisibility: Float = 0
+        /// `Actor.SetAlpha`.
+        public var scriptAlpha: Float = 1
+        /// The script asked for a fade; without one the drawn alpha jumps.
+        public var scriptFades = false
+        /// The least alpha the actor draws with: `playerMinimumAlpha` for the player.
+        public var minimumAlpha: Float = 0
+
+        public init() {}
+
+        var alpha: Float {
+            (1 - 0.01 * simd_clamp(invisibility, 0, 100)) * simd_clamp(scriptAlpha, 0, 1)
         }
     }
 
@@ -62,6 +85,8 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         var alpha: Float = 1
         var seconds: Float
         var minimumAlpha: Float
+        /// The script alpha of the last step, to tell a new one.
+        var scriptAlpha: Float = 1
 
         /// Not fading out, and not still fading back in.
         var isNormal: Bool {
@@ -77,8 +102,8 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
     public init() {}
 
     /// Chooses this frame's actor and steps every fade by `seconds`. A nil scene is the
-    /// frozen camera.
-    public mutating func advance(scene: Scene?, seconds: Float) {
+    /// frozen camera. `looks` holds the actors whose magic or scripts change their alpha.
+    public mutating func advance(scene: Scene?, looks: [UInt32: Look], seconds: Float) {
         let next = scene?.camera ?? .frozen
         // Entering or leaving the orbit cameras lets the held actor go.
         if (camera == .startsFades) != (next == .startsFades) {
@@ -88,13 +113,11 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         if let scene, scene.camera != .frozen {
             pick(in: scene)
         }
-        step(seconds: seconds.isFinite ? max(seconds, 0) : 0)
+        step(seconds: seconds.isFinite ? max(seconds, 0) : 0, looks: looks)
     }
 
     private mutating func pick(in scene: Scene) {
-        let pick = Self.choose(
-            eye: scene.eye, pivot: scene.pivot, actors: scene.actors, target: scene.target
-        )
+        let pick = Self.choose(in: scene)
         let isPlayer = pick != nil && pick == scene.target?.formID
         guard pick != chosen else {
             // First person lets a player that fades out come back.
@@ -122,16 +145,22 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         chosen = nil
     }
 
-    private mutating func step(seconds: Float) {
-        for (formID, fade) in fades {
+    private mutating func step(seconds: Float, looks: [UInt32: Look]) {
+        let shown = Fade(isFadingOut: false, seconds: 0, minimumAlpha: 0)
+        for formID in Set(fades.keys).union(looks.keys) {
+            let fade = fades[formID] ?? shown
+            let look = looks[formID] ?? Look()
             var next = fade
             let change = seconds / max(fade.seconds, Self.playerSeconds)
             next.amount = next.isFadingOut
                 ? max(next.amount - change, 0) : min(next.amount + change, 1)
-            let target = max(next.amount, fade.minimumAlpha)
-            let move = min(seconds * Self.alphaPerSecond, Self.alphaPerFrame)
+            let target = max(next.amount * look.alpha, fade.minimumAlpha, look.minimumAlpha)
+            let jumps = look.scriptAlpha != fade.scriptAlpha && !look.scriptFades
+            next.scriptAlpha = look.scriptAlpha
+            let move = jumps ? 1 : min(seconds * Self.alphaPerSecond, Self.alphaPerFrame)
             next.alpha += max(min(target - next.alpha, move), -move)
-            fades[formID] = next.isNormal && next.alpha >= 1 ? nil : next
+            let isDone = next.isNormal && next.alpha >= 1 && look.alpha >= 1
+            fades[formID] = isDone ? nil : next
         }
     }
 
