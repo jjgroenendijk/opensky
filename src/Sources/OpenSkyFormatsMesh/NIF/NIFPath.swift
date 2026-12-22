@@ -10,7 +10,8 @@ nonisolated public struct NIFPath: Equatable, Sendable {
     public let points: [NIFKey<SIMD3<Float>>]
     /// Fraction of the path, 0 to 1, by time in seconds.
     public let percent: [NIFKey<Float>]
-    /// Equal fractions cover equal distances, not equal spans of point time.
+    /// Equal fractions cover equal distances, not equal spans of point time. The distance is
+    /// measured straight from point to point.
     public let hasConstantVelocity: Bool
     /// The flags, bank, smoothing, and follow axis.
     public let interpolator: NIFPathInterpolator
@@ -58,11 +59,7 @@ nonisolated public struct NIFPath: Equatable, Sendable {
         for (index, length) in lengths.enumerated() {
             guard remaining > length, index < lengths.count - 1 else {
                 let step = length > 0 ? remaining / length : 0
-                return simd_mix(
-                    points[index].value,
-                    points[index + 1].value,
-                    SIMD3(repeating: step)
-                )
+                return NIFKeySampler.between(points[index], points[index + 1], step)
             }
             remaining -= length
         }
