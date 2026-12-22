@@ -28,6 +28,11 @@ such a pile activates the dead actor it belongs to. A child with "parent activat
 activator that is not one of its parents, player or NPC. [Traps](../physics/traps.md) has the
 details.
 
+`AttachAshPile` puts the pile on the ground under the actor. It looks for the ground from 32 units
+above to 256 units below, and turns the pile to fit the ground. The pile's physics body is fixed in
+place, and the player cannot grab it. The pile, and an actor that has a pile, are not usable corpses.
+The link between the two is no linked reference, so `GetLinkedRef` does not see it.
+
 ## OnTrigger
 
 While an actor stays inside a trigger volume, `OnTrigger(akActionRef)` repeats "approximately two

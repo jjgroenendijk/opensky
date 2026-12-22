@@ -51,6 +51,7 @@ struct PackageLinkedPlaceTests {
         #expect(world.scriptEvents == [.begin], "the package starts once and does not end")
         #expect(coordinator.executions[Self.actor]?.isDone == false)
         world.linkedPlace = Self.place
+        world.positions[Self.post] = Self.place.point
         coordinator.advance(by: 0.1)
         #expect(world.moves == [Self.place.point])
     }

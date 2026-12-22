@@ -2,6 +2,7 @@
 
 import Foundation
 @testable import OpenSkyActorPresentation
+import OpenSkyBehavior
 import OpenSkyConditions
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM

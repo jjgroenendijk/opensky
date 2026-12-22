@@ -1515,7 +1515,7 @@ targets += composition(
         "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
-        "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyAudio",
+        "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyAudio",
         "OpenSkyCombatInterface", "OpenSkyConditions",
         "OpenSkyCrime", "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
         "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",

@@ -84,9 +84,10 @@ save restored them. The conditions run on the real reference.
 A reference that a location stores for a cell that is not loaded (step 3) has no state in
 memory. The game checks it from saved data before the conditions, without loading the cell:
 
-- **Dead:** the candidate counts as dead when the dead count of its base actor is above 0, the
+- **Dead:** the candidate counts as dead when the dead count of its base actor is not 0, the
   number `GetDeadCount` reports. So once one actor of that base has died, every stored reference
-  of that base counts as dead.
+  of that base counts as dead. A count of -1, as after a `Reset` of a living unique actor, also
+  counts as dead.
 - **Disabled:** the answer comes from the location records, not from the reference's own
   record ([locations](../formats/locations.md#enable-state-of-a-reference-that-is-not-loaded)).
 
