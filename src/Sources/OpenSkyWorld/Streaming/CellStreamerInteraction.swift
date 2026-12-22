@@ -54,7 +54,7 @@ extension CellStreamer.ResidentSteps {
         let actor = actors.first { $0.reference == winner?.interaction.reference }
         let limit = actor?.isExtraLarge == true
             ? max(ray.limit, InteractionReach.extraLargeLimit) : ray.limit
-        guard let winner, winner.distance <= limit else {
+        guard let winner, winner.distance <= limit, !winner.interaction.isInaccessibleDoor else {
             return (streamer.transitions.shownAutomaticDoor(), nil)
         }
         return (winner, actor?.key)
@@ -69,7 +69,7 @@ extension CellStreamer.ResidentSteps {
         }
         guard
             let interaction = activeInteraction(reference: hit.reference),
-            !interaction.isAutomaticDoor
+            !interaction.isAutomaticDoor, !interaction.isUnnamed
         else { return nil }
         return InteractionTarget(
             interaction: interaction, hitPosition: hit.position, distance: hit.distance

@@ -129,6 +129,7 @@ extension CellSceneBuilderTests {
         #expect(built.isAutomaticDoor)
         #expect(!built.isInaccessibleDoor)
         #expect(scene.interactions[FormID(0x401)]?.parentActivateOnly == true)
+        #expect(scene.interactions[FormID(0x401)]?.isUnnamed == false)
     }
 
     /// The actor uses the allowed side that faces it most; up only when no side is allowed.

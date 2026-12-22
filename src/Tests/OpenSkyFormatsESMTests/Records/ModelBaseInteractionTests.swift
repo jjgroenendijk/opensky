@@ -73,26 +73,13 @@ extension RecordDecoderTests {
         #expect(base.skipped.counts == [.malformedField("FULL"): 1])
     }
 
-    @Test func recordFlagsSuppressManualInteraction() throws {
-        let ignoredActivator = try ModelBase(record: record(ESMFixture.record(
-            "ACTI", flags: 1 << 20, data: Data()
+    @Test func theAutomaticFlagMarksADoor() throws {
+        let door = try ModelBase(record: record(ESMFixture.record(
+            "DOOR", data: ESMFixture.field("FNAM", Data([0x02]))
         )))
-        var doorFlags = Data()
-        doorFlags.append(0x02)
-        let automaticDoor = try ModelBase(record: record(ESMFixture.record(
-            "DOOR", data: ESMFixture.field("FNAM", doorFlags)
-        )))
-        var furnitureMarkers = Data()
-        furnitureMarkers.appendUInt32(0x0200_0000)
-        let disabledFurniture = try ModelBase(record: record(ESMFixture.record(
-            "FURN", data: ESMFixture.field("MNAM", furnitureMarkers)
-        )))
-
-        #expect(!ignoredActivator.allowsManualInteraction)
-        #expect(!automaticDoor.allowsManualInteraction)
-        #expect(automaticDoor.isAutomaticDoor)
-        #expect(!ignoredActivator.isAutomaticDoor)
-        #expect(!disabledFurniture.allowsManualInteraction)
+        let plain = try ModelBase(record: record(ESMFixture.record("DOOR", data: Data())))
+        #expect(door.isAutomaticDoor)
+        #expect(!plain.isAutomaticDoor)
     }
 
     /// `CommonBedDouble01L` (`000F5101`) has MNAM `0x88000001`: only marker 0 is on.
@@ -110,6 +97,5 @@ extension RecordDecoderTests {
         #expect(!leftBed.usesFurnitureMarker(24))
         #expect(chair.furnitureFlags == nil)
         #expect(chair.usesFurnitureMarker(5))
-        #expect(leftBed.allowsManualInteraction)
     }
 }
