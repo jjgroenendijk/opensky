@@ -112,9 +112,23 @@ struct StoryConversationSceneTests {
         #expect(host.fakeStreamer.actors.releaseActorFacingCalls.isEmpty)
         setSpeaker(facing: 15)
         #expect(faces())
+        adapter.frames.runScenes(delta: 0.125)
         #expect(host.fakeStreamer.actors.releaseActorFacingCalls == [Self.speaker])
-        #expect(faces())
+        adapter.frames.runScenes(delta: 0.125)
         #expect(host.fakeStreamer.actors.releaseActorFacingCalls.count == 1, "released once")
+    }
+
+    /// A scene stopped during the turn asks nothing more, so the next frame lets go. A frame
+    /// that a menu pauses keeps the turn.
+    @Test func aStoppedSceneLetsGoOfItsTurningSpeaker() {
+        setSpeaker(facing: 90)
+        host.fakeStreamer.actors.turnActorResult = 1
+        host.fakeHeadTracking.isLookOutOfRangeResult = true
+        #expect(!faces())
+        adapter.frames.runScenes(delta: 0)
+        #expect(host.fakeStreamer.actors.releaseActorFacingCalls.isEmpty)
+        adapter.frames.runScenes(delta: 0.125)
+        #expect(host.fakeStreamer.actors.releaseActorFacingCalls == [Self.speaker])
     }
 
     /// The head's own turn counts, and a walking speaker may be off by 80 degrees.
