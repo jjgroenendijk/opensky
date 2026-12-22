@@ -18,8 +18,8 @@ The Gameplay page of the system menu has a Survival Mode row, `gameplay.survival
 shows the row only while `Survival_ModeCanBeEnabled` equals 1. The row only shows the running game's
 answer. Before the scripts run in each frame, the row takes the value of `Survival_ModeToggle`. This
 covers a Yes in the plugin's question and a loaded save. When the player changes the row, OpenSky
-writes the toggle, and sets `Survival_PlayerHasBeenPrompted` to 1. The settings file never holds the
-row's value, and a value in an old file is ignored.
+writes the toggle and nothing else. The settings file never holds the row's value, and a value in an
+old file is ignored.
 
 The plugin starts or stops the mode at its next update, as the question's text promises.
 
