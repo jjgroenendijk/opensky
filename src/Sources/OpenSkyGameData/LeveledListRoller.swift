@@ -90,6 +90,15 @@ nonisolated public struct LeveledRoll: Hashable, Sendable {
         self.revision = revision
     }
 
+    /// The same levels with another draw, for a list that rolls again during play. `draw` is
+    /// a number that differs at each roll, such as the next journal sequence.
+    public func redrawn(at draw: UInt64) -> LeveledRoll {
+        LeveledRoll(
+            seed: seed ^ (draw &* 0x9E37_79B9_7F4A_7C15), playerLevel: playerLevel,
+            encounterLevel: encounterLevel, difficulty: difficulty, revision: revision
+        )
+    }
+
     /// What an item or spell list asks at.
     public var request: LeveledRequest {
         LeveledRequest(level: encounterLevel, playerLevel: playerLevel)

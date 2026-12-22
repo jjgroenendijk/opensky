@@ -45,14 +45,17 @@ extension InventoryCoordinator.ScriptItems {
         let wanted: [InventoryStack]
         switch source {
         case let .reference(reference):
+            let destination = other.flatMap(scriptHolder)
+            let worn = runtime.inventory.inventory(of: holder).equipped
             let moved = attempt {
-                try runtime.moveReference(
-                    reference, from: holder, to: other.flatMap(scriptHolder)
-                )
+                try runtime.moveReference(reference, from: holder, to: destination)
             }
-            return InventoryResult(
-                moved, commands: moved?.isEmpty == false ? [.equipmentChanged(holder)] : []
+            guard let moved, !moved.isEmpty else { return InventoryResult(moved) }
+            let dressed = coordinator.gearRoutine.itemsMoved(
+                moved.map(\.item), from: holder, to: destination, wornBefore: worn,
+                removedByScript: true
             )
+            return InventoryResult(moved, commands: equipmentChanges(holder, dressed))
         case let .list(items):
             wanted = items.filter(runtime.isCarryable)
                 .map { InventoryStack(item: $0, count: count) }
@@ -63,12 +66,14 @@ extension InventoryCoordinator.ScriptItems {
             wanted = [InventoryStack(item: item, count: count)]
         }
         let inventory = runtime.inventory
+        var commands: [InventoryCommand] = []
         let moved = wanted.compactMap { stack -> InventoryStack? in
             let before = inventory.count(of: stack.item, in: holder)
-            _ = scriptRemoveItem(stack.item, count: stack.count, from: key, to: other)
+            let result = scriptRemoveItem(stack.item, count: stack.count, from: key, to: other)
+            commands += result.commands.filter { !commands.contains($0) }
             let left = before - inventory.count(of: stack.item, in: holder)
             return left > 0 ? InventoryStack(item: stack.item, count: left) : nil
         }
-        return InventoryResult(moved, commands: moved.isEmpty ? [] : [.equipmentChanged(holder)])
+        return InventoryResult(moved, commands: commands)
     }
 }

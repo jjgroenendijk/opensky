@@ -270,53 +270,33 @@ extension InventoryCoordinator.ScriptItems {
         return InventoryResult(true, commands: worn.isEmpty ? [] : [.equipmentChanged(holder)])
     }
 
-    /// `Actor.SetOutfit`: the current outfit's pieces leave and the new pieces are given.
-    /// An NPC then dresses by the gear routine; the player only puts the new pieces on.
-    /// The current outfit is the last one a script set, else the default outfit.
+    /// `Actor.SetOutfit`: the old outfit's copies are destroyed, and the new outfit is given
+    /// and put on. The same outfit as now changes nothing.
     public func scriptSetOutfit(_ outfit: FormID, on key: ReferenceKey) -> InventoryResult<Bool> {
-        guard
-            let equipment = coordinator.equipment, let holder = scriptHolder(key),
-            let pieces = equipment.inventory.baselines.outfitStacks(
-                outfit, roll: equipment.inventory.roll(of: holder)
-            )
-        else { return InventoryResult(false) }
-        let inventory = equipment.inventory
-        let current = coordinator.gearRoutine.outfit(of: holder, in: inventory)
-        // The whole old outfit goes, then the new one comes, then the actor dresses.
-        for item in current {
-            let held = inventory.count(of: item, in: holder)
-            if held > 0 {
-                _ = move(item, count: held, from: holder, to: nil)
-            }
-        }
-        for piece in pieces where inventory.count(of: piece.item, in: holder) == 0 {
-            _ = attempt { try inventory.add(piece.item, count: 1, to: holder) }
-        }
-        inventory.setOutfit(outfit, of: holder)
-        if case .actor = holder.owner {
-            coordinator.gearRoutine.run(
-                on: holder, isTeammate: coordinator.world.isPlayerTeammate(key)
-            )
-        } else {
-            for piece in pieces {
-                _ = attempt { try equipment.equip(piece.item, on: holder) }
-            }
-        }
-        scriptNote("Script set the outfit of \(holderName(holder)).")
-        return InventoryResult(true, commands: [.equipmentChanged(holder)])
+        changeOutfit(.worn, to: outfit, on: key)
     }
 
-    /// `Actor.SetOutfit` with `abSleepOutfit`: stored, never worn, because the game
-    /// does not wear a sleep outfit (docs/skyrim/items/inventory-state.md).
+    /// `Actor.SetOutfit` with `abSleepOutfit`: the same steps with the sleep outfit. The next
+    /// run of the gear routine puts the default outfit back on.
     public func scriptSetSleepOutfit(
         _ outfit: FormID, on key: ReferenceKey
+    ) -> InventoryResult<Bool> {
+        changeOutfit(.sleep, to: outfit, on: key)
+    }
+
+    /// False for a holder or an outfit that is not found.
+    private func changeOutfit(
+        _ slot: OutfitSlot, to outfit: FormID, on key: ReferenceKey
     ) -> InventoryResult<Bool> {
         guard
             let inventory = coordinator.equipment?.inventory, let holder = scriptHolder(key),
             inventory.baselines.outfitStacks(outfit, roll: inventory.roll(of: holder)) != nil
         else { return InventoryResult(false) }
-        inventory.setOutfit(outfit, sleeping: true, of: holder)
-        return InventoryResult(true)
+        guard coordinator.gearRoutine.changeOutfit(slot, to: outfit, of: holder) else {
+            return InventoryResult(true)
+        }
+        scriptNote("Script set the outfit of \(holderName(holder)).")
+        return InventoryResult(true, commands: [.equipmentChanged(holder)])
     }
 
     /// The plugin inventory of a resident holder, for a diff against its first write.
@@ -378,7 +358,7 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     /// The holder whose items moved, and the actor that dressed again when it is another.
-    private func equipmentChanges(
+    func equipmentChanges(
         _ holder: InventoryHolder, _ dressed: InventoryHolder?
     ) -> [InventoryCommand] {
         ([holder] + [dressed].compactMap(\.self).filter { $0.key != holder.key })

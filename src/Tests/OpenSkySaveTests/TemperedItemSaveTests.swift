@@ -103,6 +103,31 @@ struct TemperedItemSaveTests {
         #expect(restored == state)
     }
 
+    /// Which outfit made each copy, also for a copy that is plain apart from its mark.
+    @Test func outfitMarksSurviveARoundTrip() throws {
+        let boots = FormID(0x0001_2E4B)
+        var made = ItemCopy()
+        made.outfit = FormID(0x0005_7A1F)
+        var tempered = ItemCopy(level: 3)
+        tempered.outfit = FormID(0x0005_7A20)
+        let state = ItemCopyState(copies: [
+            sword.rawValue: [tempered, ItemCopy(level: 1), made], boots.rawValue: [made]
+        ])
+        let file = try OpenSkySaveDecoder.decode(encode(state))
+        let restored = file.snapshot.entries.first { $0.key == owner }?
+            .delta.component(ItemCopyState.self)
+        #expect(restored == state)
+    }
+
+    /// An owner whose marked copies are gone keeps that fact, or plugin data would mark the
+    /// copies it got later.
+    @Test func anOwnerWithNoCopyLeftSurvivesARoundTrip() throws {
+        let file = try OpenSkySaveDecoder.decode(encode(ItemCopyState()))
+        let restored = file.snapshot.entries.first { $0.key == owner }?
+            .delta.component(ItemCopyState.self)
+        #expect(restored == ItemCopyState())
+    }
+
     @Test func noQualityWritesNoChunk() {
         #expect(!encode(ItemCopyState()).contains(Data("TMPR".utf8)))
         #expect(encode(ItemCopyState()).contains(Data("ICPY".utf8)))

@@ -81,6 +81,12 @@ gets the owner `ItemOwner.nobody` when the copy has none, so the record's owner 
 The save keeps the levels in `TMPR` and the whole copy in `ICPY`
 ([save chunks](../formats/save-actor-chunks.md)).
 
+## Outfit marks
+
+`ItemCopy.outfit` names the `OTFT` that made the copy. The copies of plugin data carry it too: the
+pieces of an actor's default and sleep outfit are marked before the actor is touched. The mark
+travels with a copy, and it splits no menu row.
+
 ## Names and poisons
 
 OpenSky keeps both on the copy. The inventory, its favourites tab, and the container and barter

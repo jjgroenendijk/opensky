@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyWorldState
 
@@ -18,12 +19,9 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
     private static let hasOwner: UInt8 = 64
     private static let hasReference: UInt8 = 128
 
-    /// Per owner: key, cell, item count, then per item the FormID, a copy count, and per
-    /// copy an int32 level, a soul byte, a flags byte, then the charge, the enchantment
-    /// FormID, the name, the poison, the quest text data, the owner, and the reference the
-    /// flags name. Items ascend, so equal state gives equal bytes.
-    /// Only owners with a copy `TMPR` cannot hold are written, and owners with no copy left,
-    /// whose plugin copies would come back.
+    /// Layout: docs/opensky/formats/save-actor-chunks.md#icpy-item-copies. Items ascend, so
+    /// equal state gives equal bytes. Written are the owners with a copy `TMPR` cannot hold,
+    /// and owners with no copy left, whose plugin copies would come back.
     static func write(
         _ entries: [WorldStateSnapshotEntry],
         into writer: inout BinaryWriter
@@ -50,6 +48,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
                     copies.forEach { write($0, into: &payload) }
                 }
             }
+            writeOutfits(of: saved.map(\.1), into: &payload)
         }
     }
 
@@ -57,21 +56,62 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         var reader = SaveReader(payload)
         let count = try reader.uint32("ICPY entry count")
         try validate(count, OpenSkySaveFormat.minimumTemperedEntrySize, reader)
-        var entries: [SaveTemperedItemEntry] = []
-        entries.reserveCapacity(Int(count))
+        var owners: [(key: ReferenceKey, cell: CellSceneLocation?)] = []
+        var copies: [[UInt32: [ItemCopy]]] = []
         for _ in 0 ..< count {
             let key = try OpenSkySaveEntryDecoder.decodeKey(&reader)
             let cell = try OpenSkySaveEntryDecoder.decodeCell(&reader)
-            let state = try ItemCopyState(copies: decodeItems(&reader))
-            entries.append(SaveTemperedItemEntry(key: key, cell: cell, state: state))
+            owners.append((key, cell))
+            try copies.append(decodeItems(&reader))
         }
-        return entries
+        if reader.bytesRemaining > 0 {
+            try decodeOutfits(&reader, into: &copies)
+        }
+        return zip(owners, copies).map { owner, copies in
+            SaveTemperedItemEntry(
+                key: owner.key, cell: owner.cell, state: ItemCopyState(copies: copies)
+            )
+        }
+    }
+
+    private static func writeOutfits(of states: [ItemCopyState], into payload: inout BinaryWriter) {
+        var marks: [[UInt32]] = []
+        for (owner, state) in states.enumerated() {
+            for (item, copies) in state.copies.sorted(by: { $0.key < $1.key }) {
+                for (place, copy) in copies.enumerated() {
+                    guard let outfit = copy.outfit else { continue }
+                    marks.append([UInt32(owner), item, UInt32(place), outfit.rawValue])
+                }
+            }
+        }
+        guard !marks.isEmpty else { return }
+        payload.writeUInt32(UInt32(clamping: marks.count))
+        marks.joined().forEach { payload.writeUInt32($0) }
+    }
+
+    /// A mark whose copy is not there is skipped.
+    private static func decodeOutfits(
+        _ reader: inout SaveReader, into copies: inout [[UInt32: [ItemCopy]]]
+    ) throws {
+        let count = try reader.uint32("ICPY outfit count")
+        try validate(count, OpenSkySaveFormat.itemOutfitMarkSize, reader)
+        for _ in 0 ..< count {
+            let owner = try Int(reader.uint32("ICPY outfit owner"))
+            let item = try reader.uint32("ICPY outfit item")
+            let place = try Int(reader.uint32("ICPY outfit copy"))
+            let outfit = try FormID(reader.uint32("ICPY outfit"))
+            guard
+                copies.indices.contains(owner),
+                copies[owner][item]?.indices.contains(place) == true
+            else { continue }
+            copies[owner][item]?[place].outfit = outfit
+        }
     }
 
     private static func needsThisChunk(_ copy: ItemCopy) -> Bool {
         copy.soul != 0 || copy.charge != nil || copy.enchantment != nil || copy.name != nil
             || copy.poison != nil || copy.isChosen || copy.questText != nil
-            || copy.owner != nil || copy.reference != nil
+            || copy.owner != nil || copy.reference != nil || copy.outfit != nil
     }
 
     private static func write(_ copy: ItemCopy, into payload: inout BinaryWriter) {

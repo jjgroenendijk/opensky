@@ -73,12 +73,13 @@ extension InventoryCoordinator.TeammateTrades {
         return .tookAll(moved)
     }
 
-    /// How many copies of each item the follower's default outfit gives it.
+    /// The held copies of each item that the follower's default outfit gave it.
     public func teammateOutfit(of teammate: InventoryHolder) -> [FormID: Int32] {
-        let outfit = coordinator.runtime.map {
-            coordinator.gearRoutine.defaultOutfit(of: teammate, in: $0.inventory)
-        }
-        return (outfit ?? []).reduce(into: [:]) { counts, item in counts[item, default: 0] += 1 }
+        guard
+            let inventory = coordinator.runtime?.inventory,
+            let outfit = inventory.outfit(.worn, of: teammate)
+        else { return [:] }
+        return inventory.outfitPieces(outfit, of: teammate)
     }
 
     /// The gear routine after `item` moved between the player and `teammate`. Only armour or

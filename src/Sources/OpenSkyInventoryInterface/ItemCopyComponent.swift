@@ -43,6 +43,8 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var owner: ItemOwner?
     /// The reference this copy was, so a script can still name it.
     public var reference: ItemReference?
+    /// The `OTFT` that made this copy. A new outfit destroys the copies of the old one.
+    public var outfit: FormID?
     /// The copy the player last picked from a menu row. It sorts first, so an equip
     /// wears it.
     public var isChosen = false
@@ -83,6 +85,7 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var kind: ItemCopy {
         var copy = unchosen
         copy.reference = nil
+        copy.outfit = nil
         return copy
     }
 

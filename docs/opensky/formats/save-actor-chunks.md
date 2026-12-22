@@ -241,17 +241,25 @@ chunk and every copy reads plain. Sizes: 12 bytes minimum per entry, 8 per item,
 
 Written only for an owner whose last distinct copy is gone, or with a copy that holds more than a
 level: a soul, a charge, a made enchantment, a name, a poison, quest text data, an owner, a
-reference, or the chosen mark ([item copies](../items/item-copies.md)). Key, cell, uint32 item
-count, then per item: uint32 FormID, uint32 copy count, and per copy an int32 level, a uint8 soul,
+reference, an outfit, or the chosen mark ([item copies](../items/item-copies.md)). Key, cell, uint32
+item count, then per item: uint32 FormID, uint32 copy count, and per copy an int32 level, a uint8 soul,
 and a uint8 flags byte. Flag 1 adds a float32 charge, flag 2 a uint32 enchantment FormID, flag 4 the
 name as a string, and flag 8 a uint32 poison FormID and an int32 doses left. Flag 16 marks the
 chosen copy and adds nothing. Flag 32 adds the quest text data: the uint32 `MESG` FormID or 0, the
 uint32 quest FormID, and the uint32 run. A save from before flag 32 has none, and its carried books
 show their text as written. Flag 64 adds the owner: a uint32 `NPC_` or `FACT` FormID and the uint32
 middle word of `COED`. Flag 128 adds the reference the stack was: a key and an int32 count. All
-eight flags are now in use. The same owner also gets a `TMPR` entry with its levels, so an older
-build keeps the quality. On load `ICPY` is merged after `TMPR` and replaces that owner's state.
-Sizes: 12 bytes minimum per entry, 8 per item, 6 per copy.
+eight flags are now in use.
+
+After the last owner comes the outfit part, only when a copy has an outfit: a uint32 count, then per
+mark four uint32 values. They are the place of the owner in this chunk, the item's FormID, the place
+of the copy in that item's list, and the `OTFT` FormID. An older build does not read this part, and
+a save without it has no marks. A mark that names a missing copy is skipped.
+
+The same owner also gets a `TMPR` entry with its levels, so an older build keeps the quality. On
+load `ICPY` is merged after `TMPR` and replaces that owner's state. An entry with no item is kept on
+load: it says that every copy of the owner is plain. Sizes: 12 bytes minimum per entry, 8 per item,
+6 per copy, 16 per outfit mark.
 
 ## CRVG: violent crime gold
 

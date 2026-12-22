@@ -30,6 +30,17 @@ struct LeveledListRollTests {
         #expect(picked.count == 3)
     }
 
+    /// A second draw keeps the levels and picks by another seed.
+    @Test func aRedrawnRollChangesOnlyTheSeed() {
+        let first = LeveledRoll(seed: 9, playerLevel: 12, encounterLevel: 7, revision: 2)
+        let second = first.redrawn(at: 1)
+        #expect(second.seed != first.seed)
+        #expect(second.request == first.request)
+        #expect(second.revision == first.revision)
+        #expect(second == first.redrawn(at: 1))
+        #expect(second != first.redrawn(at: 2))
+    }
+
     @Test func chanceNoneOfOneHundredGivesNothing() throws {
         let list = try Self.list(entries: [(1, 0x10)])
         #expect(Self.roll(list, chanceNone: 100).isEmpty)

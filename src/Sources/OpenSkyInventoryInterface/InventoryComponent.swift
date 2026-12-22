@@ -78,8 +78,8 @@ nonisolated public struct ReferenceInventoryState: WorldStateComponent, Sendable
     public private(set) var equipped: [FormID]
     /// The default outfit a script set with `SetOutfit`, which replaces the base's `DOFT`.
     public var outfit: FormID?
-    /// The sleep outfit a script set. Stored only: the game never wears one
-    /// (docs/skyrim/items/inventory-state.md).
+    /// The sleep outfit a script set, which replaces the base's `SOFT`. The gear routine
+    /// never wears it.
     public var sleepOutfit: FormID?
     /// The weapon in the left hand, an item of `equipped`. Nil when the left hand holds no
     /// weapon, or when a second weapon is only worn by a baseline outfit.
