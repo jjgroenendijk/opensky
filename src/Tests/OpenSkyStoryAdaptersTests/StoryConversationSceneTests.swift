@@ -165,7 +165,11 @@ struct StoryConversationSceneTests {
         host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(
             uses: [Self.speaker: Self.seat], isAvailable: true
         )
-        #expect(faces())
+        #expect(!faces(), "one seated speaker follows the normal rule")
+        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(
+            uses: [Self.speaker: Self.seat, Self.partner: Self.seat], isAvailable: true
+        )
+        #expect(faces(), "two seated NPCs talk without a turn")
     }
 
     /// With a session the ambient pass builds its frame and asks for detection lines.
