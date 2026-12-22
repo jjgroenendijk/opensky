@@ -42,8 +42,8 @@ nonisolated public enum SceneStep: Equatable, Sendable {
     case waitingForConversation
     /// A conversation scene waits while one partner walks to the other.
     case waitingForPartners
-    /// The line waits while its speaker turns to the listener.
-    case turningToListener(UInt32)
+    /// The line waits while its speaker, who still talks with the player, turns to the player.
+    case turningToPlayer(UInt32)
     /// An actor's behaviour flags paused the scene, for example in combat.
     case paused
     case resumed

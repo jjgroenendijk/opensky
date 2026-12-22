@@ -2,7 +2,6 @@
 // detection lines.
 
 import Foundation
-import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyDialogue
@@ -14,7 +13,6 @@ import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
 import OpenSkyWorldState
-import simd
 import Testing
 
 @MainActor
@@ -55,13 +53,6 @@ struct StoryConversationSceneTests {
         #expect(host.fakeAiWorld.isAIDisabledCalls == [Self.speaker])
     }
 
-    /// The player is never turned, and a speaker without a head has nothing to face.
-    @Test func aSpeakerWithoutAHeadCountsAsFacing() {
-        #expect(adapter.sceneSpeakerFaces(.player, Self.partner, isPartner: true))
-        #expect(adapter.sceneSpeakerFaces(Self.speaker, Self.partner, isPartner: true))
-        #expect(adapter.currentPackage(of: Self.speaker) == nil)
-    }
-
     /// Every head is at one place here, so no actor is far; without heads none is.
     @Test func aSpeakerNearThePlayerIsNotFar() {
         #expect(!adapter.sceneActorStatus(Self.speaker).contains(.farFromPlayer))
@@ -91,126 +82,6 @@ struct StoryConversationSceneTests {
             )
             #expect(adapter.sceneActorStatus(Self.speaker).contains(.changingSeat) == changes)
         }
-    }
-
-    /// Every head is at one place in the fake, so the line to the listener points along +Y,
-    /// and the speaker's own heading makes the angle.
-    private func setSpeaker(facing degrees: Float) {
-        host.fakeDialogueWorld.headPositionResult = .zero
-        host.poses[Self.speaker] = [HeadTrackingCore.headBone: matrix_identity_float4x4]
-        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(
-            placement: PlacedReference.Placement(
-                position: .zero, rotation: SIMD3(0, 0, degrees * .pi / 180)
-            ),
-            scale: 1
-        )
-    }
-
-    private func faces(isPartner: Bool = true) -> Bool {
-        adapter.sceneSpeakerFaces(Self.speaker, Self.partner, isPartner: isPartner)
-    }
-
-    /// The line waits while the head is off by more than 20 degrees and the graph reports the
-    /// target out of its reach; the body turns meanwhile.
-    @Test func aSpeakerWhoseNeckCannotReachTurnsItsBody() throws {
-        setSpeaker(facing: 90)
-        host.fakeStreamer.actors.turnActorResult = 1
-        #expect(faces(), "a target the neck reaches never waits")
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        #expect(!faces())
-        let turn = try #require(host.fakeStreamer.actors.turnActorCalls.first)
-        #expect(turn.heading == 0)
-        #expect(host.fakeStreamer.actors.releaseActorFacingCalls.isEmpty)
-        setSpeaker(facing: 15)
-        #expect(faces())
-        adapter.frames.runScenes(delta: 0.125)
-        #expect(host.fakeStreamer.actors.releaseActorFacingCalls == [Self.speaker])
-        adapter.frames.runScenes(delta: 0.125)
-        #expect(host.fakeStreamer.actors.releaseActorFacingCalls.count == 1, "released once")
-    }
-
-    /// A scene stopped during the turn asks nothing more, so the next frame lets go. A frame
-    /// that a menu pauses keeps the turn.
-    @Test func aStoppedSceneLetsGoOfItsTurningSpeaker() {
-        setSpeaker(facing: 90)
-        host.fakeStreamer.actors.turnActorResult = 1
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        #expect(!faces())
-        adapter.frames.runScenes(delta: 0)
-        #expect(host.fakeStreamer.actors.releaseActorFacingCalls.isEmpty)
-        adapter.frames.runScenes(delta: 0.125)
-        #expect(host.fakeStreamer.actors.releaseActorFacingCalls == [Self.speaker])
-    }
-
-    /// The head's own turn counts, and a walking speaker may be off by 80 degrees.
-    @Test func theTestIsOnTheHeadAndLooserForAWalker() {
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        host.fakeStreamer.actors.turnActorResult = 1
-        setSpeaker(facing: 70)
-        #expect(!faces())
-        host.fakeHeadTracking.headTurnResult = 1.1
-        #expect(faces(), "the head has turned 63 degrees left to the listener")
-        host.fakeHeadTracking.headTurnResult = 0
-        host.fakeStreamer.actors.isActorWalkingResult = true
-        #expect(faces())
-        setSpeaker(facing: 100)
-        #expect(!faces())
-    }
-
-    /// Past 120 degrees only the speaker's own conversation partner is waited for.
-    @Test func aTargetBehindIsWaitedForOnlyWhenItIsThePartner() {
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        host.fakeStreamer.actors.turnActorResult = 1
-        setSpeaker(facing: 150)
-        #expect(!faces(isPartner: true))
-        #expect(faces(isPartner: false))
-    }
-
-    /// A listener past the head tracking distance is not waited for.
-    @Test func aListenerOutOfTrackingReachIsNotWaitedFor() {
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        host.fakeStreamer.actors.turnActorResult = 1
-        setSpeaker(facing: 90)
-        host.fakeStoryManager.social.headTrackReachResult = 400
-        #expect(!faces())
-        host.fakeStoryManager.social.headTrackReachResult = -1
-        #expect(faces())
-    }
-
-    /// Two riders of one mount talk without a turn. Two riders of a cart do not count.
-    @Test func ridersOfOneMountDoNotWait() {
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        host.fakeStreamer.actors.turnActorResult = 1
-        setSpeaker(facing: 90)
-        let core = FakeVehicleCorePort()
-        let vehicles = FakeVehiclePort()
-        vehicles.core = core
-        host.fakeVehicleWorld.vehicles = vehicles
-        func ride(_ seat: VehicleSeat) {
-            let link = VehicleLink(carrier: .generated(9), seat: seat)
-            core.links = [Self.speaker: link, Self.partner: link]
-        }
-        ride(.fixed(matrix_identity_float4x4))
-        #expect(!faces())
-        ride(.bone("SaddleBone"))
-        #expect(faces())
-    }
-
-    /// A speaker that OpenSky cannot turn does not hold its line for ever.
-    @Test func aSpeakerThatCannotTurnStartsAtOnce() {
-        host.fakeHeadTracking.isLookOutOfRangeResult = true
-        setSpeaker(facing: 90)
-        #expect(faces(), "the streamer holds no body to turn")
-        host.fakeStreamer.actors.turnActorResult = 1
-        #expect(!faces())
-        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(
-            uses: [Self.speaker: Self.seat], isAvailable: true
-        )
-        #expect(!faces(), "one seated speaker follows the normal rule")
-        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(
-            uses: [Self.speaker: Self.seat, Self.partner: Self.seat], isAvailable: true
-        )
-        #expect(faces(), "two seated NPCs talk without a turn")
     }
 
     /// With a session the ambient pass builds its frame and asks for detection lines.

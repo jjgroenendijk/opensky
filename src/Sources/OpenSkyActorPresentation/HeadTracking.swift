@@ -64,6 +64,17 @@ nonisolated public enum HeadTrackingCore {
         )
     }
 
+    /// The look limit and its threshold in `0_master.hkx`, in degrees
+    /// (docs/skyrim/animation/head-tracking.md).
+    static let reachDegrees: Float = 85
+    static let reachThresholdDegrees: Float = 10
+
+    /// Out of reach above 95 degrees and back at 85; between them the state `before` stays.
+    static func isOutOfReach(angle: Float, before: Bool) -> Bool {
+        let limit = before ? reachDegrees : reachDegrees + reachThresholdDegrees
+        return abs(angle) > limit * .pi / 180
+    }
+
     /// One frame of a turn from `current` toward `goal`. A head at rest stays put while the
     /// goal is inside the dead zone; a turning head keeps going until it arrives, slowing
     /// down near the goal.

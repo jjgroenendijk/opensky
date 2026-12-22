@@ -97,10 +97,8 @@ extension StoryWorldAdapter {
         sceneCast.conversationPartnersMeet(speaker, partner)
     }
 
-    public func sceneSpeakerFaces(
-        _ speaker: ReferenceKey, _ listener: ReferenceKey, isPartner: Bool
-    ) -> Bool {
-        sceneFacing.sceneSpeakerFaces(speaker, listener, isPartner: isPartner)
+    public func sceneSpeakerFacesPlayer(_ speaker: ReferenceKey) -> Bool {
+        sceneFacing.sceneSpeakerFacesPlayer(speaker)
     }
 
     public func currentPackage(of actor: ReferenceKey) -> FormID? {

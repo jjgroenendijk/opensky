@@ -172,22 +172,36 @@ struct HeadTrackingCoordinatorTests {
         #expect(!turned)
     }
 
-    /// Only a race with graph head tracking reports a target its neck cannot reach.
-    @Test func aTargetPastTheNeckIsOutOfRangeForAGraphTrackedHead() throws {
-        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+    /// Only a race with graph head tracking reports a target its head cannot reach.
+    @Test func aTargetPastTheReachIsOutOfRangeForAGraphTrackedHead() throws {
+        func isOut(_ degrees: Float, before: Bool = false, of actor: ReferenceKey) -> Bool {
+            tracking.isLookOutOfRange(angle: degrees * .pi / 180, before: before, for: actor)
+        }
+        #expect(!isOut(120, of: Self.actor))
         try setSubject(tracksPath: true)
-        #expect(tracking.isLookOutOfRange(turn: 2, for: Self.actor))
-        #expect(tracking.isLookOutOfRange(turn: -2, for: Self.actor))
-        #expect(!tracking.isLookOutOfRange(turn: 1, for: Self.actor), "60 degrees is the limit")
-        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.other))
+        #expect(isOut(96, of: Self.actor))
+        #expect(!isOut(94, of: Self.actor))
+        #expect(isOut(86, before: true, of: Self.actor), "the last state stays down to 85")
+        #expect(!isOut(84, before: true, of: Self.actor))
+        #expect(!isOut(120, of: Self.other))
         world.script = HeadScriptLook(isOff: true)
-        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        #expect(!isOut(120, of: Self.actor))
         world.script = .none
         tracking.setHeadTracking(false, for: Self.actor)
-        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        #expect(!isOut(120, of: Self.actor))
         tracking.setHeadTracking(true, for: Self.actor)
         tracking.isEnabled = false
-        #expect(!tracking.isLookOutOfRange(turn: 2, for: Self.actor))
+        #expect(!isOut(120, of: Self.actor))
+    }
+
+    @Test func onlyADialogueTargetThatIsThePlayerCountsAsTalk() {
+        #expect(!tracking.talksWithPlayer(Self.actor))
+        tracking.setLookTarget(.player, for: Self.actor, dialogue: true)
+        #expect(tracking.talksWithPlayer(Self.actor))
+        tracking.setLookTarget(.player, for: Self.actor)
+        #expect(!tracking.talksWithPlayer(Self.actor))
+        tracking.setLookTarget(Self.other, for: Self.actor, dialogue: true)
+        #expect(!tracking.talksWithPlayer(Self.actor))
     }
 
     @Test func theHeadTurnIsTheLookOnTopOfTheClip() {

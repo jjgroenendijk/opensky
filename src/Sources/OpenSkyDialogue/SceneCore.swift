@@ -85,7 +85,7 @@ public enum SceneCore {
         switch step {
         case .waitingForConversation: "waiting for its conversation partners or its turn"
         case .waitingForPartners: "waiting for its partners to meet"
-        case let .turningToListener(action): "action \(action): speaker turns to the listener"
+        case let .turningToPlayer(action): "action \(action): speaker turns to the player"
         default: ""
         }
     }

@@ -235,15 +235,14 @@ struct SceneConversationTests {
         #expect(driver.state(of: plain)?.holdsActors == true)
     }
 
-    /// A line has no time limit on the turn of its speaker, and names the pair's partner.
-    @Test func aLineWaitsUntilItsSpeakerFacesTheListener() throws {
+    /// A speaker that still talks with the player holds its line with no time limit.
+    @Test func aLineWaitsUntilItsSpeakerFacesThePlayer() throws {
         let driver = try SceneDriver(SceneFixture.turningScene())
         driver.partner = partner
         driver.host.faces = false
         try driver.start()
-        let turning = try driver.run(until: .turningToListener(0), limit: 40)
-        #expect(turning.contains(.turningToListener(0)))
-        #expect(driver.host.facedPartner == true)
+        let turning = try driver.run(until: .turningToPlayer(0), limit: 40)
+        #expect(turning.contains(.turningToPlayer(0)))
         #expect(try driver.tick(10).isEmpty)
         driver.host.faces = true
         let line = try driver.frames(1).joined().contains { step in
