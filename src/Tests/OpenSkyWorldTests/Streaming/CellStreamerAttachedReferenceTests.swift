@@ -24,7 +24,7 @@ struct CellStreamerAttachedReferenceTests {
         var scene = CellStreamerFixture.cellScene(location: .exterior(cell))
         let attached = CellAttachedReference(
             child: 0x20, parent: 0x10, node: "REF_ATTACH_NODE",
-            parentPlacement: matrix_identity_float4x4, nodeRest: matrix_identity_float4x4
+            parentPlacement: matrix_identity_float4x4
         )
         scene.attachedReferences = [attached]
         runner.complete(cell, with: .success(scene))

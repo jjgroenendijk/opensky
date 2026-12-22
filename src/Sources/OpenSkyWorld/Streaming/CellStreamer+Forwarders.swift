@@ -84,8 +84,10 @@ extension CellStreamer {
         props.setActorProp(prop, on: actor)
     }
 
-    public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {
-        props.poseMovingCollision(bones: bones)
+    public func poseMovingCollision(
+        bones: (UInt32) -> [simd_float4x4]?, childMove: (UInt32) -> simd_float4x4?
+    ) {
+        props.poseMovingCollision(bones: bones, childMove: childMove)
     }
 
     public func residentAnimatedVehicles() -> [CellAnimatedVehicle] {

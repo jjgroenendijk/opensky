@@ -21,6 +21,9 @@ nonisolated public struct CellDoorCollision: Sendable {
     public let fixed: [StaticCollisionShape]
     /// Each leaf's shapes, by rig bone.
     public let leaves: [[StaticCollisionShape]]
+    /// The references hung from this one, each with a leaf of its own after the rig bones',
+    /// because a child moves from where it attached and not from the node's rest.
+    public let children: [FormID]
     /// The graph object's nodes, so its bone poses give the leaf deltas. Nil for a door.
     public let movingParts: MovingPartRig?
     /// The bodies that cut the navmesh, each with the leaf it moves with, or nil.
@@ -28,13 +31,27 @@ nonisolated public struct CellDoorCollision: Sendable {
 
     init(
         reference: FormID, placement: float4x4, fixed: [StaticCollisionShape],
-        leaves: [[StaticCollisionShape]], movingParts: MovingPartRig? = nil
+        leaves: [[StaticCollisionShape]], children: [(FormID, [StaticCollisionShape])] = [],
+        movingParts: MovingPartRig? = nil
     ) {
         self.reference = reference
         self.placement = placement
         self.fixed = fixed
-        self.leaves = leaves
+        self.leaves = leaves + children.map(\.1)
+        self.children = children.map(\.0)
         self.movingParts = movingParts
+    }
+
+    /// The model-frame move of each leaf: the rig's from its bone poses, then each child's
+    /// from its world move. Nil without the parent's bones.
+    public func leafDeltas(
+        bones: [float4x4]?, childMove: (UInt32) -> float4x4?
+    ) -> [float4x4]? {
+        guard let deltas = bones.flatMap({ movingParts?.deltas(posed: $0) }) else { return nil }
+        let inverse = placement.inverse
+        return deltas + children.map { child in
+            childMove(child.rawValue).map { inverse * $0 * placement } ?? matrix_identity_float4x4
+        }
     }
 
     /// The navmesh-cutting bodies with each leaf moved by its model-frame delta.
@@ -137,17 +154,17 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                         )
                     }
                 }
-                for shape in set.shapes {
-                    guard let child = attached[shape.reference], child.parent == formID else {
-                        continue
-                    }
-                    groups[child.part, default: []].append(shape)
-                }
+                let hung = Dictionary(
+                    grouping: set.shapes.filter { attached[$0.reference] == formID },
+                    by: \.reference
+                )
                 var collision = CellDoorCollision(
                     reference: formID,
                     placement: placement,
                     fixed: groups[Int?.none] ?? [],
                     leaves: (0 ..< source.partCount).map { groups[$0] ?? [] },
+                    children: hung.sorted { $0.key.rawValue < $1.key.rawValue }
+                        .map { ($0.key, $0.value) },
                     movingParts: source.movingParts
                 )
                 collision.obstacles = set.navigationObstacles.filter { $0.reference == formID }

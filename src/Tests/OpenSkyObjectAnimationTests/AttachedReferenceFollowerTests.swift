@@ -15,20 +15,33 @@ struct AttachedReferenceFollowerTests {
 
     private static let attachment = CellAttachedReference(
         child: 2, parent: 1, node: "REF_ATTACH_NODE",
-        parentPlacement: translation(SIMD3(100, 0, 0)),
-        nodeRest: matrix_identity_float4x4
+        parentPlacement: translation(SIMD3(100, 0, 0))
     )
 
-    @Test func aChildAtTheNodeRestStaysWherePlaced() {
-        let moves = AttachedReferenceFollower.moves([Self.attachment]) { _, _ in
-            matrix_identity_float4x4
-        }
-        #expect(moves[2]?.delta == matrix_identity_float4x4)
+    /// The parent's animation is already part of the way through when the child attaches.
+    @Test func aChildKeepsItsPlaceWhenItAttachesToATurnedNode() {
+        var follower = AttachedReferenceFollower()
+        let moves = follower.moves([Self.attachment]) { _, _ in Self.turn(1) }
+        let placed = SIMD4<Float>(150, 0, 0, 1)
+        let moved = (moves[2]?.delta ?? .init()) * placed
+        #expect(simd_distance(moved, placed) < 0.001)
         #expect(moves[2]?.parent == 1)
     }
 
+    @Test func aChildThatLeftAttachesAnew() {
+        var follower = AttachedReferenceFollower()
+        _ = follower.moves([Self.attachment]) { _, _ in matrix_identity_float4x4 }
+        _ = follower.moves([]) { _, _ in Self.translation(SIMD3(0, 0, 9)) }
+        let moves = follower.moves([Self.attachment]) { _, _ in
+            Self.translation(SIMD3(0, 0, 9))
+        }
+        #expect(moves[2]?.delta == matrix_identity_float4x4)
+    }
+
     @Test func aChildTurnsAboutTheParentsNode() {
-        let moves = AttachedReferenceFollower.moves([Self.attachment]) { parent, node in
+        var follower = AttachedReferenceFollower()
+        _ = follower.moves([Self.attachment]) { _, _ in matrix_identity_float4x4 }
+        let moves = follower.moves([Self.attachment]) { parent, node in
             parent == 1 && node == "REF_ATTACH_NODE" ? Self.turn(.pi / 2) : nil
         }
         let delta = moves[2]?.delta ?? matrix_identity_float4x4
@@ -40,7 +53,8 @@ struct AttachedReferenceFollowerTests {
     }
 
     @Test func aParentWithoutThePosedNodeLeavesItsChild() {
-        let moves = AttachedReferenceFollower.moves([Self.attachment]) { _, _ in nil }
+        var follower = AttachedReferenceFollower()
+        let moves = follower.moves([Self.attachment]) { _, _ in nil }
         #expect(moves.isEmpty)
     }
 }
