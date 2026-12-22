@@ -57,11 +57,12 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             // The game's verbs are string settings; `ActivationPrompt` lays them on at run time.
             let isBed = seats.contains { $0.animationType == FurnitureSeat.sleepAnimation }
             let furnitureLabel = isBed ? "Sleep" : seats.isEmpty ? action.defaultLabel : "Sit"
+            let destination = destinationPlace(of: ref)
             var interaction = PlacedInteraction(
                 reference: ref.formID,
                 base: ref.base,
                 position: ref.placement.position,
-                name: shownName ?? base.editorID ?? base.formID.description,
+                name: destination.name ?? shownName ?? base.editorID ?? base.formID.description,
                 action: action,
                 actionLabel: override ?? furnitureLabel,
                 sounds: playsOwnSounds(base) ? base.sounds : nil,
@@ -73,7 +74,8 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 lock: action == .open || action == .search ? ref.lock : nil
             )
             interaction.seats = seats
-            interaction.isUnnamed = shownName == nil
+            interaction.isUnnamed = (destination.name ?? shownName) == nil
+            interaction.arrival = destination.arrival
             interaction.hasLabelOverride = override != nil
             // XAPD: only an activate parent may activate the reference.
             interaction.parentActivateOnly = ref.details.parentActivateOnly == true
@@ -119,9 +121,13 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
         }
     }
 
-    /// A load door shows where it leads: the interior cell's name, or else the name of
-    /// the worldspace that holds the far door.
-    nonisolated private func destinationName(door: FormID) -> String? {
+    /// A load door shows the place where its arrival door stands. For an exterior the name
+    /// here is the one of a place that is not loaded; `arrival` lets the streamer take the
+    /// loaded cell's name instead.
+    nonisolated private func destinationPlace(
+        of ref: PlacedReference
+    ) -> (name: String?, arrival: LoadDoorArrival?) {
+        guard let door = ref.teleportDestination?.door else { return (nil, nil) }
         let index = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
         let cell = index.cellFormID(containing: door)
             .flatMap { index.record(withFormID: $0) }
@@ -129,13 +135,66 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 found.record.type == "CELL"
                     ? attempt { try Cell(record: found.record, localized: found.localized) } : nil
             }
-        let world = index.worldFormID(containing: door)
+        let worldID = index.worldFormID(containing: door)
+        let worldName = worldID
             .flatMap { owner.waterBuilder.worldspaceIndexBuildingIfNeeded()[$0.rawValue] }
-        return LoadDoorName.resolve(
-            cellName: cell.flatMap { resolvedText($0.name) },
-            isInterior: cell?.isInterior == true,
-            worldspaceName: world.flatMap { resolvedText($0.name) }
+            .flatMap { resolvedText($0.name) }
+        let far = index.record(withFormID: door).flatMap { found in
+            attempt { try found.decode(PlacedReference.init(record:)) }
+        }
+        let title = transitionTitle(of: ref)
+        guard
+            cell?.isInterior != true, title == nil, let worldID,
+            let position = far?.placement.position
+        else {
+            let farDoor: LoadDoorName.FarDoor = if let cell, cell.isInterior {
+                .interior(name: resolvedText(cell.name))
+            } else {
+                .missing
+            }
+            return (LoadDoorName.resolve(transitionTitle: title, farDoor: farDoor), nil)
+        }
+        let names = regionMapNamesBuildingIfNeeded()
+        let regions = names.regions(at: SIMD2(position.x, position.y), worldspace: worldID)
+        let place = RegionPlaceName.name(
+            of: .point(regions: names.candidates(regions, text: resolvedText)),
+            worldName: worldName
         )
+        let name = LoadDoorName.resolve(transitionTitle: nil, farDoor: .exterior(place: place))
+        return (name, LoadDoorArrival(
+            worldspace: worldID, cell: CellGridManager.cellCoordinate(for: position),
+            worldName: worldName
+        ))
+    }
+
+    /// The title of the `XTNM` message, or nil without one or with an empty one.
+    nonisolated private func transitionTitle(of ref: PlacedReference) -> String? {
+        let index = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
+        return ref.details.links["XTNM"]
+            .flatMap { index.record(withFormID: $0) }
+            .flatMap { found in
+                attempt { try GameMessage(record: found.record, localized: found.localized) }
+            }
+            .flatMap { resolvedText($0.name) }
+            .flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// What a loaded exterior cell answers before its world's name.
+    nonisolated func placeName(of cell: Cell) -> String? {
+        let regions = regionMapNamesBuildingIfNeeded()
+            .candidates(cell.regions, text: resolvedText)
+        return RegionPlaceName.loadedCellName(regions: regions, name: resolvedText(cell.name))
+    }
+
+    nonisolated private func regionMapNamesBuildingIfNeeded() -> RegionMapNames {
+        if let names = owner.caches.regionMapNames {
+            return names
+        }
+        let names = RegionMapNames(regions: owner.recordIndex.loadOrderRecords(of: "REGN") {
+            try Region(record: $0, localized: $1)
+        })
+        owner.caches.regionMapNames = names
+        return names
     }
 
     nonisolated private func resolvedText(_ text: LString?) -> String? {

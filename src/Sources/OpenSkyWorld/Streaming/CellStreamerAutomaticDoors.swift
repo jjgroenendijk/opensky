@@ -74,7 +74,10 @@ extension CellStreamer.TransitionSteps {
             $0.interactions[reference]
         }.first
         return door.map {
-            InteractionTarget(interaction: $0, hitPosition: $0.position, distance: 0)
+            InteractionTarget(
+                interaction: streamer.residents.namedByLoadedPlace($0), hitPosition: $0.position,
+                distance: 0
+            )
         }
     }
 }

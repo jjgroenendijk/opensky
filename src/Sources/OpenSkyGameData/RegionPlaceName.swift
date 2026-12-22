@@ -32,10 +32,15 @@ nonisolated public enum RegionPlaceName {
         of source: Source, worldName: String?, wilderness: String = Self.wilderness
     ) -> String {
         let found: String? = switch source {
-        case let .loadedCell(regions, name): best(regions) ?? nonEmpty(name)
+        case let .loadedCell(regions, name): loadedCellName(regions: regions, name: name)
         case let .point(regions): best(regions)
         }
         return found ?? nonEmpty(worldName) ?? wilderness
+    }
+
+    /// The map name of a loaded cell's regions, else its own name.
+    public static func loadedCellName(regions: [Candidate], name: String?) -> String? {
+        best(regions) ?? nonEmpty(name)
     }
 
     /// An override beats a region without one; then the higher priority wins.
@@ -50,12 +55,19 @@ nonisolated public enum RegionPlaceName {
     }
 }
 
-nonisolated extension WeatherStore {
+/// The `REGN` records of a load order, for the place names they give.
+nonisolated public struct RegionMapNames: Sendable {
+    private let regions: [UInt32: Region]
+
+    public init(regions: [UInt32: Region]) {
+        self.regions = regions
+    }
+
     /// The map names of these regions; a region without a map name is left out.
-    public func mapCandidates(
+    public func candidates(
         _ regionIDs: [FormID], text: (LString) -> String?
     ) -> [RegionPlaceName.Candidate] {
-        regionIDs.compactMap { region($0) }.compactMap { region in
+        regionIDs.compactMap { regions[$0.rawValue] }.compactMap { region in
             guard let label = region.mapName, let name = text(label) else { return nil }
             return RegionPlaceName.Candidate(
                 name: name, priority: region.mapPriority ?? 0, isOverride: region.mapOverride
@@ -64,7 +76,7 @@ nonisolated extension WeatherStore {
     }
 
     /// The regions of this worldspace with a map name whose areas hold the point.
-    public func mapRegions(at point: SIMD2<Float>, worldspace: FormID) -> [FormID] {
+    public func regions(at point: SIMD2<Float>, worldspace: FormID) -> [FormID] {
         regions.values
             .filter { region in
                 region.worldspace == worldspace && region.mapName != nil
@@ -90,5 +102,21 @@ nonisolated extension WeatherStore {
             previous = corner
         }
         return inside
+    }
+}
+
+nonisolated extension WeatherStore {
+    private var mapNames: RegionMapNames {
+        RegionMapNames(regions: regions)
+    }
+
+    public func mapCandidates(
+        _ regionIDs: [FormID], text: (LString) -> String?
+    ) -> [RegionPlaceName.Candidate] {
+        mapNames.candidates(regionIDs, text: text)
+    }
+
+    public func mapRegions(at point: SIMD2<Float>, worldspace: FormID) -> [FormID] {
+        mapNames.regions(at: point, worldspace: worldspace)
     }
 }
