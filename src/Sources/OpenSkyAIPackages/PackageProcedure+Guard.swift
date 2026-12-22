@@ -10,6 +10,9 @@ nonisolated extension PackageProcedureMachine {
     /// Seconds the guard keeps its head on an intruder it no longer warns.
     public static let guardLookSeconds: Float = 5
 
+    /// The smallest area radius of a guard at a point.
+    static let minimumPointRadius: Float = 100
+
     /// True while the guard warns an intruder, also before its first line.
     var isWarning: Bool {
         kind == .guardArea && guardWatch.zone != .outside
@@ -33,24 +36,19 @@ nonisolated extension PackageProcedureMachine {
         // A whole cell has no limit, so the intruder is always inside.
         guard placeReference == nil else { return zone }
         if setup.areaCell == nil {
-            guard isWarning || findsAtPoint(intruder) else { return .outside }
+            guard isWarning || findsAtPoint(intruder, senses: senses) else { return .outside }
             guard senses.isInsideArea else { return zone }
         }
         return zone == .attack ? .attack : .warnOrAttack
     }
 
-    /// The first search for an intruder is round the area's own point, flat and with a
-    /// height limit.
-    private func findsAtPoint(_ intruder: SIMD3<Float>) -> Bool {
+    /// The first search for an intruder is round the area's own point, as far flat as up
+    /// and down, by a guard in the point's cell or worldspace.
+    private func findsAtPoint(_ intruder: SIMD3<Float>, senses: PackageSenses) -> Bool {
+        guard senses.isInPlaceSpace else { return false }
         let offset = intruder - center
-        let limit = max(setup.far, radius)
-        return simd_length(SIMD2(offset.x, offset.y)) < limit
-            && abs(offset.z) <= max(limit, Self.areaHeightTolerance)
-    }
-
-    /// A line needs the guard to face the intruder and to detect it.
-    private func speaks(_ senses: PackageSenses) -> Bool {
-        senses.facesWatched && senses.awareness == .detected
+        let limit = max(setup.far, radius, setup.near, Self.minimumPointRadius)
+        return simd_length(SIMD2(offset.x, offset.y)) <= limit && abs(offset.z) <= limit
     }
 
     mutating func guardArea(_ senses: PackageSenses) -> [PackageProcedureCommand] {
@@ -60,7 +58,8 @@ nonisolated extension PackageProcedureMachine {
         guardSeconds = 0
         let step = AggroRadiusRule.advance(
             guardWatch, zone: guardZone(senses), by: elapsed,
-            interval: setup.guardWarnings.warningSeconds, awareness: senses.awareness
+            interval: setup.guardWarnings.warningSeconds, awareness: senses.awareness,
+            faces: senses.facesWatched
         )
         guardWatch = step.watch
         switch step.outcome {
@@ -69,7 +68,7 @@ nonisolated extension PackageProcedureMachine {
             let ends = wasWarning ? act(.endWarning(intruder, sheathes: false)) : []
             return ends + act(.attack(intruder, startsCombat: true))
         case .warns:
-            return act(.warn(intruder, speaks: speaks(senses)))
+            return act(.warn(intruder))
         case .waits where isWarning != wasWarning:
             return act(isWarning ? .threaten(intruder) : .endWarning(intruder, sheathes: true))
         case .waits:

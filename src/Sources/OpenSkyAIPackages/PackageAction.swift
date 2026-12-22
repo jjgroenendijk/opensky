@@ -45,9 +45,8 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case shout(Package.Target?, at: ReferenceKey?, options: ShoutPackageOptions)
     /// Guard: a warning starts, so draw the weapon and hold the head on the intruder.
     case threaten(ReferenceKey)
-    /// Guard: a warning interval ended. A guard that faces the intruder speaks a
-    /// trespass line.
-    case warn(ReferenceKey, speaks: Bool)
+    /// Guard: a warning interval ended with the intruder in sight, so speak a trespass line.
+    case warn(ReferenceKey)
     /// Guard: the warning is over. The weapon stays out when the guard attacks or takes
     /// another package.
     case endWarning(ReferenceKey, sheathes: Bool)
@@ -65,6 +64,8 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     var followerSpacing: Float = 0
     /// Whether the watched reference is in the cell of a guard's place.
     var isInsideArea = false
+    /// Whether the actor is in the cell or worldspace of a guard's place.
+    var isInPlaceSpace = true
     /// Whether the actor faces the watched reference closely enough to speak to it.
     var facesWatched = true
     /// What a guard knows of its intruder.

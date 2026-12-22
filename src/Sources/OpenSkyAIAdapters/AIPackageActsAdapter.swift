@@ -70,8 +70,8 @@ extension AIPackageActsAdapter {
             talk(to: target, from: actor)
         case let .threaten(intruder):
             speech.threaten(intruder, from: actor)
-        case let .warn(intruder, speaks):
-            speaks ? warn(intruder, from: actor) : .done
+        case let .warn(intruder):
+            warn(intruder, from: actor)
         case let .endWarning(intruder, sheathes):
             speech.endWarning(of: intruder, from: actor, sheathes: sheathes)
         default:

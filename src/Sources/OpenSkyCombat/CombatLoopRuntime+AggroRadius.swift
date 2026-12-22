@@ -69,13 +69,7 @@ extension CombatFightJoining {
                     watch.target = seen.target.key
                     world.raiseCombatEvent(AggroRadiusRule.drawEvent, on: actor.key)
                 }
-                let step = AggroRadiusRule.advance(
-                    watch,
-                    zone: seen.zone,
-                    by: CombatLoopRuntime.fixedStepSeconds,
-                    interval: owner.tuning.warnings.warningSeconds,
-                    awareness: awareness(of: actor.key, toward: seen.target.key, world: world)
-                )
+                let step = advance(watch, of: actor, at: seen, world: world)
                 if step.outcome == .attacks {
                     attack(seen.target, by: actor.key, hostility: &hostility, world: world)
                     attackers.insert(actor.key)
@@ -90,7 +84,7 @@ extension CombatFightJoining {
                 )
                 world.lookCombatActor(actor.key, at: seen.target.key, seconds: nil)
                 if step.outcome == .warns {
-                    sayAggroLine(of: actor, to: seen.target, world: world)
+                    world.sayCombatWarning(by: actor.key, to: seen.target.key)
                 }
             }
             for (key, watch) in owner.aggroWatches where live[key] == nil {
@@ -106,6 +100,20 @@ extension CombatFightJoining {
             owner.aggroWatches = live
             owner.aggroFleers = owner.aggroFleers.intersection(actors.map(\.key))
                 .subtracting(live.keys)
+        }
+
+        private func advance(
+            _ watch: AggroWatch, of actor: CombatActorObservation,
+            at seen: (target: AggroTarget, zone: AggroZone), world: any CombatLoopWorld
+        ) -> (watch: AggroWatch, outcome: AggroStepOutcome) {
+            AggroRadiusRule.advance(
+                watch,
+                zone: seen.zone,
+                by: CombatLoopRuntime.fixedStepSeconds,
+                interval: owner.tuning.warnings.warningSeconds,
+                awareness: awareness(of: actor.key, toward: seen.target.key, world: world),
+                faces: AggroRadiusRule.faces(seen.target.feet, from: actor.feet, yaw: actor.yaw)
+            )
         }
 
         /// The player's side provokes the actor; an NPC target becomes its foe.
@@ -149,17 +157,6 @@ extension CombatFightJoining {
                 of: actor, at: target.feet,
                 velocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero
             ) ?? target.feet
-        }
-
-        /// The line needs the actor to face its target and to detect it.
-        func sayAggroLine(
-            of actor: CombatActorObservation, to target: AggroTarget, world: any CombatLoopWorld
-        ) {
-            guard
-                AggroRadiusRule.faces(target.feet, from: actor.feet, yaw: actor.yaw),
-                awareness(of: actor.key, toward: target.key, world: world) == .detected
-            else { return }
-            world.sayCombatWarning(by: actor.key, to: target.key)
         }
 
         /// The nearest target the actor knows of inside one of its distances, with its
