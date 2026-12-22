@@ -26,6 +26,8 @@ public final class FakeRendererPort: RendererPort {
     }
 
     public let device: any MTLDevice
+    /// What `renderOffscreen` hands back; nil makes it throw.
+    public var offscreenFrame: (any MTLTexture)?
     public var skyCelestial: SkyCelestial?
     public var skyClouds: SkyClouds?
     public var worldMapClouds: WorldMapClouds?
@@ -146,7 +148,8 @@ public final class FakeRendererPort: RendererPort {
     public func addWaterRipple(at _: SIMD3<Float>, strength _: Float) {}
 
     public func renderOffscreen(width _: Int, height _: Int) throws -> any MTLTexture {
-        throw FakeError.noOffscreenFrames
+        guard let offscreenFrame else { throw FakeError.noOffscreenFrames }
+        return offscreenFrame
     }
 
     public func setLoadingCover(

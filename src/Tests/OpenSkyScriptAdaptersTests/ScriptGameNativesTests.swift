@@ -1,6 +1,8 @@
 // The game natives reach saves, menus, effects, sounds, paths, and references.
 
 import Foundation
+import Metal
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -48,6 +50,34 @@ struct ScriptGameNativesTests {
         #expect(host.fakeEffects.splatterScreenCountCalls == [3])
         #expect(host.fakeEffects.clearTemporaryBloodCallCount == 1)
         #expect(host.fakeMenuWorld.teleportPlayerCalls.count == 1)
+    }
+
+    /// `TakeScreenshot("inn")` writes TGA content to `inn.bmp`, over an older file.
+    @Test func aScreenshotIsATGAImageWithABitmapName() throws {
+        let renderer = try #require(FakeRendererPort())
+        let folder = FileManager.default.temporaryDirectory.appending(path: "\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func write(_ name: String) -> Bool {
+            ScriptSessionBindingsAdapter.writeScreenshot(
+                named: name, renderer: renderer, size: CGSize(width: 2, height: 1), folder: folder
+            )
+        }
+        #expect(!write("inn"))
+        let description = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm_srgb, width: 2, height: 1, mipmapped: false
+        )
+        renderer.offscreenFrame = renderer.device.makeTexture(descriptor: description)
+        #expect(!write(""))
+        #expect(!write("../inn"))
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(write("inn"))
+        let file = folder.appending(path: "inn.bmp")
+        try Data("old".utf8).write(to: file)
+        #expect(write("inn"))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["inn.bmp"])
+        // A TGA header holds the width at byte 12 and the height at byte 14.
+        #expect(try Array(Data(contentsOf: file))[12 ..< 16] == [2, 0, 1, 0])
+        #expect(ScriptSessionBindingsAdapter.screenshotFolder.lastPathComponent == "OpenSky")
     }
 
     @Test func playerRulesReachCrimeMagicAndPackages() {
