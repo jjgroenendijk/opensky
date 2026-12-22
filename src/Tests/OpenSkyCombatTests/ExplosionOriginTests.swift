@@ -28,6 +28,11 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
         blamed.append((victim, cause))
     }
 
+    var objectCauses: [ReferenceKey: ReferenceKey] = [:]
+    func objectCause(of maker: ReferenceKey) -> ReferenceKey? {
+        objectCauses[maker]
+    }
+
     func noteExplosionSound(owner: ReferenceKey, level _: UInt32?, at _: SIMD3<Float>) {
         soundOwners.append(owner)
     }
@@ -103,6 +108,34 @@ struct ExplosionOriginTests {
         #expect(world.blamed.map(\.victim) == [Self.npc])
         #expect(world.blamed.map(\.cause) == [.player])
         #expect(world.soundOwners == [.player, .player])
+    }
+
+    /// The blast reads the trap's cause when it goes off, not when the trap fires.
+    @Test func aTrapProjectilesBlastTakesTheCauseTheTrapHasThen() throws {
+        let world = FakeProjectileWorld()
+        world.shooter = ProjectileShooter(
+            key: Self.barrel, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: false,
+            location: .exterior(CellCoordinate(x: 0, y: 0))
+        )
+        let blast = FakeOriginExplosionWorld()
+        blast.targets = [MeleeTarget(key: Self.npc, feet: SIMD3(500, 0, 0))]
+        let runtime = ProjectileRuntime(settings: .synthetic, world: world)
+        runtime.explosions = try Self.runtime(blast)
+        var profile = ProjectileProfile(
+            speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
+        )
+        profile.explosion = FormID(0x900)
+        profile.explosionTimer = 0.5
+        runtime.fire(ProjectileShot(profile: profile, payload: .arrow(ArrowPayload(
+            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5, skill: 0),
+            ammunition: FormID(0x0001_397D)
+        ))))
+        blast.objectCauses = [Self.barrel: .player]
+        for _ in 0 ..< 60 {
+            runtime.advance(by: 1.0 / 60)
+        }
+        #expect(blast.blamed.map(\.victim) == [Self.npc])
+        #expect(blast.blamed.map(\.cause) == [.player])
     }
 
     @Test func theShooterTakesNoDamageAndTheSkillScalesTheRest() throws {

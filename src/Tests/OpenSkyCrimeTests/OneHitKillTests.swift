@@ -28,6 +28,22 @@ struct OneHitKillTests {
         #expect(coordinator.pendingReports.map(\.violent) == [true])
     }
 
+    /// The player struck the victim, and then a trap did: that death is no murder, unless the
+    /// player strikes again after the trap.
+    @Test func aDeathByATrapIsNoMurder() throws {
+        for strikesAgain in [false, true] {
+            let coordinator = try BountyStatisticsTests.coordinator(witnesses: [Self.witness])
+            coordinator.reportAssault(on: Self.victim, wasHostile: false)
+            let gold = coordinator.crimeGold(of: Self.hold)
+            coordinator.noteStrikeWithoutKiller(on: Self.victim)
+            if strikesAgain {
+                coordinator.reportAssault(on: Self.victim, wasHostile: true)
+            }
+            coordinator.reportMurder(of: Self.victim)
+            #expect((coordinator.crimeGold(of: Self.hold) == gold) == !strikesAgain)
+        }
+    }
+
     /// A script's `Reset` of the victim drops the crimes against it, not the bounty.
     @Test func aResetVictimHasNoCrimesAgainstIt() throws {
         let coordinator = try BountyStatisticsTests.coordinator(witnesses: [Self.witness])

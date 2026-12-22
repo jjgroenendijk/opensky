@@ -135,7 +135,9 @@ for this.
 
 ## Walking together
 
-The answering quest's scene takes the pair. Both get an In Game Dialogue package. The target
+The answering quest's scene takes the pair. The speaker walks because it sent the `ADIA` event
+itself. In a scene that starts in another way the second actor walks
+([who walks](conversation-scenes.md#who-walks)). Both get an In Game Dialogue package. The target
 place is the partner, with the partner's radius plus 384 units. The scene's trigger distance is
 `iAISocialDistanceToTriggerEvent`, raised to `iAIMaxSocialDistance` (500 units) when the speaker
 sees the partner or both sit or sleep, plus 20 when their heights differ by more than 20 units.
@@ -150,7 +152,8 @@ sees the partner or both sit or sleep, plus 20 when their heights differ by more
   ([facing the listener](scenes.md#facing-the-listener)).
 - A speaker that enters combat on the way gives up the walk.
 - The speaker walks. It runs only when the actor always runs. The walk has no time limit: the
-  speaker paths again when its goal is more than 100 units from the partner.
+  speaker paths again when its goal is more than 100 units from the partner. A speaker that cannot
+  move has no fallback, and no other conversation scene starts while it waits.
 
 ### The partner's wait package
 

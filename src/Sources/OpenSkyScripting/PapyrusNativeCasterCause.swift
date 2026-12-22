@@ -63,7 +63,8 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
 }
 
 extension PapyrusWorldStateBridge {
-    /// The actor `SetActorCause` stored on a reference. Its projectiles and explosions copy it.
+    /// The actor `SetActorCause` stored on a reference. The explosion of its
+    /// projectile copies it.
     public func actorCause(of key: ReferenceKey) -> ReferenceKey? {
         runState.actorCauses[key]?.actor
     }

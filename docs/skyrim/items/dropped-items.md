@@ -23,13 +23,20 @@ This holds for every carried type: `WEAP`, `ARMO`, `MISC`, `BOOK`, `ALCH`, `AMMO
    horizontal distance minus r is more than the player's own collision radius.
 4. A sphere of radius r at that place must overlap nothing. No margin is added to r.
 
-The ray and the sphere see the same things:
+The ray and the sphere are both on collision layer 46 (`L_DROPPINGPICK`), so they see the same
+layers:
 
 | Seen | Not seen |
 | --- | --- |
-| Actors, with their body capsule and hit bodies, but not the player's own | Loose items and weapons |
-| Statics, moving statics, terrain, trees, props | Dead bodies |
-| Traps, transparent parts, large debris, collision boxes, spells | Triggers, small debris, projectiles, invisible walls, water |
+| Living actors, with their body capsule and hit bodies (8, 30), but not the player's own | Loose items and weapons (4, 5) |
+| Statics, moving statics, terrain, ground, trees, props (1, 2, 9, 10, 13, 17) | Dead bodies, and body parts without character collision (32, 33) |
+| Traps, transparent parts, large debris, collision boxes, spells (3, 7, 14, 20, 26, 28, 35) | Triggers, small debris, projectiles, invisible walls, water (6, 11, 12, 19, 27) |
+| A body with no layer named (0) | Gas traps, wards, stair helpers, avoid boxes (24, 29, 31, 34) |
+| The layer "non-collidable" (15) | The zones and pick layers (22, 23, 25, 37, 39, 41, 42, 45, and 47 to 54) |
+
+The other seen layers are 16, 18, 21, 36, 38, 40, 43, 44, and 46. The list is the `CNAM` list of the
+`COLL` record with index 46 in `Skyrim.esm`. A body with the "no collision" flag is never seen,
+whatever its layer.
 
 So a drop may overlap a loose item or a corpse.
 

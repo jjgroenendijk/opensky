@@ -55,6 +55,9 @@ public protocol ExplosionWorld: AnyObject {
     /// The blast hit `victim`, and its maker carried `cause`: the hit counts as an attack by
     /// that actor.
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)
+    /// The cause a script set on `maker` when it is an object, such as a trap. The explosion
+    /// of its projectile copies it (docs/skyrim/physics/traps.md#the-cause-of-a-trap).
+    func objectCause(of maker: ReferenceKey) -> ReferenceKey?
     /// Casts the `EXPL` enchantment from `shooter` on `targets`; a hostile one skips the
     /// shooter. Returns the actors it reached.
     @discardableResult
@@ -69,6 +72,11 @@ extension ExplosionWorld {
     }
 
     public func noteTrapHit(on _: ReferenceKey, by _: ReferenceKey, damage _: Float) {}
+
+    public func objectCause(of _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     public func showExplosionLight(_: ReferenceKey, at _: SIMD3<Float>) {}
     public func playExplosionImpact(_: ReferenceKey, at _: SIMD3<Float>) {}
 

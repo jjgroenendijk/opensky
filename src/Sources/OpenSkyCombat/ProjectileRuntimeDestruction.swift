@@ -73,7 +73,7 @@ extension ProjectileRuntime {
                 spec, at: position, cause: .projectile,
                 origin: ExplosionOrigin(
                     shooter: projectile.shooter, location: projectile.location,
-                    cause: projectile.cause
+                    cause: explosions.world?.objectCause(of: projectile.shooter)
                 )
             )
         }

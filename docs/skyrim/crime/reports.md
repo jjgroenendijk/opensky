@@ -17,6 +17,8 @@ This page gives the game's rules for what happens after a crime is seen.
   ([crimes of a follower](bounty.md#crimes-of-a-follower)). The game follows the chain of
   teammates up to the player.
 - An assault by a guard is no crime.
+- The [cause of a trap body or an explosion](../physics/traps.md#the-cause-of-a-trap) is charged with
+  the assault, and never with the murder.
 - A theft is charged to the victim's crime faction. A pickpocket or an assault is charged to the
   crime faction of the first guard among the witnesses, else of the first other witness. That
   faction must have a non-zero price for the crime.

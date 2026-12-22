@@ -47,8 +47,9 @@ public struct RagdollDeathsAdapter {
 extension RagdollDeathsAdapter {
     /// - Parameter weapon: what dealt the killing hit, when the killer dealt it.
     func queueActorDeathEvents(
-        for key: ReferenceKey, killer: ReferenceKey?, weapon: FormID?
+        for key: ReferenceKey, killer striker: ReferenceKey?, weapon: FormID?
     ) -> Int {
+        let killer = striker.flatMap { isObject($0) ? nil : $0 }
         if game.scripts.bridge?.silentDeath != key {
             game.storyWorld.reportKill(victim: key, killer: killer)
         }
@@ -60,6 +61,15 @@ extension RagdollDeathsAdapter {
         game.scripts.bridge?.checkLocation(afterDeathOf: key)
         grantDeathItem(to: key)
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
+    }
+
+    /// A trap or another object is never a killer
+    /// (docs/skyrim/physics/traps.md#the-cause-of-a-trap).
+    private func isObject(_ striker: ReferenceKey) -> Bool {
+        guard striker != .player, let entry = game.streamer.referenceEntry(key: striker) else {
+            return false
+        }
+        return entry.placedActor == nil
     }
 
     private func countKill(of victim: ReferenceKey) {

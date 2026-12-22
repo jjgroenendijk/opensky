@@ -301,3 +301,14 @@ struct RagdollWorldTests {
         #expect(RagdollRecoveryAdapter.RecoveryReads.share(points: 40, maximum: 0) == 0)
     }
 }
+
+extension RagdollWorldTests {
+    /// A trap dealt the blow: the death has no killer.
+    @Test func anObjectIsNeverAKiller() throws {
+        let trap = try EffectsTrapControlTests.placedTrap()
+        host.fakeStreamer.referenceEntryKeyResult = trap
+        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: trap.key)
+        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: .player)
+        #expect(host.fakeStoryWorld.reportKillCalls.map(\.killer) == [nil, .player])
+    }
+}

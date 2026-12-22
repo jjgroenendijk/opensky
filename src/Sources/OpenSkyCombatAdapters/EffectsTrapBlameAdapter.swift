@@ -29,7 +29,10 @@ struct EffectsTrapBlameAdapter {
     /// ally allowances count only for the player; the first hit of an NPC is an assault,
     /// unless the victim is in a kill move.
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
-        guard cause != victim, reacts(victim), cause == .player || isActor(cause) else { return }
+        guard
+            cause != victim, reacts(victim), cause == .player || isActor(cause),
+            !holdsNonHostileWeapon(cause)
+        else { return }
         let wasHostile = isHostile(victim, to: cause)
         if cause == .player || !game.combat.isInKillMove(victim) {
             game.crime.reportAssault(on: victim, wasHostile: wasHostile, aggressor: cause)
@@ -39,14 +42,24 @@ struct EffectsTrapBlameAdapter {
             ScriptHitEvent(target: victim, aggressor: cause, damage: damage),
             targetWasHostile: wasHostile
         )
+        game.crime.noteStrikeWithoutKiller(on: victim)
         if cause == .player {
             game.combat.loop?.notePlayerHits([victim], staggered: [])
         }
     }
 
-    /// A dead victim, and one whose AI is off, does nothing.
+    /// The player's weapon with the "Non-hostile" flag makes no enemy, even through a trap.
+    private func holdsNonHostileWeapon(_ cause: ReferenceKey) -> Bool {
+        cause == .player
+            && game.combat.playerWeapon()?.moreFlags.contains(.nonHostile) == true
+    }
+
+    /// A dead victim, a ghost, and one whose AI is off do nothing.
     private func reacts(_ victim: ReferenceKey) -> Bool {
-        victim == .player || (
+        guard game.scripts.bridge?.actorFlags(of: victim)?.contains(.ghost) != true else {
+            return false
+        }
+        return victim == .player || (
             game.actorWorld.combatActor(key: victim)?.isDead == false
                 && !game.aiWorld.isAIDisabled(victim)
         )

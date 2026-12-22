@@ -36,7 +36,6 @@ public protocol CombatReportsHost: AnyObject, SendableMetatype {
     var controllerRumble: any ControllerRumblePort { get }
     var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
-    var effectsWorld: any EffectsWorldPort { get }
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var perception: any PerceptionPort { get }
@@ -67,9 +66,9 @@ extension CombatReportsAdapter {
         var hit = landed
         hit.isFromObject = hit.aggressor != .player && actorFacts
             .residentActor(key: hit.aggressor) == nil
-        if let cause = hit.cause {
-            game.effectsWorld.noteTrapHit(on: hit.target, by: cause, damage: hit.damage)
-        } else if !hit.isFromObject {
+        if hit.isFromObject {
+            game.crime.noteStrikeWithoutKiller(on: hit.target)
+        } else {
             noteAttack(hit)
         }
         CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)

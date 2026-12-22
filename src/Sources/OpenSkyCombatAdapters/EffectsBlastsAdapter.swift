@@ -59,6 +59,15 @@ extension EffectsBlastsAdapter {
         game.combat.applyHealthDamage(amount, to: target, attacker: nil)
     }
 
+    /// An actor is the owner of its blast, so only an object hands on a cause.
+    func objectCause(of maker: ReferenceKey) -> ReferenceKey? {
+        guard
+            maker != .player, let entry = game.streamer.referenceEntry(key: maker),
+            entry.placedActor == nil
+        else { return nil }
+        return game.scripts.bridge?.actorCause(of: maker)
+    }
+
     /// A record without a sound level sounds at the normal level.
     public func noteExplosionSound(owner: ReferenceKey, level: UInt32?, at position: SIMD3<Float>) {
         BlastSenses(owner: self).noteExplosionSound(by: owner, level: level, at: position)

@@ -116,6 +116,11 @@ UESP "Skyrim:Archery" confirms the 33% chance: "Arrows and bolts that hit an ene
 of entering their inventory". The Hunter's Discipline perk doubles the chance through the `Mod
 Recover Arrow Chance` entry point (21); the shooter's perks multiply the chance.
 
+## A shot that no actor fired
+
+A weapon shot fired by an object, such as a dart trap, carries no cause, also when a script set one
+on the object. So nobody is blamed for its hit ([traps](../physics/traps.md#the-cause-of-a-trap)).
+
 ## Pick-up, bounce, and stick in the game
 
 Each impact ends in one of four ways: the projectile vanishes, bounces, impales, or sticks.
