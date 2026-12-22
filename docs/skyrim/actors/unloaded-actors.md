@@ -26,7 +26,10 @@ frame. It does not change while Wait, Sleep, or a fast travel runs.
 
 At the default timescale of 20, the three intervals are 9, 27, and 54 game seconds, or 0.45,
 1.35, and 2.7 real seconds. A game setting controls the 40960, as 10 cells of 4096 units.
-Persistent actors in unloaded cells stay at the low level, with no distance limit. When the clock
+Persistent actors in unloaded cells stay at the low level, with no distance limit. A persistent
+actor outdoors in the worldspace the player is in is at the middle-low level, because the
+worldspace's persistent cell is loaded. Such an actor that walks out of the loaded area moves to
+that cell, changes its level, and walks on. When the clock
 went backwards, such as at midnight, the actor updates at once.
 
 The middle and low lists are walked in turn, each resuming where it stopped. They share a time
@@ -36,11 +39,30 @@ and (0.5 + 5) × fps / 40 ms between. Low actors are also spread over worker thr
 One update covers (now − last update hour) × 3600 / timescale real seconds. An actor's first
 update only notes the time; it does not catch up.
 
+## Actors that are not persistent
+
+An actor that is not persistent takes no part in this. When its cell unloads, its combat and its
+effects end, its changes (place, cell, and values) are kept, and it leaves memory. It gets no update
+until the cell loads again. This also happens when the cell unloads during its walk, or when it
+walks out of the loaded area: it stops there and is stored at that place. Summoned and commanded
+actors are the exception. They stay.
+
 ## Choosing a package while unloaded
 
-Each low or middle update runs the same package choice as for a loaded actor. The package is
-picked again every 15 s, but an unloaded actor checks this only when it updates, so in effect
-every 15 s rounded up to its next update.
+The package is chosen as for a loaded actor, but at other times. A low actor picks at every update.
+A middle-low actor picks by an hour rule ([picks at the other
+levels](../ai/package-schedules.md#picks-at-the-other-levels)). A pick often changes nothing: when
+the same package wins, it goes on.
+
+A scene package is chosen in the same pick. It takes the place of the running package, unless that
+one has the Ignore Combat flag, and the same procedures run it. So a middle-low actor most likely
+starts its scene package only at its next pick. Scenes themselves run at every level, and a line of
+an actor below High runs only its script parts and ends at once.
+
+What each procedure does at these levels is on the [process
+levels](../ai/ai-process-levels.md#procedures-by-level) page. An Eat step ends at once there, and
+fails when it has no food choice. A ForceGreet step starts no talk with the player there. Whether it
+ends in its first update, or only when the actor arrives at its target, is not certain.
 
 ## Moving while unloaded
 
@@ -48,13 +70,53 @@ The path of an unloaded actor runs over the navmesh info graph: one node per nav
 doors. The game builds it even while those navmeshes are not loaded. A path can finish on a later
 frame than it was asked for.
 
-Each update moves the actor along the path by its package's speed (walk, run) times the elapsed
-time. It stops at the goal minus the goal's radius. The actor is set to each path point it passes,
+The path is a list of points:
+
+1. the start;
+2. for each navmesh after the first, its stored centre from the `NVMI` entry. When the navmesh is
+   entered through a load door, the near and the far point of the door take the place of the centre.
+   Points on the border between two navmeshes are never used;
+3. the goal. When the last navmesh but one was entered through a door, its centre is left out.
+
+With the start and the goal in one navmesh, the path is one straight line. The height runs evenly
+along it, and neither obstacles nor the ground are tested. Where the first part of a path lies on
+loaded navmeshes, that part is refined in detail.
+
+A normal walk aims at the centre of the place, never at a random point.
+
+Each update moves the actor along the path by its speed times the elapsed time. It stops when the
+path left is at most the goal's radius. A radius of 0 or less counts as 35, unless the exact goal is
+asked for. The actor is set to each path point it passes,
 and on the last part it is placed on the straight line between two points, facing along the path.
 So it slides along the path; it does not jump from point to point. A path point at a load door
 takes the actor through the door, into the cell behind it. A loaded actor that goes through a
 load door into a cell that is not loaded goes on here from the far door's arrival marker
 ([NPC door travel](../ai/npc-door-travel.md)).
+
+The door is used at once, with no action and no fade. The lock test is the same as for a loaded
+actor, and a door the actor may not pass is left out of the route.
+
+With no route, the actor stays where it is and asks again on its next update, with no wait and no
+limit. An actor with no navmesh at its place is put straight on the exact goal by a Travel or a
+Sandbox, but only outdoors or in no cell, and only when it does not swim or fly. Whether riding also
+prevents this is not certain. Indoors it only asks for a path.
+
+Travel walks also inside one unloaded cell. A Sandbox outside its area, in the same unloaded cell as
+the centre, is put on the centre at once, or on its chosen furniture. In practice that is most
+likely an interior. Whether a cell that is in memory but not attached counts here too is not
+certain. In every other case the Sandbox walks, and stops within the larger of its radius and 35.
+
+### The speed
+
+| Actor | Speed |
+| --- | --- |
+| High, and Middle-high with a body | The speed of a [loaded walker](../ai/navigation.md#npc-path-following), with scale, height, `SpeedMult`, and worn weight. In a rest, a High actor keeps the numbers from before the rest |
+| Middle-low, Low, or without a body | The plain numbers of the race's movement type, or of the default type. None of the factors above count, and neither do the race's own speed changes |
+
+The package's preferred speed is applied only while the actor is High. Below High the actor keeps
+the gait it had when it was last High, and that gait is saved. An actor that was never High walks.
+With no preferred speed, a High actor walks, unless the procedure asks for another gait, such as a
+flight from danger.
 
 Worked example, with an assumed walk speed: if a resident walks at 80 units per second and updates
 at the low level, every 2.7 real seconds, each update moves them 216 units along the path. A
@@ -66,13 +128,13 @@ at the low level, every 2.7 real seconds, each update moves them 216 units along
 flowchart TD
     W[Wait or Sleep] --> W1[High actors switch to unloaded movement]
     W1 --> W2["Clock moves 900 game seconds"]
-    W2 --> W3[High and middle actors update with a skip of 900]
+    W2 --> W3["High actors only move; then Middle-high and Middle-low actors update, with a skip of 900"]
     W3 --> W4{"3600 game seconds built up?"}
     W4 -- yes --> W5[All low actors update, no time budget, skip 3600]
     W4 -- no --> W6{Wait over?}
     W5 --> W6
     W6 -- no --> W2
-    W6 -- yes --> W7[High actors switch back]
+    W6 -- yes --> W7["Every actor picks its package, drops its path, and is placed as on arrival"]
     F[Fast travel] --> F1["Clock moves by the travel time"]
     F1 --> F2[Every level updates once with that skip]
 ```
@@ -83,19 +145,48 @@ own speed, 7000 by default.
 
 What a skip does to one actor:
 
-- Movement uses the clock difference, so the actor walks its path for the whole skipped time.
-- A low actor with a skip over 900 is first placed straight at its package's location, then picks
-  its package as usual. In Wait the skip is in game seconds, so the hourly batch of 3600 always
-  places them. In fast travel it is in real seconds, so only a trip over 900 real seconds does.
-- A high or middle actor runs its current procedure and is told that time was skipped.
+- Movement uses the raw seconds of the skip, not the clock difference: 900 or 3600 in a rest, and
+  the travel seconds in fast travel. So at timescale 20 an actor walks 20 times as far in a rest as
+  the clock allows. Example: at 80 units a second, one step of 900 covers 72,000 units.
+- Timers use the clock time in real seconds: 45 s for a step of 900 at timescale 20. A Wait takes
+  that from its time. A Wait without a time lasts 10 s. In fast travel a Wait counts the full travel
+  seconds.
+- A Patrol does not walk in a rest. For each leg the game takes route length ÷ speed off the clock
+  time and puts the actor straight on the marker, but only while fewer than 25 hours are left. In
+  fast travel it jumps along its markers too.
+- A line that an actor says runs only its script parts.
+- A low actor with a skip over 900 can first be placed straight at a package's exact location, with
+  no random point and no navmesh. This looks only at packages with the Must Complete flag that are
+  not the present one, whose start falls inside the skipped time, and whose conditions pass. The
+  last one wins. The actor then picks its package as usual. In a rest the batch of 3600 always
+  allows this. In fast travel only a trip over 900 seconds does.
+
+No procedure is told that time was skipped. In a rest only these act differently: Wait, Patrol, Say,
+steps whose target is the player, and the placement of Must Complete packages.
+
+A High actor in a rest runs no package, no combat, and no other AI. It keeps the path it has and
+walks it from point to point at its normal speed, with no collision. Doors on the path are used at
+once. It stops at the end of the path, which can be in another cell, and gets no new path until the
+rest ends.
+
+When a rest ends, a waiting level-up menu opens first. Then every actor picks its package and drops
+its path, goes back to loaded movement, and is placed by the rule of
+[arriving](#arriving-in-the-loaded-area), so on the navmesh and clear of the player. After that come
+the changes of level, the [respawns](timed-respawn.md), and the unloads that waited.
+
+In fast travel the clock moves first, then come the player's effects, and then each level from High
+to Low once. High actors get a full update here, with package choice and procedures, and then their
+movement. Followers take the same update and are placed at the destination after the player. There,
+each High actor that is not in combat and does not follow gets one more update, when its last one is
+at least 0.05 game hours old. Then all actors pick again.
 
 ## Arriving in the loaded area
 
 ```mermaid
 flowchart TD
     A[Actor rises from low or middle-low, or has no valid place] --> B{"Package procedure gives a location with a radius?"}
-    B -- yes --> C["Random navmesh point near it: search radius half the location radius, at most 256; the location radius is capped at 5000"]
-    B -- no --> D[Nearest navmesh point to its place on the rough path]
+    B -- "yes, and the actor stands inside it" --> C["Random navmesh point in the area"]
+    B -- "no, or the actor is outside it" --> D[Nearest navmesh point to its place on the rough path]
     C --> E[Move clear of high actors and the player by the two radii added]
     D --> E
     E --> F[Build a full navmesh path from there]
@@ -116,11 +207,31 @@ does not force a new activity. Only an actor with no activity, or with one that 
 as wandering, gets a pick here. That happens only while a menu pauses the game, most likely the
 loading screen too, and the normal limit on searches in a frame does not count.
 
-The actor loses the seat it had before. Afterwards the [instant
-entry](../world/furniture-instant-entry.md) can seat it.
+Afterwards the [instant entry](../world/furniture-instant-entry.md) can seat the actor.
 
 No new walk starts from the package's start point. An actor moved through a load door into a
 cell that was not loaded has no valid place, so it takes that branch when the cell loads.
+
+An actor that flies, is dead, or is knocked down is not placed. For an actor that sat or slept this
+is not certain: it may stay where it is, or lose its old seat first and then be placed. When the
+point found lies in an unloaded cell, the actor keeps its old place.
+
+The random point needs a location that spreads its actors: a Travel with a radius over 200 units, an
+"in cell" location, or any location of a Sandbox or a step that locks doors. The radius is capped at
+5000. The game tries the triangles outward from the centre, with up to 40 random points each. The
+flat distance of a point from the centre must lie between the smaller of half the radius and 256,
+and the radius. A Sandbox tries preferred triangles first. When no point fits, the centre is used.
+The point is drawn once for each placement and is not kept.
+
+Moving clear works like this. Each High actor within 256 units plus its own radius, and the player
+or the player's mount, blocks a circle of its radius plus the arriving actor's radius. The game
+searches the navmesh outward from the point, up to 512 units, and takes the first free point that
+fits. With none, the actor does not move.
+
+The actor takes the heading of the location when it has one. The old path is dropped, and the
+package goes on at the same step. A Travel ends when the actor is now inside its place. Whether it
+ends at once, or only when a short new path completes, is not certain. An actor outside its place
+gets a new full path from there.
 
 While loaded, an actor more than 2048 units from the player, or 4096 when it is in view, moves by
 snapping along the navmesh instead of by physics.
@@ -130,13 +241,30 @@ snapping along the navmesh instead of by physics.
 At a new game, every actor other than the player goes into a placement queue. For each persistent,
 living actor in it, the game picks the first package whose conditions pass at the current hour, and
 places the actor at that package's location: the target reference, the cell, or the procedure's
-location. The actor is put into that cell and worldspace. When the location radius is over 200 units
-(a game setting), a random point inside it is chosen.
+location. The actor is put into that cell and worldspace. In a location that spreads its actors
+([arriving](#arriving-in-the-loaded-area)), such as one with a radius over 200 units (a game
+setting), a random point is chosen. A script that moves an actor to its package location does the
+same:
+
+1. A distance is drawn evenly between half the radius and the radius.
+2. The navmesh is searched outward from the centre, with neighbours in random order. The first
+   triangle is taken whose centre is at least that far away, seen from above, and where the actor
+   fits.
+3. The point is drawn evenly over that triangle, at the triangle's height.
+4. With no such triangle, the angle is drawn evenly over the circle and the distance evenly between
+   half the radius and the radius. The height is that of the land. When the placement was put off to
+   a later frame, the actor stays where it is instead.
+
+Actors that sit, sleep, are disabled, or are dead are not placed.
 
 So a new game started in Riverwood at midday shows the blacksmith at his forge at once, not in his
 house.
 
-An actor enabled from an initially disabled state is also placed straight at its package location.
+An actor enabled from an initially disabled state is also placed at its package location. Which
+packages do this is not certain. It may be only those with the Must Complete flag, at the exact
+location, by the same rule as in a [time skip](#time-skips). It may also be others, with a random
+point in the place.
+
 For a sandbox this start placement does nothing when the actor is in any sit state. An actor with no
 activity first gets a pick, with a new list and without the normal limit on searches in a frame. An
 activity at an idle marker puts the actor on that marker. Any other activity puts it at a random
