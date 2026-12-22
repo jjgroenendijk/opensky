@@ -60,6 +60,17 @@ extension CrimeCoordinator {
             refreshGuardHostility()
         }
     }
+
+    /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
+    public func forgetCrimes(against victim: ReferenceKey) {
+        assaultedActors.remove(victim)
+        assaultBlows[victim] = nil
+        murders[victim] = nil
+        pendingReports.removeAll { $0.victim == victim }
+        actorFirstStrikes = actorFirstStrikes.filter { $0.target != victim }
+        alarm.crimes = alarm.crimes.filter { $0.value.victim != victim }
+        endAlert(of: victim)
+    }
 }
 
 extension CrimeCoordinator {

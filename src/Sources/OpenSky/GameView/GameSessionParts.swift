@@ -79,7 +79,7 @@ protocol SessionPortSet:
     AIPackageShoutHost,
     AgentFrameReadoutHost, AgentActorReadoutHost, AgentItemsHost, AgentViewHost, AgentInputHost,
     AgentCaptureHost, AgentChangesHost, ScriptActorBindingsHost, ScriptPerkBindingsHost,
-    ScriptSessionBindingsHost,
+    ScriptSessionBindingsHost, ScriptBodyFadeHost,
     ScriptPlayerBindingsHost, ScriptReferenceBindingsHost, ScriptSoundBindingsHost,
     ScriptPhysicsBindingsHost, ScriptNodeBindingsHost, ScriptSkyBindingsHost,
     ScriptFeatureBindingsHost, AISeatingHost, AIDetectionSenseHost, AIPerceptionSenseHost,

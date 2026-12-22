@@ -26,6 +26,21 @@ struct OneHitKillTests {
         #expect(coordinator.pendingReports.map(\.violent) == [true])
     }
 
+    /// A script's `Reset` of the victim drops the crimes against it, not the bounty.
+    @Test func aResetVictimHasNoCrimesAgainstIt() throws {
+        let coordinator = try BountyStatisticsTests.coordinator(witnesses: [Self.witness])
+        coordinator.reportAssault(on: Self.victim, wasHostile: false)
+        coordinator.reportMurder(of: Self.victim)
+        let gold = coordinator.crimeGold(of: Self.hold)
+        coordinator.forgetCrimes(against: Self.victim)
+
+        #expect(gold > 0)
+        #expect(coordinator.crimeGold(of: Self.hold) == gold)
+        #expect(coordinator.pendingReports.isEmpty)
+        #expect(coordinator.assaultedActors.isEmpty)
+        #expect(coordinator.killStatus(of: Self.victim, by: .player) == .notMurder)
+    }
+
     @Test func aSecondBlowKeepsTheAssault() throws {
         let coordinator = try BountyStatisticsTests.coordinator(witnesses: [Self.witness])
         coordinator.reportAssault(on: Self.victim, wasHostile: false)

@@ -85,8 +85,8 @@ extension EffectsTrapControlAdapter {
             && simd_reduce_max(simd_abs(pose.rotation - rotation)) < sameAngle
     }
 
-    /// Clears the moves and the motion type, or moves the object to `target`. Its
-    /// inventory and other state stay. An actor is not reset.
+    /// Clears the moves and the motion type, or moves the object to the position of `target`.
+    /// Its rotation, inventory and other state stay. An actor is not reset here.
     public func resetReference(_ reference: ReferenceKey, to target: ReferenceKey?) -> Bool {
         let streamer = game.streamer
         guard
@@ -101,14 +101,21 @@ extension EffectsTrapControlAdapter {
             game.worldState.reset(.transform, for: reference)
             return true
         }
-        let scale = game.scripts.bridge?.referenceState(for: reference)?.transform.scale ?? 1
+        let own = game.scripts.bridge?.referenceState(for: reference)?.transform
         game.worldState.set(
-            ReferenceTransformOverride(
-                position: destination.position, rotation: destination.rotation, scale: scale
-            ),
+            Self.resetPose(own: own, target: destination),
             for: reference, in: streamer.cellLocation(of: reference)
         )
         return true
+    }
+
+    /// Only the position of the target is copied.
+    static func resetPose(
+        own: ReferenceTransformOverride?, target: ReferenceTransformOverride
+    ) -> ReferenceTransformOverride {
+        ReferenceTransformOverride(
+            position: target.position, rotation: own?.rotation ?? .zero, scale: own?.scale ?? 1
+        )
     }
 
     public func fireWeapon(

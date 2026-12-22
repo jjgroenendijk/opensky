@@ -54,13 +54,16 @@ extension Renderer {
     func fadeOut(of instance: DrawInstance) -> Float {
         let fades = frameInput.instancePoses.fades
         let skyStatics = frameInput.instancePoses.skyStaticFades
+        let bodies = frameInput.instancePoses.bodyFades
         guard
             instance.referenceFormID != 0,
             !fades.isEmpty || !actorCameraFadeOuts.isEmpty || !skyStatics.isEmpty
+            || !bodies.isEmpty
         else { return min(max(instance.fadeOut, 0), 1) }
         let faded = max(
             fades[instance.referenceFormID] ?? 0,
             skyStatics[instance.referenceFormID] ?? 0,
+            bodies[instance.referenceFormID] ?? 0,
             actorCameraFadeOuts[instance.referenceFormID] ?? 0,
             instance.fadeOut
         )

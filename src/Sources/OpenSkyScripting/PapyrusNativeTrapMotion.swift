@@ -21,11 +21,15 @@ extension PapyrusNativeFunctions.TrapMotionNatives {
             _ = target.trapWorld.setMotionType(motionType, of: target.key)
             return .returned(.none)
         }
-        // `Reset(ObjectReference akTarget = None)`. An actor is not reset yet.
+        // `Reset(ObjectReference akTarget = None)`.
         PapyrusNativeFunctions.TrapWorldNatives
             .trapWorldReference("Reset", into: &registry) { call, target in
                 let destination = objectArgument(call, at: 0)
                     .flatMap { target.world.referenceKey(for: $0) }
+                if target.world.isNonPlayerActor(target.key) {
+                    target.world.actorValues.resetActor(target.key, to: destination)
+                    return .returned(.none)
+                }
                 guard target.trapWorld.resetReference(target.key, to: destination) else {
                     return .deviated(.none, .stubbed)
                 }

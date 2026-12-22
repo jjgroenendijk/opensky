@@ -42,6 +42,25 @@ extension PapyrusNativeActorTests {
         ) == .returned(.float(Self.fullHealth)))
     }
 
+    /// `Reset` heals Health in full, and leaves the damage to the other values.
+    @Test func resetRevivesAndHealsOnlyHealth() throws {
+        let fixture = try Self.fixture()
+        call("Kill", fixture, receiver: fixture.receiver)
+        call(
+            "DamageActorValue", fixture, receiver: fixture.receiver,
+            arguments: [.string("Magicka"), .float(30)]
+        )
+        fixture.session.bridge.actorValues.resetActor(fixture.key, to: nil)
+        #expect(!fixture.ragdoll.isDead(fixture.key))
+        let expected = [("Health", Self.fullHealth), ("Magicka", Self.fullHealth - 30)]
+        for (name, value) in expected {
+            #expect(call(
+                "GetActorValue", fixture, receiver: fixture.receiver,
+                arguments: [.string(name)], returnType: .float
+            ) == .returned(.float(value)))
+        }
+    }
+
     /// `IsInCombat` reads what the actor is *doing*, not what it feels: an
     /// actor made hostile without a fight running answers false, and only
     /// `StartCombat` (or perceiving the player) turns it true.

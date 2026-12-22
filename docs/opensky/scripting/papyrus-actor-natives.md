@@ -29,6 +29,7 @@ dirty counts, and the save by the same path as any other change.
 | `bool IsWeaponDrawn()` | The melee draw state | [IsWeaponDrawn - Actor](https://www.creationkit.com/index.php?title=IsWeaponDrawn_-_Actor) |
 | `Kill(Actor akKiller = None)` | Empties health, then kills | [Kill - Actor](https://www.creationkit.com/index.php?title=Kill_-_Actor) |
 | `KillSilent(Actor akKiller = None)` | The same death, but the story manager gets no `KILL` event. `OnDying` and `OnDeath` still fire, because the wiki names only the kill event | [KillSilent - Actor](https://ck.uesp.net/wiki/KillSilent_-_Actor) |
+| `Reset(ObjectReference akTarget = None)` | Gives the actor its first state and place back, see [Reset](#reset) | [Reset - ObjectReference](https://ck.uesp.net/wiki/Reset_-_ObjectReference) |
 | `Resurrect()` | Clears the death latch and refills every actor value. A ragdoll keeps its pose until the cell reloads | [Resurrect - Actor](https://ck.uesp.net/wiki/Resurrect_-_Actor) |
 | `int GetCombatState()` | 0 not fighting, 1 fighting, 2 searching; a dead actor is 0 | [GetCombatState - Actor](https://ck.uesp.net/wiki/GetCombatState_-_Actor) |
 | `Actor GetCombatTarget()` | The player while the actor fights, because the combat loop fights the player alone. For the player, the actor the loop targets | [GetCombatTarget - Actor](https://ck.uesp.net/wiki/GetCombatTarget_-_Actor) |
@@ -64,6 +65,29 @@ and sends `OnDying` and `OnDeath`, but no body falls until the cell loads.
 Actor values are named by the vanilla table ([actor value
 names](../progression/actor-value-names.md)). A name outside it is a tallied failure that names the
 value, never a zero.
+
+## Reset
+
+`Reset` on an actor does its work inside the call, except for a loaded dead body with a target. It does not read the respawn flags, the
+encounter zone, or quest items, so it is separate from the [cell reset](../world/cell-reset.md).
+
+- The actor lives again with full Health. Its other actor values keep their damage.
+- Its stored inventory is dropped, so the next read builds the inventory and the outfit from the
+  record. Its stored level roll is dropped too, but not when a dead actor goes to a target.
+- The fight ends, the stored hostility goes, and the crimes against it are forgotten. The player's
+  bounty stays.
+- Timed effects of spells, potions, and enchantments are dispelled. Abilities, diseases, addictions,
+  and worn enchantments stay.
+- Without a target it goes to its editor position, rotation, and cell. An actor that is not
+  persistent does so only when its editor cell is loaded.
+- With a target it takes the target's position and keeps its rotation. A dead actor also goes to the
+  target's cell. A loaded body first fades out for 0.5 seconds. The script goes
+  on at once. A body that leaves the loaded cells moves at that moment.
+- An ash pile stays and keeps its link to the actor. A [cell reset](../world/cell-reset.md) of the
+  actor disables and deletes the pile.
+- An actor with the "Starts Dead" flag stays dead, keeps its inventory, and only moves.
+
+On another object, `Reset` drops its moves, or takes the target's position and keeps its rotation.
 
 ## OnHit
 

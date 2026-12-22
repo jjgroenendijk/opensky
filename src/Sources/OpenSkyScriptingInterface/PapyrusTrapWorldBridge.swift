@@ -32,7 +32,8 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)
     /// Sets whether a reference's collision simulates. False when it has no cell.
     func setMotionType(_ motionType: ReferenceMotionType, of reference: ReferenceKey) -> Bool
-    /// Puts an object back where its plugin placed it, or at `target`. False for an actor.
+    /// Puts an object back where its plugin placed it, or at the position of `target` with
+    /// its own rotation. False for an actor, which the script bridge resets.
     func resetReference(_ reference: ReferenceKey, to target: ReferenceKey?) -> Bool
     /// A sound of `owner` at `position`, for detection. `level` is 0 to 100 or more.
     func createDetectionEvent(owner: ReferenceKey, level: Float, at position: SIMD3<Float>)
