@@ -221,6 +221,9 @@ nonisolated extension PackageProcedureMachine {
     }
 
     mutating func handleSenses(_ senses: PackageSenses) -> [PackageProcedureCommand] {
+        if kind == .guardArea {
+            return guardArea(senses)
+        }
         guard let target = senses.watched else { return [] }
         let distance = simd_distance(senses.actor, target)
         switch kind {
@@ -237,8 +240,6 @@ nonisolated extension PackageProcedureMachine {
             return greet(target, distance: distance)
         case .dialogueActivate:
             return walkUpToTalk(target, distance: distance)
-        case .guardArea:
-            return guardArea(intruder: target)
         default:
             return []
         }

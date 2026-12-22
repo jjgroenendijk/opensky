@@ -83,9 +83,13 @@ extension ActorPackageRuntime {
 }
 
 extension PackageOverrideExecution {
-    /// True while a running guard machine has warned.
+    /// True while a running guard machine warns an intruder.
     var isWarning: Bool {
-        runner.running.values.contains(where: \.machine.isWarning)
+        warnedIntruder != nil
+    }
+
+    var warnedIntruder: ReferenceKey? {
+        runner.runningMachines.lazy.compactMap(\.warnedIntruder).first
     }
 
     /// The running procedure's destination or centre.

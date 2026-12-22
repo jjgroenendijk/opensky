@@ -2,6 +2,7 @@
 // feed the NPC mover; other acts go to the world as `PackageAction`s.
 // docs/skyrim/ai/package-schedules.md, "Procedure machines".
 
+import OpenSkyCombatInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
@@ -123,8 +124,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var sitsInTarget = false
     /// False when the procedure has no place or target to walk to, so it acts where it is.
     var walks = true
-    /// A Guard procedure's warning count and spacing, from the install.
+    /// The spacing of a Guard procedure's warnings, from the install.
     var guardWarnings = GuardWarningSettings.vanilla
+    /// The cell a Guard procedure keeps, when its place names a cell and no reference.
+    var areaCell: FormID?
     public var sandbox: PackageSandboxSetup?
 
     init(
@@ -164,9 +167,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var pace: LocomotionGait?
     /// Activations this machine made.
     var activations = 0
-    /// The warnings a guard gave the intruder now in its warn radius.
-    var warnings = 0
-    var warnCooldown: Float = 0
+    /// How far a guard's warning of its intruder has come.
+    var guardWatch = AggroWatch()
+    /// Seconds since the guard last looked for its intruder.
+    var guardSeconds: Float = 0
     var sandbox = SandboxProgress()
 
     public var kind: PackageProcedureKind {
@@ -273,7 +277,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     }
 
     private mutating func handleTick(_ delta: Float) -> [PackageProcedureCommand] {
-        warnCooldown = max(0, warnCooldown - delta)
+        guardSeconds += delta
         switch state {
         case let .idleStop(remaining):
             guard remaining - delta <= 0 else {
@@ -316,6 +320,11 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         if kind == .activate {
             return activationCounted()
         }
+        if kind == .guardArea {
+            // The warning timer runs on while the line plays, and no act ends the guard.
+            state = .waiting
+            return []
+        }
         switch result {
         case .done:
             state = stateAfterAct
@@ -334,18 +343,14 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .retry(seconds):
             state = .searching(retrySeconds: max(seconds, 0))
             return []
-        case .failed where kind == .guardArea:
-            // A guard with no trespass line still counts the warning.
-            state = .waiting
-            return []
         case .failed:
             return retryNextTarget()
         }
     }
 
-    /// A guard and a repeating UseWeapon keep holding after each act.
+    /// A repeating UseWeapon keeps holding after each act.
     private var stateAfterAct: PackageProcedureState {
-        kind == .guardArea || (kind == .useWeapon && setup.flag) ? .waiting : .complete
+        kind == .useWeapon && setup.flag ? .waiting : .complete
     }
 
     /// Acquire takes the next item of its list when one cannot be picked up.

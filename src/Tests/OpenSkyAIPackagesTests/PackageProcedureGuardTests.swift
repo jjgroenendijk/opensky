@@ -1,7 +1,8 @@
-// A guard warns an intruder twice and then attacks, a follower sprints and sneaks with its
-// target, and the situation scan names combat, spectator, and dead-body situations.
+// A guard warns an intruder three times and then attacks, a follower sprints and sneaks with
+// its target, and the situation scan names combat, spectator, and dead-body situations.
 
 @testable import OpenSkyAIPackages
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyPhysics
 import OpenSkyWorldInterface
@@ -11,15 +12,18 @@ import Testing
 struct PackageProcedureGuardTests {
     private static let intruder = ReferenceKey.player
 
-    /// A guard at the origin: attack inside 100 units, warn inside 500.
+    /// A guard at the origin: attack inside 100 units, an area of 500, warn inside 900.
     private func guardMachine(
-        warnings: GuardWarningSettings = .vanilla
+        interval: Float = GuardWarningSettings.vanilla.warningSeconds, areaCell: FormID? = nil
     ) -> PackageProcedureMachine {
-        var setup = PackageProcedureSetup(kind: .guardArea, center: .zero, destination: .zero)
-        setup.guardWarnings = warnings
+        var setup = PackageProcedureSetup(
+            kind: .guardArea, center: .zero, destination: .zero, radius: 500
+        )
+        setup.guardWarnings.warningSeconds = interval
+        setup.areaCell = areaCell
         setup.watched = Self.intruder
         setup.near = 100
-        setup.far = 500
+        setup.far = 900
         var machine = PackageProcedureMachine(setup: setup)
         _ = machine.start()
         _ = machine.handle(.arrived)
@@ -40,34 +44,73 @@ struct PackageProcedureGuardTests {
     private func sense(
         _ machine: inout PackageProcedureMachine, at x: Float
     ) -> [PackageProcedureCommand] {
-        machine.handle(.sensed(PackageSenses(actor: .zero, watched: [x, 0, 0])))
+        sense(&machine, PackageSenses(actor: .zero, watched: [x, 0, 0]))
     }
 
-    @Test func aGuardWarnsTwiceThenAttacks() {
+    /// The commands of one look, with every act answered.
+    private func sense(
+        _ machine: inout PackageProcedureMachine, _ senses: PackageSenses,
+        answer: PackageActionResult = .done
+    ) -> [PackageProcedureCommand] {
+        let commands = machine.handle(.sensed(senses))
+        for _ in commands {
+            _ = machine.handle(.acted(answer))
+        }
+        return commands
+    }
+
+    /// One warning interval passes, and the guard looks again.
+    private func senseAfterInterval(
+        _ machine: inout PackageProcedureMachine, at x: Float
+    ) -> [PackageProcedureCommand] {
+        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
+        return sense(&machine, at: x)
+    }
+
+    @Test func aGuardWarnsThreeTimesThenAttacks() {
         var machine = guardMachine()
         #expect(machine.state == .waiting)
         #expect(sense(&machine, at: 1000).isEmpty)
-        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder, level: 1))])
-        _ = machine.handle(.acted(.done))
+        #expect(sense(&machine, at: 300) == [.act(.threaten(Self.intruder))])
+        #expect(machine.isWarning)
         #expect(sense(&machine, at: 300).isEmpty)
-        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
-        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder, level: 2))])
-        _ = machine.handle(.acted(.done))
-        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
-        #expect(sense(&machine, at: 300) == [.act(.attack(Self.intruder, startsCombat: true))])
+        for count in 1 ... 3 {
+            #expect(
+                senseAfterInterval(&machine, at: 300)
+                    == [.act(.warn(Self.intruder, speaks: true))]
+            )
+            #expect(machine.guardWatch.warnings == count)
+        }
+        #expect(senseAfterInterval(&machine, at: 300) == [
+            .act(.endWarning(Self.intruder, sheathes: false)),
+            .act(.attack(Self.intruder, startsCombat: true))
+        ])
+        #expect(machine.state == .waiting)
+        #expect(!machine.isWarning)
     }
 
-    @Test func iGuardWarningsSetsHowOftenAGuardWarns() {
-        var settings = GuardWarningSettings.vanilla
-        settings.warnings = 1
-        settings.warningSeconds = 2
-        var machine = guardMachine(warnings: settings)
-        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder, level: 1))])
-        _ = machine.handle(.acted(.done))
+    /// Between the area's edge and the warn distance no warning counts.
+    @Test func aGuardWarnsForEverOutsideItsArea() {
+        var machine = guardMachine()
+        _ = sense(&machine, at: 700)
+        for _ in 0 ..< 6 {
+            #expect(
+                senseAfterInterval(&machine, at: 700)
+                    == [.act(.warn(Self.intruder, speaks: true))]
+            )
+        }
+        #expect(machine.guardWatch.warnings == 0)
+    }
+
+    @Test func theWarningTimerSettingSpacesTheWarnings() {
+        var machine = guardMachine(interval: 2)
+        // The time before the intruder came does not count.
+        _ = machine.handle(.tick(30))
+        #expect(sense(&machine, at: 300) == [.act(.threaten(Self.intruder))])
         _ = machine.handle(.tick(1))
         #expect(sense(&machine, at: 300).isEmpty)
         _ = machine.handle(.tick(1))
-        #expect(sense(&machine, at: 300) == [.act(.attack(Self.intruder, startsCombat: true))])
+        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder, speaks: true))])
     }
 
     @Test func aGuardAttacksAtOnceInsideTheImmediateRadius() {
@@ -75,24 +118,43 @@ struct PackageProcedureGuardTests {
         #expect(sense(&machine, at: 50) == [.act(.attack(Self.intruder, startsCombat: true))])
     }
 
-    @Test func aGuardStandsDownWhenTheIntruderLeaves() {
-        var machine = guardMachine()
-        _ = sense(&machine, at: 300)
-        _ = machine.handle(.acted(.lasts(seconds: 1)))
-        _ = machine.handle(.tick(1))
-        #expect(machine.isWarning)
-        #expect(sense(&machine, at: 900) == [.act(.standDown)])
-        _ = machine.handle(.acted(.done))
-        #expect(!machine.isWarning)
-        #expect(machine.state == .waiting)
+    @Test func aGuardStandsDownWhenTheIntruderLeavesOrIsGone() {
+        let gone = PackageSenses(actor: .zero, watched: nil)
+        for left in [PackageSenses(actor: .zero, watched: [1000, 0, 0]), gone] {
+            var machine = guardMachine()
+            _ = sense(&machine, at: 300)
+            #expect(
+                sense(&machine, left)
+                    == [.act(.endWarning(Self.intruder, sheathes: true))]
+            )
+            #expect(!machine.isWarning)
+            #expect(machine.state == .waiting)
+        }
     }
 
-    @Test func aGuardWithoutATrespassLineStillCountsTheWarning() {
+    /// A guard that looks away, or that has no trespass line, still counts the warning.
+    @Test func aSilentGuardStillCountsTheWarning() {
         var machine = guardMachine()
         _ = sense(&machine, at: 300)
-        _ = machine.handle(.acted(.failed))
+        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
+        var away = PackageSenses(actor: .zero, watched: [300, 0, 0])
+        away.facesWatched = false
+        #expect(
+            sense(&machine, away, answer: .failed)
+                == [.act(.warn(Self.intruder, speaks: false))]
+        )
         #expect(machine.state == .waiting)
-        #expect(machine.warnings == 1)
+        #expect(machine.guardWatch.warnings == 1)
+    }
+
+    /// A cell has no centre, so the guard warns whoever is inside it, near or far.
+    @Test func aGuardOfACellWarnsInsideTheCell() {
+        var machine = guardMachine(areaCell: FormID(0x800))
+        #expect(sense(&machine, at: 50).isEmpty)
+        var inside = PackageSenses(actor: .zero, watched: [9000, 0, 0])
+        inside.isInsideArea = true
+        #expect(sense(&machine, inside) == [.act(.threaten(Self.intruder))])
+        #expect(machine.guardWatch.zone == .warnOrAttack)
     }
 
     @Test func aFollowerMatchesItsTargetsGait() {

@@ -69,8 +69,10 @@ nonisolated public struct CrimeSituation: Equatable, Sendable {
     public var lastSentenceDays: Int
     /// Who owns each reference a run-on can name.
     public var owners: [ReferenceKey: ReferenceOwner]
-    /// The warnings each guard gave a trespasser, for `GetTrespassWarningLevel`.
+    /// The counted warnings of each actor that warns now, for `GetTrespassWarningLevel`.
     public var trespassWarnings: [ReferenceKey: Int] = [:]
+    /// What `GetTrespassWarningLevel` returns for an actor that does not warn.
+    public static let noWarningLevel = -1
     /// Actors that warn a target inside their aggro radius now.
     public var aggroWarners: Set<ReferenceKey> = []
 

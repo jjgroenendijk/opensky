@@ -52,7 +52,8 @@ struct ConditionCrimeSituationFunctionTests {
     @Test func jailDaysAndTrespassWarningAreNumbers() throws {
         let served = CrimeSituation(lastSentenceDays: 3)
         #expect(try Self.outcome(499, equals: 3, situation: served) == .true)
-        #expect(try Self.outcome(144, equals: 0, situation: served) == .true)
+        // An actor that does not warn.
+        #expect(try Self.outcome(144, equals: -1, situation: served) == .true)
         var warned = served
         warned.trespassWarnings = [Self.subject: 2]
         #expect(try Self.outcome(144, equals: 2, situation: warned) == .true)

@@ -26,13 +26,28 @@ struct AIActsSensesTests {
     @Test func aGuardDrawsAndWarnsThenStandsDown() throws {
         let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
         host.fakeStoryWorld.sayTopicResult = 2
-        #expect(adapter
-            .worlds
-            .packageAction(.warn(Self.other, level: 1), actor: Self.actor) ==
-            .lasts(seconds: 2))
-        #expect(adapter.worlds.packageAction(.standDown, actor: Self.actor) == .done)
+        let results = [
+            PackageAction.threaten(Self.other),
+            .warn(Self.other, speaks: true),
+            .warn(Self.other, speaks: false),
+            .endWarning(Self.other, sheathes: true)
+        ].map { adapter.worlds.packageAction($0, actor: Self.actor) }
+        #expect(results == [.done, .lasts(seconds: 2), .done, .done])
         #expect(graphs.raiseCalls.map(\.event) == ["WeapEquip", "Unequip"])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [Self.other])
+        let looks = host.fakeHeadTracking.setWarningLookTargetCalls
+        #expect(looks.map(\.target) == [Self.other, Self.other])
+        #expect(looks.map(\.seconds) == [nil, 5])
+    }
+
+    /// A guard that attacks keeps its weapon out.
+    @Test func aGuardThatAttacksDoesNotSheathe() throws {
+        let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
+        _ = adapter.worlds.packageAction(
+            .endWarning(Self.other, sheathes: false), actor: Self.actor
+        )
+        #expect(graphs.raiseCalls.isEmpty)
+        #expect(host.fakeHeadTracking.setWarningLookTargetCalls.map(\.seconds) == [5])
     }
 
     /// With an NPC, DialogueActivate asks for a conversation and waits for an answer.

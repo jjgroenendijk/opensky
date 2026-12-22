@@ -26,6 +26,24 @@ player's teammate:
 - At each interval it says a Trespass line (`TRES`) when it faces the target within 20 degrees
   and detects it. An actor with no such line, such as a skeever, stays silent.
 - `GetActorAggroRadiusViolated` returns 1 while the actor warns. `GetTrespassWarningLevel`
-  returns the larger of a guard's count and this count.
+  returns the larger of a guard's count and this count, and -1 for an actor that does not warn.
 - The target is chosen again each step, so a nearer actor takes over at once.
 - `state actors` shows each actor's zone as `aggro`.
+
+## The Guard procedure
+
+The [Guard procedure](package-schedules.md#procedure-machines) runs the same rule in its package,
+with its own distances:
+
+| Distance | Input |
+| --- | --- |
+| Warn | WarnOnlyRadius; the area's radius when it is missing |
+| Warn/Attack | The radius of the RestrictedArea |
+| Attack | ImmediateAttackRadius; 0 when it is missing |
+
+- The distances run from the centre of the area. An area that is a cell has no centre, so the
+  guard warns an intruder anywhere in that cell.
+- The time between two warnings is `fWarningTimer`. It runs on while the guard speaks.
+- When the warning starts, the guard draws and turns to the intruder. It speaks only when it faces
+  the intruder, but a silent warning counts too.
+- The weapon stays out when the guard attacks, or when another package takes over.

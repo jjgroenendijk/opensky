@@ -1,7 +1,10 @@
 // What a package's procedures ask for: walks, seats, stops, and acts the world
 // answers. See docs/skyrim/ai/package-schedules.md.
 
+import Foundation
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 
@@ -98,6 +101,9 @@ extension PackageCoordinator {
                         senses.fellows = host.fellowFollowers(of: watched, excluding: actor)
                         senses.followerSpacing = settings.follow.spaceBetweenFollowers
                     }
+                    if machine.kind == .guardArea {
+                        addGuardSenses(to: &senses, of: actor, machine: machine)
+                    }
                     host.step(actor, with: .sensed(senses), leaf: leaf)
                 }
                 if
@@ -118,6 +124,23 @@ extension PackageCoordinator {
                 }
                 host.step(actor, with: .tick(delta), leaf: leaf)
             }
+        }
+
+        /// A guard that warns also turns to its intruder.
+        private func addGuardSenses(
+            to senses: inout PackageSenses, of actor: ReferenceKey,
+            machine: PackageProcedureMachine
+        ) {
+            if let cell = machine.setup.areaCell, let watched = machine.setup.watched {
+                senses.isInsideArea = host.world?.packageActorSpace(watched) == .interior(cell)
+            }
+            guard machine.isWarning, let intruder = senses.watched else { return }
+            let offset = intruder - senses.actor
+            let tolerance = AggroRadiusRule.lineFacingRadians
+            let left = host.world?.turnPackageActor(
+                actor, toHeading: atan2f(offset.x, offset.y), within: tolerance
+            )
+            senses.facesWatched = left.map { abs($0) <= tolerance } ?? true
         }
 
         func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {

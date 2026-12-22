@@ -110,6 +110,9 @@ extension PackageCoordinator {
         movement.forget(actor)
         seatTurns[actor] = nil
         guard let execution = executions.removeValue(forKey: actor) else { return }
+        if let intruder = execution.warnedIntruder {
+            _ = world?.packageAction(.endWarning(intruder, sheathes: false), actor: actor)
+        }
         if runtime?.completing(for: actor) == execution.package {
             runtime?.setCompleting(nil, actor: actor)
         }
