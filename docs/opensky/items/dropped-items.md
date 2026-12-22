@@ -22,9 +22,6 @@ answer them without a world:
 The sphere of the second question is 0.1 units smaller than the item. An item that stops exactly
 against a wall would else count as inside it, because of rounding.
 
-The other directions start 36 degrees to the right of the look and end at the look's own heading,
-level.
-
 The runtime keeps one number between drops: the angle that the last drop left. The player's own
 update clears it. That update does not run in a menu, so the drops of one visit to the inventory
 menu fan out.
