@@ -90,11 +90,14 @@ cleared for every skill."
 
 Leaving the jail cell by any way but serving is an escape. UESP: "If you do escape, your bounty
 will remain." So the bounty cleared at the arrest is owed again, in its violent and non-violent
-halves. The escape is a crime of its own: it adds the faction's escape price (`CRVA` escape, or
+halves. The escape adds the faction's escape price (`CRVA` escape, or
 `iCrimeGoldEscape` 100) to the violent half, because the Creation Kit's Crime page lists escape
 under "Major Crimes", and the ledger counts it. The escape
 fires `ESJA` with the player as `R1` and the faction as `F1`, and counts "Jail Escapes". The
 belongings stay in the `PLCN` chest for the player to find.
+
+The escape is only a price on the bounty. The game makes no crime for it, so no witness reports it,
+no guard takes it, and [`ARRT`](../quests/story-manager.md#the-arrest-event) never names it.
 
 ## Followers
 
