@@ -86,7 +86,9 @@ public final class PlayerSettingsStore {
     /// with no saved value starts from its `[AudioMenu]` slot.
     public func adoptAudioCategories(_ categories: [AudioMenuCategory]) {
         let next = catalog.withAudioCategories(categories)
-        guard next.definitions != catalog.definitions else { return }
+        guard
+            next.definitions != catalog.definitions || categories != catalog.audioCategories
+        else { return }
         catalog = next
         if
             let data = attempt({ try persistence?.loadSettings() }).flatMap(\.self),

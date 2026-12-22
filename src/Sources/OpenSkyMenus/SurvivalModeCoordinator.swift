@@ -45,9 +45,9 @@ public final class SurvivalModeCoordinator {
             let toggle = world.survivalGlobal(SurvivalModeCore.toggleEditorID)
         else { return nil }
         return SurvivalModeGlobals(
-            prompted: prompted != 0, toggle: toggle != 0,
+            prompted: prompted != 0, toggle: toggle == 1,
             enabled: world.survivalGlobal(SurvivalModeCore.enabledEditorID) ?? 0 != 0,
-            canBeEnabled: world.survivalGlobal(SurvivalModeCore.canBeEnabledEditorID) ?? 0 != 0
+            canBeEnabled: SurvivalModeCore.canBeEnabled(world)
         )
     }
 
@@ -67,18 +67,23 @@ public final class SurvivalModeCoordinator {
         lastStep = step
     }
 
-    /// A choice made in the menu answers the prompt, as the game's Gameplay toggle does.
-    /// A mirrored value equals the toggle, so it writes nothing back.
+    /// A choice made in the menu writes the toggle alone. A mirrored value equals the toggle,
+    /// so it writes nothing back.
     private func applySetting() {
         guard let globals else { return }
         let on = store.bool(.survivalMode)
         if globals.toggle != on {
-            write(on)
+            writeToggle(on)
         }
     }
 
-    private func write(_ on: Bool) {
+    private func writeToggle(_ on: Bool) {
         world?.setSurvivalGlobal(on ? 1 : 0, editorID: SurvivalModeCore.toggleEditorID)
+    }
+
+    /// What a press of Yes or No in the plugin's prompt writes.
+    private func write(_ on: Bool) {
+        writeToggle(on)
         world?.setSurvivalGlobal(1, editorID: SurvivalModeCore.promptedEditorID)
     }
 }

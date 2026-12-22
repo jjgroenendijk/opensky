@@ -84,7 +84,11 @@ Calls were measured with `openskycli menu system`.
 
 Without game data, the pages keep OpenSky's English words.
 
-The Settings page keeps its values in the [player settings](../core/settings.md).
+The Settings page keeps its values in the [player settings](../core/settings.md). Each page of the
+settings catalog lists its rows in the game's order, so a row's place there gives its movie `ID`.
+The Survival Mode row gets its `ID` from the running game's globals ([Survival Mode
+prompt](../progression/survival-mode.md)). `openskycli menu system` runs no game, so it never shows
+that row.
 
 A row that the movie changes calls `OptionChange([ID, value])`, and the engine writes that value
 to the store.

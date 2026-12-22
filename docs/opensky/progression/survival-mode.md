@@ -14,12 +14,12 @@ When the plugin asks is on [the Skyrim page](../../skyrim/progression/survival-m
 The plugin's globals hold the answer, and the save keeps the globals. So each playthrough has
 its own answer, and a new game asks again.
 
-The Gameplay page of the system menu has a Survival Mode row, `gameplay.survivalMode`. The row
-only shows the running game's answer. Before the scripts run in each frame, the row takes the
-value of `Survival_ModeToggle`. This covers a Yes in the plugin's question and a loaded save.
-When the player changes the row, OpenSky writes the toggle, and sets
-`Survival_PlayerHasBeenPrompted` to 1. The settings file never holds the row's value, and a value
-in an old file is ignored.
+The Gameplay page of the system menu has a Survival Mode row, `gameplay.survivalMode`. The movie
+shows the row only while `Survival_ModeCanBeEnabled` equals 1. The row only shows the running game's
+answer. Before the scripts run in each frame, the row takes the value of `Survival_ModeToggle`. This
+covers a Yes in the plugin's question and a loaded save. When the player changes the row, OpenSky
+writes the toggle and nothing else. The settings file never holds the row's value, and a value in an
+old file is ignored.
 
 The plugin starts or stops the mode at its next update, as the question's text promises.
 

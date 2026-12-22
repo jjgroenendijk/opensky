@@ -93,7 +93,7 @@ private struct Harness {
         let movies = SWFMovieSource()
         menu = SystemMenuCoordinator(
             menuMode: menuMode, movies: movies, hud: HUDCoordinator(movies: movies),
-            settings: settings, saves: saves, world: world
+            settings: settings, saves: saves, survival: nil, world: world
         )
     }
 
@@ -129,7 +129,7 @@ private func loadedMovieMenu(
     let menu = SystemMenuCoordinator(
         menuMode: MenuModeController(), movies: movies, hud: HUDCoordinator(movies: movies),
         settings: PlayerSettingsCoordinator(store: PlayerSettingsStore(persistence: nil)),
-        saves: FakeSaves(), world: world
+        saves: FakeSaves(), survival: nil, world: world
     )
     return (menu, world)
 }

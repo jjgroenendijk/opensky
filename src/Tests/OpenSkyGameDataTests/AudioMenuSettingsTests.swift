@@ -76,6 +76,9 @@ struct AudioMenuSettingsTests {
         #expect(audio.map(\.title) == ["$Master", "$Music", "Bells"])
         #expect(catalog.definition(.categoryVolume("ModCategoryBells"))?.defaultValue == 0.25)
         #expect(catalog.audioCategoryKeys == ["AudioCategoryMUS", "ModCategoryBells"])
+        #expect(catalog.audioCategories == [Self.music, Self.modded])
+        let loaded = catalog.applyingINIDefaults(Self.ini(""))
+        #expect(loaded.audioCategories == [Self.music, Self.modded])
     }
 
     @Test func theVanillaRowsStartAtTheGamesDefaults() {
@@ -83,6 +86,19 @@ struct AudioMenuSettingsTests {
         #expect(catalog.definition(.categoryVolume("AudioCategorySFX"))?.defaultValue == 1)
         let music = catalog.definition(.categoryVolume("AudioCategoryMUS"))?.defaultValue ?? 0
         #expect(abs(music - 0.5) < 0.001)
+    }
+
+    @Test func aCategoryThatOnlyChangedItsFormIDIsAdopted() {
+        let store = PlayerSettingsStore(
+            catalog: PlayerSettingsCatalog.vanilla.withAudioCategories([Self.modded]),
+            persistence: nil
+        )
+        let moved = AudioMenuCategory(
+            key: Self.modded.key, formID: 0x0200_0800, title: Self.modded.title,
+            defaultValue: Self.modded.defaultValue
+        )
+        store.adoptAudioCategories([moved])
+        #expect(store.catalog.audioCategories == [moved])
     }
 
     @Test func adoptingCategoriesBringsBackASavedValueAndStartsOthersFromTheirSlot() {

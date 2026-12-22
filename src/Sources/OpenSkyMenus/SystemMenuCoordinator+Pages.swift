@@ -63,11 +63,23 @@ extension SystemMenuCoordinator {
     func changeSetting(id: Int, to value: Double) {
         guard
             model.page == .settings, let group = settingsPage.openGroup,
-            let row = SettingsMovieBridge.rowIndex(movieID: id, in: group),
-            settingsPage.rows.indices.contains(row)
+            let row = movieRows(of: group).first(where: { $0.id == id })?.definition.id,
+            let index = settingsPage.rows.firstIndex(of: row)
         else { return }
-        settingsPage.select(row: row)
-        settings.store.set(settingsPage.rows[row], to: value)
+        settingsPage.select(row: index)
+        settings.store.set(row, to: value)
+    }
+
+    /// The rows of a category with the game's IDs. The plugin's global says whether the
+    /// player may choose Survival Mode.
+    func movieRows(of group: PlayerSettingGroup) -> [SettingsMovieBridge.Row] {
+        var canChoose = false
+        if let survival {
+            canChoose = SurvivalModeCore.canBeEnabled(survival)
+        }
+        return SettingsMovieBridge.rows(
+            of: group, store: settings.store, survivalModeCanBeEnabled: canChoose
+        )
     }
 
     /// A key pressed while the Controls page waits for one. True when taken.
@@ -174,15 +186,17 @@ extension SystemMenuCoordinator {
     /// The option rows the movie shows, by engine text, and its highlight.
     private var movieSettingsRows: (rows: [String], selected: Int)? {
         guard movieLoaded, let runtime = renderer?.swfRuntime else { return nil }
-        guard settingsPage.openGroup != nil else {
+        guard let group = settingsPage.openGroup else {
             let shown = SystemMenuMovieBridge.listRows(
                 atPath: SettingsMovieBridge.categoryListPath, runtime: runtime
             )
             return (SettingsPageModel.categories.map(\.title), shown.selectedIndex)
         }
         guard let shown = SettingsMovieBridge.shownRows(runtime: runtime) else { return nil }
-        let all = settings.settingsRows(settingsPage).rows
-        let rows = shown.ids.map { all.indices.contains($0) ? all[$0] : "\($0)" }
+        let titles = zip(movieRows(of: group), settings.settingsRows(settingsPage).rows)
+        let rows = shown.ids.map { id in
+            titles.first { $0.0.id == id }?.1 ?? "\(id)"
+        }
         return (rows, shown.selected)
     }
 
@@ -232,18 +246,8 @@ extension SystemMenuCoordinator {
 
         @discardableResult
         func openSettingsCategory(_ group: PlayerSettingGroup) -> [SettingsMovieBridge.Row] {
-            let settings = owner.settings
             owner.settingsPage.openCategory(group)
-            return owner.settingsPage.rows.enumerated().compactMap { index, id in
-                guard !SettingsMovieBridge.hiddenRows.contains(id) else { return nil }
-                return settings.store.catalog.definition(id).map {
-                    SettingsMovieBridge.Row(
-                        id: SettingsMovieBridge.movieID(group, index: index),
-                        definition: $0,
-                        value: settings.store.value(id)
-                    )
-                }
-            }
+            return owner.movieRows(of: group)
         }
 
         func captureGamepad(code: UInt32) -> Bool {
