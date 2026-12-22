@@ -59,6 +59,18 @@ struct AIOwnerDoorTests {
         #expect(bridge.gameNativesValue?.ownerLocks.isEmpty == true)
     }
 
+    /// What a service package asks: the cell its actor owns, and whether it is still loaded.
+    @Test func thePackageWorldTellsTheOwnedCellAndWhetherItIsLoaded() {
+        let shop = CellSceneLocation.interior(FormID(0x900))
+        #expect(adapter.worlds.packageOwnedCell(of: Self.owner) == nil)
+        host.fakeCrime.ownedCellResult = shop
+        #expect(adapter.worlds.packageOwnedCell(of: Self.owner) == shop)
+        #expect(host.fakeCrime.ownedCellCalls == [Self.owner, Self.owner])
+        #expect(!adapter.worlds.isPackageCellLoaded(shop))
+        host.fakeStreamer.residentCellLocations = [shop]
+        #expect(adapter.worlds.isPackageCellLoaded(shop))
+    }
+
     @Test func anOwnerInNoCellUnlocksNothing() throws {
         host.fakeStreamer.cellLocationResult = nil
         try start(flags: .unlockDoorsAtStart)

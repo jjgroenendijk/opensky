@@ -224,6 +224,14 @@ public final class CrimeCoordinator {
         return owners.mayEnter(key, ownedBy: owner)
     }
 
+    public func ownedCell(of key: ReferenceKey) -> CellSceneLocation? {
+        guard
+            let cell = owners.crimeCell(of: key), let owner = owners.cellOwner(at: cell),
+            owners.crimeActor(key).mayUse(owner)
+        else { return nil }
+        return cell
+    }
+
     public func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict {
         reporter?.verdict(on: reference) ?? .unowned
     }

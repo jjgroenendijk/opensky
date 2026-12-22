@@ -74,6 +74,11 @@ nonisolated public struct Package: Equatable, Sendable {
             kind == .package || kind == .template
         }
 
+        /// Offers Services and Continue If Player Near, which the game reads only together.
+        public var endsServicesWithoutPlayer: Bool {
+            flags.isSuperset(of: [.offersServices, .continueIfPlayerNear])
+        }
+
         /// The actor sneaks while the package runs and it is not in combat.
         public var alwaysSneaks: Bool {
             flags.contains(.alwaysSneak)

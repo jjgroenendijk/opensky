@@ -42,10 +42,10 @@ OpenSky picks a loaded actor 15 real seconds after its last pick, at the exact s
 daily schedule, and when the clock moves back. An actor away from the player picks every 15 game
 minutes. A callback fires only when the picked package changes.
 
-A package with offers services and continue if the player is near needs no step of its own. A loaded
-actor is always at the High [process level](ai-process-levels.md#in-opensky), where the flags end
-nothing. When the player goes away the actor is unloaded and its package ends. When the actor is
-loaded again it picks, and the same package starts from its beginning.
+A loaded actor is always at the High [process level](ai-process-levels.md#in-opensky), so a package
+with offers services and continue if the player is near goes on while its actor is loaded. When the
+cell the actor owns is unloaded with it, the package ends once, and its end event runs. When the
+actor is loaded again it picks, and the same package starts from its beginning.
 
 ## Procedure machines
 

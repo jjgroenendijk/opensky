@@ -2,6 +2,7 @@
 // the weapon held drawn, and services near the player. Synthetic records only.
 
 @testable import OpenSkyAIPackages
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -96,6 +97,33 @@ struct PackageStanceTests {
         coordinator.advance(by: 0.1)
         #expect(world.scriptEvents == [.begin, .begin])
         #expect(coordinator.runtime?.currentPackage(for: Self.actor) != nil)
+    }
+
+    @Test func aServicePackageInAnOwnedCellEndsOnceWhenItsCellUnloads() throws {
+        #expect(try Self.eventsAfterLeaving(cellStaysLoaded: false) == [.begin, .end])
+        #expect(try Self.eventsAfterLeaving(cellStaysLoaded: true) == [.begin])
+        #expect(try Self.eventsAfterLeaving(cellStaysLoaded: false, ownsCell: false) == [.begin])
+        #expect(try Self.eventsAfterLeaving(
+            cellStaysLoaded: false, flags: .continueIfPlayerNear
+        ) == [.begin], "one of the two flags does nothing")
+    }
+
+    /// The events of an actor that is loaded, then away for long.
+    private static func eventsAfterLeaving(
+        cellStaysLoaded: Bool, ownsCell: Bool = true,
+        flags: Package.GeneralFlags = [.offersServices, .continueIfPlayerNear]
+    ) throws -> [PackageScriptEvent.Kind] {
+        let (coordinator, world) = try coordinator(flags: flags)
+        world.ownedCell = ownsCell ? .interior(FormID(0x900)) : nil
+        coordinator.advance()
+        coordinator.advance(by: 0.1)
+        world.residents = []
+        world.ownedCell = nil
+        world.ownedCellIsLoaded = cellStaysLoaded
+        for _ in 0 ..< PackageCoordinator.departureGraceFrames * 2 {
+            coordinator.advance(by: 0.1)
+        }
+        return world.scriptEvents
     }
 
     private static func coordinator(

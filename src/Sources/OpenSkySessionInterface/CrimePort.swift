@@ -1,6 +1,7 @@
 public import OpenSkyConditions
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 
 /// What the world adapters use of `CrimeCoordinator`.
 public protocol CrimePort: CrimeArrestSession {
@@ -16,6 +17,9 @@ public protocol CrimePort: CrimeArrestSession {
     /// Whether `key` counts as the owner of the interior `cell` or as the owner's friend.
     /// Its lock list and the owner's stranger warning spare them.
     func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool
+    /// The cell `key` stands in when it is `key`'s own: the owner is its `NPC_` base, or a
+    /// faction in which it has the needed rank.
+    func ownedCell(of key: ReferenceKey) -> CellSceneLocation?
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
     var isPlayerTrespassing: Bool { get }
