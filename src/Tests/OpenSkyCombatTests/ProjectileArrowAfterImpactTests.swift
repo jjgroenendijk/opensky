@@ -26,9 +26,9 @@ struct ProjectileArrowAfterImpactTests {
     }
 
     private static func fire(
-        _ runtime: ProjectileRuntime, seconds: Float = 2, cause: ReferenceKey? = nil
+        _ runtime: ProjectileRuntime, seconds: Float = 2
     ) {
-        var shot = ProjectileShot.arrow(
+        let shot = ProjectileShot.arrow(
             profile: ProjectileProfile(
                 speed: 1000,
                 gravityFactor: 0,
@@ -39,7 +39,6 @@ struct ProjectileArrowAfterImpactTests {
             weapon: FormID(0x0001_397E),
             ammunition: arrow
         )
-        shot.cause = cause
         runtime.fire(shot)
         advance(runtime, seconds: seconds)
     }
@@ -64,16 +63,6 @@ struct ProjectileArrowAfterImpactTests {
         let positions = world.spawned.map(\.position.x)
         try #require(positions.count == 2)
         #expect(abs(positions[1] - positions[0] - 20) < 0.05)
-    }
-
-    /// The arrow keeps the cause of what fired it until it lands.
-    @Test func aLandedArrowNamesTheCauseItCopied() {
-        let world = FakeProjectileWorld()
-        world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
-        let runtime = Self.runtime(world: world, arrows: .vanilla)
-        Self.fire(runtime, cause: .generated(8))
-        Self.fire(runtime)
-        #expect(world.scriptHits.map(\.cause) == [.generated(8), nil])
     }
 
     @Test func anArrowInAnActorComesOutAfterTheMaximumAge() {

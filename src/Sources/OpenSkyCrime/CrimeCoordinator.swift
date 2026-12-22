@@ -81,6 +81,10 @@ public final class CrimeCoordinator {
         didSet { conditionRevision &+= 1 }
     }
 
+    /// The victims an object struck last, such as a trap: their death has no killer
+    /// (docs/skyrim/physics/traps.md#the-cause-of-a-trap).
+    var struckWithoutKiller: Set<ReferenceKey> = []
+
     /// The player's assault charge on each victim, and how many blows landed since.
     var assaultBlows: [ReferenceKey: AssaultBlows] = [:]
 
@@ -251,6 +255,7 @@ public final class CrimeCoordinator {
         wasHostile: Bool,
         aggressor: ReferenceKey = .player
     ) {
+        struckWithoutKiller.remove(target)
         guard aggressor == .player else {
             reportActorAssault(on: target, by: aggressor)
             return
@@ -266,12 +271,16 @@ public final class CrimeCoordinator {
         TrespassAndNames(owner: self).note(outcome, as: "Assault")
     }
 
+    public func noteStrikeWithoutKiller(on victim: ReferenceKey) {
+        struckWithoutKiller.insert(victim)
+    }
+
     /// A death is murder when the player struck the victim first, or a teammate that
     /// struck first killed it: the player answers for both. A one-hit kill is murder
     /// only (docs/skyrim/crime/bounty.md), so its assault is taken back.
     public func reportMurder(of victim: ReferenceKey, by killer: ReferenceKey? = nil) {
         guard
-            victim != .player,
+            victim != .player, killer != nil || !struckWithoutKiller.contains(victim),
             assaultedActors.contains(victim) || isTeammateMurder(of: victim, by: killer),
             murders[victim] == nil,
             let reporter

@@ -176,8 +176,8 @@ The running number lets references that shared a cause share it again after a lo
 the position too. A cause does not run out with time or distance. It only stops counting when its
 actor no longer exists.
 
-Projectiles and explosions copy the cause of the reference that made them, and make one when it has
-none, so a trap's arrows and blasts carry it too.
+The explosion of a trap's projectile copies the cause that the trap has at that moment. The arrow or
+dart itself carries none ([the cause of a trap](../physics/traps.md#the-cause-of-a-trap)).
 
 The cause counts only when a hit has no attacker of its own, such as a trap or hazard hit. The game
 reads it near the end of the hit, after the damage, the stagger, the block, and the pain steps. So
@@ -188,8 +188,9 @@ actor too.
 
 With an NPC as the cause:
 
-1. Nothing happens when the victim is dead or has no AI, or when the cause is the victim itself or
-   an actor without AI data.
+1. Nothing happens when the victim is dead, is a ghost, or has no AI, or when the cause is the
+   victim itself or an actor without AI data. A cause that holds a weapon with the "Non-hostile"
+   flag in its right hand gets no reaction either. The flag is read from what it holds now.
 2. The [friendly hit counts](../ai/hostility.md#friendly-fire) are not used. They exist only for
    hits by the player, so the first hit counts.
 3. When the victim is not in combat with that NPC, an assault crime is made, with the NPC as the
@@ -202,8 +203,9 @@ With an NPC as the cause:
 With the player as the cause, the friendly hit counts apply, and the assault gives a bounty. An
 actor with the "ignore friendly hits" flag then allows 1,000 hits.
 
-Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a dart
-trap. A dart hits a guard, and the guard treats the player as the attacker.
+Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a swinging
+mace. The mace hits a guard, and the guard treats the player as the attacker. From a dart trap with
+the same script, the dart hits the guard and nobody is blamed.
 
 ### PlayGamebryoAnimation
 

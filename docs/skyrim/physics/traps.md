@@ -84,7 +84,29 @@ The aggressor that `OnHit` gets is an actor or None. It is never the trap:
 | A magic effect that starts on the target | Its caster, or the actor blamed for it. With no such actor, or when it is the target itself, `OnHit` is not sent |
 | An explosion | The actor set as its cause, by [`SetActorCause`](../scripting/papyrus-world-reads.md#setactorcause) or by the actor's own projectile, else None |
 
-For an arrow `OnHit` gets None also when a script set a cause on the trap.
+### The cause of a trap
+
+The attacker of a hit gets the credit for the damage and the death. The cause that a script sets on
+a trap is something else: it only stands in for a missing attacker when the victim reacts.
+
+| Hit | The victim reacts to the cause | Killer |
+| --- | --- | --- |
+| Arrow or dart fired by a trap | No | None |
+| Explosion of such a projectile | Yes | None |
+| Other explosion with a cause and no actor as its owner | Yes | None |
+| Explosion owned by an actor | Yes, to the owner as the full attacker | The owner |
+| Swinging trap body with a cause | Yes | None |
+
+- A weapon shot gets a cause only when an actor shoots it. So the cause of a trap is lost for its
+  arrow or dart: no combat, no alarm, no crime, no killer, and no kill count. When a script sets a
+  cause on the flying projectile itself, the victim does react to that cause.
+- When the projectile explodes, the explosion copies the cause that the trap has at that moment.
+- An explosion that `PlaceAtMe` places has no cause until a script sets one on it.
+- The cause of a swinging body is read from the trap after the damage.
+
+A death from a cause alone has no killer: `OnDying` and `OnDeath` get None, there is no murder, and
+no kill is counted. The hit that kills still records the assault, because the victim reacts in the
+same step.
 
 ## Hazards
 

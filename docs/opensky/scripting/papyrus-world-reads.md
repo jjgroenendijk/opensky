@@ -86,11 +86,15 @@ The damage itself keeps no attacker. With the player as the cause, `GetFriendHit
 and the friend and ally allowances apply. An NPC as the cause gets no allowance and no bounty; the
 alarm decides who fights it.
 
-A shot of `Weapon.Fire` copies the cause of the object that fired it, and hands it to its explosion.
-An explosion of `PlaceAtMe` copies that of its anchor, and one of a destruction stage that of the
-broken object. Their hits then follow the same rules, and their sounds are the cause's detection
-events. `OnHit` gets this actor only for a spell, and None for an arrow
-([traps](../../skyrim/physics/traps.md#the-aggressor-of-a-traps-hit)).
+A shot of `Weapon.Fire` carries no cause, so nobody answers for its hit. When the shot explodes, the
+explosion reads the cause of the object that fired it at that moment. An explosion of `PlaceAtMe`
+has none, and one of a destruction stage takes that of the broken object. The hits of an explosion
+then follow the same rules, and its sounds are the cause's detection events. `OnHit` never gets the
+trap ([traps](../../skyrim/physics/traps.md#the-cause-of-a-trap)).
+
+An object that dealt the last blow is no killer: the death goes to the story, the kill counts, and
+`OnDeath` with None. The crime rules remember that the last blow had no killer, so the death is no
+murder when the player struck the victim earlier.
 
 ### PlayGamebryoAnimation
 

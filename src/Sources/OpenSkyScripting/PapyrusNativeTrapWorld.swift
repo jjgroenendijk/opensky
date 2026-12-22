@@ -101,7 +101,8 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
 
     /// A trap hit names no attacker of its own, so the cause stored on the trap
     /// (`akTrap`) by `SetActorCause` counts as the attacker
-    /// (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause).
+    /// (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause). The blame comes before the
+    /// damage, because a deadly hit still records the assault.
     static func blameCause(
         _ call: PapyrusNativeCall, world: any PapyrusWorldBridge, actor: ReferenceKey,
         damage: Float

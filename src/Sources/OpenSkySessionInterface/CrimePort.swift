@@ -30,6 +30,8 @@ public protocol CrimePort: CrimeArrestSession {
     func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus
     func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict
     func reportAssault(on target: ReferenceKey, wasHostile: Bool, aggressor: ReferenceKey)
+    /// An object struck `victim` and nobody gets its death, so a kill now is no murder.
+    func noteStrikeWithoutKiller(on victim: ReferenceKey)
     @discardableResult func reportLockpicking(of lock: ReferenceKey) -> Int32
     func reportMurder(of victim: ReferenceKey, by killer: ReferenceKey?)
     var reporter: CrimeReporter? { get }

@@ -91,6 +91,9 @@ extension PapyrusNativeFunctions.TrapNatives {
                 return failure(call, "ProcessTrapHit has no Health actor value")
             }
             guard damage > 0 else { return .returned(.none) }
+            PapyrusNativeFunctions.TrapWorldNatives.blameCause(
+                call, world: target.world, actor: target.key, damage: damage
+            )
             guard
                 target.world.roles.actors.damageActorValue(
                     at: Int32(health),
@@ -104,9 +107,6 @@ extension PapyrusNativeFunctions.TrapNatives {
                 call,
                 world: target.world,
                 actor: target.key
-            )
-            PapyrusNativeFunctions.TrapWorldNatives.blameCause(
-                call, world: target.world, actor: target.key, damage: damage
             )
             return .returned(.none)
         }

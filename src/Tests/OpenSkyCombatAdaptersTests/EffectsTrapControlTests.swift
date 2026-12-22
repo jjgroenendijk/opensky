@@ -4,7 +4,9 @@ import Foundation
 import OpenSkyActorsInterface
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
@@ -191,5 +193,64 @@ struct EffectsTrapControlTests {
         host.fakeAiWorld.isAIDisabledResult = true
         adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
         #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+    }
+
+    /// A ghost does not react, and the "Non-hostile" weapon in the player's hand makes no enemy.
+    @Test func aGhostAndANonHostileWeaponMakeNoAssault() throws {
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero
+        )
+        host.fakeCombat.combatHostilityResult = .neutral
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        bridge.actorFlagsResult = .ghost
+        adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
+        bridge.actorFlagsResult = []
+        host.fakeCombat.playerWeaponResult = try Self.nonHostileWeapon()
+        adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+        #expect(host.fakeCrime.noteStrikeWithoutKillerCalls.isEmpty)
+        host.fakeCombat.playerWeaponResult = nil
+        adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.map(\.aggressor) == [.player])
+        #expect(host.fakeCrime.noteStrikeWithoutKillerCalls == [Self.actor])
+    }
+
+    private static func nonHostileWeapon() throws -> Weapon {
+        let stats = ESMFixture.field(
+            "DATA", InventoryFixture.weaponData(value: 25, weight: 9, damage: 7)
+        )
+        let use = ESMFixture.field("DNAM", InventoryFixture.weaponDNAM(
+            animation: 1, speed: 1, reach: 1, flags: 0, moreFlags: 0x1000
+        ))
+        return try Weapon(
+            record: InventoryFixture.record(
+                ESMFixture.record("WEAP", formID: 0x55, data: stats + use)
+            ),
+            localized: false
+        )
+    }
+
+    @Test func onlyAnObjectHandsItsCauseToABlast() throws {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.actorCauseResult = Self.other
+        host.fakeScripts.bridge = bridge
+        #expect(adapter.objectCause(of: .player) == nil)
+        #expect(adapter.objectCause(of: Self.actor) == nil, "no object with this key is placed")
+        host.fakeStreamer.referenceEntryKeyResult = try Self.placedTrap()
+        #expect(adapter.objectCause(of: Self.trap) == Self.other)
+        #expect(bridge.actorCauseCalls == [Self.trap])
+    }
+
+    static func placedTrap() throws -> RuntimeReferenceEntry {
+        var name = Data()
+        name.appendUInt32(0x70)
+        let fields = ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        let placed = try PlacedReference(record: ESMFixture.parseRecord(
+            ESMFixture.record("REFR", formID: 0x30, data: fields)
+        ))
+        return RuntimeReferenceEntry(
+            key: Self.trap, formID: FormID(0x30), isPersistent: true, record: .reference(placed)
+        )
     }
 }

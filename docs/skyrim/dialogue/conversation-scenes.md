@@ -50,17 +50,19 @@ The game checks the pair only while the gap is 0. In an update this comes before
 2. A partner that is in a scene sets the gap to 1 second, so the check runs again a second
    later. The same update then stops that other scene, if it is interruptible. When the other scene
    was a conversation, its end sets the gap to 0, so the check runs again at once.
-3. Else the pair must still be allowed to talk. The speaker has a loaded body, is not the
-   player, is not in dialogue, and is within 3000 units of the player. Both packages allow
-   conversation (flag 0x02). The partner is not in combat, and is not part way into or out of a
-   seat or a bed. Only the speaker needs a loaded body. The partner needs AI process data,
-   which an unloaded persistent actor also has.
+3. Else the pair must still be allowed to talk:
+   - The first actor is at the High level with a loaded body, is not the player, and is within 3000
+     units of the player. It stands or sits, and is not part way into or out of a seat. It says no
+     greeting. Indoors its height differs by less than 90 units from its partner's.
+   - The second actor is not in combat and not asleep. It needs no loaded body, only AI process
+     data, which an unloaded persistent actor also has.
+   - Neither is dead, paralysed, knocked down, or unconscious. Neither talks with the player. Both
+     packages allow conversation (flag 0x02).
 4. When the check fails, the scene stops. A conversation scene stops its quest when it ends
    (`FNAM` flag 0x02), so the quest stops too, and the gap is set to 0.
-5. When it passes, one partner starts the walk to the other: the speaker when its AI allows
-   it, else the partner. In the same update the walk is asked, the gap is drawn, the scene's
-   begin fragment is sent, phase 1 is chosen, and "a conversation plays" is set. The scene stays
-   paused.
+5. When it passes, [one of the pair starts the walk](#who-walks). In the same update the walk is
+   asked, the gap is drawn, the scene's begin fragment is sent, phase 1 is chosen, and "a
+   conversation plays" is set. The scene stays paused.
 
 The scene goes on when the pair has met, with no time limit. The talk distance is
 `iAISocialDistanceToTriggerEvent` (200 units), or `iAIMaxSocialDistance` when the actor sees the
@@ -78,6 +80,28 @@ plays ([facing the listener](scenes.md#facing-the-listener)). A pair that is alr
 at the pair's first AI update. The scene is stopped when one of them gets another current package
 while it waits.
 [Walking together](random-conversations.md#walking-together) describes the walk.
+
+## Who walks
+
+The first actor walks when it asked for the conversation, which means that it sent the `ADIA` event
+itself. In every other case the second actor walks to the first. Examples are a quest that starts in
+another way, and an `ADIA` that `DialogueActivate` sent.
+
+- The mark "asked for it" is used once. The start of the walk clears it, and an actor that leaves
+  the High level loses it.
+- The choice does not look at AI that is off, seats, restraints, or a post to guard. Nothing
+  chooses another walker later. An actor whose AI is off cannot ask, so its partner walks to it.
+- A seated walker stands up only when it is farther away than the talk distance. The one it walks
+  to stays in its seat.
+- An actor that is part way into or out of a seat refuses the walk to it. The scene is already
+  paused then.
+
+A walker that cannot move has no fallback and no time limit. The scene stays paused, and no other
+conversation scene can start, because this one counts as playing. The wait ends in two ways:
+
+- One of the pair gets another package, loses its AI data, or meets an end condition such as death
+  or combat. The scene then ends.
+- The partner comes within the talk distance, while the AI of the walker runs. The scene goes on.
 
 ## The gap
 

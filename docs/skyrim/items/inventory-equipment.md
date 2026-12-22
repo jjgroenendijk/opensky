@@ -91,6 +91,7 @@ pick.
 | Armour or a weapon that is not bound moves between the player and a teammate, either way | Runs |
 | Papyrus `AddItem` on an NPC | Runs |
 | Papyrus `RemoveItem` on an NPC, or the console's | Runs only when the item was worn, the NPC has 3D, and its cell is attached |
+| Papyrus `RemoveAllItems` on an NPC | Does not run. Only the model of an NPC near the player is refreshed |
 | Looting or pickpocketing | Does not run. Only the model is refreshed, so the slot looks empty |
 
 After a `RemoveItem`, an NPC at the High or Middle-high
@@ -101,7 +102,12 @@ The routine has no timer, and the start of combat does not run it. So an NPC tha
 never wears armour it is given, and a dismissed follower goes back to its outfit at its next run.
 
 One step works without the routine: when a weapon is removed from a living NPC that is not fighting,
-and its hand is now empty, the NPC equips its best remaining weapon at once.
+and its hand is now empty, the NPC equips its best remaining weapon at once. `RemoveAllItems` does
+not do this step.
+
+`RemoveAllItems` moves the worn outfit pieces like any other item, so an NPC near the player looks
+naked. It gets the whole outfit again at the next run of the routine, when it holds no marked piece
+any more, and leveled entries are rolled again.
 
 A dead NPC whose cell loads:
 

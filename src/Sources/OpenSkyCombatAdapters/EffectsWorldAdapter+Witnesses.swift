@@ -197,6 +197,10 @@ extension EffectsWorldAdapter {
         trapControl.incomingStagger(strength, on: actor)
     }
 
+    public func objectCause(of maker: ReferenceKey) -> ReferenceKey? {
+        blasts.objectCause(of: maker)
+    }
+
     public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         trapBlame.noteTrapHit(on: victim, by: cause, damage: damage)
     }

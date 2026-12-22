@@ -33,6 +33,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var ownershipVerdictCalls: [ReferenceKey] = []
     public var ownershipVerdictResult: OwnershipVerdict?
     public var reportAssaultCalls: [ReportAssaultCall] = []
+    public var noteStrikeWithoutKillerCalls: [ReferenceKey] = []
     public var reportLockpickingCalls: [ReferenceKey] = []
     public var reportLockpickingResult: Int32 = 0
     public var reportMurderCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
@@ -153,6 +154,10 @@ nonisolated extension FakeCrimePort {
             wasHostile: wasHostile,
             aggressor: aggressor
         ))
+    }
+
+    public func noteStrikeWithoutKiller(on victim: ReferenceKey) {
+        noteStrikeWithoutKillerCalls.append(victim)
     }
 
     @discardableResult
