@@ -2,6 +2,7 @@
 // with the resident ACHRs and advances it on the game clock. The selection
 // rules live in `ActorPackageRuntime`. See docs/opensky/core/coordinators.md.
 
+public import OpenSkyCombatInterface
 public import OpenSkyConditions
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -29,6 +30,10 @@ public protocol PackageWorld: AnyObject {
     func packageActorEnergy(_ actor: ReferenceKey) -> Float?
     /// The interior or the worldspace the actor stands in. Nil when it is not known.
     func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace?
+    /// What a guard knows of its intruder.
+    func packageActorAwareness(
+        of actor: ReferenceKey, toward target: ReferenceKey
+    ) -> AggroAwareness
     /// How the actor moves now: sprint and sneak make a follower match it.
     func packageActorGait(_ actor: ReferenceKey) -> LocomotionGait?
     /// The world point a package location names, or nil when OpenSky cannot place it.

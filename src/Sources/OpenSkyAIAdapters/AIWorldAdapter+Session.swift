@@ -112,7 +112,7 @@ struct AIRecordReads {
         }
         let settings = provider.gameSettings
         var data = PackageSessionData(store: store, conditionFunctions: .standard)
-        data.guardWarnings = GuardWarningSettings.resolve(store: settings)
+        data.guardWarnings = AggroWarningSettings.resolve(store: settings)
         data.sandboxSettings = SandboxSettings.resolve(store: settings)
         data.bumpSettings = BumpReactionSettings.resolve(store: settings)
         data.followSettings = FollowSettings.resolve(store: settings)

@@ -1,6 +1,7 @@
 // The session side of one actor's procedure tree: branch conditions read the live
 // context, and parameters resolve through the package world.
 
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyWorldConditionFunctions
@@ -17,7 +18,7 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
     let values: [Int8: Package.DataValue]
     let translation: FormIDTranslation?
     let seed: UInt64
-    var guardWarnings = GuardWarningSettings.vanilla
+    var guardWarnings = AggroWarningSettings.vanilla
     var sandboxSettings = SandboxSettings.vanilla
     /// Builds the context the branch conditions read; a coordinator shares one per frame.
     let makeContext: () -> ConditionContext

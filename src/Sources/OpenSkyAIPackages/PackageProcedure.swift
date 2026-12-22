@@ -133,7 +133,7 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     /// False when the procedure has no place or target to walk to, so it acts where it is.
     var walks = true
     /// The spacing of a Guard procedure's warnings, from the install.
-    var guardWarnings = GuardWarningSettings.vanilla
+    var guardWarnings = AggroWarningSettings.vanilla
     /// The cell a Guard procedure keeps, when its place names a cell and no reference.
     var areaCell: FormID?
     public var sandbox: PackageSandboxSetup?

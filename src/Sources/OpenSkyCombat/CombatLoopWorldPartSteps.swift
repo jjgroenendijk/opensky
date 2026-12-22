@@ -90,6 +90,7 @@ extension CombatLoopWorldPart {
             runtime.tuning.skillUses = data.skillUses
             runtime.tuning.staggers = data.staggers
             runtime.tuning.danger = data.danger
+            runtime.tuning.warnings = data.warnings
             runtime.friendlyFire = CombatLoopRuntime.FriendlyFire(settings: data.friendlyFire)
             runtime.combatAI = data.combatAI
             runtime.tuning.powerAttacks = data.powerAttacks

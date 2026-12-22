@@ -14,13 +14,17 @@ struct PackageProcedureGuardTests {
 
     /// A guard at the origin: attack inside 100 units, an area of 500, warn inside 900.
     private func guardMachine(
-        interval: Float = GuardWarningSettings.vanilla.warningSeconds, areaCell: FormID? = nil
+        interval: Float = AggroWarningSettings.vanilla.warningSeconds, areaCell: FormID? = nil,
+        isAtReference: Bool = false
     ) -> PackageProcedureMachine {
         var setup = PackageProcedureSetup(
             kind: .guardArea, center: .zero, destination: .zero, radius: 500
         )
         setup.guardWarnings.warningSeconds = interval
         setup.areaCell = areaCell
+        if isAtReference {
+            setup.placeReference = PackagePlaceReference(key: .player, kind: .other)
+        }
         setup.watched = Self.intruder
         setup.near = 100
         setup.far = 900
@@ -63,7 +67,7 @@ struct PackageProcedureGuardTests {
     private func senseAfterInterval(
         _ machine: inout PackageProcedureMachine, at x: Float
     ) -> [PackageProcedureCommand] {
-        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
+        _ = machine.handle(.tick(AggroWarningSettings.vanilla.warningSeconds))
         return sense(&machine, at: x)
     }
 
@@ -136,7 +140,7 @@ struct PackageProcedureGuardTests {
     @Test func aSilentGuardStillCountsTheWarning() {
         var machine = guardMachine()
         _ = sense(&machine, at: 300)
-        _ = machine.handle(.tick(GuardWarningSettings.vanilla.warningSeconds))
+        _ = machine.handle(.tick(AggroWarningSettings.vanilla.warningSeconds))
         var away = PackageSenses(actor: .zero, watched: [300, 0, 0])
         away.facesWatched = false
         #expect(
@@ -147,14 +151,49 @@ struct PackageProcedureGuardTests {
         #expect(machine.guardWatch.warnings == 1)
     }
 
-    /// A cell has no centre, so the guard warns whoever is inside it, near or far.
-    @Test func aGuardOfACellWarnsInsideTheCell() {
+    /// A whole cell has no limit, so every warning counts. The attack distance runs from
+    /// the guard.
+    @Test func aGuardOfACellCountsEveryWarning() {
         var machine = guardMachine(areaCell: FormID(0x800))
-        #expect(sense(&machine, at: 50).isEmpty)
-        var inside = PackageSenses(actor: .zero, watched: [9000, 0, 0])
-        inside.isInsideArea = true
-        #expect(sense(&machine, inside) == [.act(.threaten(Self.intruder))])
+        #expect(sense(&machine, at: 9000) == [.act(.threaten(Self.intruder))])
         #expect(machine.guardWatch.zone == .warnOrAttack)
+        let near = PackageSenses(actor: [9000, 0, 0], watched: [9050, 0, 0])
+        #expect(sense(&machine, near).last == .act(.attack(Self.intruder, startsCombat: true)))
+    }
+
+    /// With a centre reference the distances run from it, and else from the guard itself.
+    @Test func theDistancesOfAPointRunFromTheGuard() {
+        let senses = PackageSenses(actor: [800, 0, 0], watched: [850, 0, 0])
+        var point = guardMachine()
+        #expect(sense(&point, senses) == [.act(.attack(Self.intruder, startsCombat: true))])
+        var reference = guardMachine(isAtReference: true)
+        #expect(sense(&reference, senses) == [.act(.threaten(Self.intruder))])
+        #expect(reference.guardWatch.zone == .warn)
+    }
+
+    /// The first search is round the point. After that the point's cell counts as inside.
+    @Test func aWarningGuardOfAPointKeepsAnIntruderInItsCell() {
+        var machine = guardMachine()
+        var senses = PackageSenses(actor: .zero, watched: [2000, 0, 0])
+        senses.isInsideArea = true
+        #expect(sense(&machine, senses).isEmpty)
+        #expect(sense(&machine, at: 700) == [.act(.threaten(Self.intruder))])
+        #expect(sense(&machine, senses).isEmpty)
+        #expect(machine.guardWatch.zone == .warnOrAttack)
+    }
+
+    /// The guard must notice the intruder first, and speaks only while it detects it.
+    @Test func aGuardWarnsOnlyWhomItKnowsOf() {
+        var machine = guardMachine()
+        var senses = PackageSenses(actor: .zero, watched: [300, 0, 0])
+        senses.awareness = .unaware
+        #expect(sense(&machine, senses).isEmpty)
+        senses.awareness = .noticed
+        #expect(sense(&machine, senses) == [.act(.threaten(Self.intruder))])
+        _ = machine.handle(.tick(AggroRadiusRule.forgetSeconds))
+        #expect(sense(&machine, senses) == [.act(.warn(Self.intruder, speaks: false))])
+        _ = machine.handle(.tick(0.1))
+        #expect(sense(&machine, senses) == [.act(.endWarning(Self.intruder, sheathes: true))])
     }
 
     @Test func aFollowerMatchesItsTargetsGait() {

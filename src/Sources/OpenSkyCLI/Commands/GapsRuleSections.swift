@@ -71,7 +71,7 @@ extension GapsGatherer {
             _ = FriendlyFireSettings.resolve(store: store)
             _ = CombatAISettings.resolve(store: store)
             _ = DoorSettings.resolve(store: store)
-            _ = GuardWarningSettings.resolve(store: store)
+            _ = AggroWarningSettings.resolve(store: store)
             _ = SpeechTimerSettings.resolve(store: store)
             _ = MeleeSkillUseSettings.resolve(store: store)
             _ = ArrowSettings.resolve(store: store)

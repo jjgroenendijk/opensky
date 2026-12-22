@@ -1,6 +1,7 @@
 // A package location resolved to a world point, and the reference it follows
 // (docs/skyrim/formats/packages.md, docs/skyrim/ai/sandbox.md).
 
+public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
@@ -43,6 +44,12 @@ nonisolated public struct PackagePlace: Equatable, Sendable {
 extension PackageWorld {
     public func packageReferenceKind(_: ReferenceKey) -> PackagePlaceReference.Kind {
         .other
+    }
+
+    public func packageActorAwareness(
+        of _: ReferenceKey, toward _: ReferenceKey
+    ) -> AggroAwareness {
+        .detected
     }
 
     public func packageNextPlace(after _: ReferenceKey) -> PackagePlaceStep? {
