@@ -48,6 +48,13 @@ social timers count in it too.
 The runtime compares what each held actor does with the last frame, and tests the behaviour flags
 only when something began or ended. After a load, the first frame only looks.
 
+## Skipped and ended actions
+
+The action step tries in each frame to start the actions of the phase that have not started. An
+action whose actor talks to the player is passed over, so it starts when the talk is over. The start
+time of a running timer moves on by each frame it is skipped, which holds its clock. A package, or a
+line whose length is known, is done in the first action step that finds its actor dead.
+
 ## Emotion
 
 The scene gives each actor it holds one emotion, and `FaceMorphCoordinator` keeps it. The
