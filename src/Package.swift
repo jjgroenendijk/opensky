@@ -598,12 +598,14 @@ targets += feature(
 targets += feature(
     "OpenSkyFactions",
     dependencies: [
-        "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyWorldState", "OpenSkyActorsInterface"
+        "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyWorldState", "OpenSkyActorsInterface",
+        "OpenSkyScriptingInterface"
     ],
     tests: [
         "OpenSkyFeaturesTesting", "OpenSkyFormatsTesting", "OpenSkyActorsInterface",
         "OpenSkyConditions", "OpenSkyFactionsFixtures",
-        "OpenSkyFactionsInterface", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyWorldState"
+        "OpenSkyFactionsInterface", "OpenSkyFormatsESM", "OpenSkyGameData",
+        "OpenSkyScriptingInterface", "OpenSkyWorldState"
     ]
 )
 targets += feature(
@@ -1509,6 +1511,7 @@ targets += composition(
         "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
         "OpenSkyFactionsInterface",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyInventoryInterface",
+        "OpenSkyMagicInterface",
         "OpenSkyMenusInterface", "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyPlayer",
         "OpenSkyProgressionInterface", "OpenSkyQuests", "OpenSkyQuestsInterface",
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyRuntimeState", "OpenSkyScriptingInterface",
@@ -1520,7 +1523,8 @@ targets += composition(
         "OpenSkyCombatInterface", "OpenSkyConditions",
         "OpenSkyCrime", "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
         "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
-        "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyMenusInterface",
+        "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyMagicInterface",
+        "OpenSkyMenusInterface",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuests", "OpenSkyQuestsInterface",
         "OpenSkyRendering", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
         "OpenSkySessionTesting", "OpenSkyWorldInterface", "OpenSkyWorldState"

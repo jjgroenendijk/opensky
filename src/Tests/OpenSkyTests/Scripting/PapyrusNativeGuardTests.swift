@@ -166,6 +166,32 @@ struct PapyrusNativeGuardTests {
         ) == .returned(.none))
     }
 
+    @Test func setCrimeFactionJoinsATrackingFactionAndNoneClears() throws {
+        let fixture = try fixture()
+        let actor = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
+        func state() -> ScriptedReferenceState {
+            fixture.session.bridge.scriptState.scriptedState(of: actor)
+        }
+        func set(_ faction: PapyrusValue) {
+            #expect(call(
+                "Actor", "SetCrimeFaction", fixture, receiver: fixture.actor, arguments: [faction]
+            ) == .returned(.none))
+        }
+        let guards = CrimeFixture.key(CrimeFixture.Factions.guards)
+        let ignoring = try #require(fixture.session.bridge.objectHandle(for: guards))
+        set(.object(ignoring))
+        #expect(state().form(ScriptedStateName.crimeFaction) == nil)
+
+        set(.object(fixture.faction))
+        #expect(state().form(ScriptedStateName.crimeFaction) == hold)
+        let runtime = try #require(fixture.session.bridge.natives.faction.runtime(actor))
+        #expect(runtime.rank(of: actor, in: hold) == 0)
+
+        set(.none)
+        #expect(state().form(ScriptedStateName.crimeFaction) == nil)
+        #expect(state().flag(ScriptedStateName.noCrimeFaction) == true)
+    }
+
     @Test func isGuardNeedsTheGuardFactionAndACrimeFaction() throws {
         let guardian = try fixture()
         #expect(call("Actor", "IsGuard", guardian, receiver: guardian.actor, returnType: .boolean)

@@ -331,7 +331,9 @@ public final class CrimeCoordinator {
         guard let reporter else { return 0 }
         let verdict = reporter.verdict(on: lock)
         guard verdict.isTheft, let owner = verdict.owner else { return 0 }
-        let outcome = reporter.reportTrespass(in: crimeCell(of: lock), owner: owner)
+        let outcome = reporter.reportTrespass(
+            in: crimeCell(of: lock), owner: owner, picksLock: true
+        )
         TrespassAndNames(owner: self).note(outcome, as: "Lockpicking")
         return outcome.gold
     }

@@ -42,6 +42,8 @@ nonisolated public struct PerceptionObserver: Equatable, Sendable {
     public var ambush: DetectionAmbushArea?
     /// Its reaction to the player is Ally or Friend.
     public var isFriendToPlayer = false
+    /// Left out of the test for the player's highest detection.
+    public var isOffStealthMeter = false
 
     public var name: String {
         label.text

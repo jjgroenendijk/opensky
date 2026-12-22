@@ -10,6 +10,7 @@ import OpenSkyActorsInterface
 public import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyScriptingInterface
 public import OpenSkyWorldState
 
 /// Reads and mutates faction memberships on top of a `WorldStateStore`, and
@@ -187,9 +188,17 @@ public struct FactionRuntime: FactionAccess {
         )
     }
 
-    /// The crime faction `holder` reports crimes to: its `CRIF` resolved against
+    /// The crime faction `holder` reports crimes to: what a script set, else its `CRIF`
+    /// resolved against
     /// the load order. Nil for the player, a generated actor, and an unknown link.
     public func crimeFaction(of holder: ActorValueHolder) -> ReferenceKey? {
+        let scripted = worldState.component(ScriptedReferenceState.self, for: holder.key)
+        if scripted?.flag(ScriptedStateName.noCrimeFaction) == true {
+            return nil
+        }
+        if let faction = scripted?.form(ScriptedStateName.crimeFaction) {
+            return faction
+        }
         guard
             let pluginName,
             let link = baseline(for: holder).crimeFaction,

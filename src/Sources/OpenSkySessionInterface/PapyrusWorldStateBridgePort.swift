@@ -96,6 +96,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     ) -> Bool
     var perkFragments: any PapyrusPerkFragmentRunning { get }
     func scriptedState(of key: ReferenceKey) -> ScriptedReferenceState
+    /// Whether the test for the player's highest detection leaves `actor` out.
+    func isOffStealthMeter(_ actor: ReferenceKey) -> Bool
     func scriptedStateResolution() -> ScriptedStateConditionResolution
     @discardableResult func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool
     var silentDeath: ReferenceKey? { get }

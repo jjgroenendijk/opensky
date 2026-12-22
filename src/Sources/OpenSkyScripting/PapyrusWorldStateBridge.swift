@@ -501,6 +501,8 @@ extension PapyrusWorldStateBridge {
         public var triggerRepeatElapsed: Float = 0
         /// Activate children still waiting out their `XAPR` delay, in the order they were queued.
         public var delayedActivations: [DelayedActivation] = []
+        /// The last script state the conditions got, and the revisions it was built from.
+        var scriptedResolution: (stamp: [UInt64], value: ScriptedStateConditionResolution)?
         /// The actor `KillSilent` is killing, so the host skips the story-manager `KILL` event.
         public var silentDeath: ReferenceKey?
         /// The first journal entry `queueInventoryEvents` has not read; nil before its first call.

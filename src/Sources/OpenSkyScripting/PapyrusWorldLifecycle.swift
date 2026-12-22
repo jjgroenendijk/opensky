@@ -27,6 +27,7 @@ extension PapyrusWorldRuntime.Lifecycle {
         formIDResolver: FormIDResolver,
         firstIntegration: Bool
     ) {
+        world.attachCount += 1
         let scripts = references.sortedEntries().flatMap(attachedScripts(of:))
             .filter { !$0.isRemoved }
         let names = scripts.map(\.name) + targetScripts(of: scripts, resolver: formIDResolver)

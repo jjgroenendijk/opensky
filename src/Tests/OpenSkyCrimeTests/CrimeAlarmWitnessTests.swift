@@ -11,11 +11,17 @@ struct CrimeAlarmWitnessTests {
 
     @Test func everyWitnessRaisesAnAlarmByDefault() {
         #expect(NoCrimeWitnesses().raisesAlarm(Self.witness))
-        #expect(PerceptionCrimeWitnesses(perception: nil).raisesAlarm(Self.witness))
+        #expect(PerceptionCrimeWitnesses(
+            perception: nil, isOffStealthMeter: { _ in false }
+        ).raisesAlarm(Self.witness))
     }
 
     @Test func aWitnessWithoutACrimeFactionRaisesNone() {
-        let witnesses = PerceptionCrimeWitnesses(perception: nil, hasCrimeFaction: { _ in false })
+        let witnesses = PerceptionCrimeWitnesses(
+            perception: nil, hasCrimeFaction: { _ in false },
+            isOffStealthMeter: { $0 == Self.witness }
+        )
+        #expect(witnesses.isOffStealthMeter(Self.witness))
         #expect(!witnesses.raisesAlarm(Self.witness))
         #expect(witnesses.witnesses(of: Self.witness).isEmpty)
     }
