@@ -23,6 +23,19 @@ extension StillCombatWorld {
         0
     }
 
+    /// A world without the player's melee state has no weapon to match.
+    public var combatPlayerWeaponOut: Bool {
+        false
+    }
+
+    public func combatPathPoint(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func combatPathEnd(of _: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
+        nil
+    }
+
     /// A world without movers keeps the pace a walk started with.
     public func repaceCombatActor(
         _: ReferenceKey, to _: SIMD3<Float>, pace _: CombatPace

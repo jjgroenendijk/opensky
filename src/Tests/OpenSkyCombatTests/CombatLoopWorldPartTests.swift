@@ -233,6 +233,16 @@ struct CombatLoopWorldPartTests {
         #expect(part.combatWalkRunSpeeds(of: Self.foe) == CombatWalkRunSpeeds(walk: 80, run: 370))
     }
 
+    /// Motion without paths of its own walks straight there and knows no path end.
+    @Test func aWalkWithinAToleranceReachesTheMover() {
+        let part = Self.coordinator(FakeCoordinatorWorld()).loopWorld
+        let point = SIMD3<Float>(3, 0, 0)
+        let plain = part.moveCombatActor(Self.foe, to: point, pace: nil)
+        #expect(part.moveCombatActor(Self.foe, to: point, pace: nil, within: 50) == plain)
+        #expect(part.combatPathEnd(of: Self.foe, to: point) == nil)
+        #expect(part.combatPathPoint(of: Self.foe) == nil)
+    }
+
     @Test func anActorWithoutValuesIsUnaggressive() {
         let world = FakeCoordinatorWorld()
         let part = Self.coordinator(world).loopWorld
