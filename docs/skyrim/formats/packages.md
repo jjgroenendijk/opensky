@@ -99,13 +99,46 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
   update under a package without the flag.
 - **Ignore combat.** The actor stays in combat, but its combat behaviour waits while the
   package runs. It goes on under a package without the flag.
-- **Weapons unequipped.** The actor sheathes a drawn weapon when the package is applied. When
-  a package without the flag replaces it, the actor equips its best weapon again. When combat
-  starts under the flag and without ignore combat, it equips its best weapon.
-- **Weapon drawn.** Each package update equips the best weapon and draws it, except while the
-  actor sits, sleeps, or uses furniture. Under a package without the flag, the next update
-  sheathes it, unless another rule keeps it out: a follower within
-  `fAIDistanceTeammateDrawWeapon` (2,000) of a player with a drawn weapon keeps it drawn.
+
+#### Weapon flags
+
+The flags are always those of the package that runs now, with the changes of the present branch.
+
+**Weapon drawn.** At each update of an actor at the High
+[AI process level](../ai/ai-process-levels.md), the game looks for a reason to hold the weapon:
+
+- the actor is in combat, whatever the flags say;
+- its package has the flag;
+- it is a follower within `fAIDistanceTeammateDrawWeapon` (2,000) of a player with a drawn weapon,
+  and has no other special duty;
+- the game itself asks for it, such as during a warning after a crime.
+
+With a reason, the actor draws, but only while its sit state is 0 and no other special action runs.
+Before that it equips its best weapon, but only when the right hand is empty. With no reason, it
+puts a drawn weapon away in the same update. So the first High update under a package without the
+flag sheathes. An actor with furniture recorded neither draws nor sheathes, and a dead one does
+nothing.
+
+At the Middle-low and Low levels there is no weapon work at each update, and none was found at
+Middle-high. An actor that becomes High under a package with the flag draws.
+
+**Weapons unequipped** acts at these moments:
+
+- **A step of the tree starts.** The game makes the running flags again: the package's flags with
+  the changes of that branch. With the flag, an actor that is not in combat and whose weapon is
+  fully drawn sheathes it.
+- **A Travel step ends at High.** The actor takes the items out of both hands, once for each Travel
+  step, and most likely its ammunition too.
+- **The game dresses the actor again.** It leaves weapons out.
+- **A package without the flag replaces it.** The actor equips its best weapon at once, in the
+  update of the pick, also at Middle-high.
+- **Combat starts** without the ignore combat flag. The actor equips its best weapon.
+
+Example: a guard's patrol has weapon drawn, and his next package is a sandbox without it. He
+sheathes at his first update in the sandbox. When he already sits then, he keeps the weapon as it
+is.
+
+### Flags the game sets or ignores
 
 The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package runs. Nothing reads
 `0x10`, `0x20`, `0x100`, `0x1000`, or the wear sleep outfit flag `0x20000000`, so a package puts no
