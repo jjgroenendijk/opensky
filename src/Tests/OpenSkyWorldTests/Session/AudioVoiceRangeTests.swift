@@ -137,6 +137,7 @@ struct AudioVoiceRangeTests {
         #expect(audio.standing(of: Self.speaker, options: inHead) == noCategory)
         #expect(audio.standing(of: .player, options: .standard).isDialoguePartner)
         let own = SpokenLineOptions(outputModel: FormID(0x42))
+        #expect(audio.standing(of: Self.speaker, options: own) == feet)
         #expect(!audio.standing(of: .player, options: own).isDialoguePartner)
         world.partner = Self.speaker
         #expect(audio.standing(of: Self.speaker, options: .standard).isDialoguePartner)

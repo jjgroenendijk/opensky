@@ -53,7 +53,7 @@ nonisolated public struct VoiceMix: Equatable, Sendable {
         }
 
         var isTurnedDown: Bool {
-            !isDialoguePartner && !isNear
+            !isDialoguePartner && distance != nil && !isNear
         }
     }
 
