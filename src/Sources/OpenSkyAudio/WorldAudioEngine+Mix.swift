@@ -64,7 +64,8 @@ extension WorldAudioEngine {
     private func voiceLevel(
         of source: ActiveAudioSource, in mix: SoundCategoryMix
     ) -> SoundCategoryLevel {
-        guard !source.standing.hasNoCategory else { return SoundCategoryLevel(gain: 1, paused: false) }
+        guard !source.standing.hasNoCategory
+        else { return SoundCategoryLevel(gain: 1, paused: false) }
         let voice = voiceMix.level(of: source.id)
         let partner = mix.level(of: mix.roles[.dialogueVoice])
         let other = mix.level(of: mix.roles[.nonDialogueVoice])

@@ -93,6 +93,22 @@ struct StoryScriptedSayTests {
         #expect(host.fakeSubtitles.sayAroundCalls.count == 4, "each line that is heard")
     }
 
+    /// The line itself also waits out `fSpeechDelay`; its text does not.
+    @Test func theTextOfATalkingObjectStaysForTheSubtitleDelay() throws {
+        host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
+            key: Self.speaker, formID: FormID(0x20), isPersistent: true,
+            record: .reference(PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+                "REFR", formID: 0x20,
+                data: ESMFixture.field("NAME", ESMFixture.u32(0x30))
+                    + ESMFixture.field("DATA", Data(count: 24))
+            ))))
+        )
+        let info = try DialogueFixture.info(Data())
+        let lines = adapter.frames.scriptedSay.sceneLines
+        #expect(lines.lineDuration(of: info, speaker: Self.speaker) == 8.1)
+        #expect(lines.nonActorSeconds(of: info, speaker: Self.speaker) == 8)
+    }
+
     /// The range of a scene line follows the output model of its own `INFO`.
     @Test func theRangeOfASceneLineIsAskedWithItsOwnModel() throws {
         let info = try DialogueFixture.info(
