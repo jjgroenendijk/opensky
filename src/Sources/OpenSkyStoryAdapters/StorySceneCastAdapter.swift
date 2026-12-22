@@ -25,6 +25,7 @@ import OpenSkyWorldState
 /// What `StorySceneCastAdapter` reads from the session.
 @MainActor
 public protocol StorySceneCastHost: AnyObject, SendableMetatype {
+    var aiWorld: any AIWorldPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
     var magic: any MagicPort { get }
@@ -129,8 +130,11 @@ extension StorySceneCastAdapter {
     }
 
     public func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
-        game.storyManager.social.meetForScene(
-            speaker: speaker, partner: partner, now: sceneSeconds
+        // The speaker walks, or the partner when the speaker's AI is off.
+        let (walker, waiting) = game.aiWorld.isAIDisabled(speaker)
+            ? (partner, speaker) : (speaker, partner)
+        return game.storyManager.social.meetForScene(
+            speaker: walker, partner: waiting, now: sceneSeconds
         )
     }
 

@@ -19,7 +19,8 @@ An actor with the "end on death" flag ends the scene also while the gap runs.
 When its turn comes, four things happen in one frame. The scene draws the next gap from 10 to 30
 seconds. It holds its actors, sends its begin fragment, and asks the
 [social pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring the pair
-together. The first partner walks to the second. The scene is then in the stage `held`, with no
+together. The first partner walks to the second. When a script turned the first one's AI off, the
+second walks instead. The scene is then in the stage `held`, with no
 time limit. It goes on when the walker is nearer than the talk distance and its path ends within 100
 units of the partner. The walker then takes its last steps while the scene plays, and turns its body
 to the partner where it stops. It ends when a partner dies or gets another current package.
