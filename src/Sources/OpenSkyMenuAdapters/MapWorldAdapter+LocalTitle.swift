@@ -1,4 +1,4 @@
-// The title over the local map: docs/skyrim/quests/cleared-locations.md#turning-cleared.
+// The title over the local map: docs/skyrim/ui/local-map.md#title.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -15,7 +15,7 @@ extension MapWorldAdapter {
         let store = game.menuRecords?.locationStore
         let name = streamer.isInterior
             ? streamer.playerCellNames.cell
-            : location.flatMap { store?.location($0)?.location.name }
+            : location.map { store?.location($0)?.location.name } ?? streamer.playerCellNames.world
         return LocalMapTitle(
             name: sites.text(name) ?? "",
             isCleared: location.map { id in
@@ -24,12 +24,22 @@ extension MapWorldAdapter {
         )
     }
 
-    /// The `XLCN` location of the cell the player stands in.
+    /// The location of the player's cell: its encounter zone's, else its own, else the world's.
     private var playerLocation: ResolvedFormID? {
         guard
             let current = game.streamer.currentCellLocation,
             let scene = game.streamer.residentScene(at: current)
         else { return nil }
-        return game.runtimeStateWorld.location(of: scene.locationKey)
+        return zoneLocation(of: scene) ?? game.runtimeStateWorld.location(of: scene.locationKey)
+    }
+
+    private func zoneLocation(of scene: any CellScenePort) -> ResolvedFormID? {
+        guard
+            let records = game.menuRecords, let link = scene.encounterZone,
+            let plugin = scene.ownerPluginName,
+            let zone = records.encounterZones?.resolve(link, fromPlugin: plugin),
+            let location = zone.zone.location
+        else { return nil }
+        return records.locationStore?.resolvedID(location, fromPlugin: zone.sourcePlugin)
     }
 }
