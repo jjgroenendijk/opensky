@@ -16,8 +16,6 @@ extension CellStreamer {
     /// A door build that takes longer counts as failed, so a stuck build does not trap
     /// the player behind the cover.
     static let doorTransitionLimitSeconds: Float = 60
-    /// How long a used door may take to report "Open"; OpenSky's value.
-    static let openEventLimitSeconds: Float = 5
 }
 
 /// A door build that did not finish inside `CellStreamer.doorTransitionLimitSeconds`.
@@ -49,7 +47,6 @@ extension CellStreamer.TransitionSteps {
             return [timeout]
         }
         startFoundRandomDoor()
-        startOverdueFade()
         guard
             streamer.doorState.fadeAtOpen == nil, streamer.doorState.doorTransitionHold <= 0
             || streamer.interiorRebuildInFlight
@@ -74,12 +71,12 @@ extension CellStreamer.TransitionSteps {
         }
     }
 
-    /// The door swings open. The fade starts when its graph reports "Open", and at once for a
-    /// door with no graph and for an automatic door
+    /// The door swings open. The fade starts when its `Open` sequence ends, and at once for a
+    /// door without one and for an automatic door
     /// (docs/skyrim/world/doors.md#the-load-door-fade).
     func startDoorMotion(_ interaction: PlacedInteraction, fade: DoorFade) {
-        let reportsOpen = streamer.events.onLoadDoorUsed?(interaction.reference) ?? false
-        if reportsOpen, !interaction.isAutomaticDoor {
+        let waitsForOpen = streamer.events.onLoadDoorUsed?(interaction.reference) ?? false
+        if waitsForOpen, !interaction.isAutomaticDoor {
             streamer.doorState.fadeAtOpen = (interaction.reference, fade)
         } else {
             startFade(fade)
@@ -90,19 +87,30 @@ extension CellStreamer.TransitionSteps {
         ))
     }
 
-    /// A door's graph reported "Open". Only the door in use starts a fade.
+    /// A door's `Open` sequence ended. Only the door in use starts a fade.
     func loadDoorOpened(_ door: FormID) {
         guard let waiting = streamer.doorState.fadeAtOpen, waiting.door == door else { return }
         startFade(waiting.fade)
     }
 
-    /// Fades for a door whose graph never reported "Open", such as one that unloaded.
-    private func startOverdueFade() {
-        guard
-            let waiting = streamer.doorState.fadeAtOpen,
-            streamer.doorState.doorTransitionWait > CellStreamer.openEventLimitSeconds
+    /// The door in use left before it was open, so it moves nobody.
+    func loadDoorLeft(_ door: FormID) {
+        guard streamer.doorState.fadeAtOpen?.door == door else { return }
+        abandonOpeningDoor()
+    }
+
+    /// Gives up the transition of a door that still opens. The build behind it is dropped.
+    private func abandonOpeningDoor() {
+        guard streamer.doorState.fadeAtOpen != nil, let door = streamer.transitionInFlight
         else { return }
-        startFade(waiting.fade)
+        streamer.doorState.fadeAtOpen = nil
+        streamer.transitionInFlight = nil
+        streamer.doorState.abandonedDoors.insert(door)
+        let finished = streamer.doorState.heldDoorTransitions
+        streamer.doorState.heldDoorTransitions = []
+        finished.forEach { _ = dropIfAbandoned($0) }
+        emitDoorMotion(.cancelled, interaction: streamer.doorState.doorMotionInteraction)
+        streamer.doorState.doorMotionInteraction = nil
     }
 
     /// The scene swaps only once the view is black.
@@ -246,6 +254,10 @@ extension CellStreamer.TransitionSteps {
 
     private func request(from sourceDoor: FormID, randomDoorFade: DoorFade?) -> Bool {
         abandonInteriorRebuild()
+        // The player stays free while a door opens, so another door can go first.
+        if streamer.doorState.fadeAtOpen?.door != sourceDoor {
+            abandonOpeningDoor()
+        }
         guard streamer.transitionInFlight == nil else { return false }
         streamer.transitionInFlight = sourceDoor
         streamer.doorState.doorTransitionHold = 0

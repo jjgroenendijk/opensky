@@ -14,7 +14,10 @@ enum SequenceDoorFixture {
     /// Blocks: 0 root, 1 leaf, 2 to 5 the two interpolators and their keys, 6 the open
     /// text keys, 7 `Open`, 8 `Close`. `leafShape` makes the shape under the leaf from the
     /// index of its shader block; the shape and the shader follow the sequences.
-    static func file(withClose: Bool = true, leafShape: ((Int32) -> Data)? = nil) -> Data {
+    static func file(
+        withClose: Bool = true, openCycle: ControllerCycle = .clamp,
+        leafShape: ((Int32) -> Data)? = nil
+    ) -> Data {
         let shapeIndex: Int32 = withClose ? 9 : 8
         var blocks = [
             NIFFixture.Block("NiNode", NIFFixture.niNode(
@@ -29,7 +32,9 @@ enum SequenceDoorFixture {
             NIFFixture.Block("NiTransformInterpolator", interpolator(data: 5)),
             NIFFixture.Block("NiTransformData", rise(from: 100, to: 0)),
             NIFFixture.Block("NiTextKeyExtraData", textKeys()),
-            NIFFixture.Block("NiControllerSequence", sequence(name: 2, interpolator: 2, keys: 6))
+            NIFFixture.Block("NiControllerSequence", sequence(
+                name: 2, interpolator: 2, keys: 6, cycle: openCycle
+            ))
         ]
         if withClose {
             blocks.append(NIFFixture.Block(
@@ -82,8 +87,10 @@ enum SequenceDoorFixture {
         return out
     }
 
-    /// One controlled block on `Leaf`, then weight, text keys, clamp, frequency 1, 0 to 1 s.
-    private static func sequence(name: UInt32, interpolator: UInt32, keys: Int32) -> Data {
+    /// One controlled block on `Leaf`, then weight, text keys, cycle, frequency 1, 0 to 1 s.
+    private static func sequence(
+        name: UInt32, interpolator: UInt32, keys: Int32, cycle: ControllerCycle = .clamp
+    ) -> Data {
         var out = Data()
         out.appendUInt32(name)
         out.appendUInt32(1)
@@ -96,7 +103,7 @@ enum SequenceDoorFixture {
         }
         out.appendFloat32(1)
         out.appendUInt32(UInt32(bitPattern: keys))
-        out.appendUInt32(2)
+        out.appendUInt32(UInt32(cycle.rawValue))
         out.appendFloat32(1)
         out.appendFloat32(0)
         out.appendFloat32(1)

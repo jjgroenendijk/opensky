@@ -8,6 +8,9 @@ nonisolated public final class FakeSequenceDoorPort: SequenceDoorPort {
     public var openStateCodeCalls: [UInt32] = []
     public var openStateCodeResult: Int32?
     public var swingOpenCalls: [UInt32] = []
+    public var swingOpenResult = false
+    public var isLoadDoorMovingCalls: [UInt32] = []
+    public var isLoadDoorMovingResult = false
     public var syncCallCount = 0
     public var syncResult: [SequenceDoorCommand] = []
     public var tickCalls: [Float] = []
@@ -22,8 +25,14 @@ nonisolated extension FakeSequenceDoorPort {
         return openStateCodeResult
     }
 
-    public func swingOpen(_ reference: UInt32) {
+    public func swingOpen(_ reference: UInt32) -> Bool {
         swingOpenCalls.append(reference)
+        return swingOpenResult
+    }
+
+    public func isLoadDoorMoving(_ reference: UInt32) -> Bool {
+        isLoadDoorMovingCalls.append(reference)
+        return isLoadDoorMovingResult
     }
 
     public func sync() -> [SequenceDoorCommand] {

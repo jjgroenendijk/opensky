@@ -52,11 +52,13 @@ nonisolated public struct SequenceDoorMotion: Equatable, Sendable {
         let sequence = rig.sequence(motion)
         let timing = sequence.timing
         let next = time + max(deltaTime, 0) * max(timing.frequency, .ulpOfOne)
-        let finished = next >= timing.stopTime
+        let atStop = next >= timing.stopTime
+        // Only a sequence that plays once ends.
+        let finished = atStop && timing.cycle == .clamp
         let passed = sequence.textKeys.filter { key in
-            key.time >= time && (finished || key.time < next)
+            key.time >= time && (atStop || key.time < next)
         }
-        time = min(next, timing.stopTime)
+        time = atStop && !finished ? timing.startTime : min(next, timing.stopTime)
         if finished {
             phase = phase == .opening ? .open : .closed
         }

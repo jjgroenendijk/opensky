@@ -56,6 +56,10 @@ extension CellStreamer {
         transitions.loadDoorOpened(door)
     }
 
+    public func loadDoorLeft(_ door: FormID) {
+        transitions.loadDoorLeft(door)
+    }
+
     public func referenceEntry(key: ReferenceKey) -> RuntimeReferenceEntry? {
         residents.referenceEntry(key: key)
     }
