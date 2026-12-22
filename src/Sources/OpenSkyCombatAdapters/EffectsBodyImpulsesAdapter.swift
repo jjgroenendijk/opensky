@@ -73,6 +73,14 @@ extension EffectsBodyImpulsesAdapter {
         )
     }
 
+    /// Knocked down and not getting up yet.
+    func isOnGround(_ actor: ReferenceKey) -> Bool {
+        if case .down = game.ragdoll.knockdowns.phases[actor] {
+            return true
+        }
+        return false
+    }
+
     /// The living: a corpse lies in its ragdoll.
     public func impulseActors() -> [MeleeTarget] {
         splashesAndActors.impulseActors()

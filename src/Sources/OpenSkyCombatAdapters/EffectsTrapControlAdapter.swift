@@ -29,7 +29,6 @@ public protocol EffectsTrapControlHost: AnyObject, SendableMetatype {
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var perception: any PerceptionPort { get }
-    var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -221,8 +220,7 @@ extension EffectsTrapControlAdapter {
         let scripted = game.scripts.bridge?.scriptedState(of: actor)
         let facts = actor == .player
             ? game.combat.playerActionFacts : game.combat.loop?.actionFacts(of: actor)
-        let isDown = if case .down = game.ragdoll.knockdowns.phases[actor] { true } else { false }
-        return isDown
+        return bodyImpulses.isOnGround(actor)
             || facts?.isStaggered == true
             || game.magic.archetypeActions.influence(of: actor).isParalysed
             || game.worldState.component(ActorDeathState.self, for: actor)?.isDead == true

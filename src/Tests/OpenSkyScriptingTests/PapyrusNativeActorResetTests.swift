@@ -3,6 +3,7 @@
 import OpenSkyActorsInterface
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface

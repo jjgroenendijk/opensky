@@ -4,6 +4,8 @@ import OpenSkyFormatsESM
 import OpenSkyRendering
 import OpenSkyScripting
 public import OpenSkySessionInterface
+import OpenSkyWorldInterface
+import OpenSkyWorldState
 
 /// What `ScriptBodyFadeAdapter` reads from the session.
 @MainActor

@@ -1,7 +1,6 @@
 // The story world fires story events, drives scenes, and fills the story natives.
 
 import Foundation
-import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsCore

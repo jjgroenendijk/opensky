@@ -1,6 +1,7 @@
 // UESP Skyrim:Crime: a victim killed by one blow costs the murder bounty only.
 // A second blow before the death keeps the assault.
 
+import OpenSkyConditions
 @testable import OpenSkyCrime
 import OpenSkyCrimeFixtures
 @testable import OpenSkyCrimeInterface
