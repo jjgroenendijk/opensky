@@ -52,6 +52,9 @@ struct RendererRetiredRigTests {
         #expect(renderer.sceneReferenceFades.isOn)
         renderer.frameInput.localMapLook = LocalMapLook(fog: nil)
         #expect(!renderer.sceneReferenceFades.isOn)
+        #expect(renderer.effectiveRenderLayers.contains(.terrain))
+        renderer.frameInput.localMapLook = LocalMapLook(fog: nil, hidesLand: true)
+        #expect(renderer.effectiveRenderLayers == .statics)
     }
 
     private static func crate(device: any MTLDevice) throws -> RenderPlacement {

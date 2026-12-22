@@ -8,7 +8,8 @@ import OpenSkyTerrain
 import OpenSkyWorldInterface
 
 extension CellStreamer {
-    /// An exterior waits for its whole grid, because its cells load one after another.
+    /// Runs before the update moves the grid, and takes the cells that are in. A grid that
+    /// loads from nothing is waited for, as behind the game's loading screen.
     func measureAreaBounds() {
         if let interiorScene {
             areaBounds.measure(
@@ -20,7 +21,8 @@ extension CellStreamer {
         let place = LoadedAreaBounds.Place(
             worldspace: worldspaceEditorID, cell: .exterior(grid.center)
         )
-        guard !areaBounds.isMeasured(place), coverage.nearGridResolved else { return }
+        gridWasResolved = gridWasResolved || coverage.nearGridResolved
+        guard !areaBounds.isMeasured(place), gridWasResolved else { return }
         areaBounds.measure(place, cells: grid.desiredCells.compactMap { coordinate in
             (composition.cells[coordinate] ?? stagedCells[coordinate]).map { Self.measured($0) }
         })

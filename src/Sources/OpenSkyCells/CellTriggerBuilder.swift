@@ -61,10 +61,8 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
             )
             let walls = solidPrimitives(refs: resolved.references)
             var solid = doors.fixed.adding(walls)
-            solid.fixedBodyBounds = walls
-                .reduce(products.collision.fixedBodyBounds) { whole, wall in
-                    whole?.union(wall.bounds) ?? wall.bounds
-                }
+            solid.fixedBodyBounds = Self.markerBodyBounds(refs: resolved.references)
+                .reduce(products.collision.fixedBodyBounds) { $0?.union($1) ?? $1 }
             return CellCollisionBuild(
                 staticCollision: solid,
                 triggerVolumes: buildTriggerVolumes(
@@ -168,6 +166,27 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 ),
                 geometry: geometry
             )
+        }
+    }
+
+    /// `CollisionMarker`, the only base whose `XPRM` shape is a fixed body.
+    private static let collisionMarker = FormID(0x000021)
+
+    /// The boxes of the invisible walls, on every layer (docs/skyrim/ui/local-map.md).
+    nonisolated private static func markerBodyBounds(refs: [PlacedReference]) -> [ModelBounds] {
+        refs.flatMap { ref -> [ModelBounds] in
+            guard
+                ref.base == collisionMarker, ref.details.links["XATR"] == nil,
+                let geometry = ref.primitive.flatMap(triggerGeometry(of:))
+            else { return [] }
+            return StaticCollisionShape.placed(
+                reference: ref.formID,
+                transform: MatrixMath.placement(
+                    position: ref.placement.position, rotation: ref.placement.rotation,
+                    scale: ref.scale
+                ),
+                geometry: geometry
+            ).map(\.bounds)
         }
     }
 

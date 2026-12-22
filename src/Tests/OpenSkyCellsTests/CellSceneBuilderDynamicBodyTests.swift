@@ -142,6 +142,10 @@ extension CellSceneBuilderTests {
     func aStaticBaseKeepsItsSimulatedBodyFixed() throws {
         try writeLooseFile(
             "meshes/clutter/antlers.nif",
+            Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics, bsxFlags: 0x2)
+        )
+        try writeLooseFile(
+            "meshes/clutter/bare.nif",
             Self.clutterNIF(motionSystem: 4, dynamics: Self.movableDynamics)
         )
         let device = try #require(Self.device)
@@ -153,6 +157,14 @@ extension CellSceneBuilderTests {
             device: device
         )
         builder.simulatesDynamicBodies = true
+        var bare = CellCollisionPlacement(
+            reference: FormID(0x201), modelPath: "clutter\\bare.nif",
+            transform: matrix_identity_float4x4
+        )
+        bare.isStatic = true
+        #expect(builder.collisionBuilder.buildCollisionProducts(
+            placements: [bare], location: .exterior(CellCoordinate(x: 6, y: -2))
+        ).collision.fixedBodyBounds == nil, "a static without the Havok flag fixes nothing")
 
         let scene = try builder.buildScene(
             worldspaceEditorID: "Tamriel", gridX: 6, gridY: -2
@@ -260,10 +272,21 @@ extension CellSceneBuilderTests {
         )
         #expect(fixed.collision.fixedBodyBounds != nil)
         placement.hasScriptedMotion = true
+        placement.motionType = .keyframed
         let scripted = builder.collisionBuilder.buildCollisionProducts(
             placements: [placement], location: location
         )
         #expect(scripted.collision.fixedBodyBounds == nil)
+        placement.motionType = .dynamic
+        let moving = builder.collisionBuilder.buildCollisionProducts(
+            placements: [placement], location: location
+        )
+        #expect(moving.collision.fixedBodyBounds != nil, "a body without mass never moves")
+        placement.isAttached = true
+        let attached = builder.collisionBuilder.buildCollisionProducts(
+            placements: [placement], location: location
+        )
+        #expect(attached.collision.fixedBodyBounds == nil)
     }
 
     /// The same movable body with geometry hanging off the node, because the
@@ -299,17 +322,19 @@ extension CellSceneBuilderTests {
 
     private static func clutterNIF(
         motionSystem: UInt8,
-        dynamics: NIFCollisionFixture.Dynamics
+        dynamics: NIFCollisionFixture.Dynamics,
+        bsxFlags: UInt32 = 0
     ) -> Data {
         NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(
-                prefix: NIFFixture.avObjectPrefix(collisionRef: 1)
+                prefix: NIFFixture.avObjectPrefix(extraDataRefs: [4], collisionRef: 1)
             )),
             .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(body: 2)),
             .init("bhkRigidBody", NIFCollisionFixture.rigidBody(
                 shape: 3, motionSystem: motionSystem, dynamics: dynamics
             )),
-            .init("bhkSphereShape", NIFCollisionFixture.sphere(radius: 1))
+            .init("bhkSphereShape", NIFCollisionFixture.sphere(radius: 1)),
+            .init("BSXFlags", NIFBlockFixture.extraData(NIFBlockFixture.uint32(bsxFlags)))
         ])
     }
 }

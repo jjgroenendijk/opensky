@@ -70,8 +70,34 @@ struct CellStreamerAreaBoundsTests {
             Self.scene(fixedBodies: Self.box(10), landHeight: 7)
         ))
         streamer.update(cameraPosition: camera)
+        #expect(streamer.areaBounds.land == nil, "the check runs before the update")
+        streamer.update(cameraPosition: camera)
         #expect(streamer.areaBounds.land?.max == SIMD3(4096, 4096, 7))
         #expect(streamer.areaBounds.fixedBodies == Self.box(10))
+    }
+
+    /// The measure after a border comes in the next update, from the cells that are in.
+    @Test func aCellThatLoadsAfterTheBorderDoesNotCount() throws {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        let first = CellStreamerFixture.coordinate(0, 0)
+        let second = CellStreamerFixture.coordinate(1, 0)
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: first))
+        try runner.complete(first, with: .success(Self.scene(
+            fixedBodies: Self.box(10), landHeight: 7
+        )))
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: first))
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: second))
+        let old = streamer.areaBounds
+        #expect(old.land != nil)
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: second))
+        #expect(streamer.areaBounds == old, "no cell of the new grid is in, so the old box stays")
+        try runner.complete(second, with: .success(Self.scene(
+            fixedBodies: Self.box(20), landHeight: 9
+        )))
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: second))
+        streamer.update(cameraPosition: CellGridManager.cellCenter(of: second))
+        #expect(streamer.areaBounds.land?.max.z == 9)
     }
 
     @Test func aPlaceWithoutLandKeepsTheOldLand() {

@@ -10,6 +10,7 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMenuAdapters
 import OpenSkyMenusInterface
+import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import Testing
@@ -76,9 +77,10 @@ struct MapMessageWorldTests {
         #expect(map.localMapBounds?.max == SIMD3(2600, 2400, 300))
     }
 
-    @Test func aWorldWithoutLandscapeIsMeasuredLikeAnInterior() throws {
+    /// Its fixed bodies count, but nothing grows. Fixed dimensions (0x40) hide the land.
+    @Test func aWorldWithoutLandscapeTakesItsFixedBodies() throws {
         let world = ESMFixture.recordBytes("WRLD", formID: 0x3C, fields: [
-            ("EDID", ESMFixture.zstring("Sovngarde")), ("DATA", ESMFixture.u8(0x10))
+            ("EDID", ESMFixture.zstring("Sovngarde")), ("DATA", ESMFixture.u8(0x50))
         ])
         let records = FakeMenuRecords()
         records.menuRecords = try MenuRecordData(
@@ -97,7 +99,14 @@ struct MapMessageWorldTests {
         )
         host.fakeStreamer.areaBounds = boxes
         let map = MapWorldAdapter(game: host)
-        #expect(map.localMapBounds?.max == SIMD3(2001, 2001, 1))
+        #expect(map.localMapBounds?.max == .one)
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        map.setLocalMapLook(LocalMapLook(fog: nil))
+        #expect(session.localMapLook?.hidesLand == true)
+        host.fakeStreamer.isInterior = true
+        map.setLocalMapLook(LocalMapLook(fog: nil))
+        #expect(session.localMapLook?.hidesLand == false)
     }
 
     @Test func withoutASessionTravelIsRefused() {

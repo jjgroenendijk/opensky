@@ -32,18 +32,22 @@ extension MapWorldAdapter.HostCalls {
         game.streamer.isInterior ? nil : game.streamer.worldspaceEditorID
     }
 
-    /// The land outdoors. An interior, or a world without landscape, takes its fixed bodies,
-    /// grown on each horizontal side.
+    /// The land outdoors, or the fixed bodies of a world without landscape. An interior takes
+    /// its fixed bodies, grown on each horizontal side.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
         let boxes = game.streamer.areaBounds
-        let world = game.menuRecords?.menuRecords?.worldspaces[game.streamer.worldspaceEditorID]
-        let measuresBodies = game.streamer.isInterior
-            || world?.flags.contains(.noLandscape) == true
-        guard measuresBodies else {
-            return boxes.land.map { ($0.min, $0.max) }
+        guard game.streamer.isInterior else {
+            let bodies = worldFlags.contains(.noLandscape)
+            return (bodies ? boxes.fixedBodies : boxes.land).map { ($0.min, $0.max) }
         }
         let margin = SIMD3(SIMD2(repeating: LocalMapCamera.interiorMargin), 0)
         return boxes.fixedBodies.map { ($0.min - margin, $0.max + margin) }
+    }
+
+    /// The flags of the exterior the streamer holds.
+    private var worldFlags: Worldspace.Flags {
+        let name = game.streamer.worldspaceEditorID
+        return game.menuRecords?.menuRecords?.worldspaces[name]?.flags ?? []
     }
 
     /// The map camera is a world map view when it has perspective.
@@ -60,6 +64,8 @@ extension MapWorldAdapter.HostCalls {
     }
 
     func setLocalMapLook(_ look: LocalMapLook?) {
+        var look = look
+        look?.hidesLand = !game.streamer.isInterior && worldFlags.contains(.fixedDimensions)
         game.gameSession?.localMapLook = look
     }
 
@@ -70,10 +76,7 @@ extension MapWorldAdapter.HostCalls {
         if let interior = game.streamer.interiorScene {
             scenes = [interior]
         } else {
-            let world = game.menuRecords?.menuRecords?.worldspaces[
-                game.streamer.worldspaceEditorID
-            ]
-            guard world?.flags.contains(.fixedDimensions) == true else { return 0 }
+            guard worldFlags.contains(.fixedDimensions) else { return 0 }
             scenes = game.streamer.composition.cells.keys.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
                 .compactMap { game.streamer.composition.cells[$0] }
         }

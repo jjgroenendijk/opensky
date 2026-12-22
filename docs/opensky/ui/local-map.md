@@ -18,10 +18,11 @@ and no distance fog.
 - A wheel event zooms by 0.1 of the zoom range, and a held trigger by 0.03 a frame: the right
   trigger in, the left out. A trigger counts as fully pulled. A trackpad's 10 points count as
   one wheel event.
-- The bounds are measured in the streamer, for each new interior and each new centre cell. Cells
-  load one after another, so an exterior is measured once its whole grid is in.
-- A collision body counts as fixed when it has no mass or belongs to a static, and does not lie on
-  the animated layer.
+- The bounds are measured in the streamer, at the start of its update. A grid that loads from
+  nothing, as after a teleport, is measured once it is whole, because the game shows a loading
+  screen until then. After a border is crossed, the cells that are in count.
+- The collision build decides which bodies are fixed, and the ready collision model keeps the mesh's
+  Havok flag for it.
 - No reference fades by distance in this view, because the eye is far above all of them.
 - Only land and statics draw; actors, effects, grass, and the sky do not. A moved object that
   is a static still draws.

@@ -51,6 +51,7 @@ nonisolated extension NIFFile {
                 decodeFailures: failures
             )
             model.currentPlanes = scene.currentPlanes
+            model.hasHavokFlag = file.bsxFlags.contains(.havok)
             return model
         }
 

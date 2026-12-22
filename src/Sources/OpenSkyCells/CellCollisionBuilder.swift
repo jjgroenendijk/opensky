@@ -27,10 +27,12 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public let scale: Float
     /// The motion type a script set, which overrides the model's own.
     public var motionType: ReferenceMotionType?
-    /// A script set the motion type, so no body of the reference keeps its own.
+    /// A script set `motionType`, not the base.
     public var hasScriptedMotion = false
-    /// The base is a `STAT`, which never moves.
+    /// The base is a `STAT` or `SCOL`, which fixes every body of a mesh with the Havok flag.
     public var isStatic = false
+    /// The reference hangs from another one (`XATR`), which makes its bodies keyframed.
+    public var isAttached = false
     /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
     public var isNavmeshObstacle = false
 
@@ -244,7 +246,8 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             // such as wall-mounted antlers (CK wiki, Bethesda Tutorial Clutter).
             placement.motionType = motionTypes[ref.formID]
                 ?? (base.recordType == "STAT" ? .keyframed : nil)
-            placement.isStatic = base.recordType == "STAT"
+            placement.isStatic = ["STAT", "SCOL"].contains(base.recordType)
+            placement.isAttached = ref.details.links["XATR"] != nil
             placement.hasScriptedMotion = motionTypes[ref.formID] != nil
             placement.isNavmeshObstacle = base.isNavmeshObstacle
             return placement

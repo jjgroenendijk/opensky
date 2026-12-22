@@ -89,6 +89,28 @@ struct NIFRigidBodyDynamicsTests {
         #expect(decoded.dynamics.isSimulated == expected)
     }
 
+    /// The game's own numbers: 4 keyframed, 5 fixed. The layer decides without a mass.
+    @Test(arguments: [
+        (UInt8(5), Float(10), UInt8(1), true),
+        (UInt8(4), Float(10), UInt8(1), false),
+        (UInt8(2), Float(0), UInt8(1), true),
+        (UInt8(4), Float(0), UInt8(15), true),
+        (UInt8(4), Float(0), UInt8(2), false),
+        (UInt8(5), Float(0), UInt8(28), true),
+        (UInt8(5), Float(0), UInt8(14), false),
+        (UInt8(5), Float(0), UInt8(29), false)
+    ])
+    func theLayerDecidesForABodyWithoutMass(
+        motionSystem: UInt8, mass: Float, layer: UInt8, expected: Bool
+    ) throws {
+        var dynamics = NIFCollisionFixture.Dynamics()
+        dynamics.mass = mass
+        let decoded = try #require(
+            model(dynamics: dynamics, motionSystem: motionSystem, layer: layer).bodies.first
+        )
+        #expect(decoded.isFixed == expected)
+    }
+
     /// An unknown motion byte is preserved rather than clamped, so a modded
     /// value is visible to the census instead of silently becoming static.
     @Test func preservesUnknownMotionSystemByte() throws {
@@ -113,7 +135,8 @@ struct NIFRigidBodyDynamicsTests {
 
     private func model(
         dynamics: NIFCollisionFixture.Dynamics = NIFCollisionFixture.Dynamics(),
-        motionSystem: UInt8 = 7
+        motionSystem: UInt8 = 7,
+        layer: UInt8 = 1
     ) throws -> NIFCollisionModel {
         try NIFFile(data: NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(
@@ -122,6 +145,7 @@ struct NIFRigidBodyDynamicsTests {
             .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(body: 2)),
             .init("bhkRigidBody", NIFCollisionFixture.rigidBody(
                 shape: 3,
+                rigidLayer: layer,
                 motionSystem: motionSystem,
                 dynamics: dynamics
             )),
