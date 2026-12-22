@@ -88,9 +88,18 @@ struct ActiveEffectEndingTests {
     @Test func dispelWithKeywordsEndsEffectsThatShareOne() throws {
         var runtime = try Self.runtime()
         ActiveEffectFixture.apply(&runtime, [Self.entry(Self.shield), Self.entry(Self.lasting)])
-        ActiveEffectFixture.apply(&runtime, [Self.entry(Self.ward)])
+        _ = runtime.apply(
+            [Self.entry(Self.ward)], fromPlugin: "Base.esm", source: Self.enchantment, on: .player
+        )
         #expect(runtime.active(on: .player).count == 2)
         #expect(runtime.tally.dispelled == 1)
+    }
+
+    @Test func dispelWithKeywordsKeepsEffectsOfTheSameSpell() throws {
+        var runtime = try Self.runtime()
+        ActiveEffectFixture.apply(&runtime, [Self.entry(Self.shield), Self.entry(Self.ward)])
+        #expect(runtime.active(on: .player).count == 2)
+        #expect(runtime.tally.dispelled == 0)
     }
 
     @Test func aSingleInstanceEffectEndsTheOneBeforeIt() throws {

@@ -73,11 +73,30 @@ struct CombatFrenzyTests {
         let (runtime, world) = Self.frenziedFight()
         runtime.setHostility(.hostile, on: Self.bandit)
         world.influences[Self.bandit] = ActorMagicInfluence(isFrightened: true)
-        Fixture.run(runtime, seconds: 0.5)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
         #expect(runtime.phase(of: Self.bandit) == .fleeing)
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
 
         world.influences[Self.citizen] = nil
         Fixture.run(runtime, seconds: 0.5)
         #expect(runtime.phase(of: Self.bandit) == .idle)
+    }
+
+    /// The bandit sees the player as well, so its flight goes on without a break.
+    @Test func anActorThatFleesFromAnotherFoeTooFleesOn() {
+        let (runtime, world) = Self.frenziedFight()
+        runtime.setHostility(.hostile, on: Self.bandit)
+        world.awareness[Self.bandit] = .detected(at: world.player.feet)
+        world.influences[Self.bandit] = ActorMagicInfluence(isFrightened: true)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        #expect(runtime.phase(of: Self.bandit) == .fleeing)
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
+        let fights = runtime.behaviors[Self.bandit]?.fightCount
+
+        world.influences[Self.citizen] = nil
+        Fixture.run(runtime, seconds: 0.5)
+        #expect(runtime.phase(of: Self.bandit) == .fleeing)
+        #expect(runtime.behaviors[Self.bandit]?.fightCount == fights)
+        #expect(!world.packageResumes.contains(Self.bandit))
     }
 }

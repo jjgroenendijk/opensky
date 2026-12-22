@@ -38,7 +38,7 @@ extension CombatFightJoining {
         return true
     }
 
-    /// Nobody fights or flees from `key` any more. One that has no other fight leaves combat.
+    /// Nobody fights or flees from `key` any more. One with no other foe leaves combat.
     private func dropAsTarget(
         _ key: ReferenceKey, hostility: [ReferenceKey: ActorHostility], world: any CombatLoopWorld
     ) {
@@ -54,9 +54,26 @@ extension CombatFightJoining {
             let fightsOn = hostility[attacker] == .hostile || owner.frenzied.contains(attacker)
                 || owner.commanders[attacker] != nil
                 || owner.scannedFoes[attacker]?.isEmpty == false
-            if owner.phase(of: attacker) == .fleeing || !fightsOn {
+            let staysIn = owner.phase(of: attacker) == .fleeing
+                ? knowsAnotherFoe(attacker, isHostileToPlayer: fightsOn, world: world)
+                : fightsOn
+            if !staysIn {
                 CombatLoopRuntime.FightSteps(owner: owner).endFight(of: attacker, world: world)
             }
         }
+    }
+
+    /// Whether `key` still has a foe to flee from: one it detects, or one that fights it.
+    private func knowsAnotherFoe(
+        _ key: ReferenceKey, isHostileToPlayer: Bool, world: any CombatLoopWorld
+    ) -> Bool {
+        let player = world.combatPlayer.key
+        let detected = owner.scannedFoes[key, default: []].map(\.target)
+            + owner.aggroFoePairs.filter { $0.observer == key }.map(\.target)
+            + (isHostileToPlayer ? [player] : [])
+        return detected.contains { world.combatAwareness(of: key, toward: $0).isDetected }
+            || owner.targets.contains {
+                $0.value == key && owner.behaviors[$0.key]?.isEngaged == true
+            }
     }
 }
