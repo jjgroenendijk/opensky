@@ -100,6 +100,20 @@ struct CellStreamerPhysicsTests {
         #expect(streamer.dynamicBodies.body(for: .generated(1))?.position.z == fallen)
     }
 
+    /// A cell without a landscape gives the height the game uses in its place.
+    @Test
+    func theLandHeightComesFromTheStreamedCell() {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        let coordinate = CellStreamerFixture.coordinate(0, 0)
+        let place = SIMD2<Float>(100, 100)
+        #expect(streamer.collision.landHeight(at: place) == nil)
+        var scene = CellStreamerFixture.cellScene(location: .exterior(coordinate))
+        scene.heightWithoutLandscape = -2048
+        Self.integrate(streamer, runner: runner, at: coordinate, scene: scene)
+        #expect(streamer.collision.landHeight(at: place) == -2048)
+    }
+
     /// A moving body is visible to the ordinary collision query, and the solver
     /// is handed only the static half so a body is never its own obstacle.
     @Test

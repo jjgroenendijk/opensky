@@ -8,6 +8,7 @@ import OpenSkyFactionsInterface
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyWorldState
 import Testing
 
@@ -76,6 +77,25 @@ struct FavourAllowanceTests {
     @Test func aWorldWithNoFavourTestLetsNoCrimePass() {
         let event = CrimeEvent(kind: .trespass, perpetrator: .player)
         #expect(!World().ignoresCrime(event, witness: .player))
+    }
+
+    @Test func aWorldWithNoCrimeFactionsLetsNobodyChargeABeastChange() {
+        #expect(World().beastChangeFaction(witness: Self.friend) == nil)
+    }
+
+    @Test func aWorldThatCannotTellNamesNoFriendTrespasserOrUniqueOwner() {
+        let owner = ReferenceOwner.actor(Self.friend)
+        #expect(!World().isPlayerFriend(of: owner))
+        #expect(!World().isTrespassing(.player))
+        #expect(!World().isUniqueOwner(Self.friend, owner))
+    }
+
+    @Test func anInventoryWithoutOwnersHoldsNothingStolen() throws {
+        let inventory = try FakeCrimeInventory()
+        let holder = InventoryHolder(key: .player, owner: .player, cell: nil)
+        try inventory.add(Self.cheap, count: 2, to: holder)
+        #expect(inventory.judgedInventory(of: holder) == inventory.inventory(of: holder))
+        #expect(!inventory.isStolen(Self.cheap, copy: ItemCopy()))
     }
 
     @Test func eachRankHasItsSettingAndAnAcquaintanceNone() {

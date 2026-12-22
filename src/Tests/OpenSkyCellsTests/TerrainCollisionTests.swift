@@ -63,6 +63,14 @@ struct TerrainCollisionTests {
     }
 
     @Test
+    func theLandHeightComesFromTheResidentCell() throws {
+        let composition = try Self.composition(heights: [10, 20])
+        #expect(composition.landHeight(at: SIMD2(100, 100)) == 10)
+        #expect(composition.landHeight(at: SIMD2(4200, 100)) == 20)
+        #expect(composition.landHeight(at: SIMD2(-100, 100)) == nil)
+    }
+
+    @Test
     func aBoxDroppedOnBareGroundRestsOnIt() throws {
         let composition = try Self.composition(heights: [500])
         let world = DynamicStepWorld(staticCandidates: { bounds in

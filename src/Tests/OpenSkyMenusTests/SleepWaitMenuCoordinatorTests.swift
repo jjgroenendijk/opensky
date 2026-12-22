@@ -172,6 +172,16 @@ struct SleepWaitMenuCoordinatorTests {
         #expect(events.events == [.wait(hours: 5), .cancel])
     }
 
+    @Test func thePassedHourMovesTheMovieSlider() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let clip = SWFDisplayObject(content: .clip(nil))
+        clip.name = "SleepWaitMenu_mc"
+        runtime.root.addChild(clip, atDepth: 1)
+        let log = MenuMovieCallLog(runtime: runtime, names: ["modifySliderValue"], on: clip)
+        SleepWaitMenuMovieBridge.moveSlider(by: -1, runtime: runtime)
+        #expect(log.arguments(of: "modifySliderValue") == [.integer(-1)])
+    }
+
     @Test func aBedOpensTheRestMenuAndNamesItselfToTheRefusalCheck() {
         let world = FakeSleepWaitWorld()
         let menu = SleepWaitMenuCoordinator(menuMode: MenuModeController(), world: world)

@@ -26,4 +26,13 @@ struct WorldDataStoresRecordsTests {
         stores.rules.lockTrapData.lockpickItem = FormID(0xA)
         #expect(stores.lockpickItem == FormID(0xA))
     }
+
+    @Test func theEncounterZonesComeFromTheRules() {
+        var stores = WorldDataStores(
+            scriptFormIDResolver: FormIDResolver(pluginName: "Base.esm", masters: [])
+        )
+        #expect(stores.encounterZones == nil)
+        stores.rules.encounterZoneStore = EncounterZoneStore(plugins: [])
+        #expect(stores.encounterZones != nil)
+    }
 }
