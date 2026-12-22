@@ -106,6 +106,9 @@ extension PackageCoordinator {
                     }
                     host.step(actor, with: .sensed(senses), leaf: leaf)
                 }
+                if let machine {
+                    followPlace(of: machine, actor: actor, leaf: leaf)
+                }
                 if
                     let machine, let feet = world?.packageActorPosition(actor),
                     machine.hasReachedArea(feet)
@@ -124,6 +127,20 @@ extension PackageCoordinator {
                 }
                 host.step(actor, with: .tick(delta), leaf: leaf)
             }
+        }
+
+        /// Tells the procedure where the reference of its place stands now. A reference
+        /// that is not loaded leaves the place where it was.
+        private func followPlace(
+            of machine: PackageProcedureMachine, actor: ReferenceKey, leaf: Int
+        ) {
+            guard
+                let world = host.world, let reference = machine.placeReference,
+                let feet = world.packageActorPosition(actor)
+            else { return }
+            let point = world.packageActorPosition(reference.key) ?? machine.center
+            guard machine.needsPlace(point) else { return }
+            host.step(actor, with: .placed(point, actor: feet), leaf: leaf)
         }
 
         /// A guard that warns also turns to its intruder.
@@ -179,7 +196,7 @@ extension PackageCoordinator {
                         world?.unseatPackageActor(actor, from: seat)
                     }
                     world?.packageSandboxActivityEnded(activity, actor: actor)
-                case .seekActivities, .reserveSeat:
+                case .seekActivities, .seekNextPlace, .reserveSeat:
                     answerSandbox(tagged, actor: actor)
                 }
             }
@@ -190,6 +207,10 @@ extension PackageCoordinator {
             if case let .seekActivities(request) = tagged.command {
                 let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
                 host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)
+            }
+            if case let .seekNextPlace(reference) = tagged.command {
+                let next = world?.packageNextPlace(after: reference)
+                host.step(actor, with: .nextPlaceFound(next), leaf: tagged.leaf)
             }
             if case let .reserveSeat(furniture, index) = tagged.command {
                 let seat = world?.packageSandboxSeat(for: actor, in: furniture, index: index)

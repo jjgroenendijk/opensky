@@ -13,6 +13,7 @@ protocol PackageInputResolving {
     func place(of location: Package.Location) -> PackagePlace?
     func reference(of target: Package.Target) -> ReferenceKey?
     func position(of reference: ReferenceKey) -> SIMD3<Float>?
+    func kind(of reference: ReferenceKey) -> PackagePlaceReference.Kind
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]?
     func seat(in furniture: ReferenceKey, animation: UInt16) -> PackageSeat?
     /// Whether the actor already sits in `seat`, so a sit there needs no walk.
@@ -20,6 +21,10 @@ protocol PackageInputResolving {
 }
 
 extension PackageInputResolving {
+    func kind(of _: ReferenceKey) -> PackagePlaceReference.Kind {
+        .other
+    }
+
     func sitsIn(_: PackageSeat) -> Bool {
         false
     }
@@ -155,9 +160,11 @@ struct PackageProcedureInputs {
         } else {
             nil
         }
-        return reference
-            .flatMap { resolver.position(of: $0) }
-            .map { PackagePlace(point: $0, radius: location.radius) }
+        guard let reference, let point = resolver.position(of: reference) else { return nil }
+        return PackagePlace(
+            point: point, radius: location.radius,
+            reference: PackagePlaceReference(key: reference, kind: resolver.kind(of: reference))
+        )
     }
 
     func topic(at position: Int?) -> FormID? {

@@ -93,17 +93,6 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
     }
 }
 
-/// A package location resolved to a world point.
-nonisolated public struct PackagePlace: Equatable, Sendable {
-    public let point: SIMD3<Float>
-    public let radius: Int32
-
-    public init(point: SIMD3<Float>, radius: Int32) {
-        self.point = point
-        self.radius = radius
-    }
-}
-
 nonisolated extension PackageOverrideExecution {
     public var readout: PackageExecutionReadout {
         PackageExecutionReadout(

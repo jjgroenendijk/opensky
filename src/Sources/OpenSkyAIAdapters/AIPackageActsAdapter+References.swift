@@ -40,11 +40,7 @@ extension AIPackageActsAdapter {
             }
             switch target.kind {
             case .linkedReference:
-                let entry = game.streamer.referenceEntry(key: actor)
-                let links = entry?.placedReference?.linkedReferences
-                    ?? entry?.placedActor?.details.linkedReferences ?? []
-                let keyword = FormID(target.value).nonNull
-                return links.first { $0.keyword == keyword }.flatMap { resolveForm($0.ref) }
+                return packageMoves.places.linkedReference(of: actor, keyword: target.value)
             // A reference input never searches: an object ID or object type names no one
             // reference (docs/skyrim/formats/packages.md#procedure-tree).
             case .actor, .unknown:
