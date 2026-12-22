@@ -24,6 +24,24 @@ extension PapyrusWorldStateBridge {
     }
 }
 
+extension PapyrusWorldStateBridge {
+    /// `GetDeadCount` counts the dead, so a resurrection itself takes one death away. Only a
+    /// Unique base loses one death, also when the actor lived; any other base loses none
+    /// (docs/skyrim/world/cell-reset.md).
+    public func countResurrection(of key: ReferenceKey, wasDead: Bool) {
+        guard
+            let base = baseObject(of: key), let flags = menus?.recordFlags(ofBase: base)
+        else { return }
+        let change: Float = (wasDead ? 1 : 0) - (flags.contains(.unique) ? 1 : 0)
+        guard change != 0 else { return }
+        let name = ScriptedStateName.deadCountChange
+        updateScriptedState(of: key) { state in
+            let total = (state.value(name) ?? 0) + change
+            state.setValue(name, total == 0 ? nil : total)
+        }
+    }
+}
+
 extension PapyrusWorldStateBridge.ActorValueCalls {
     /// Gives an actor its first state back and moves it to its editor place, or to `target`.
     /// The respawn flags, the encounter zone and quest items are not read. A loaded dead body
@@ -61,7 +79,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         if staysDead {
             liftBody(of: key, death: death)
         } else {
-            countDeathsAfterReset(key, wasCounted: death?.isDead == true)
+            bridge.countResurrection(of: key, wasDead: death?.isDead == true)
             reviveForReset(key)
         }
         if let target {
@@ -78,22 +96,6 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         death.restingTransform = nil
         death.severedHeadRest = nil
         bridge.write(death.erased, for: key)
-    }
-
-    /// `GetDeadCount` counts the dead, so the revival itself takes one death away. Only a
-    /// Unique base loses one death, also when the actor lived; any other base loses none.
-    private func countDeathsAfterReset(_ key: ReferenceKey, wasCounted: Bool) {
-        guard
-            let base = bridge.baseObject(of: key),
-            let flags = bridge.menus?.recordFlags(ofBase: base)
-        else { return }
-        let change: Float = (wasCounted ? 1 : 0) - (flags.contains(.unique) ? 1 : 0)
-        guard change != 0 else { return }
-        let name = ScriptedStateName.deadCountChange
-        bridge.updateScriptedState(of: key) { state in
-            let total = (state.value(name) ?? 0) + change
-            state.setValue(name, total == 0 ? nil : total)
-        }
     }
 
     /// Heals only Health, and builds the inventory again from the record. A living actor

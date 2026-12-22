@@ -2,6 +2,7 @@
 // stores and runs it around the scripts' cell attach (docs/skyrim/world/cell-reset.md).
 
 import OpenSkyCells
+import OpenSkyFactions
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
@@ -67,17 +68,28 @@ enum GameSessionScopeCellReset {
             scope?.scripts.runtime?.lifecycle.prepareReset(of: resetKeys)
         }
         registerLeveledRolls(store: store, provider: provider, streamer: streamer) { resetKeys }
-        streamer.events.onCellAttached.register(.resetEnqueue) { [weak scope] _ in
+        streamer.events.onCellAttached.register(.resetEnqueue) { [weak scope, weak reset] _ in
             scope?.scripts.runtime?.lifecycle.enqueueReset(of: resetKeys)
             for key in resetKeys {
                 scope?.scripts.bridge?.removeAshPile(of: key)
                 scope?.scripts.bridge?.checkLocation(afterRevivalOf: key)
             }
+            for actor in reset?.takeResurrected() ?? [] {
+                scope?.scripts.bridge?.countResurrection(of: actor.key, wasDead: actor.wasDead)
+            }
             resetKeys = []
         }
-        streamer.events.onCellDetached.register(.reset) { [weak reset, weak store] location in
-            reset?.cellDetached(location)
-            store?.dropEyeTextures(in: location)
+        registerDetach(scope: scope, streamer: streamer)
+    }
+
+    /// The actors of a cell that leaves are no longer at the High level, so what they kept
+    /// about others goes too (docs/skyrim/ai/hostility.md).
+    private static func registerDetach(scope: GameSessionScope, streamer: CellStreamer) {
+        streamer.events.onCellDetached.register(.reset) { [weak scope] location in
+            guard let scope else { return }
+            scope.gameSession?.cellReset?.cellDetached(location)
+            scope.factions.dropAbsentObservers()
+            scope.worldState.dropEyeTextures(in: location)
         }
     }
 

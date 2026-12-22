@@ -1002,7 +1002,7 @@ targets += feature(
         "OpenSkyWorldTesting", "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyAudio",
         "OpenSkyConditions", "OpenSkyFeaturesTesting", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsSWF", "OpenSkyGameData",
-        "OpenSkyInventoryInterface", "OpenSkyPhysics", "OpenSkyRendering",
+        "OpenSkyActorsInterface", "OpenSkyInventoryInterface", "OpenSkyPhysics", "OpenSkyRendering",
         "OpenSkyShaderTypes", "OpenSkyWorldFixtures", "OpenSkyWorldInterface",
         "OpenSkyWorldState", "OpenSkyAssetCache"
     ]

@@ -2,6 +2,7 @@
 // its plugin state on the next visit, apart from what the wiki lists as kept.
 
 import Foundation
+import OpenSkyActorsInterface
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
@@ -266,5 +267,48 @@ struct CellResetCoordinatorTests {
             location: cell,
             references: RuntimeReferenceIndex(entries: entries)
         )
+    }
+}
+
+extension CellResetCoordinatorTests {
+    private static func actor(
+        _ objectID: UInt32, startsDead: Bool = false
+    ) throws -> RuntimeReferenceEntry {
+        var name = Data()
+        name.appendUInt32(0x100)
+        let bytes = ESMFixture.record(
+            "ACHR", formID: objectID, flags: startsDead ? 0x200 : 0,
+            data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        )
+        return try RuntimeReferenceEntry(
+            key: key(objectID), formID: FormID(objectID), isPersistent: false,
+            record: .actor(PlacedActor(record: ESMFixture.parseRecord(bytes)))
+        )
+    }
+
+    /// A living respawning actor is resurrected too, even with nothing to reset.
+    @Test func aResetTellsWhichActorsItResurrected() throws {
+        var now = 1000.0
+        var queries = CellResetQueries()
+        queries.respawns = { $0.key != Self.key(0x12) }
+        let reset = coordinator(queries: queries) { now }
+        let scene = try Self.scene([
+            Self.actor(0x10), Self.actor(0x11), Self.actor(0x12),
+            Self.actor(0x13, startsDead: true), Self.reference(0x14)
+        ])
+        for objectID in [UInt32(0x11), 0x12] {
+            store.set(ActorDeathState(isDead: true), for: Self.key(objectID), in: Self.cell)
+        }
+        reset.cellDetached(Self.cell)
+        #expect(reset.cellAttached(scene).isEmpty)
+        #expect(reset.takeResurrected().isEmpty, "the cell was not due")
+        reset.cellDetached(Self.cell)
+        now += 241
+        #expect(reset.cellAttached(scene) == [Self.key(0x11)])
+        #expect(reset.takeResurrected() == [
+            ResurrectedActor(key: Self.key(0x10), wasDead: false),
+            ResurrectedActor(key: Self.key(0x11), wasDead: true)
+        ])
+        #expect(reset.takeResurrected().isEmpty)
     }
 }

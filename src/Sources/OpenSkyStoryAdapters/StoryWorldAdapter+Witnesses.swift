@@ -189,6 +189,22 @@ extension StoryWorldAdapter {
             return dead
         }
 
+        /// The bases whose dead count is not 0. A `Reset` of a living unique actor makes it
+        /// -1, which counts too (docs/skyrim/quests/alias-search.md).
+        static func deadBases(
+            in store: WorldStateStore, base: (ReferenceKey) -> FormID?
+        ) -> Set<FormID> {
+            var counts: [FormID: Int] = [:]
+            for key in store.sortedDirtyKeys() {
+                let isDead = store.component(ActorDeathState.self, for: key)?.isDead == true
+                let change = store.component(ScriptedReferenceState.self, for: key)?
+                    .value(ScriptedStateName.deadCountChange) ?? 0
+                guard isDead || change != 0, let base = base(key) else { continue }
+                counts[base, default: 0] += (isDead ? 1 : 0) + Int(change)
+            }
+            return Set(counts.filter { $0.value != 0 }.keys)
+        }
+
         func runScenePackages(
             _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
         ) -> ScenePackageState {
@@ -231,9 +247,9 @@ extension StoryWorldAdapter {
                         ?? StoryWorldAdapter.isCleared(location, in: store)
                 }
                 if owner != nil, let persistent {
-                    let dead = StoryWorldAdapter.savedDead(in: store)
-                    search?.savedDead = dead
-                    search?.deadBases = Set(dead.compactMap { persistent[$0]?.placedActor?.base })
+                    search?.savedDead = StoryWorldAdapter.savedDead(in: store)
+                    search?.deadBases = StoryWorldAdapter.SceneAndDeathReads
+                        .deadBases(in: store) { persistent[$0]?.placedActor?.base }
                 }
                 return search
             }
