@@ -154,8 +154,23 @@ Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a d
 
 - the body ragdoll becomes keyframed;
 - the body moves to collision layer 33 `BIPED_NO_CC`, in the seat's collision group;
-- the character controller, when it is on layer 30 `CHARCONTROLLER`, gets a filter flag. What
-  the flag lets through is not known.
+- the character controller, when it is on layer 30 `CHARCONTROLLER`, gets a filter flag. Of the
+  objects with a collision group of their own, it then meets only those on trigger layers, such as
+  triggers, actor zones, and gas traps. It meets no other controller, the player's included, no
+  grouped furniture, and no grouped moving object. An object without a group still gets through.
+  Which pieces of ground have none is not known.
+
+| The body meets | Standing | Seated |
+| --- | --- | --- |
+| Ground, walls, trees, water, traps, triggers | Yes | No |
+| Other actors' controllers | No, the controllers meet each other | Yes |
+| Arrows, weapons, clutter, props | No, that is the controller's work | Yes |
+| Spells and cone attacks | Yes | Yes |
+
+So a player who walks into a seated NPC is stopped by its body. Arrows and thrown objects hit the
+real pose of the body and not an upright capsule. Two controllers most likely no longer push each
+other when one of the actors sits. The body followed the animation before the actor sat too, so that
+does not change.
 
 The seat is the furniture the actor uses. Without one it is the reference `SetVehicle` gave the
 actor, and without that the actor's mount. `SetVehicle` with a reference that is not an actor
@@ -166,10 +181,8 @@ through the same change is not confirmed. The collision group:
 | The seat | The group |
 | --- | --- |
 | An actor, such as a horse | That actor's group |
-| An object whose 3D has a fitting collision object, when one more condition on the sitting actor holds | The seat object's own group |
-| Anything else | The sitting actor's own group |
-
-Which condition on the sitting actor that is, is not known.
+| The object that `SetVehicle` gave the actor, while it exists and its 3D has a fitting collision object | The seat object's own group |
+| Anything else, such as ordinary furniture | The sitting actor's own group |
 
 Getting up undoes each: the controller loses the flag, and the body goes back to layer 8
 `BIPED`, or 33 for a race with `DATA` flag `0x40000`. The furniture marker's reservation is
