@@ -129,10 +129,13 @@ nonisolated public struct StaticCollisionSet: Sendable {
         guard !extra.isEmpty else { return self }
         var stats = stats
         stats.shapeCount += extra.count
-        return Self(
+        var set = Self(
             location: location, shapes: shapes + extra, stats: stats,
             buildDurationMS: buildDurationMS
         )
+        set.navigationObstacles = navigationObstacles
+        set.fixedBodyBounds = fixedBodyBounds
+        return set
     }
 
     var indexNodeCount: Int {
