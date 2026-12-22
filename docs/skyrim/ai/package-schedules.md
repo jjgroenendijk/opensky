@@ -81,7 +81,22 @@ next pick. An actor with less AI processing does not count the 15 s; one at the 
 only on an hour change, with no package, or when asked. Whether a scene phase change makes the
 scene's actors pick is not known. A dead or dying actor does not pick.
 Inside a package, the procedure tree checks its branch conditions again every 3 real seconds.
-Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Flags>.
+
+**The same package again.** When the pick gives the package that already runs, it goes on unchanged:
+no event, and the step, its counts, and its timers stay.
+
+**A script's `EvaluatePackage`** only sets a mark, and the next update makes the pick:
+
+- The pick waits while the actor sits down or gets up. It is allowed in the sit states 0, 3, and 7.
+- It may interrupt a package with the Must Complete flag.
+- When the same package wins, the step goes on at the same place. Only the present walk is dropped,
+  and the step plans a new path.
+- When another package wins, the normal change happens.
+
+The game also has a harder reset, which `EvaluatePackage` never uses. It ends combat, drops the
+package, and starts the winner from the beginning, even when it is the same package.
+
+Some package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Flags>.
 
 - Must Complete: the package stays picked until its procedure tree ends, whatever the
   schedule and conditions say. A package with a duration is also let go when its duration ends.
@@ -128,6 +143,7 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
   child stops alone, and the branch fails only when every child failed.
 - A branch whose `PRCB` repeat flag is set starts again when it succeeds.
 - A procedure with `FNAM` set ends the whole package when it succeeds.
+- Each step of a Sequence, and each repeat, starts fresh and reads its inputs again.
 
 Each procedure reads its parameters through its `PKC2` indexes. A Find writes what it found
 into its third parameter, an object list. A later procedure that names the same input, such
