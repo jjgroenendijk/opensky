@@ -53,6 +53,12 @@ These are kept, as the wiki lists:
 
 A reference with its own encounter zone, different from the cell's, follows its own zone.
 
+When the reset resurrects an actor with a Unique base (`ACBS` flag 0x20), the death count of that
+base goes down by 1, also when the actor was alive. An actor is resurrected when its base respawns
+or when a levelled actor is picked again, and it does not Start Dead. The timed respawn of a dead
+actor outside the loaded area does the same. A dead actor that does not respawn is only removed, so
+its count stays.
+
 ## Quest items
 
 A quest item here is one that a quest alias holds. A container or actor that holds one still
@@ -86,16 +92,18 @@ quest items. The script waits until the game has done these steps:
 The resurrect step clears the death state and lost limbs. It heals the Health damage and no other
 value. An ash pile stays, and it keeps its link to the actor: using the pile uses the living actor.
 Enabling or disabling the actor does the same to the pile in the same call. When the actor fades
-out, both are disabled at the end of its fade. A pile whose link is marked as separate does not
-follow. A script must remove the pile. A cell reset that resets or removes the actor does disable
-and delete the pile. It ends the effects of spells, powers, potions, and scrolls; abilities,
-diseases, and worn enchantments stay. It ends bleedout and sets the ground tilt to 0. It removes the
-crimes against the actor, reported or not, and its anger and alarm. When no other crime is left, the
-faction's "player is an enemy" mark goes too; the bounty stays. It builds the inventory and the
-outfit again from the record, so extra items and tempered copies are gone. It has no step that ends
-the combat of a living actor. A Unique base (`ACBS` flag 0x20) has its death count lowered by 1 at
-every `Reset`, also when the actor lives. Any other base keeps its count. The disabled state,
-factions, relationship ranks, script values, keywords, and links stay.
+out, both are disabled at the end of its fade. The pile carries a mark that says it is the pile, so
+this goes from the actor to the pile and never back. A script must remove the pile. A cell reset
+that resets or removes the actor does disable and delete the pile. The resurrect step ends the
+effects of spells, powers, potions, and scrolls; abilities, diseases, and worn enchantments stay. It
+ends bleedout and sets the ground tilt to 0. It removes the crimes against the actor, reported or
+not, and its anger and alarm. When no other crime is left, the faction's "player is an enemy" mark
+goes too; the bounty stays. It builds the inventory and the outfit again from the record, so extra
+items and tempered copies are gone. It has no step that ends the combat of a living actor. A Unique
+base (`ACBS` flag 0x20) has its death count lowered by 1 at every `Reset`, also when the actor
+lives. The count has no lower limit: a unique actor that never died reads -1 after one `Reset` and
+-2 after two. Any other base keeps its count. The disabled state, factions, relationship ranks,
+script values, keywords, and links stay.
 
 With a target:
 
