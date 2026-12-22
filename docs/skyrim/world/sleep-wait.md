@@ -64,8 +64,38 @@ One step is 900 game seconds, 15 minutes. All of it happens in one frame, in thi
 The menu pauses the game, so scripts get no real-time updates. Game-time updates wait until no hours
 are left. Then a due one fires once, not once for each interval that passed.
 
-When an enemy or a like event stops the sleep, or the menu closes early, the hours left become 0. The
-steps that are done stay done. "Interrupted" is then true; it is false only when all hours passed.
+## What stops it early
+
+Only these are known to stop a sleep or a wait:
+
+1. A script's `StartCombat` by an actor against the player, or the console command that does the same.
+2. An NPC whose package step has the player as its target, such as a step that uses, activates, takes
+   from, follows, or talks to its target, once the NPC is close enough. Some of these steps use 128
+   units.
+3. A guard on an arrest or alarm package within 500 units, when the player has a bounty with the
+   guard's crime faction.
+4. The menu closes: Cancel, or anything that hides it.
+5. A script or a console command that sets the hours left to 0 or wakes the player.
+
+A hit, damage, or an AI that starts a fight by itself does not stop it.
+
+The steps that are done stay done. "Interrupted" is true after a stop, and false when all hours passed.
+After a stop inside a step the end step runs twice, so `OnSleepStop` comes with true and then again
+with false. A wait that stops this way also sends an `OnSleepStop` with false and restores health.
+
+Stops 1, 2, 3, and 5 set the hours left to 0. The menu sees that at its next check and closes itself.
+A stop between two steps can let one more 15-minute step run, up to 1 s later.
+
+"Hours Slept" and "Hours Waiting" rise by 1 each time the slider goes down by an hour, and by 1 when
+the menu closes itself after the last hour. So 8 full hours count 8. After stops 1, 2, 3, and 5 the
+menu also closes itself, so the hour that only partly passed counts as a full one: a stop during the
+third hour gives 3. After stop 4 the hour that had started does not count. Jail and fast travel
+count nothing.
+
+With a level-up pending, the level-up menu opens first. The end step, with its events and health, comes
+when that menu closes.
+
+## Effects, beds, and bonuses
 
 UESP says "any advanced passage
 of time (sleeping or waiting) will count against any timed magical effects"

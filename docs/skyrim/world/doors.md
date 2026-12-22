@@ -24,7 +24,21 @@ door, and the [local map](../ui/local-map.md#door-markers) use the same steps:
    far door.
 4. When the far door cannot be found, the name is empty.
 
-The door's own name is never used.
+Neither the door's base name nor a name set on it by an alias or a script is ever in the prompt. An
+ordinary door does show that name: the set one, else the base name.
+
+The prompt is "Open", a new line, and the destination. For a locked door the player has no right to
+enter, it is "Unlock", the destination, and the lock level. An inaccessible door shows no prompt.
+
+The door's own names still decide whether it works:
+
+| Base name (`FULL`) | Set name | Result |
+| --- | --- | --- |
+| Empty | None | The crosshair cannot target it, and use is refused |
+| Empty | Set | The crosshair targets it and shows the destination. Use is refused |
+| Set | Any | It works. With an empty destination the prompt is "Open" and an empty line |
+
+The refusal for an empty base name holds for every actor, the player and NPCs.
 
 A press or `Activate` through an activate parent makes the parent object the user of the door. The
 lock test is for actors only, so a locked ordinary door opens and keeps its lock data. A load door

@@ -27,11 +27,28 @@ An actor joins the crime's witness list when it has full AI processing and sees 
 criminal. These never join: the player's teammates, dead or disabled actors, the criminal, and
 summoned or commanded actors.
 
+- Each placed actor is its own witness. Two guards with the same base (`NPC_`) are two witnesses, and
+  to erase the crime the player must kill both. The base matters only in a rule that compares a base,
+  such as "is this actor the owner".
 - An animal can be a witness. To erase the crime, the player must kill it too. An animal has no
   crime faction, so it never hears or raises an alarm, and no bounty comes from it.
 - A child is a normal witness, and a child with a crime faction is a normal alarm hearer. No rule
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
+
+### A beast change
+
+When the player changes form while the script's beast form flag is on, the game picks the witnesses
+in this order:
+
+1. It walks the actors with full AI processing, in the order of its own list. The first one that is
+   alive, has its AI on, detects the player (detection above 0), and does not ignore this crime is the
+   reporting witness. It decides the crime faction.
+2. Each other actor with full AI processing that can be a witness joins the list, one by one. It need
+   not detect the player. It must not be dead, disabled, the criminal, a teammate, or a summoned or
+   commanded actor, and it must not ignore the crime.
+3. The gold and the alarm follow only when at least one actor of step 2 detects the player or the
+   reporting witness.
 
 ## The alarm
 
