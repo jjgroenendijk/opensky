@@ -339,6 +339,10 @@ extension AudioCoordinatorTests {
         #expect(world.lipValues.last?["LipBigAah"] == 0)
         #expect(world.lipValues.last?["LipTh"] == 0.5)
 
+        world.audioAnimationTime = 0.07
+        audio.drainSpeech()
+        #expect(world.lipValues.last?["LipTh"] == 0, "the grid has only two rows")
+
         audio.stopSpeaking(Self.dragon)
         #expect(world.lipValues.last == Dictionary(
             uniqueKeysWithValues: Self.dragonSlots.map { ($0, Float(0)) }
@@ -348,19 +352,41 @@ extension AudioCoordinatorTests {
         #expect(world.lipValues.count == count)
     }
 
-    /// A race that names no targets, and a humanoid grid, set nothing.
+    /// The mouth keeps its own clock, wherever the sound is.
     @Test
-    func onlyACreatureGridOfANamedRaceSetsVariables() throws {
+    func aCreaturesLipsDoNotFollowTheSound() {
+        let (audio, world) = Self.makeCoordinator()
+        world.lipVariables = Self.dragonSlots
+        world.audioAnimationTime = 5
+        audio.speech.channels[Self.dragon] = Self.playingChannel(
+            "d.fuz", played: 2, audioDelay: 0
+        )
+        _ = audio.startSpeakerLipSync(Self.dragon, lipData: Self.creatureLips)
+        world.audioAnimationTime = 5.05
+        audio.drainSpeech()
+        #expect(world.lipValues.last?["LipTh"] == 0.5)
+    }
+
+    /// Slots past the grid's row stay at 0.
+    @Test
+    func aVariableWithoutASlotStaysAtRest() throws {
+        let names = Self.dragonSlots + ["LipExtra"]
+        let lips = try #require(CreatureLipTrack(
+            track: LIPFile(data: Self.creatureLips), variables: names, start: 0
+        ))
+        #expect(lips.values(at: 0.05)["LipTh"] == 0.5)
+        #expect(lips.values(at: 0.05)["LipExtra"] == 0)
+    }
+
+    /// A race that names no targets sets nothing.
+    @Test
+    func onlyARaceWithTargetNamesSetsVariables() throws {
         let (audio, world) = Self.makeCoordinator()
         audio.speech.channels[Self.dragon] = Self.playingChannel(
             "d.fuz", played: 0, audioDelay: 0
         )
         let creature = try LIPFile(data: Self.creatureLips)
         #expect(!audio.startCreatureLips(Self.dragon, track: creature))
-        world.lipVariables = Self.dragonSlots
-        #expect(try !audio.startCreatureLips(
-            Self.dragon, track: LIPFile(data: LIPFixture.file())
-        ))
         #expect(world.lipValues.isEmpty)
     }
 }

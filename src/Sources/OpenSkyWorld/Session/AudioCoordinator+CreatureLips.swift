@@ -9,19 +9,30 @@ nonisolated struct CreatureLipTrack: Equatable {
     let track: LIPFile
     /// The race's target names, in slot order.
     let variables: [String]
+    /// The animation time the line started at. The mouth runs on this clock alone, not on
+    /// the place in the sound.
+    let start: Float
 
-    /// Nil for a humanoid grid, and for a race that names no targets.
-    init?(track: LIPFile, variables: [String]) {
-        guard track.header.slotsPerFrame == LIPFile.creatureSlotsPerFrame, !variables.isEmpty
-        else { return nil }
+    /// A race may name more variables than this; those stay at 0.
+    static let slotsPerRow = 16
+
+    /// Nil for a race that names no targets.
+    init?(track: LIPFile, variables: [String], start: Float) {
+        guard !variables.isEmpty else { return nil }
         self.track = track
         self.variables = variables
+        self.start = start
     }
 
-    /// The variable values `seconds` after the line started.
-    func values(at seconds: Double) -> [String: Float] {
+    /// The variable values at animation time `now`: the row of that thirtieth of a second,
+    /// and 0 before the first row and after the last.
+    func values(at now: Float) -> [String: Float] {
+        let seconds = Double(now - start)
+        guard seconds >= 0, seconds * LIPFile.framesPerSecond < Double(track.header.frameCount)
+        else { return atRest }
         let row = track.frame(atTrackTime: seconds)
-        return values { row.value(at: $0) }
+        let slots = min(track.header.slotsPerFrame, Self.slotsPerRow)
+        return values { $0 < slots ? row.value(at: $0) : 0 }
     }
 
     var atRest: [String: Float] {
@@ -29,28 +40,27 @@ nonisolated struct CreatureLipTrack: Equatable {
     }
 
     private func values(_ value: (Int) -> Float) -> [String: Float] {
-        let slots = variables.prefix(LIPFile.creatureSlotsPerFrame).enumerated()
-        return Dictionary(slots.map { ($1, value($0)) }) { first, _ in first }
+        Dictionary(variables.enumerated().map { ($1, value($0)) }) { first, _ in first }
     }
 }
 
 extension AudioCoordinator {
-    /// Puts a creature's track on `speaker`. False when the grid or the race has none.
+    /// Puts a creature's track on `speaker`. False when the race names no
+    /// variables.
     func startCreatureLips(_ speaker: ReferenceKey, track: LIPFile) -> Bool {
         let variables = world?.lipVariableNames(of: speaker) ?? []
-        guard let lips = CreatureLipTrack(track: track, variables: variables) else { return false }
+        let now = world?.audioAnimationTime ?? 0
+        guard let lips = CreatureLipTrack(track: track, variables: variables, start: now)
+        else { return false }
         speech.channels[speaker]?.creatureLips = lips
-        world?.setLipVariables(lips.values(at: 0), of: speaker)
+        world?.setLipVariables(lips.values(at: now), of: speaker)
         return true
     }
 
     /// Shows this frame's row of the grid.
     func advanceCreatureLips(_ speaker: ReferenceKey, now: Float) {
-        guard
-            let channel = speech.channels[speaker], let lips = channel.creatureLips,
-            let start = channel.lipStart
-        else { return }
-        world?.setLipVariables(lips.values(at: Double(now - start)), of: speaker)
+        guard let lips = speech.channels[speaker]?.creatureLips else { return }
+        world?.setLipVariables(lips.values(at: now), of: speaker)
     }
 
     /// Puts every lip variable of `speaker` back to 0, as a line's end does.

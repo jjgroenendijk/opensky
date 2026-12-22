@@ -74,7 +74,10 @@ extension AudioListenerAdapter {
     }
 
     public func lipVariableNames(of speaker: ReferenceKey) -> [String] {
-        game.effectsWorld.race(of: speaker)?.details.phonemeTargetNames ?? []
+        guard
+            let race = game.effectsWorld.race(of: speaker), !race.flags.contains(.faceGenHead)
+        else { return [] }
+        return race.details.phonemeTargetNames
     }
 
     public func setLipVariables(_ values: [String: Float], of speaker: ReferenceKey) {

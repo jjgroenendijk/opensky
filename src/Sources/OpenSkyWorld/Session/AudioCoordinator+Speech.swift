@@ -357,16 +357,16 @@ extension AudioCoordinator {
             voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false,
             let path = speech.channels[speaker]?.queue.current
         else { return 0 }
-        let face = world?.lipSyncTarget(for: speaker)
         if
-            face == nil, let lipData, let track = attempt({ try LIPFile(data: lipData) }),
+            let lipData, world?.lipVariableNames(of: speaker).isEmpty == false,
+            let track = attempt({ try LIPFile(data: lipData) }),
             startCreatureLips(speaker, track: track)
         {
             speech.channels[speaker]?.lip = nil
             return track.audioLead
         }
         let started = startLipSync(
-            lipData: lipData, path: path, on: face
+            lipData: lipData, path: path, on: world?.lipSyncTarget(for: speaker)
         )
         speech.channels[speaker]?.lip = started.driver
         return started.track?.audioLead ?? 0
