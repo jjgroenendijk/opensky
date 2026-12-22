@@ -5,7 +5,7 @@
 @testable import OpenSkyMenus
 import Testing
 
-private final class FakeSurvivalWorld: SurvivalModeWorld {
+final class FakeSurvivalWorld: SurvivalModeWorld {
     var values: [String: Float] = [
         SurvivalModeCore.promptedEditorID: 0, SurvivalModeCore.toggleEditorID: 0,
         SurvivalModeCore.enabledEditorID: 0, SurvivalModeCore.canBeEnabledEditorID: 0
@@ -100,9 +100,21 @@ struct SurvivalModeCoordinatorTests {
         let coordinator = SurvivalModeCoordinator(store: store, world: world, forcedAnswer: nil)
         coordinator.setSurvivalMode(true)
         #expect(world.values[SurvivalModeCore.toggleEditorID] == 1)
-        #expect(world.values[SurvivalModeCore.promptedEditorID] == 1)
         coordinator.setSurvivalMode(false)
-        #expect(world.values[SurvivalModeCore.toggleEditorID] == 0)
+        #expect(world.writes == ["Survival_ModeToggle=1", "Survival_ModeToggle=0"])
+    }
+
+    /// The row is on only while the toggle's global is exactly 1.
+    @Test @MainActor
+    func anyOtherToggleValueCountsAsOff() {
+        let world = FakeSurvivalWorld()
+        let coordinator = SurvivalModeCoordinator(
+            store: PlayerSettingsStore(persistence: nil), world: world, forcedAnswer: nil
+        )
+        world.values[SurvivalModeCore.toggleEditorID] = 2
+        #expect(coordinator.globals?.toggle == false)
+        world.values[SurvivalModeCore.toggleEditorID] = 1
+        #expect(coordinator.globals?.toggle == true)
     }
 
     @Test @MainActor

@@ -37,6 +37,11 @@ nonisolated public enum SurvivalModeCore {
     static let enabledEditorID = "Survival_ModeEnabled"
     static let canBeEnabledEditorID = "Survival_ModeCanBeEnabled"
 
+    /// The game shows the menu row only while the global equals 1.
+    @MainActor static func canBeEnabled(_ world: any SurvivalModeWorld) -> Bool {
+        world.survivalGlobal(canBeEnabledEditorID) == 1
+    }
+
     public enum Step: Equatable, Sendable {
         case none
         /// Write what a press of Yes or No writes: the toggle, then the prompted flag.
