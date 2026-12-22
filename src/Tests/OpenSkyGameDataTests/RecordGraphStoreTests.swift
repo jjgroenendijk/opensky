@@ -47,6 +47,20 @@ struct RecordGraphStoreTests {
         #expect(store.idles(of: marker).map(\.id) == [Self.id(0x11)])
     }
 
+    @Test func theFoodsAreTheEntriesOfTheDefaultObjectsList() throws {
+        let food = Fixture.recordBytes("DOBJ", formID: 0x31, fields: [
+            ("DNAM", Data("EPDF".utf8) + Fixture.u32(0x40))
+        ])
+        let list = Fixture.recordBytes("FLST", formID: 0x40, fields: [
+            ("LNAM", Fixture.u32(0x41)), ("LNAM", Fixture.u32(0x42)), ("LNAM", Fixture.u32(0x41))
+        ])
+        let store = try IdleStore(plugins: Self.plugin([food, list]))
+        #expect(store.foods == [0x41, 0x42, 0x41].map { ReferenceKey(resolved: Self.id($0)) })
+        #expect(try IdleStore(plugins: Self.plugin([food])).foods
+            == [ReferenceKey(resolved: Self.id(0x40))])
+        #expect(IdleStore(plugins: []).foods.isEmpty)
+    }
+
     @Test func anIdleWithNoBehaviorFileUsesItsNearestAncestors() throws {
         let master = "Actors\\Character\\Behaviors\\0_Master.hkx"
         let store = try IdleStore(plugins: Self.plugin([

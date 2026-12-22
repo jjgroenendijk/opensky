@@ -147,6 +147,14 @@ final class FakePackageWorld: PackageWorld {
     /// The seat `packageSeat` offers, the seat the actor sits in, and each unseat asked for.
     var offeredSeat: PackageSeat?
     var occupiedSeat: PackageSeat?
+    var hasFood = true
+    private(set) var meals: [ReferenceKey] = []
+
+    func packageActorEats(_ actor: ReferenceKey) -> Bool {
+        meals.append(actor)
+        return hasFood
+    }
+
     private(set) var sneakChanges: [Bool] = []
     private(set) var unseats: [PackageSeat?] = []
     /// What every target input resolves to.

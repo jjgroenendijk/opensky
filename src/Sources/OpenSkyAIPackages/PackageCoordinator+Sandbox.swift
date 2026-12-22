@@ -15,7 +15,9 @@ extension PackageCoordinator {
     /// Nil when the actor runs no sandbox.
     public func sandboxPlace(of actor: ReferenceKey) -> PackagePlace? {
         executions[actor]?.sandboxMachine.map {
-            PackagePlace(point: $0.center, radius: Int32($0.radius))
+            PackagePlace(
+                point: $0.center, radius: Int32($0.radius), reference: $0.placeReference
+            )
         }
     }
 
@@ -36,4 +38,16 @@ extension PackageCoordinator {
             host.executions[actor]?.runner.allowsConversation ?? false
         }
     }
+}
+
+extension PackageWorld {
+    public func packageActorIsSeated(_ actor: ReferenceKey) -> Bool {
+        packageActorSeat(actor) != nil
+    }
+
+    public func packageActorEats(_: ReferenceKey) -> Bool {
+        true
+    }
+
+    public func packageSandboxActivityEnded(_: SandboxActivity, actor _: ReferenceKey) {}
 }

@@ -196,6 +196,14 @@ extension AIWorldAdapter {
             packageMoves.packageSandboxActivityEnded(activity, actor: actor)
         }
 
+        public func packageActorIsSeated(_ actor: ReferenceKey) -> Bool {
+            packageMoves.packageActorIsSeated(actor)
+        }
+
+        public func packageActorEats(_ actor: ReferenceKey) -> Bool {
+            packageMoves.packageActorEats(actor)
+        }
+
         public func movePackageActor(_ move: PackageMove) -> PackageMoveResult {
             packageMoves.movePackageActor(move)
         }

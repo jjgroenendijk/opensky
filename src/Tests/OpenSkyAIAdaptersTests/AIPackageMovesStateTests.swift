@@ -4,6 +4,7 @@ import OpenSkyActorsInterface
 import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
+import OpenSkyConditions
 @testable import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkySessionTesting
@@ -89,6 +90,22 @@ struct AIPackageMovesStateTests {
         adapter.worlds.packageSandboxActivityEnded(.sitting, actor: Self.actor)
         #expect(idles.leaveMarkerCalls.count == 1)
         #expect(idles.allowPreviousMarkerCalls == [Self.actor, Self.actor])
+        #expect(idles.stopEatingCalls == [Self.actor, Self.actor])
+    }
+
+    /// Only `GetSitting` 3 counts as seated, not the entry clip before it.
+    @Test func aSeatedActorEatsThroughTheIdleRuntime() throws {
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        idles.eatResult = true
+        #expect(adapter.worlds.packageActorEats(Self.actor))
+        #expect(idles.eatCalls == [Self.actor])
+        for (state, sits) in [(FurnitureUse.SitState.loading, false), (.sitting, true)] {
+            let use = FurnitureUse(sitState: state, animationType: 1, entry: 0, furniture: nil)
+            idles.furnitureResolution = FurnitureConditionResolution(
+                uses: [Self.actor: use], records: [:], isAvailable: true
+            )
+            #expect(adapter.worlds.packageActorIsSeated(Self.actor) == sits)
+        }
     }
 
     @Test func aMoveIsRecordedAndMapped() {

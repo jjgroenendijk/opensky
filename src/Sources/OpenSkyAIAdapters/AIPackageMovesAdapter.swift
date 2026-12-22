@@ -103,8 +103,18 @@ extension AIPackageMovesAdapter {
     public func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey) {
         switch activity {
         case .idleMarker: game.idleWorld.idles.leaveMarker(actor)
-        default: game.idleWorld.idles.allowPreviousMarker(actor)
+        default:
+            game.idleWorld.idles.stopEating(actor)
+            game.idleWorld.idles.allowPreviousMarker(actor)
         }
+    }
+
+    func packageActorIsSeated(_ actor: ReferenceKey) -> Bool {
+        game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState == .sitting
+    }
+
+    func packageActorEats(_ actor: ReferenceKey) -> Bool {
+        game.idleWorld.idles.eat(actor)
     }
 
     public func movePackageActor(_ move: PackageMove) -> PackageMoveResult {

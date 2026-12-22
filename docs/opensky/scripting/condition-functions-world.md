@@ -42,6 +42,12 @@ The combat loop fills the combat functions for NPCs, and the melee state for the
 
 - `GetCurrentAIProcedure` (143): every other procedure answers -1, OpenSky's choice.
 
+## Used items
+
+`GetIsUsedItemType` (247) answers for the food an actor eats while OpenSky picks its idle
+([sandbox](../ai/sandbox.md#eating)); the food's item type is 17, observed in `EatingRoot`. For an
+actor that uses no item it answers 0.
+
 ## Script-set actor state
 
 These read what a native or the dialogue stored in the actor's
