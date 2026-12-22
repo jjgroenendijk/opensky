@@ -67,6 +67,7 @@ enum GameSessionScopeCellReset {
             scope?.scripts.runtime?.lifecycle.prepareReset(of: resetKeys)
         }
         registerLeveledRolls(store: store, provider: provider, streamer: streamer) { resetKeys }
+        registerBareActors(scope: scope, streamer: streamer)
         streamer.events.onCellAttached.register(.resetEnqueue) { [weak scope] _ in
             scope?.scripts.runtime?.lifecycle.enqueueReset(of: resetKeys)
             for key in resetKeys {
@@ -96,6 +97,18 @@ enum GameSessionScopeCellReset {
             guard !Set(frozen).isDisjoint(with: resetKeys()) else { return }
             streamer?.runtimeStates.noteStateMutation(
                 in: attachment.scene.location, sequence: store.nextJournalSequence
+            )
+        }
+    }
+
+    /// Dresses the actors of a new cell that wear nothing
+    /// (docs/skyrim/items/inventory-equipment.md#when-the-routine-runs).
+    private static func registerBareActors(scope: GameSessionScope, streamer: CellStreamer) {
+        streamer.events.onCellAttached.register(.bareActors) { [weak scope] attachment in
+            guard attachment.isFirstIntegration else { return }
+            scope?.inventory.teammateTrades.dressBareActors(
+                attachment.scene.references.sortedEntries()
+                    .filter { $0.placedActor != nil }.map(\.key)
             )
         }
     }

@@ -27,6 +27,13 @@ extension InventoryCoordinator.ScriptItems {
         return true
     }
 
+    /// Dresses the NPC `key` after `AddItem` gave it something.
+    public func scriptDressAfterAdd(on key: ReferenceKey) -> InventoryResult<Bool> {
+        guard let holder = scriptHolder(key), coordinator.gearRoutine.itemAdded(to: holder)
+        else { return InventoryResult(false) }
+        return InventoryResult(true, commands: [.equipmentChanged(holder)])
+    }
+
     /// `ObjectReference.RemoveItem`: takes up to `count`, never more than held,
     /// and moves the items to `other` when one is named.
     public func scriptRemoveItem(
@@ -37,8 +44,15 @@ extension InventoryCoordinator.ScriptItems {
             let holder = scriptHolder(key) else { return InventoryResult(false) }
         let taken = min(count, runtime.inventory.count(of: item, in: holder))
         guard taken > 0 else { return InventoryResult(true) }
-        let changed = move(item, count: taken, from: holder, to: other.flatMap(scriptHolder))
-        return InventoryResult(changed, commands: changed ? [.equipmentChanged(holder)] : [])
+        let worn = runtime.inventory.inventory(of: holder).equipped
+        let destination = other.flatMap(scriptHolder)
+        guard move(item, count: taken, from: holder, to: destination) else {
+            return InventoryResult(false)
+        }
+        let dressed = coordinator.gearRoutine.itemsMoved(
+            [item], from: holder, to: destination, wornBefore: worn, removedByScript: true
+        )
+        return InventoryResult(true, commands: equipmentChanges(holder, dressed))
     }
 
     /// `ObjectReference.DropObject`: up to `count` land in front of the holder as one
@@ -58,6 +72,7 @@ extension InventoryCoordinator.ScriptItems {
             return InventoryResult(nil)
         }
         let dropped = min(count, runtime.inventory.count(of: item, in: holder))
+        let worn = runtime.inventory.inventory(of: holder).equipped
         guard dropped > 0, let spawned = attempt({
             try runtime.drop(item, count: dropped, from: holder, at: placement)
         })
@@ -67,6 +82,9 @@ extension InventoryCoordinator.ScriptItems {
                 item, reference: nil, owner: nil, how: .dropped
             ))
         }
+        coordinator.gearRoutine.itemsMoved(
+            [item], from: holder, to: nil, wornBefore: worn, removedByScript: true
+        )
         scriptNote(
             "Script dropped \(dropped) \(coordinator.name(of: item)) from \(holderName(holder))."
         )
@@ -83,15 +101,20 @@ extension InventoryCoordinator.ScriptItems {
             let holder = scriptHolder(key) else { return InventoryResult(false) }
         let destination = other.flatMap(scriptHolder)
         let kept = removeQuestItems ? [] : coordinator.world.questItemBases()
-        var changed = false
+        let worn = runtime.inventory.inventory(of: holder).equipped
+        var moved: [FormID] = []
         for stack in runtime.inventory.inventory(of: holder).stacks
             where !kept.contains(stack.item)
         {
-            changed = move(stack.item, count: stack.count, from: holder, to: destination)
-                || changed
+            if move(stack.item, count: stack.count, from: holder, to: destination) {
+                moved.append(stack.item)
+            }
         }
+        let dressed = coordinator.gearRoutine.itemsMoved(
+            moved, from: holder, to: destination, wornBefore: worn
+        )
         scriptNote("Script emptied \(holderName(holder)).")
-        return InventoryResult(changed, commands: [.equipmentChanged(holder)])
+        return InventoryResult(!moved.isEmpty, commands: equipmentChanges(holder, dressed))
     }
 
     /// Whether a running quest holds `item` in a Quest Object alias.
@@ -233,8 +256,8 @@ extension InventoryCoordinator.ScriptItems {
         return InventoryResult(true, commands: worn.isEmpty ? [] : [.equipmentChanged(holder)])
     }
 
-    /// `Actor.SetOutfit`: the current outfit's pieces leave, then the new pieces
-    /// are given and worn. Slot rules unequip whatever else the new pieces cover.
+    /// `Actor.SetOutfit`: the current outfit's pieces leave and the new pieces are given.
+    /// An NPC then dresses by the gear routine; the player only puts the new pieces on.
     /// The current outfit is the last one a script set, else the default outfit.
     public func scriptSetOutfit(_ outfit: FormID, on key: ReferenceKey) -> InventoryResult<Bool> {
         guard
@@ -245,24 +268,26 @@ extension InventoryCoordinator.ScriptItems {
         else { return InventoryResult(false) }
         let inventory = equipment.inventory
         let kept = Set(pieces.map(\.item))
-        let current = inventory.inventory(of: holder).outfit.flatMap {
-            inventory.baselines.outfitStacks($0, roll: inventory.roll(of: holder))?.map(\.item)
-        } ?? inventory.baseline(of: holder).equipped
+        let current = coordinator.gearRoutine.outfit(of: holder, in: inventory)
         for item in current where !kept.contains(item) {
             let held = inventory.count(of: item, in: holder)
             if held > 0 {
                 _ = move(item, count: held, from: holder, to: nil)
             }
         }
-        for piece in pieces {
-            if inventory.count(of: piece.item, in: holder) == 0 {
-                guard attempt({ try inventory.add(piece.item, count: 1, to: holder) }) != nil else {
-                    continue
-                }
-            }
-            _ = attempt { try equipment.equip(piece.item, on: holder) }
+        for piece in pieces where inventory.count(of: piece.item, in: holder) == 0 {
+            _ = attempt { try inventory.add(piece.item, count: 1, to: holder) }
         }
         inventory.setOutfit(outfit, of: holder)
+        if case .actor = holder.owner {
+            coordinator.gearRoutine.run(
+                on: holder, isTeammate: coordinator.world.isPlayerTeammate(key)
+            )
+        } else {
+            for piece in pieces {
+                _ = attempt { try equipment.equip(piece.item, on: holder) }
+            }
+        }
         scriptNote("Script set the outfit of \(holderName(holder)).")
         return InventoryResult(true, commands: [.equipmentChanged(holder)])
     }
@@ -333,6 +358,14 @@ extension InventoryCoordinator.ScriptItems {
         } catch {
             return false
         }
+    }
+
+    /// The holder whose items moved, and the actor that dressed again when it is another.
+    private func equipmentChanges(
+        _ holder: InventoryHolder, _ dressed: InventoryHolder?
+    ) -> [InventoryCommand] {
+        ([holder] + [dressed].compactMap(\.self).filter { $0.key != holder.key })
+            .map(InventoryCommand.equipmentChanged)
     }
 
     private func holderName(_ holder: InventoryHolder) -> String {

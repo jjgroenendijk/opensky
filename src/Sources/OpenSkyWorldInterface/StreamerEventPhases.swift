@@ -18,6 +18,8 @@ public enum CellAttachStep: Int, FramePhase {
     case resetPrepare
     /// Each new or reset actor and container freezes the level its leveled lists roll at.
     case leveledRolls
+    /// An actor that wears nothing dresses, after its lists have their level.
+    case bareActors
     /// A cell with a lock list locks its locks.
     case lockList
     /// The scripts attach to the cell's references.

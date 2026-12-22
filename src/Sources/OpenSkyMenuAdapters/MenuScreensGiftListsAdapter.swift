@@ -142,9 +142,13 @@ extension MenuScreensGiftListsAdapter {
             let other = game.streamer.residents.inventoryHolder(of: actor)
         else { return "No inventory" }
         let name = game.inventory.name(of: item)
+        let worn = runtime.inventory(of: other).equipped
         do {
             try runtime.transfer(
                 item, count: 1, from: giving ? .player : other, to: giving ? other : .player
+            )
+            game.inventory.teammateTrades.giftMoved(
+                item, with: other, giving: giving, wornBefore: worn
             )
             return giving ? "Gave \(name)" : "Received \(name)"
         } catch {
