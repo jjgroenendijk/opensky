@@ -93,13 +93,17 @@ final class CombatPerkTerms {
         strike.perkMultiplier *= perkValue(
             1, at: .modIncomingDamage, on: target, subjects: defenceSubjects(blow, on: target)
         )
-        strike.staggerMultiplier = perkValue(
-            1, at: .modTargetStagger, on: blow.attacker, subjects: owner
+        strike.staggerMultiplier = staggerMultiplier(from: blow.attacker, on: target)
+    }
+
+    /// The attacker's and the target's stagger perks, for a swing, a bash, or an arrow.
+    func staggerMultiplier(from attacker: ReferenceKey, on target: ReferenceKey) -> Float {
+        perkValue(
+            1, at: .modTargetStagger, on: attacker,
+            subjects: PerkEvaluationSubjects(owner: attacker, target: target)
         ) * perkValue(
-            1,
-            at: .modIncomingStagger,
-            on: target,
-            subjects: PerkEvaluationSubjects(owner: target, attacker: blow.attacker)
+            1, at: .modIncomingStagger, on: target,
+            subjects: PerkEvaluationSubjects(owner: target, attacker: attacker)
         )
     }
 

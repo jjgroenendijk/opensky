@@ -106,6 +106,7 @@ struct CombatFrameSteps {
         )
         hit.isMelee = false
         hit.isPlayerTarget = target == .player
+        hit.perkMultiplier = shared.perks.staggerMultiplier(from: attacker, on: target)
         let reaction = HitReactionRule.reaction(
             hit, roll: loop.staggerRandom.percent(), settings: loop.tuning.staggers
         )
