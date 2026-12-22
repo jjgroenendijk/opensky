@@ -7,7 +7,7 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
-import OpenSkyNavigation
+@testable import OpenSkyNavigation
 import OpenSkyPhysics
 @testable import OpenSkyTerrain
 @testable import OpenSkyWorld
@@ -186,6 +186,30 @@ struct CellStreamerNPCMovementTests {
         )]
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
         #expect(asked.doors == [FormID(0x40)])
+    }
+
+    /// The first door in a quiet time cuts at once; one that opens after it waits 0.5 s.
+    @Test
+    func doorsCutTheNavmeshInBatches() throws {
+        let streamer = try Self.streamerWithWalker()
+        func door(_ id: UInt32) -> NavigationDoorObstacle {
+            NavigationDoorObstacle(
+                door: FormID(id),
+                bounds: ObjectBounds(minimum: SIMD3(-10, -2, 0), maximum: SIMD3(10, 2, 100)),
+                transform: matrix_identity_float4x4, isMinimalUse: false
+            )
+        }
+        func isCut(_ id: UInt32) -> Bool {
+            !streamer.navigationState.graph.obstacleTriangles(of: FormID(id)).isEmpty
+        }
+        streamer.navigationDoorObstacles = [door(0x40)]
+        #expect(isCut(0x40))
+        streamer.navigationDoorObstacles = [door(0x40), door(0x41)]
+        streamer.navigation.advanceWorldSystems(frameTime: 0.3, player: nil)
+        #expect(!isCut(0x41))
+        streamer.navigation.advanceWorldSystems(frameTime: 0.3, player: nil)
+        #expect(isCut(0x40))
+        #expect(isCut(0x41))
     }
 
     /// A tilting race leans at once by the navmesh after a teleport, a paired clip's turn

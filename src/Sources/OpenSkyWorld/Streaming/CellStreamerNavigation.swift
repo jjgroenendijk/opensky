@@ -21,6 +21,10 @@ public struct CellStreamerNavigationState {
     public var lastPath: NavigationPath?
     /// Seconds since the moving obstacle pieces were last cut.
     public var secondsSinceMovingCut: Float = .infinity
+    /// Seconds since the last batch of cuts.
+    var secondsSinceBatch: Float = .infinity
+    /// The open doors that wait for the next batch.
+    var waitingDoors: [NavigationDoorObstacle]?
 }
 
 extension CellStreamer.NavigationSteps {
@@ -43,9 +47,22 @@ extension CellStreamer.NavigationSteps {
         nonmutating set { streamer.navigationState.graph.routes = newValue }
     }
 
-    /// Flags the triangles under open or moving doors.
+    /// Flags the triangles under open or moving doors: at once after a quiet time, else in
+    /// the next batch.
     func setDoorObstacles(_ obstacles: [NavigationDoorObstacle]) {
-        streamer.navigationState.graph.setDoorObstacles(obstacles)
+        streamer.navigationState.waitingDoors = obstacles
+        guard isBatchDue, let doors = takeWaitingDoors() else { return }
+        streamer.navigationState.graph.setDoorObstacles(doors)
+        streamer.navigationState.secondsSinceBatch = 0
+    }
+
+    private var isBatchDue: Bool {
+        streamer.navigationState.secondsSinceBatch >= NavigationObstaclePiece.batchSeconds
+    }
+
+    private func takeWaitingDoors() -> [NavigationDoorObstacle]? {
+        defer { streamer.navigationState.waitingDoors = nil }
+        return streamer.navigationState.waitingDoors
     }
 
     func obstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut] {
@@ -89,6 +106,7 @@ extension CellStreamer.NavigationSteps {
         }
         profiler.measure("npcMovement") { streamer.actors.advanceNPCMovement(frameTime: frameTime) }
         streamer.navigationState.secondsSinceMovingCut += max(frameTime, 0)
+        streamer.navigationState.secondsSinceBatch += max(frameTime, 0)
         profiler.measure("navigation") { advanceNavigation() }
     }
 
@@ -131,11 +149,13 @@ extension CellStreamer.NavigationSteps {
 
     /// Cuts the navmesh again under an animated obstacle or an awake loose body once one of
     /// its parts moved more than 5 units or turned more than 5 degrees, and 1 s has passed
-    /// since the last cut. A piece that comes, goes, or falls asleep cuts in the next batch;
-    /// batches come at most every 0.5 s (docs/skyrim/formats/navmesh.md#obstacle-references).
+    /// since the last cut. A piece that comes, goes, or falls asleep, and a door that opens
+    /// or closes, cut in the next batch. Batches come at most every 0.5 s
+    /// (docs/skyrim/formats/navmesh.md#obstacle-references).
     private func reconcileMovingObstacles(in scenes: [CellScene]) {
+        guard isBatchDue else { return }
+        let doors = takeWaitingDoors()
         let state = streamer.navigationState
-        guard state.secondsSinceMovingCut >= NavigationObstaclePiece.batchSeconds else { return }
         let loose = streamer.dynamicBodies.bodies.filter { !$0.definition.navigationPieces.isEmpty }
         let posed = scenes.flatMap(\.doorCollision).flatMap { collision in
             collision.obstaclePieces(
@@ -149,9 +169,19 @@ extension CellStreamer.NavigationSteps {
             || settled != state.graph.settledObstacles
         let moved = state.secondsSinceMovingCut >= NavigationObstaclePiece.recutSeconds
             && zip(posed, cut).contains { $0.needsRecut(since: $1) }
-        guard joined || moved else { return }
-        streamer.navigationState.graph.setMovingObstacles(posed, settled: settled)
-        streamer.navigationState.secondsSinceMovingCut = 0
+        guard joined || moved || doors != nil else { return }
+        streamer.navigationState.secondsSinceBatch = 0
+        streamer.navigationState.graph.cuttingObstaclesOnce { graph in
+            if let doors {
+                graph.setDoorObstacles(doors)
+            }
+            if joined || moved {
+                graph.setMovingObstacles(posed, settled: settled)
+            }
+        }
+        if joined || moved {
+            streamer.navigationState.secondsSinceMovingCut = 0
+        }
     }
 
     private func residentNavigationScenes() -> [CellSceneLocation: CellScene] {

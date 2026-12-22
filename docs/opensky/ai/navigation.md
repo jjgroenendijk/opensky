@@ -26,6 +26,10 @@ instead. Such a link counts only while the other navmesh is loaded too, so a cel
 leaves a path pointing at nothing. A neighbour value of -1 is no neighbour, with or without the
 flag. Deleted triangles and triangles with zero area are never used.
 
+Open doors and obstacle references cut the navmesh in batches ([the
+rule](../../skyrim/formats/navmesh.md#obstacle-references)). `CellStreamer.NavigationSteps` holds
+the doors that wait for the next batch. A batch cuts in one frame here.
+
 Door links are indexed by door reference. A pair of doors joined by `XTEL` becomes a teleport link,
 but only while both door scenes are loaded.
 

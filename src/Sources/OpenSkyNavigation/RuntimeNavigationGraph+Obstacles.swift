@@ -83,9 +83,12 @@ nonisolated extension RuntimeNavigationGraph {
         }
         obstacles.byTriangle = [:]
         obstacles.blocked = [:]
+        let isExterior = installedCells.keys.contains { location in
+            if case .exterior = location { true } else { false }
+        }
         let sorted = obstacles.doors.values.sorted { $0.door.rawValue < $1.door.rawValue }
         for obstacle in sorted {
-            for node in cut(by: NavigationDoorSlab(obstacle)) {
+            for node in cut(by: NavigationDoorSlab(obstacle, isExterior: isExterior)) {
                 obstacles.byTriangle[node, default: []].append(obstacle)
             }
         }
@@ -93,7 +96,8 @@ nonisolated extension RuntimeNavigationGraph {
         let all = locations.flatMap { obstacles.pieces[$0] ?? [] } + obstacles.moving
             + obstacles.settled
         for piece in all {
-            guard let slab = NavigationDoorSlab(piece: piece) else { continue }
+            guard let slab = NavigationDoorSlab(piece: piece, isExterior: isExterior)
+            else { continue }
             for node in cut(by: slab) {
                 obstacles.blocked[node, default: []].append(piece.reference)
             }
@@ -194,23 +198,6 @@ nonisolated struct NavigationDoorSlab {
         let middle = SIMD2(center.x, center.y)
         return all(bounds.maximum .>= middle - flatReach)
             && all(bounds.minimum .<= middle + flatReach)
-    }
-
-    init(_ obstacle: NavigationDoorObstacle) {
-        let transform = obstacle.transform
-        let middle = (obstacle.minimum + obstacle.maximum) / 2
-        let local = (obstacle.maximum - obstacle.minimum) / 2
-        let world = transform * SIMD4(middle, 1)
-        let columns = [transform.columns.0, transform.columns.1, transform.columns.2]
-        var axes: [SIMD3<Float>] = []
-        var halves: [Float] = []
-        for (axis, column) in columns.enumerated() {
-            let vector = SIMD3(column.x, column.y, column.z)
-            let length = simd_length(vector)
-            axes.append(length > 0 ? vector / length : .zero)
-            halves.append(local[axis] * length)
-        }
-        self.init(center: SIMD3(world.x, world.y, world.z), axes: axes, halves: halves)
     }
 
     func covers(_ triangle: RuntimeNavigationTriangle) -> Bool {
