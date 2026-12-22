@@ -9,6 +9,7 @@ public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyQuestsInterface
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 import simd
@@ -152,8 +153,7 @@ public final class WorldItemRuntime {
         // Asked before the item moves, because once it is in the inventory the
         // reference is gone and there is nothing left to ask about.
         let verdict = crime?.verdict(on: entry.key, item: interaction.base) ?? .unowned
-        let copies = store.component(ItemCopyState.self, for: entry.key)?
-            .copies(of: interaction.base, held: count) ?? []
+        let copies = arrivingCopies(of: interaction.base, count: count, from: entry.key)
         try inventory.add(
             interaction.base, count: count, to: player, stolen: verdict.isTheft, copies: copies
         )
@@ -251,7 +251,27 @@ public final class WorldItemRuntime {
         if !distinct.isEmpty {
             store.set(distinct, for: key, in: placement.location)
         }
+        if let text = distinct.copies(of: item, held: count).first?.questText {
+            let name = QuestDisplayName(message: text.message, quest: text.quest, run: text.run)
+            store.set(name, for: key, in: placement.location)
+        }
         return key
+    }
+
+    /// The copies a pick-up of `reference` brings. The reference's quest text data goes to
+    /// its first copy, since the reference is one item with a count.
+    func arrivingCopies(
+        of item: FormID, count: Int32, from reference: ReferenceKey
+    ) -> [ItemCopy] {
+        let state = store.component(ItemCopyState.self, for: reference)
+        let name = store.component(QuestDisplayName.self, for: reference)
+        guard state != nil || name != nil else { return [] }
+        var copies = (state ?? ItemCopyState()).copies(of: item, held: count)
+        guard !copies.isEmpty else { return [] }
+        copies[0].questText = name.map {
+            ItemQuestText(message: $0.message, quest: $0.quest, run: $0.run)
+        }
+        return copies
     }
 
     /// The next drop goes straight ahead again.

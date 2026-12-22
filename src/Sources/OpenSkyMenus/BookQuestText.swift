@@ -1,23 +1,31 @@
 // Which quest fills in a book's text tokens, such as `<Alias=Name>`: the quest a quest alias
-// bound to the book's reference. The game also keeps it on an inventory entry; OpenSky
-// matches a carried book by base instead. See docs/skyrim/ui/books.md#the-text-the-movie-gets.
+// bound to the book. The data is on the placed reference, or on the carried copy.
+// See docs/skyrim/ui/books.md#the-text-the-movie-gets.
 
 public import OpenSkyFormatsESM
+public import OpenSkyInventoryInterface
 
-nonisolated public enum BookQuestText {
-    /// The quest bound to the book. A book read where it lies is its own reference; a
-    /// carried book matches a bound reference with the same base. Nil keeps the text as
-    /// written.
-    public static func ownerQuest(
-        reference: ReferenceKey?,
-        item: FormID,
-        owners: [ReferenceKey: FormID],
-        base: (ReferenceKey) -> FormID?
+/// Which book is read: the reference where it lies, or the copy of a menu row.
+nonisolated public struct BookTextSource: Equatable, Sendable {
+    public let item: FormID
+    public let reference: FormID?
+    /// Nil when the reader names only the item.
+    public let copy: ItemCopy?
+
+    public init(item: FormID, reference: FormID?, copy: ItemCopy?) {
+        self.item = item
+        self.reference = reference
+        self.copy = copy
+    }
+
+    /// The quest bound to the book, or nil, which keeps the text as written. `placed` gives
+    /// the quest of a reference, and `held` the first copy the player carries of an item.
+    public func ownerQuest(
+        placed: (FormID) -> FormID?, held: (FormID) -> ItemCopy?
     ) -> FormID? {
         if let reference {
-            return owners[reference]
+            return placed(reference)
         }
-        return owners.sorted { $0.value.rawValue < $1.value.rawValue }
-            .first { base($0.key) == item }?.value
+        return (copy ?? held(item))?.questText?.quest
     }
 }

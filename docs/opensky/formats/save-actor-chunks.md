@@ -247,11 +247,13 @@ chunk and every copy reads plain. Sizes: 12 bytes minimum per entry, 8 per item,
 ## ICPY: item copies
 
 Written only for an owner with a copy that holds more than a level: a soul, a charge, a made
-enchantment, a name, a poison, or the chosen mark ([item copies](../items/item-copies.md)). Key,
-cell, uint32 item count, then per item: uint32 FormID, uint32 copy count, and per copy an int32
+enchantment, a name, a poison, quest text data, or the chosen mark ([item copies](../items/item-copies.md)).
+Key, cell, uint32 item count, then per item: uint32 FormID, uint32 copy count, and per copy an int32
 level, a uint8 soul, and a uint8 flags byte. Flag 1 adds a float32 charge, flag 2 a uint32
 enchantment FormID, flag 4 the name as a string, and flag 8 a uint32 poison FormID and an int32
-doses left. Flag 16 marks the chosen copy and adds nothing. The same owner
+doses left. Flag 16 marks the chosen copy and adds nothing. Flag 32 adds the quest text data: the
+uint32 `MESG` FormID or 0, the uint32 quest FormID, and the uint32 run. A save from before flag 32
+has none, and its carried books show their text as written. The same owner
 also gets a `TMPR` entry with its levels, so an older build keeps the quality. On load `ICPY`
 is merged after `TMPR` and replaces that owner's state. Sizes: 12 bytes minimum per entry, 8 per
 item, 6 per copy.

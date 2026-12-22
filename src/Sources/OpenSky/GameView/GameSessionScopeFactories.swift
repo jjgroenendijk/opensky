@@ -88,11 +88,12 @@ extension GameSessionScopeFactories {
                 files: { [unowned scope] in scope.worldData?.scriptFileSystem }
             ),
             pictures: BookPictures(files: { [unowned scope] in scope.worldData?.scriptFileSystem }),
-            questText: { [unowned scope] text, item, reference in
+            questText: { [unowned scope] text, source in
                 BookQuestTextReader(
                     journal: scope.journal, journalMenu: scope.journalMenu,
-                    worldState: scope.worldState, streamer: scope.streamer
-                ).text(text, item: item, reference: reference)
+                    worldState: scope.worldState, streamer: scope.streamer,
+                    inventory: scope.inventory
+                ).text(text, source: source)
             }
         )
     }

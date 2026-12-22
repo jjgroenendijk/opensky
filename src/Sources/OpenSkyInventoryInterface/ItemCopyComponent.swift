@@ -7,6 +7,22 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState
 
+/// The quest a quest alias bound to a copy: it fills in the text tokens of a book and names
+/// the item. See docs/skyrim/ui/books.md#the-text-the-movie-gets.
+nonisolated public struct ItemQuestText: Hashable, Sendable {
+    /// The `MESG` the display name starts from; nil starts from the item's own name.
+    public var message: FormID?
+    public var quest: FormID
+    /// The quest's run the data belongs to.
+    public var run: UInt32
+
+    public init(message: FormID?, quest: FormID, run: UInt32) {
+        self.message = message
+        self.quest = quest
+        self.run = run
+    }
+}
+
 /// One copy of an item, as far as it differs from its record.
 nonisolated public struct ItemCopy: Hashable, Sendable {
     /// The temper quality level; 0 is untempered.
@@ -21,6 +37,8 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var name: String?
     /// The poison on this weapon copy and the hits it has left.
     public var poison: WeaponPoison?
+    /// The quest text data the copy's reference had when it was picked up.
+    public var questText: ItemQuestText?
     /// The copy the player last picked from a menu row. It sorts first, so an equip
     /// wears it.
     public var isChosen = false
@@ -51,7 +69,7 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     }
 
     /// Best first: the chosen copy, then higher temper, then a made enchantment, then a
-    /// bigger soul. Charge, name, and poison do not count, so a hit does not hand the
+    /// bigger soul. The other facts do not count, so a hit does not hand the
     /// equipped role to another copy; the sort is stable, so ties keep their stored order.
     static func isBefore(_ lhs: ItemCopy, _ rhs: ItemCopy) -> Bool {
         if lhs.isChosen != rhs.isChosen {

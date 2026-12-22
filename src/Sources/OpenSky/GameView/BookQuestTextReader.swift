@@ -3,6 +3,8 @@
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventory
+import OpenSkyInventoryInterface
 import OpenSkyMenus
 import OpenSkyQuests
 import OpenSkyQuestsInterface
@@ -16,21 +18,19 @@ struct BookQuestTextReader {
     let journalMenu: JournalMenuController
     let worldState: WorldStateStore
     let streamer: CellStreamer
+    let inventory: InventoryCoordinator
 
     /// A book's text with its quest text tokens filled in, from the quest a quest alias bound
-    /// to the book's reference.
-    func text(_ text: String, item: FormID, reference: FormID?) -> String {
+    /// to the book.
+    func text(_ text: String, source: BookTextSource) -> String {
         guard let runtime = journal.runtime else { return text }
-        let bound = worldState.sortedDirtyKeys().compactMap { key in
-            worldState.component(QuestDisplayName.self, for: key).map { (key, $0.quest) }
-        }
-        let owner = BookQuestText.ownerQuest(
-            reference: reference.flatMap { streamer.referenceEntry(formID: $0)?.key },
-            item: item,
-            owners: Dictionary(uniqueKeysWithValues: bound),
-            base: { [worldState, streamer] key in
-                worldState.component(ReferenceSpawnState.self, for: key)?.base
-                    ?? streamer.referenceEntry(key: key)?.placedReference?.base
+        let owner = source.ownerQuest(
+            placed: { [worldState, streamer] in
+                streamer.referenceEntry(formID: $0)
+                    .flatMap { worldState.component(QuestDisplayName.self, for: $0.key)?.quest }
+            },
+            held: { [inventory] in
+                inventory.runtime?.inventory.copies(of: $0, in: .player).first
             }
         )
         guard let owner, let quest = runtime.quests.quest(owner) else { return text }
