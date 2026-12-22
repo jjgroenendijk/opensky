@@ -9,6 +9,7 @@ import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -105,6 +106,23 @@ struct PapyrusNativeFactionShoutTests {
             == .returned(.none))
         #expect(call(fixture, "Actor", "RemoveShout", [.object(word)], returnType: .boolean)
             == .returned(.boolean(false)))
+    }
+
+    /// An actor that loads later brings its record shout to the conditions.
+    @Test func aCellAttachRefreshesTheConditionsShouts() throws {
+        let actor = try PapyrusWorldFixture.actorEntry(objectID: 0x40, base: 0x0EEE, scripts: [])
+        let session = PapyrusWorldFixture.session(objects: [], entries: [actor])
+        let menus = FakeMenuBridge()
+        session.bridge.ports.menus = menus
+        #expect(session.bridge.scriptedStateResolution().equippedShout(of: actor.key) == nil)
+        menus.shouts = [Fixture.key(Fixture.doorID)]
+        #expect(session.bridge.scriptedStateResolution().equippedShout(of: actor.key) == nil)
+        session.world.attach(
+            cell: PapyrusWorldFixture.cell, references: PapyrusWorldFixture.index([actor]),
+            formIDResolver: PapyrusWorldFixture.resolver, firstIntegration: true
+        )
+        #expect(session.bridge.scriptedStateResolution().equippedShout(of: actor.key)
+            == Fixture.key(Fixture.doorID))
     }
 
     /// docs/skyrim/progression/statistics.md, Shouts: the stats a one-word shout's word raises.

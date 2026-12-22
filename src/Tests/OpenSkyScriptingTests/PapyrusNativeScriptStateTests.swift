@@ -4,6 +4,8 @@
 import Foundation
 @testable import OpenSkyCrimeInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
 import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
@@ -72,9 +74,6 @@ struct PapyrusNativeScriptStateTests {
         #expect(call(fixture, "Actor", "SetVoiceRecoveryTime", [.float(2.5)]) == .returned(.none))
         #expect(call(fixture, "Actor", "GetVoiceRecoveryTime", returnType: .float)
             == .returned(.float(2.5)))
-        #expect(call(fixture, "Actor", "SetCrimeFaction", [.object(door)]) == .returned(.none))
-        #expect(call(fixture, "Actor", "GetCrimeFaction", returnType: .object("Faction"))
-            == .returned(.object(door)))
         #expect(call(fixture, "Location", "SetKeywordData", [.object(door), .float(3)])
             == .returned(.none))
         #expect(call(fixture, "Location", "GetKeywordData", [.object(door)], returnType: .float)
@@ -142,6 +141,38 @@ struct PapyrusNativeScriptStateTests {
             == .returned(.boolean(true)))
         _ = call(fixture, "FormList", "RemoveAddedForm", [.object(door)])
         #expect(state(fixture) == nil)
+    }
+
+    /// References and made forms first, then the record, then added plugin forms.
+    @Test func addedFormsStandOnBothSidesOfTheRecordsForms() throws {
+        let fixture = try Fixture.make()
+        let bridge = fixture.session.bridge
+        let list = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+        let file = try KeywordFixture.plugin(formLists: [FormListFixture.recordBytes(
+            formID: 0x20, editorID: "List", entries: [1, 2]
+        )])
+        bridge.stores.formListStore = FormListStore(plugins: [("base.esm", file)])
+        let ring = Fixture.key(0x77)
+        bridge.updateScriptedState(of: list) {
+            $0.setAddedForms([ring, fixture.key, .generated(4), .player])
+        }
+        let record = [1, 2].map { ReferenceKey.plugin(name: "base.esm", objectID: $0) }
+        #expect(bridge.formListEntries(of: list)
+            == [fixture.key, .generated(4), .player] + record + [ring])
+        #expect(bridge.formListEntries(of: ring) == nil)
+    }
+
+    @Test func teammatesAndFlaggedActorsAreOffTheStealthMeter() throws {
+        let fixture = try Fixture.make()
+        let bridge = fixture.session.bridge
+        #expect(!bridge.isOffStealthMeter(fixture.key))
+        #expect(call(fixture, "Actor", "SetNotShowOnStealthMeter") == .returned(.none))
+        #expect(bridge.isOffStealthMeter(fixture.key))
+        #expect(call(fixture, "Actor", "SetNotShowOnStealthMeter", [.boolean(false)])
+            == .returned(.none))
+        #expect(!bridge.isOffStealthMeter(fixture.key))
+        #expect(call(fixture, "Actor", "SetPlayerTeammate") == .returned(.none))
+        #expect(bridge.isOffStealthMeter(fixture.key))
     }
 
     @Test func openStateScaleAngleAndTheEditorPlacement() throws {

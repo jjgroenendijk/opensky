@@ -23,6 +23,8 @@ nonisolated public final class FakeCrimeReporterPort: CrimeReporterPort {
     public var isTrespassingResult = false
     public var reportTheftCalls: [ReportTheftCall] = []
     public var reportTheftResult: CrimeOutcome?
+    public var reportPickUpTheftCalls: [ReportPickUpTheftCall] = []
+    public var reportPickUpTheftResult: CrimeOutcome?
     public var reportPickpocketCalls: [(victim: ReferenceKey, actor: ReferenceKey)] = []
     public var reportPickpocketResult: CrimeOutcome?
     public var reportWerewolfTransformationCalls: [ReferenceKey] = []
@@ -85,6 +87,22 @@ extension FakeCrimeReporterPort {
     }
 
     nonisolated public struct ReportTheftCall: CustomStringConvertible {
+        public let stack: (item: FormID, count: Int32)
+        public let reference: ReferenceKey
+        public let owner: ReferenceOwner?
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "stack: " + String(describing: stack),
+                "reference: " + String(describing: reference),
+                "owner: " + String(describing: owner),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ReportPickUpTheftCall: CustomStringConvertible {
         public let stack: (item: FormID, count: Int32)
         public let reference: ReferenceKey
         public let owner: ReferenceOwner?
@@ -199,6 +217,25 @@ nonisolated extension FakeCrimeReporterPort {
             preconditionFailure("FakeCrimeReporterPort.reportTheft has no result")
         }
         return reportTheftResult
+    }
+
+    @discardableResult
+    public func reportPickUpTheft(
+        of stack: (item: FormID, count: Int32),
+        from reference: ReferenceKey,
+        owner: ReferenceOwner?,
+        by actor: ReferenceKey
+    ) -> CrimeOutcome {
+        reportPickUpTheftCalls.append(ReportPickUpTheftCall(
+            stack: stack,
+            reference: reference,
+            owner: owner,
+            actor: actor
+        ))
+        guard let reportPickUpTheftResult else {
+            preconditionFailure("FakeCrimeReporterPort.reportPickUpTheft has no result")
+        }
+        return reportPickUpTheftResult
     }
 
     @discardableResult

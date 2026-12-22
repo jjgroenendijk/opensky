@@ -62,6 +62,13 @@ final class FakeCopyCrime: CrimeReporting {
         return .refused(.unwitnessed)
     }
 
+    func reportPickUpTheft(
+        of stack: (item: FormID, count: Int32), from reference: ReferenceKey,
+        owner: ReferenceOwner?, by actor: ReferenceKey
+    ) -> CrimeOutcome {
+        reportTheft(of: stack, from: reference, owner: owner, by: actor)
+    }
+
     func reportPickpocket(of _: ReferenceKey, by _: ReferenceKey) -> CrimeOutcome {
         .refused(.unwitnessed)
     }

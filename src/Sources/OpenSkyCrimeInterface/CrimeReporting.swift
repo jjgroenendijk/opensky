@@ -40,6 +40,16 @@ public protocol CrimeReporting: AnyObject {
         by actor: ReferenceKey
     ) -> CrimeOutcome
 
+    /// Reports the theft of a placed item an actor picked up. Only this kind of theft asks
+    /// the player's highest detection.
+    @discardableResult
+    func reportPickUpTheft(
+        of stack: (item: FormID, count: Int32),
+        from reference: ReferenceKey,
+        owner: ReferenceOwner?,
+        by actor: ReferenceKey
+    ) -> CrimeOutcome
+
     /// Reports a pickpocket the victim caught. The victim is the witness.
     @discardableResult
     func reportPickpocket(of victim: ReferenceKey, by actor: ReferenceKey) -> CrimeOutcome

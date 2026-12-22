@@ -114,6 +114,27 @@ struct PerceptionCoordinatorTests {
         #expect(stepsThatSawTheMove(isAsked: true) == 10)
     }
 
+    /// The guard behind the wall is off the meter, so it trains nothing outside combat.
+    @Test(arguments: [(false, 0), (true, 1)])
+    func anObserverOffTheStealthMeterTrainsNoSneakOutsideCombat(
+        inCombat: Bool, sneakers: Int
+    ) throws {
+        let world = FakePerceptionSessionWorld()
+        var watcher = Self.candidate(1).observer
+        watcher.isOffStealthMeter = true
+        world.candidates = [PerceptionCandidate(
+            observer: watcher, isDead: false, isHostile: true, isEngaged: false, hasPackage: false
+        )]
+        var player = PerceptionFixture.target(
+            feet: SIMD3(-300, 0, 0), gait: nil, isSneaking: true
+        )
+        player.isInCombat = inCombat
+        world.targets = [player]
+        let coordinator = PerceptionCoordinator(world: world, settings: .synthetic)
+        _ = coordinator.advance(by: PerceptionRuntime.fixedStepSeconds)
+        #expect(try #require(coordinator.runtime).hiddenSneakers().count == sneakers)
+    }
+
     /// One second crouched behind a near guard: `fSkillUsageSneakPerSecond` uses.
     @Test(arguments: [
         (SIMD3<Float>(-300, 0, 0), true, Float(0.625)),

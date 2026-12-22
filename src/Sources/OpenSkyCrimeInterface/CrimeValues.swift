@@ -155,6 +155,9 @@ public protocol CrimeWorld: AnyObject {
     /// Whether `witness` lets `event` pass because it likes the player (`CrimeFavourTest`).
     func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool
 
+    /// Whether `witness` is a unique person that `owner` names.
+    func isUniqueOwner(_ witness: ReferenceKey, _ owner: ReferenceOwner) -> Bool
+
     /// Whether `target` makes no crime of a failed pickpocket against it.
     func letsPickpocketGo(_ target: ReferenceKey) -> Bool
 }
@@ -169,6 +172,10 @@ extension CrimeWorld {
     }
 
     public func isTrespassing(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isUniqueOwner(_: ReferenceKey, _: ReferenceOwner) -> Bool {
         false
     }
 

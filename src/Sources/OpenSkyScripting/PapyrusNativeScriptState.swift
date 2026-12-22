@@ -4,7 +4,9 @@
 // See docs/skyrim/scripting/papyrus-script-state.md.
 
 import Foundation
+import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 
@@ -84,7 +86,6 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
     /// One `Actor` form link a setter stores; `None` clears it.
     private static let scriptedForms: [(setter: String, name: String)] = [
         ("SetForcedLandingMarker", "forcedLandingMarker"),
-        ("SetCrimeFaction", "crimeFaction"),
         ("SetLookAt", "lookAt")
     ]
 
@@ -160,8 +161,37 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
                 return .returned(.none)
             }
         }
+        installCrimeFaction(into: &registry)
         scriptState("Actor", "ClearLookAt", into: &registry) { _, bridge, key in
             bridge.updateScriptedState(of: key) { $0.setForm("lookAt", nil) }
+            return .returned(.none)
+        }
+    }
+
+    /// `None` leaves the actor without a crime faction. A faction that tracks no crime is
+    /// ignored; one that does also takes the actor as a member.
+    private static func installCrimeFaction(into registry: inout PapyrusNativeRegistry) {
+        scriptState("Actor", "SetCrimeFaction", into: &registry) { call, bridge, key in
+            guard let faction = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            else {
+                bridge.updateScriptedState(of: key) {
+                    $0.setForm(ScriptedStateName.crimeFaction, nil)
+                    $0.setFlag(ScriptedStateName.noCrimeFaction, true)
+                }
+                return .returned(.none)
+            }
+            guard let runtime = bridge.natives.faction.runtime(key) else {
+                return failure(call, "SetCrimeFaction needs a session with faction data")
+            }
+            guard runtime.factions.faction(key: faction)?.faction.tracksCrime == true
+            else { return .returned(.none) }
+            bridge.updateScriptedState(of: key) {
+                $0.setForm(ScriptedStateName.crimeFaction, faction)
+                $0.setFlag(ScriptedStateName.noCrimeFaction, nil)
+            }
+            if runtime.rank(of: key, in: faction) == nil {
+                runtime.join(key, to: faction, rank: 1, in: bridge.cellLocation(of: key))
+            }
             return .returned(.none)
         }
     }

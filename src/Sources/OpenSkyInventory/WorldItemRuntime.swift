@@ -167,11 +167,11 @@ public final class WorldItemRuntime {
         // the stolen thing stood, and only a resident reference can say where
         // that was.
         let bounty = verdict.isTheft
-            ? crime?.reportTheft(
-                of: interaction.base,
-                count: count,
+            ? crime?.reportPickUpTheft(
+                of: (interaction.base, count),
                 from: entry.key,
-                owner: verdict.owner
+                owner: verdict.owner,
+                by: .player
             ).gold ?? 0
             : 0
         removeFromWorld(entry.key, cell: references?.cellLocation(of: entry.key))

@@ -14,20 +14,25 @@ extension PapyrusWorldStateBridge.ScriptState {
             .component(ScriptedReferenceState.self, for: key) ?? ScriptedReferenceState()
     }
 
-    /// Every form's script state, for the conditions. Rebuilt only after a state write.
+    /// Every form's script state, for the conditions. Rebuilt after a state write and after
+    /// a cell attached, since its actors bring their record shouts.
     public func scriptedStateResolution() -> ScriptedStateConditionResolution {
         let store = bridge.worldState
-        return store.derived(ScriptedStateConditionResolution.self, from: bridge) {
-            var states: [ReferenceKey: ScriptedReferenceState] = [:]
-            for key in store.sortedDirtyKeys() {
-                states[key] = store.component(ScriptedReferenceState.self, for: key)
-            }
-            var equipped: [ReferenceKey: ReferenceKey] = [:]
-            for entry in bridge.ports.references?.residentActorEntries() ?? [] {
-                equipped[entry.key] = equippedShout(of: entry.key)
-            }
-            return ScriptedStateConditionResolution(states: states, equippedShouts: equipped)
+        let stamp = [store.deltaRevision, bridge.world?.attachCount ?? 0]
+        if let kept = bridge.runState.scriptedResolution, kept.stamp == stamp {
+            return kept.value
         }
+        var states: [ReferenceKey: ScriptedReferenceState] = [:]
+        for key in store.sortedDirtyKeys() {
+            states[key] = store.component(ScriptedReferenceState.self, for: key)
+        }
+        var equipped: [ReferenceKey: ReferenceKey] = [:]
+        for entry in bridge.ports.references?.residentActorEntries() ?? [] {
+            equipped[entry.key] = equippedShout(of: entry.key)
+        }
+        let value = ScriptedStateConditionResolution(states: states, equippedShouts: equipped)
+        bridge.runState.scriptedResolution = (stamp, value)
+        return value
     }
 
     /// Records what a member of `faction` makes of a member of `other`, then hands every
@@ -88,13 +93,28 @@ extension PapyrusWorldStateBridge.ScriptState {
         }
     }
 
-    /// The plugin entries of a form list, then the forms a script added with `AddForm`.
+    /// The references and forms made in play that a script added, the record's forms, then
+    /// the plugin forms a script added.
     public func formListEntries(of key: ReferenceKey) -> [ReferenceKey?]? {
-        let added = scriptedState(of: key).addedForms.map { Optional($0) }
-        guard let entries = bridge.formLists.pluginFormListEntries(of: key) else {
-            return added.isEmpty ? nil : added
-        }
-        return entries + added
+        let added = scriptedState(of: key).addedForms
+        let entries = bridge.formLists.pluginFormListEntries(of: key)
+        guard entries != nil || !added.isEmpty else { return nil }
+        return added.filter(isReferenceOrMade) + (entries ?? [])
+            + added.filter { !isReferenceOrMade($0) }
+    }
+
+    private func isReferenceOrMade(_ form: ReferenceKey) -> Bool {
+        guard form != bridge.playerKey, case .plugin = form else { return true }
+        let references = bridge.ports.references
+        return references?.referenceEntry(key: form) != nil
+            || references?.pluginPlacement(of: form) != nil
+    }
+
+    /// The test for the player's highest detection leaves these out: actors a script or
+    /// their record keeps off the stealth meter, and the player's teammates.
+    public func isOffStealthMeter(_ actor: ReferenceKey) -> Bool {
+        scriptedState(of: actor).flag(ScriptedStateName.playerTeammate) == true
+            || bridge.actorFlags(of: actor)?.contains(.notShowOnStealthMeter) == true
     }
 
     func isActivationBlocked(_ key: ReferenceKey) -> Bool {

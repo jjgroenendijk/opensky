@@ -86,6 +86,7 @@ extension AIPerceptionSenseAdapter {
             observer.combatTarget = game.combat.loop?.combatTarget(of: actor.key)
             observer.ambush = game.packages.ambushArea(of: actor.key).map(Self.detectionArea)
             let reaction = game.factions.reaction(of: actor.key, toward: .player)
+            observer.isOffStealthMeter = game.crimeWorld.isOffStealthMeter(actor.key)
             observer.isFriendToPlayer = reaction == .ally || reaction == .friend
             return PerceptionCandidate(
                 observer: observer,

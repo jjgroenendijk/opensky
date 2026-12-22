@@ -20,6 +20,9 @@ public protocol CrimeWitnessSource {
 
     /// Whether `witness` raises an alarm, so its sight adds a bounty.
     func raisesAlarm(_ witness: ReferenceKey) -> Bool
+
+    /// Whether the test for the player's highest detection leaves `witness` out.
+    func isOffStealthMeter(_ witness: ReferenceKey) -> Bool
 }
 
 extension CrimeWitnessSource {
@@ -45,6 +48,10 @@ public struct NoCrimeWitnesses: CrimeWitnessSource {
         []
     }
 
+    public func isOffStealthMeter(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public init() {}
 }
 
@@ -56,6 +63,7 @@ public struct FixedCrimeWitnesses: CrimeWitnessSource {
     public var observers: [ReferenceKey: [ReferenceKey]]
     /// Watchers with no crime faction, such as animals.
     public var silent: Set<ReferenceKey> = []
+    public var offStealthMeter: Set<ReferenceKey> = []
 
     init(observers: [ReferenceKey: [ReferenceKey]] = [:]) {
         self.observers = observers
@@ -73,6 +81,10 @@ public struct FixedCrimeWitnesses: CrimeWitnessSource {
     public func raisesAlarm(_ witness: ReferenceKey) -> Bool {
         !silent.contains(witness)
     }
+
+    public func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
+        offStealthMeter.contains(witness)
+    }
 }
 
 /// The real seam: the perception pass, filtered to live observers. The session
@@ -87,15 +99,22 @@ public struct PerceptionCrimeWitnesses: CrimeWitnessSource {
     public var isAlive: ((ReferenceKey) -> Bool)?
     /// Whether one observer has a crime faction to raise an alarm with. Nil: everybody has.
     public var hasCrimeFaction: ((ReferenceKey) -> Bool)?
+    private let offStealthMeter: (ReferenceKey) -> Bool
 
     public init(
         perception: (any DetectionObserving)?,
         isAlive: ((ReferenceKey) -> Bool)? = nil,
-        hasCrimeFaction: ((ReferenceKey) -> Bool)? = nil
+        hasCrimeFaction: ((ReferenceKey) -> Bool)? = nil,
+        isOffStealthMeter: @escaping (ReferenceKey) -> Bool
     ) {
         self.perception = perception
         self.isAlive = isAlive
         self.hasCrimeFaction = hasCrimeFaction
+        offStealthMeter = isOffStealthMeter
+    }
+
+    public func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
+        offStealthMeter(witness)
     }
 
     public func raisesAlarm(_ witness: ReferenceKey) -> Bool {
@@ -121,5 +140,33 @@ struct FavouredWitnesses: CrimeWitnessSource {
 
     func raisesAlarm(_ witness: ReferenceKey) -> Bool {
         seeing.raisesAlarm(witness)
+    }
+
+    func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
+        seeing.isOffStealthMeter(witness)
+    }
+}
+
+/// A source for the crimes that ask whether the player's highest detection sees them.
+/// Nobody witnesses such a crime when only actors kept off the stealth meter watch, except
+/// a unique person who alone owns the thing: the game asks that person directly.
+@MainActor
+struct StealthTestWitnesses: CrimeWitnessSource {
+    let seeing: any CrimeWitnessSource
+    var isUniqueOwner: (ReferenceKey) -> Bool = { _ in false }
+
+    func witnesses(of perpetrator: ReferenceKey) -> [ReferenceKey] {
+        let watching = seeing.witnesses(of: perpetrator)
+        let isSeen = perpetrator != .player
+            || watching.contains { !isOffStealthMeter($0) || isUniqueOwner($0) }
+        return isSeen ? watching : []
+    }
+
+    func raisesAlarm(_ witness: ReferenceKey) -> Bool {
+        seeing.raisesAlarm(witness)
+    }
+
+    func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
+        seeing.isOffStealthMeter(witness)
     }
 }
