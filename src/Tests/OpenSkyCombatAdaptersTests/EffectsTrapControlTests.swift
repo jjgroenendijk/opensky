@@ -214,6 +214,8 @@ struct EffectsTrapControlTests {
         adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
         #expect(host.fakeCrime.reportAssaultCalls.map(\.aggressor) == [.player])
         #expect(host.fakeCrime.noteStrikeWithoutKillerCalls == [Self.actor])
+        adapter.noteStrikeWithoutKiller(on: Self.other)
+        #expect(host.fakeCrime.noteStrikeWithoutKillerCalls == [Self.actor, Self.other])
     }
 
     private static func nonHostileWeapon() throws -> Weapon {

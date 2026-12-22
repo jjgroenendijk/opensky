@@ -205,6 +205,10 @@ extension EffectsWorldAdapter {
         trapBlame.noteTrapHit(on: victim, by: cause, damage: damage)
     }
 
+    public func noteStrikeWithoutKiller(on victim: ReferenceKey) {
+        trapBlame.game.crime.noteStrikeWithoutKiller(on: victim)
+    }
+
     public func createDetectionEvent(
         owner: ReferenceKey, level: Float, at position: SIMD3<Float>
     ) {

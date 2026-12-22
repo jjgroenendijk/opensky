@@ -33,6 +33,9 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
     /// A trap hit `victim` for `damage` while its cause, set by `SetActorCause`, was
     /// `cause`: the hit counts as an attack by that actor.
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)
+    /// A trap hit `victim`: its death from this hit has no killer, whoever struck it before
+    /// (docs/skyrim/physics/traps.md#the-cause-of-a-trap).
+    func noteStrikeWithoutKiller(on victim: ReferenceKey)
     /// Sets whether a reference's collision simulates. False when it has no cell.
     func setMotionType(_ motionType: ReferenceMotionType, of reference: ReferenceKey) -> Bool
     /// Puts an object back where its plugin placed it, or at the position of `target` with

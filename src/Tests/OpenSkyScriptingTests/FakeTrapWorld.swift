@@ -78,6 +78,11 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
         trapHits.append(TrapHit(victim: victim, cause: cause, damage: damage))
     }
 
+    var struckWithoutKiller: [ReferenceKey] = []
+    func noteStrikeWithoutKiller(on victim: ReferenceKey) {
+        struckWithoutKiller.append(victim)
+    }
+
     var detectionEvents: [(owner: ReferenceKey, level: Float)] = []
     func createDetectionEvent(owner: ReferenceKey, level: Float, at _: SIMD3<Float>) {
         detectionEvents.append((owner, level))
