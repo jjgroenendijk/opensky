@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsSWF
 @testable import OpenSkyMenus
+import OpenSkyMenusInterface
 import Testing
 
 @MainActor
@@ -76,6 +77,38 @@ struct MapMenuMovieBridgeTests {
         #expect(lines.events == [
             [.string("Bleak Falls Barrow"), .string(""), .string("Cleared")],
             [.string("Riverwood")]
+        ])
+    }
+
+    /// A toggle to the world map hides the local map's part of the one movie.
+    @Test func theLocalMapShowsItsTitleAndTheWorldMapHidesIt() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let (map, _) = Self.worldMap(runtime)
+        let local = runtime.runtime.makeObject()
+        map.assign(.object(local), for: "LocalMapMenu")
+        let calls = MenuMovieEventLog<[AS2Value]>()
+        for name in ["SetTitle", "Show"] {
+            AS2Runtime.method(runtime.runtime, on: local, name: name) { context in
+                calls.append([.string(name)] + context.arguments)
+                return .undefined
+            }
+        }
+        let world = FakeMapWorld(sites: [])
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        let screen = MapMenuMovieScreen(map: menu)
+        menu.open(.local)
+        screen.refreshLocalTitle(runtime)
+        screen.refreshLocalTitle(runtime)
+        world.localMapTitle = LocalMapTitle(name: "Riverwood", isCleared: false)
+        screen.refreshLocalTitle(runtime)
+        menu.close()
+        screen.refreshLocalTitle(runtime)
+        #expect(calls.events == [
+            [.string("SetTitle"), .string("Embershard Mine"), .string("Cleared")],
+            [.string("Show"), .boolean(true)],
+            [.string("SetTitle"), .string("Riverwood"), .undefined],
+            [.string("Show"), .boolean(true)],
+            [.string("Show"), .boolean(false)]
         ])
     }
 

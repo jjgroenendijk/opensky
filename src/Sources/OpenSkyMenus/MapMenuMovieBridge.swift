@@ -1,9 +1,8 @@
-// The measured AS2 contract of `Interface\map.swf`. The root timeline makes `WorldMap`,
-// a `Map.MapMenu`. The engine calls `Init`, then `SetNumMarkers(n)`, writes
-// `MarkerData` as `[name, icon, undiscovered]` per marker, and calls `CreateMarkers`
-// until it has built them all, 10 per call. Each frame `MarkerData` is
-// `[shown, x, y, rotation]` per marker on a 0 to 1 stage, and `RefreshMarkers` places
-// them. See docs/skyrim/ui/world-map.md#map-movie.
+// The measured AS2 contract of `Interface\map.swf`. The root's `WorldMap` takes
+// `SetNumMarkers(n)`, one `[name, icon, undiscovered]` per marker in `MarkerData`, and
+// `CreateMarkers` until all are built, 10 per call. Each frame it takes
+// `[shown, x, y, rotation]` per marker on a 0 to 1 stage and `RefreshMarkers`. See
+// docs/skyrim/ui/world-map.md#map-movie, and docs/opensky/ui/local-map.md for its title.
 
 import Foundation
 import OpenSkyFormatsSWF
@@ -125,6 +124,44 @@ nonisolated enum MapMenuMovieBridge: Sendable {
             .object(function),
             thisValue: .object(description),
             arguments: [.string(name), .object(runtime.runtime.makeArray(items))]
+        )
+    }
+
+    /// Shows the local map's title over the map, or puts the world map's button bar back.
+    /// The clip's placeholder picture and the dark panel behind it stay hidden, because the
+    /// renderer draws the local map under the movie.
+    static func showLocalMap(name: String, cleared: String?, runtime: SWFMovieRuntime) {
+        let clip = runtime.root.child(named: "LocalMapFader")?.child(named: "MapClip")
+        for part in clip?.children ?? []
+            where part.name == nil || part.name == "LocalMapHolder_mc"
+        {
+            part.isVisible = false
+        }
+        callLocalMap(
+            "SetTitle", arguments: [.string(name), cleared.map { .string($0) } ?? .undefined],
+            runtime: runtime
+        )
+        callLocalMap("Show", arguments: [.boolean(true)], runtime: runtime)
+    }
+
+    static func hideLocalMap(runtime: SWFMovieRuntime) {
+        callLocalMap("Show", arguments: [.boolean(false)], runtime: runtime)
+    }
+
+    private static func callLocalMap(
+        _ name: String, arguments: [AS2Value], runtime: SWFMovieRuntime
+    ) {
+        guard
+            let map = worldMap(runtime: runtime)?.lookup("LocalMapMenu")?
+                .property.value.objectValue,
+            let function = map.lookup(name)?.property.value.functionValue
+        else {
+            runtime.runtime.noteMissing(name)
+            return
+        }
+        runtime.markDirty()
+        AS2Interpreter.invoke(
+            in: runtime.runtime, .object(function), thisValue: .object(map), arguments: arguments
         )
     }
 

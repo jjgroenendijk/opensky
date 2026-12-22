@@ -40,6 +40,7 @@ public protocol MapWorldHost: MenuInputConsumer, SendableMetatype {
     var streamer: any CellStreamerPort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
     var mountWorld: any MountWorldPort { get }
+    var runtimeStateWorld: any RuntimeStateWorldPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 
@@ -341,7 +342,11 @@ final class MapSiteReads {
             clearableByMarker = game.menuRecords?.locationStore?.clearableLocationsByMarker()
         }
         guard let location = clearableByMarker?[marker] else { return false }
-        return game.worldState
+        return wasCleared(location: location)
+    }
+
+    func wasCleared(location: ResolvedFormID) -> Bool {
+        game.worldState
             .component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
             .flag(ScriptedStateName.everCleared) == true
     }

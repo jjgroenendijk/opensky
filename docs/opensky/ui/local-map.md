@@ -28,5 +28,9 @@ and no distance fog.
   The fog grid is the game's vertex mesh, drawn as a texture that the image pass samples with
   linear filtering. Indoors, each vertex counts the 4 squares nearest to it.
 
+The movie shows the title over the map. OpenSky reads it from the player's cell each frame and calls
+`LocalMapMenu.SetTitle(name, cleared)` and `Show(true)` when it changes. The clip's own panel and
+picture stay hidden, because the renderer draws the map under the movie.
+
 `openskycli game input scroll <steps>` zooms the open map, and `game state menu` shows the
 local view's `centre`, `width`, `zoom`, and `northDegrees`.

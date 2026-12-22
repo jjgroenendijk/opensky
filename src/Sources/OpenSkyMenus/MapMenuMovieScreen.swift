@@ -29,6 +29,8 @@ public final class MapMenuMovieScreen {
     private var shownPlayerMarker: SIMD3<Float>?
     /// The site whose text the movie holds, so the text is written once per selection.
     private var describedSite: ReferenceKey?
+    /// The local map title the movie shows; nil while it shows the world map.
+    private var shownTitle: LocalMapTitle?
 
     public init(
         map: MapMenuCoordinator,
@@ -92,6 +94,7 @@ public final class MapMenuMovieScreen {
         sites = []
         shownPlayerMarker = nil
         describedSite = nil
+        shownTitle = nil
         movie.stop()
     }
 
@@ -116,7 +119,23 @@ public final class MapMenuMovieScreen {
         )]
     }
 
+    /// Both views share one movie, so a toggle shows or hides the local map's part.
+    func refreshLocalTitle(_ runtime: SWFMovieRuntime) {
+        let title = map.mode == .local ? map.world?.localMapTitle : nil
+        guard title != shownTitle else { return }
+        shownTitle = title
+        guard let title else {
+            MapMenuMovieBridge.hideLocalMap(runtime: runtime)
+            return
+        }
+        MapMenuMovieBridge.showLocalMap(
+            name: title.name, cleared: title.isCleared ? map.world?.clearedText : nil,
+            runtime: runtime
+        )
+    }
+
     private func refresh(_ runtime: SWFMovieRuntime) {
+        refreshLocalTitle(runtime)
         let placed = map.playerMarker?.position
         if placed != shownPlayerMarker {
             shownPlayerMarker = placed
