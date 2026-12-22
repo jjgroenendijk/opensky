@@ -67,9 +67,6 @@ record's rank does not count. A faction without the "can be owner" flag gives no
 friends at ranks 4 and 1 in one faction give the allowance of rank 1. Each relationship row also
 keeps the first friendly rank, which a save stores in `RELF`; the allowance does not read it.
 
-A theft from a faction owner records the item and count. Once a friend of that faction covers the
-item's value, those copies lose the stolen flag, and the record goes.
-
 ## Which crime faction answers for a place
 
 No default is used. A broken `FNAM` link also stops the walk. Skipping past it would charge the
@@ -83,12 +80,6 @@ count per crime faction, and a change seen when that count is above 0 is recorde
 crime faction is OpenSky's reading of "first".
 
 The order of gold, words, and faction in the HUD notice is OpenSky's reading.
-
-Rounding down makes a one-gold item free. Nothing adds a minimum. A `CRVA` too short to hold a
-steal multiplier (the field came in a later record version) uses a multiplier of 1, so the full
-value is charged. Zero would make every theft from that faction free, which is the worse error.
-A faction with no `CRVA` charges nothing, but the crime is still counted, and its guards arrest and
-attack on sight.
 
 A theft from something `XOWN` gives to an `NPC_` has a base record as its victim, not a placed
 actor. The faction check then reads the factions of the actors placed from that record, with the

@@ -40,7 +40,6 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var theftBountyCalls: [(item: FormID, reference: ReferenceKey)] = []
     public var theftBountyResult: Int32 = 0
     public var advanceTrespassCalls: [Double] = []
-    public var advanceFavourCallCount = 0
     public var advanceReportsCalls: [Double] = []
     public var advanceJailCallCount = 0
     public var advanceGuardResponseCallCount = 0
@@ -164,10 +163,6 @@ nonisolated extension FakeCrimePort {
 
     public func advanceTrespass(by seconds: Double) {
         advanceTrespassCalls.append(seconds)
-    }
-
-    public func advanceFavour() {
-        advanceFavourCallCount += 1
     }
 
     public func advanceReports(by seconds: Double) {

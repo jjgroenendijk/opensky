@@ -169,7 +169,6 @@ extension AIFrameSteps {
             adapter.run(adapter.game.perception.advance(by: delta))
             // After the pass, so a trespass is judged against this frame's detection.
             adapter.game.crime.advanceTrespass(by: Double(delta))
-            adapter.game.crime.advanceFavour()
             adapter.game.crime.advanceReports(by: Double(delta))
             adapter.game.crime.advanceJail()
             // After the trespass, so the guards see a bounty charged this frame.

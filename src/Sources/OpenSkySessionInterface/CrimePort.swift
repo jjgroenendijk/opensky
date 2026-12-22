@@ -36,8 +36,6 @@ public protocol CrimePort: CrimeArrestSession {
     func advanceTrespass(by seconds: Double)
     @discardableResult func serveSentence() -> Bool
 
-    func advanceFavour()
-
     func advanceReports(by seconds: Double)
 
     func advanceJail()

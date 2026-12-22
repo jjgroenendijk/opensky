@@ -107,10 +107,7 @@ public final class CrimeReporter: CrimeReporting {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        if actor == .player, case let .faction(faction, _) = owner {
-            runtime.recordStolen(stack.item, count: stack.count, from: faction)
-        }
-        return record(theftEvent(stack, from: reference, by: actor, owner: owner))
+        record(theftEvent(stack, from: reference, by: actor, owner: owner))
     }
 
     /// Reports riding `horse`, which `owner` owns: a theft of `iCrimeGoldStealHorse`.

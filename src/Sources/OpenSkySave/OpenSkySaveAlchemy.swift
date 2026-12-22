@@ -113,8 +113,6 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.favourites = try OpenSkySaveStoryDecoder.decodeFavourites(payload)
         case OpenSkySaveFormat.ChunkTag.enchanting:
             body.side.enchanting = try OpenSkySaveStoryDecoder.decodeEnchanting(payload)
-        case OpenSkySaveFormat.ChunkTag.stolenOrigins:
-            body.side.stolenOrigins = try OpenSkySaveStoryDecoder.decodeStolenOrigins(payload)
         default:
             return false
         }
@@ -123,8 +121,7 @@ nonisolated extension OpenSkySaveDecoder {
 }
 
 nonisolated extension OpenSkySaveDecoder.Body {
-    /// `CPOT`, `INGK`, `FAVS`, `PRUL`, `ENCK`, and `STOF`: state of the player and
-    /// its items.
+    /// `CPOT`, `INGK`, `FAVS`, `PRUL`, and `ENCK`: state of the player and its items.
     static func mergePlayerState(
         _ body: Self,
         into entries: [WorldStateSnapshotEntry]
@@ -133,7 +130,6 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.ingredientKnowledge, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.favourites, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.playerRules, into: entries)
-        entries = OpenSkySaveDeltaMerge.merge(body.side.stolenOrigins, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.playerMarkers, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.exteriorPlaces, into: entries)
         return OpenSkySaveDeltaMerge.merge(body.side.enchanting, into: entries)

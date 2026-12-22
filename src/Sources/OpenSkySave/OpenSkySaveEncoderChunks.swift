@@ -61,7 +61,6 @@ nonisolated enum OpenSkySaveItemAndWorldChunks {
         OpenSkySaveAlchemyWriter.writeIngredientKnowledge(entries, into: &writer)
         OpenSkySaveFavouritesWriter.writeFavourites(entries, into: &writer)
         OpenSkySaveEnchantingWriter.writeEnchanting(entries, into: &writer)
-        OpenSkySaveStolenOriginsWriter.writeStolenOrigins(entries, into: &writer)
         OpenSkySaveCrimeViolentGoldWriter.writeViolentCrimeGold(entries, into: &writer)
         OpenSkySaveHarvestWriter.writeHarvests(entries, into: &writer)
         OpenSkySaveLockWriter.writeLocks(entries, into: &writer)

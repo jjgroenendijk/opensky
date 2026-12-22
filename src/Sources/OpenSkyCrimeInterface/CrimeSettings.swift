@@ -12,14 +12,13 @@ nonisolated public struct CrimePrices: Equatable, Sendable {
     public var assault: Int32
     public var trespass: Int32
     public var pickpocket: Int32
-    /// Nil on a 12-byte `CRVA`, which `CrimeGoldTable` reads as a multiplier of 1.
-    public var stealMultiplier: Float?
+    public var stealMultiplier: Float
     public var escape: Int32
     public var werewolf: Int32
 
     public init(
         murder: Int32, assault: Int32, trespass: Int32, pickpocket: Int32,
-        stealMultiplier: Float?, escape: Int32, werewolf: Int32
+        stealMultiplier: Float, escape: Int32, werewolf: Int32
     ) {
         self.murder = murder
         self.assault = assault
@@ -31,12 +30,12 @@ nonisolated public struct CrimePrices: Equatable, Sendable {
     }
 
     /// The prices a faction's own `CRVA` sets. Only the "Use Defaults" flag fills in a
-    /// price, so a short record charges 0 for an escape and a werewolf.
+    /// price, so a short record charges 0 for a theft, an escape, and a werewolf.
     public init(values: Faction.CrimeValues) {
         self.init(
             murder: Int32(values.murder), assault: Int32(values.assault),
             trespass: Int32(values.trespass), pickpocket: Int32(values.pickpocket),
-            stealMultiplier: values.stealMultiplier,
+            stealMultiplier: values.stealMultiplier ?? 0,
             escape: Int32(values.escape ?? 0), werewolf: Int32(values.werewolf ?? 0)
         )
     }
