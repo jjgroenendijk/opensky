@@ -24,6 +24,8 @@ final class FakeSleepWaitWorld: SleepWaitWorld, MenuInputConsumer {
     var gameDateText: String? = "Sundas, 1:00 PM, 17th of Last Seed, 4E 201"
     var refusal: String?
     var passed: [(hours: Int, sleeping: Bool)] = []
+    var steps = 0
+    var ends: [(hours: Int, interrupted: Bool)] = []
     var hudLines: [String] = []
 
     var askedBeds: [FormID?] = []
@@ -33,8 +35,16 @@ final class FakeSleepWaitWorld: SleepWaitWorld, MenuInputConsumer {
         return refusal
     }
 
-    func passTime(hours: Int, sleeping: Bool) {
+    func beginRest(hours: Int, sleeping: Bool) {
         passed.append((hours, sleeping))
+    }
+
+    func passRestStep() {
+        steps += 1
+    }
+
+    func endRest(hoursPassed: Int, sleeping _: Bool, interrupted: Bool) {
+        ends.append((hoursPassed, interrupted))
     }
 
     func showHUDNotification(_ text: String) {
@@ -74,9 +84,42 @@ struct SleepWaitMenuCoordinatorTests {
         menu.route(.button(.accept))
         #expect(world.passed.map(\.hours) == [24])
         #expect(world.passed.map(\.sleeping) == [true])
+        #expect(menu.isOpen, "the menu stays while the hours pass")
+        menu.route(.button(.cancel))
         #expect(!menu.isOpen)
         #expect(menuMode.topMenu == nil)
-        #expect(menu.lastResult == "Rested 24 h")
+        #expect(world.ends.map(\.interrupted) == [true])
+        #expect(menu.lastResult == "Rested 0 h, interrupted")
+    }
+
+    /// An hour waits 1 s, then takes 4 frames; the slider counts down and never shows 0.
+    @Test func theHoursPassOneASecond() {
+        let world = FakeSleepWaitWorld()
+        let menu = SleepWaitMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(sleeping: false)
+        menu.route(.move(.right))
+        menu.tick(now: 0)
+        menu.route(.button(.accept))
+        menu.tick(now: 0.5)
+        #expect(world.steps == 0)
+        menu.route(.move(.right))
+        #expect(menu.chosenHours == 2, "the keys rest while the hours pass")
+        for frame in 0 ..< 4 {
+            menu.tick(now: 1 + Double(frame) * 0.25)
+        }
+        #expect(world.steps == 4)
+        #expect(menu.chosenHours == 1)
+        menu.tick(now: 2.5)
+        #expect(world.steps == 4, "the counter starts at 0 again")
+        for frame in 0 ..< 4 {
+            menu.tick(now: 3 + Double(frame))
+        }
+        #expect(world.steps == 8)
+        #expect(!menu.isOpen)
+        #expect(menu.chosenHours == 1)
+        #expect(world.ends.map(\.hours) == [2])
+        #expect(world.ends.map(\.interrupted) == [false])
+        #expect(menu.lastResult == "Waited 2 h")
     }
 
     @Test func theMovieCallsWaitAndCancel() throws {
@@ -135,10 +178,14 @@ struct SleepWaitMenuCoordinatorTests {
 }
 
 struct RestStepTests {
-    @Test func timePassesInQuarterHourSteps() {
-        #expect(RestTimeSteps.steps(hours: 1) == [0.25, 0.5, 0.75, 1])
-        #expect(RestTimeSteps.steps(hours: 24).count == 96)
-        #expect(RestTimeSteps.steps(hours: 0).isEmpty)
+    @Test func anHourTakesFourStepsAfterItsSecond() {
+        var countdown = RestCountdown(hours: 1)
+        let ticks = [0.5, 0.5, 0, 0, 0, 5].map { countdown.advance($0) }
+        #expect(ticks == [
+            .waiting, .step(endsHour: false), .step(endsHour: false), .step(endsHour: false),
+            .step(endsHour: true), .waiting
+        ])
+        #expect(countdown.hoursLeft == 0)
     }
 
     @Test func anOwnedBedAndTrespassRefuseAfterTheAlarm() {

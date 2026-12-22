@@ -97,6 +97,13 @@ struct SkillsMenuQuestionTests {
         #expect(!menu.questionAsked)
     }
 
+    @Test func theQuickStatsKeyTakesTheLongFade() {
+        let world = QuestionWorld()
+        let menu = SkillsMenuCoordinator(menuMode: MenuModeController(), world: world)
+        #expect(menu.openByKey())
+        #expect(world.fades.map(\.length) == [1])
+    }
+
     @Test func theMenuOpensOnceTheFadeIsBlack() throws {
         let world = QuestionWorld()
         let menuMode = MenuModeController()

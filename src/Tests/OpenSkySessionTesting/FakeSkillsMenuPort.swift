@@ -11,6 +11,8 @@ nonisolated public final class FakeSkillsMenuPort: SkillsMenuPort {
     public var model: SkillsMenuModel?
     public var openCallCount = 0
     public var openResult = false
+    public var openByKeyCallCount = 0
+    public var openByKeyResult = false
     public var setSkyEnabledCalls: [Bool] = []
     public var snapshotValue: SkillsMenuSnapshot?
 
@@ -30,6 +32,12 @@ nonisolated extension FakeSkillsMenuPort {
     public func open() -> Bool {
         openCallCount += 1
         return openResult
+    }
+
+    @discardableResult
+    public func openByKey() -> Bool {
+        openByKeyCallCount += 1
+        return openByKeyResult
     }
 
     public func setSkyEnabled(_ enabled: Bool) {

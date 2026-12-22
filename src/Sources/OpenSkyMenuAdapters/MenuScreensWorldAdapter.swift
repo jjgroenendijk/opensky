@@ -129,20 +129,34 @@ extension MenuScreensWorldAdapter: SleepWaitWorld {
         rest.restRefusal(sleeping: sleeping, bed: bed)
     }
 
-    /// The clock moves in 15-minute steps. Each step ages the weather and runs the
-    /// scripts' game-time timers; health, magicka, and stamina refill at the end. A sleep
-    /// passes its hours behind the black fade overlay (docs/skyrim/ui/fade-overlay.md).
+    public func beginRest(hours: Int, sleeping: Bool) {
+        if sleeping {
+            game.gameSession?.fadeToBlack(hold: 0, length: FadeOverlayTimes.sleep, then: nil)
+        }
+        RestAndLevel(owner: self).begin(hours: hours, sleeping: sleeping)
+    }
+
+    public func passRestStep() {
+        RestAndLevel(owner: self).passStep()
+    }
+
+    public func endRest(hoursPassed: Int, sleeping: Bool, interrupted: Bool) {
+        RestAndLevel(owner: self).end(
+            hoursPassed: hoursPassed, sleeping: sleeping, interrupted: interrupted
+        )
+        if sleeping {
+            game.gameSession?.fadeFromBlack(hold: 0, length: FadeOverlayTimes.sleep)
+        }
+    }
+
+    /// Passes the hours at once, without the menu and its fade, for the agent.
     public func passTime(hours: Int, sleeping: Bool) {
-        guard sleeping, let gameSession = game.gameSession else {
-            RestAndLevel(owner: self).passTime(hours: hours, sleeping: sleeping)
-            return
+        let rest = RestAndLevel(owner: self)
+        rest.begin(hours: hours, sleeping: sleeping)
+        for _ in 0 ..< max(0, hours) * RestTimeSteps.perHour {
+            rest.passStep()
         }
-        let fade = FadeOverlayTimes.sleep
-        gameSession.fadeToBlack(hold: 0, length: fade) { [weak self, weak gameSession] in
-            guard let self else { return }
-            RestAndLevel(owner: self).passTime(hours: hours, sleeping: true)
-            gameSession?.fadeFromBlack(hold: 0, length: fade)
-        }
+        rest.end(hoursPassed: hours, sleeping: sleeping, interrupted: false)
     }
 }
 
@@ -165,37 +179,53 @@ extension MenuScreensWorldAdapter {
             )
         }
 
-        func passTime(hours: Int, sleeping: Bool) {
+        func begin(hours: Int, sleeping: Bool) {
+            let game = owner.game
+            guard let gameSession = game.gameSession else { return }
+            game.saveGames.autosave(sleeping ? .rest : .wait)
+            guard sleeping else { return }
+            let start = gameSession.gameClock
+            let end = GameClock(
+                totalGameSeconds: start.totalGameSeconds + Double(hours) * GameClock.secondsPerHour
+            )
+            game.scripts.reportSleepStart(
+                start: Double(start.daysPassed), end: Double(end.daysPassed)
+            )
+        }
+
+        /// The clock, the weather, then the player's effects and regeneration.
+        func passStep() {
+            let game = owner.game
+            guard let gameSession = game.gameSession else { return }
+            let step = RestTimeSteps.stepSeconds
+            gameSession.gameTime.passTime(to: GameClock(
+                totalGameSeconds: gameSession.gameClock.totalGameSeconds + step
+            ))
+            gameSession.updateWeather(deltaTime: 0)
+            // Effect durations are real seconds: game seconds over the timescale.
+            let timescale = Double(max(gameSession.currentTimescale, 1))
+            game.magic.frameStep.elapseRestTime(seconds: step / timescale)
+        }
+
+        /// Game-time updates wait for the last step, so each due one fires once.
+        func end(hoursPassed: Int, sleeping: Bool, interrupted: Bool) {
             let game = owner.game
             let hosts = owner.hosts
-            guard let gameSession = game.gameSession else { return }
+            guard game.gameSession != nil else { return }
             hosts.worldState.incrementMiscStat(
-                sleeping ? "Hours Slept" : "Hours Waiting",
-                by: Int32(hours)
+                sleeping ? "Hours Slept" : "Hours Waiting", by: Int32(hoursPassed)
             )
-            let start = gameSession.gameClock
-            let timescale = Double(max(gameSession.currentTimescale, 1))
-            for step in RestTimeSteps.steps(hours: hours) {
-                let before = gameSession.gameClock.totalGameSeconds
-                gameSession.gameTime.passTime(to: GameClock(
-                    totalGameSeconds: start.totalGameSeconds + step * GameClock.secondsPerHour
-                ))
-                gameSession.updateWeather(deltaTime: 0)
-                game.scripts.advanceRestStep()
-                // Effect durations are real seconds: game seconds over the timescale.
-                let skipped = gameSession.gameClock.totalGameSeconds - before
-                game.magic.frameStep.elapseRestTime(seconds: skipped / timescale)
-            }
             if sleeping {
-                game.scripts.reportSleep(
-                    start: Double(start.daysPassed), end: Double(gameSession.gameClock.daysPassed)
-                )
+                if let values = game.actorValues.runtime {
+                    let health = values.maximums(of: .player).health
+                    values.restore(.health, by: health, on: .player)
+                }
+                game.scripts.reportSleepStop(interrupted: interrupted)
             }
-            game.actorValues.runtime?.restoreAll(on: .player)
+            game.scripts.advanceRestStep()
             // Each actor walked its path for the skipped hours
             // (docs/skyrim/actors/unloaded-actors.md).
             hosts.packages.placeActorsAtPackagePlaces()
-            game.saveGames.autosave(sleeping ? .rest : .wait)
         }
     }
 }

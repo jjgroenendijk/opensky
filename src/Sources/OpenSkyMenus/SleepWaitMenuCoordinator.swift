@@ -13,7 +13,12 @@ public protocol SleepWaitWorld: MenuScreenWorld {
     /// The game's reason the player cannot rest or wait now; nil allows it. `bed` is
     /// the bed the player used, nil for the wait key.
     func restRefusal(sleeping: Bool, bed: FormID?) -> String?
-    func passTime(hours: Int, sleeping: Bool)
+    /// The player accepted `hours`: the save, and a sleep's fade and script event.
+    func beginRest(hours: Int, sleeping: Bool)
+    /// Moves the game on by one step of `RestTimeSteps`.
+    func passRestStep()
+    /// The menu closed after `hoursPassed` whole hours.
+    func endRest(hoursPassed: Int, sleeping: Bool, interrupted: Bool)
 }
 
 public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
@@ -25,6 +30,9 @@ public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
     public private(set) var isSleeping = false
     /// The hours the text panel shows; the movie keeps its own slider.
     public private(set) var chosenHours = 1
+    /// Set from the accept until the menu closes.
+    private(set) var countdown: RestCountdown?
+    private var lastTick: Double?
     private weak var world: (any SleepWaitWorld)?
 
     public init(
@@ -68,7 +76,39 @@ public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
         return true
     }
 
+    override public func tick(now: Double) {
+        let elapsed = lastTick.map { max(0, now - $0) } ?? 0
+        lastTick = now
+        passTime(elapsed)
+        super.tick(now: now)
+    }
+
+    private func passTime(_ seconds: Double) {
+        guard case let .step(endsHour)? = countdown?.advance(seconds) else { return }
+        world?.passRestStep()
+        guard endsHour, let left = countdown?.hoursLeft else { return }
+        guard left > 0 else {
+            close()
+            return
+        }
+        chosenHours = left
+        publish()
+        movie.publish { SleepWaitMenuMovieBridge.moveSlider(by: -1, runtime: $0) }
+    }
+
+    /// A close before the last hour interrupts the rest.
+    override func didClose() {
+        guard let countdown else { return }
+        self.countdown = nil
+        let passed = countdown.hoursPassed
+        let interrupted = countdown.hoursLeft > 0
+        world?.endRest(hoursPassed: passed, sleeping: isSleeping, interrupted: interrupted)
+        lastResult = "\(isSleeping ? "Rested" : "Waited") \(passed) h"
+            + (interrupted ? ", interrupted" : "")
+    }
+
     override func handleKey(_ event: MenuInputEvent) {
+        guard countdown == nil || event == .button(.cancel) else { return }
         switch event {
         case .move(.left), .move(.down): chosenHours = max(Self.hours.lowerBound, chosenHours - 1)
         case .move(.right), .move(.up): chosenHours = min(Self.hours.upperBound, chosenHours + 1)
@@ -82,13 +122,14 @@ public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
     override func handle(_ event: SleepWaitMovieEvent) {
         switch event {
         case let .wait(hours):
+            guard countdown == nil else { return }
             let clamped = min(max(hours, Self.hours.lowerBound), Self.hours.upperBound)
-            close()
-            world?.passTime(hours: clamped, sleeping: isSleeping)
-            lastResult = "\(isSleeping ? "Rested" : "Waited") \(clamped) h"
+            chosenHours = clamped
+            countdown = RestCountdown(hours: clamped)
+            world?.beginRest(hours: clamped, sleeping: isSleeping)
         case .cancel:
-            close()
             lastResult = "Cancelled"
+            close()
         }
     }
 

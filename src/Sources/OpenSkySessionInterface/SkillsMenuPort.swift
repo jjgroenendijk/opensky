@@ -7,6 +7,7 @@ public protocol SkillsMenuPort: AnyObject {
     associatedtype SkillsMenuModel: SkillsMenuModelPort
     var model: SkillsMenuModel? { get }
     @discardableResult func open() -> Bool
+    @discardableResult func openByKey() -> Bool
     func setSkyEnabled(_ enabled: Bool)
     var snapshot: SkillsMenuSnapshot { get }
 }

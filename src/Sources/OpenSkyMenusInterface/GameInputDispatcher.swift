@@ -271,6 +271,10 @@ public struct GameInputDispatcher {
 
     private func refusal(of action: GameInputAction) -> PlayerControlRefusal? {
         guard let group = action.controlGroup else { return nil }
+        // The Quick Stats key needs the fighting controls too.
+        if action == .skills, let refusal = locks.refusal(for: .fighting) {
+            return refusal
+        }
         return locks.refusal(for: group, beastLocked: action.isBlockedInBeastForm)
     }
 

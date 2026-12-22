@@ -7,7 +7,8 @@ public protocol ScriptPort: AnyObject {
     func advance(delta: Float)
     func advanceRestStep()
     var bridge: PapyrusWorldStateBridge? { get }
-    func reportSleep(start: Double, end: Double)
+    func reportSleepStart(start: Double, end: Double)
+    func reportSleepStop(interrupted: Bool)
     func restore(
         instances: [PapyrusInstanceState], timers: [PapyrusTimerState], calls: PapyrusCallSnapshot
     )

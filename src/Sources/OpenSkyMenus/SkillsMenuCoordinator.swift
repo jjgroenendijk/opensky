@@ -90,6 +90,17 @@ public final class SkillsMenuCoordinator {
     /// False before a world with progression loads.
     @discardableResult
     public func open() -> Bool {
+        open(shortensFade: true)
+    }
+
+    /// The Quick Stats key, whose fade is never the short one.
+    @discardableResult
+    public func openByKey() -> Bool {
+        open(shortensFade: false)
+    }
+
+    /// `shortensFade` takes the short fade once the backdrop's models are loaded.
+    private func open(shortensFade: Bool) -> Bool {
         guard
             model == nil, let world, let source = world.skillsMenuSource,
             !world.isPlayerInBeastForm || source.skillsMenuBeastTree != nil
@@ -98,8 +109,8 @@ public final class SkillsMenuCoordinator {
         }
         let skyLoaded = world.renderer.flatMap { world.perkSkySource?.models(device: $0.device) }
         world.fadeOverlayToBlack(
-            length: skyLoaded == nil
-                ? FadeOverlayTimes.skillsMenuOpen : FadeOverlayTimes.skillsMenuOpenLoaded
+            length: shortensFade && skyLoaded != nil
+                ? FadeOverlayTimes.skillsMenuOpenLoaded : FadeOverlayTimes.skillsMenuOpen
         ) { [weak self] in
             self?.present(source)
         }

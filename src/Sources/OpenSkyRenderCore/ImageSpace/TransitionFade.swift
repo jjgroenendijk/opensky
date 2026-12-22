@@ -1,6 +1,6 @@
 // The engine's own black fade overlay, for sleep, the skills menu, the world map, and fast
-// travel. A fade holds, then changes linearly from the current cover; a fade out stays open
-// at black, and a fade in closes the overlay at its end. Pure. See docs/skyrim/ui/fade-overlay.md.
+// travel. A fade holds, then changes linearly; a fade out stays open at black, and a fade in
+// closes the overlay at its end. Pure. See docs/skyrim/ui/fade-overlay.md.
 
 import simd
 
@@ -12,7 +12,10 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
     private var target: Float = 0
     private var hold: Float = 0
     private var length: Float = 0
+    /// Seconds since the first of the fades that ran into each other.
     private var elapsed: Float = 0
+    /// Where `elapsed` stood when the hold ended.
+    private var rampStart: Float = 0
 
     public init() {}
 
@@ -37,6 +40,7 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
         hold = 0
         length = 0
         elapsed = 0
+        rampStart = 0
     }
 
     public mutating func close() {
@@ -46,13 +50,11 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
     public mutating func advance(_ deltaTime: Float) {
         guard isOpen else { return }
         elapsed += Self.seconds(deltaTime)
-        let share: Float = if elapsed < hold {
-            0
-        } else if length > 0 {
-            simd_clamp((elapsed - hold) / length, 0, 1)
-        } else {
-            1
+        guard elapsed >= hold else {
+            cover = 1 - target
+            return
         }
+        let share = length > 0 ? simd_clamp((elapsed - rampStart) / length, 0, 1) : 1
         cover = simd_mix(from, target, share)
         if target == 0, share >= 1 {
             close()
@@ -69,17 +71,18 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
         SIMD4(0, 0, 0, cover)
     }
 
-    /// A fade that starts while the overlay is part way counts its hold from the start of
-    /// the earlier fade.
+    /// A fade that starts part way keeps the cover and the clock of the earlier fade, and
+    /// takes only the share of `length` that is left. At clear or black it is a new start,
+    /// from the start value of its own kind.
     private mutating func begin(target: Float, hold: Float, length: Float) {
         let isPartWay = cover > 0 && cover < 1
-        let counted = isPartWay ? elapsed : 0
         isOpen = true
-        from = cover
+        from = isPartWay ? cover : 1 - target
+        elapsed = isPartWay ? elapsed : 0
         self.target = target
-        self.hold = max(0, Self.seconds(hold) - counted)
-        self.length = Self.seconds(length)
-        elapsed = 0
+        self.hold = Self.seconds(hold)
+        self.length = Self.seconds(length) * abs(target - from)
+        rampStart = max(elapsed, self.hold)
         advance(0)
     }
 
