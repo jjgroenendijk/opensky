@@ -211,6 +211,18 @@ older script format; xEdit marks them unused.
 
 `ACHR` also carries `XLKR`, `XOWN`, `XRNK`, `XCNT`, `XRDS`, and `XEMI`.
 
+`XLCN` is the location the editor stored on a `REFR` or `ACHR`. 5,900 of the 12,955 placed actors
+have it. The game reads it with the record and never updates it when the reference moves, so it is
+not the last location the reference was in. It is not written because a reference is persistent, is
+in a quest alias, or was made by `PlaceAtMe`. A copy of the reference's extra data copies it. One
+other case writes it: an alias fill that finds a candidate in a location's list while the candidate
+is not in memory makes a stand-in, and the stand-in gets that location. Where the field counts is on
+[alias fills](../quests/alias-fills.md#location-of-a-reference-alias).
+
+For a reference that is not an actor, the game also keeps the start position, rotation, and
+location, once, when the reference is first moved. A question about the editor location uses that
+value.
+
 ## How the game uses the reference extras
 
 `XLIG` changes the light the reference places:
