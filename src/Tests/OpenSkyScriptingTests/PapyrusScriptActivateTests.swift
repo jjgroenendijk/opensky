@@ -13,6 +13,25 @@ import OpenSkyWorldInterface
 import Testing
 
 @MainActor
+private final class OccupiedFurniture: PapyrusFurnitureBridge {
+    let used: ReferenceKey
+
+    init(used: ReferenceKey) {
+        self.used = used
+    }
+
+    func isFurnitureInUse(_: ReferenceKey, marker _: Int?, ignoringReserved _: Bool) -> Bool {
+        true
+    }
+
+    func isPlayerUsing(_ furniture: ReferenceKey) -> Bool {
+        furniture == used
+    }
+
+    func setSittingRotation(degrees _: Float) {}
+}
+
+@MainActor
 struct PapyrusScriptActivateTests {
     private static let targetID: UInt32 = 0x20
     private static let childID: UInt32 = 0x30
@@ -37,14 +56,15 @@ struct PapyrusScriptActivateTests {
 
         init(
             _ kind: PapyrusActivationKind, child: PapyrusActivationKind = .other,
-            childFields: Data = Data()
+            childFields: Data = Data(), targetFields: Data = Data()
         ) throws {
             let body = PapyrusWorldFixture.probeBody(note: "onactivate")
             session = try PapyrusWorldFixture.session(
                 objects: [PapyrusWorldFixture.eventScript("Gate", events: [("OnActivate", body)])],
                 entries: [
                     PapyrusWorldFixture.referenceEntry(
-                        objectID: targetID, scripts: [VMADFixture.Script("Gate", properties: [])]
+                        objectID: targetID, scripts: [VMADFixture.Script("Gate", properties: [])],
+                        extraFields: targetFields
                     ),
                     PapyrusWorldFixture.referenceEntry(
                         objectID: childID, scripts: [], activateParents: [targetID],
@@ -74,6 +94,12 @@ struct PapyrusScriptActivateTests {
 
         func activation(of key: ReferenceKey) -> ReferenceActivationState? {
             session.worldState.component(ReferenceActivationState.self, for: key)
+        }
+
+        func lock() {
+            session.worldState.set(
+                ReferenceLockState(isLocked: true, level: 25, key: FormID(0x55)), for: target
+            )
         }
 
         func block() {
@@ -114,23 +140,110 @@ struct PapyrusScriptActivateTests {
     @Test func aBlockedUseKeyPressOnlySendsTheEvent() throws {
         let harness = try Harness(.ordinaryDoor)
         let press = PapyrusWorldActivationFixture.event(reference: Self.targetID).target
-        #expect(!harness.bridge.activations.takesBlockedUse(of: press))
+        let activations = harness.bridge.activations
+        #expect(!activations.refusesPress(of: press, defaultProcessingOnly: false))
         harness.block()
-        #expect(harness.bridge.activations.takesBlockedUse(of: press))
+        #expect(!activations.refusesPress(of: press, defaultProcessingOnly: true))
+        #expect(activations.refusesPress(of: press, defaultProcessingOnly: false))
         #expect(harness.activation(of: Self.target)?.isOpen == false)
         #expect(harness.notes() == ["onactivate"])
     }
 
-    @Test func aLockedDoorNeedsTheActorsKey() throws {
-        let harness = try Harness(.loadDoor)
-        harness.session.worldState.set(
-            ReferenceLockState(isLocked: true, level: 25, key: FormID(0x55)), for: Self.target
+    /// The lock comes after the event and the children. A key starts a new, normal
+    /// activation, so the flag is lost and the event is sent.
+    @Test(arguments: [PapyrusActivationKind.ordinaryDoor, .container])
+    func aLockNeedsTheActorsKeyAndStartsTheUseAgain(kind: PapyrusActivationKind) throws {
+        let harness = try Harness(kind)
+        harness.lock()
+        #expect(!harness.activate())
+        #expect(harness.notes() == ["onactivate"])
+        #expect(harness.activation(of: Self.child)?.activationCount == 1)
+        harness.inventory.held = 1
+        #expect(harness.activate(defaultOnly: true))
+        #expect(harness.notes() == ["onactivate", "onactivate"])
+        #expect(harness.bridge.lockState(for: Self.target)?.isLocked == false)
+        #expect(harness.activation(of: Self.target)?.isOpen == (kind == .ordinaryDoor))
+    }
+
+    @Test func aBlockCountsAgainAfterTheKey() throws {
+        let harness = try Harness(.ordinaryDoor)
+        harness.lock()
+        harness.block()
+        harness.inventory.held = 1
+        #expect(!harness.activate(defaultOnly: true))
+        #expect(harness.activation(of: Self.target)?.isOpen == false)
+        #expect(harness.notes() == ["onactivate"])
+    }
+
+    /// Only an actor is asked for the lock.
+    @Test func aLeverOpensALockedDoorAndTheLockStays() throws {
+        let harness = try Harness(.ordinaryDoor)
+        harness.lock()
+        #expect(harness.activate(by: Self.child))
+        #expect(harness.activation(of: Self.target)?.isOpen == true)
+        #expect(harness.bridge.lockState(for: Self.target)?.isLocked == true)
+    }
+
+    @Test func aDestroyedOrNamelessObjectSendsNothing() throws {
+        let harness = try Harness(.ordinaryDoor)
+        harness.bridge.gameNatives.isNameless = { $0 == Self.target }
+        #expect(!harness.activate())
+        harness.bridge.gameNatives.isNameless = nil
+        harness.bridge.updateScriptedState(of: Self.target) {
+            $0.setFlag(ScriptedStateName.destroyed, true)
+        }
+        #expect(!harness.activate(defaultOnly: true))
+        #expect(harness.notes().isEmpty)
+        #expect(harness.activation(of: Self.target) == nil)
+    }
+
+    /// A nameless activator refuses the player only.
+    @Test func anActorUsesANamelessActivator() throws {
+        let harness = try Harness(.other)
+        harness.bridge.gameNatives.isNameless = { _ in true }
+        #expect(harness.activate())
+        #expect(!harness.activate(by: .player))
+    }
+
+    /// A loaded actor goes through, and the call still answers false.
+    @Test func anActorGoesThroughALoadDoor() throws {
+        var marker = Data()
+        marker.appendUInt32(Self.childID)
+        for value: Float in [10, 20, 30, 1, 2, 3] {
+            marker.appendUInt32(value.bitPattern)
+        }
+        marker.appendUInt32(0)
+        let harness = try Harness(
+            .loadDoor, targetFields: ESMFixture.field("XTEL", marker)
         )
         #expect(!harness.activate())
-        #expect(harness.notes().isEmpty)
+        let moved = harness.session.worldState
+            .component(ReferenceTransformOverride.self, for: Self.actor)
+        #expect(moved?.position == SIMD3(10, 20, 30))
+        #expect(moved?.rotation == SIMD3(0, 0, 3))
+    }
+
+    @Test func onlySuccessEndsTheActorsConcealment() throws {
+        let harness = try Harness(.ordinaryDoor)
+        var revealed: [ReferenceKey] = []
+        harness.bridge.natives.magic.breakConcealment = { revealed.append($0) }
+        harness.lock()
+        #expect(!harness.activate())
+        #expect(revealed.isEmpty)
         harness.inventory.held = 1
         #expect(harness.activate())
-        #expect(harness.bridge.lockState(for: Self.target)?.isLocked == false)
+        #expect(revealed == [Self.actor])
+    }
+
+    /// The player can always leave the furniture in use.
+    @Test func theBlockDoesNotHoldThePlayerInFurniture() throws {
+        let harness = try Harness(.furniture)
+        harness.block()
+        #expect(!harness.activate(by: .player))
+        let seats = OccupiedFurniture(used: Self.target)
+        harness.bridge.ports.furniture = seats
+        #expect(harness.activate(by: .player))
+        #expect(harness.activation(of: Self.child) == nil)
     }
 
     @Test func anActorPicksAnItemUp() throws {
@@ -145,12 +258,13 @@ struct PapyrusScriptActivateTests {
         #expect(!harness.activate())
     }
 
-    @Test(arguments: [PapyrusActivationKind.furniture, .fixed])
-    func furnitureAndStaticsRefuseAnActor(kind: PapyrusActivationKind) throws {
+    /// The refusal comes after the event; a static does not reach its children.
+    @Test(arguments: [PapyrusActivationKind.furniture, .fixed, .fixedLight])
+    func furnitureStaticsAndFixedLightsRefuseAnActor(kind: PapyrusActivationKind) throws {
         let harness = try Harness(kind)
         #expect(!harness.activate())
-        #expect(harness.activation(of: Self.target) == nil)
-        #expect(harness.notes().isEmpty)
+        #expect(harness.notes() == ["onactivate"])
+        #expect((harness.activation(of: Self.child) == nil) == (kind == .fixed))
     }
 
     @Test func onlyTheParentActivatesAParentOnlyChild() throws {
@@ -182,12 +296,16 @@ struct PapyrusScriptActivateTests {
         #expect(harness.activation(of: Self.child) == nil)
     }
 
-    @Test func aPilePassesItsActivatorToItsChildren() throws {
+    /// The dead actor takes the call; the pile itself sends nothing.
+    @Test func aPilePassesItsActivatorOn() throws {
         let harness = try Harness(.other)
         harness.bridge.updateScriptedState(of: Self.target) {
             $0.setForm(PapyrusWorldStateBridge.ashPileOwnerName, .generated(9))
         }
         #expect(harness.activate())
+        #expect(harness.notes().isEmpty)
+        #expect(harness.activation(of: Self.target) == nil)
+        #expect(harness.activation(of: .generated(9))?.lastActivator == Self.actor)
         #expect(harness.activation(of: Self.child)?.lastActivator == Self.actor)
     }
 }

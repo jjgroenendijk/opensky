@@ -8,6 +8,7 @@ import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -70,6 +71,13 @@ extension ScriptReferenceBindingsAdapter {
             guard let game, let entry = game.streamer.referenceEntry(key: key) else { return nil }
             return Self.activationKind(of: entry, records: game.streamer.placedRecords)
         }
+        hooks.isNameless = { [weak game = self.game] key in
+            guard
+                let streamer = game?.streamer,
+                let base = streamer.referenceEntry(key: key)?.placedReference?.base
+            else { return false }
+            return streamer.placedRecords?.activationBase(base)?.refusesUseWithoutName == true
+        }
     }
 
     static func activationKind(
@@ -82,9 +90,13 @@ extension ScriptReferenceBindingsAdapter {
         switch type {
         case "DOOR":
             return reference.teleportDestination == nil ? .ordinaryDoor : .loadDoor
+        case "CONT":
+            return .container
         case "FURN":
             return .furniture
-        case "STAT":
+        case "LIGH":
+            return records?.isCarriedLight(reference.base) == true ? .item : .fixedLight
+        case "STAT", "IDLM":
             return .fixed
         default:
             return ModelBase.itemTypes.contains(type) ? .item : .other

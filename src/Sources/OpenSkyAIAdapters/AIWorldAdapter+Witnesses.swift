@@ -108,6 +108,10 @@ extension AIWorldAdapter {
             seating.isFurnitureInUse(furniture, marker: marker, ignoringReserved: ignoringReserved)
         }
 
+        public func isPlayerUsing(_ furniture: ReferenceKey) -> Bool {
+            seating.isPlayerUsing(furniture)
+        }
+
         public func setSittingRotation(degrees: Float) {
             seating.setSittingRotation(degrees: degrees)
         }

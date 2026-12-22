@@ -35,9 +35,12 @@ nonisolated public struct PapyrusOwnerLock: Equatable, Sendable {
 nonisolated public enum PapyrusActivationKind: Equatable, Sendable {
     case ordinaryDoor
     case loadDoor
+    case container
     case item
+    /// A light that nobody can carry.
+    case fixedLight
     case furniture
-    /// A static, which nothing can activate.
+    /// A static or an idle marker, which nothing can activate.
     case fixed
     case other
 }
@@ -77,6 +80,8 @@ public struct PapyrusGameNatives {
         ((_ target: ReferenceKey, _ defaultProcessingOnly: Bool) -> Bool?)?
     /// Nil when no resident cell holds the reference.
     public var activationKind: ((ReferenceKey) -> PapyrusActivationKind?)?
+    /// Whether the base has no name and is of a kind the game asks for one.
+    public var isNameless: ((ReferenceKey) -> Bool)?
     /// Removes the arrows stuck in an actor. Returns how many.
     public var clearExtraArrows: ((ReferenceKey) -> Int)?
     /// Plays an impact data set where the pick from a reference meets a surface.

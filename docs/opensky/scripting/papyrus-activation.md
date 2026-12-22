@@ -94,13 +94,14 @@ keyword as a load-order-relative form ID, so each tag is resolved through the se
 compared as a key. A tag the session cannot name never matches.
 
 `Activate` takes one of two paths. For the player, the streamer runs the same activation as the use
-key, without casting the interaction ray: the gate, the perk choices, the event, and then the door,
-item, or menu. For any other activator the bridge does the work. It toggles an ordinary door, takes
-the key of a locked door from the activator's inventory, and gives an item to an actor through the
-inventory bridge. The record type of the base object says which of these the target is. Past the
-recursion cap the call returns false.
+key, without casting the interaction ray and without the perk choices: the gate, the event, and then
+the door, item, or menu. For any other activator the bridge does the work. It toggles an ordinary
+door, puts an actor on the arrival marker of a load door, takes the key of a lock from the
+activator's inventory, and gives an item to an actor through the inventory bridge. The record type
+of the base object says which of these the target is. Past the recursion cap the call returns false.
 
-`BlockActivation` is tested before every other check, on both paths and for the use key. A blocked
+Both paths, the use key, and every activate child share one set of first tests, in the game's order:
+destroyed, no name, inaccessible door, "parent activate only", and then `BlockActivation`. A blocked
 target queues its `OnActivate`, and its activate children are left alone.
 
 `GlobalVariable` writes round short and long globals on every write

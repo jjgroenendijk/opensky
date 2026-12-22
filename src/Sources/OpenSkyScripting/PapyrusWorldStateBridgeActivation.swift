@@ -62,34 +62,45 @@ extension PapyrusWorldStateBridge.Activations {
     }
 
     /// Records one activation, queues `OnActivate` on the target's scripts, and
-    /// passes it to the target's `XAPR` activate children, each activated by its
-    /// parent. A child with a delay waits for `advanceDelayedActivations`. Each
-    /// reference is activated at most once per call, so a cycle ends. A target with
-    /// blocked activation only gets its `OnActivate`. `defaultProcessingOnly` skips that
-    /// event and that test, for the target alone.
+    /// passes it to the target's `XAPR` activate children. Each reference is activated
+    /// at most once per call, so a cycle ends. A target with blocked activation only gets
+    /// its `OnActivate`. `defaultProcessingOnly` skips that event and that test, for the
+    /// target alone. A pile hands the call to its dead actor.
     @discardableResult
     public func activate(
         _ target: ReferenceKey,
         by activator: ReferenceKey,
         togglesOpen: Bool,
         defaultProcessingOnly: Bool = false,
-        reachesChildren: Bool = true
+        reachesChildren: Bool = true,
+        endsConcealment: Bool = true
     ) -> PapyrusActivationOutcome {
-        let isBlocked = !defaultProcessingOnly && bridge.scriptState.isActivationBlocked(target)
+        let used = ashPileOwner(of: target) ?? target
+        let isBlocked = !defaultProcessingOnly && isUseBlocked(used, for: activator)
         let outcome = activateOne(
-            target, by: activator, togglesOpen: togglesOpen && !isBlocked,
+            used, by: activator, togglesOpen: togglesOpen && !isBlocked && used == target,
             sendsEvent: !defaultProcessingOnly
         )
         guard !outcome.cappedByRecursion, !isBlocked else { return outcome }
-        bridge.natives.magic.breakConcealment?(activator)
-        var queuedEvents = outcome.queuedEvents
-        var visited: Set = [target]
-        if let actor = ashPileOwner(of: target), visited.insert(actor).inserted {
-            queuedEvents += activateOne(actor, by: activator, togglesOpen: false).queuedEvents
+        if endsConcealment {
+            bridge.natives.magic.breakConcealment?(activator)
         }
-        var parents = reachesChildren ? [(key: target, activator: activator)] : []
-        while let (parent, source) = parents.popLast() {
-            // A pile passes on who activated it instead of itself.
+        let queued = reachesChildren
+            ? activateChildren(of: used == target ? [target] : [used, target], by: activator) : 0
+        return PapyrusActivationOutcome(
+            recorded: outcome.recorded, queuedEvents: outcome.queuedEvents + queued,
+            cappedByRecursion: false
+        )
+    }
+
+    /// Activates the children of `parents` and their children in turn. Each child gets its
+    /// parent as the activator, or `activator` when the parent is an ash pile. A child with
+    /// a delay waits for `advanceDelayedActivations`. Returns the events queued.
+    func activateChildren(of parents: [ReferenceKey], by activator: ReferenceKey) -> Int {
+        var queuedEvents = 0
+        var visited = Set(parents)
+        var waiting = parents.map { (key: $0, activator: activator) }
+        while let (parent, source) = waiting.popLast() {
             let passed = ashPileOwner(of: parent) == nil ? parent : source
             for child in bridge.ports.references?.activateChildren(of: parent) ?? []
                 where visited.insert(child.key).inserted
@@ -100,18 +111,20 @@ extension PapyrusWorldStateBridge.Activations {
                     ))
                     continue
                 }
-                let isBlocked = bridge.scriptState.isActivationBlocked(child.key)
+                let used = ashPileOwner(of: child.key) ?? child.key
+                guard !refusesUse(used, by: passed) else { continue }
+                let isBlocked = isUseBlocked(used, for: passed)
                 queuedEvents += activateOne(
-                    child.key, by: passed, togglesOpen: !isBlocked && opensAsChild(child.key)
+                    used, by: passed, togglesOpen: !isBlocked && opens(used, by: passed)
                 ).queuedEvents
-                if !isBlocked {
-                    parents.append((child.key, passed))
+                guard !isBlocked else { continue }
+                if visited.insert(used).inserted {
+                    waiting.append((used, passed))
                 }
+                waiting.append((child.key, passed))
             }
         }
-        return PapyrusActivationOutcome(
-            recorded: outcome.recorded, queuedEvents: queuedEvents, cappedByRecursion: false
-        )
+        return queuedEvents
     }
 
     /// The recursion cap is consulted first: a refused activation writes no

@@ -12,9 +12,9 @@ public final class ActivationGateSeam {
         step: ActivationGateStep,
         check: (InteractionTarget) -> ActivationRefusal?
     )] = []
-    /// Asked before every check. True means a script blocked the target's activation, so
-    /// the press ends here.
-    public var blocked: ((InteractionTarget) -> Bool)?
+    /// Asked before every check, with whether a script asked for the default action only.
+    /// True means the target takes no use or a script blocked it, so the press ends here.
+    public var refusesPress: ((InteractionTarget, _ defaultProcessingOnly: Bool) -> Bool)?
     /// Asked after the gate lets a press through. True means the player's perk
     /// choices took the press over, so the target's own action does not run.
     public var perkChoices: ((InteractionTarget) -> Bool)?

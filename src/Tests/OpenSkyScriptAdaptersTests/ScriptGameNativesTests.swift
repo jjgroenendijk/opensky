@@ -103,6 +103,7 @@ struct ScriptGameNativesTests {
     @Test func theScriptsUseReachesTheStreamerWithItsFlag() throws {
         #expect(natives.playerActivate?(Self.actor, true) == nil)
         #expect(natives.activationKind?(Self.actor) == nil)
+        #expect(natives.isNameless?(Self.actor) == false)
         host.fakeStreamer.referenceEntryKeyResult = try FakeRuntimeStateWorld
             .referenceEntry(objectID: 0x20)
         #expect(natives.playerActivate?(Self.actor, true) == nil)
@@ -120,7 +121,8 @@ struct ScriptGameNativesTests {
 
     @Test(arguments: [
         ("DOOR", PapyrusActivationKind.ordinaryDoor), ("FURN", .furniture), ("STAT", .fixed),
-        ("MISC", .item), ("ACTI", .other)
+        ("IDLM", .fixed), ("CONT", .container), ("LIGH", .fixedLight), ("MISC", .item),
+        ("ACTI", .other)
     ])
     func theBaseRecordNamesTheKind(type: String, kind: PapyrusActivationKind) throws {
         let plugin = try ESMFile(
@@ -133,6 +135,9 @@ struct ScriptGameNativesTests {
         ]))
         let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
         #expect(ScriptReferenceBindingsAdapter.activationKind(of: entry, records: records) == kind)
+        #expect(!records.isCarriedLight(FormID(0x700)))
+        #expect((records.activationBase(FormID(0x700)) == nil)
+            == ["STAT", "IDLM", "LIGH"].contains(type))
     }
 
     @Test func clearingArrowsWithoutArcheryRemovesNone() throws {

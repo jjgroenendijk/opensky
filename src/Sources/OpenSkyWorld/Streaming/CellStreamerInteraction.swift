@@ -299,7 +299,9 @@ extension CellStreamer.ResidentSteps {
         _ target: InteractionTarget, defaultProcessingOnly: Bool
     ) -> Bool {
         CellStreamer.Activation(streamer: streamer)
-            .activate(target, defaultProcessingOnly: defaultProcessingOnly)
+            .activate(
+                target, offeringPerkChoices: false, defaultProcessingOnly: defaultProcessingOnly
+            )
     }
 }
 
@@ -322,7 +324,7 @@ extension CellStreamer.Activation {
         _ target: InteractionTarget, offeringPerkChoices: Bool = true,
         defaultProcessingOnly: Bool = false
     ) -> Bool {
-        if !defaultProcessingOnly, streamer.activationGate.blocked?(target) == true {
+        guard streamer.activationGate.refusesPress?(target, defaultProcessingOnly) != true else {
             return false
         }
         if let refusal = streamer.activationGate.refusal(for: target) {
@@ -330,6 +332,10 @@ extension CellStreamer.Activation {
                 target: target,
                 refusal: refusal
             ))
+            // Furniture that turns the player away with a message still answers true.
+            if case .notice = refusal {
+                return target.interaction.action == .use
+            }
             return false
         }
         if offeringPerkChoices, streamer.activationGate.perkChoices?(target) == true {

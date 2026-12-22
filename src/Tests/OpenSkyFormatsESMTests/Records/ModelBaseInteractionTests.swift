@@ -52,6 +52,23 @@ extension RecordDecoderTests {
         #expect(base.activateTextOverride == .tableID(0x5678))
     }
 
+    /// An empty name refuses the use, except on water and on a talking activator.
+    @Test func anEmptyNameRefusesTheUse() throws {
+        let name = ESMFixture.field("FULL", ESMFixture.zstring("Lever"))
+        let empty = ESMFixture.field("FULL", ESMFixture.zstring(""))
+        let water = ESMFixture.field("WNAM", Data([1, 0, 0, 0]))
+        let refused = [("ACTI", Data()), ("ACTI", empty), ("DOOR", Data())]
+        let passed = [("ACTI", name), ("ACTI", water), ("TACT", Data())]
+        for (type, fields) in refused {
+            #expect(try ModelBase(record: record(ESMFixture.record(type, data: fields)))
+                .refusesUseWithoutName)
+        }
+        for (type, fields) in passed {
+            #expect(try !ModelBase(record: record(ESMFixture.record(type, data: fields)))
+                .refusesUseWithoutName)
+        }
+    }
+
     @Test func ignoresActivatorOverrideOnOtherRecordTypes() throws {
         let fields = ESMFixture.field("RNAM", ESMFixture.zstring("Mine"))
         let base = try ModelBase(

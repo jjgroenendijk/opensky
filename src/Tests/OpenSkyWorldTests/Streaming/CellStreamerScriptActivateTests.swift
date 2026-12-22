@@ -22,7 +22,7 @@ struct CellStreamerScriptActivateTests {
         streamer.events.onInteraction.register(.scripts) {
             events.append($0.defaultProcessingOnly)
         }
-        streamer.activationGate.blocked = { _ in true }
+        streamer.activationGate.refusesPress = { _, defaultOnly in !defaultOnly }
         #expect(!streamer.residents.scriptActivate(target, defaultProcessingOnly: false))
         streamer.residents.activate(target)
         #expect(events.isEmpty)
@@ -30,14 +30,33 @@ struct CellStreamerScriptActivateTests {
         #expect(events == [true])
     }
 
-    @Test func aRefusedTargetAnswersFalseAndPerkChoicesAnswerTrue() {
-        streamer.activationGate.perkChoices = { _ in true }
+    /// The perk choice menu belongs to the use key alone.
+    @Test func aRefusedTargetAnswersFalseAndAScriptGetsNoPerkChoices() {
+        var asked = 0
+        streamer.activationGate.perkChoices = { _ in
+            asked += 1
+            return true
+        }
         #expect(streamer.residents.scriptActivate(target, defaultProcessingOnly: false))
+        #expect(asked == 0)
         streamer.activationGate.register(.lock) { _ in .locked(level: 25, key: nil) }
         #expect(!streamer.residents.scriptActivate(target, defaultProcessingOnly: false))
     }
 
     @Test func aDoorThatLeadsNowhereStillWentThrough() {
         #expect(streamer.residents.scriptActivate(target, defaultProcessingOnly: false))
+    }
+
+    /// Furniture with no free place shows its message, and `Activate` answers true.
+    @Test func furnitureThatRefusesWithAMessageAnswersTrue() {
+        streamer.activationGate.register(.notice) { _ in .notice("Someone else is using this.") }
+        let seat = InteractionTarget(
+            interaction: CellStreamerFixture.interaction(
+                reference: 0x11, position: .zero, action: .use
+            ),
+            hitPosition: .zero, distance: 0
+        )
+        #expect(streamer.residents.scriptActivate(seat, defaultProcessingOnly: false))
+        #expect(!streamer.residents.scriptActivate(target, defaultProcessingOnly: false))
     }
 }

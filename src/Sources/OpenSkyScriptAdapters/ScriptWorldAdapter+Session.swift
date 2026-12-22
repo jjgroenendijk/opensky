@@ -49,8 +49,9 @@ extension ScriptWorldAdapter {
             bridge.activations.handleInteraction(event)
             searchAshPileOwner(of: event, bridge: bridge)
         }
-        streamer.activationGate.blocked = { [weak self] target in
-            self?.state.bridge?.activations.takesBlockedUse(of: target) == true
+        streamer.activationGate.refusesPress = { [weak self] target, defaultOnly in
+            self?.state.bridge?.activations
+                .refusesPress(of: target, defaultProcessingOnly: defaultOnly) == true
         }
         // The streamer tests trigger volumes once per walk-mode frame; each edge
         // queues one event per script on the volume's reference.
