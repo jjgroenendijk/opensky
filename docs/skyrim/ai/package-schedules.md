@@ -27,6 +27,13 @@ with exactly that keyword.
 - The place holds the reference and reads its position live, so the place moves with it.
 - The place is tested at each update. When the reference is gone, the place is built again from the
   link. When that fails, the procedure fails.
+- The reference may stand in another interior or worldspace, and may be disabled. Only two things
+  are tested: it is in memory, and it has a cell or a worldspace. A persistent reference is in
+  memory, most likely also when its interior was never loaded.
+
+A place near a reference that the package names (kind 0) follows the same rules. The actor walks to
+a place in another cell [through load doors](npc-door-travel.md), and an unloaded actor slides along
+the same kind of route.
 
 What a sandbox does when its centre moves away is on the
 [sandbox](sandbox.md#a-centre-that-moves) page.

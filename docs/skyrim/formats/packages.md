@@ -240,8 +240,15 @@ or within `fAIAcquireObjectDistance` (4,000) without one. xEdit names kinds 10 a
 - A procedure looks up a kind 6 reference when it starts and then keeps it, so the place follows the
   reference. A link changed by a script counts at the next start, or when the old reference is gone.
   The test whether the actor is in the package's location reads the link each time.
+- Kind 9 is near the world location marker of the location in the alias, the `LCTN` field `MNAM`. It
+  is not "anywhere in the location": the place is the marker's interior cell, or its worldspace, and
+  the radius counts from the marker, flat. The height limit is the larger of 100 and the radius. The
+  location need not be loaded. A Travel to it ends near the marker.
 - Kinds 8 and 9 fall back to the actor itself, with the `PLDT` radius, when the package has no
-  owner quest or the alias is missing or empty.
+  owner quest or the alias is missing or empty. Kind 9 also does so when the location has no marker,
+  or its marker is not in memory. The step does not fail. In the install 419 of 766 locations have a
+  marker, so this is common. Only `CR01BeastPackage` (radius 500) and `BYOHAdoption_FamilyPetGoHome`
+  (radius 2,048) use kind 9, and both are sandboxes.
 - Kind 11 asks the data input with that index for a reference, with the actor, the package, and
   the owner quest. The place is near that reference, with the `PLDT` radius. An input with no
   reference gives no place.
@@ -272,7 +279,14 @@ A target selector input reads its kind per procedure:
 - For [Guard](../ai/guard-procedure.md#who-is-an-intruder), a selector without a value means any
   actor.
 
-Only the package's own target searches for kind 1. The search:
+Only the package's own target searches for kind 1. A package's own target lies outside its data
+inputs, and no `PACK` field holds one. Of the 7,633 `PACK` records in `Skyrim.esm`, `Update.esm`,
+`Dawnguard.esm`, `HearthFires.esm`, `Dragonborn.esm`, `ccBGSSSE001-Fish.esm`, and
+`ccBGSSSE025-AdvDSGS.esm`, none has a single-reference input of kind 1 either. The packages that the
+game makes itself have an own target. It is a reference or an object type, with one exception: a
+command that orders an actor to use a named weapon gives kind 1, with the weapon as the object. A
+saved package of that sort keeps its kind. So with the vanilla data this search most likely never
+runs. The search:
 
 - covers a radius of 5,000 units, a value of the game program, not of `Skyrim.esm`;
 - in an interior looks at every reference of the actor's cell;
