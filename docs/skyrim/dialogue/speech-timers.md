@@ -14,7 +14,7 @@ describes the first three.
 | Setting | Install | Use |
 | --- | --- | --- |
 | `fGameplayVoiceFilePadding` | 0.5 s | "seconds of silence that Skyrim inserts between consecutive voice lines": added to every line's length, with or without a voice file. The wiki lists 0.25, the program default; `Skyrim.esm` sets 0.5 |
-| `fAIForceGreetingTimer` | 3 s | "Time until an NPC can initialize a force greeting again": a package's force greet waits this long per speaker |
+| `fAIForceGreetingTimer` | 3 s | The gap between two pursuit lines of one actor ([below](#pursuit-lines)). The wiki says "Time until an NPC can initialize a force greeting again", but a package's [force greet](../ai/force-greet-procedure.md) does not read it |
 | `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`) |
 | `fAIExclusiveGreetingTimer` | 2.5 s | After any hello, no other NPC greets for this long |
 | `fAIMinGreetingDistance` | 150 | A hello needs the player this close. Not in `Skyrim.esm`; the wiki value |
@@ -34,6 +34,20 @@ describes the first three.
 | `fAIDefaultSpeechMult` | 0.15 s (0.05 s program default) | Per character of response text, for a line with no voice length, plus the padding, with no lower or upper limit. With no response, 20 characters: 3.5 s |
 | `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts, [set to 0](conversation-scenes.md#the-gap) when one ends. It has no link to "Repeat while true" ([scenes](scenes.md)) |
 | `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
+
+## Pursuit lines
+
+Two packages that the game makes itself use `fAIForceGreetingTimer`: the pursuit after a crime and
+the trespass warning in a home. In them the pursuing actor says a line of the subtype `PURS` to its
+target. The timer belongs to that actor. It counts real time only at the High [process
+level](../ai/ai-process-levels.md), while the actor is not speaking and detects the player. The line
+comes when the timer is below 0, and the timer then goes back to 3. No line is said while an actor
+is in the dialogue menu.
+
+Example: a guard who runs after the player calls out about every 3 s, plus the length of the line,
+until he arrives.
+
+## Lines said by a script or a scene
 
 A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. The
 time counts from the first update after the sound has loaded. The text shows when the line is said to

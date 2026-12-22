@@ -94,9 +94,10 @@ run on game frame time in its AI update:
 | Exclusive | `fAIExclusiveGreetingTimer` | 2.5 s (program default 2) | A stored exclusive branch, or a greeting from a blocking or exclusive branch (`0x02`, `0x04`) |
 | Greeting | `fAIGreetingTimer` | 5 s (program default 20) | Every other greeting: top-level or `HELO` |
 
-Both timers are reset whenever a conversation the player starts does not resume. One force-greet
-package case sets the greeting timer to `fAIForceGreetingTimer` (3) instead. Goodbye does not clear
-the stored response.
+Both timers are reset whenever a conversation the player starts does not resume. A conversation that
+a package's [force greet](../ai/force-greet-procedure.md) opens sets both in the same way. A forced
+topic with no response whose conditions pass gives the speaker's normal greeting. Goodbye does not
+clear the stored response.
 
 When the player talks to the speaker, the greeting is first picked the normal way, with its
 conditions. The conversation resumes only when that pick is the stored response and its timer is

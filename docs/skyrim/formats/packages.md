@@ -273,8 +273,9 @@ idle and a `PDTO` topic. `SCHR`, `SCDA`, `SCTX`, `QNAM`, and `TNAM` there are le
 from older Creation Kit versions. xEdit marks them unused, and the game does not use them.
 
 `PDTO` is 8 bytes: a uint32 type and a value. Type 0 holds a `DIAL` FormID. Type 1 holds a
-four-character dialogue subtype code. 32 vanilla force-greet packages use `HELO`. [Package events](../ai/package-events.md)
-says when each event runs and what it does.
+four-character dialogue subtype code. 32 vanilla force-greet packages use `HELO`, which means the
+actor's normal greeting ([force greet](../ai/force-greet-procedure.md#the-line)).
+[Package events](../ai/package-events.md) says when each event runs and what it does.
 
 ## Skipped fields
 
