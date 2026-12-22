@@ -210,6 +210,15 @@ public protocol InventoryScriptItemsPort {
     func isQuestItem(_ item: FormID) -> Bool
     var questItems: Set<FormID> { get }
     var hiddenItems: Set<FormID> { get }
+    func scriptAdd(
+        _ source: ScriptItemSource, count: Int32, to key: ReferenceKey
+    ) -> [InventoryStack]?
+    func scriptRemove(
+        _ source: ScriptItemSource,
+        count: Int32,
+        from key: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> InventoryResult<[InventoryStack]?>
     func scriptAddItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool
     func scriptDressAfterAdd(on key: ReferenceKey) -> InventoryResult<Bool>
     func scriptBaselineInventory(of key: ReferenceKey) -> ReferenceInventoryState?

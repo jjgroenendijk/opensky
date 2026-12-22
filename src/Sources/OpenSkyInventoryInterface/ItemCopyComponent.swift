@@ -39,6 +39,10 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var poison: WeaponPoison?
     /// The quest text data the copy's reference had when it was picked up.
     public var questText: ItemQuestText?
+    /// The owner of this copy itself, such as a container entry's `COED`.
+    public var owner: ItemOwner?
+    /// The reference this copy was, so a script can still name it.
+    public var reference: ItemReference?
     /// The copy the player last picked from a menu row. It sorts first, so an equip
     /// wears it.
     public var isChosen = false
@@ -65,6 +69,20 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var unchosen: ItemCopy {
         var copy = self
         copy.isChosen = false
+        return copy
+    }
+
+    /// This copy with no owner, as gold for the player and laundered goods are.
+    public var unowned: ItemCopy {
+        var copy = self
+        copy.owner = nil
+        return copy
+    }
+
+    /// What a menu row shows of this copy: two copies of one kind share a row.
+    public var kind: ItemCopy {
+        var copy = unchosen
+        copy.reference = nil
         return copy
     }
 
@@ -172,6 +190,7 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
         while
             let preferring, taken.count < leaving,
             let index = held.lastIndex(where: { $0.unchosen == preferring.unchosen })
+            ?? held.lastIndex(where: { $0.kind == preferring.kind })
         {
             taken.append(held.remove(at: index))
         }

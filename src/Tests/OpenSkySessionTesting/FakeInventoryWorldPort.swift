@@ -23,9 +23,9 @@ nonisolated public final class FakeInventoryWorldPort: InventoryWorldPort {
     public var isHostileItemCalls: [FormID] = []
     public var isHostileItemResult: Bool?
     public var addItemCalls: [AddItemCall] = []
-    public var addItemResult = false
+    public var addItemResult: [InventoryStack]?
     public var removeItemCalls: [RemoveItemCall] = []
-    public var removeItemResult = false
+    public var removeItemResult: [InventoryStack]?
     public var removeAllItemsCalls: [RemoveAllItemsCall] = []
     public var removeAllItemsResult = false
     public var dropItemCalls: [DropItemCall] = []
@@ -62,13 +62,13 @@ nonisolated public final class FakeInventoryWorldPort: InventoryWorldPort {
 
 extension FakeInventoryWorldPort {
     nonisolated public struct AddItemCall: CustomStringConvertible {
-        public let item: FormID
+        public let source: ScriptItemSource
         public let count: Int32
         public let holder: ReferenceKey
 
         public var description: String {
             [
-                "item: " + String(describing: item),
+                "source: " + String(describing: source),
                 "count: " + String(describing: count),
                 "holder: " + String(describing: holder)
             ].joined(separator: ", ")
@@ -76,14 +76,14 @@ extension FakeInventoryWorldPort {
     }
 
     nonisolated public struct RemoveItemCall: CustomStringConvertible {
-        public let item: FormID
+        public let source: ScriptItemSource
         public let count: Int32
         public let holder: ReferenceKey
         public let other: ReferenceKey?
 
         public var description: String {
             [
-                "item: " + String(describing: item),
+                "source: " + String(describing: source),
                 "count: " + String(describing: count),
                 "holder: " + String(describing: holder),
                 "other: " + String(describing: other)
@@ -182,16 +182,19 @@ nonisolated extension FakeInventoryWorldPort {
         return isHostileItemResult
     }
 
-    public func addItem(_ item: FormID, count: Int32, to holder: ReferenceKey) -> Bool {
-        addItemCalls.append(AddItemCall(item: item, count: count, holder: holder))
+    public func addItem(
+        _ source: ScriptItemSource, count: Int32, to holder: ReferenceKey
+    ) -> [InventoryStack]? {
+        addItemCalls.append(AddItemCall(source: source, count: count, holder: holder))
         return addItemResult
     }
 
     public func removeItem(
-        _ item: FormID, count: Int32, from holder: ReferenceKey, to other: ReferenceKey?
-    ) -> Bool {
+        _ source: ScriptItemSource, count: Int32, from holder: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> [InventoryStack]? {
         removeItemCalls.append(RemoveItemCall(
-            item: item,
+            source: source,
             count: count,
             holder: holder,
             other: other

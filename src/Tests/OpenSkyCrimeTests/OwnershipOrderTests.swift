@@ -9,6 +9,8 @@ import OpenSkyCrimeFixtures
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
+import OpenSkyWorldInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -111,6 +113,47 @@ struct OwnershipOrderTests {
         #expect(coordinator.crimeOwner(of: references.entries[0].key) == nil)
         #expect(!coordinator.ownershipVerdict(on: references.entries[0].key).isTheft)
         #expect(coordinator.crimeOwner(of: Self.plate)?.key == Self.hold)
+    }
+
+    /// The owner that stays on an item: the reference's own, loaded or not, never the cell's.
+    @Test func aReferenceKeepsItsOwnOwnerOnly() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world)
+        let references = FakeCrimeReferences(cell: Self.shop)
+        world.references = references
+        world.cellOwners[Self.shop] = RecordOwnership(owner: FormID(CrimeFixture.Factions.hold))
+        let faction = CrimeFixture.Factions.shopkeepers
+        var owner = Data()
+        owner.appendUInt32(faction)
+        var rank = Data()
+        rank.appendUInt32(2)
+        let owned = try Self.door(
+            0x952, fields: ESMFixture.field("XOWN", owner) + ESMFixture.field("XRNK", rank)
+        )
+        let far = try Self.door(0x953, fields: ESMFixture.field("XOWN", owner))
+        let plain = try Self.door(0x954, fields: Data())
+        references.entries = [owned, plain]
+        references.placements[far.key] = PluginPlacement(entry: far, home: Self.shop)
+        let reporter = try #require(coordinator.reporter)
+
+        #expect(reporter.ownOwner(of: owned.key) == ItemOwner(form: FormID(faction), rank: 2))
+        #expect(reporter.ownOwner(of: far.key) == ItemOwner(form: FormID(faction), rank: nil))
+        #expect(reporter.ownOwner(of: plain.key) == nil)
+
+        coordinator.scriptedOwner = { key in
+            key == plain.key ? .some(.faction(Self.hold, requiredRank: 0)) : .some(nil)
+        }
+        #expect(reporter.ownOwner(of: owned.key) == nil)
+        #expect(reporter.ownOwner(of: plain.key)?.form == FormID(CrimeFixture.Factions.hold))
+    }
+
+    @Test func aCopyIsJudgedByTheOwnerItNames() throws {
+        let world = FakeCrimeSessionWorld()
+        let reporter = try #require(try Self.coordinator(world).reporter)
+        let owner = ItemOwner(form: FormID(CrimeFixture.Factions.hold), rank: nil)
+        let verdict = reporter.copyVerdict(ownedBy: owner, item: FormID(0xA01), by: .player)
+        #expect(verdict.isTheft)
+        #expect(verdict.owner?.key == Self.hold)
     }
 
     private static func door(_ objectID: UInt32, fields: Data) throws -> RuntimeReferenceEntry {

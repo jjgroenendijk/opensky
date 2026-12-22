@@ -227,7 +227,11 @@ public final class WorldItemRuntime {
         from holder: InventoryHolder,
         at placement: DropPlacement
     ) throws -> ReferenceKey {
-        let copies = inventory.leavingCopies(count, of: item, in: holder)
+        let copies = inventory.leavingCopies(count, of: item, in: holder).map { copy in
+            var copy = copy
+            copy.reference = nil
+            return copy
+        }
         try inventory.remove(item, count: count, from: holder)
         let key = store.allocateGeneratedKey()
         store.set(
@@ -258,16 +262,16 @@ public final class WorldItemRuntime {
         return key
     }
 
-    /// The copies a pick-up of `reference` brings. The reference's quest text data goes to
-    /// its first copy, since the reference is one item with a count.
+    /// The copies a pick-up of `reference` brings. The reference itself and its quest text
+    /// data go to its first copy, since the reference is one item with a count.
     func arrivingCopies(
         of item: FormID, count: Int32, from reference: ReferenceKey
     ) -> [ItemCopy] {
         let state = store.component(ItemCopyState.self, for: reference)
         let name = store.component(QuestDisplayName.self, for: reference)
-        guard state != nil || name != nil else { return [] }
         var copies = (state ?? ItemCopyState()).copies(of: item, held: count)
         guard !copies.isEmpty else { return [] }
+        copies[0].reference = ItemReference(key: reference, count: count)
         copies[0].questText = name.map {
             ItemQuestText(message: $0.message, quest: $0.quest, run: $0.run)
         }

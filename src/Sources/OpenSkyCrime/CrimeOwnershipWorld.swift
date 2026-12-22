@@ -148,6 +148,26 @@ final class CrimeOwnershipWorld: CrimeWorld {
         return cellOwner(at: crimeCell(of: key))
     }
 
+    func crimeOwner(of owner: ItemOwner) -> ReferenceOwner? {
+        ownership?.owner(of: RecordOwnership(owner: owner.form, requiredRank: owner.rank))
+    }
+
+    func ownOwner(of key: ReferenceKey) -> ItemOwner? {
+        if let scripted = scriptedOwner?(key) {
+            guard
+                let scripted, let pluginName,
+                let form = runtime?.factions.localFormID(of: scripted.key, inPlugin: pluginName)
+            else { return nil }
+            return ItemOwner(form: form, rank: nil)
+        }
+        let references = world.references
+        let placed = references?.referenceEntry(key: key)?.placedReference
+            ?? references?.pluginPlacement(of: key)?.entry.placedReference
+        return placed.flatMap(RecordOwnership.init(reference:)).map {
+            ItemOwner(form: $0.owner, rank: $0.requiredRank)
+        }
+    }
+
     private func ownOwner(of reference: PlacedReference) -> ReferenceOwner? {
         RecordOwnership(reference: reference).flatMap { ownership?.owner(of: $0) }
     }

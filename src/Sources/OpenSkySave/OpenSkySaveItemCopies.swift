@@ -15,12 +15,13 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
     private static let hasPoison: UInt8 = 8
     private static let isChosen: UInt8 = 16
     private static let hasQuestText: UInt8 = 32
+    private static let hasOwner: UInt8 = 64
+    private static let hasReference: UInt8 = 128
 
     /// Per owner: key, cell, item count, then per item the FormID, a copy count, and per
     /// copy an int32 level, a soul byte, a flags byte, then the charge, the enchantment
-    /// FormID, the name, the poison, and the quest text data the flags name. Items ascend, so equal
-    /// state gives equal
-    /// bytes.
+    /// FormID, the name, the poison, the quest text data, the owner, and the reference the
+    /// flags name. Items ascend, so equal state gives equal bytes.
     /// Only owners with a copy `TMPR` cannot hold are written.
     static func write(
         _ entries: [WorldStateSnapshotEntry],
@@ -69,6 +70,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
     private static func needsThisChunk(_ copy: ItemCopy) -> Bool {
         copy.soul != 0 || copy.charge != nil || copy.enchantment != nil || copy.name != nil
             || copy.poison != nil || copy.isChosen || copy.questText != nil
+            || copy.owner != nil || copy.reference != nil
     }
 
     private static func write(_ copy: ItemCopy, into payload: inout BinaryWriter) {
@@ -80,6 +82,8 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
             | (copy.poison == nil ? 0 : hasPoison)
             | (copy.isChosen ? isChosen : 0)
             | (copy.questText == nil ? 0 : hasQuestText)
+            | (copy.owner == nil ? 0 : hasOwner)
+            | (copy.reference == nil ? 0 : hasReference)
         payload.writeUInt8(flags)
         if let charge = copy.charge {
             payload.writeFloat32(charge)
@@ -98,6 +102,14 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
             payload.writeUInt32(text.message?.rawValue ?? 0)
             payload.writeUInt32(text.quest.rawValue)
             payload.writeUInt32(text.run)
+        }
+        if let owner = copy.owner {
+            payload.writeUInt32(owner.form.rawValue)
+            payload.writeUInt32(owner.data)
+        }
+        if let reference = copy.reference {
+            payload.writeKey(reference.key)
+            payload.writeUInt32(UInt32(bitPattern: reference.count))
         }
     }
 
@@ -144,6 +156,18 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
                 message: message == 0 ? nil : FormID(message),
                 quest: FormID(reader.uint32("ICPY quest text quest")),
                 run: reader.uint32("ICPY quest text run")
+            )
+        }
+        if flags & hasOwner != 0 {
+            copy.owner = try ItemOwner(
+                form: FormID(reader.uint32("ICPY owner")),
+                data: reader.uint32("ICPY owner data")
+            )
+        }
+        if flags & hasReference != 0 {
+            copy.reference = try ItemReference(
+                key: OpenSkySaveEntryDecoder.decodeKey(&reader),
+                count: Int32(bitPattern: reader.uint32("ICPY reference count"))
             )
         }
         copy.isChosen = flags & isChosen != 0

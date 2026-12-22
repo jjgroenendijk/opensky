@@ -2,6 +2,7 @@
 
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
+public import OpenSkyInventoryInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `CrimeReporterPort`.
@@ -12,6 +13,10 @@ nonisolated public final class FakeCrimeReporterPort: CrimeReporterPort {
     public var verdictCalls: [VerdictCall] = []
     public var verdictResult: OwnershipVerdict?
     public var world: (any CrimeWorld)?
+    public var copyVerdictCalls: [CopyVerdictCall] = []
+    public var copyVerdictResult: OwnershipVerdict?
+    public var ownOwnerCalls: [ReferenceKey] = []
+    public var ownOwnerResult: ItemOwner?
     public var reportTheftCalls: [ReportTheftCall] = []
     public var reportTheftResult: CrimeOutcome?
     public var reportPickpocketCalls: [(victim: ReferenceKey, actor: ReferenceKey)] = []
@@ -55,6 +60,20 @@ extension FakeCrimeReporterPort {
         public var description: String {
             [
                 "reference: " + String(describing: reference),
+                "item: " + String(describing: item),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct CopyVerdictCall: CustomStringConvertible {
+        public let owner: ItemOwner
+        public let item: FormID
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "owner: " + String(describing: owner),
                 "item: " + String(describing: item),
                 "actor: " + String(describing: actor)
             ].joined(separator: ", ")
@@ -132,6 +151,21 @@ nonisolated extension FakeCrimeReporterPort {
             preconditionFailure("FakeCrimeReporterPort.verdict has no result")
         }
         return verdictResult
+    }
+
+    public func copyVerdict(
+        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+    ) -> OwnershipVerdict {
+        copyVerdictCalls.append(CopyVerdictCall(owner: owner, item: item, actor: actor))
+        guard let copyVerdictResult else {
+            preconditionFailure("FakeCrimeReporterPort.copyVerdict has no result")
+        }
+        return copyVerdictResult
+    }
+
+    public func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
+        ownOwnerCalls.append(reference)
+        return ownOwnerResult
     }
 
     @discardableResult

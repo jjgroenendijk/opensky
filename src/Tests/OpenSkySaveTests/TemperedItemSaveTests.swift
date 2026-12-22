@@ -87,6 +87,22 @@ struct TemperedItemSaveTests {
         #expect(restored?.copies(of: book, held: 3).map(\.questText) == texts + [nil])
     }
 
+    /// A stack of five bought from a shelf: who owns it, and which reference it was.
+    @Test func ownerAndReferenceSurviveARoundTrip() throws {
+        var owned = ItemCopy()
+        owned.owner = ItemOwner(form: FormID(0x0001_3BB9), rank: 2)
+        var placed = ItemCopy(charge: 40)
+        placed.owner = ItemOwner(form: FormID(0x0001_3BBA), data: 0x500)
+        placed.reference = ItemReference(
+            key: .plugin(name: "skyrim.esm", objectID: 0x1234), count: 5
+        )
+        let state = ItemCopyState(copies: [sword.rawValue: [owned, placed]])
+        let file = try OpenSkySaveDecoder.decode(encode(state))
+        let restored = file.snapshot.entries.first { $0.key == owner }?
+            .delta.component(ItemCopyState.self)
+        #expect(restored == state)
+    }
+
     @Test func noQualityWritesNoChunk() {
         #expect(!encode(ItemCopyState()).contains(Data("TMPR".utf8)))
         #expect(encode(ItemCopyState(levels: [sword.rawValue: [2]]))

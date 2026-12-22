@@ -95,43 +95,6 @@ extension PapyrusNativeFunctions.InventoryNatives {
         })
     }
 
-    /// `AddItem` and `RemoveItem`; `abSilent` (argument 2) hides the notice.
-    private static func installAddRemoveItem(
-        on script: String, into registry: inout PapyrusNativeRegistry
-    ) {
-        withItem(script, "AddItem", into: &registry) { call, world, bridge, holder, item in
-            let count = integer(call, at: 1) ?? 1
-            guard bridge.addItem(item, count: count, to: holder) else {
-                return failure(call, "AddItem could not add the item")
-            }
-            if !boolean(call, at: 2, default: false) {
-                world.itemNoticeLines.postItemNotice(
-                    item,
-                    count: count,
-                    to: holder,
-                    word: \.added
-                )
-            }
-            return .returned(.none)
-        }
-        withItem(script, "RemoveItem", into: &registry) { call, world, bridge, holder, item in
-            let count = integer(call, at: 1) ?? 1
-            let other = objectArgument(call, at: 3).flatMap { world.referenceKey(for: $0) }
-            guard bridge.removeItem(item, count: count, from: holder, to: other) else {
-                return failure(call, "RemoveItem could not remove the item")
-            }
-            if !boolean(call, at: 2, default: false) {
-                world.itemNoticeLines.postItemNotice(
-                    item,
-                    count: count,
-                    to: holder,
-                    word: \.removed
-                )
-            }
-            return .returned(.none)
-        }
-    }
-
     /// `EquipItem` and `UnequipItem`; `abSilent` is argument 2 of both, and argument 1
     /// of `EquipItem` is `abPreventRemoval`.
     private static func installEquipNatives(into registry: inout PapyrusNativeRegistry) {
@@ -206,7 +169,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
     }
 
     /// Registers a native whose receiver holds items and that takes no item.
-    private static func withHolder(
+    static func withHolder(
         _ script: String, _ name: String,
         into registry: inout PapyrusNativeRegistry,
         body: @escaping @MainActor (

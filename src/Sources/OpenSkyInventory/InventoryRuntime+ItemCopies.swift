@@ -59,11 +59,52 @@ extension InventoryRuntime {
         return try body()
     }
 
+    /// The copies that reach `destination`. Gold that moves to the player loses its owner.
+    func movingCopies(
+        _ count: Int32, of item: FormID, from source: InventoryHolder,
+        to destination: InventoryHolder
+    ) -> [ItemCopy] {
+        let copies = leavingCopies(count, of: item, in: source)
+        return item == goldFormID && destination == .player ? copies.map(\.unowned) : copies
+    }
+
+    /// Runs `body` with `copy` as the first copy of `item` a move takes.
+    func moving<Result>(
+        _ copy: ItemCopy, of item: FormID, _ body: () throws -> Result
+    ) rethrows -> Result {
+        let saved = actingCopy.current
+        actingCopy.current = (item, copy)
+        defer { actingCopy.current = saved }
+        return try body()
+    }
+
+    /// The item and the copy that `holder` got from `reference`.
+    func stack(from reference: ReferenceKey, in holder: ReferenceKey) -> (FormID, ItemCopy)? {
+        guard let copies = store.component(ItemCopyState.self, for: holder)?.copies else {
+            return nil
+        }
+        for (item, copies) in copies {
+            if let copy = copies.first(where: { $0.reference?.key == reference }) {
+                return (FormID(item), copy)
+            }
+        }
+        return nil
+    }
+
+    /// Whoever holds what was `reference`, resident or not.
+    func holder(of reference: ReferenceKey) -> InventoryHolder? {
+        store.sortedDirtyKeys().first { stack(from: reference, in: $0) != nil }.map {
+            $0 == .player ? .player : InventoryHolder(
+                key: $0, owner: .generated, cell: store.delta(for: $0)?.cell
+            )
+        }
+    }
+
     /// Marks the first held copy equal to `copy` chosen and clears the mark on the rest.
     private func choose(_ copy: ItemCopy, of item: FormID, in holder: InventoryHolder) {
         let held = count(of: item, in: holder)
         var copies = itemCopies(of: holder).copies(of: item, held: held).map(\.unchosen)
-        guard let index = copies.firstIndex(of: copy.unchosen) else { return }
+        guard let index = copies.firstIndex(where: { $0.kind == copy.kind }) else { return }
         copies[index].isChosen = true
         var state = itemCopies(of: holder).copies
         state[item.rawValue] = copies
