@@ -32,33 +32,56 @@ public protocol OwnerDoorLocksHost: AnyObject, SendableMetatype {
 public struct OwnerDoorLocksAdapter {
     let game: any OwnerDoorLocksHost
     let packageMoves: AIPackageMovesAdapter
+    let warned: WarnedStrangers
 
     /// How far an owner unlocks its doors when a package flag asks it to.
     static let ownerDoorReach: Float = 5000
-    /// How long a warned stranger has to leave before the owner locks the doors.
-    static let leaveSeconds: Float = 30
+    /// How often an owner looks whether the stranger it warned is gone.
+    static let leaveCheckSeconds: Float = 1
 
     /// The procedures reach every door of the interior the owner stands in at the place,
-    /// and none outdoors. An owner that sees a stranger there warns it once, and unlocks
-    /// the doors until it had time to leave.
-    func setDoorsLocked(_ locked: Bool, owner actor: ReferenceKey) -> PackageActionResult {
+    /// and none outdoors. An owner that `warns` and sees a stranger there warns it once, and
+    /// keeps the doors unlocked until it is gone.
+    func setDoorsLocked(
+        _ locked: Bool, warns: Bool, owner actor: ReferenceKey
+    ) -> PackageActionResult {
         guard let bridge = game.scripts.bridge, isAlive(actor) else { return .failed }
         guard
             let place = game.streamer.cellLocation(of: actor), case let .interior(cell) = place
         else { return .done }
         let doors = entries().filter { game.streamer.cellLocation(of: $0.key) == place }
-        let key = bridge.referenceKey(forFormID: cell)
-        if locked, let key, let stranger = scan.stranger(for: actor, cell: cell, key: key) {
-            setLocked(false, doors: doors, owner: actor)
-            mark(key, isWarned: true)
-            _ = game.storyWorld.sayTopic("TRES", speaker: actor, lookAt: stranger)
-            return .retry(afterSeconds: Self.leaveSeconds)
+        let key = locked ? bridge.referenceKey(forFormID: cell) : nil
+        if warns, let key, let isNew = waitsForStranger(actor, cell: cell, key: key) {
+            if isNew {
+                setLocked(false, doors: doors, owner: actor)
+            }
+            return .retry(afterSeconds: Self.leaveCheckSeconds)
         }
         setLocked(locked, doors: doors, owner: actor)
-        if locked, let key {
+        if let key {
             mark(key, isWarned: false)
         }
         return .done
+    }
+
+    /// Nil when no stranger is there, true when the owner warns one now, and false while the
+    /// one it warned stays.
+    private func waitsForStranger(
+        _ actor: ReferenceKey, cell: FormID, key: ReferenceKey
+    ) -> Bool? {
+        if let known = warned.stranger(of: actor, in: key), scan.stays(known, in: .interior(cell)) {
+            return false
+        }
+        warned.forget(actor)
+        // A mark that no owner stands behind, as after a load, warns again.
+        if !warned.hasOwner(in: key) {
+            mark(key, isWarned: false)
+        }
+        guard let stranger = scan.stranger(for: actor, cell: cell, key: key) else { return nil }
+        mark(key, isWarned: true)
+        warned.note(stranger, owner: actor, cell: key)
+        _ = game.storyWorld.sayTopic("TRES", speaker: actor, lookAt: stranger)
+        return true
     }
 
     /// The package door flags reach the owner's doors within 5000 units: in an interior
@@ -99,6 +122,27 @@ public struct OwnerDoorLocksAdapter {
         game.scripts.bridge?.updateScriptedState(of: cell) {
             $0.setFlag(ScriptedStateName.warnedToLeave, isWarned ? true : nil)
         }
+    }
+}
+
+/// The stranger each owner warned and waits for. Not saved: after a load it warns again.
+final class WarnedStrangers {
+    private var byOwner: [ReferenceKey: (stranger: ReferenceKey, cell: ReferenceKey)] = [:]
+
+    func stranger(of owner: ReferenceKey, in cell: ReferenceKey) -> ReferenceKey? {
+        byOwner[owner].flatMap { $0.cell == cell ? $0.stranger : nil }
+    }
+
+    func hasOwner(in cell: ReferenceKey) -> Bool {
+        byOwner.values.contains { $0.cell == cell }
+    }
+
+    func note(_ stranger: ReferenceKey, owner: ReferenceKey, cell: ReferenceKey) {
+        byOwner[owner] = (stranger, cell)
+    }
+
+    func forget(_ owner: ReferenceKey) {
+        byOwner[owner] = nil
     }
 }
 

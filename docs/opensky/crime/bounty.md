@@ -193,11 +193,11 @@ rank opens to any member.
 
 Before it locks them, the NPC looks for a stranger in the cell: the player or an NPC that it detects
 now or detected in the last 5 seconds, and that is neither its ally or friend nor allowed in the
-cell. It says a Trespass line to the first one, unlocks the doors, and tries again after 30 seconds.
-The second time it locks them without a warning. The cell keeps the "warned" mark in its script
-state until the doors lock. A Public Area needs no warning. The perception pass answers what the NPC
-detected, so another NPC counts only when that pass checks the pair. The 30 seconds are OpenSky's
-choice.
+cell. It says a Trespass line to the first one and unlocks the doors. It then looks every second
+whether that stranger is still alive in the cell. Once it is gone, the NPC looks for the next
+stranger, and locks the doors when there is none. The cell keeps the "warned" mark in its script
+state until then. A Public Area needs no warning. The perception pass answers what the NPC
+detected, so another NPC counts only when that pass checks the pair.
 
 ## The reporting chain
 

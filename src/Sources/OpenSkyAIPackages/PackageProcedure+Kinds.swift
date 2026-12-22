@@ -189,7 +189,9 @@ nonisolated extension PackageProcedureMachine {
         let target = setup.targets.indices.contains(targetIndex) ? setup.targets[targetIndex] : nil
         switch kind {
         case .lockDoors, .unlockDoors:
-            return .setDoorsLocked(kind == .lockDoors, center: center, radius: radius)
+            return .setDoorsLocked(
+                kind == .lockDoors, warns: !setup.skipsWarning, center: center, radius: radius
+            )
         case .find:
             return setup.selector.map { .find($0, center: center, radius: radius) }
         case .activate:

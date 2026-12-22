@@ -105,6 +105,7 @@ public final class AIWorldAdapter {
 final class AIFrameSteps {
     let hosts: any AIWorldHosts
     let cellPoints = InCellPointCache()
+    let warnedStrangers = WarnedStrangers()
     var lockListPursuit = CellLockListPursuitState()
 
     init(hosts: any AIWorldHosts) {
@@ -139,7 +140,9 @@ final class AIFrameSteps {
         AIPackageActsAdapter(
             game: hosts, packageMoves: packageMoves, navigation: navigation,
             shout: AIPackageShoutAdapter(game: hosts),
-            doorLocks: OwnerDoorLocksAdapter(game: hosts, packageMoves: packageMoves)
+            doorLocks: OwnerDoorLocksAdapter(
+                game: hosts, packageMoves: packageMoves, warned: warnedStrangers
+            )
         )
     }
 

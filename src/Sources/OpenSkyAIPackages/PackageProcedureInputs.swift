@@ -37,6 +37,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
     var far: Int?
     var height: Int?
     var flag: Int?
+    var warning: Int?
     var combat: Int?
     var count: Int?
     var headtrack: Int?
@@ -57,7 +58,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .guardArea: Self(place: 0, watched: 1, near: 3, far: 2),
         .holdPosition: Self(place: 0),
         .hover: Self(place: 0, height: 1), .keepAnEyeOn: Self(watched: 0),
-        .lockDoors: Self(place: 0), .unlockDoors: Self(place: 0),
+        .lockDoors: Self(place: 0, warning: 1), .unlockDoors: Self(place: 0),
         .orbit: Self(place: 0, near: 1, far: 2, height: 3),
         .say: Self(target: 1, topic: 0),
         .shout: Self(place: 0, target: 2, selector: 1, flag: 3, headtrack: 4),
