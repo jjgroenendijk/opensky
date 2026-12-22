@@ -71,13 +71,18 @@ struct SpeechState {
 }
 
 extension AudioCoordinator {
-    /// Says `paths` in order as `speaker`, stopping what it was saying. A file
-    /// that does not load is skipped, and the reason goes to `lastSpeechError`.
+    /// Says `paths` in order as `speaker`, stopping what it was saying. A line in the
+    /// player's head lets the old one play on beside it. A file that does not load is
+    /// skipped, and the reason goes to `lastSpeechError`.
     public func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions = .standard,
         finished: (() -> Void)? = nil
     ) {
-        stopSpeaking(speaker)
+        if options.isInPlayersHead {
+            letGoOfLine(speaker)
+        } else {
+            stopSpeaking(speaker)
+        }
         guard !paths.isEmpty else { return }
         guard let engine, engine.isRunning, voiceFiles != nil else {
             speech.lastError = engine?.isRunning == true ? "no game data" : "audio is off"
@@ -103,6 +108,16 @@ extension AudioCoordinator {
             engine?.stopSource(id: playing.sourceID)
         }
         channel.lip?.cut(at: world?.audioAnimationTime ?? 0)
+    }
+
+    /// Forgets the line of `speaker`, whose audio plays to its end. Its finished callback
+    /// does not run (docs/skyrim/scripting/papyrus-world-reads.md#say).
+    func letGoOfLine(_ speaker: ReferenceKey) {
+        guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        noteEnd("overlapped", speaker: speaker, channel: channel)
+        if let delayed = channel.delayed {
+            startDetachedAudio(delayed, options: channel.options, speaker: speaker)
+        }
     }
 
     /// The game's distance test for a line start: a box around the listener, per axis.
@@ -133,11 +148,6 @@ extension AudioCoordinator {
     /// Whether `speaker` is saying or loading a line.
     public func isSpeaking(_ speaker: ReferenceKey) -> Bool {
         speech.channels[speaker] != nil
-    }
-
-    /// Whether the voice file of `speaker`'s line still loads.
-    public func isLoadingLine(_ speaker: ReferenceKey) -> Bool {
-        speech.channels[speaker]?.isWaiting == true
     }
 
     /// Where a line sounds from: the speaker's head, or nowhere for a line in the

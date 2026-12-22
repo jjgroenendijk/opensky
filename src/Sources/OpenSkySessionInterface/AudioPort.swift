@@ -23,8 +23,6 @@ public protocol AudioPort: AnyObject {
     func stopSpeaking(_ speaker: ReferenceKey)
     /// Whether `speaker` is saying or loading a line.
     func isSpeaking(_ speaker: ReferenceKey) -> Bool
-    /// Whether the voice file of `speaker`'s line still loads.
-    func isLoadingLine(_ speaker: ReferenceKey) -> Bool
     /// The lines said now and the newest ones that ended, for `state speech`.
     var speechReadout: SpeechReadout { get }
     func updateFootstepSet(feetArmatures: [FormID])

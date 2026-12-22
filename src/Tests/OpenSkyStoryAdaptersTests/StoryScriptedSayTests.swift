@@ -1,6 +1,7 @@
 // How a script's line sounds, and whom an actor speaks to.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyAudio
 import OpenSkyConditions
 import OpenSkyDialogue
@@ -47,6 +48,20 @@ struct StoryScriptedSayTests {
         #expect(say.kind(of: Self.speaker) == .awayActor(base: Self.base))
         host.fakeStreamer.residents.residentActorEntryResult = try Self.entry(of: Self.speaker)
         #expect(say.kind(of: Self.speaker) == .nearActor)
+    }
+
+    /// A dead actor is silent, loaded or not. Only a near actor waits for its own mouth.
+    @Test func theDeadAndTheTalkingSayNothingNew() {
+        let say = adapter.frames.scriptedSay
+        let away = Speaker.awayActor(base: Self.base)
+        #expect(say.maySpeak(Self.speaker, kind: .nearActor))
+        host.fakeAudio.isSpeakingResult = true
+        #expect(!say.maySpeak(Self.speaker, kind: .nearActor))
+        #expect(say.maySpeak(Self.speaker, kind: away) && say.maySpeak(Self.speaker, kind: .thing))
+        host.fakeAudio.isSpeakingResult = false
+        host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
+        #expect(!say.maySpeak(Self.speaker, kind: .nearActor))
+        #expect(!say.maySpeak(Self.speaker, kind: away))
     }
 
     /// The flag counts only for a thing and for an actor far away.

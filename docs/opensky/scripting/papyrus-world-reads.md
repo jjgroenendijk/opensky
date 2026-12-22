@@ -7,7 +7,8 @@ tags: [engine, papyrus]
 
 # Papyrus world reads
 
-The game's rules for these natives are on [the Skyrim page](../../skyrim/scripting/papyrus-world-reads.md).
+The game's rules for these natives are on [the Skyrim
+page](../../skyrim/scripting/papyrus-world-reads.md).
 
 ## Places and base records
 
@@ -25,7 +26,8 @@ outside that index, such as `STAT`, fails.
 
 `Faction.SetReaction` stores the reaction like the one `SetEnemy` stores.
 
-`Game.GetPlayersLastRiddenHorse` answers with the horse the vehicle runtime last saw the player mount.
+`Game.GetPlayersLastRiddenHorse` answers with the horse the vehicle runtime last saw the player
+mount.
 
 `GetDialogueTarget` reads one remembered actor per speaker. A line said to an actor sets it, and
 the start of a random conversation gives the first speaker its partner. It holds while the speaker's
@@ -35,9 +37,10 @@ speaker of the player's conversation always answers the player.
 ## Say
 
 `Say` first finds out how near the speaker is. An actor with a loaded body speaks with its own
-mouth, whatever the flag says. An actor without one is silent, or plays its line without a place
-when the flag is set; it gets no subtitle. A line without a place skips the speaker's position, its
-output model, and the wait for the lips.
+mouth, whatever the flag says, and the line is dropped while it still talks. An actor without one is
+silent, or plays its line without a place when the flag is set. The stored death of an actor counts
+too, so a dead one that is not loaded stays silent. A line without a place skips the speaker's
+position, its output model, and the wait for the lips.
 
 ## Radius searches
 
