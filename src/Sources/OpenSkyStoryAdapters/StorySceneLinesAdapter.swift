@@ -109,7 +109,10 @@ extension StorySceneLinesAdapter {
     private func waitsForHead(
         _ speaker: ReferenceKey, _ listener: ReferenceKey, isPartner: Bool
     ) -> Bool {
-        guard speaker != .player, let turns = turns(of: speaker, to: listener) else { return false }
+        guard
+            speaker != .player, !(isResting(speaker) && isResting(listener)),
+            let turns = turns(of: speaker, to: listener)
+        else { return false }
         let isWalking = game.streamer.isActorWalking(speaker)
         let limit = isWalking ? Self.walkingFaceDegrees : Self.standingFaceDegrees
         guard abs(turns.head) > MatrixMath.radians(fromDegrees: limit) else { return false }
@@ -127,13 +130,15 @@ extension StorySceneLinesAdapter {
         let heading: Float
     }
 
-    /// Turns the body, which carries the head round. False when it cannot turn, as in a seat,
-    /// so that the line does not wait for ever.
+    /// True for an NPC in a seat or a bed. A pair of them talks without a turn.
+    private func isResting(_ actor: ReferenceKey) -> Bool {
+        actor != .player && game.idles.furnitureResolution.uses[actor]?.sitState == .sitting
+    }
+
+    /// Asks the body to turn, which carries the head round. A seated body stays, and its line
+    /// waits all the same. False only when there is no body to turn.
     private func turnsBody(_ speaker: ReferenceKey, toHeading heading: Float) -> Bool {
-        guard !game.streamer.isActorWalking(speaker) else { return true }
-        guard game.idles.furnitureResolution.uses[speaker]?.sitState != .sitting else {
-            return false
-        }
+        guard !game.streamer.isActorWalking(speaker), !isResting(speaker) else { return true }
         return game.streamer.turnActor(
             speaker, toHeading: heading,
             within: MatrixMath.radians(fromDegrees: Self.standingFaceDegrees)
@@ -175,16 +180,34 @@ extension StorySceneLinesAdapter {
             return seconds.map { $0 + max(speech.speechDelay, 0) }
         }
         guard hasLoadedBody(speaker) else { return 0 }
+        return spokenSeconds(of: info, voiceType: voiceTypeName(of: speaker))
+    }
+
+    /// The time an actor with this voice needs for the line. Nil while its voice file loads.
+    func spokenSeconds(of info: TopicInfo, voiceType: String?) -> Float? {
         let texts = responseTexts(of: info)
         let speech = game.dialogue.speechTimers
         let seconds = state.voiceTimer.map {
             $0.duration(
-                of: info, voiceType: voiceTypeName(of: speaker), texts: texts, speech: speech
+                of: info, voiceType: voiceType, texts: texts, speech: speech
             )
         } ?? SceneCore.lineDuration(texts: texts, speech: speech)
         let subtype = game.dialogue.index?.topic(ofInfo: info.formID)?.subtype
         let unpadded = subtype.map(SpeechTimerSettings.unpaddedSubtypes.contains) ?? false
         return seconds.map { unpadded ? $0 : speech.padded($0) }
+    }
+
+    /// Shows the line's text when the player stands near `place`, or when the line forces it.
+    func showSubtitle(of info: TopicInfo?, from place: SIMD3<Float>?, seconds: Float) {
+        let player = game.gameSession?.walkController.feetPosition
+        let distance = place.flatMap { place in player.map { simd_distance($0, place) } }
+        game.subtitles.sayAround(
+            info.map { responseTexts(of: $0).compactMap(\.self).joined(separator: " ") } ?? "",
+            placement: SubtitlePlacement(
+                distance: distance, forced: info?.flags.contains(.forceSubtitle) == true
+            ),
+            seconds: Double(seconds), now: now().timeIntervalSinceReferenceDate
+        )
     }
 
     /// A shared INFO (`DNAM`) says its target's text.
@@ -384,16 +407,6 @@ extension StorySceneLinesAdapter.LineStart {
         owner.playResponseIdles(of: id, speaker: speaker, listener: lookAt)
         // The player's own lines never get a subtitle.
         guard speaker != .player else { return }
-        let text = info
-            .map { owner.responseTexts(of: $0).compactMap(\.self).joined(separator: " ") } ?? ""
-        let player = owner.game.gameSession?.walkController.feetPosition
-        owner.game.subtitles.sayAround(
-            text,
-            placement: SubtitlePlacement(
-                distance: player.map { simd_distance($0, head) },
-                forced: info?.flags.contains(.forceSubtitle) == true
-            ),
-            seconds: Double(seconds), now: owner.now().timeIntervalSinceReferenceDate
-        )
+        owner.showSubtitle(of: info, from: head, seconds: seconds)
     }
 }

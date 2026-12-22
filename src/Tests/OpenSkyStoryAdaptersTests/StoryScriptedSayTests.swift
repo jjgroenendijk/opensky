@@ -64,6 +64,7 @@ struct StoryScriptedSayTests {
         #expect(inHead(.awayActor(base: Self.base), flag: true) == [true])
         #expect(inHead(.awayActor(base: Self.base), flag: false).isEmpty, "no sound")
         #expect(host.fakeMenuWorld.voiceTypeCalls == [Self.base])
+        #expect(host.fakeSubtitles.sayAroundCalls.count == 4, "each line that is heard")
     }
 
     /// A line at an actor sets the target, and it holds until the line is over.

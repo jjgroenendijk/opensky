@@ -18,6 +18,7 @@ import OpenSkyWorldState
 @MainActor
 public protocol StoryScriptedSayHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var aiWorld: any AIWorldPort { get }
     var audio: any AudioPort { get }
     var dialogue: any DialoguePort { get }
     var menuWorld: any MenuWorldPort { get }
@@ -69,6 +70,11 @@ struct StoryScriptedSayAdapter {
             game.audio.speak(
                 sceneLines.voicePaths(of: info.formID, voiceType: voice), speaker: speaker,
                 options: SpokenLineOptions(info).inPlayersHead()
+            )
+            sceneLines.showSubtitle(
+                of: info, from: game.aiWorld.packageActorPosition(speaker),
+                seconds: sceneLines.spokenSeconds(of: info, voiceType: voice)
+                    ?? SceneLine.defaultSeconds
             )
             return
         }
