@@ -31,6 +31,17 @@ nonisolated public struct PapyrusOwnerLock: Equatable, Sendable {
     }
 }
 
+/// What an activated reference is, as far as `Activate` treats kinds apart.
+nonisolated public enum PapyrusActivationKind: Equatable, Sendable {
+    case ordinaryDoor
+    case loadDoor
+    case item
+    case furniture
+    /// A static, which nothing can activate.
+    case fixed
+    case other
+}
+
 /// The app's answers to the session natives.
 public struct PapyrusGameNatives {
     /// The owner locks since the cell lock lists last took them, oldest first.
@@ -61,6 +72,11 @@ public struct PapyrusGameNatives {
     public var playerGrabbedReference: (() -> ReferenceKey?)?
     /// Where the actor's package would place it.
     public var packageLocation: ((ReferenceKey) -> SIMD3<Float>?)?
+    /// The player uses a reference, from a script. Nil when it offers no use.
+    public var playerActivate:
+        ((_ target: ReferenceKey, _ defaultProcessingOnly: Bool) -> Bool?)?
+    /// Nil when no resident cell holds the reference.
+    public var activationKind: ((ReferenceKey) -> PapyrusActivationKind?)?
     /// Removes the arrows stuck in an actor. Returns how many.
     public var clearExtraArrows: ((ReferenceKey) -> Int)?
     /// Plays an impact data set where the pick from a reference meets a surface.

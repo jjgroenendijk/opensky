@@ -25,8 +25,10 @@ extension PapyrusWorldStateBridge.ActivationDelays {
         let due = bridge.runState.delayedActivations.filter { $0.remaining <= 0 }
         bridge.runState.delayedActivations.removeAll { $0.remaining <= 0 }
         return due.reduce(0) { queued, pending in
-            queued + bridge.activate(pending.child, by: pending.parent, togglesOpen: false)
-                .queuedEvents
+            queued + bridge.activate(
+                pending.child, by: pending.parent,
+                togglesOpen: bridge.activations.opensAsChild(pending.child)
+            ).queuedEvents
         }
     }
 }

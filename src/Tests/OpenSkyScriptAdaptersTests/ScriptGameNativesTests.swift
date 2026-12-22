@@ -1,12 +1,16 @@
 // The game natives reach saves, menus, effects, sounds, paths, and references.
 
+import Foundation
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyRendering
 @testable import OpenSkyScriptAdapters
 import OpenSkyScripting
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
 import Testing
@@ -64,6 +68,41 @@ struct ScriptGameNativesTests {
         #expect(natives.clearExtraArrows?(Self.actor) == 0)
         #expect(natives.resetCell?(Self.actor) == false)
         #expect(host.fakeStreamer.referenceEntryKeyCalls == [Self.actor])
+    }
+
+    @Test func theScriptsUseReachesTheStreamerWithItsFlag() throws {
+        #expect(natives.playerActivate?(Self.actor, true) == nil)
+        #expect(natives.activationKind?(Self.actor) == nil)
+        host.fakeStreamer.referenceEntryKeyResult = try FakeRuntimeStateWorld
+            .referenceEntry(objectID: 0x20)
+        #expect(natives.playerActivate?(Self.actor, true) == nil)
+        #expect(natives.activationKind?(Self.actor) == .other)
+        host.fakeStreamer.residents.residentInteractionResult = PlacedInteraction(
+            reference: FormID(0x20), base: FormID(0x700), position: .zero, name: "Lever",
+            action: .activate, actionLabel: "Activate", sounds: nil
+        )
+        host.fakeStreamer.residents.scriptActivateResult = true
+        #expect(natives.playerActivate?(Self.actor, true) == true)
+        let call = try #require(host.fakeStreamer.residents.scriptActivateCalls.first)
+        #expect(call.target.interaction.reference == FormID(0x20))
+        #expect(call.defaultProcessingOnly)
+    }
+
+    @Test(arguments: [
+        ("DOOR", PapyrusActivationKind.ordinaryDoor), ("FURN", .furniture), ("STAT", .fixed),
+        ("MISC", .item), ("ACTI", .other)
+    ])
+    func theBaseRecordNamesTheKind(type: String, kind: PapyrusActivationKind) throws {
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup(
+                type, contents: ESMFixture.record(type, formID: 0x700, data: Data())
+            )
+        )
+        let records = PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [
+            ("test.esm", plugin)
+        ]))
+        let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
+        #expect(ScriptReferenceBindingsAdapter.activationKind(of: entry, records: records) == kind)
     }
 
     @Test func clearingArrowsWithoutArcheryRemovesNone() throws {

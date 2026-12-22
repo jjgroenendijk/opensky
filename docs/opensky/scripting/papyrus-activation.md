@@ -93,9 +93,15 @@ with `None` the first link with no tag. Every no-answer case returns `None`. `XL
 keyword as a load-order-relative form ID, so each tag is resolved through the session's resolver and
 compared as a key. A tag the session cannot name never matches.
 
-`Activate` records an activation and nothing else. It never casts the interaction ray. The activator
-is argument 0, or the player when the argument is missing, `None`, or a handle with no world
-identity. It returns false only when the recursion cap refused it.
+`Activate` takes one of two paths. For the player, the streamer runs the same activation as the use
+key, without casting the interaction ray: the gate, the perk choices, the event, and then the door,
+item, or menu. For any other activator the bridge does the work. It toggles an ordinary door, takes
+the key of a locked door from the activator's inventory, and gives an item to an actor through the
+inventory bridge. The record type of the base object says which of these the target is. Past the
+recursion cap the call returns false.
+
+`BlockActivation` is tested before every other check, on both paths and for the use key. A blocked
+target queues its `OnActivate`, and its activate children are left alone.
 
 `GlobalVariable` writes round short and long globals on every write
 ([global variables](global-variables.md)). `GetValueInt` truncates toward zero and saturates
@@ -103,7 +109,8 @@ at the `Int32` bounds. Reads fail for an unknown global, because zero is a value
 on. Writes do not fail, because with no global store the first write creates the override.
 
 `EnableNoWait` and `DisableNoWait` write the same state as `Enable` and `Disable`. Without a fade,
-neither form waits. `IsDeleted` reads the deletion state that `Delete` writes.
+neither form waits. All four fail for a reference whose record has an enable parent. `IsDeleted`
+reads the deletion state that `Delete` writes.
 
 `Game.GetPlayer` returns the player's handle, stable for the session, so the usual
 `akActionRef == Game.GetPlayer()` check works.
@@ -135,7 +142,7 @@ does; angles are in degrees. `MoveToMyEditorLocation()` drops the script's moves
 placement shows again. `SetOpen(bool abOpen = true)` writes the open flag of the activation state,
 and `GetOpenState()` reads it as 1 (open) or 3 (closed). A door that its mesh sequences move also
 reads 2 (opening) and 4 (closing). `BlockActivation(bool abBlocked = true)`
-keeps `OnActivate` but stops an activation from opening or closing the reference.
+sets the flag that activation tests.
 
 ## Constant globals
 

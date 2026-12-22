@@ -8,31 +8,24 @@ import OpenSkyScriptingInterface
 
 extension PapyrusNativeFunctions.ObjectReferenceLinksNatives {
     /// `bool Activate(ObjectReference akActivator, bool abDefaultProcessingOnly = false)`.
-    /// Its whole effect is `PapyrusWorldBridge.activate(_:by:togglesOpen:)`, with
-    /// `togglesOpen` false: a script activation is not an open action. The
-    /// activator falls back to the player when absent or `None`. Returns false only
-    /// when the recursion cap refuses the activation.
+    /// It does what a use by the activator does. `None` as the activator is an error.
     public static func installActivate(into registry: inout PapyrusNativeRegistry) {
         registry.register(PapyrusNativeFunction(
             scriptName: "ObjectReference",
             functionName: "Activate"
         ) { call, context in
-            guard let target = worldTarget(call, context) else {
-                return needsWorld(call)
-            }
-            var activator = target.world.playerKey
-            if call.arguments.indices.contains(0) {
-                switch call.arguments[0] {
-                case .none:
-                    break
-                case let .object(handle):
-                    activator = target.world.referenceKey(for: handle) ?? activator
-                default:
-                    return failure(call, "Activate needs an ObjectReference activator")
-                }
-            }
-            let outcome = target.world.activate(target.key, by: activator, togglesOpen: false)
-            return .returned(.boolean(!outcome.cappedByRecursion))
+            guard
+                let target = worldTarget(call, context),
+                let bridge = target.world as? PapyrusWorldStateBridge
+            else { return needsWorld(call) }
+            guard
+                case let .object(handle)? = call.arguments.first,
+                let activator = bridge.referenceKey(for: handle)
+            else { return failure(call, "Activate needs an ObjectReference activator") }
+            let defaultOnly = call.arguments.dropFirst().first == .boolean(true)
+            return .returned(.boolean(bridge.activations.scriptActivate(
+                target.key, by: activator, defaultProcessingOnly: defaultOnly
+            )))
         })
     }
 

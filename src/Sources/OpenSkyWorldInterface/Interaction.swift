@@ -208,9 +208,12 @@ nonisolated public struct InteractionTarget: Equatable, Sendable {
 /// One use-key activation. Papyrus `OnActivate` subscribes to this event.
 nonisolated public struct InteractionEvent: Equatable, Sendable {
     public let target: InteractionTarget
+    /// A script asked for the target's own action only: no `OnActivate`.
+    public let defaultProcessingOnly: Bool
 
-    public init(target: InteractionTarget) {
+    public init(target: InteractionTarget, defaultProcessingOnly: Bool = false) {
         self.target = target
+        self.defaultProcessingOnly = defaultProcessingOnly
     }
 }
 

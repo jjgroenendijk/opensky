@@ -115,15 +115,15 @@ struct PapyrusNativeObjectReferenceLinkTests {
         let fixture = try Fixture.make(events: [(
             "OnActivate", PapyrusWorldFixture.probeBody(note: "lever.onactivate")
         )])
-        #expect(fixture.call("Activate", returnType: .boolean) == .returned(.boolean(true)))
+        #expect(fixture.call(
+            "Activate", arguments: [.object(fixture.handle(Fixture.doorID))], returnType: .boolean
+        ) == .returned(.boolean(true)))
 
         let activation = try #require(fixture.session.worldState.component(
             ReferenceActivationState.self, for: fixture.key
         ))
         #expect(activation.activationCount == 1)
-        #expect(activation.lastActivator == .player)
-        // A script-side Activate records the activation without claiming the
-        // target opened; only the player's use key sets that.
+        // Only a door opens.
         #expect(!activation.isOpen)
 
         PapyrusWorldFixture.drain(fixture.session.world)
@@ -140,21 +140,13 @@ struct PapyrusNativeObjectReferenceLinkTests {
         #expect(fixture.session.worldState.component(
             ReferenceActivationState.self, for: fixture.key
         )?.lastActivator == Fixture.key(Fixture.doorID))
-
-        // None falls back to the player, and the ignored
-        // abDefaultProcessingOnly flag does not disturb that.
-        #expect(fixture.call(
-            "Activate", arguments: [.none, .boolean(true)], returnType: .boolean
-        ) == .returned(.boolean(true)))
-        #expect(fixture.session.worldState.component(
-            ReferenceActivationState.self, for: fixture.key
-        )?.lastActivator == .player)
     }
 
-    @Test func activateRejectsANonObjectActivator() throws {
+    @Test(arguments: [[], [PapyrusValue.none], [.string("player")]])
+    func activateRejectsAMissingActivator(arguments: [PapyrusValue]) throws {
         let fixture = try Fixture.make()
         #expect(PapyrusWorldFixture.isInvalidArguments(fixture.call(
-            "Activate", arguments: [.string("player")], returnType: .boolean
+            "Activate", arguments: arguments, returnType: .boolean
         )))
         #expect(fixture.session.worldState.component(
             ReferenceActivationState.self, for: fixture.key

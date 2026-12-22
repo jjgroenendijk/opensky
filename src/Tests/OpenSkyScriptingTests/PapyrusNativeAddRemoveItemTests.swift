@@ -118,7 +118,7 @@ struct PapyrusNativeAddRemoveItemTests {
 }
 
 /// Records the item calls and answers them with `stacks`.
-private final class FakeScriptInventory: PapyrusInventoryBridge {
+final class FakeScriptInventory: PapyrusInventoryBridge {
     struct Call: Equatable {
         let source: ScriptItemSource
         let count: Int32
@@ -127,6 +127,7 @@ private final class FakeScriptInventory: PapyrusInventoryBridge {
     }
 
     var stacks: [InventoryStack]? = []
+    var held: Int32?
     var calls: [Call] = []
 
     func addItem(
@@ -155,7 +156,7 @@ private final class FakeScriptInventory: PapyrusInventoryBridge {
     }
 
     func itemCount(_: FormID, in _: ReferenceKey) -> Int32? {
-        nil
+        held
     }
 
     func equipItem(_: FormID, on _: ReferenceKey, preventRemoval _: Bool) -> Bool {
