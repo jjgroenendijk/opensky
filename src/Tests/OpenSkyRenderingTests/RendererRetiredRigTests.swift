@@ -40,6 +40,23 @@ struct RendererRetiredRigTests {
         }
     }
 
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    @MainActor
+    func theLocalMapFadesNoReference() throws {
+        let device = try #require(OffscreenRendererFixture.device)
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: 64, height: 64, scene: RenderScene(instances: []),
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        renderer.referenceFades = ReferenceFadeDistances(actors: 1, items: 1, objects: 1)
+        #expect(renderer.sceneReferenceFades.isOn)
+        renderer.frameInput.localMapLook = LocalMapLook(fog: nil)
+        #expect(!renderer.sceneReferenceFades.isOn)
+        #expect(renderer.effectiveRenderLayers.contains(.terrain))
+        renderer.frameInput.localMapLook = LocalMapLook(fog: nil, hidesLand: true)
+        #expect(renderer.effectiveRenderLayers == .statics)
+    }
+
     private static func crate(device: any MTLDevice) throws -> RenderPlacement {
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
         let model = Model(

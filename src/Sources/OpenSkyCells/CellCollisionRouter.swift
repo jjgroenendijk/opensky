@@ -58,6 +58,12 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                 Array(fixed), placement: placement, modelKey: modelKey
             )
         }
+        if !placement.isAttached {
+            let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
+            accumulator.fixedBodyBounds = boxes.reduce(accumulator.fixedBodyBounds) { whole, box in
+                whole?.union(box) ?? box
+            }
+        }
         for (bodyIndex, body) in remaining {
             for (shapeIndex, shape) in body.shapes.enumerated() {
                 place(
@@ -71,6 +77,38 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                     materialTypes: materialTypes,
                     into: &accumulator
                 )
+            }
+        }
+    }
+
+    /// Whether `body` is fixed on this reference. A script can change a body without mass
+    /// only to keyframed.
+    nonisolated private static func isFixed(
+        _ body: NIFCollisionBody, of model: NIFCollisionModel, placement: CellCollisionPlacement
+    ) -> Bool {
+        if placement.hasScriptedMotion {
+            guard placement.motionType == .dynamic, !body.dynamics.hasMass else { return false }
+        }
+        guard body.carrier != .shapePhantom else { return false }
+        return body.isFixed || (placement.isStatic && model.hasHavokFlag)
+    }
+
+    /// The world box of each shape on a fixed body, solid or not
+    /// (docs/skyrim/ui/local-map.md).
+    nonisolated private func fixedBodyBounds(
+        of model: NIFCollisionModel, placement: CellCollisionPlacement, modelKey: String
+    ) -> [ModelBounds] {
+        model.bodies.enumerated().flatMap { bodyIndex, body -> [ModelBounds] in
+            guard Self.isFixed(body, of: model, placement: placement) else { return [] }
+            return body.shapes.enumerated().flatMap { shapeIndex, shape in
+                owner.collisionPartitionCache.partitions(
+                    key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
+                    geometry: shape.geometry
+                ).partitions.map {
+                    $0.localBounds.transformed(
+                        by: placement.transform * body.transform * shape.transform
+                    )
+                }
             }
         }
     }

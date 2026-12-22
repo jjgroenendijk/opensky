@@ -41,7 +41,7 @@ extension Renderer {
         }
         gpuCull.lastCounts = cullScene.counts(slot: slot)
         cullScene.fade = CullFade(
-            distances: referenceFades, viewer: frameInput.view.position,
+            distances: sceneReferenceFades, viewer: frameInput.view.position,
             seconds: fadeTimers.references.takeGPUSeconds(),
             cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
         )

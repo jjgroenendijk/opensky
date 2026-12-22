@@ -114,6 +114,25 @@ nonisolated public struct NIFCollisionBody: Sendable {
         dynamics.rawMotionSystem
     }
 
+    /// Whether the game holds the body fixed, before the reference changes it. The layer
+    /// decides for a body without mass
+    /// (docs/skyrim/formats/nif-rigid-body.md#fixed-keyframed-or-moving).
+    public var isFixed: Bool {
+        guard carrier != .shapePhantom else { return false }
+        if !dynamics.hasMass {
+            if Self.keyframedLayers.contains(collisionLayer) { return false }
+            if !Self.animatedLayers.contains(collisionLayer) { return true }
+        }
+        return Self.fixedMotions.contains(motionSystem)
+    }
+
+    /// `L_ANIMSTATIC` and `L_TRANSPARENT_SMALL_ANIM`, which keep the file's number.
+    private static let animatedLayers: Set<UInt8> = [2, 28]
+    /// `L_TRAP` and `L_WARD`.
+    private static let keyframedLayers: Set<UInt8> = [14, 29]
+    /// The game reads 5 as fixed; nif.xml names 7 so.
+    private static let fixedMotions: Set<UInt8> = [5, NIFMotionSystem.fixed.rawValue]
+
     /// The Havok layer number of the body's own filter.
     public var collisionLayer: UInt8 {
         rigidBodyFilter.layer & 0x7F
@@ -226,6 +245,8 @@ nonisolated public struct NIFCollisionModel: Sendable {
     /// Per-root decode failures; other roots remain available.
     public let decodeFailures: [NIFCollisionFailure]
     public var currentPlanes: [NIFCurrentPlane] = []
+    /// The root's `BSXFlags` 0x2, with which a static holds every body fixed.
+    public var hasHavokFlag = false
 
     public init(
         bodies: [NIFCollisionBody], unsupportedReachableBlocks: [String: Int],

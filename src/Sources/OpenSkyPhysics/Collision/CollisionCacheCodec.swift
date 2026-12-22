@@ -26,6 +26,7 @@ nonisolated public enum CollisionCacheCodec {
         model.bodies.forEach { encode($0, into: &out) }
         out.array(model.currentPlanes.map(\.transform))
         out.array(model.currentPlanes.map(\.boundRadius))
+        out.int(model.hasHavokFlag ? 1 : 0)
         return out.data
     }
 
@@ -42,6 +43,7 @@ nonisolated public enum CollisionCacheCodec {
         let bodies = try (0 ..< bodyCount).map { _ in try body(&input) }
         let planeTransforms = try input.array(float4x4.self)
         let planeRadii = try input.array(Float.self)
+        let hasHavokFlag = try input.int() == 1
         guard input.isAtEnd, planeTransforms.count == planeRadii.count else {
             throw CachePayloadError.truncated
         }
@@ -57,6 +59,7 @@ nonisolated public enum CollisionCacheCodec {
         model.currentPlanes = zip(planeTransforms, planeRadii).map {
             NIFCurrentPlane(transform: $0, boundRadius: $1)
         }
+        model.hasHavokFlag = hasHavokFlag
         return model
     }
 

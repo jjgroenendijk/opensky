@@ -9,7 +9,7 @@ import simd
 nonisolated public struct LocalMapCamera: Equatable, Sendable {
     /// `fMapLocalMinFrustumWidth`: the width at full zoom, in units.
     public static let minimumWidth: Float = 4000
-    /// What an interior's bounds grow by on each side.
+    /// What the box around an interior's fixed bodies grows by on each horizontal side.
     public static let interiorMargin: Float = 2000
     /// The view's height is its width times this, a 16:9 view.
     public static let heightShare: Float = 0.5625
@@ -18,11 +18,12 @@ nonisolated public struct LocalMapCamera: Equatable, Sendable {
     /// `fMapLocalMouseZoomSpeed` and `fMapLocalGamepadZoomSpeed`: zoom per input step.
     public static let mouseZoomSpeed: Float = 0.1
     public static let gamepadZoomSpeed: Float = 0.03
-    /// How far above the bounds' top the eye sits. Without perspective the height changes
-    /// nothing in the image; OpenSky keeps the eye close so distance fades leave the scene.
-    static let eyeClearance: Float = 1000
+    /// `fMapLocalHeight`: how far above the bounds' top the eye sits, added twice indoors.
+    static let eyeHeight: Float = 40000
+    /// Added to the eye's height once.
+    static let eyeClearance: Float = 100
 
-    /// The bounds' corners on the ground, after the interior margin.
+    /// The bounds' corners on the ground.
     public let minimum: SIMD2<Float>
     public let maximum: SIMD2<Float>
     /// The bounds' top, in units.
@@ -30,6 +31,7 @@ nonisolated public struct LocalMapCamera: Equatable, Sendable {
     /// The turn in radians, clockwise: the world direction of the view's up is
     /// `(sin north, cos north)`.
     public let north: Float
+    private let interior: Bool
     /// 0 shows the bounds' whole width, 1 shows `minimumWidth`.
     public private(set) var zoom = Self.openingZoom
     public private(set) var centre: SIMD2<Float>
@@ -39,11 +41,11 @@ nonisolated public struct LocalMapCamera: Equatable, Sendable {
         north: Float = 0
     ) {
         self.north = north
-        let margin = SIMD2<Float>(repeating: interior ? Self.interiorMargin : 0)
+        self.interior = interior
         let low = simd_min(bounds.min, bounds.max)
         let high = simd_max(bounds.min, bounds.max)
-        minimum = SIMD2(low.x, low.y) - margin
-        maximum = SIMD2(high.x, high.y) + margin
+        minimum = SIMD2(low.x, low.y)
+        maximum = SIMD2(high.x, high.y)
         top = high.z
         centre = SIMD2(player.x, player.y)
         centre = clamped(centre)
@@ -76,7 +78,7 @@ nonisolated public struct LocalMapCamera: Equatable, Sendable {
     }
 
     public var eye: SIMD3<Float> {
-        SIMD3(centre.x, centre.y, top + Self.eyeClearance)
+        SIMD3(centre.x, centre.y, top + (interior ? 2 : 1) * Self.eyeHeight + Self.eyeClearance)
     }
 
     /// Zooms in by a positive `amount` and out by a negative one, within 0 and 1.

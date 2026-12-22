@@ -52,6 +52,15 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         self.surfaceMaterials = surfaceMaterials
     }
 
+    /// The box around the cell's land.
+    public var bounds: ModelBounds {
+        let low = SIMD2(Float(coordinate.x), Float(coordinate.y)) * TerrainMeshBuilder.cellSize
+        let high = low + TerrainMeshBuilder.cellSize
+        return ModelBounds(
+            min: SIMD3(low, heights.min() ?? 0), max: SIMD3(high, heights.max() ?? 0)
+        )
+    }
+
     /// Samples a world XY point. Each 128-unit quad is split SW->NE exactly
     /// like TerrainMeshBuilder.gridMesh: south triangle SW/SE/NE, north
     /// triangle SW/NE/NW. Barycentric interpolation stays on those planes;
