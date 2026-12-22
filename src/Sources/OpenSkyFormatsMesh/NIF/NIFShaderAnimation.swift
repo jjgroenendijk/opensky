@@ -79,7 +79,17 @@ nonisolated public enum NIFShaderAnimation {
             try interpolator >= 0 ? NIFFile.SequenceDecoder(file: file).pointKeys(interpolator) : []
         } else {
             try NIFFile.ParticleControllerDecoder.floatKeys(interpolator, file: file)
-                .map { NIFKey(time: $0.time, value: SIMD3($0.value, 0, 0)) }
+                .map { key in
+                    NIFKey(
+                        time: key.time, value: SIMD3(key.value, 0, 0),
+                        tangents: key.tangents.map {
+                            NIFKeyTangents(
+                                arriving: SIMD3($0.arriving, 0, 0),
+                                leaving: SIMD3($0.leaving, 0, 0)
+                            )
+                        }
+                    )
+                }
         }
         let target = NIFShaderVariable.target(controller.kind, controller.variable)
         let entry = NIFShaderControllerEntry(
@@ -90,9 +100,10 @@ nonisolated public enum NIFShaderAnimation {
         )
         let plays = base.isActive && !base.isManagerControlled && values.count > 1
         guard plays, let target else { return Decoded(entry: entry, track: nil) }
+        let straight = NIFKeySampler.straightened(values)
         let track = MaterialAnimation.Track(
             target: target, clock: base.timing.clock,
-            times: values.map(\.time), values: values.map(\.value)
+            times: straight.map(\.time), values: straight.map(\.value)
         )
         return Decoded(entry: entry, track: track)
     }
