@@ -228,6 +228,8 @@ public protocol CombatWorld: AnyObject {
     func takesDamage(_ key: ReferenceKey) -> Bool
     /// True while `key` plays either half of a kill move.
     func isInKillMove(_ key: ReferenceKey) -> Bool
+    /// True while `key` uses furniture, or sits down or stands up.
+    func usesFurniture(_ key: ReferenceKey) -> Bool
     /// `key`'s race attacks, in list order.
     func attacks(of key: ReferenceKey) -> [RaceAttack]
     /// The `ATKD` values of the attack `event` starts on `key`, or nil when none does.
@@ -447,6 +449,10 @@ extension CombatWorld {
     }
 
     public func isInKillMove(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func usesFurniture(_: ReferenceKey) -> Bool {
         false
     }
 

@@ -11,10 +11,14 @@ nonisolated public struct CombatCarriedWeapon: Equatable, Sendable {
     public let profile: MeleeWeaponProfile
     public let flags: Weapon.MoreFlags
     public let isEquipped: Bool
+    /// The gold value, which decides a tie.
+    public let value: Int64
 
     public init(
-        item: FormID, profile: MeleeWeaponProfile, flags: Weapon.MoreFlags, isEquipped: Bool
+        item: FormID, profile: MeleeWeaponProfile, flags: Weapon.MoreFlags, isEquipped: Bool,
+        value: Int64 = 0
     ) {
+        self.value = value
         self.item = item
         self.profile = profile
         self.flags = flags

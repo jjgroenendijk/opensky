@@ -137,6 +137,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var equipping: Set<ReferenceKey> = []
     /// Actors that play a half of a kill move.
     public var inKillMove: Set<ReferenceKey> = []
+    public var furnitureUsers: Set<ReferenceKey> = []
     public var packageWeaponDrawn: Set<ReferenceKey> = []
     public var packageWeaponsAway: Set<ReferenceKey> = []
     public var combatPlayerWeaponOut = false
@@ -411,7 +412,8 @@ extension FakeCombatWorld {
         else { return false }
         carriedWeapons[key] = carried.map {
             CombatCarriedWeapon(
-                item: $0.item, profile: $0.profile, flags: $0.flags, isEquipped: $0.item == item
+                item: $0.item, profile: $0.profile, flags: $0.flags,
+                isEquipped: $0.item == item, value: $0.value
             )
         }
         weapons[key] = carried.first { $0.item == item }?.profile
@@ -569,27 +571,5 @@ extension FakeCombatWorld {
         guard !contractedDiseases.contains(where: { $0 == (disease, target) }) else { return false }
         contractedDiseases.append((disease, target))
         return true
-    }
-}
-
-extension FakeCombatWorld {
-    public func combatBlock(of key: ReferenceKey) -> MeleeBlockKind? {
-        blocks[key]
-    }
-
-    public func combatIsInKillMove(_ actor: ReferenceKey) -> Bool {
-        inKillMove.contains(actor)
-    }
-
-    public func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
-        equipping.contains(actor)
-    }
-
-    public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
-        packageWeaponDrawn
-    }
-
-    public func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        packageWeaponsAway
     }
 }

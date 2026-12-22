@@ -355,6 +355,10 @@ extension CombatLoopWorldPart {
         shared.world.isInKillMove(actor)
     }
 
+    func combatUsesFurniture(_ actor: ReferenceKey) -> Bool {
+        shared.world.usesFurniture(actor)
+    }
+
     func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
         WorldReads(owner: self).combatPackageWeaponDrawnActors()
     }
@@ -557,7 +561,7 @@ extension CombatLoopWorldPart {
                 }
                 return CombatCarriedWeapon(
                     item: item, profile: profile, flags: weapon.moreFlags,
-                    isEquipped: equipped.contains(item)
+                    isEquipped: equipped.contains(item), value: Int64(weapon.itemValue.value)
                 )
             }
         }

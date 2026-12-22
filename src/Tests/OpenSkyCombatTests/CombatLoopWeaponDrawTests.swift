@@ -213,22 +213,39 @@ struct CombatLoopWeaponDrawTests {
         #expect(!draws(1, playerWeaponOut: false))
     }
 
-    @Test func aFollowerEquipsItsBestWeaponBeforeItDraws() {
-        let (runtime, world) = Fixture.session()
+    /// Of two equal swords it takes the dearer one. A weapon in the hand stays there.
+    @Test func aFollowerWithEmptyHandsEquipsItsBestWeapon() {
         let sword = MeleeWeaponProfile(damage: 20, reach: 1, handType: .sword)
-        world.carriedWeapons[Fixture.opponent] = [
-            CombatCarriedWeapon(
-                item: FormID(1), profile: MeleeWeaponProfile(damage: 4, reach: 1), flags: [],
-                isEquipped: true
-            ),
-            CombatCarriedWeapon(item: FormID(2), profile: sword, flags: [], isEquipped: false)
-        ]
+        let dagger = MeleeWeaponProfile(damage: 4, reach: 1)
+        func equipped(holdsDagger: Bool) -> [FormID] {
+            let (runtime, world) = Fixture.session()
+            world.carriedWeapons[Fixture.opponent] = [
+                CombatCarriedWeapon(
+                    item: FormID(1), profile: dagger, flags: [], isEquipped: holdsDagger, value: 900
+                ),
+                CombatCarriedWeapon(
+                    item: FormID(2), profile: sword, flags: [], isEquipped: false, value: 50
+                ),
+                CombatCarriedWeapon(
+                    item: FormID(3), profile: sword, flags: [], isEquipped: false, value: 10
+                )
+            ]
+            world.combatPlayerWeaponOut = true
+            world.teammates = [Fixture.opponent]
+            Fixture.run(runtime, seconds: 1)
+            return world.carriedWeapons[Fixture.opponent]?.filter(\.isEquipped).map(\.item) ?? []
+        }
+        #expect(equipped(holdsDagger: false) == [FormID(2)])
+        #expect(equipped(holdsDagger: true) == [FormID(1)])
+    }
+
+    @Test func aFollowerInFurnitureKeepsItsWeaponAway() {
+        let (runtime, world) = Fixture.session()
         world.combatPlayerWeaponOut = true
         world.teammates = [Fixture.opponent]
+        world.furnitureUsers = [Fixture.opponent]
         Fixture.run(runtime, seconds: 1)
-        #expect(
-            world.carriedWeapons[Fixture.opponent]?.filter(\.isEquipped).map(\.item) == [FormID(2)]
-        )
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
     }
 
     /// A weapons-unequipped package sheathes a drawn weapon while the fight is ignored, and a

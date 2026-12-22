@@ -133,6 +133,10 @@ extension CombatWorldAdapter {
         impactEffects.isInKillMove(key)
     }
 
+    public func usesFurniture(_ key: ReferenceKey) -> Bool {
+        impactEffects.usesFurniture(key)
+    }
+
     public var reporter: any CombatReporting {
         reports
     }

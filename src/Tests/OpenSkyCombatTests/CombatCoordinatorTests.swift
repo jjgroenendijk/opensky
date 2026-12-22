@@ -73,6 +73,7 @@ struct CombatCoordinatorTests {
         let coordinator = Self.coordinator(world)
         #expect(coordinator.loopWorld.combatStyle(of: Self.guardKey) == style)
         #expect(coordinator.loopWorld.combatStyle(of: .player) == nil)
+        #expect(!coordinator.loopWorld.combatUsesFurniture(Self.guardKey), "a world without seats")
         let loop = coordinator.shared.loop
         let inputs = CombatBehaviorInputs(
             actorPosition: SIMD3(100, 0, 0), targetPosition: .zero

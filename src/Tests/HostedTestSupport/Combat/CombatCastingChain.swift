@@ -206,6 +206,10 @@ extension CombatCastingChain: StillCombatWorld {
         false
     }
 
+    public func combatUsesFurniture(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func combatLeftHandItem(of _: ReferenceKey) -> CombatHandType? {
         nil
     }
