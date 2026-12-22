@@ -118,6 +118,9 @@ nonisolated public struct CellScene: Sendable {
     /// The cell's `FULL` name and its worldspace's, for the place name a save shows.
     public var cellName: LString?
     public var worldspaceName: LString?
+    /// The place name an exterior cell gives while it is loaded: the map name of its
+    /// regions, else its own name (docs/skyrim/formats/weather.md#regn).
+    public var placeName: String?
     /// Activators and doors a behaviour graph animates, posed through their buffers.
     public var animatedObjects: [CellAnimatedObject] = []
     /// Towed carts whose wheels turn, posed through their buffers.

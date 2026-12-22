@@ -66,6 +66,7 @@ nonisolated public final class CellSceneCaches {
     /// Node controller rigs by mesh key; nil inside records a mesh without one.
     var nodeControllerRigs: [String: NodeControllerRig?] = [:]
     var worldspaceIndex: [UInt32: Worldspace]?
+    var regionMapNames: RegionMapNames?
     /// Keyed by WRLD editor ID; holds only lookups made with `pluginLocalized`.
     var worldChildrenGroups: [String: FoundWorld] = [:]
     /// Keyed by WRLD load-order FormID, then by XCLC grid, over every plugin.
