@@ -279,6 +279,8 @@ extension CombatMotionAdapter {
         ) -> ReferenceKey? {
             let worldState = owner.game.worldState
             let key = worldState.allocateGeneratedKey()
+            var reference = reference
+            reference.worldspace = owner.game.streamer.residentWorldspace
             worldState.set(reference, for: key, in: location)
             // The AMMO model carries a movable body. A stuck arrow stays where it hit, so
             // physics must not drop it out of the wall.

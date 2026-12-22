@@ -247,7 +247,10 @@ extension MagicSummonedActorsAdapter.Summoning {
         let placement = PlacedReference.Placement(
             position: position, rotation: SIMD3(0, 0, heading)
         )
-        let spawn = ReferenceSpawnState(base: base, location: location, placement: placement)
+        let spawn = ReferenceSpawnState(
+            base: base, location: location, worldspace: streamer.residentWorldspace,
+            placement: placement
+        )
         let key = owner.game.worldState.allocateGeneratedKey()
         owner.game.worldState.set(spawn, for: key, in: location)
         streamer.requestRebuild(of: location)

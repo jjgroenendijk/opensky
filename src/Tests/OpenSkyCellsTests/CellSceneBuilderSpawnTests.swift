@@ -72,6 +72,17 @@ extension CellSceneBuilderTests {
 
     // MARK: - Spawned references
 
+    /// A city world and Tamriel share grid coordinates.
+    @Test(.enabled(if: Self.hasDevice), arguments: [("tamriel", 1), ("WhiterunWorld", 0)])
+    func aSpawnIsDrawnOnlyInItsOwnWorldspace(worldspace: String, drawn: Int) throws {
+        try writeLooseFile("meshes/arch/solid.nif", collisionRenderNIF())
+        let scene = try build(
+            pluginData: itemPlugin(),
+            state: spawnState(base: 0x100, position: SIMD3(400, 500, 600), worldspace: worldspace)
+        )
+        #expect(scene.summary.spawnedRefCount == drawn)
+    }
+
     @Test(.enabled(if: Self.hasDevice))
     func spawnedReferenceRendersAndCollidesAtItsPlacement() throws {
         try writeLooseFile("meshes/arch/solid.nif", collisionRenderNIF())

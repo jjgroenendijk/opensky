@@ -97,14 +97,16 @@ nonisolated public enum HolderDropRule {
 
     /// In front of and above `holder`, along its own axes, with its rotation.
     public static func placement(
-        from holder: PlacedReference.Placement, in location: CellSceneLocation
+        from holder: PlacedReference.Placement, in location: CellSceneLocation,
+        worldspace: String? = nil
     ) -> DropPlacement {
         let frame = MatrixMath.placement(
             position: holder.position, rotation: holder.rotation, scale: 1
         )
         let point = frame * SIMD4(0, forward, upward, 1)
         return DropPlacement(
-            location: location, position: SIMD3(point.x, point.y, point.z),
+            location: location, worldspace: worldspace,
+            position: SIMD3(point.x, point.y, point.z),
             rotation: holder.rotation
         )
     }

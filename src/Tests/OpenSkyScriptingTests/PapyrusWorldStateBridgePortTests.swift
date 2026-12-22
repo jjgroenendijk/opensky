@@ -90,6 +90,7 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(bridge.spawnReference(of: fixture.key, at: .player) == nil)
         let cell = CellSceneLocation.exterior(CellCoordinate(x: 2, y: 3))
         fixture.session.references.playerCellLocation = cell
+        fixture.session.references.residentWorldspace = "Tamriel"
         bridge.natives.perception.livePosition = { $0 == .player ? SIMD3(7, 8, 9) : nil }
 
         let placed = try #require(bridge.spawnReference(of: fixture.key, at: .player))
@@ -97,6 +98,7 @@ struct PapyrusWorldStateBridgePortTests {
             fixture.session.worldState.component(ReferenceSpawnState.self, for: placed)
         )
         #expect(spawn.location == cell)
+        #expect(spawn.worldspace == "Tamriel")
         #expect(spawn.placement.position == SIMD3(7, 8, 9))
         let ahead = PlacedReference.Placement(position: [1, 1, 1], rotation: [0, 0, 1])
         let second = try #require(bridge.spawnReference(of: fixture.key, placement: ahead))

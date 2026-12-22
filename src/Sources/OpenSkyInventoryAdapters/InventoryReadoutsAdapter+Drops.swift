@@ -39,7 +39,8 @@ extension InventoryReadoutsAdapter {
         let turn = DropFan.turn(after: runtime?.keptDropTurn, halfWidth: halfWidth)
         drop.direction = DropFan.turned(drop.direction, by: turn)
         var placement = DropPlacement(
-            location: location, position: PlayerDropRule.position(of: drop, in: space(for: drop))
+            location: location, worldspace: game.streamer.residentWorldspace,
+            position: PlayerDropRule.position(of: drop, in: space(for: drop))
         )
         placement.keptTurn = DropFan.kept(turn: turn, halfWidth: halfWidth)
         return placement
@@ -56,7 +57,7 @@ extension InventoryReadoutsAdapter {
                 position: actor.feet, rotation: SIMD3(0, 0, actor.heading)
             )
         }
-        return HolderDropRule.placement(from: origin, in: location)
+        return HolderDropRule.placement(from: origin, in: location, worldspace: place.worldspace)
     }
 
     private func space(for drop: PlayerDrop) -> DropSpace {

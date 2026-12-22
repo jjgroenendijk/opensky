@@ -95,7 +95,8 @@ extension StorySocialSearchAdapter.QuestReferences {
             let location = placement.location
         else { return nil }
         let spawn = ReferenceSpawnState(
-            base: base, location: location, placement: placement.state.transform.placement
+            base: base, location: location, worldspace: placement.worldspace,
+            placement: placement.state.transform.placement
         )
         let key = game.worldState.allocateGeneratedKey()
         game.worldState.set(spawn, for: key, in: location)

@@ -18,6 +18,7 @@ struct SpawnedReferenceTests {
     private static func spawn(
         base: UInt32 = 0x0000_0100,
         location: CellSceneLocation = cell,
+        worldspace: String? = nil,
         position: SIMD3<Float> = SIMD3(1.5, -2.5, 3.5),
         scale: Float = 1,
         count: Int32 = 1
@@ -25,6 +26,7 @@ struct SpawnedReferenceTests {
         ReferenceSpawnState(
             base: FormID(base),
             location: location,
+            worldspace: worldspace,
             placement: PlacedReference.Placement(position: position, rotation: SIMD3(0, 0, 0.25)),
             scale: scale,
             count: count
@@ -143,6 +145,47 @@ struct SpawnedReferenceTests {
         ))
         let spawn = try #require(file.snapshot[key]?.component(ReferenceSpawnState.self))
         #expect(spawn.location == Self.interior)
+    }
+
+    /// One spawn that knows its world beside one that does not.
+    @MainActor
+    @Test func theWorldspaceOfASpawnRoundTrips() throws {
+        let store = WorldStateStore()
+        let known = store.allocateGeneratedKey()
+        let unknown = store.allocateGeneratedKey()
+        store.set(Self.spawn(worldspace: "Tamriel"), for: known, in: Self.cell)
+        store.set(Self.spawn(), for: unknown, in: Self.cell)
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveEncoder.encode(
+            snapshot: store.snapshot(), fingerprint: [], metadata: Self.metadata()
+        ))
+        #expect(file.snapshot[known]?.component(ReferenceSpawnState.self)?.worldspace == "Tamriel")
+        let other = try #require(file.snapshot[unknown]?.component(ReferenceSpawnState.self))
+        #expect(other.worldspace == nil)
+    }
+
+    /// A save from before the worldspaces ends after its entries.
+    @Test func aSpawnChunkWithoutWorldspacesStillLoads() throws {
+        var payload = BinaryWriter()
+        payload.writeUInt32(1)
+        payload.writeKey(.generated(1))
+        payload.writeUInt32(0x100)
+        payload.writeCell(Self.cell)
+        for _ in 0 ..< 6 {
+            payload.writeFloat32(0)
+        }
+        payload.writeFloat32(1)
+        payload.writeUInt32(2)
+        let entries = try OpenSkySaveSpawnDecoder.decodeSpawns(payload.data)
+        #expect(entries.map(\.spawn.count) == [2])
+        #expect(entries.first?.spawn.worldspace == nil)
+    }
+
+    @Test func aSpawnLandsOnlyInItsOwnWorldspace() {
+        let spawn = Self.spawn(worldspace: "Tamriel")
+        #expect(spawn.lands(in: Self.cell, worldspace: "tamriel"))
+        #expect(!spawn.lands(in: Self.cell, worldspace: "WhiterunWorld"))
+        #expect(!spawn.lands(in: Self.interior, worldspace: nil))
+        #expect(Self.spawn().lands(in: Self.cell, worldspace: "WhiterunWorld"))
     }
 
     /// An object with no cell is not in the world, so the decoder refuses to
