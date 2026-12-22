@@ -11,17 +11,17 @@ struct BehaviorSyncPointsTests {
         let walk = BehaviorClipSyncPoints(points: [(1, 0.7), (0, 0.2)], length: 1)
         let run = BehaviorClipSyncPoints(points: [(0, 0.1), (1, 0.3), (2, 0.5)], length: 0.8)
         let ids = BehaviorClipSyncPoints.shared([walk, run])
-        #expect(ids == [0, 1])
+        #expect(ids == [1, 0], "the first clip's own order")
         // 0.45 is half-way from 0.2 to 0.7, so the run is half-way from 0.1 to 0.3.
         let anchor = try #require(walk.anchor(at: 0.45, ids: ids))
-        #expect(anchor.segment == 0)
+        #expect(anchor.segment == 1)
         #expect(try abs(#require(run.time(at: anchor)) - 0.2) < 0.0001)
         // 0.95 is half-way along the wrapping segment 0.7 to 1.2; the run's runs 0.3 to 0.9.
         let wrapping = try #require(walk.anchor(at: 0.95, ids: ids))
-        #expect(wrapping.segment == 1)
+        #expect(wrapping.segment == 0)
         #expect(try abs(#require(run.time(at: wrapping)) - 0.6) < 0.0001)
         // Before the first point the time wraps into the last segment.
-        #expect(walk.anchor(at: 0.1, ids: ids)?.segment == 1)
+        #expect(walk.anchor(at: 0.1, ids: ids)?.segment == 0)
     }
 
     @Test func aClipWithoutTheSharedPointsHasNoAnchoredTime() {
@@ -34,8 +34,9 @@ struct BehaviorSyncPointsTests {
     }
 
     @Test func aClipKeepsAtMostEightPoints() {
-        let points = (0 ..< 10).map { (id: $0, time: Float($0) / 10) }
-        #expect(BehaviorClipSyncPoints(points: points, length: 1).points.count == 8)
+        let points = (0 ..< 10).map { (id: $0, time: 1 - Float($0) / 10) }
+        #expect(BehaviorClipSyncPoints(points: points, length: 1).points.map(\.id)
+            == Array(0 ..< 8))
     }
 
     /// A clip reports its local time once it has run, and none before.
@@ -62,7 +63,7 @@ struct BehaviorSyncPointsTests {
             length: 1
         )
         let same = BehaviorClipSyncPoints(
-            points: [(id: 2, time: 0.6), (id: 1, time: 0.2)],
+            points: [(id: 1, time: 0.2), (id: 2, time: 0.6)],
             length: 1
         )
         let later = BehaviorClipSyncPoints(

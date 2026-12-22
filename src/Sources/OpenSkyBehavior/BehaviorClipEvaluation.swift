@@ -58,13 +58,17 @@ nonisolated extension BehaviorGraphInstance.Clips {
         )
         state.previousLocalTime = state.localTime
         var travel = advanceTime(&state, by: advance, play: play, bound: bound)
+        let anchor = graph.pendingSyncAnchor.flatMap {
+            graph.clipPlayback.syncPoints(of: play).time(at: $0)
+        }
         let jumped = !held && applySyncPhase(
             &state, window: window, justSeeded: !wasSeeded,
-            anchored: graph.pendingSyncAnchor.flatMap {
-                graph.clipPlayback.syncPoints(of: play).time(at: $0)
-            }
+            anchored: anchor.map(play.localTime(atSyncTime:))
         )
         if jumped {
+            if let anchor, play.generator.countsWayBack {
+                state.playsBack = anchor > window.length
+            }
             let turns = travel.turns
             travel = .direct(from: state.previousLocalTime, to: state.localTime)
             travel.cyclesBefore = state.cycleCount
@@ -328,6 +332,13 @@ nonisolated extension BehaviorGraphInstance.Clips {
     }
 }
 
+nonisolated extension HKBClipGenerator {
+    /// A ping-pong clip counts as twice as long for synchronization, without flag 0x2.
+    var countsWayBack: Bool {
+        mode == 3 && flags & 0x2 == 0
+    }
+}
+
 nonisolated extension HKBClipTrigger {
     /// The trigger's time in `window`. An offset from the end is negative, so it is added:
     /// `MT_JumpLand` has `JumpLandEnd` at -0.8.
@@ -341,6 +352,16 @@ nonisolated struct BehaviorClipPlay {
     let generator: HKBClipGenerator
     let clip: any BehaviorClip
     let window: BehaviorClipWindow
+
+    /// The length the sync points count in.
+    var syncLength: Float {
+        generator.countsWayBack ? 2 * window.length : window.length
+    }
+
+    /// Past the window's end, a ping-pong clip is on its way back.
+    func localTime(atSyncTime time: Float) -> Float {
+        time > window.length && generator.countsWayBack ? syncLength - time : time
+    }
 
     /// The piece whose travel an ended play-once clip repeats, as long as the update and at the
     /// clip's own speed (docs/skyrim/animation/behavior-clips.md#clip-triggers-and-annotations).
