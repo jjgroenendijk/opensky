@@ -2,6 +2,7 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -52,9 +53,24 @@ struct MagicDeliveryTests {
     @Test func aStaggerOnThePlayerRunsThroughTheGraph() {
         host.fakeCombat.raiseCombatEventResult = true
         #expect(adapter.staggerActor(.player, magnitude: 0.5))
-        #expect(host.fakeCombat.writeCombatVariableCalls.count == 1)
+        #expect(host.fakeCombat.writeCombatVariableCalls.map(\.name)
+            == ["staggerMagnitude", "staggerDirection"])
+        #expect(host.fakeCombat.writeCombatVariableCalls.map(\.value) == [.real(0.5), .real(0)])
+    }
+
+    @Test func aStaggerOnAnNPCReadsAsAHitFromTheFront() {
         #expect(adapter.staggerActor(Self.foe, magnitude: 0.5))
         #expect(loop.noteStaggerCalls == [Self.foe])
+        let writes = host.fakeActorGraphs.setVariableCalls
+        #expect(writes.map(\.name) == ["staggerMagnitude", "staggerDirection"])
+        #expect(writes.map(\.value) == [.real(0.5), .real(0)])
+        #expect(writes.allSatisfy { $0.actor == Self.foe })
+    }
+
+    @Test func aRunningStaggerKeepsItsGraphValues() {
+        loop.phaseResult = .staggered
+        #expect(adapter.staggerActor(Self.foe, magnitude: 0.5))
+        #expect(host.fakeActorGraphs.setVariableCalls.isEmpty)
     }
 
     @Test func runesWaitForHostileLivingActors() {

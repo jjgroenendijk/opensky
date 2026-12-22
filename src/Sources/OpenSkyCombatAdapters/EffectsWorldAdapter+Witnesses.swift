@@ -185,6 +185,14 @@ extension EffectsWorldAdapter {
         trapControl.staggerActor(actor, magnitude: magnitude)
     }
 
+    public func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool {
+        trapControl.isAtFullAIDetail(actor)
+    }
+
+    public func refusesAreaStagger(_ actor: ReferenceKey) -> Bool {
+        trapControl.refusesAreaStagger(actor)
+    }
+
     public func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
         trapControl.incomingStagger(strength, on: actor)
     }

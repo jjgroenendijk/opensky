@@ -93,9 +93,12 @@ frame time, so it goes on while the world is paused. `openskycli game debug fade
   engine itself names. Activating the pile activates the actor too, so the player searches the
   dead actor's inventory through the pile.
 - `UnLockOwnedDoorsInCell` unlocks the doors of the actor's cell that its base owns.
-- `KnockAreaEffect(afMagnitude, afRadius)` staggers each loaded actor in the radius except the
-  caller. The strength is the one on the Skyrim page, after the "Mod Incoming Stagger" perk entry
-  point, at most 1.
+- `KnockAreaEffect(afMagnitude, afRadius)` staggers the player and each actor with a loaded body in
+  the radius, except the caller. Such an actor is at the High [process
+  level](../ai/ai-process-levels.md). The strength is the one on the Skyrim page, after the "Mod
+  Incoming Stagger" perk entry point, at most 1. Both stagger variables are written before the
+  stagger starts, with `staggerDirection` 0. `refusesAreaStagger` answers whom it skips. OpenSky has
+  no separate dying state, so only a dead actor is skipped there.
 - `ForceAddRagdollToWorld` starts a ragdoll at once.
 - `PlayImpactEffect` casts a line from the reference, or from the named node, along the given
   direction and length. The direction turns with the node when `abApplyNodeRotation` is set:
