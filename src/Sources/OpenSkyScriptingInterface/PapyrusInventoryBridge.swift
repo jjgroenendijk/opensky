@@ -15,8 +15,10 @@ public protocol PapyrusInventoryBridge: AnyObject {
         _ source: ScriptItemSource, count: Int32, from holder: ReferenceKey,
         to other: ReferenceKey?
     ) -> [InventoryStack]?
+    /// Every item loses its owner unless `keepOwnership`.
     func removeAllItems(
-        from holder: ReferenceKey, to other: ReferenceKey?, removeQuestItems: Bool
+        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool,
+        removeQuestItems: Bool
     ) -> Bool
     /// Drops up to `count` in front of the holder. Nil when nothing was dropped.
     func dropItem(_ item: FormID, count: Int32, from holder: ReferenceKey) -> ReferenceKey?

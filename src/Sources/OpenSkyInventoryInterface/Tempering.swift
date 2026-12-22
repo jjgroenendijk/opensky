@@ -31,6 +31,12 @@ nonisolated public enum Tempering {
         1 + Float(max(0, level)) / 6
     }
 
+    /// The level of a condition a record gives, such as `XHLP`. At 1 or below it is plain.
+    public static func level(condition: Float) -> Int32 {
+        guard condition.isFinite, condition > 1 else { return 0 }
+        return Int32(clamping: Int(min((condition - 1) * 10, 1_000_000).rounded()))
+    }
+
     static func name(level: Int32) -> String {
         guard level > 0 else { return "plain" }
         let index = Int(level) - 1

@@ -54,6 +54,13 @@ public protocol InventoryAccess {
         _ edit: (inout ItemCopy) -> Void
     ) -> Bool
 
+    /// `inventory(of:)` with each stack's stolen part judged now, by the owners on its
+    /// copies.
+    func judgedInventory(of holder: InventoryHolder) -> ReferenceInventoryState
+
+    /// Whether `copy` reads as stolen in the player's inventory, by its owner.
+    func isStolen(_ item: FormID, copy: ItemCopy) -> Bool
+
     /// Clears the stolen flag on up to `count` copies of `item`. Returns how many changed.
     @discardableResult
     func clearStolen(_ item: FormID, count: Int32, in holder: InventoryHolder) -> Int32
@@ -63,6 +70,16 @@ public protocol InventoryAccess {
         from source: InventoryHolder,
         to destination: InventoryHolder
     ) throws -> [InventoryStack]
+}
+
+extension InventoryAccess {
+    public func judgedInventory(of holder: InventoryHolder) -> ReferenceInventoryState {
+        inventory(of: holder)
+    }
+
+    public func isStolen(_: FormID, copy _: ItemCopy) -> Bool {
+        false
+    }
 }
 
 /// Equips and unequips items, with the hand and slot conflicts resolved.

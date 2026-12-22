@@ -94,12 +94,14 @@ extension FakeInventoryWorldPort {
     nonisolated public struct RemoveAllItemsCall: CustomStringConvertible {
         public let holder: ReferenceKey
         public let other: ReferenceKey?
+        public let keepOwnership: Bool
         public let removeQuestItems: Bool
 
         public var description: String {
             [
                 "holder: " + String(describing: holder),
                 "other: " + String(describing: other),
+                "keepOwnership: " + String(describing: keepOwnership),
                 "removeQuestItems: " + String(describing: removeQuestItems)
             ].joined(separator: ", ")
         }
@@ -203,11 +205,13 @@ nonisolated extension FakeInventoryWorldPort {
     }
 
     public func removeAllItems(
-        from holder: ReferenceKey, to other: ReferenceKey?, removeQuestItems: Bool
+        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool,
+        removeQuestItems: Bool
     ) -> Bool {
         removeAllItemsCalls.append(RemoveAllItemsCall(
             holder: holder,
             other: other,
+            keepOwnership: keepOwnership,
             removeQuestItems: removeQuestItems
         ))
         return removeAllItemsResult

@@ -110,12 +110,34 @@ magnitude 10 whose second value is Health with weight 0.5. The total is 25 + 5 =
 has damage 0, so the object takes 30.
 
 - The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them. An
-  effect with the "no magnitude" flag counts as 0.
+  effect with the "no magnitude" flag counts as 0, and so does an effect whose own conditions fail
+  for this caster and target.
 - The projectile's own damage is that of the weapon that shot it. A pure spell has 0. An enchanted
   arrow uses the larger of the arrow's damage and its spell's total.
-- A cone or flame damages one object: the first on the line along its middle. A cone does so when its
-  front reaches the object. Other loose objects in the cone are only pushed.
-- Each projectile damages an object once, with the full magnitude, not spread over time.
+- A cone damages one object: the first on the line along its middle, when its front reaches the
+  object. Other loose objects in the cone are only pushed.
+- Each launch of a projectile damages an object once, with the full magnitude, not spread over time.
+
+### Held flames
+
+A held spell with a flame `PROJ`, such as Flames, launches again and again. Each launch uses the flame
+that is already there and forgets what the flame has hit, so it can damage every object again. Between
+launches nothing is damaged.
+
+- The first launch is in the first update after the cast starts. The next one follows after the
+  relaunch interval, the float at offset 0x50 of the `PROJ` `DATA`: 0.175 s for Flames, 0.15 s for the
+  Frostbite spray, and 0.1 s for a Skyrim dragon's fire.
+- A timer drops by the frame time and goes back to the full interval at 0 or below. What it went below
+  0 is lost, and one update launches at most once.
+- A launch casts 4 rays. Three stand evenly on a ring around the aim, turned by a random angle, and
+  the fourth is the middle line. The angle between the ring and the aim is 0.9 times the spread of the
+  particles in the flame's model, or 0.05 radians when the model gives none.
+- A ray is as long as the `PROJ` range, 768 units for Flames. For an actor it starts 64 units behind
+  the launch point. It stops at its first valid hit. An object that several rays hit counts once, so
+  one launch damages at most 4 objects.
+
+Example: Flames has one detrimental Health effect of magnitude 8. At 60 frames per second it launches
+every 11 frames, 0.183 s. A barrel in the flame takes 8 damage each time, about 44 per second.
 
 ### Physics impacts
 

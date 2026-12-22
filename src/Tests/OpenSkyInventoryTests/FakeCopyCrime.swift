@@ -12,6 +12,9 @@ final class FakeCopyCrime: CrimeReporting {
     private(set) var thefts: [InventoryStack] = []
     /// Who owns every reference; nil for nobody.
     var placeOwner: ReferenceOwner?
+    /// Owners whose things the player may take.
+    var friends: Set<FormID> = []
+    var trespassers: Set<ReferenceKey> = []
 
     init(owners: [ReferenceKey: ItemOwner]) {
         self.owners = owners
@@ -28,10 +31,23 @@ final class FakeCopyCrime: CrimeReporting {
     }
 
     func copyVerdict(
-        ownedBy owner: ItemOwner, item _: FormID, by _: ReferenceKey
+        ownedBy owner: ItemOwner, value _: Int32, by _: ReferenceKey
     ) -> OwnershipVerdict {
         judged.append(owner)
-        return .forbidden(.actor(.plugin(name: "skyrim.esm", objectID: owner.form.objectID)))
+        guard !owner.isPlayer else { return .unowned }
+        let person = ReferenceOwner.actor(
+            .plugin(name: "skyrim.esm", objectID: owner.form.objectID)
+        )
+        return friends.contains(owner.form) ? .permitted(person) : .forbidden(person)
+    }
+
+    func ownerMark(for owner: ReferenceOwner) -> ItemOwner? {
+        guard case let .plugin(_, objectID) = owner.key else { return nil }
+        return ItemOwner(form: FormID(objectID), rank: nil)
+    }
+
+    func isTrespassing(_ actor: ReferenceKey) -> Bool {
+        trespassers.contains(actor)
     }
 
     func ownOwner(of reference: ReferenceKey) -> ItemOwner? {

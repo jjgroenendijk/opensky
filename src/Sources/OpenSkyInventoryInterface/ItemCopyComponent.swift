@@ -202,6 +202,19 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
         return (ItemCopyState(copies: updated), taken.map(\.unchosen))
     }
 
+    /// This state after exactly the `leaving` copies left the `held` ones.
+    public func removing(_ leaving: [ItemCopy], of item: FormID, held: Int32) -> ItemCopyState {
+        var held = copies(of: item, held: held)
+        for copy in leaving {
+            if let index = held.lastIndex(where: { $0.unchosen == copy.unchosen }) {
+                held.remove(at: index)
+            }
+        }
+        var updated = copies
+        updated[item.rawValue] = held
+        return ItemCopyState(copies: updated)
+    }
+
     /// This state after `arriving` copies join the `held` copies of `item`.
     public func giving(_ arriving: [ItemCopy], of item: FormID, held: Int32) -> ItemCopyState {
         var updated = copies

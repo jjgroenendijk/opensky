@@ -47,8 +47,11 @@ owner data counts only when the item goes into an inventory
 
 When an `LVLI` entry gives an item to an inventory (a container's or an actor's contents), the
 entry's `COED` owner becomes the item's owner. A faction owner's rank is kept unless it is -1,
-and an NPC owner's global is kept when it is not 0. The entry's condition float is most likely
-not applied on that path. A `COED` condition on the container's own `CNTO` that names an `LVLI`
+and an NPC owner's global is kept when it is not 0. The entry's condition float becomes the
+condition of armour and weapons when it differs from 1 by more than 0.0001. This holds for the lists
+of a container, a script's `AddItem`, and the [death
+item](../items/leveled-lists.md#the-level-a-roll-asks-at). A container's own entry that names an item
+does not apply its condition. A `COED` condition on the container's own `CNTO` that names an `LVLI`
 is copied onto every item the list gives. `PlaceAtMe` of an `LVLI` ignores `COED`, as for a
 leveled actor.
 

@@ -20,12 +20,6 @@ extension InventoryCoordinator.DeathItems {
         let stacks = runtime.inventory.baselines.deathItemStacks(
             for: base, roll: runtime.inventory.roll(of: holder), level: actorLevel
         )
-        guard
-            !stacks.isEmpty, attempt({
-                try runtime.inventory.apply(
-                    removing: [], adding: stacks, on: holder
-                )
-            }) != nil else { return [] }
-        return stacks
+        return attempt { try runtime.inventory.add(stacks, to: holder) } ?? []
     }
 }

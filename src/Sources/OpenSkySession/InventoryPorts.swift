@@ -50,7 +50,7 @@ extension InventoryRuntime: InventoryRuntimePort {
         from source: InventoryHolder,
         to destination: InventoryHolder
     ) throws {
-        try transfer(item, count: count, from: source, to: destination, markingStolen: false)
+        try transfer(item, count: count, from: source, to: destination, owners: .kept)
     }
 }
 

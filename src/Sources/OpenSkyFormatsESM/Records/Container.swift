@@ -20,7 +20,7 @@ nonisolated public struct ContainerEntry: Equatable, Sendable {
     /// which without resolving `owner`'s record type.
     public let ownerCondition: UInt32?
     /// COED item condition (health fraction).
-    let condition: Float?
+    public let condition: Float?
 }
 
 nonisolated public struct ContainerFlags: OptionSet, Equatable, Sendable {

@@ -57,7 +57,10 @@ level = low + (high − low) × |draw| ^ fSpecialLootWeighting,  draw in −0.5 
   asks at the encounter level of where its owner stands.
 - A harvested plant asks at the player's own level.
 - The death item (`NPC_ INAM`, a Traits-tab field) asks at the actor's own level. It goes into
-  the actor's inventory when it dies.
+  the actor's inventory when it dies, rolled once. An actor that is placed dead gets it when it
+  resets. An entry with [owner data](../formats/leveled-lists.md#owner-data) gives its items that
+  owner, but only when it names the item directly. An item without owner data has no owner: the dead
+  actor does not become its owner.
 - The encounter level: the player level, raised to the zone's minimum when the player is
   below it, unless the zone has "match PC below minimum level", and capped at the zone's
   maximum when that is above 0. A place with no zone uses the player level. The zone is the

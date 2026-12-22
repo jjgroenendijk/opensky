@@ -92,9 +92,11 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     /// `ObjectReference.RemoveAllItems`: empties the holder, worn items too,
-    /// into `other` when one is named. Quest items stay unless `removeQuestItems`.
+    /// into `other` when one is named. The items lose their owners unless `keepOwnership`,
+    /// and quest items stay unless `removeQuestItems`.
     public func scriptRemoveAllItems(
-        from key: ReferenceKey, to other: ReferenceKey?, removeQuestItems: Bool = false
+        from key: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool = false,
+        removeQuestItems: Bool = false
     ) -> InventoryResult<Bool> {
         guard
             let runtime = coordinator.runtime,
@@ -106,7 +108,12 @@ extension InventoryCoordinator.ScriptItems {
         for stack in runtime.inventory.inventory(of: holder).stacks
             where !kept.contains(stack.item)
         {
-            if move(stack.item, count: stack.count, from: holder, to: destination) {
+            if
+                move(
+                    stack.item, count: stack.count, from: holder, to: destination,
+                    owners: keepOwnership ? .kept : .cleared
+                )
+            {
                 moved.append(stack.item)
             }
         }
@@ -352,12 +359,15 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     private func move(
-        _ item: FormID, count: Int32, from source: InventoryHolder, to destination: InventoryHolder?
+        _ item: FormID, count: Int32, from source: InventoryHolder,
+        to destination: InventoryHolder?, owners: ItemMoveOwners = .kept
     ) -> Bool {
         guard let runtime = coordinator.runtime else { return false }
         do {
             if let destination, destination.key != source.key {
-                try runtime.inventory.transfer(item, count: count, from: source, to: destination)
+                try runtime.inventory.transfer(
+                    item, count: count, from: source, to: destination, owners: owners
+                )
             } else {
                 try runtime.inventory.remove(item, count: count, from: source)
             }

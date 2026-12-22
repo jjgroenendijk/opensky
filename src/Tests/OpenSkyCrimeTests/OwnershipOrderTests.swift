@@ -149,11 +149,17 @@ struct OwnershipOrderTests {
 
     @Test func aCopyIsJudgedByTheOwnerItNames() throws {
         let world = FakeCrimeSessionWorld()
-        let reporter = try #require(try Self.coordinator(world).reporter)
+        let coordinator = try Self.coordinator(world)
+        let reporter = try #require(coordinator.reporter)
         let owner = ItemOwner(form: FormID(CrimeFixture.Factions.hold), rank: nil)
-        let verdict = reporter.copyVerdict(ownedBy: owner, item: FormID(0xA01), by: .player)
+        let verdict = reporter.copyVerdict(ownedBy: owner, value: 0, by: .player)
         #expect(verdict.isTheft)
         #expect(verdict.owner?.key == Self.hold)
+        let mark = verdict.owner.flatMap(reporter.ownerMark(for:))
+        #expect(mark?.form == owner.form)
+        let own = ItemOwner(form: FormID(7), rank: nil)
+        #expect(!reporter.copyVerdict(ownedBy: own, value: 50, by: .player).isTheft)
+        #expect(!reporter.isTrespassing(.player))
     }
 
     private static func door(_ objectID: UInt32, fields: Data) throws -> RuntimeReferenceEntry {

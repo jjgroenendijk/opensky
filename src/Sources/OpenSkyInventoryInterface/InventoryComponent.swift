@@ -243,13 +243,13 @@ nonisolated public struct ReferenceInventoryState: WorldStateComponent, Sendable
     }
 
     /// This inventory with `count` fewer of `item`, spending honest copies
-    /// first (stolen ones with `stolenFirst`, as a craft uses them up) and
-    /// dropping each stack as it reaches zero.
+    /// first unless `split` says how many of each go, and dropping each stack
+    /// as it reaches zero.
     ///
     /// - Throws: `InventoryError.nonPositiveCount` for a count of zero or less,
     ///   `InventoryError.insufficientCount` when the owner holds fewer.
     public func removing(
-        _ item: FormID, count: Int32, owner: ReferenceKey, stolenFirst: Bool = false
+        _ item: FormID, count: Int32, owner: ReferenceKey, split wanted: StolenSplit? = nil
     ) throws -> Self {
         guard count > 0 else { throw InventoryError.nonPositiveCount(count) }
         let available = self.count(of: item)
@@ -258,7 +258,10 @@ nonisolated public struct ReferenceInventoryState: WorldStateComponent, Sendable
                 item: item, owner: owner, requested: count, available: available
             )
         }
-        let split = split(taking: count, of: item, stolenFirst: stolenFirst)
+        let honest = self.count(of: item, stolen: false)
+        let stolen = wanted.map { min(max($0.stolen, count - honest), stolenCount(of: item)) }
+        let split = stolen.map { StolenSplit(clean: count - $0, stolen: $0) }
+            ?? split(taking: count, of: item)
         var result = self
         if split.clean > 0 {
             result = result.replacing(
