@@ -85,6 +85,7 @@ extension PackageCoordinator {
                 host.step(actor, with: held.event, leaf: held.leaf)
             }
             host.turnToSeat(actor, by: delta)
+            retryPlace(of: actor)
             guard
                 !host.retriesFailedWalk(actor, by: delta), let execution = host.executions[actor],
                 let session = host.session(for: actor)
@@ -136,8 +137,16 @@ extension PackageCoordinator {
             }
         }
 
-        /// Tells the procedure where the reference of its place stands now. A reference
-        /// that is not loaded leaves the place where it was.
+        private func retryPlace(of actor: ReferenceKey) {
+            guard
+                let execution = host.executions[actor], execution.runner.awaitsPlace,
+                var session = host.session(for: actor)
+            else { return }
+            let commands = host.executions[actor]?.runner.retryPlace(host: &session) ?? []
+            apply(commands, actor: actor, endsBefore: execution.ends)
+        }
+
+        /// Tells the procedure where the reference of its place stands now.
         private func followPlace(
             of machine: PackageProcedureMachine, actor: ReferenceKey, leaf: Int
         ) {
@@ -145,9 +154,25 @@ extension PackageCoordinator {
                 let world = host.world, let reference = machine.placeReference,
                 let feet = world.packageActorPosition(actor)
             else { return }
-            let point = world.packageActorPosition(reference.key) ?? machine.center
+            let live = world.packageActorPosition(reference.key)
+            guard let point = live ?? unloadedPlace(of: machine, actor: actor) else {
+                host.step(actor, with: .placeLost, leaf: leaf)
+                return
+            }
             guard machine.needsPlace(point) else { return }
             host.step(actor, with: .placed(point, actor: feet), leaf: leaf)
+        }
+
+        /// The place whose reference is not loaded. A linked reference is read again from
+        /// the link, and nil means it is gone. Any other place stays where it was.
+        private func unloadedPlace(
+            of machine: PackageProcedureMachine, actor: ReferenceKey
+        ) -> SIMD3<Float>? {
+            guard machine.place.reference == nil, let link = machine.setup.linkedPlace
+            else { return machine.center }
+            return host.world?.packagePlace(
+                of: link, actor: actor, aliasQuest: host.runtime?.holdingQuest(for: actor)
+            )?.point
         }
 
         /// A guard that warns also turns to its intruder.

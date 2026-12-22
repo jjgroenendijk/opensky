@@ -56,8 +56,11 @@ for example <https://ck.uesp.net/wiki/Find_(Procedure)>. It was checked against 
 input names of the vanilla templates.
 
 A "near linked reference" location, and a target or a patrol start marker that is a linked reference,
-use the link of the actor's own placed record with the right keyword. An actor without that link, or
-whose linked reference is not loaded, gets no place.
+use the link of the actor's own placed record with the right keyword. A persistent reference in the
+actor's own cell or worldspace counts as in memory, loaded or not. Without a place the procedure
+fails, and `PackageTreeRunner.retryPlace` starts the tree again at each update. Meanwhile the package
+has not ended. When the reference of a running procedure is gone and the link gives no place, the
+machine gets `placeLost` and fails the same way.
 
 The place of a running procedure follows its reference. `PackageCoordinator` reads the position on
 each tick and sends it to the machine as `placed` when it changed. A Travel then asks for a new path

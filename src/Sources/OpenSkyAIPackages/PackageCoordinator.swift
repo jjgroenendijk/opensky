@@ -42,8 +42,7 @@ public protocol PackageWorld: AnyObject {
     ) -> PackagePlace?
     /// What the reference of a package place is.
     func packageReferenceKind(_ reference: ReferenceKey) -> PackagePlaceReference.Kind
-    /// The next reference along the link without a keyword, for a reference with a patrol
-    /// idle time. Nil at the end of the chain.
+    /// The next reference along the link without a keyword. Nil at the end of the chain.
     func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep?
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult
     /// The packages each filled quest alias adds to its actor.

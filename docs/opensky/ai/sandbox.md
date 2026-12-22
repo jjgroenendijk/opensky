@@ -56,10 +56,12 @@ duration and stays in bed.
 
 ## The centre
 
-The centre follows its reference while the sandbox runs. The machine sends `seekNextPlace` when it
-starts and at each new centre. The world answers with the next reference of the chain and its idle
-time, read from the plugins, so a chain can leave the loaded cells. The idle time counts as real
-seconds.
+The centre follows its reference while the sandbox runs. An actor outside, counted at its seat when
+it uses one, walks to the centre and stops at the area's edge.
+
+The machine sends `seekNextPlace` when it starts and at each new centre. The world answers with the
+next reference of the chain, read from the plugins, so a chain can leave the loaded cells. The first
+answer also gives the idle time. `moveAlongChain` runs at each activity end after that time.
 
 ## Settings
 

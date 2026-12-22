@@ -54,6 +54,7 @@ extension AIPackageMovesAdapter {
             if
                 let key = placeReference(of: location, actor: actor, aliasQuest: aliasQuest),
                 let point = owner.packageActorPosition(key)
+                ?? persistentPoint(of: key, in: location, actor: actor)
             {
                 return PackagePlace(
                     point: point, radius: radius,
@@ -100,6 +101,20 @@ extension AIPackageMovesAdapter {
             }
         }
 
+        /// A persistent reference stays in memory when its cell is not loaded, so a linked
+        /// one in the actor's own space still gives a place.
+        private func persistentPoint(
+            of key: ReferenceKey, in location: Package.Location, actor: ReferenceKey
+        ) -> SIMD3<Float>? {
+            guard
+                location.kind == .nearLinkedReference,
+                let plugin = game.streamer.pluginPlacement(of: key), plugin.entry.isPersistent,
+                let space = SceneSpace(location: plugin.home, worldspace: plugin.worldspace),
+                space == owner.packageActorSpace(actor)
+            else { return nil }
+            return Self.placedPosition(plugin.entry)
+        }
+
         /// The reference a location is near, whose moves the place follows.
         private func placeReference(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
@@ -132,19 +147,21 @@ extension AIPackageMovesAdapter {
         }
 
         /// The next reference of a sandbox centre's chain, from the records: a chain may
-        /// leave the loaded cells.
+        /// leave the loaded cells. A link to nothing or to itself ends it.
         func nextPlace(after key: ReferenceKey) -> PackagePlaceStep? {
             let streamer = game.streamer
             guard
                 let lookup = streamer.placedRecords,
                 let entry = streamer.referenceEntry(key: key) ?? lookup.entry(for: key),
-                let seconds = Self.details(of: entry)?.patrols.first?.idleTime,
-                let next = linkedReference(from: entry, keyword: 0),
+                let next = linkedReference(from: entry, keyword: 0), next != key,
                 let point = owner.packageActorPosition(next)
                 ?? lookup.entry(for: next).flatMap(Self.placedPosition)
             else { return nil }
             let reference = PackagePlaceReference(key: next, kind: referenceKind(next))
-            return PackagePlaceStep(reference: reference, point: point, seconds: seconds)
+            return PackagePlaceStep(
+                reference: reference, point: point,
+                seconds: Self.details(of: entry)?.patrols.first?.idleTime
+            )
         }
 
         private static func details(

@@ -53,6 +53,8 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     var seatActivity: SandboxActivity?
     /// The idle marker the actor walks to or uses.
     var marker: ReferenceKey?
+    /// The actor walks to the centre, because the place moved away from it.
+    var returnsToCentre = false
     var weights = SandboxWeights()
     /// The list of the last pick that built one, and the real seconds it may still serve.
     var offers: [SandboxOffer] = []
@@ -100,6 +102,7 @@ nonisolated extension PackageProcedureMachine {
     /// Starts `activity` and rolls how long it lasts.
     mutating func beginSandboxActivity(_ activity: SandboxActivity) -> [PackageProcedureCommand] {
         sandbox.lastActivity = activity
+        sandbox.returnsToCentre = false
         let sandboxSetup = sandboxSetup
         sandbox.hoursLeft = sandboxSetup.settings.duration(
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
@@ -123,12 +126,6 @@ nonisolated extension PackageProcedureMachine {
         return leaveSandboxSeat() + beginSandboxActivity(.wandering)
     }
 
-    /// Real time runs out for the list of the last pick and for the centre.
-    mutating func advanceSandbox(by delta: Float) -> [PackageProcedureCommand] {
-        sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
-        return advanceChain(by: delta)
-    }
-
     /// Counts the activity down in game hours. A meal or a night that starts cuts it short.
     mutating func handleClock(_ hours: Double) -> [PackageProcedureCommand] {
         guard kind == .sandbox else { return [] }
@@ -142,7 +139,7 @@ nonisolated extension PackageProcedureMachine {
         if activity == .sleeping, nightSlot != nil, !isCut {
             return beginSandboxActivity(.sleeping)
         }
-        return endSandboxActivity(activity) + seekActivities()
+        return endSandboxActivity(activity) + moveAlongChain() + seekActivities()
     }
 
     mutating func endSandboxActivity(
