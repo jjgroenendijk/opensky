@@ -113,6 +113,16 @@ public final class ObjectAnimationWorldAdapter {
         pendingAnswers[token] = fired
     }
 
+    /// Starts the open animation of a used load door. True when the door's graph takes the
+    /// event, and so reports it on its next step.
+    public func openLoadDoor(_ door: FormID) -> Bool {
+        doors.swingOpen(door.rawValue)
+        return objects.isEnabled && objects.send(Self.openEvent, to: door.rawValue)
+    }
+
+    /// The event that opens a door's graph, which the graph then reports.
+    private static let openEvent = "Open"
+
     private func reference(of key: ReferenceKey) -> UInt32? {
         game.streamer.referenceEntry(key: key)?.formID.rawValue
     }
@@ -124,6 +134,9 @@ extension ObjectAnimationWorldAdapter: ObjectBehaviorWorld {
     }
 
     public func objectGraphFired(_ name: String, from reference: UInt32) {
+        if name.lowercased() == Self.openEvent.lowercased() {
+            game.streamer.loadDoorOpened(FormID(reference))
+        }
         guard let key = game.streamer.referenceEntry(formID: FormID(reference))?.key else {
             return
         }

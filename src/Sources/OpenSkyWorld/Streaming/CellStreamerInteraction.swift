@@ -341,7 +341,7 @@ extension CellStreamer.Activation {
         guard
             target.interaction.action == .open,
             streamer.transitions.requestDoorTransition(
-                activeDoor(reference: target.interaction.reference), fade: fade
+                activeDoor(reference: target.interaction.reference), fade: fade, startsFade: false
             )
         else { return }
         streamer.doorState.doorMotionInteraction = target.interaction

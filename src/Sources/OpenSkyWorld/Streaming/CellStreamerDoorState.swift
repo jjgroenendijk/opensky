@@ -52,6 +52,8 @@ public final class CellStreamerDoorState {
     public var doors = DoorSettings.vanilla
     /// Seconds a used load door still waits before its finished build is shown.
     var doorTransitionHold: Float = 0
+    /// The used load door whose graph has not reported "Open" yet, and the fade that follows.
+    var fadeAtOpen: (door: FormID, fade: DoorFade)?
     /// The fade of a used random door whose search is not done. The view darkens only once
     /// a target is known (docs/skyrim/world/random-doors.md).
     var randomDoorFade: DoorFade?
