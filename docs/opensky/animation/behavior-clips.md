@@ -40,7 +40,8 @@ clip is released.
 The game's rule is on [the Skyrim page](../../skyrim/animation/behavior-clips.md#clip-synchronization).
 A synced blender's leader publishes its phase and, when all active children share sync points,
 its place between two of them. A follower that holds those points takes the same place between
-its own; any other follows the phase.
+its own; any other follows the phase. `BehaviorClipSyncPoints` keeps its times in the clip's own
+seconds, not divided by the speed. A ping-pong clip on its way back stands past the end there.
 
 ## Body-weight layer
 
