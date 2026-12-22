@@ -84,9 +84,8 @@ sets it back to exactly 15 s and stores the whole game hour; there is no random 
 per actor. The hour check compares that stored hour with the current whole hour.
 
 A quest stage change asks no actor to pick, so an actor whose package reads the stage waits for its
-next pick. An actor with less AI processing does not count the 15 s; one at the lowest level picks
-only on an hour change, with no package, or when asked. Whether a scene phase change makes the
-scene's actors pick is not known. A dead or dying actor does not pick.
+next pick. Whether a scene phase change makes the scene's actors pick is not known. A dead or dying
+actor does not pick.
 Inside a package, the procedure tree checks its branch conditions again every 3 real seconds.
 
 **The same package again.** When the pick gives the package that already runs, it goes on unchanged:
@@ -118,6 +117,29 @@ Some package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fl
   in a cell the actor owns ([package flags](../formats/packages.md#flags)). Near the player, at
   the High process level, the flag ends nothing. When the actor goes to the Middle High level,
   the package ends once and the actor picks again.
+
+### Picks at the other levels
+
+The rules above hold at the High [process level](ai-process-levels.md). The others have no 15 s
+timer:
+
+| Level | Normal play | During a sleep or a wait |
+| --- | --- | --- |
+| High | The rules above | No pick until the rest ends |
+| Middle-high | At every update. A few states hold it back, such as sitting down or a talk | At each step of 900 s |
+| Middle-low | By the hour rule below, tested at each update | The same rule, once per step of 900 s |
+| Low | At every update | At each update of 3600 s |
+
+The hour rule compares the whole game hour with the stored hour. When they differ, the actor picks.
+No package, a finished package, or a script request always makes it pick. Only the picks at High and
+Middle-high store the hour:
+
+- An actor that came down from High keeps its package until the hour changes. After that it picks at
+  every update.
+- An actor that came up from Low has a stored hour of 0. It picks at every update, except between
+  0:00 and 1:00.
+
+An actor on an alarm package keeps that package. When a rest ends, every actor picks.
 
 ## Procedure machines
 
@@ -217,6 +239,37 @@ smaller of 0.75 × reach and 300 units from the walk's goal
 What the game does after a path fails, and how a patrol and an Activate procedure go on, is in
 [navigation](navigation.md#a-walk-whose-path-fails).
 
+Several procedures use a blocked wait: the game gives the actor a short wait package of its own,
+which stops the walk for 0.02 game hours. That is 3.6 real seconds at the default timescale. An
+actor that already has it, or that is, for example, sitting down or in dialogue, does not get it.
+
+| Procedure | After a failed path, at the High level |
+| --- | --- |
+| Travel | Does not fail. Blocked wait, then it asks again, with no limit |
+| Escort | Does not look at the failure. It asks again when no path runs and 1 s has passed since its last request |
+| Follow | Asks again in the next frame |
+| Sandbox, on its way to its area | Blocked wait, then it asks again |
+| Sandbox, on its way to an activity | That activity gets a weight of 0, and another one is picked |
+| Sleep, Sit | Blocked wait, then it asks again. It fails only when there is no usable furniture |
+| Acquire | Tries another target that it can reach, else blocked wait |
+| Use idle marker | The procedure fails |
+| Wander, near its area | Picks a new random point when its idle timer runs out |
+| Wander, away from its area | Asks again in the next frame |
+| Patrol | Asks again at once for the same point. It fails only with no marker |
+| Flee | Asks again at once |
+| A walk in combat | Asks again every 0.25 s and gives up after 1 s ([combat paths](navigation-off-mesh.md#combat-paths)) |
+
+Eat and Guard most likely do not walk themselves. In the vanilla Eat package the steps Travel,
+Sandbox, Acquire, and Sit walk, and in the vanilla guard post package a Travel step beside the Guard
+does. A UseWeapon package is a tree of Travel, Find, Wander, Acquire, and UseWeapon steps, so the
+rules of its Travel and Acquire steps apply.
+
+At the Middle-high level a failed path ends a Travel step with success. One package flag keeps the
+step going there. Which flag it is, is not certain; it may be Must Complete.
+
+The game starts at most 2 new path requests of packages in one frame. A frame that turns some away
+raises the limit of the next frame by 1. A frame that turns none away sets it back to 2.
+
 ## Travel arrival
 
 A place near a reference has a radius of at least the base radius of its
@@ -267,10 +320,11 @@ While the actor's cell is not loaded, the tree keeps running. Travel walks the a
 An actor outdoors, or in no cell, whose position gives no path data can be moved straight to the
 destination ([the conditions](npc-door-travel.md#the-route-and-the-door)). UnlockDoors acts while
 the actor is unloaded too. When the actor goes from the Low or Middle-low level straight to High, a
-Travel with a radius over 200 units puts the actor on a navmesh point in its area: the radius is
-capped at 5000 units, and the search round the centre is half the radius, capped at 256. An actor
-already in the area is only put on the navmesh where it stands. Earlier steps do not run again, and
-this pass never unlocks doors. Doors on the way: [NPC door travel](npc-door-travel.md).
+Travel puts it on the navmesh. An actor already inside an area with a radius over 200 units gets a
+random point in it. Any other actor is put on the navmesh point nearest to where its walk had
+brought it ([arriving in the loaded
+area](../actors/unloaded-actors.md#arriving-in-the-loaded-area)). Earlier steps do not run again,
+and this pass never unlocks doors. Doors on the way: [NPC door travel](npc-door-travel.md).
 
 ## Actors far from the player
 
