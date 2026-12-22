@@ -202,6 +202,25 @@ struct StoryWorldTests {
         #expect(!frame.playerInConversation)
     }
 
+    @Test func theTalkPlaceReachesByTheKindOfItsCentre() throws {
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.actor, feet: .zero)
+        ]
+        let kinds: [(PackagePlaceReference.Kind, Float)] = [
+            (.furniture, 150), (.marker, 50), (.actor, 100), (.other, 100)
+        ]
+        for (kind, reach) in kinds {
+            host.fakePackages.sandboxPlaceResult = PackagePlace(
+                point: .zero, radius: 10,
+                reference: PackagePlaceReference(key: Self.killer, kind: kind)
+            )
+            let frame = try #require(adapter.socialWorlds.socialFrame(partners: []))
+            #expect(frame.actors.first?.talkPlace == SocialTalkPlace(
+                center: .zero, radius: 10, minimumFlatReach: reach
+            ))
+        }
+    }
+
     /// With no session the search has no origin, and an empty cell gives no candidates.
     @Test func theQuestReferenceSearchReadsTheLoadedCell() throws {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty

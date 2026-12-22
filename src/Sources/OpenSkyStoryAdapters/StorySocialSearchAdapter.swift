@@ -130,7 +130,10 @@ extension StorySocialSearchAdapter {
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
             social.isLargeCreature = sceneCast.isLargeCreature(actor.key)
             social.talkPlace = game.packages.sandboxPlace(of: actor.key).map {
-                SocialTalkPlace(center: $0.point, radius: Float($0.radius))
+                SocialTalkPlace(
+                    center: $0.point, radius: Float($0.radius),
+                    minimumFlatReach: Self.minimumTalkReach(of: $0.reference?.kind)
+                )
             }
             return social
         }
@@ -150,6 +153,16 @@ extension StorySocialSearchAdapter {
             frame.absentPartners[partner] = game.aiWorld.packageActorPosition(partner)
         }
         return frame
+    }
+
+    /// How far a small sandbox place still reaches, by its centre
+    /// (docs/skyrim/dialogue/random-conversations.md).
+    static func minimumTalkReach(of center: PackagePlaceReference.Kind?) -> Float {
+        switch center {
+        case .furniture: SocialTalkPlace.furnitureReach
+        case .marker: SocialTalkPlace.markerReach
+        case .actor, .other, nil: SocialTalkPlace.minimumReach
+        }
     }
 
     /// xEdit's furniture animation enum: 1 sit, 2 lay. A lean counts as standing.

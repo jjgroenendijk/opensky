@@ -84,6 +84,7 @@ nonisolated extension PackageProcedureMachine {
         place.reference = next.reference
         place.center = next.point
         place.isNew = true
+        sandbox.offersSecondsLeft = 0
         return chainCommands
     }
 }

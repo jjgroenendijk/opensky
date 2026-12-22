@@ -54,6 +54,9 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     /// The idle marker the actor walks to or uses.
     var marker: ReferenceKey?
     var weights = SandboxWeights()
+    /// The list of the last pick that built one, and the real seconds it may still serve.
+    var offers: [SandboxOffer] = []
+    var offersSecondsLeft: Float = 0
     /// The seat of the last choice, which the next one leaves out.
     var lastSeat: SandboxSeatPlace?
     var lastActivity: SandboxActivity?
@@ -87,6 +90,7 @@ nonisolated extension PackageProcedureMachine {
     /// The idle runtime gave the actor a marker, at the end of a walk or while it wandered.
     mutating func handleArrivalAtIdleMarker() -> [PackageProcedureCommand] {
         if state == .sandboxing(.wandering) {
+            sandbox.offersSecondsLeft = 0
             return beginSandboxActivity(.idleMarker)
         }
         guard state == .moving else { return [] }
@@ -101,7 +105,28 @@ nonisolated extension PackageProcedureMachine {
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
         )
         state = .sandboxing(activity)
-        return activity == .eatStanding ? [.playLoop(.eat)] : []
+        return activity == .eatStanding ? [.eat] : []
+    }
+
+    /// The actor sits, so its meal starts on this seat with a time of its own. The seat keeps
+    /// its activity, which gives it back.
+    mutating func handleSeated() -> [PackageProcedureCommand] {
+        guard state == .sandboxing(.eatSitting) else { return [] }
+        let commands = beginSandboxActivity(.eatStanding)
+        sandbox.lastActivity = .eatSitting
+        return commands
+    }
+
+    /// Without food the actor leaves its seat and wanders where it stands.
+    mutating func handleNoFood() -> [PackageProcedureCommand] {
+        guard state == .sandboxing(.eatStanding) else { return [] }
+        return leaveSandboxSeat() + beginSandboxActivity(.wandering)
+    }
+
+    /// Real time runs out for the list of the last pick and for the centre.
+    mutating func advanceSandbox(by delta: Float) -> [PackageProcedureCommand] {
+        sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
+        return advanceChain(by: delta)
     }
 
     /// Counts the activity down in game hours. A meal or a night that starts cuts it short.

@@ -116,6 +116,12 @@ extension PackageCoordinator {
                 {
                     host.step(actor, with: .arrived, leaf: leaf)
                 }
+                if
+                    machine?.state == .sandboxing(.eatSitting),
+                    world?.packageActorIsSeated(actor) == true
+                {
+                    host.step(actor, with: .seated, leaf: leaf)
+                }
                 if machine?.isSandbox == true, let hours {
                     host.step(actor, with: .clock(hours: hours), leaf: leaf)
                 }
@@ -215,7 +221,7 @@ extension PackageCoordinator {
                         world?.unseatPackageActor(actor, from: seat)
                     }
                     world?.packageSandboxActivityEnded(activity, actor: actor)
-                case .seekActivities, .seekNextPlace, .reserveSeat:
+                case .seekActivities, .seekNextPlace, .reserveSeat, .eat:
                     answerSandbox(tagged, actor: actor)
                 }
             }
@@ -223,6 +229,9 @@ extension PackageCoordinator {
 
         private func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
             let world = host.world
+            if tagged.command == .eat, world?.packageActorEats(actor) == false {
+                host.step(actor, with: .noFood, leaf: tagged.leaf)
+            }
             if case let .seekActivities(request) = tagged.command {
                 let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
                 host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)

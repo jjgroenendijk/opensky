@@ -43,6 +43,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     /// The gait the next moves use, over the package's own; nil gives it back.
     case pace(LocomotionGait?)
     case playLoop(PackageLoopClip)
+    /// Eat a random food where the actor stands or sits; the world may answer `noFood`.
+    case eat
     /// Seat the actor in the furniture its package names.
     case sit
     case act(PackageAction)
@@ -71,6 +73,10 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case arrived
     /// A sandbox walk ended because the idle runtime gave the actor an idle marker.
     case arrivedAtIdleMarker
+    /// The actor sits in the seat of its activity now.
+    case seated
+    /// The game has no food to eat.
+    case noFood
     case movementFailed
     case tick(Float)
     /// Where the reference of the procedure's place stands, and where the actor stands.
@@ -246,14 +252,14 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handleArrivalAtIdleMarker()
         case let .tick(delta):
             let delta = max(0, delta)
-            return kind == .sandbox ? advanceChain(by: delta) : handleTick(delta)
+            return kind == .sandbox ? advanceSandbox(by: delta) : handleTick(delta)
         case let .acted(result):
             return handleResult(result)
         case let .sensed(senses):
             return handleSenses(senses)
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
-        case .clock, .activitiesOffered, .seatOffered, .nextPlaceFound:
+        case .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated, .noFood:
             return handleSandboxEvent(event)
         }
     }
@@ -266,6 +272,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .activitiesOffered(offers): handleActivityOffers(offers)
         case let .seatOffered(seat): handleSeatOffer(seat)
         case let .nextPlaceFound(step): handleNextPlace(step)
+        case .seated: handleSeated()
+        case .noFood: handleNoFood()
         default: []
         }
     }
