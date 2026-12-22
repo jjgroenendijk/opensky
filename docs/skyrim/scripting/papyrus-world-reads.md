@@ -118,8 +118,10 @@ to its own file under `Logs/Script/User/`
 `ObjectReference.Say(akTopicToSay, akActorToSpeakAs, abSpeakInPlayersHead)` returns nothing.
 
 - A None topic writes "cannot speak a None topic info" to the script log and does nothing.
-- An actor picks the line for itself, and `akActorToSpeakAs` is ignored. A dead actor, or one
-  with no AI processing, says nothing.
+- An actor picks the line for itself, and `akActorToSpeakAs` is ignored. An actor with no AI
+  processing says nothing.
+- A dead or dying actor says nothing, loaded or not, also with `abSpeakInPlayersHead`. This test
+  comes first, so no fragment runs either.
 - A reference that is not an actor picks the line for `akActorToSpeakAs` when it is given,
   else for itself, and the reference speaks it. Its line lasts the audio plus the padding, and
   2 seconds when that gives 0 or less.
@@ -141,7 +143,9 @@ flag `abSpeakInPlayersHead` does depends on the actor's
 - A line of an actor at a lower level can have a subtitle, by the usual rules: the actor's stored
   position is within 1,250 units of the player, or the `INFO` forces the subtitle. The subtitle goes
   when the speech ends.
-- On the normal path a line is dropped when the actor's voice file is still loading.
+- On the normal path a line is dropped while the actor still talks, and while a voice file of the
+  actor loads. The old line is not cut, and nothing waits in a queue. The actor is free again at its
+  first update after the old sound ends.
 - When an actor says a line while the player sleeps, waits, or travels, no sound plays. Only the
   fragments run.
 

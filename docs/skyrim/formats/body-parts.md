@@ -207,8 +207,14 @@ It also stops the cut, the throw, and the blood of a [decapitation](#decapitatio
 The severable impact data set works on every hit with blood. It sprays blood on the ground and
 on walls near the struck actor.
 
-1. Blood needs a living actor that bleeds, and the gore switch on. A race with both the no blood
-   spray and the no blood decal flag shows none.
+1. The game skips the whole blood step, points 2 to 4 below, in each of these cases:
+   - the gore switch is off;
+   - the race has both the no blood spray (`0x2000`) and the no blood decal (`0x4000`) flag;
+   - the race has the flying flag (`0x80`);
+   - the `NPC_` has the "does not bleed" flag (`ACBS` `0x10000`);
+   - the actor is a child;
+   - the actor has a critical stage other than 0 (`SetCriticalStage`): goo or ash, started or ended;
+   - a block took away any part of the damage. The target then plays its block reaction.
 2. The weapon's or projectile's impact plays on the body, picked by the race's material: its
    particle at the hit point, its decal on the body, and its sound.
 3. Then the struck part's severable impact data set gives a second impact for the same material.
@@ -217,6 +223,25 @@ on walls near the struck actor.
    The ray is 512 units long.
 4. The first world surface the ray meets takes exactly one decal of that impact, with the
    impact's size and colour. The decal counts in `BPND` do not change how many.
+
+A skipped blood step also leaves out the blood on the screen when the player is struck. The hit
+keeps its sound, the impact effect that a projectile makes itself, and the blood of a
+decapitation. A hit inside a kill move follows the same rule. Blood on the attacker's weapon is a
+separate step. The two race flags, the "does not bleed" flag, and the critical stage do not change it.
+It needs all of these: no block and no bash, the gore switch on, a struck race without the flag
+`0x2000000` (no weapon blood), more than 1 damage left, and a weapon that is no bow, crossbow, or
+staff. On a frame of 0.043 s or longer both steps are left out, unless the player attacks.
+
+`SetCriticalStage` takes one of five stages. A dead actor without a stage bleeds as normal, and a
+living actor loses its stage when a save is loaded.
+
+| Value | Papyrus name | The body |
+| --- | --- | --- |
+| 0 | `CritStage_None` | Normal |
+| 1 | `CritStage_GooStart` | Still shown |
+| 2 | `CritStage_GooEnd` | Taken away |
+| 3 | `CritStage_DisintegrateStart` | Still shown |
+| 4 | `CritStage_DisintegrateEnd` | Taken away |
 
 The blood of a hit has a distance limit only while the game is told that the scene is complex.
 This is a counter that an old script command raises and lowers. It starts at 0, and then no

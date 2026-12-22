@@ -47,16 +47,43 @@ Units:
 
 ## A body is simulated when it has mass
 
-The motion system byte alone does not tell a moving body from a fixed one. Every exterior
-body and about 1,000 clutter bodies say `MO_SYS_BOX_STABILIZED` with `MO_QUAL_INVALID` and
-mass 0. This is the vanilla exporter's default, not a choice.
+The game reads the motion system byte as a plain number. The names in `nif.xml` are shifted against
+it:
 
-Only four motion systems appear in vanilla: box and sphere stabilized, and box and sphere
-inertia. `MO_SYS_DYNAMIC`, `MO_SYS_KEYFRAMED`, `MO_SYS_FIXED`, `MO_SYS_THIN_BOX`, and
-`MO_SYS_CHARACTER` do not appear.
+| Number | Meaning in the game | Name in `nif.xml` |
+| --- | --- | --- |
+| 1 | Dynamic | `MO_SYS_DYNAMIC` |
+| 2 | Sphere inertia, moves | `MO_SYS_SPHERE_INERTIA` |
+| 3 | Box inertia, moves | `MO_SYS_SPHERE_STABILIZED` |
+| 4 | Keyframed | `MO_SYS_BOX_INERTIA` |
+| 5 | Fixed | `MO_SYS_BOX_STABILIZED` |
+| 6 | Thin box, moves | `MO_SYS_KEYFRAMED` |
+
+Only numbers 2 to 5 appear in vanilla. Every exterior body and about 1,000 clutter bodies say 5 with
+`MO_QUAL_INVALID` and mass 0, so they say "fixed".
 
 Masses are sensible. Clutter runs from 0.1 to 700 kg, and skeleton bodies from 0.2 to 750
 kg. Both peak between 1 and 10 kg. This shows the values are read at the right offset.
+
+## Fixed, keyframed, or moving
+
+A fixed body never moves. A keyframed body moves only when an animation or a script moves it. The game
+decides this in steps.
+
+1. The number in the file, as in the table above.
+2. A body with mass 0 is corrected by its layer. On layer 2 (animated static) and 28 (small transparent
+   animated) the number stays. On layer 14 (trap) and 29 (ward) it becomes keyframed. On every other
+   layer it becomes fixed. A body with a mass keeps its number.
+3. The base object of the reference, when its 3D is attached. For a `STAT` or `SCOL` whose mesh
+   root has the Havok bit (`BSXFlags` 0x2), all bodies become fixed, whatever their mass or number.
+   Other bases keep the result of step 2.
+
+A script can change the motion type later, but a body with mass 0 changes only between keyframed and
+fixed. A reference attached to another object becomes keyframed. The bodies on a living actor are
+keyframed, beside its movement capsule.
+
+Example: a door leaf with mass 0 on layer 2 and number 4 is keyframed, and its frame on layer 1 is
+fixed.
 
 ## Constraints
 

@@ -227,7 +227,7 @@ Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 | Header `0x20000000` Child Can Use | A child actor (race flag) takes only furniture with it |
 | Header `0x10000000` Must Exit To Talk | A seated NPC stands up when the player starts dialogue with it. Always paired with `MNAM` `0x08000000` |
 | `MNAM` `0x04000000` Is Perch | A flyer, an actor whose race has the Flies flag, flies to it and never walks. The instant entry needs no 3D for it. A perch with its own graph reacts to the dragon's events, such as the Helgen tower wall |
-| `MNAM` `0x02000000` Disables Activation | The crosshair does not pick an actor that sits or sleeps in it, getting in and out included. The furniture itself stays usable, for the player, for NPCs, and for scripts |
+| `MNAM` `0x02000000` | An actor in it is no crosshair target; the furniture itself still works ([hidden sitters](#hidden-sitters)) |
 | `FNAM` `0x02` Ignored By Sandbox | A sandbox does not choose the furniture ([sandbox](../ai/sandbox.md)) |
 | `NAM1` Associated Spell | Added to the actor when it sits, removed when it gets up. No vanilla record has one |
 
@@ -235,6 +235,16 @@ Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 down 2, and lean 4, in that order of test. `IsFurnitureAnimType` and `IsInFurnitureState` read it
 from the furniture an actor recorded, not from a marker. `FNPR` lists each marker's animation type
 and entry points; on the meshes checked it repeats the mesh marker (`WoodenBarStool`: sit, behind).
+
+### Hidden sitters
+
+With `MNAM` `0x02000000`, an actor that sits or sleeps in the furniture gives the player no name,
+prompt, talk, or pickpocket. Getting in and getting up count too. The furniture itself is not
+blocked: with collision and a name it shows its prompt and works, and nothing behind it is picked.
+After the refused actor, only the near-miss test can give another object
+([picking a target](interaction.md#picking-a-target)). NPCs never read the flag. Of the 515
+installed `FURN` records, only `DragonPriestCoffinMarker` and `DLC2TentacleWordBurnMarker` have it.
+Example: a dragon priest that lies in its coffin shows no name until it has got up.
 
 ## Papyrus
 

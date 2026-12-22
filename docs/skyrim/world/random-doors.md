@@ -47,6 +47,10 @@ flowchart TD
     I --> J[Teleport the player]
 ```
 
+An NPC that uses a random door runs the same search, with the same remembered index. When it fails,
+the failure message shows on the screen too. An NPC plans no path through a random door before it
+is linked.
+
 ### Checks on the target door
 
 The target door passes when all of these hold:

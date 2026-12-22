@@ -159,11 +159,13 @@ that exists of:
 3. `Meshes\Sky\SkyrimWorldMapCloudBank.nif`.
 
 Only `DLC2SolstheimWorld` has its own `MODL` in vanilla. The game loads the model in the
-background when the player enters an exterior worldspace, unless it already holds one, and
-releases it when the worldspace changes. It is drawn only while the map is open, at the world
-origin (0, 0, 0), at full opacity. It moves only by the animations inside the model. Their time
-is a timer in seconds that runs while the map is open. The clouds do not fade with the camera
-height and do not change with the weather.
+background when the player is put into any cell, unless it already holds one. Indoors it takes the
+player's last exterior worldspace, else `Tamriel`. It releases the model when the worldspace changes
+or the running game is cleared, not when the player enters an interior. It is drawn only while the map
+is open, at the world origin (0, 0, 0), at full opacity. It moves only by the animations inside the
+model. Their time is one clock in real time that starts with the program, runs while the map is
+closed too, and stops only while the local map shows. The clouds do not fade with the camera height
+and do not change with the weather.
 
 The world map's `[MapMenu]` settings, with their defaults:
 

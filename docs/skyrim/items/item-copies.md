@@ -21,3 +21,19 @@ The game keeps two more facts on each copy:
   other rows show the base name. The name stays with the copy when it is dropped, worn, or sold.
 - **A poison.** The poison and its doses left belong to the weapon copy it was put on, not to the
   base weapon. Taking the weapon off keeps the poison on that copy.
+
+## Owners
+
+A copy can carry an owner as a mark. In the player's inventory a row reads as stolen when the copy has
+an owner and none of these holds:
+
+- the owner is the player, or a faction the player is in;
+- the owner is a faction, and the player's
+  [friend](../crime/bounty.md#friends-let-the-player-take-cheap-things) in it allows the value of
+  this copy, with its enchantment and quality.
+
+For a copy that a person owns, friendship does not help, except when its value is 0. The test runs each
+time the row is made and does not remove the mark.
+
+The [owner data](../formats/leveled-lists.md#owner-data) of a leveled list entry goes only on an item
+that this entry names directly. It does not go down into a nested list.

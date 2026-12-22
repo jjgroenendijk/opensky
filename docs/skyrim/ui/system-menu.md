@@ -86,14 +86,41 @@ are unique across the three pages, because one `OptionChange` handler serves the
 
 | Page | Places | IDs |
 | --- | --- | --- |
-| Gameplay | 0 to 11 | 0 to 11. Place 5 gets its ID only while a game global equals 1, likely the survival mode switch. Place 12 gets none. |
+| Gameplay | 0 to 11 | 0 to 11. Place 5, Survival Mode, gets its ID only while the global `Survival_ModeCanBeEnabled` (default object `SRVS`) equals 1. Place 12, `$Use Kinect Commands`, gets none. |
 | Display | 0 to 5 | 13 to 18 |
 | Display | 6 to 9 | None, so the movie removes these rows |
 | Display | 10 to 13 | 23 to 26 |
 | Audio | 0, `$Master` | 27 |
 | Audio | each later row | The `SNCT` FormID of its sound category, one row per category with the menu flag |
 
-So IDs 12 and 19 to 22 are never sent.
+So IDs 12 and 19 to 22 are never sent. The rows, in the order of their places:
+
+- Gameplay: Invert Y, Look Sensitivity, Vibration, 360 Controller, the missing Creations check on
+  loading a save, Survival Mode, Difficulty, Show Floating Markers, Save on Rest, Save on Wait, Save
+  on Travel, Save on Pause, Use Kinect Commands.
+- Display: Brightness, HUD Opacity, Actor Fade, Item Fade, Object Fade, Grass Fade, then the Shadow,
+  Light, Specularity, and Tree LOD fades, then Crosshair, Dialogue Subtitles, General Subtitles, and
+  the depth of field intensity.
+
+The Survival Mode row is on when the global `Survival_ModeToggle` (default object `SRVT`) is
+exactly 1. With any other value, or no such global, it is off. A change by the player writes 0 or 1
+to that global, and the default is off. The menu neither reads nor writes `Survival_ModeEnabled`
+(`SRVE`); the scripts of Survival Mode do.
+
+The sound category rows follow the order in which the game loaded the `SNCT` records: their order
+inside the file, plugin after plugin. It is not the FormID order. A record that overrides an older one
+keeps the older one's place. The vanilla rows after `$Master` are:
+
+| Row | Record | FormID | Default |
+| --- | --- | --- | --- |
+| 1 | `AudioCategorySFX` | `0172A1` | 1.0 |
+| 2 | `AudioCategoryFST` | `0F5FFC` | 0.8 |
+| 3 | `AudioCategoryVOCGeneral` | `0876BD` | 0.8 |
+| 4 | `AudioCategoryMUS` | `071E64` | 0.5 |
+
+Each row's text is the category's `FULL`, its value the player's stored volume, and its default the
+record's `UNAM`. The game stores the player's volume for up to 8 categories. A category with no stored
+volume, or with no free place, starts at its default.
 
 The movie rewrites a row clip it reuses from another page only when the clip's `ID` changes.
 
@@ -104,9 +131,10 @@ row to its `defaultVal`.
 ### Settings rows and saving
 
 The movie fixes each page's rows and their kind: 0 is a slider, 1 a stepper, and 2 a check
-box. The Gameplay page, for example, has a Save on Pause stepper (Disabled to 5 Mins), a
-Difficulty stepper (Legendary down to Very Easy), and a Look Sensitivity slider. Under the
-cursor the row finds the part on top:
+box. The Gameplay page, for example, has a Save on Pause stepper, a
+Difficulty stepper, and a Look Sensitivity slider. Difficulty value 0 is Very Easy, 2 is Normal, and
+5 is Legendary. Save on Pause values 0 to 6 are 5, 10, 15, 30, 45, and 60 minutes, and Disabled.
+Under the cursor the row finds the part on top:
 
 - Slider: the thumb, the two arrows, and the track react to press and release.
 - Stepper: the two arrows react to press and release. A click on the value acts as the next

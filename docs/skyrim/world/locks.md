@@ -76,14 +76,14 @@ Bytes 12 to 15 of `XLOC` are a broken-lock counter. Every reference with `XLOC` 
 
 ## The use-key gate
 
-Every press of the use key goes through one gate before any listener hears it
-([interaction](interaction.md)):
+A press of the use key goes through these checks. The lock belongs to the object's own use, so the
+`OnActivate` event is sent before it ([interaction](interaction.md#refused-activations)):
 
 1. A Filter Activation perk of the player passes on the target: the press is refused
    ([perk entry points](../progression/perk-entry-points.md)).
 2. No lock, or unlocked: the press goes on.
 3. Locked, and the player carries the key: the lock opens, it stays open, and the press goes on.
-4. Locked otherwise: the press is refused. Audio, scripts, and the inventory never hear it.
+4. Locked otherwise: the press is refused, and the object's own use does not run.
 
 A refused pickable lock opens the lockpicking menu when the player has at least one lockpick
 (the `LKPK` default object). When the lock opens, the original press runs again, so the door

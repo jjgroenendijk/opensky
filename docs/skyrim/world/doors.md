@@ -14,17 +14,30 @@ use key reaches it through the shared [interaction](interaction.md#activation) p
 ## Load doors
 
 A door with `XTEL` names where it leads instead of its own `FULL`: for example, the crosshair over
-Breezehome's front door reads "Open Breezehome". The name is the far door's interior cell `FULL`, or
-for an exterior the `FULL` of the worldspace that holds it, such as "Whiterun". A door whose
-destination has no name keeps its own name.
+Breezehome's front door reads "Open Breezehome". The crosshair text, the "To" line of an automatic
+door, and the [local map](../ui/local-map.md#door-markers) use the same steps:
+
+1. A door reference with `XTNM` shows the title (`FULL`) of that message, never its body (`DESC`). With
+   an empty title the next step follows.
+2. When the far door stands in an interior, the name is that cell's `FULL`. An empty name stays empty.
+3. When the far door stands outdoors, the name is the [place name](../formats/weather.md#regn) at the
+   far door.
+4. When the far door cannot be found, the name is empty.
+
+The door's own name is never used.
+
+A press or `Activate` through an activate parent makes the parent object the user of the door. The
+lock test is for actors only, so a locked ordinary door opens and keeps its lock data. A load door
+plays its animation and moves nobody. `SetOpen` does not ask for the lock either.
 
 ## The load door fade
 
 A normal load door, one without the Automatic flag, fades the screen before the move:
 
 1. The use key starts the door's open animation and its open sound.
-2. The fade starts at the door's "Open" event. A door with an animation graph sends it when its
-   graph reports "Open". A door with no graph, or with no loaded model, sends it at once.
+2. The fade waits for the door's "Open" event when the door has both an "Open" and a "Close"
+   animation and its cell is attached. When one animation is missing, the door has no model, or the
+   cell is not attached, the fade starts at once.
 3. The fade overlay opens. It stays clear for 0.01 s, then turns black, linearly, over 0.4 s,
    and stays black.
 4. At the end of the fade the game queues the player's move. The load follows
@@ -34,10 +47,10 @@ The 0.01 s and the 0.4 s are INI values, not game settings in `Skyrim.esm`. The 
 at the destination, so a door into the same interior fades the same way. If the player's own
 fade already runs, the move is queued at once with no screen fade. While the overlay is open,
 player input is dropped, so the player cannot use the door again during the fade
-([fades and input](../camera/vehicle-camera.md#looking-around-while-seated)). There is no other wait
-before a door can be used again.
+([fades and input](../camera/vehicle-camera.md#looking-around-while-seated)). A new use while the
+"Open" or the "Close" animation plays does nothing.
 
-When during the open animation a door's graph reports "Open" is not known.
+The wait has no time-out. When the "Open" event never comes, there is no fade and no move.
 
 ## Automatic doors
 

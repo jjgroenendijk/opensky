@@ -48,14 +48,27 @@ links four of them, one per time of day, through `WTHR HNAM`.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `MODL` | model group | Material mesh |
-| `DNAM` | bytes | Property data, not decoded by xEdit, kept raw |
+| `MODL` | model group | Material mesh; the game never loads it |
+| `DNAM` | bytes, repeats | One saved shading property, below |
 | `DATA` | 28 to 52 bytes | See below |
 
 `DATA` holds falloff scale, falloff bias, noise UV scale, material UV scale, and a
 projection vector (3 floats). Later versions add a normal dampener (32 bytes), a
 single-pass color and flag (48 bytes), and a snow flag (52 bytes). The install has all
 four sizes over 74 records.
+
+Each `DNAM` is a small NIF stream of its own, with the normal NIF header line, version 20.2.0.7.
+It holds one property: a lighting shader property with its texture set, an alpha property, or an
+effect shader property. The game uses only the lighting shader ones, and the last of them wins. It
+builds the other two kinds and ignores them. The property is the look of an overlay material
+([directional materials](../rendering/surface-shading.md#directional-materials)). A single-pass
+material does not read it, such as the two volcanic crystal materials of `Dragonborn.esm`.
+
+A record that overrides the material replaces the data. `Update.esm` overrides `MarkarthMoss` and
+`TundraMossMaterialObject` without a `DNAM`, so their moss does not show. Nine winning overlay
+records have data in use: `IceShader01`, `SnowMaterialGlacier`, `SnowMaterialGlacierSlab`,
+`FalmerDirectionalShader01`, `FalmerLightDirectionalShader01`, `BurningTest`,
+`DLC1SnowMaterialIceWall`, `DLC2SnowMaterialLakeSurface`, and `DLC02IceShader01`.
 
 ## Precipitation mapping
 

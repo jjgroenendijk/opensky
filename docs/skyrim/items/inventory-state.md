@@ -21,7 +21,7 @@ as `Left Attack/Block`. UESP calls a weapon in each hand dual wielding
 
 Papyrus scripts change inventories through `AddItem`, `RemoveItem`, `RemoveAllItems`,
 `GetItemCount`, `EquipItem`, `UnequipItem`, and `SetOutfit`. The behaviour follows the Creation Kit
-The behaviour follows the Creation Kit wiki pages for `ObjectReference Script` and `Actor Script`.
+wiki pages for `ObjectReference Script` and `Actor Script`.
 
 A change to the player shows a HUD notice unless the call passes `abSilent` (`AddSpell` passes
 `abVerbose = false` instead). The words come from `sAddItemtoInventory`,
@@ -35,8 +35,10 @@ that covers biped slot `aiSlot`, 30 to 61; a slot outside that range fails.
 `Form.GetGoldValue` answers the item's `DATA` value.
 
 `ObjectReference.DropObject` works with every holder and returns the new reference. It writes an
-error to the script log and returns None in three cases: a None holder, a None object, and an
-object with no model. Where the object lands is on the [dropped items](dropped-items.md) page.
+error to the script log and returns None in three cases: a None holder, a None object, and an object
+of a kind that can have no world object. An item whose record names no model still
+[leaves its holder](dropped-items.md#an-item-with-no-model). Where the object lands is on the
+[dropped items](dropped-items.md) page.
 
 - `EquipItem` gives the actor one copy first when it holds none. This is the one place an item is
   equipped "from nowhere". The wiki page says the game does the same, and the opening relies on
@@ -44,11 +46,80 @@ object with no model. Where the object lands is on the [dropped items](dropped-i
 - `RemoveAllItems` keeps [quest items](../ui/inventory-menu.md#quest-items) unless
   `abRemoveQuestItems` is true.
 
+### What AddItem accepts
+
+| Argument | What goes in |
+| --- | --- |
+| `None` | Nothing; the call is an error |
+| A base form | `count` new copies |
+| A placed reference | That reference with its whole stack; the count becomes 1 with a warning |
+| A form list | `count` of each form in it that can be carried |
+| A leveled item | What the list gives at the container's level |
+
+- A placed reference leaves the world, or the container it was in. When it is already in the target,
+  nothing happens. It keeps its owner, enchantment, charge, health, poison, custom name, and quest
+  item status. The owner is dropped only when the owner is the player and the target is the player.
+- In a form list, nested form lists, references, and forms made in play are skipped without a
+  message. A leveled item inside a form list is not rolled: the list record itself goes in as a raw
+  entry, which is no real item. A count of 0 adds nothing.
+- `AddItem` makes no theft: no crime, no alarm, and no "items stolen" count. The owner stays as a
+  mark on the copy ([owners](item-copies.md#owners)).
+- A leveled item with "calculate for each item" is rolled `count` times. Without it there is one
+  roll, and each amount is multiplied by `count`. "Use all" gives every entry. An entry's
+  [owner data](../formats/leveled-lists.md#owner-data) stays on the item.
+
+Example: a stack of 5 arrows owned by a shopkeeper lies on a counter. `Chest.AddItem(ArrowRef, 3)`
+moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Chest.AddItem(GemList,
+2)`, with a ruby and an emerald in the list, adds 2 rubies and 2 emeralds.
+
+### What RemoveItem accepts
+
+- A placed reference: the count becomes 1 with a warning. Only the stack that came from that
+  reference goes. When the container has none, nothing happens.
+- A form list: up to `count` of each form in it.
+- A leveled item: from a container, up to `count` of what that same leveled entry put there, when the
+  container's record names the list. When the list made several types, only the last one found goes.
+  From an actor the call is refused.
+- A base form: plain stacks go first. A worn piece is unequipped.
+
+Items that move to another container keep their owner, enchantment, and quest item status. Gold keeps
+its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. Without another
+container the items are destroyed.
+
+One move sends `OnContainerChanged` on the item, then `OnItemRemoved` on the old container, then
+`OnItemAdded` on the new one. When the items are destroyed, only the container's `OnItemRemoved` is
+sent.
+
+### Forms that are no item
+
+| Call | Form | Result |
+| --- | --- | --- |
+| `AddItem` | One that can never be placed, such as a spell or a faction | Script log: "cannot be added to an object's inventory" |
+| `AddItem` | One that can be placed but is no item, such as a static | No message; a raw entry goes in. Inside a form list it is skipped |
+| `AddItem` | A placed reference whose base cannot be carried | Script log: "cannot be put into a container" |
+| `RemoveItem` | Any form that is no item | Script log: "is not a valid inventory item" |
+| Both | `None` | Script log: "Cannot add a None item to a container" |
+
+### Outfits
+
 The game keeps
 a set outfit: a save stores it on the actor base as `CHANGE_NPC_DEFAULT_OUTFIT`
 (<https://en.uesp.net/wiki/Skyrim_Mod:NPC_ChangeForm>).
 
-With `abSleepOutfit` set, the outfit is stored as the sleep outfit and nothing is worn. The Creation
+An outfit puts a mark on each copy it makes. The mark names the outfit. `SetOutfit` works by it:
+
+1. The same outfit as now changes nothing. `None` is an error.
+2. Every copy with the old outfit's mark is destroyed, with its unequip events and `OnItemRemoved`.
+   A copy of the same armour that came another way has no mark and stays. A piece the player took
+   stays with the player.
+3. The default and the sleep outfit are made anew at the actor's level, and leveled entries are
+   rolled again. The new pieces send no `OnItemAdded` and have no owner.
+4. Every copy with the new mark is equipped, each with its events, unless the actor is disabled.
+
+Other actors with the same base use the new outfit when they next choose one.
+
+With `abSleepOutfit` set, the outfit is stored as the sleep outfit, and the same steps put its pieces
+on at once. The Creation
 Kit wiki says the Ssleep Outfit field is "Not used" (<https://ck.uesp.net/wiki/Inventory_Tab>), and
 that the package flag that wore it "was removed from the final game"
 (<https://ck.uesp.net/wiki/Package_Flags>). A save still stores it (`CHANGE_NPC_SLEEP_OUTFIT`).

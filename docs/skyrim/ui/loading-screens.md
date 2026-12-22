@@ -38,7 +38,8 @@ When the player uses a door, the view first
 fades to black: a normal door waits 0.01 seconds, then fades over 0.4 seconds; an automatic
 door fades over 0.5 seconds with no wait. The fade is linear.
 
-In the game, the screen holds as long as the load takes. The black hold
+In the game, the screen holds as long as the load takes. There is no limit, and a load never fails
+because of its time. The black hold
 of 1.5 seconds and the fade in of 1.0 second after it are the game's values
 (see [timing](#timing)).
 
@@ -216,7 +217,8 @@ The tip and the level meter come from the game's own movie, `interface\loadingme
   `GameDelegate.call("RequestLoadingText", [], this, "SetLoadingText")`, then plays the root
   clip's `fadeIn` label. The text answer goes to `SetLoadingText(text)`. The fader clip calls
   `refreshLoadingText` again at the end of its own fade, so the movie asks for a tip more than
-  once.
+  once. Each answer is a [tip not shown yet](../formats/loading-screens.md#selection); when none is
+  left, no new text comes.
 - `SetLevelProgress(level, percent, show)` writes the level number and fills the meter;
   `percent` runs from 0 to 100.
 - `FadeOutMenu` plays the root clip's `fadeOut` label.

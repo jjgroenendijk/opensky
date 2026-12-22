@@ -105,8 +105,9 @@ At the hit frame the attack first pays its stamina, then finds what it hits:
 - When nobody is found, a physics cast runs along the swing. An NPC can hit an actor this way
   only when that actor is its combat target.
 - With `Set Sweep Attack` at any value but 0, the swing also hits every other loaded actor in
-  reach and within twice the cone. These are hit first, in the game's list order. The main target
-  is hit last.
+  reach and within twice the cone. A dead one gets twice that cone again. These are hit first, in
+  the game's list order. The main target is hit last. An NPC in combat hurts only its
+  [combat targets](melee.md#targets) this way.
 - An ethereal target is never hit.
 - When the attack finds no actor, a physics cast runs along the swing: 150 units for a
   one-handed weapon, 112 for a two-handed sword or axe, and 64 bare-handed. It can strike
@@ -225,9 +226,9 @@ stagger = (attacker AV 9 * fStaggerAttackMult + fStaggerAttackBase)
           * conditions * weapon * ATKD stagger
 ```
 
-`fStaggerAttackMult` is 0.01, `fStaggerAttackBase` 0.5, `fStaggerMassMult` 1, and
-`fStaggerMassBase` 0. Mass is actor value 36. The conditions multiply when they hold: a
-recoiling target by `fStaggerRecoilingMult` (1.5), a running target by `fStaggerRunningMult`
+`fStaggerAttackMult` is 0.01, `fStaggerAttackBase` 0.5, `fStaggerMassMult` 1, and `fStaggerMassBase`
+0. Mass is actor value 36. The conditions multiply when they hold: a recoiling target by
+`fStaggerRecoilingMult` (1.5), a [running](hit-reactions.md#a-bash) target by `fStaggerRunningMult`
 (1.5), and a blocking target by `fStaggerBlockingMult` (0 in `Skyrim.esm`). The weapon factor is
 `fStaggerShieldMult` (1) with a shield, `fStagger2WeapMult` (0.5) for a two-handed weapon, bow, or
 crossbow, and `fStagger1WeapMult` (0.2) otherwise. The result is at least `fStaggerMin` (0).
@@ -235,7 +236,8 @@ crossbow, and `fStagger1WeapMult` (0.2) otherwise. The result is at least `fStag
 A melee weapon or unarmed hit with a stagger above 0 staggers an NPC only on an
 `iStaggerAttackChance` roll (50 %). A bash, a bow, crossbow, or staff hit always staggers, and so
 does a hit on a target that blocks toward it. The player is always staggered. A bash that lands
-while the target draws or swings an attack makes the target play its large recoil instead of a stagger.
+while the target draws or swings an attack makes the target play its large recoil instead of a
+stagger.
 
 ## Knockdown
 
@@ -344,11 +346,12 @@ There, a right power attack picks its event by `GetMovementDirection`:
 | --- | --- | --- | --- | --- | --- |
 | Event | `attackPowerStartInPlace` | `attackPowerStartForward` | `attackPowerStartRight` | `attackPowerStartBackward` | `attackPowerStartLeft` |
 
-The left-hand power attacks are `attackPowerStartInPlaceLeftHand`, `attackPowerStartForwardLeftHand`,
-`attackPowerStartRightLeftHand`, `attackPowerStartBackLeftHand`, and `attackPowerStartLeftLeftHand`.
-The others are `attackPowerStartDualWield`; unarmed `attackPowerStartForwardH2HRightHand`,
-`attackPowerStartForwardH2HLeftHand`, and `attackPowerStartH2HCombo`; and sprinting
-`attackPowerStart_Sprint` and `attackPowerStart_SprintLeftHand`.
+The left-hand power attacks are `attackPowerStartInPlaceLeftHand`,
+`attackPowerStartForwardLeftHand`, `attackPowerStartRightLeftHand`, `attackPowerStartBackLeftHand`,
+and `attackPowerStartLeftLeftHand`. The others are `attackPowerStartDualWield`; unarmed
+`attackPowerStartForwardH2HRightHand`, `attackPowerStartForwardH2HLeftHand`, and
+`attackPowerStartH2HCombo`; and sprinting `attackPowerStart_Sprint` and
+`attackPowerStart_SprintLeftHand`.
 
 When an event reaches an actor, the game matches it against the actor's attack data. A match sets
 `GetAttackState` to 1, to 6 for a bash entry, or to 8 for a bow or crossbow. `bowAttackStart` and

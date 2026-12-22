@@ -34,9 +34,11 @@ it does for the player, and one keyword of the game's default objects doubles th
 - A slot whose worn item a script locked on is left alone.
 - Items of the actor's own base container are tested first, in record order. Given items come
   after, in list order.
-- A strictly higher score wins. Among given items, a tie goes to the item with the higher gold
-  value: the base value with temper and enchantment, as the inventory shows it. Two tied items of
-  the base container keep the first one. The number of copies held does not count.
+- A strictly higher score wins. A given item with the same score wins when its gold value is higher:
+  the base value with temper and enchantment, as the inventory shows it. This holds against another
+  given item and against an item of the base container, also at score 0. With an equal gold value
+  the earlier item stays. Two tied items of the base container keep the first one. The number of
+  copies held does not count.
 - A later slot's pick can take off an earlier one it overlaps.
 
 ### The weapon pick

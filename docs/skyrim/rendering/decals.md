@@ -25,7 +25,7 @@ The material lookup follows the `MATT` `PNAM` parent chain ([material
 types](../formats/material-type.md)).
 An actor's body material is its race's `RACE` `NAM4` impact material. On a struck actor the
 impact set is the attacker's weapon `INAM`, else the attacker's race `NAM5`. A race with both
-`DATA` `0x2000` and `0x4000` (no blood spray, no blood decal) gets no decal.
+`DATA` `0x2000` and `0x4000` (no blood spray, no blood decal) gets no model and no decal.
 
 ## Decals
 

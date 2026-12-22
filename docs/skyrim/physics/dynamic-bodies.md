@@ -9,10 +9,9 @@ tags: [game, world, physics, havok, collision]
 
 ## Which bodies simulate
 
-The [rigid body census](../formats/nif-rigid-body.md) decided this from real data, not from what
-`nif.xml` allows. Vanilla exports most static geometry as `MO_SYS_BOX_STABILIZED` with
-`MO_QUAL_INVALID` and zero mass. So the motion byte alone would make 1027 fixed bodies move. Four
-motion systems appear in the install: box and sphere stabilized, and box and sphere inertia.
+The motion byte, the mass, the layer, and the base object decide it together
+([fixed, keyframed, or moving](../formats/nif-rigid-body.md#fixed-keyframed-or-moving)). Most static
+geometry in vanilla has motion number 5, which is fixed, with `MO_QUAL_INVALID` and zero mass.
 
 The Creation Kit's clutter tutorial says statics "cannot be moved,
 interacted with, or otherwise influenced by the player"

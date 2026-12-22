@@ -25,7 +25,8 @@ The race decides the prompt on a living target, with `DATA` flag `0x800000`
 | Sneaks | Not a teammate, race has the flag | "Pickpocket", opens the pickpocket menu |
 | Sneaks | Not a teammate, already caught the player | `sNoPickPocketAgain` |
 | Sneaks | Not a teammate, race lacks the flag | No prompt |
-| Does not sneak, or the target is a teammate | | "Talk", when the actor can talk (race flag `0x200000`, or its override) |
+| Sneaks | A teammate | No prompt |
+| Does not sneak | | "Talk", when the actor can talk (race flag `0x200000`, or its override) |
 
 ## The chance
 
@@ -138,7 +139,8 @@ Being the target's friend does not help here.
 
 Other actors that detect the thief are added as witnesses. The crime can move to the crime faction
 of a witness or a guard. The bounty and its message come only when the thief is the player. The
-crime costs the faction's pickpocket price, 25 gold when the faction sets none.
+crime costs the faction's pickpocket price. A faction with no `CRVA` charges 0, and one with the
+"use defaults" flag charges 25.
 
 Whether a guard took the crime is decided at once. The mark is set only when an actor that is a
 guard handles the alarm, and at this moment only the target can do that. So:

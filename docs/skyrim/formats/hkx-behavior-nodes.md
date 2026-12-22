@@ -136,7 +136,7 @@ wrap one `hkArray` at 0x10: of `hkbStateMachineTransitionInfo` (72 bytes each) a
 | 0x6C | `m_userControlledTimeFraction` | `hkReal` | |
 | 0x70 | `m_animationBindingIndex` | `i16` | index into the character animation list; the game fills it at setup by matching the clip's file name ([clips](../animation/behavior-clips.md#clips)), not from the file |
 | 0x72 | `m_mode` | `i8` enum | 0 single, 1 loop, 2 user controlled, 3 ping pong |
-| 0x73 | `m_flags` | `i8` bit set | 1 continue motion, 2 sync half cycle, 4 mirror |
+| 0x73 | `m_flags` | `i8` bit set | 1 continue motion, 2 sync half cycle, 4 mirror, 0x20 ignore motion |
 
 `hkbClipTriggerArray`, size 32: `m_triggers` at 0x10, of `hkbClipTrigger` (32 bytes each):
 `hkReal m_localTime` at 0x00, `hkbEventProperty m_event` at 0x08, then `hkBool`

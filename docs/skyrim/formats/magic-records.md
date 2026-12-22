@@ -132,7 +132,7 @@ What the game does with some of them:
 | 3 | Snap to navmesh | A target-location cast moves its aim point to the nearest navmesh point within 32 units, or 256 for an extra-large actor |
 | 4 | No hit event | Applying the effect sends no hit event to the target's scripts |
 | 8 | Dispel with keywords | When the effect starts, it dispels the target's other active effects that carry one of its own keywords |
-| 12 | Effects persist | The hit art and the hit shader last for the effect's duration, or for its whole life when the duration is below 0, and the hit sound keeps running and starts again when the effect starts again. Without the bit they play once. It has nothing to do with placed objects. |
+| 12 | Effects persist | The hit art and the hit shader last until the active effect ends: at the end of its time, at a dispel, or never for a constant effect. The hit sound keeps running and starts again when the effect starts again. Without the bit they play once. It has nothing to do with placed objects. |
 | 14 | Gory visuals | With the `bDisableAllGore` INI switch on, the hit shader and hit art do not start |
 | 18 | (unnamed) | One at a time: when an effect with this bit starts on a target, every running effect on that target whose `MGEF` also has the bit ends. The 7 fire-and-forget self bound weapons, such as `BoundSwordFFSelf`, set it, so a second bound weapon replaces the first |
 | 24 | (unnamed) | The effect is left out of the spell's cost, its charge time, and the choice of its main effect |

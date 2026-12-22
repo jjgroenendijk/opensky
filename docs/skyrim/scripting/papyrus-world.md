@@ -77,5 +77,20 @@ Sources: the Creation Kit wiki pages
 [OnLockStateChanged](https://ck.uesp.net/wiki/OnLockStateChanged_-_ObjectReference), and
 [OnContainerChanged](https://ck.uesp.net/wiki/OnContainerChanged_-_ObjectReference).
 
-An item inside an inventory is a count, not a reference, so it has no script instance. The game
-keeps the picked-up reference and its script alive in the container.
+One move sends its events in a fixed order: `OnContainerChanged` on the item, `OnItemRemoved` on the
+old container, `OnItemAdded` on the new one ([script item
+natives](../items/inventory-state.md#what-removeitem-accepts)). A scripted item in an inventory has
+its own script instance ([inventory items](../formats/vmad.md#inventory-items)).
+
+A scripted item that `AddItem` makes from a base form gets `OnContainerChanged(new container, None)`,
+and then the container gets `OnItemAdded`. An item that is destroyed in a container gets nothing. The
+first contents of a container, and the pieces of an outfit, send no event.
+
+`UnequipItem`, `UnequipAll`, and `UnequipItemSlot` send `OnObjectUnequipped` on the actor and then
+`OnUnequipped` on the item, for each piece that comes off. When nothing comes off, no event is sent.
+
+- `UnequipItem` takes the worn copy in the right hand or on the body, then the one in the left hand.
+  `None`, and a form that cannot be worn, are errors.
+- `UnequipAll` takes off every worn item, ammunition and the torch included, and then the spell in
+  each hand.
+- `UnequipItemSlot` takes off only armour that covers the slot.

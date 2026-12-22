@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Local map
-description: The local map's camera, zoom, and north, its grey look, and its fog of war.
+description: The local map's title, camera, zoom, and north, its grey look, and its fog of war.
 tags: [engine, ui, menu, map]
 ---
 
@@ -11,10 +11,30 @@ The local map is the map menu's close view of the loaded area. The world map, th
 and fast travel are on the [world map](world-map.md) page.
 
 The local map looks straight down without perspective: an orthographic camera, where an
-object keeps its size at every height. It shows the bounds, the box around every collision
-object of the loaded area. Outdoors that is the loaded grid, `uGridsToLoad` 5, about 5 by 5
-cells. Indoors it is the interior's box, grown by 2000 units on each horizontal side. The
-view turns by the z rotation, as it is, of the `NorthMarker` reference (`STAT` 0x000003) in the
+object keeps its size at every height. It shows the bounds of the loaded area:
+
+- Outdoors, the box around the land of the loaded grid, `uGridsToLoad` 5, about 5 by 5 cells.
+  Buildings, rocks, and trees do not count. All four quarters of a cell's land count, also a quarter
+  that the `XCLC` flags hide.
+- Indoors, the box around every [fixed](../formats/nif-rigid-body.md#fixed-keyframed-or-moving)
+  collision body on any layer, grown by 2000 units on each horizontal side. Statics, furniture,
+  containers, and activators count when their bodies are fixed. Actors, bodies that move or are
+  animated, trap bodies, trigger volumes, water, and disabled references do not.
+- In a world with the "no landscape" flag (`WRLD DATA` 0x10), the box around every fixed body of the
+  loaded area, with no growth.
+
+An invisible wall is a placed collision marker (`STAT` 0x000021) with an `XPRM` shape. It has a
+fixed body and counts on every layer, also one that stops only the camera or projectiles. Its layer
+is the one `XTRI` names, or 3 (transparent) without `XTRI`. An activator with an `XPRM` is a
+trigger volume and never counts.
+
+The bounds are measured once for each new interior and for each new centre cell of the grid. The check
+runs at the start of an update, before that update moves the grid. So after a border is crossed, the
+measure comes in the next update, from the cells whose land is there at that moment. A cell that
+finishes later does not change the box, and neither does a reference enabled or moved later. When
+nothing can be measured yet, the old box stays and the next update tries again.
+
+The view turns by the z rotation, as it is, of the `NorthMarker` reference (`STAT` 0x000003) in the
 player's cell, read once when the local view shows. Outdoors a world reads a marker only when it
 has fixed dimensions (`WRLD DATA 0x40`). In every other world, Tamriel included, north is up.
 Without a marker the turn is 0.
@@ -34,11 +54,13 @@ Pan input is scaled by `W / fMapLocalMinFrustumWidth` and turned with the map.
 Example: outdoors the bounds are about 20480 units wide. The map opens 4000 + 0.5 * 16480 =
 12240 units wide. Zoomed fully in it is 4000 wide.
 
-The camera sits `fMapLocalHeight` above the bounds' top, plus 100. Indoors the height is
-added twice: top + 80100. The near plane is 100 and the far plane reaches the bounds'
-bottom. So no floor is cut away: an interior shows every floor, one over another. Only land,
-statics, and the room groups are drawn; actors, markers, and moved objects are not. Ceilings
-likely do not hide the view because their meshes are one-sided.
+The camera sits `fMapLocalHeight` above the bounds' top, plus 100. In an interior cell the height
+is added twice: top + 80100. A world without landscape adds it once. The near plane is 100 and the
+far plane reaches the bounds' bottom. So no floor is cut away: an interior shows every floor, one
+over another. Only land, statics, and the room groups are drawn; actors, markers, and moved objects
+are not. Ceilings likely do not hide the view because their meshes are one-sided. The distance fade
+of objects is off while the map menu is open, so each object is drawn whole. In a world with fixed
+dimensions (`WRLD DATA` 0x40) the land is left out.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -63,6 +85,49 @@ image: the scene, the fog, and a local map image pass. That pass makes the look:
 
 So the image is grey lines and shading over the movie. The movie reports the map's rectangle
 through `SetLocalMapExtents`.
+
+## Title
+
+| Where the player is | Title |
+| --- | --- |
+| Indoors | The cell's name |
+| Outdoors, in a cell with a location | The location's name |
+| Outdoors, in a cell without a location | The world's name, such as "Skyrim" |
+
+The region's name is never the title, and neither is "Wilderness".
+
+A cell's location is the location of its encounter zone, else its own location, else, outdoors, the
+world's location. `GetInCurrentLoc` and the [music](../audio/music.md) use the same choice.
+`GetInCurrentLoc` is also true when that location is a child, at any depth, of the one asked for.
+
+A location without a name gives an empty title. The world's name is not tried after it, and "Cleared"
+can still show beside it.
+
+"Cleared", the text of `sCleared`, is a second value beside the title. It shows when the cell has a
+location, that location has the keyword `LocTypeClearable`, and the location was ever cleared. So it
+stays after the bosses respawn ([cleared locations](../quests/cleared-locations.md)). A map marker's
+label uses the same keyword and mark, with the location at the marker.
+
+Example: outside a cleared bandit camp the title is the camp's name with "Cleared". In the plain
+next to it, in a cell with no location, the title is "Skyrim" alone.
+
+## Door markers
+
+Indoors the map lists the doors of the player's cell. Outdoors it lists the doors of every cell of the
+loaded grid. A door shows when all of these hold:
+
+- Its base is a `DOOR`, other than the built-in marker door 0x000004.
+- It is not disabled and not deleted.
+- It has an `XTEL`, or its base lists random destinations (`TNAM`).
+- At least one of the four fog points around it is seen. Outdoors the points are 256 units apart.
+- Indoors, it does not stand under a hide plane: an enabled reference to the default object `LMHP`
+  (`BlackPlane01`), measured as a flat square with the plane's size, scale, and turn.
+- It lies inside the bounds and inside the view.
+
+Locked doors and automatic doors show too. The marker is icon type 61 of the map movie. It stands at
+the door itself, not at the far door, and its label is the
+[load door name](../world/doors.md#load-doors). A door with a random destination and no `XTEL` has no
+name. When a quest target points at the same door, icon 63 replaces the door icon.
 
 ## Fog
 

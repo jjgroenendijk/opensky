@@ -124,8 +124,9 @@ rules change that:
   refused and counted.
 - Peak Value Modifier keywords: peak effects with the same actor value and the same keyword
   form one group, and only the one with the largest size acts. The weaker one is not dispelled.
-  It stays on the actor, and when the stronger one ends, it acts again at once, if it still has
-  time left.
+  It stays on the actor, and when the stronger one ends, it acts again at once with the time it has
+  left. Its time runs on while it waits, so it can end without acting again. Example: Oakflesh
+  (60 s), then Ebonyflesh (60 s) 20 s later: Oakflesh ends 40 s after that, while it waits.
 
 The same spell cast again by the same caster replaces the older cast. Between two peak effects of
 equal size, the newer one acts.

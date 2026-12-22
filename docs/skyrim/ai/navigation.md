@@ -153,13 +153,16 @@ first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-e
 - The game changes an actor's speed toward its goal at a bounded rate: each frame by at most dt
   times the acceleration, or dt times the deceleration when it slows. The race's acceleration and
   deceleration rates (`RACE` `DATA`) divide these; a rate whose size is at most 0.0001 counts as
-  1. Combat doubles both.
-  Nord and horse races have rate 1. The base rate in units per second squared was not
-  found.
-- Turning to face a point stops within the race's angular tolerance (degrees). With a bow,
-  staff, or crossbow, `fAIUseWeaponToleranceDegrees` (10) is used instead. In combat the
-  turn accelerates at `(1 / angular acceleration rate) * fCombatPathingRotationAccelerationMult`
-  (2.0), and turns at `fCombatPathingNormalizedRotationSpeed` (2.25).
+  1. In combat, `fCombatPathingAccelerationMult` and `fCombatPathingDecelerationMult` (2.0) then
+  multiply the result, so a race with rate 0 changes speed twice as fast in combat.
+  Nord and horse races have rate 1. The base rate, in units per second squared, is the larger of
+  the actor's run speed and its current speed. Example: run speed 370 gives 370 with race rate 1,
+  and 92.5 with race rate 4.
+- Turning to face a point stops within the race's angular tolerance (degrees). With a bow, staff,
+  or crossbow, `fAIUseWeaponToleranceDegrees` (10) is used instead. In combat the turn accelerates
+  at `(1 / angular acceleration rate) * fCombatPathingRotationAccelerationMult` (2.0), where a rate
+  of at most 0.0001 counts as 1 before the 2.0, and turns at
+  `fCombatPathingNormalizedRotationSpeed` (2.25).
 - A race with `DATA` flag `0x200` is immobile: AI movement never starts for it, and movement
   and teleport code treat it as unable to move.
 - While an actor flies, path requests use the race's flight radius times its scale.
@@ -173,17 +176,24 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   stands it still, and only it builds blocked time ([velocity obstacles](velocity-obstacles.md)).
   Such a walker skips the start turn when walking along the path would hit a watched actor within
   1 s: it walks at once and the steering takes over.
-- Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at
-  most `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
-  `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and
-  `fMaxAvoidanceRadius` (512), plus half its own radius, plus that actor's radius. An actor
-  slower than 5 units a second counts as standing. It gets an avoid zone of its radius plus
-  `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost` (24), only when it lies ahead of the
-  walker along the current path: a later path segment, or further along the same one. While
-  the walker steers by velocity obstacles, an actor faster than 5 units a second gets no zone.
-  Then the path is planned again round all the zones. Each zone is a sphere at the actor's
-  place at that moment. It belongs to the new path request and does not move. Without
-  velocity obstacles a walker held by actors is never reported blocked.
+- Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at most
+  `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
+  `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and `fMaxAvoidanceRadius`
+  (512), plus the walker's half length, plus that actor's radius. An actor slower than 5 units a
+  second counts as standing. When a path is planned again, every watched actor that passes the
+  priority test gets an avoid zone, not only the one in the way: its radius plus
+  `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost` (24). While the walker steers by velocity
+  obstacles, an actor faster than 5 units a second gets no zone. A walker that steers by velocity
+  obstacles plans again when an actor near its path stops or is first seen standing, and when a
+  standing actor with a zone starts to move. Any other walker plans again when it first sees the
+  actor, when the actor starts or stops, and, while the actor stays in the way, once more than 1 s
+  has passed since the last plan for it. An actor is in the way when the nearest point of the path
+  ahead is closer, in 3D, than the walker's half width plus the actor's radius. The end point of
+  the path does not count, and nothing is done when the path left is not longer than the walker's
+  half length. Only one path request runs at a time ([sizes and
+  timers](#sizes-and-timers-of-the-actor-check)). Each zone is a sphere at the actor's place at
+  that moment. It belongs to the new path request and does not move. Without velocity obstacles a
+  walker held by actors is never reported blocked.
 - Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
   with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
   was small, at most 0.66 times the walker's radius, path following only starts again.
@@ -192,6 +202,27 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   its radius is the walker's radius, and its cost is `fDefaultAvoidNodeCost` (32). The new path
   request also gets `fDefaultStaticAvoidNodeRadius` (32). A cart is not an actor, so a horse
   on a navmesh path behind a cart meets this check.
+
+### Sizes and timers of the actor check
+
+The sizes come from each actor's bounding box times its scale:
+
+| Size | Value |
+| --- | --- |
+| Half width of the walker | Half the box's x size, where the x size is at least 32 |
+| Half length of the walker | Half the box's y size, where the y size is at least 32 |
+| Radius of the other actor | Half the larger of its x and y sizes, at least 16 |
+
+The list of watched actors is made new at each update. An actor out of range, or no longer among the
+nearest 10, is dropped at once with its timer, and counts as new when it comes back. The whole list
+is emptied when the path ends, fails, or is cleared.
+
+The watch timers and the stuck timer run only while a path is followed and no plan runs. A new path
+starts the stuck timer again. The walker keeps following the old path while a plan runs. When the
+search fails, the old path is dropped, the list is emptied, and the walk fails. Only a request that
+allows a partial path then uses one, when it has at least 2 points.
+
+### Paths that skip the checks
 
 No check and no failure count runs for a Patrol with static pathing. It even ignores its
 off-path report at 5 walker radii ([static-pathing patrols](static-pathing-patrols.md)).
@@ -213,6 +244,17 @@ Riders and towed carts have no rules of their own.
 Example: in the Helgen opening the second cart's horse reaches the first cart, which waits at
 the gate. Its patrol has static pathing, so it makes no avoid zone and plans no path: it stands
 behind the cart and pushes until the way is free.
+
+## Off the path
+
+A walker more than 5 times its radius from its path is off it. It drops the path and asks for a new
+one, from where it stands to the same goal, unless a request already runs. When that request cannot
+start, the path fails. The distance is flat for a walker, and 3D for an actor that swims or flies.
+It is measured from the nearest point the walker has found on its path. That point only moves
+forward: the search goes on to the next leg only when the best distance so far is 10 units or more.
+Example: a person of radius 20 is pushed 110 units off the path. That is more than 100, so a new
+path is planned. A static path ignores this ([following the
+curve](static-pathing-patrols.md#following-the-curve)).
 
 ## A walk whose path fails
 
@@ -239,3 +281,20 @@ navmesh exists. The game splits a path at each ledge down and at each land and w
 
 The game has a store per follower for the player's swim path, so a follower with no water navmesh
 can swim after the player. How the game fills and uses it was not traced.
+
+## The height of the ground
+
+The land height under an actor is:
+
+| Place | Height |
+| --- | --- |
+| A cell with a `LAND` record | The land triangle under the point, also in a quad that `XCLC` hides |
+| An outdoor cell without `LAND` | The world's default land height (`WRLD` `DNAM`), or the parent's when the world uses it |
+| No world found | -2048 |
+| Indoors | None |
+
+- A player who arrives outdoors below land height plus 32 is put at land height plus 32, and then
+  settles in up to 100 body steps. A world without landscape leaves out the first part.
+- In every update, a walking actor outdoors whose feet are more than 30 units below the land is put
+  on the land height. A world without landscape uses -2048 here.
+- A point that a package takes from an outdoor cell is raised to the land height when it is lower.

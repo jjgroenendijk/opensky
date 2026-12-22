@@ -103,7 +103,20 @@ grey-green.
 ## The crime
 
 `Game.SendWereWolfTransformation` reports the change as a crime when an actor detects the
-player. The price is the crime faction's `CRVA` werewolf price, 1000 in every vanilla hold.
+player, while the script's beast form flag is on. The game goes through the loaded actors near the
+player and stops at the first one that can report. That actor is alive, has its AI on, detects the
+player, and does not ignore the crime. An actor ignores it when one of its factions has the "ignore
+werewolf" flag, or when it is a unique NPC with the relationship Friend or better.
+
+The crime goes to that witness's crime faction. A witness without one passes the crime to the owner
+of its own placed reference, and with no owner either, nobody charges it
+([Crime](../crime/bounty.md) has the steps). The place's crime faction is never asked. The price is
+that faction's `CRVA` werewolf price, 1000 in every vanilla hold, added once. No other faction gets
+a report from the same call. Other actors nearby can become witnesses who know the crime, and they
+add no gold. The game keeps no memory of an earlier report, so a second call can charge again.
+Example: a guard of Whiterun and a guard of Riften both see the change. Only the hold of the guard
+who comes first in the list charges 1000.
+
 [Crime](../crime/bounty.md) has the details.
 
 ## IsBeastRace is not a beast form

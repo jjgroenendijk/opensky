@@ -142,8 +142,11 @@ mirrored clip mirrors it. For example, 5 samples over 2 s lie 0.5 s apart.
 When the clip loops, the game joins the part to the end of the window, one full window for each
 extra loop, and the part from the start of the window.
 
-A clip gives no travel when it has no frame, when its flag to ignore motion is set, or when it
-plays once and has ended.
+A clip gives no travel when it has no frame, when its flag to ignore motion is set (0x20 of the clip
+generator's `m_flags`), or when it plays once and has ended. With flag 0x1, a clip that plays once
+goes on with its travel after its end
+([the rule](behavior-clips.md#clip-triggers-and-annotations)). Flag 0x20 takes away only the travel:
+the pose, the time, and the triggers stay. The missing travel still counts in a blend, as zero.
 
 ## Modifiers
 

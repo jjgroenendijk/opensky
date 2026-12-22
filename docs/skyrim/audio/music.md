@@ -15,23 +15,20 @@ Selection checks four links, most specific first, and takes the first that names
 store has:
 
 ```text
-CELL XCMO -> LCTN NAM1 (the cell's location)
+CELL XCMO -> LCTN NAM1 (the cell's location, then its parents)
            -> REGN RDMO (the first that resolves, among the cell's XCLR regions)
            -> WRLD ZNAM
 ```
 
-The cell's location is its `XLCN` link, else the location whose cell list holds the exterior
-cell ([locations](../formats/locations.md)). Only the location's own `NAM1` counts, not its
-parents'. No open source states the order or the inheritance, so both come from the data. In
-`Skyrim.esm`, 8 of 638 `LCTN` records have a `NAM1`. They are dungeons, such as `MzulftLocation`
-with `MUSDungeon`, and farms with `_NONE`. A child location repeats its parent's `NAM1`
-(`FrostRiverFarmInteriorLocation` and `FrostRiverFarmLocation` both name `_NONE`), which would not
-be needed if a child inherited it. A location that names `_NONE` selects that silent playlist and
-so silences its region's music, which is what the record asks for.
+The cell's location is chosen as for the [local map title](../ui/local-map.md#title): the encounter
+zone's location, else the cell's own ([locations](../formats/locations.md)), else, outdoors, the
+world's. A location without its own `NAM1` takes that of its parent, then its parent's parent, and
+so on. In `Skyrim.esm`, 8 of 638 `LCTN` records have a `NAM1`. They are dungeons, such as
+`MzulftLocation` with `MUSDungeon`, and farms with `_NONE`. A location that names `_NONE` selects
+that silent playlist and so silences its region's music, which is what the record asks for.
 
 Most interior cells of these locations set their own `XCMO`, so the location matters mainly in
-exterior cells with no `XCMO`, such as the `MzulftExterior` cells. Whether the game puts the
-location above the region there is not confirmed. Compare it with the game when you can.
+exterior cells with no `XCMO`, such as the `MzulftExterior` cells.
 
 A link to a missing record is skipped. It does not mean "no music", so a broken override in a
 mod cannot silence the world. Regions are checked in the cell's `XCLR` order, so the choice is

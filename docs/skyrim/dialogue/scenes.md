@@ -38,6 +38,13 @@ phase until it ends. A second scene that needs a held actor waits before its fir
 `ForceStart()` stops every playing scene that shares an actor with the new scene, then starts
 it. Source: the Creation Kit pages "ForceStart - Scene" and "Scene".
 
+`ForceStart()` on a scene that already plays ends it and does not start it again. Its actors are
+still in it, so the stop hits the scene itself: its end fragment runs, then its begin fragment, and
+the scene ends once a fragment has returned. No phase runs in between. To play the scene again, a
+script waits until `IsPlaying()` is false and starts it then. A playing scene that has no actor is
+the exception: nothing stops it, and it goes back to its first phase. `ForceStart()` needs a running
+quest, like `Start()`.
+
 `ObjectReference.GetCurrentScene()` returns the playing scene that holds the reference. A
 scene that still waits for the actor does not count, so the read agrees with the one-scene
 rule above.
@@ -108,8 +115,9 @@ A resume starts again every action that ran and is not done, except dialogue act
 A [conversation scene](conversation-scenes.md) is not resumed this way. Only its own walk test
 lifts its pause.
 
-A dead actor's dialogue or package action is done at once. The game also lets a scene go on
-past a dead actor.
+An actor that dies during a scene ends its actions at the next scene update, not at the moment of
+death. A running package action, and a dialogue action whose line has started, are then done, and
+the phase can end one frame later. A dialogue action whose line has not started has no such test.
 
 ## Phases
 
@@ -204,8 +212,13 @@ The game ends an action at its start in these cases:
 | Package | None of the action's packages can run for the actor |
 | Any | Another scene holds the actor |
 
-Whether the actor is loaded is not part of these tests. An action whose actor the player talks
-to in the dialogue menu is skipped for that frame and does not hold its phase.
+Whether the actor is loaded is not part of these tests.
+
+An action whose actor the player talks to in the dialogue menu is skipped for that frame and does
+not hold its phase. An action skipped at the phase start starts in the first later frame of the
+phase in which the actor is free. When nothing else holds the phase, the phase ends first and the
+action is lost, unless it also covers the next phase. The clock of a running action stands still
+while it is skipped. The sound of a line goes on, and its end is seen at the next update.
 
 A dialogue action has three flags of its own:
 
@@ -311,16 +324,17 @@ types are those of a response: 0 neutral, 1 anger, 2 disgust, 3 fear, 4 sad, 5 h
 
 In each frame the game takes the face of an actor from the first of these that applies:
 
-1. The dead or sleeping face, then the combat face.
+1. The dead or sleeping face, then fear at full strength while it flees, then the combat face.
 2. The emotion of the actor's last response (`TRDT`), when it is not neutral.
 3. The scene emotion: that of the **last action in the scene's list that belongs to this
    actor**, whether that action runs or not. A package action or a timer action counts as neutral
    with strength 0.
-4. The normal face from the actor's `Mood`.
+4. The normal face from the actor's `Mood`, at 0.5.
 
-The response emotion is set when a line starts. It is not cleared when the line ends: it stays
-until the actor's next line starts, or its conversation ends. So the scene emotion shows only
-before the first line and after a neutral line.
+The response emotion is set when a line starts. It stays after the line, on the matching mood shape
+([mood and combat](../actors/face-morphs.md#mood-and-combat)), until the actor's next line starts or
+its conversation ends. So the scene emotion shows only before the first line and after a neutral
+line. The rule is the same inside and outside a scene.
 
 When the actor leaves the scene, its scene emotion becomes neutral with value 0, and the face
 follows the mood again. No older emotion is remembered.

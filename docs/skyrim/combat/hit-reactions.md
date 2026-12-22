@@ -139,13 +139,28 @@ strength is 0.769, so the blocked hit staggers.
 
 So a bash on a blocking target does not stagger.
 
+A target runs when its present speed is high enough. The mode it is in and what it wants play no
+part:
+
+```text
+running = speed >= walk speed + 0.825 x (run speed - walk speed)
+```
+
+The speeds are those of the target's present movement type, and 0.825 is (1 +
+`fJogInterpolationBetweenWalkAndRun`) / 2, with the setting at 0.65 in `Skyrim.esm`. A sprint
+counts, a walk toward its target does not, and an actor that stands with the run mode on does not.
+The player and an NPC use the same test. Example: with walk 80 and run 370, a target runs from 319
+units a second.
+
 Example: an attacker with 40 `Block` bashes with a shield (W = 1, S = 1) at a running target of
 `Mass` 1. N = 0.9, K = 1.5, so the strength is 1.35, cut to 1 when the stagger starts.
 
 ## Starting a stagger
 
 1. The target needs 3D and an AI process, and must not be staggered already.
-2. The perk entry points change the magnitude: first the attacker's, then the target's.
+2. The perk entry points change the magnitude: first the attacker's, then the target's. This holds
+   for melee, bashes, arrows, bolts, the stagger effect, a script's area stagger, and a pushed
+   knockdown. With no attacker, only the target's counts.
 3. The magnitude is clamped to at most 1. At 0 or below, nothing happens.
 4. The graph variable `staggerMagnitude` is set to it, and `staggerDirection` to the angle from the
    target's heading to the attacker, as a part of a full turn (0 to 1). With no attacker it is 0.

@@ -34,7 +34,11 @@ Test A finds another actor between the pivot and the eye:
 - A hit on an actor does not stop the camera. That actor becomes the candidate, and the contact
   point is kept. A later actor hit replaces it, so the candidate is the actor nearest the eye.
 - The first hit on anything else blocks: the walk stops, and the end point becomes that contact
-  point. With no blocker, the end point is the wanted eye.
+  point. With no blocker, the end point is the wanted eye: the target's place plus the height, the
+  shoulder offset, and the current zoom distance along the view line, before any wall push and
+  before the smooth return after one. The sphere's centre ends there; nothing is added past it.
+- After a hit that blocks, the camera goes to the point on the line from the wanted eye to the pivot
+  that is closest to the contact point.
 - The candidate stays only when its contact point is nearer to the end point than 30 plus the
   bounding-sphere radius of the scene node that owns the body it hit. For a ragdoll hit, that
   node is the bone. For a capsule hit, it is likely the actor's root node.
@@ -103,15 +107,48 @@ The fade amount goes from 1 (shown) to 0 (gone):
 The drawn alpha follows the amount:
 
 - The target alpha is `amount × (1 - 0.01 × invisibility)` (invisibility clamped to 0 to 100),
-  times one more factor that is normally 1. A script's own alpha on the actor replaces it.
-- The player's target is never below 0.1, so the player stays a tenth visible.
+  times the script's alpha on the actor (0 to 1, normally 1). Example: amount 0.5, no invisibility,
+  and script alpha 0.5 give 0.25.
+- An actor with a [refraction](#refraction) gets that look, and its alpha is not updated.
+- The player's target is never below 0.1, so the player stays a tenth visible. In first person the
+  target and a refraction go to the first-person body and to the third-person body. No camera fade
+  starts there, so only invisibility and the script alpha count.
 - The drawn alpha moves toward the target at 1 per second, and at most 0.1 in one frame. A
-  target above 1.5 asks for a snap: the drawn alpha jumps to the target minus 2.
-- Only actors in the high process level get the alpha.
+  target above 1.5 asks for a snap: the drawn alpha jumps to the target minus 2. It moves only in
+  frames that draw the actor, so an actor behind the camera stays where it was.
+- Only actors in the high process level get the alpha. For any other actor the amount and the
+  script alpha count as 1. The script alpha is remembered, and acts when the actor is high again. A
+  dead actor in the high process level gets the same target; only the sweep skips it.
+
+A script's alpha comes with a choice: fade to it or not. The game keeps both on the actor:
+
+- Without the fade, the actor is drawn at the target at once, also in its first drawn frame. This
+  holds again each time the actor gets a new 3D model.
+- With the fade, a new model starts fully shown and moves to the target at 1 per second. Example: an
+  actor set to alpha 0 with the fade, long before the player meets it, shows for a moment and then
+  fades out over 1 s.
+
+The call gives a script error when the actor has no AI data loaded.
 
 Example: Test A chooses Ralof. His amount falls from 1 to 0 in 0.5 s. His drawn alpha follows at
 1 per second, so he is gone after about 1 s. When the camera moves away, his amount rises back
 to 1 in 0.5 s, and he is whole again about 1 s later.
+
+## Refraction
+
+An actor keeps one refraction strength: how much its body bends the light behind it. The
+Invisibility effect sets it, and so does a script or console call for refraction.
+
+- At the start and at each update of an Invisibility effect, the target alpha is set to 1. So the
+  body is not made thin; it is drawn as bent light.
+- The strength is `0.01 + (max - 0.01) × (1 - invisibility / 100)`, where `max` is the game setting
+  `fInvisibilityMaxRefraction` (0.5 in `Skyrim.esm`). The 0.01 is an INI value. Example:
+  invisibility 100 gives 0.01, almost nothing to see, and 50 gives 0.255.
+- With an invisibility value of 0 there is no refraction.
+- The end of the effect removes the refraction, and the alpha formula works again.
+
+So the invisibility part of the alpha formula counts only for an actor with an invisibility value but
+no refraction, such as a value a script set.
 
 ## Other dither fades of an actor
 

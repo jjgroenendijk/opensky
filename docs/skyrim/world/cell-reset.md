@@ -72,6 +72,54 @@ Papyrus `Cell.Reset` flags a cell, interior or exterior, loaded or not. The cell
 its next load, whatever the clock and the encounter zone say
 (<https://ck.uesp.net/wiki/Reset_-_Cell>). Leaving the cell again keeps the flag.
 
+## A script reset of one actor
+
+Papyrus `Reset` on an actor does not look at the respawn flags, the encounter zone, the clock, or
+quest items. The script waits until the game has done these steps:
+
+1. A levelled actor goes back to its original base record.
+2. Its 3D is taken away, and the actor is resurrected, also when it is alive.
+3. It goes to its editor position, rotation, and cell, when it is persistent or its editor cell is
+   loaded. Otherwise it stays where it is.
+4. In a loaded cell its 3D loads again.
+
+The resurrect step clears the death state and lost limbs. It heals the Health damage and no other
+value. An ash pile stays, and it keeps its link to the actor: using the pile uses the living actor.
+Enabling or disabling the actor does the same to the pile in the same call. When the actor fades
+out, both are disabled at the end of its fade. A pile whose link is marked as separate does not
+follow. A script must remove the pile. A cell reset that resets or removes the actor does disable
+and delete the pile. It ends the effects of spells, powers, potions, and scrolls; abilities,
+diseases, and worn enchantments stay. It ends bleedout and sets the ground tilt to 0. It removes the
+crimes against the actor, reported or not, and its anger and alarm. When no other crime is left, the
+faction's "player is an enemy" mark goes too; the bounty stays. It builds the inventory and the
+outfit again from the record, so extra items and tempered copies are gone. It has no step that ends
+the combat of a living actor. A Unique base (`ACBS` flag 0x20) has its death count lowered by 1 at
+every `Reset`, also when the actor lives. Any other base keeps its count. The disabled state,
+factions, relationship ranks, script values, keywords, and links stay.
+
+With a target:
+
+- A living actor gets steps 1 and 2, and then only the target's X, Y, and Z. Its cell, worldspace,
+  and rotation do not change, so a target in another cell gives a wrong place.
+- A dead actor moves to the target's position and cell, and is then resurrected. A body with 3D
+  first fades out in 0.5 s from its present opacity, and the script does not wait for the fade. The
+  actor moves at the next AI update after opacity 0, and the new body fades in over 0.5 s. When the
+  actor leaves the High level during the fade, the rest happens at once.
+
+A second `Reset` can come during the fade. With a target, the fade goes on and only the target
+changes. Without one, the actor is resurrected at once at its editor place, and fades in from its
+present opacity.
+
+An actor that Starts Dead (`ACHR` header flag 0x200) is not resurrected. It keeps its inventory and
+only moves. Its body fades too.
+
+| | Cell reset | Papyrus `Reset` |
+| --- | --- | --- |
+| Needs a base that respawns | Yes | No |
+| Actor values | All changes are cleared | Only the Health damage |
+| Starts Dead actor | Gets a new inventory | Only moves |
+| Sends `OnReset` | Yes | No |
+
 ## Scripts
 
 A reset reference's scripts start again with fresh variables. `OnInit` runs again, then

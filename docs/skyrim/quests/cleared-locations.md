@@ -80,7 +80,9 @@ cleared, while "ever cleared" stays set.
 Example: a boss dies at hour 1000. A check at hour 1240 on a location that is not cleared counts it
 as dead. A check at hour 1241 counts it as alive.
 
-A reset of an actor runs the resurrect step, which clears the dead mark.
+A reset of an actor runs the resurrect step, which clears the dead mark. A Papyrus `Reset` of a boss
+also takes the cleared state from its location. An actor that Starts Dead is not resurrected, so
+nothing changes there.
 
 ## Turning cleared
 
@@ -96,8 +98,7 @@ The game shows no HUD text when a location turns cleared. The word "Cleared" app
 places, and both read the ever cleared flag and the clearable keyword, so the word stays after
 the location stops being cleared:
 
-- the title of the local map: in an interior, the cell name plus "Cleared", and outdoors, in a cell
-  with a location, the location name plus "Cleared";
+- the [title of the local map](../ui/local-map.md#title), beside the name;
 - the world map: a second line "Cleared" under the marker's name.
 
 ```mermaid

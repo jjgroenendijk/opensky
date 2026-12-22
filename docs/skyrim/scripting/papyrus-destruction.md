@@ -84,14 +84,64 @@ Damage comes from:
 
 - a melee or hand-to-hand hit, the hit damage, not forced;
 - a projectile that strikes a destructible reference that is not an actor, not forced: an
-  arrow's or a bolt's damage, or for a spell projectile the larger of the projectile's damage and
-  the spell's total health damage;
+  arrow's or a bolt's damage, or for a spell projectile the
+  [spell projectile damage](#spell-projectiles);
 - an explosion, its damage times its falloff ([explosions](../combat/explosions.md#damage));
 - a script, always forced;
-- a physics impact, such as a thrown object. It needs a rigid body, so a missile projectile in
-  flight takes none.
+- a [physics impact](#physics-impacts). It needs a rigid body, so a missile projectile in flight
+  takes none.
 
 An actor with `DEST` stages follows its Health instead of these amounts ([actors](#actors)).
+
+### Spell projectiles
+
+A spell needs no explosion to damage an object, but it needs a projectile that strikes it. A spell
+without a projectile, such as one on the caster or a touch spell, never damages an object.
+
+```text
+total  = sum over the detrimental effects of
+         magnitude                         when the first actor value is Health
+         + magnitude x second value weight when the second actor value is Health
+damage = the larger of the projectile's own damage and total
+```
+
+Example: a spell has one detrimental Health effect of magnitude 25 and one detrimental effect of
+magnitude 10 whose second value is Health with weight 0.5. The total is 25 + 5 = 30. Its projectile
+has damage 0, so the object takes 30.
+
+- The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them. An
+  effect with the "no magnitude" flag counts as 0.
+- The projectile's own damage is that of the weapon that shot it. A pure spell has 0. An enchanted
+  arrow uses the larger of the arrow's damage and its spell's total.
+- A cone or flame damages one object: the first on the line along its middle. A cone does so when its
+  front reaches the object. Other loose objects in the cone are only pushed.
+- Each projectile damages an object once, with the full magnitude, not spread over time.
+
+### Physics impacts
+
+When two bodies touch, the game tests both. Each object takes damage from the mass of the other
+body, so a moving object that is destructible takes damage by the same rule. The object must have
+`DEST` data and must not be destroyed yet. Neither side may be a projectile. The damage is not
+forced.
+
+| Mass of the other body | Class |
+| --- | --- |
+| Under 20 | 0 |
+| 20 to under 50 | 1 |
+| 50 to under 100 | 5 |
+| 100 or more, or a body with no mass, such as a wall | 10 |
+
+The speed is the closing speed along the contact normal, in metres per second of the physics engine
+(game units / 69.99). At 500 or less there is no damage. Above it:
+
+```text
+damage = (1 + 0.0001 x speed) x class
+```
+
+Example: a 60 kg body at 600 m/s gives (1 + 0.06) x 5 = 5.3 damage. But 500 m/s is about 35,000
+game units per second. No body moves that fast in play, so an impact does not break an object.
+The rule for an actor uses the same number 500 in game units per second
+([physics damage](../physics/impulses.md#physics-damage)).
 
 ## Actors
 
@@ -124,5 +174,3 @@ spider spit has health 1 and one stage at 0% that destroys it and sets off an ex
 explosion that deals it 1 or more makes it burst. `BoundArrowPROJ` also has `DEST` data. Whether
 a weapon or another projectile can strike a projectile in flight depends on the collision
 layers, which were not read.
-
-Whether a spell without an explosion deals destruction damage was not found.

@@ -38,7 +38,7 @@ The body is zero-run compressed bytes instead. This was found by probing the
 | Positive pitch looks up; positive yaw turns left | inferred | The signs of those correlations |
 | The sign of roll | unknown | Nothing on disk shows it |
 | Row for audio time `t` is `t * 30 - firstFrame` | inferred | Mouth opening against audio loudness on a sample of lines. The mouth leads the sound by 1 or 2 frames, as in real speech |
-| What the 8 creature slots drive | unknown | Dragons, hagravens, and rieklings use them. None has a head TRI |
+| The 8 creature slots drive behaviour graph variables | confirmed | The `PHTN` names of the race are variables of its graph. None of these creatures has a head TRI |
 
 All integers are little-endian.
 
@@ -107,3 +107,27 @@ target, such as `LookLeft` on most heads, leaves that slot unused.
 | 10 | `N` | 21 | `BrowInRight` | 32 | head yaw |
 
 Brow values reach 1.34 in vanilla files.
+
+## Creature slots
+
+Each creature slot sets one number variable of the creature's behaviour graph. The race's `PHTN`
+entries give the names, in record order. Case does not matter.
+
+| Slot | Dragon and hagraven | Riekling (`DLC2RieklingRace`) |
+| ---: | --- | --- |
+| 0 | `LipBigAah` | `LipAA` |
+| 1 | `LipDST` | `LipDST` |
+| 2 | `LipEee` | `LipEE` |
+| 3 | `LipFV` | `LipFF` |
+| 4 | `LipK` | `LipK` |
+| 5 | `LipL` | `LipL` |
+| 6 | `LipR` | `LipR` |
+| 7 | `LipTh` | `LipTh` |
+
+The names come only from the actor's own race. A race without `PHTN`, such as
+`DLC2ThirskRieklingRace`, moves no variable, and its parent race (`NAM8`, `RNAM`) is not asked. A
+slot past the 16 of a row always gets 0. When the rows move is on the [lip
+sync](../animation/lip-sync.md#creature-mouths) page. In the graph, each variable picks the point
+in time of its own small clip, such as `Phoneme_BigAah`, and a smoothed copy of it is that clip's
+blend weight. The dragon graph turns the layer on when a lip value is above 0 and the dragon does
+not want to shout.

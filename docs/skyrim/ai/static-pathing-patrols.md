@@ -81,7 +81,8 @@ at its movement type's rotate speed ([NPC path following](navigation.md#npc-path
 horse cannot step sideways.
 
 A walker more than 5R from the curve gets an off-path result. A static path ignores every such
-report, so it changes nothing.
+report, so it changes nothing. A navmesh walker reacts to it
+([off the path](navigation.md#off-the-path)).
 
 A walker that stands near a later part of the curve can jump there: if it gets 10 or more units
 off its own part, for example at the sharp turn of a walk back or after a push, a nearer point on
@@ -89,6 +90,29 @@ a later segment wins. This is a side effect of the search rule, not a rule to av
 
 A static patrol runs at any AI process level. A walker whose 3D is not loaded, or that is not in
 full AI mode, is placed along the curve without collision.
+
+## Slowing at the end
+
+The walker slows down before the end of the path. With d the distance left and a the deceleration of
+its movement type, its top speed is
+
+```text
+top speed = sqrt(5² + 2 x a x d)
+```
+
+The wanted speed stays at or below this. The real speed changes in one frame by at most the
+acceleration, or the deceleration, times the frame time.
+
+A path over the navmesh slows down in the same way. The distance left is measured along the path. Where
+the walker must stop at a door or a jump link, it brakes for that point. A race's time for
+acceleration, deceleration, or turning of 0.0001 or less counts as 1 s.
+
+Example: with a deceleration of 200 and 100 units left, the top speed is sqrt(25 + 40000) = 200
+units per second.
+
+A walker past the end line keeps its last direction and brakes until it is slower than 5 units per
+second. Then it has arrived. It has also arrived when it is slower than 5 and within 1 unit of the
+end.
 
 ## Start-moving animation
 

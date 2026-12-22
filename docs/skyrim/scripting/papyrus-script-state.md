@@ -1,8 +1,8 @@
 ---
 type: Game Behaviour
 title: Papyrus script state
-description: What DisablePlayerControls and EnablePlayerControls lock in the game, and when a locked
-  Activate shows its message.
+description: What DisablePlayerControls and EnablePlayerControls lock in the game, when a locked
+  Activate shows its message, the order of added forms, crime factions, and the stealth meter flag.
 tags: [engine, papyrus, save]
 ---
 
@@ -53,3 +53,47 @@ Activate shows the message once every 5 s.
 and `Revert` the same way, and each added entry keeps its level and, for `LeveledItem`, its count.
 The leveled roll reads the added entries ([leveled
 lists](../items/leveled-lists.md#script-changes)).
+
+`FormList.GetAt(index)` counts from 0 through three groups, in this order:
+
+1. the references and the forms made in play that a script added, in the order they were added;
+2. the forms of the record, in record order;
+3. the ordinary plugin forms that a script added, in the order they were added.
+
+Example: a list's record holds an iron sword and a steel sword. A script adds a gold ring, then a
+placed chest, then a silver ring. Index 0 is the chest, 1 the iron sword, 2 the steel sword, 3 the
+gold ring, and 4 the silver ring.
+
+## Crime faction
+
+`Actor.SetCrimeFaction(akFaction)` replaces the crime faction of the actor's record.
+
+- `None` leaves the actor without a crime faction. The record's `CRIF` does not answer again.
+- A faction that does not track crime is ignored, and nothing changes.
+- A faction that tracks crime becomes the crime faction. An actor that is not a member joins it at
+  rank 1, and a member keeps its rank.
+- The actor stays in every faction it was in, also after `None`.
+
+Example: a Whiterun guard gets `SetCrimeFaction(None)`. `GetCrimeFaction` then returns `None`.
+
+## Stealth meter flag
+
+`Actor.SetNotShowOnStealthMeter(true)` leaves the actor out of the test for the highest detection of
+the player. The player's teammates and the actors the player commands are left out by the same test.
+These read it:
+
+- the sneak eye out of combat, and the Sneak skill gained there;
+- the theft test when the player picks up an item or harvests a plant;
+- the crime of picking a lock;
+- the witness test when the player changes into a beast form.
+
+The actor's own detection, combat, and the sneak eye during combat do not read it.
+
+The test only answers "does anybody notice the player?". When the answer is yes, the game picks a
+victim and asks each nearby actor for its own detection. So a flagged actor is a witness when somebody
+else notices the player too, and it can be the victim. When the thing has one owner, a unique person,
+the game asks that person directly, flag or not.
+
+Example: the only person in a shop has the flag, and a faction owns the shop. The sneak eye stays
+closed and a stolen plate has no witness, but the person still sees the player and can still attack.
+When that person alone owns the plate and is unique, the person is a witness.

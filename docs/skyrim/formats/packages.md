@@ -77,17 +77,21 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 - **Offers services and continue if the player is near (`0x1` and `0x200`).** The game reads
   these two bits only together, on the running copy, and acts only when both are set:
   - They work on a package that runs in a cell the actor owns. The cell's owner is then the
-    actor's own `NPC_` base, or a faction in which the actor has the needed rank.
+    actor's own `NPC_` base, or a faction in which the actor has the needed rank. A cell without its
+    own owner takes that of its encounter zone.
   - While the actor stays at the High [AI process level](../ai/ai-process-levels.md), so near the
     player, the flag ends nothing and the package goes on. When the actor goes to the Middle High
     level, the package ends once and the actor picks again. That happens when the player goes
     away, and also when the actor comes up from a lower level. The pick is an ordinary one, so
     the same package can win and start again from its beginning. A package of the game's own kind
     21 is not ended this way.
-  - A procedure step in such a cell, with an actor as its target, can end at that target.
-  - The game does not give the actor a package of its own making while one with both bits runs.
-    Such a package has a radius of 200, or 3,000 in a second mode, and copies the weapon drawn
-    bit of the package it replaces.
+  - The game has a package of its own making that stays with the player and looks at them. It is
+    given after a greeting, during a talk, and for a follower's order. Its radius is 200 for the
+    order and 3,000 otherwise, and it copies the weapon drawn bit of the package it covers. Most
+    actors take it only at certain steps. The two bits remove that limit.
+  - While that package runs over one with both bits, in a cell the actor owns and with a clear line
+    of sight to its target, its follow step gets no path. So a shopkeeper stays at the counter and
+    turns the head to the player.
 - **Always sneak.** Each update of an actor that is not the player sets whether it sneaks, and
   changes its stance at once when that differs. Out of combat it sneaks when a script forces it,
   when its running package has the flag, or when it is the player's teammate (a follower) and the
@@ -196,6 +200,13 @@ or within `fAIAcquireObjectDistance` (4,000) without one. xEdit names kinds 10 a
 
 - Kind 1 ignores the radius.
 - Kinds 2 and 3 use a radius of at least `fAIDistanceRadiusMinLocation` (100).
+- Kind 6 reads the links (`XLKR`) of the actor that runs the package, also one that a script set. It
+  takes the first link with exactly the keyword of the `PLDT`, or the link without a keyword when the
+  `PLDT` names none. It follows one link only, and never falls back to another link. Without a link
+  there is no place, and a procedure that needs one fails at that step.
+- A procedure looks up a kind 6 reference when it starts and then keeps it, so the place follows the
+  reference. A link changed by a script counts at the next start, or when the old reference is gone.
+  The test whether the actor is in the package's location reads the link each time.
 - Kinds 8 and 9 fall back to the actor itself, with the `PLDT` radius, when the package has no
   owner quest or the alias is missing or empty.
 - Kind 11 asks the data input with that index for a reference, with the actor, the package, and

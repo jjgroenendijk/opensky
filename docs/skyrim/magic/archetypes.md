@@ -119,15 +119,29 @@ same rule with numbers: magnitude 9 works on "Creatures and people up to level 9
 Turn Undead "is hard-coded to require that the target have the ActorTypeUndead keyword". The
 keyword is looked for on the actor's `NPC_` record and on its race.
 
-Calm also stops combat. Frenzy on an actor in combat first stops that combat. The end of Frenzy
-stops the actor's fights and the fights of others against it. The actions that break
-invisibility also end Etherealize.
+Calm also stops combat. Frenzy on an actor in combat first stops that combat: the actor leaves its
+combat group and forgets its targets. Then its Aggression rises, and it finds new targets by normal
+detection. Others that fight it keep it as their target. When Frenzy ends while the actor is in
+combat, its fight stops again, every combat group drops it as a target, and every loaded actor that
+flees from it forgets it. When it is not in combat then, only its Aggression goes back. The actions
+that break invisibility also end Etherealize. An attacker that fights others too fights on: only the
+one actor leaves its group's target list. A fleeing actor flees until no foe is left on its list.
 
-Calm and Frenzy at once: each effect adds its own share to Aggression when it starts. The share
-is the wanted value minus the Aggression at that moment; Calm wants -1 and Frenzy wants 3. So the
-later one wins while both run. When one ends, only its own share is taken away. So when the later
-one ends first, the result of the earlier one is back. When the earlier one ends first, the sum
-can fall below -1 or rise above 3.
+An effect with the "dispel effects with these keywords" flag ends every other effect on its target
+that shares a keyword, at the moment it is added and before it starts. Effects of the same spell
+stay. All normal Calm and Frenzy effects have the keyword `MagicInfluence`, and Calm has the flag.
+So Calm on a frenzied actor works in this order:
+
+1. Frenzy ends at once, with the end steps above, while the fight still goes on.
+2. Calm starts at the target's next effect update. It stops a fight that still runs, takes the target
+   out of all combat groups, and changes Aggression.
+
+Calm and Frenzy run at once only when the Calm has no keyword, as in `MQ201` and two Dragonborn
+book effects. Calm then stops the fight, and Frenzy goes on. Each effect adds its own share to
+Aggression when it starts. The share is the wanted value minus the Aggression at that moment; Calm
+wants -1 and Frenzy wants 3. So the later one wins while both run. When one ends, only its own
+share is taken away. So when the later one ends first, the result of the earlier one is back. When
+the earlier one ends first, the sum can fall below -1 or rise above 3.
 
 Example: Aggression is 1. Frenzy adds 2, so it is 3. Calm then adds -4, so it is -1. Frenzy ends
 and takes away 2, so it is -3. Calm ends, and it is 1 again.

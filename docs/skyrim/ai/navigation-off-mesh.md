@@ -127,17 +127,30 @@ triangle, outside a known unreachable place, asks for the path again every 0.25 
 waits until 1 s has passed since the advance began, and the advance fails. The fighter does not
 move in that time.
 
-A failed advance gives the target an unreachable distance: the advance's inner radius plus the
-weapon reach. While it is set, a weapon or spell whose reach plus both bodies' sizes does not go
-past that distance counts as out of range. So the fighter equips a bow or a ranged spell if it has
-one. The ranged movement takes over when the chosen item's reach minus the bodies' sizes is over
-1,024 units. A fighter with no ranged item keeps advancing: it stands, tries again, and fails
-again about once a second. Every 3 s the game tests a path to the target, and clears the mark
-when the path's end comes within the two bodies' radii of the target.
+A failed advance gives the target an unreachable distance: the advance's [inner
+radius](#the-inner-radius), plus the greatest reach of the present weapon, plus both bodies' sizes.
+While it is set, a weapon or spell whose greatest reach plus both bodies' sizes is not more than
+that distance counts as out of range. Equal is out. One case stays in range: a weapon whose least
+reach plus both sizes is already at or past that distance. So the fighter equips a bow or a ranged
+spell if it has one. The ranged movement takes over when the chosen item's reach minus the bodies'
+sizes is over 1,024 units. A fighter with no ranged item keeps advancing: it stands, tries again,
+and fails again about once a second. Every 3 s the game tests a path to the target, and clears the
+mark when the path's end comes within the two bodies' radii of the target.
 
-Example: a bandit with a sword and a bow stands in a cell with no navmesh. Its advance fails
-after 1 s. The target becomes unreachable at the sword's goal distance, the sword is out of
-range, and the bandit draws its bow. A wolf has no ranged item, so it stands and retries.
+Example: a bandit with a sword and a bow stands in a cell with no navmesh. Its advance fails after
+one second. The sword reaches 141 units, the two sizes add up to 40, and the inner radius is 0. So the
+unreachable distance is 181. The sword reaches exactly 181 with the sizes, so it is out of range,
+and the bandit draws its bow. A wolf has no ranged item, so it stands and retries.
 
 Every walking actor follows these rules; the advance tests no race. Only fliers have their own
 branch.
+
+### The inner radius
+
+The inner radius of an advance is `fCombatAdvanceInnerRadiusMax` (256) times the defensive
+multiplier minus the offensive multiplier of the combat style. It is 0 when that is 0 or less. In
+the player's fight, the offensive value is lowered when many fight one target. The radius is also 0:
+
+- against a staggered target;
+- when the fighter was last hurt more than 10 s ago;
+- when the fighter's own reach and the enemy's reach differ by more than the inner radius.
