@@ -61,8 +61,21 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     public private(set) var resolvedDistance = orbitDistance
     /// True when the last resolve was shortened by world geometry.
     public private(set) var isCollisionLimited = false
+    /// The eye of the last resolve, and where it would sit with nothing in the way.
+    private var lastEye: ResolvedEye?
+
+    private struct ResolvedEye: Equatable {
+        let resolved: SIMD3<Float>
+        let wanted: SIMD3<Float>
+    }
 
     public init() {}
+
+    /// Where the camera wanted the eye it resolved to `eye`, or nil when another camera
+    /// holds the view.
+    public func wantedEye(resolvedTo eye: SIMD3<Float>) -> SIMD3<Float>? {
+        lastEye.flatMap { $0.resolved == eye ? $0.wanted : nil }
+    }
 
     /// The point the camera orbits for a capsule standing at `feetPosition`.
     public static func pivot(feetPosition: SIMD3<Float>) -> SIMD3<Float> {
@@ -125,6 +138,7 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         )
         resolvedDistance = result.distance
         isCollisionLimited = result.isCollisionLimited
+        lastEye = ResolvedEye(resolved: result.position, wanted: pivot + offset)
         return result.position
     }
 
@@ -133,5 +147,6 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     public mutating func reset() {
         resolvedDistance = Self.orbitDistance
         isCollisionLimited = false
+        lastEye = nil
     }
 }

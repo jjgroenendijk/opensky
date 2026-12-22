@@ -12,6 +12,8 @@ public struct RenderFrameInput {
     public var movementMode = CameraMovementMode.fly
     /// What the actor camera fade tests this frame; nil holds every fade as it is.
     public var actorCameraScene: ActorCameraFade.Scene?
+    /// The actors whose magic or scripts change how solid they draw, by their reference.
+    public var actorLooks: [UInt32: ActorCameraFade.Look] = [:]
     public var fovYRadians = FirstPersonCamera.defaultFOVYRadians
     /// A camera mesh's horizontal view; the renderer turns it into `fovYRadians`
     /// for the drawable's aspect. Nil keeps `fovYRadians`.

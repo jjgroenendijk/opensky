@@ -68,6 +68,18 @@ struct PapyrusNativeScriptStateTests {
         #expect(state(fixture)?.flag(ScriptedStateName.ghost) == false)
     }
 
+    /// `SetAlpha` keeps the alpha and whether this call asked for a fade.
+    @Test func setAlphaKeepsTheAlphaAndTheFade() throws {
+        let fixture = try Fixture.make()
+        #expect(call(fixture, "Actor", "SetAlpha", [.float(0.25), .boolean(true)])
+            == .returned(.none))
+        #expect(state(fixture)?.value(ScriptedStateName.alpha) == 0.25)
+        #expect(state(fixture)?.flag(ScriptedStateName.alphaFades) == true)
+        #expect(call(fixture, "Actor", "SetAlpha", [.float(1)]) == .returned(.none))
+        #expect(state(fixture)?.value(ScriptedStateName.alpha) == 1)
+        #expect(state(fixture)?.flag(ScriptedStateName.alphaFades) == nil)
+    }
+
     @Test func valuesAndFormLinksReadBack() throws {
         let fixture = try Fixture.make()
         let door = fixture.handle(Fixture.doorID)
