@@ -37,9 +37,9 @@ extension WorldAudioEngine {
         }
     }
 
-    /// Says whether the voice of `id` is the player's dialogue partner now. A change fades.
-    public func setDialoguePartner(_ isPartner: Bool, ofSource id: Int) {
-        sources.first { $0.id == id }?.isDialoguePartner = isPartner
+    /// Says where the speaker of `id` stands now. A change of level fades.
+    public func setStanding(_ standing: VoiceStanding, ofSource id: Int) {
+        sources.first { $0.id == id }?.standing = standing
     }
 
     /// Notes a voice that has just started, at the level it starts with.
@@ -49,14 +49,12 @@ extension WorldAudioEngine {
     }
 
     private func voice(_ source: ActiveAudioSource) -> VoiceMix.Voice {
-        let hasPlace = !source.hasNoCategory
-            && (source.isPositional || source.attenuation != nil)
         let played = playbackClockSeconds - source.startClockSeconds
         return VoiceMix.Voice(
             id: source.id,
-            distance: hasPlace ? simd_distance(source.worldPosition, listenerWorldPosition) : nil,
+            distance: source.standing.feet.map { simd_distance($0, listenerWorldPosition) },
             secondsLeft: source.voiceSeconds.map { $0 - played },
-            isDialoguePartner: source.isDialoguePartner
+            isDialoguePartner: source.standing.isDialoguePartner
         )
     }
 
@@ -66,14 +64,14 @@ extension WorldAudioEngine {
     private func voiceLevel(
         of source: ActiveAudioSource, in mix: SoundCategoryMix
     ) -> SoundCategoryLevel {
-        guard !source.hasNoCategory else { return SoundCategoryLevel(gain: 1, paused: false) }
+        guard !source.standing.hasNoCategory else { return SoundCategoryLevel(gain: 1, paused: false) }
         let voice = voiceMix.level(of: source.id)
         let partner = mix.level(of: mix.roles[.dialogueVoice])
         let other = mix.level(of: mix.roles[.nonDialogueVoice])
         let share = voice.partnerShare
         return SoundCategoryLevel(
             gain: voice.gain * (partner.gain * share + other.gain * (1 - share)),
-            paused: source.isDialoguePartner ? partner.paused : other.paused
+            paused: source.standing.isDialoguePartner ? partner.paused : other.paused
         )
     }
 

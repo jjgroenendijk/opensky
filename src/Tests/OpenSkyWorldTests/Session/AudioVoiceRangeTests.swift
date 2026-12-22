@@ -122,6 +122,29 @@ struct AudioVoiceRangeTests {
         #expect(inHead?.attenuation == nil)
     }
 
+    /// The feet count for an actor through any model, and never for a thing or a line in the
+    /// player's head. The player's flat voice goes with the dialogue partner's.
+    @MainActor
+    @Test func anActorCountsByItsFeetAndAThingNever() throws {
+        let world = FakeSpeakerWorld()
+        world.audioWorldData = try EffectRecordsOnly(effectRecords: Self.records())
+        world.feet = SIMD3(1, 2, 3)
+        let audio = AudioCoordinator(world: world)
+        let noCategory = VoiceStanding(hasNoCategory: true)
+        let feet = VoiceStanding(feet: world.feet)
+        #expect(audio.standing(of: Self.speaker, options: .standard) == feet)
+        let inHead = SpokenLineOptions.standard.inPlayersHead()
+        #expect(audio.standing(of: Self.speaker, options: inHead) == noCategory)
+        #expect(audio.standing(of: .player, options: .standard).isDialoguePartner)
+        let own = SpokenLineOptions(outputModel: FormID(0x42))
+        #expect(!audio.standing(of: .player, options: own).isDialoguePartner)
+        world.partner = Self.speaker
+        #expect(audio.standing(of: Self.speaker, options: .standard).isDialoguePartner)
+        world.partner = nil
+        world.isThing = true
+        #expect(audio.standing(of: Self.speaker, options: .standard) == noCategory)
+    }
+
     /// A speaker that is no actor has no head, so its voice comes from its place.
     @MainActor
     @Test func aThingSpeaksFromItsPlace() {
@@ -129,17 +152,6 @@ struct AudioVoiceRangeTests {
         world.feet = SIMD3(1, 2, 3)
         let audio = AudioCoordinator(world: world)
         #expect(audio.voicePosition(of: Self.speaker, options: .standard) == SIMD3(1, 2, 3))
-    }
-
-    @MainActor
-    @Test func aThingAndALineInThePlayersHeadHaveNoSoundCategory() {
-        let world = FakeSpeakerWorld()
-        let audio = AudioCoordinator(world: world)
-        #expect(!audio.hasNoSoundCategory(Self.speaker, options: .standard))
-        let inHead = SpokenLineOptions.standard.inPlayersHead()
-        #expect(audio.hasNoSoundCategory(Self.speaker, options: inHead))
-        world.isThing = true
-        #expect(audio.hasNoSoundCategory(Self.speaker, options: .standard))
     }
 
     private static func records() throws -> EffectRecordStore {

@@ -17,7 +17,7 @@ The game's sound categories are on [the Skyrim page](../../skyrim/audio/sound-mi
 | `PIMC` | Pauses at once in menu mode |
 | `PDLC` | Pauses while a loading screen shows |
 | `SFDC` | Falls to `SoundCategoryMix.dialogueDuckLevel` during a conversation |
-| `NDSC` | Holds every voice except the dialogue partner's; `VoiceMix` sets their levels |
+| `NDSC` | Holds every voice except the dialogue partner's and the player's flat one; `VoiceMix` sets their levels |
 | `MDSC` | Falls to `SoundCategoryMix.musicDuckLevel` during a conversation, over `fMusicDuckingSeconds`, and comes back over `fMusicUnDuckingSeconds` |
 | `SMSC` | Silent while the skills menu is open |
 | `TSSC` | Its sounds start at a pitch that follows the speed of time |
@@ -57,14 +57,20 @@ them.
 
 ## Voices
 
-`VoiceMix` applies the [highlighting of near voices](../../skyrim/animation/lip-sync.md#what-stops-a-line).
-Each frame it gets every playing voice with its distance from the listener and the seconds it has
-left. A near voice in its last half second no longer turns the others down, but it keeps its own
-level to the end. A voice that starts while a near one plays starts turned down, with no fade.
+`VoiceMix` applies the [highlighting of near
+voices](../../skyrim/animation/lip-sync.md#what-stops-a-line). Each frame it gets every playing
+voice with the listener's distance to the speaker's feet and the seconds it has left. A near voice
+in its last half second no longer turns the others down, but it keeps its own level to the end. A
+voice that starts while a near one plays starts turned down, with no fade.
 
 When a talking actor becomes the dialogue partner, `VoiceMix` moves its share from `NDSC` to `DDSC`.
-In between, the voice sounds with a part of each category's level. A line the partner starts later is
-in `DDSC` from its first moment.
+In between, the voice sounds with a part of each category's level. A line the partner starts later
+is in `DDSC` from its first moment.
+
+`AudioCoordinator` gives each voice a `VoiceStanding`: the feet of the actor that speaks, whether it
+belongs in `DDSC`, and whether it has no sound category at all. A talking object and a line in the
+player's head have no feet there and no category. The player's own flat voice is in `DDSC`, like the
+partner's.
 
 ## Rumble
 

@@ -36,7 +36,8 @@ struct WorldAudioEngineVoiceMixTests {
             fuzData: FUZFixture.file(
                 audio: XWMFixture.file(packetCount: 4, blockAlign: 1487, channelCount: 1)
             ),
-            name: "line", worldPosition: position, isDialoguePartner: isPartner
+            name: "line", worldPosition: position,
+            standing: VoiceStanding(feet: position, isDialoguePartner: isPartner)
         )
         let source = try #require(engine.sources.first { $0.id == playback.sourceID })
         // Past the half second before its end, in which a voice stops being near.
@@ -49,7 +50,9 @@ struct WorldAudioEngineVoiceMixTests {
         let engine = try Self.engine()
         let source = try Self.play(engine, at: SIMD3(900, 0, 0))
         #expect(abs(engine.mixLevel(of: source).gain - Self.otherVolume) < 1e-4)
-        engine.setDialoguePartner(true, ofSource: source.id)
+        engine.setStanding(
+            VoiceStanding(feet: SIMD3(900, 0, 0), isDialoguePartner: true), ofSource: source.id
+        )
         engine.advanceSoundMix(SoundMixInputs(), seconds: 0.5)
         let halfway = (Self.partnerVolume + Self.otherVolume) / 2
         #expect(abs(engine.mixLevel(of: source).gain - halfway) < 1e-4)
@@ -81,8 +84,8 @@ struct WorldAudioEngineVoiceMixTests {
             fuzData: FUZFixture.file(
                 audio: XWMFixture.file(packetCount: 4, blockAlign: 1487, channelCount: 1)
             ),
-            name: "thing", worldPosition: SIMD3(100, 0, 0), isDialoguePartner: true,
-            hasNoCategory: true
+            name: "thing", worldPosition: SIMD3(100, 0, 0),
+            standing: VoiceStanding(isDialoguePartner: true, hasNoCategory: true)
         )
         let thing = try #require(engine.sources.first { $0.id == playback.sourceID })
         thing.voiceSeconds = 10
