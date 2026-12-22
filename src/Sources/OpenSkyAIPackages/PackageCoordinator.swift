@@ -105,6 +105,10 @@ public protocol PackageWorld: AnyObject {
     func packageActorFlies(_ actor: ReferenceKey) -> Bool
     /// A sandbox activity's time ran out, so the actor lets go of its idle marker.
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)
+    /// The cell the actor stands in, when the actor owns it: the owner is its own `NPC_`
+    /// base, or a faction in which it has the needed rank.
+    func packageOwnedCell(of actor: ReferenceKey) -> CellSceneLocation?
+    func isPackageCellLoaded(_ cell: CellSceneLocation) -> Bool
     /// The actor crouches or stands up, whether it moves or not.
     func setPackageActorSneaking(_ actor: ReferenceKey, sneaks: Bool)
 }
@@ -268,7 +272,9 @@ public final class PackageCoordinator {
     static let departureGraceFrames = PackageAbsence.graceFrames
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)
-    private var absences: [ReferenceKey: PackageAbsence] = [:]
+    private(set) var absences: [ReferenceKey: PackageAbsence] = [:]
+    /// The actors that offer services in a cell they own while the player is near.
+    var services: [ReferenceKey: OwnedCellService] = [:]
     /// One condition context for every actor in one `advance(by:)`. A context walks every
     /// loaded reference, and a cell of new actors built one per actor in a frame.
     private var frameContext: ConditionContext?
@@ -517,7 +523,7 @@ extension PackageCoordinator {
             }
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
             host.absences = host.absences.filter { bases[$0.key] == nil }
-            depart(change.departed, delta: delta, runtime: &runtime)
+            let ended = depart(change.departed, delta: delta, runtime: &runtime)
             for arrival in change.arrived {
                 let roll = world.packageLeveledRoll(of: arrival.actor, base: arrival.base)
                 guard
@@ -546,6 +552,9 @@ extension PackageCoordinator {
             host.applySituations(to: &runtime, clock: clock, delta: delta, context: live)
             runtime.advance(clock: clock, frameSeconds: delta) { _ in live() }
             host.runtime = runtime
+            for (actor, package) in ended {
+                world.reportProcedure(.end, actor: actor, package: package)
+            }
             host.placeArrivals(change.arrived.map(\.actor), clock: clock)
             if let offscreenWorld = world as? any OffscreenScheduleWorld {
                 offscreen.advance(
@@ -555,12 +564,15 @@ extension PackageCoordinator {
             }
             host.advanceTrees(by: delta)
             host.applyStances()
+            host.noteServices()
         }
 
-        /// An actor away for the departure grace leaves the package runtime.
+        /// An actor away for the departure grace leaves the package runtime. Returns the
+        /// service packages that end with it.
         private func depart(
             _ departed: [ReferenceKey], delta: Float, runtime: inout ActorPackageRuntime
-        ) {
+        ) -> [(actor: ReferenceKey, package: Package)] {
+            var ended: [(actor: ReferenceKey, package: Package)] = []
             for actor in departed {
                 var away = host.absences[actor] ?? PackageAbsence()
                 away.seconds += delta
@@ -568,6 +580,9 @@ extension PackageCoordinator {
                 host.absences[actor] = away
                 guard away.isDeparture else { continue }
                 host.absences[actor] = nil
+                if let package = host.takeEndedService(of: actor) {
+                    ended.append((actor, package))
+                }
                 runtime.unregister(actor: actor)
                 host.registeredActors.removeValue(forKey: actor)
                 host.executions.removeValue(forKey: actor)
@@ -577,21 +592,7 @@ extension PackageCoordinator {
                 host.mounts.removeValue(forKey: actor)
                 host.movement.drop(actor)
             }
+            return ended
         }
-    }
-}
-
-/// How long an actor has been missing from the resident cells. A walking actor leaves
-/// residency for a few frames while it moves into the next cell, and for many more while a
-/// grid shift queues cell builds; an absence shorter than both limits keeps its package.
-nonisolated struct PackageAbsence: Equatable, Sendable {
-    static let graceSeconds: Float = 1
-    static let graceFrames = 120
-
-    var seconds: Float = 0
-    var frames = 0
-
-    var isDeparture: Bool {
-        seconds >= Self.graceSeconds && frames >= Self.graceFrames
     }
 }

@@ -3,6 +3,7 @@
 public import OpenSkyConditions
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `CrimePort`.
@@ -19,6 +20,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var crimeOwnerResult: ReferenceOwner?
     public var isOwnerOrFriendCalls: [(key: ReferenceKey, cell: FormID)] = []
     public var isOwnerOrFriendResult = false
+    public var ownedCellCalls: [ReferenceKey] = []
+    public var ownedCellResult: CellSceneLocation?
     public var crimeTextsValue: CrimeTexts?
     public var isPlayerPursued = false
     public var isPlayerTrespassing = false
@@ -112,6 +115,11 @@ nonisolated extension FakeCrimePort {
     public func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool {
         isOwnerOrFriendCalls.append((key: key, cell: cell))
         return isOwnerOrFriendResult
+    }
+
+    public func ownedCell(of key: ReferenceKey) -> CellSceneLocation? {
+        ownedCellCalls.append(key)
+        return ownedCellResult
     }
 
     public var crimeTexts: CrimeTexts {
