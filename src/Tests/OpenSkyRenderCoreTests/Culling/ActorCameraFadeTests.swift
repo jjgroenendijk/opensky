@@ -37,12 +37,19 @@ struct ActorCameraFadeTests {
         )
     }
 
+    nonisolated private static func shown(_: UInt32) -> ActorCameraFade.Drawing {
+        .inView
+    }
+
     private static func run(
         _ fade: inout ActorCameraFade, _ scene: ActorCameraFade.Scene?, seconds: Float,
-        looks: [UInt32: ActorCameraFade.Look] = [:]
+        looks: [UInt32: ActorCameraFade.Look] = [:],
+        drawing: (UInt32) -> ActorCameraFade.Drawing = Self.shown
     ) {
         for _ in 0 ..< Int((seconds / frame).rounded()) {
-            fade.advance(scene: scene, looks: looks, seconds: frame)
+            fade.advance(
+                scene: scene, looks: looks, seconds: frame, drawing: drawing
+            )
         }
     }
 
@@ -123,7 +130,9 @@ struct ActorCameraFadeTests {
     @Test func theDrawnAlphaMovesAtMostATenthInAFrame() {
         var fade = ActorCameraFade()
         let inside = Self.scene(eye: SIMD3(0, -70, 100), actors: [Self.actor(7, x: 0, y: -80)])
-        fade.advance(scene: inside, looks: [:], seconds: 1)
+        fade.advance(
+            scene: inside, looks: [:], seconds: 1, drawing: Self.shown
+        )
         #expect(abs((fade.fadeOuts[7] ?? 0) - 0.1) < 1e-5)
     }
 
@@ -141,7 +150,7 @@ struct ActorCameraFadeTests {
     }
 
     private static func look(
-        invisibility: Float = 0, script: Float = 1, fades: Bool = false, minimum: Float = 0
+        invisibility: Float = 0, script: Float? = nil, fades: Bool = false, minimum: Float = 0
     ) -> ActorCameraFade.Look {
         var look = ActorCameraFade.Look()
         look.invisibility = invisibility
@@ -172,10 +181,47 @@ struct ActorCameraFadeTests {
     /// A script call without a fade puts the drawn alpha on its target at once.
     @Test func aScriptAlphaWithoutAFadeJumps() {
         var fade = ActorCameraFade()
-        fade.advance(scene: nil, looks: [7: Self.look(script: 0.25)], seconds: Self.frame)
+        fade.advance(
+            scene: nil, looks: [7: Self.look(script: 0.25)], seconds: Self.frame,
+            drawing: Self.shown
+        )
         #expect(abs((fade.fadeOuts[7] ?? 0) - 0.75) < 1e-5)
-        fade.advance(scene: nil, looks: [7: Self.look(script: 1)], seconds: Self.frame)
+        fade.advance(
+            scene: nil, looks: [7: Self.look(script: 1)], seconds: Self.frame, drawing: Self.shown
+        )
         #expect(fade.fadeOuts.isEmpty)
+    }
+
+    /// A new model starts whole: it jumps to an alpha set without a fade, and moves to one
+    /// set with a fade.
+    @Test func aNewModelFollowsTheScriptAlphaAgain() {
+        for fades in [false, true] {
+            var fade = ActorCameraFade()
+            let looks = [UInt32(7): Self.look(script: 0, fades: fades)]
+            Self.run(&fade, nil, seconds: 1.1, looks: looks)
+            #expect(fade.fadeOuts[7] == 1)
+            Self.run(&fade, nil, seconds: Self.frame, looks: looks) { _ in .noModel }
+            #expect(fade.fadeOuts.isEmpty)
+            Self.run(&fade, nil, seconds: Self.frame, looks: looks)
+            #expect(abs((fade.fadeOuts[7] ?? 0) - (fades ? Self.frame : 1)) < 1e-5)
+        }
+    }
+
+    /// Only a frame that draws the actor moves its drawn alpha.
+    @Test func anActorOutOfViewKeepsItsDrawnAlpha() {
+        var fade = ActorCameraFade()
+        let looks = [UInt32(7): Self.look(script: 0, fades: true)]
+        Self.run(&fade, nil, seconds: 0.5, looks: looks)
+        let before = fade.fadeOuts[7]
+        Self.run(&fade, nil, seconds: 1, looks: looks) { _ in .outOfView }
+        #expect(before != nil)
+        #expect(fade.fadeOuts[7] == before)
+        // An alpha set without a fade while out of view holds in the next drawn frame.
+        let jump = [UInt32(7): Self.look(script: 0.25)]
+        Self.run(&fade, nil, seconds: 1, looks: jump) { _ in .outOfView }
+        #expect(fade.fadeOuts[7] == before)
+        Self.run(&fade, nil, seconds: Self.frame, looks: jump)
+        #expect(abs((fade.fadeOuts[7] ?? 0) - 0.75) < 1e-5)
     }
 
     /// The camera's fade amount multiplies with the script's alpha.
@@ -219,7 +265,9 @@ struct ActorCameraFadeTests {
         Self.run(&fade, Self.scene(eye: SIMD3(0, -70, 100), actors: near), seconds: 1.1)
         #expect(fade.fadeOuts[7] == 1)
         let firstPerson = Self.scene(eye: SIMD3(0, -70, 100), actors: near, camera: .holdsFades)
-        fade.advance(scene: firstPerson, looks: [:], seconds: Self.frame)
+        fade.advance(
+            scene: firstPerson, looks: [:], seconds: Self.frame, drawing: Self.shown
+        )
         #expect(fade.chosen == nil)
         Self.run(&fade, firstPerson, seconds: 1.1)
         #expect(fade.fadeOuts[7] == nil)
@@ -241,7 +289,9 @@ struct ActorCameraFadeTests {
         Self.run(&fade, inside, seconds: 1.1)
         Self.run(&fade, Self.scene(eye: SIMD3(0, 200, 150), actors: near), seconds: 0.25)
         // Back inside while its amount is still rising: not held this frame.
-        fade.advance(scene: inside, looks: [:], seconds: Self.frame)
+        fade.advance(
+            scene: inside, looks: [:], seconds: Self.frame, drawing: Self.shown
+        )
         #expect(fade.chosen == nil)
         Self.run(&fade, inside, seconds: 0.4)
         #expect(fade.chosen == 7)

@@ -34,6 +34,16 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         case frozen
     }
 
+    /// What the renderer has of an actor this frame.
+    public enum Drawing: Equatable, Sendable {
+        /// Its model is in the view, so its drawn alpha moves.
+        case inView
+        /// Its model is out of the view, so its drawn alpha stays where it is.
+        case outOfView
+        /// It has no model. The next one starts fully shown.
+        case noModel
+    }
+
     /// Everything one frame's choice reads.
     public struct Scene: Equatable, Sendable {
         public var camera: Camera
@@ -63,9 +73,10 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
     public struct Look: Equatable, Sendable {
         /// The Invisibility actor value; 100 hides the actor.
         public var invisibility: Float = 0
-        /// `Actor.SetAlpha`.
-        public var scriptAlpha: Float = 1
-        /// The script asked for a fade; without one the drawn alpha jumps.
+        /// `Actor.SetAlpha`; nil when no script set one.
+        public var scriptAlpha: Float?
+        /// The script asked for a fade; without one the drawn alpha jumps, and jumps again
+        /// for each new model.
         public var scriptFades = false
         /// The least alpha the actor draws with: `playerMinimumAlpha` for the player.
         public var minimumAlpha: Float = 0
@@ -73,7 +84,7 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         public init() {}
 
         var alpha: Float {
-            (1 - 0.01 * simd_clamp(invisibility, 0, 100)) * simd_clamp(scriptAlpha, 0, 1)
+            (1 - 0.01 * simd_clamp(invisibility, 0, 100)) * simd_clamp(scriptAlpha ?? 1, 0, 1)
         }
     }
 
@@ -85,12 +96,22 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         var alpha: Float = 1
         var seconds: Float
         var minimumAlpha: Float
-        /// The script alpha of the last step, to tell a new one.
-        var scriptAlpha: Float = 1
+        /// The script alpha this model was last drawn with, to tell a new one.
+        var scriptAlpha: Float?
 
         /// Not fading out, and not still fading back in.
         var isNormal: Bool {
             !isFadingOut && amount >= 1
+        }
+
+        /// Moves the drawn alpha one drawn frame towards what the amount and `look` ask for.
+        mutating func follow(_ look: Look, seconds: Float) {
+            let target = max(amount * look.alpha, minimumAlpha, look.minimumAlpha)
+            let jumps = look.scriptAlpha != scriptAlpha && !look.scriptFades
+            scriptAlpha = look.scriptAlpha
+            let move = jumps
+                ? 1 : min(seconds * ActorCameraFade.alphaPerSecond, ActorCameraFade.alphaPerFrame)
+            alpha += max(min(target - alpha, move), -move)
         }
     }
 
@@ -103,7 +124,9 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
 
     /// Chooses this frame's actor and steps every fade by `seconds`. A nil scene is the
     /// frozen camera. `looks` holds the actors whose magic or scripts change their alpha.
-    public mutating func advance(scene: Scene?, looks: [UInt32: Look], seconds: Float) {
+    public mutating func advance(
+        scene: Scene?, looks: [UInt32: Look], seconds: Float, drawing: (UInt32) -> Drawing
+    ) {
         let next = scene?.camera ?? .frozen
         // Entering or leaving the orbit cameras lets the held actor go.
         if (camera == .startsFades) != (next == .startsFades) {
@@ -113,7 +136,7 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         if let scene, scene.camera != .frozen {
             pick(in: scene)
         }
-        step(seconds: seconds.isFinite ? max(seconds, 0) : 0, looks: looks)
+        step(seconds: seconds.isFinite ? max(seconds, 0) : 0, looks: looks, drawing: drawing)
     }
 
     private mutating func pick(in scene: Scene) {
@@ -145,7 +168,9 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         chosen = nil
     }
 
-    private mutating func step(seconds: Float, looks: [UInt32: Look]) {
+    private mutating func step(
+        seconds: Float, looks: [UInt32: Look], drawing: (UInt32) -> Drawing
+    ) {
         let shown = Fade(isFadingOut: false, seconds: 0, minimumAlpha: 0)
         for formID in Set(fades.keys).union(looks.keys) {
             let fade = fades[formID] ?? shown
@@ -154,12 +179,14 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
             let change = seconds / max(fade.seconds, Self.playerSeconds)
             next.amount = next.isFadingOut
                 ? max(next.amount - change, 0) : min(next.amount + change, 1)
-            let target = max(next.amount * look.alpha, fade.minimumAlpha, look.minimumAlpha)
-            let jumps = look.scriptAlpha != fade.scriptAlpha && !look.scriptFades
-            next.scriptAlpha = look.scriptAlpha
-            let move = jumps ? 1 : min(seconds * Self.alphaPerSecond, Self.alphaPerFrame)
-            next.alpha += max(min(target - next.alpha, move), -move)
-            let isDone = next.isNormal && next.alpha >= 1 && look.alpha >= 1
+            switch drawing(formID) {
+            case .inView: next.follow(look, seconds: seconds)
+            case .outOfView: break
+            case .noModel:
+                next.alpha = 1
+                next.scriptAlpha = nil
+            }
+            let isDone = next.isNormal && next.alpha >= 1 && looks[formID] == nil
             fades[formID] = isDone ? nil : next
         }
     }

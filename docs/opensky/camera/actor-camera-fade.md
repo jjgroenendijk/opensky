@@ -24,6 +24,9 @@ OpenSky follows the rule, with these choices:
 - Every loaded actor is at the high process level. Each frame the actors with the Invisibility actor
   value or an `Actor.SetAlpha` publish both numbers, and the same step that runs the camera fade
   multiplies them in.
+- An actor counts as drawn while the sphere around its posed bones, which also culls it, is in the
+  view. The player's own rigs always count. A scene without the actor's model restarts its drawn
+  alpha.
 - A seated player measures from the seat idle's head bone.
 - Third person starts fades; first person holds them; the free camera and a loading screen
   freeze them.

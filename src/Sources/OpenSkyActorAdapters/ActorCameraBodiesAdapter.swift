@@ -96,7 +96,7 @@ public final class ActorCameraBodiesAdapter {
         guard alpha != nil || invisibility > 0 else { return nil }
         var look = ActorCameraFade.Look()
         look.invisibility = invisibility
-        look.scriptAlpha = alpha ?? 1
+        look.scriptAlpha = alpha
         look.scriptFades = scripted?.flag(ScriptedStateName.alphaFades) == true
         return look
     }
