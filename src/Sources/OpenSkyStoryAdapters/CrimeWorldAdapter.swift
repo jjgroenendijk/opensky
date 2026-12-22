@@ -14,6 +14,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
 import OpenSkyRendering
@@ -32,6 +33,7 @@ public protocol CrimeWorldHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
     var inventory: any InventoryPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
+    var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
     var perception: any PerceptionPort { get }
     var scripts: any ScriptPort { get }
@@ -69,6 +71,10 @@ public final class CrimeWorldAdapter {
     /// Perception is built first: its pass answers "did anybody see it" for every crime.
     public func witnesses() -> PerceptionCrimeWitnesses {
         sessionReads.witnesses()
+    }
+
+    public func isOffStealthMeter(_ actor: ReferenceKey) -> Bool {
+        sessionReads.isOffStealthMeter(actor)
     }
 
     /// Ownership reads the same FACT store as the hostility derivation.
@@ -201,8 +207,16 @@ struct CrimeSessionReads {
             isAlive: { [weak store] key in
                 store?.component(ActorDeathState.self, for: key)?.isDead != true
             },
-            hasCrimeFaction: { key in factions.profile(of: key)?.crimeFaction != nil }
+            hasCrimeFaction: { key in factions.profile(of: key)?.crimeFaction != nil },
+            isOffStealthMeter: { [weak game = self.game] key in
+                game.map { CrimeSessionReads(game: $0).isOffStealthMeter(key) } == true
+            }
         )
+    }
+
+    func isOffStealthMeter(_ actor: ReferenceKey) -> Bool {
+        game.scripts.bridge?.isOffStealthMeter(actor) == true
+            || game.magic.commanded.contains { $0.actor == actor && $0.caster == .player }
     }
 
     func run(_ commands: [CrimeCommand]) {

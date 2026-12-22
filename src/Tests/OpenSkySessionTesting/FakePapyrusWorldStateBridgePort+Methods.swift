@@ -346,6 +346,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return scriptedStateResult
     }
 
+    public func isOffStealthMeter(_ actor: ReferenceKey) -> Bool {
+        isOffStealthMeterCalls.append(actor)
+        return isOffStealthMeterResult
+    }
+
     public func scriptedStateResolution() -> ScriptedStateConditionResolution {
         scriptedStateResolutionCallCount += 1
         guard let scriptedStateResolutionResult else {

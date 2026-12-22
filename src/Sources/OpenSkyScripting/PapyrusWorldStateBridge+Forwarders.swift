@@ -180,6 +180,10 @@ extension PapyrusWorldStateBridge {
         scriptState.scriptedState(of: key)
     }
 
+    public func isOffStealthMeter(_ actor: ReferenceKey) -> Bool {
+        scriptState.isOffStealthMeter(actor)
+    }
+
     public func scriptedStateResolution() -> ScriptedStateConditionResolution {
         scriptState.scriptedStateResolution()
     }

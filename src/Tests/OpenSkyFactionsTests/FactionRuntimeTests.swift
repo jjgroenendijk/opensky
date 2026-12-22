@@ -9,6 +9,7 @@ import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyScriptingInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -35,6 +36,22 @@ struct FactionRuntimeTests {
         #expect(runtime.isMember(holder.key, of: Fixture.key(Fixture.Factions.bandit)))
         #expect(runtime.rank(of: holder.key, in: Fixture.key(Fixture.Factions.bandit)) == 3)
         #expect(runtime.resolvedFactions(of: holder.key).map(\.editorID) == ["BanditFaction"])
+    }
+
+    /// What `SetCrimeFaction` stored answers before the record.
+    @Test
+    func aScriptsCrimeFactionWinsUntilItSetsNone() throws {
+        let runtime = try makeRuntime()
+        let holder = holder(Fixture.Actors.bandit)
+        #expect(runtime.crimeFaction(of: holder) == nil)
+        let guards = Fixture.key(Fixture.Factions.guards)
+        var state = ScriptedReferenceState()
+        state.setForm(ScriptedStateName.crimeFaction, guards)
+        runtime.store.set(state, for: holder.key)
+        #expect(runtime.profile(of: holder).crimeFaction == guards)
+        state.setFlag(ScriptedStateName.noCrimeFaction, true)
+        runtime.store.set(state, for: holder.key)
+        #expect(runtime.crimeFaction(of: holder) == nil)
     }
 
     /// The lazy caller seeds on every query, so the guard has to hold.

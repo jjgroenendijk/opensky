@@ -115,58 +115,7 @@ public final class CrimeReporter: CrimeReporting {
         return .permitted(owner)
     }
 
-    /// What taking `count` of `item` out of `reference` would cost if somebody
-    /// saw it, before it is taken. Zero when the take would not be theft.
-    ///
-    /// Quoted through `CrimeRuntime.quote`, so the same faction flags that would
-    /// refuse the charge refuse the quote: a readout must not promise a bounty the
-    /// take will not accrue.
-    public func theftBounty(
-        of item: FormID,
-        count: Int32,
-        from reference: ReferenceKey,
-        by actor: ReferenceKey = .player
-    ) -> Int32 {
-        let verdict = verdict(on: reference, item: item, by: actor)
-        guard verdict.isTheft else { return 0 }
-        return runtime.quote(
-            theftEvent((item, count), from: reference, by: actor, owner: verdict.owner)
-        )
-    }
-
     // MARK: - Reporting
-
-    /// Reports taking `count` of `item` out of `reference`, whose owner is
-    /// `owner`.
-    ///
-    /// The owner is passed in rather than looked up again because the caller
-    /// has just asked for the verdict and acted on it; resolving it twice is
-    /// two chances for the world to have moved in between.
-    @discardableResult
-    public func reportTheft(
-        of stack: (item: FormID, count: Int32),
-        from reference: ReferenceKey,
-        owner: ReferenceOwner?,
-        by actor: ReferenceKey
-    ) -> CrimeOutcome {
-        record(theftEvent(stack, from: reference, by: actor, owner: owner))
-    }
-
-    /// Reports riding `horse`, which `owner` owns: a theft of `iCrimeGoldStealHorse`.
-    @discardableResult
-    public func reportHorseTheft(
-        of horse: ReferenceKey, owner: ReferenceOwner?, by actor: ReferenceKey = .player
-    ) -> CrimeOutcome {
-        let cell = world?.crimeCell(of: horse)
-        var event = CrimeEvent(
-            kind: .theft, perpetrator: actor, victim: owner.map(\.key),
-            crimeFaction: world?.crimeFaction(in: cell), cell: cell,
-            stolenValue: Int64(runtime.settings.stolenHorseValue)
-        )
-        event.stolenCount = 1
-        event.isHorseTheft = true
-        return record(event)
-    }
 
     /// Reports the first blow against an actor that was not already hostile
     /// (<https://en.uesp.net/wiki/Skyrim:Crime>). The combat runtime knows both
@@ -214,21 +163,24 @@ public final class CrimeReporter: CrimeReporting {
     ///
     /// The cell is named rather than derived from the actor, because the caller
     /// that noticed the trespass is the one that knows which cell it noticed it
-    /// in.
+    /// in. Picking a lock is priced like it, and asks the player's highest detection.
     @discardableResult
     public func reportTrespass(
         in cell: CellSceneLocation?,
         owner: ReferenceOwner?,
-        by actor: ReferenceKey = .player
+        by actor: ReferenceKey = .player,
+        picksLock: Bool = false
     ) -> CrimeOutcome {
+        let source: any CrimeWitnessSource = picksLock
+            ? stealthTest(owner: owner) : runtime.witnesses
         let outcome = record(CrimeEvent(
             kind: .trespass,
             perpetrator: actor,
             victim: owner.map(\.key),
             crimeFaction: world?.crimeFaction(in: cell),
             cell: cell
-        ))
-        if actor == .player, let witness = runtime.witnesses.witnesses(of: actor).first {
+        ), seenBy: source)
+        if actor == .player, let witness = source.witnesses(of: actor).first {
             storyEvents?.reportStoryEvent(
                 .trespass(witness: witness, location: nil, crimeGold: outcome.gold)
             )
@@ -239,10 +191,17 @@ public final class CrimeReporter: CrimeReporting {
     /// `Game.SendWereWolfTransformation`: "Has an actor in high who can detect the
     /// player call a werewolf crime against the player"
     /// (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>). The first actor
-    /// that detects `actor` calls it. Nil when nobody does.
+    /// that detects `actor` calls it, one kept off the stealth meter left out. Nil when
+    /// nobody does.
     @discardableResult
     public func reportWerewolfTransformation(by actor: ReferenceKey = .player) -> CrimeOutcome? {
-        guard let witness = runtime.witnesses.witnesses(of: actor).first else { return nil }
+        let source = runtime.witnesses
+        let watching = source.witnesses(of: actor)
+        guard
+            let witness = watching.first(where: {
+                actor != .player || !source.isOffStealthMeter($0)
+            })
+        else { return nil }
         let located = event(.werewolf, victim: witness, by: actor)
         return recordAsIs(CrimeEvent(
             kind: .werewolf, perpetrator: actor, victim: witness,
@@ -264,8 +223,10 @@ public final class CrimeReporter: CrimeReporting {
     // MARK: - Private
 
     /// `ASSU` for every assault, `ADCR` when the crime cost gold.
-    private func record(_ event: CrimeEvent) -> CrimeOutcome {
-        let source = FavouredWitnesses(seeing: runtime.witnesses) { [world] in
+    func record(
+        _ event: CrimeEvent, seenBy seeing: (any CrimeWitnessSource)? = nil
+    ) -> CrimeOutcome {
+        let source = FavouredWitnesses(seeing: seeing ?? runtime.witnesses) { [world] in
             world?.ignoresCrime(event, witness: $0) == true
         }
         return recordAsIs(event.witnessed(by: source), seenBy: source)
@@ -310,28 +271,6 @@ public final class CrimeReporter: CrimeReporting {
         guard let target = event.victim else { return [] }
         return [target] + runtime.witnesses.witnesses(of: event.perpetrator)
             .filter { $0 != target }
-    }
-
-    private func theftEvent(
-        _ stack: (item: FormID, count: Int32),
-        from reference: ReferenceKey,
-        by actor: ReferenceKey,
-        owner: ReferenceOwner?
-    ) -> CrimeEvent {
-        let (item, count) = stack
-        let cell = world?.crimeCell(of: reference)
-        let unitValue = world?.crimeItemValue(of: item) ?? 0
-        var event = CrimeEvent(
-            kind: .theft,
-            perpetrator: actor,
-            victim: owner.map(\.key),
-            crimeFaction: world?.crimeFaction(in: cell),
-            cell: cell,
-            stolenValue: unitValue * Int64(max(0, count))
-        )
-        event.stolenCount = max(0, count)
-        event.stolenItem = item
-        return event
     }
 
     /// An event against one actor, located by where that actor stands. A pickpocket or

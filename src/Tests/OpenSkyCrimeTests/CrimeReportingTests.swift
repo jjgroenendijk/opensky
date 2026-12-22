@@ -216,6 +216,35 @@ struct CrimeReportingTests {
         #expect(coordinator.reporter?.witnesses.isWitnessed(.player) == false)
     }
 
+    /// The only watcher is kept off the stealth meter: the pick-up, the lock, and the beast
+    /// change go unseen, and a theft from a container does not.
+    @Test func aWatcherOffTheStealthMeterMissesThreeCrimes() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world, witnesses: [])
+        let reporter = try #require(coordinator.reporter)
+        var watchers = FixedCrimeWitnesses(watching: .player, by: [Self.guardKey])
+        watchers.offStealthMeter = [Self.guardKey]
+        reporter.witnesses = watchers
+        let owner = ReferenceOwner.actor(Self.victim)
+        let plate = CrimeFixture.key(0x5F2)
+        let stack = (item: Items.sword, count: Int32(1))
+        let unseen: [CrimeOutcome?] = [
+            reporter.reportPickUpTheft(of: stack, from: plate, owner: owner, by: .player),
+            reporter.reportTrespass(in: Self.shop, owner: owner, picksLock: true),
+            reporter.reportWerewolfTransformation()
+        ]
+        #expect(unseen.allSatisfy { $0?.gold ?? 0 == 0 })
+        #expect(reporter.reportTrespass(in: Self.shop, owner: owner).gold > 0)
+
+        watchers.observers[.player] = [Self.guardKey, Self.victim]
+        reporter.witnesses = watchers
+        #expect(reporter.reportTrespass(in: Self.shop, owner: owner, picksLock: true).gold > 0)
+        let test = StealthTestWitnesses(seeing: watchers)
+        #expect(test.witnesses(of: .player) == [Self.guardKey, Self.victim])
+        #expect(test.raisesAlarm(Self.guardKey))
+        #expect(!NoCrimeWitnesses().isOffStealthMeter(Self.guardKey))
+    }
+
     @Test func ridingSomebodyElsesHorseIsATheftOfTheHorseValue() throws {
         let world = FakeCrimeSessionWorld()
         let coordinator = try Self.coordinator(world, witnesses: [Self.guardKey])

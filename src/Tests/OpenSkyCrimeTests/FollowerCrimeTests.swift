@@ -26,6 +26,10 @@ struct FollowerCrimeTests {
         func witnesses(of _: ReferenceKey) -> [ReferenceKey] {
             [FollowerCrimeTests.witness]
         }
+
+        func isOffStealthMeter(_: ReferenceKey) -> Bool {
+            false
+        }
     }
 
     private func makeCoordinator() throws -> CrimeCoordinator {

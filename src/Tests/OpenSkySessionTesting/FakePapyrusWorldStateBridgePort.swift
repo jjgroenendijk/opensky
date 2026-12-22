@@ -100,6 +100,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var perkFragmentsValue: any PapyrusPerkFragmentRunning?
     public var scriptedStateCalls: [ReferenceKey] = []
     public var scriptedStateResult: ScriptedReferenceState?
+    public var isOffStealthMeterCalls: [ReferenceKey] = []
+    public var isOffStealthMeterResult = false
     public var scriptedStateResolutionCallCount = 0
     public var scriptedStateResolutionResult: ScriptedStateConditionResolution?
     public var setQuestStageCalls: [(stage: UInt16, key: ReferenceKey)] = []

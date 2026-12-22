@@ -171,6 +171,27 @@ struct CellEntryTests {
         #expect(coordinator.isOwnerOrFriend(servant.key, ofInterior: cell))
     }
 
+    /// The unique person who alone owns the plate is asked directly, off the stealth meter
+    /// or not (docs/skyrim/scripting/papyrus-script-state.md#stealth-meter-flag).
+    @Test func aUniqueOwnerOffTheMeterSeesATheftOfItsOwnThing() throws {
+        let person = try Self.actor(0x711)
+        references.entries = [person]
+        let coordinator = try makeCoordinator()
+        let reporter = try #require(coordinator.reporter)
+        var watchers = FixedCrimeWitnesses(watching: .player, by: [person.key])
+        watchers.offStealthMeter = [person.key]
+        reporter.witnesses = watchers
+        let owner = ReferenceOwner.actor(CrimeFixture.key(Self.ownerBase))
+        let family = ReferenceOwner.faction(Self.family, requiredRank: 0)
+        #expect(reporter.stealthTest(owner: owner).witnesses(of: .player).isEmpty, "not unique")
+        world.favourTerms[person.key] = CrimeFavourTerms(
+            witnessIsUnique: true, rank: 0, speech: 0, targetFavourCost: 0
+        )
+        #expect(reporter.stealthTest(owner: owner).witnesses(of: .player) == [person.key])
+        #expect(reporter.stealthTest(owner: family).witnesses(of: .player).isEmpty)
+        #expect(reporter.stealthTest(owner: nil).witnesses(of: .player).isEmpty)
+    }
+
     private static func actor(
         _ objectID: UInt32, base: UInt32 = Self.ownerBase, owner: UInt32? = nil
     ) throws -> RuntimeReferenceEntry {

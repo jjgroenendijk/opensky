@@ -192,6 +192,8 @@ public final class PapyrusWorldRuntime {
     /// nothing is dispatching, which is the depth a player use-key activation
     /// starts from. Read by `queueOnActivate(target:activator:)`.
     private(set) var currentActivationDepth = 0
+    /// How many cell attaches this session has seen.
+    var attachCount: UInt64 = 0
 
     /// What the most recent tick that actually stepped did, so an inspector
     /// can read the per-frame budget spend the callers otherwise discard.

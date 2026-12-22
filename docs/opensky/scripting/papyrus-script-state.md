@@ -49,7 +49,11 @@ Signatures and defaults are from the Creation Kit wiki script pages, for example
 | `Quest` | `SetActive` | `IsActive` |
 | `Game` | `SetInChargen`, `SetBeastForm`, `SetAllowFlyingMountLandingRequests` | none |
 
-`GetCrimeFaction` answers a faction a script set before the `CRIF` of the actor's base.
+`GetCrimeFaction` and the crime rules answer the faction a script set before the `CRIF` of the
+actor's base. `SetCrimeFaction(None)` stores a flag of its own, so the record does not answer again.
+
+The conditions read a copy of this component. OpenSky builds the copy again when the world state
+changes and when a cell attaches, so `GetEquippedShout` sees an actor that loaded later.
 
 Condition functions read some of these flags too, such as `GetIsGhost` and
 `GetKeywordDataForLocation` ([condition functions](condition-functions.md#script-state)).
@@ -69,6 +73,11 @@ then adds the essential and protected flags of every quest alias that holds the 
 (<https://ck.uesp.net/wiki/SetEssential_-_ActorBase>). `IsGhost`, `IsEssential`, the condition
 functions `GetIsGhost`, `IsEssential`, and `IsProtected`, and the bleedout rule all read the
 same result.
+
+The Papyrus bridge also answers whether an actor is off the stealth meter: it has the flag, or it
+is a teammate. The crime world adds the actors that the player commands. Sneak training outside
+combat and the crimes that take the stealth meter test read that one answer
+([witnesses](../crime/bounty.md#witnesses)).
 
 ## Faction reactions
 
@@ -110,6 +119,5 @@ reference answers the owner the crime check uses, and a cell answers `None`, cou
 ## OpenSky's choices
 
 - The input layer reads the player controls.
-- No open source says where `AddForm` puts a form in `GetAt` order. OpenSky puts it after the plugin
-  entries.
-- The `FormList` reads see the plugin entries first, then the added forms.
+- A form list keeps one list of added forms in the save. A read sorts them into the [game's
+  order](../../skyrim/scripting/papyrus-script-state.md).

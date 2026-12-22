@@ -3,12 +3,14 @@
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyConditions
+import OpenSkyCrime
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
@@ -44,6 +46,20 @@ struct CrimeWorldTests {
             .map(\.faction) == [Self.faction])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.speaker) == [Self.guardKey])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [.player])
+    }
+
+    @Test func theStealthMeterLeavesOutTheFlaggedAndThePlayersCommanded() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        #expect(!adapter.isOffStealthMeter(Self.guardKey))
+        host.fakeMagic.commanded = [CommandedActor(
+            actor: Self.guardKey, caster: .player, kind: .summoned, holder: .player, sequence: 1
+        )]
+        #expect(adapter.isOffStealthMeter(Self.guardKey))
+        #expect(adapter.witnesses().isOffStealthMeter(Self.guardKey))
+        host.fakeMagic.commanded = []
+        bridge.isOffStealthMeterResult = true
+        #expect(adapter.isOffStealthMeter(Self.guardKey))
     }
 
     @Test func alarmAndFollowerReadsReachTheirPorts() {
