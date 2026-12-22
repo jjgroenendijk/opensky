@@ -1,0 +1,72 @@
+// A crime port that knows the owners of references and calls every owned copy a theft.
+
+@testable import OpenSkyCrimeInterface
+import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
+import OpenSkyWorldState
+
+@MainActor
+final class FakeCopyCrime: CrimeReporting {
+    let owners: [ReferenceKey: ItemOwner]
+    private(set) var judged: [ItemOwner] = []
+
+    init(owners: [ReferenceKey: ItemOwner]) {
+        self.owners = owners
+    }
+
+    var world: (any CrimeWorld)? {
+        nil
+    }
+
+    func verdict(
+        on _: ReferenceKey, item _: FormID?, by _: ReferenceKey
+    ) -> OwnershipVerdict {
+        .unowned
+    }
+
+    func copyVerdict(
+        ownedBy owner: ItemOwner, item _: FormID, by _: ReferenceKey
+    ) -> OwnershipVerdict {
+        judged.append(owner)
+        return .forbidden(.actor(.plugin(name: "skyrim.esm", objectID: owner.form.objectID)))
+    }
+
+    func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
+        owners[reference]
+    }
+
+    func reportTheft(
+        of _: (item: FormID, count: Int32), from _: ReferenceKey,
+        owner _: ReferenceOwner?, by _: ReferenceKey
+    ) -> CrimeOutcome {
+        .refused(.unwitnessed)
+    }
+
+    func reportPickpocket(of _: ReferenceKey, by _: ReferenceKey) -> CrimeOutcome {
+        .refused(.unwitnessed)
+    }
+
+    func reportWerewolfTransformation(by _: ReferenceKey) -> CrimeOutcome? {
+        nil
+    }
+
+    func report(_: CrimeEvent) -> CrimeOutcome {
+        .refused(.unwitnessed)
+    }
+
+    func crimeGold(of _: ReferenceKey) -> Int32 {
+        0
+    }
+
+    func crimeGold(of _: ReferenceKey, violent _: Bool) -> Int32 {
+        0
+    }
+
+    func modifyCrimeGold(by _: Int32, violent _: Bool, of _: ReferenceKey) -> Int32 {
+        0
+    }
+
+    func setCrimeGold(_: Int32, violent _: Bool, of _: ReferenceKey) -> Int32 {
+        0
+    }
+}

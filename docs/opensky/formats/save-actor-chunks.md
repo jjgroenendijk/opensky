@@ -117,11 +117,10 @@ Key, cell, uint32 effect count, then effects:
 | bytes | values | per record: int32 index, float32 magnitude, float32 applied |
 
 `elapsed` is stored, not the time left, so a reloaded effect shows the same total duration.
-`applied` is how much of the temporary modifier each effect owns, so the modifier is rebuilt
-from it ([magic](../magic/active-effects.md)). Instant effects are not stored; their result is already
-in `AVAL` and `AVOV`. An unknown `sourceKind` or `mode` is `invalidValue`. An effect with no
-duration or no values is dropped. Sizes: 12 bytes minimum per entry, 61 per effect, 12 per
-value.
+`applied` is how much of the temporary modifier each effect owns, so the modifier is rebuilt from it
+([magic](../magic/active-effects.md)). Instant effects are not stored; their result is already in
+`AVAL` and `AVOV`. An unknown `sourceKind` or `mode` is `invalidValue`. An effect with no duration
+or no values is dropped. Sizes: 12 bytes minimum per entry, 61 per effect, 12 per value.
 
 ## ECHG: enchanted items
 
@@ -154,10 +153,10 @@ power.
 
 ## PRKS: perks
 
-Key, cell, uint32 perk count, then one key per owned perk. Ranks come from the perk's `NNAM`
-chain, and perk abilities are built again on load, so neither is stored
-([perks](../progression/perks.md)). A perk the load order no longer has is kept, so removing a plugin
-keeps progress. Sizes: 12 bytes minimum per entry, 7 per key.
+Key, cell, uint32 perk count, then one key per owned perk. Ranks come from the perk's `NNAM` chain,
+and perk abilities are built again on load, so neither is stored ([perks](../progression/perks.md)).
+A perk the load order no longer has is kept, so removing a plugin keeps progress. Sizes: 12 bytes
+minimum per entry, 7 per key.
 
 ## PLVL: player level progress
 
@@ -202,10 +201,11 @@ a pair store the row. Sizes: 12 bytes minimum per entry, 8 per override.
 
 ## RELF: relationship favour
 
-Key, uint32 row count, then rows: the other actor's key and an int8 rank. The rank is the one
-the pair held when it first reached Friend (1) or higher. The item allowance reads the current rank
-instead ([crime](../crime/bounty.md)). A sibling of `RELS`, because `RELS` overrides have a fixed layout.
-A row with no `RELS` override is dropped on load. Sizes: 11 bytes minimum per entry, 8 per row.
+Key, uint32 row count, then rows: the other actor's key and an int8 rank. The rank is the one the
+pair held when it first reached Friend (1) or higher. The item allowance reads the current rank
+instead ([crime](../crime/bounty.md)). A sibling of `RELS`, because `RELS` overrides have a fixed
+layout. A row with no `RELS` override is dropped on load. Sizes: 11 bytes minimum per entry, 8 per
+row.
 
 ## STOF: stolen origins
 
@@ -247,16 +247,18 @@ chunk and every copy reads plain. Sizes: 12 bytes minimum per entry, 8 per item,
 ## ICPY: item copies
 
 Written only for an owner with a copy that holds more than a level: a soul, a charge, a made
-enchantment, a name, a poison, quest text data, or the chosen mark ([item copies](../items/item-copies.md)).
-Key, cell, uint32 item count, then per item: uint32 FormID, uint32 copy count, and per copy an int32
-level, a uint8 soul, and a uint8 flags byte. Flag 1 adds a float32 charge, flag 2 a uint32
-enchantment FormID, flag 4 the name as a string, and flag 8 a uint32 poison FormID and an int32
-doses left. Flag 16 marks the chosen copy and adds nothing. Flag 32 adds the quest text data: the
-uint32 `MESG` FormID or 0, the uint32 quest FormID, and the uint32 run. A save from before flag 32
-has none, and its carried books show their text as written. The same owner
-also gets a `TMPR` entry with its levels, so an older build keeps the quality. On load `ICPY`
-is merged after `TMPR` and replaces that owner's state. Sizes: 12 bytes minimum per entry, 8 per
-item, 6 per copy.
+enchantment, a name, a poison, quest text data, an owner, a reference, or the chosen mark ([item
+copies](../items/item-copies.md)). Key, cell, uint32 item count, then per item: uint32 FormID,
+uint32 copy count, and per copy an int32 level, a uint8 soul, and a uint8 flags byte. Flag 1 adds a
+float32 charge, flag 2 a uint32 enchantment FormID, flag 4 the name as a string, and flag 8 a uint32
+poison FormID and an int32 doses left. Flag 16 marks the chosen copy and adds nothing. Flag 32 adds
+the quest text data: the uint32 `MESG` FormID or 0, the uint32 quest FormID, and the uint32 run. A
+save from before flag 32 has none, and its carried books show their text as written. Flag 64 adds
+the owner: a uint32 `NPC_` or `FACT` FormID and the uint32 middle word of `COED`. Flag 128 adds the
+reference the stack was: a key and an int32 count. All eight flags are now in use. The same owner
+also gets a `TMPR` entry with its levels, so an older build keeps the quality. On load `ICPY` is
+merged after `TMPR` and replaces that owner's state. Sizes: 12 bytes minimum per entry, 8 per item,
+6 per copy.
 
 ## CRVG: violent crime gold
 

@@ -160,6 +160,16 @@ in brackets when it is more than one, and then the word: "Iron Arrow (12) added"
   ([dropped items](dropped-items.md)). It writes an error and returns `None` for a `None` object,
   an object with no model, and an object the holder does not have.
 
+`AddItem` and `RemoveItem` take a form, a leveled item, a form list, or a reference
+([the rules](../../skyrim/items/inventory-state.md#what-additem-accepts)). The scripting module only
+says which of these the argument is. The inventory module does the move and gives back the stacks
+that went in or out, and the notice shows those. So `AddItem(ArrowRef, 1)` on a stack of five posts
+"Iron Arrow (5) Added".
+
+A leveled item is rolled with the same roll as a baseline, at the level of the receiving owner. The
+seed also takes the world state's next journal number, so two calls draw apart and a replay draws
+the same. `RemoveItem` of a leveled item reads what the container's own entry rolled.
+
 `SetOutfit` replaces an actor's outfit. The pieces of the actor's current outfit leave its
 inventory, then one of each new piece is given and worn. A leveled entry rolls for the actor's base,
 as a default outfit does. The equip-slot rules unequip anything else the new pieces cover.

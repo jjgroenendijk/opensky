@@ -21,6 +21,8 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 | Custom name | The enchanter's name field | The inventory rows and the item card |
 | Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
 | Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book |
+| Owner | `AddItem` of an owned reference | The stolen mark when the stack reaches the player |
+| Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it |
 | Chosen mark | A menu row action | The order below |
 
 OpenSky keeps them per owner in one
@@ -47,13 +49,19 @@ when picked up again, and a filled soul gem left in a chest is still filled.
 A pick-up copies the quest display name of the reference onto the first copy, and a drop gives it
 to the new reference. So two copies of one book, bound by two quests, each keep their own quest.
 
+The first copy of a stack also names the reference the stack was, with its count. So a script can
+move or remove what the player picked up. Example: a player with five lockpicks picks up three
+more. `RemoveItem` with that reference takes three of the eight. A drop makes a new
+reference, so the old name ends there. The owner goes when a fence or a vendor buys the copy, and
+when gold moves to the player.
+
 The save keeps the levels in `TMPR` and the whole copy in `ICPY`
 ([save chunks](../formats/save-actor-chunks.md)).
 
 ## Names and poisons
 
 OpenSky keeps both on the copy. The inventory, its favourites tab, and the container and barter
-lists show one row per kind of copy, best first, with the copy's name and value. The best copy's
-row holds the equipped mark. An action on a row acts on that row's copy: OpenSky marks the copy
-chosen, so an equip wears it, and a move takes that copy first. The mark leaves the copy when it
-moves.
+lists show one row per kind of copy (two copies that differ only in their reference are one kind),
+best first, with the copy's name and value. The best copy's row holds the equipped mark. An action
+on a row acts on that row's copy: OpenSky marks the copy chosen, so an equip wears it, and a move
+takes that copy first. The mark leaves the copy when it moves.

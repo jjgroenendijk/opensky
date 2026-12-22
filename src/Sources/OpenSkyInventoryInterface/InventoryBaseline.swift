@@ -158,7 +158,7 @@ nonisolated public struct InventoryBaselineResolver {
         }
     }
 
-    private func isLeveled(_ item: FormID) -> Bool {
+    public func isLeveled(_ item: FormID) -> Bool {
         leveledItems[item.rawValue] != nil
     }
 
@@ -337,6 +337,23 @@ nonisolated extension InventoryBaselineResolver {
             rolled.contains { $0.item == item }
         }
         return result.settingEquipped(result.equipped + worn)
+    }
+
+    /// What the container entry that names `list` gave `holder`. Empty for an actor.
+    public func leveledStacks(
+        of holder: InventoryHolder, from list: FormID, frozenLevel: Int?
+    ) -> [InventoryStack] {
+        guard case let .container(base) = holder.owner, let roll = roll(
+            of: holder,
+            frozenLevel: frozenLevel
+        ) else { return [] }
+        var stacks: [InventoryStack] = []
+        for entry in items.container(base)?.entries ?? []
+            where entry.item == list && isLeveled(list)
+        {
+            expand(entry.item, count: entry.count, roll: Roll(roll), into: &stacks)
+        }
+        return ReferenceInventoryState(stacks: stacks).stacks
     }
 
     /// The part of `holder`'s baseline that its leveled lists rolled.

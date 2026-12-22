@@ -10,6 +10,10 @@ nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItem
     public var isQuestItemResult = false
     public var questItems: Set<FormID> = []
     public var hiddenItems: Set<FormID> = []
+    public var scriptAddCalls: [ScriptAddCall] = []
+    public var scriptAddResult: [InventoryStack]?
+    public var scriptRemoveCalls: [ScriptRemoveCall] = []
+    public var scriptRemoveResult: InventoryResult<[InventoryStack]?>?
     public var scriptAddItemCalls: [ScriptAddItemCall] = []
     public var scriptAddItemResult = false
     public var scriptBaselineInventoryCalls: [ReferenceKey] = []
@@ -51,6 +55,36 @@ nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItem
 }
 
 extension FakeInventoryScriptItemsPort {
+    nonisolated public struct ScriptAddCall: CustomStringConvertible {
+        public let source: ScriptItemSource
+        public let count: Int32
+        public let key: ReferenceKey
+
+        public var description: String {
+            [
+                "source: " + String(describing: source),
+                "count: " + String(describing: count),
+                "key: " + String(describing: key)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ScriptRemoveCall: CustomStringConvertible {
+        public let source: ScriptItemSource
+        public let count: Int32
+        public let key: ReferenceKey
+        public let other: ReferenceKey?
+
+        public var description: String {
+            [
+                "source: " + String(describing: source),
+                "count: " + String(describing: count),
+                "key: " + String(describing: key),
+                "other: " + String(describing: other)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct ScriptAddItemCall: CustomStringConvertible {
         public let item: FormID
         public let count: Int32
@@ -128,6 +162,31 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func isQuestItem(_ item: FormID) -> Bool {
         isQuestItemCalls.append(item)
         return isQuestItemResult
+    }
+
+    public func scriptAdd(
+        _ source: ScriptItemSource, count: Int32, to key: ReferenceKey
+    ) -> [InventoryStack]? {
+        scriptAddCalls.append(ScriptAddCall(source: source, count: count, key: key))
+        return scriptAddResult
+    }
+
+    public func scriptRemove(
+        _ source: ScriptItemSource,
+        count: Int32,
+        from key: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> InventoryResult<[InventoryStack]?> {
+        scriptRemoveCalls.append(ScriptRemoveCall(
+            source: source,
+            count: count,
+            key: key,
+            other: other
+        ))
+        guard let scriptRemoveResult else {
+            preconditionFailure("FakeInventoryScriptItemsPort.scriptRemove has no result")
+        }
+        return scriptRemoveResult
     }
 
     public func scriptAddItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool {

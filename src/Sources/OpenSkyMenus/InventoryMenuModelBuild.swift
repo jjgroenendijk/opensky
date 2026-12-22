@@ -118,7 +118,7 @@ nonisolated public struct InventoryMenuCopies {
     /// The best copy holds the equipped role, and stolen copies count from the plainest.
     func rows(splitting row: InventoryMenuEntry, held: [ItemCopy]) -> [InventoryMenuEntry] {
         var groups: [(copy: ItemCopy, count: Int32)] = []
-        for copy in held.map(\.unchosen) {
+        for copy in held.map(\.kind) {
             if let last = groups.last, last.copy == copy {
                 groups[groups.count - 1].count += 1
             } else {

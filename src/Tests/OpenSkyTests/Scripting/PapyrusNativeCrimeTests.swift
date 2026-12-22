@@ -12,6 +12,7 @@ import Foundation
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
@@ -40,6 +41,14 @@ struct PapyrusNativeCrimeTests {
 
         func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
             owner
+        }
+
+        func crimeOwner(of _: ItemOwner) -> ReferenceOwner? {
+            nil
+        }
+
+        func ownOwner(of _: ReferenceKey) -> ItemOwner? {
+            nil
         }
 
         func crimeFaction(in cell: CellSceneLocation?) -> ReferenceKey? {

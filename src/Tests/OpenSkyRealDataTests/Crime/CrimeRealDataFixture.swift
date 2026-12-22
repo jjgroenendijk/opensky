@@ -117,6 +117,14 @@ extension CrimeRealDataTests {
             )
         }
 
+        func crimeOwner(of _: ItemOwner) -> ReferenceOwner? {
+            nil
+        }
+
+        func ownOwner(of _: ReferenceKey) -> ItemOwner? {
+            nil
+        }
+
         func crimeFaction(in cell: CellSceneLocation?) -> ReferenceKey? {
             guard
                 let scene,

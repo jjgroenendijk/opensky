@@ -195,7 +195,7 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
         let taken = try sourceInventory.removing(item, count: count, owner: source.key)
         let destinationInventory = inventory(of: destination)
         let given = try destinationInventory.adding(item, split: split, owner: destination.key)
-        let moving = leavingCopies(count, of: item, in: source)
+        let moving = movingCopies(count, of: item, from: source, to: destination)
         store.set(taken, for: source.key, in: source.cell)
         store.set(given, for: destination.key, in: destination.cell)
         recopy(item, in: source, before: sourceInventory.count(of: item), taken: count)
@@ -238,8 +238,12 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
             receiver = try receiver.removing(taken.item, count: taken.amount, owner: second.key)
             giver = try giver.adding(taken.item, split: split, owner: first.key)
         }
-        let givenCopies = leavingCopies(max(0, given.amount), of: given.item, in: first)
-        let takenCopies = leavingCopies(max(0, taken.amount), of: taken.item, in: second)
+        var givenCopies = leavingCopies(max(0, given.amount), of: given.item, in: first)
+        var takenCopies = leavingCopies(max(0, taken.amount), of: taken.item, in: second)
+        if laundering {
+            givenCopies = givenCopies.map(\.unowned)
+            takenCopies = takenCopies.map(\.unowned)
+        }
         store.set(giver, for: first.key, in: first.cell)
         store.set(receiver, for: second.key, in: second.cell)
         if given.amount > 0 {

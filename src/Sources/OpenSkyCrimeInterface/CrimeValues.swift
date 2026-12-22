@@ -110,6 +110,13 @@ public protocol CrimeWorld: AnyObject {
     /// reference the session cannot see is not one it can call owned.
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?
 
+    /// The owner one copy of an item names. Nil when no loaded plugin has the record.
+    func crimeOwner(of owner: ItemOwner) -> ReferenceOwner?
+
+    /// The owner on the reference itself, a script's or its `XOWN`, and no cell's. The
+    /// reference need not be loaded.
+    func ownOwner(of key: ReferenceKey) -> ItemOwner?
+
     /// The crime faction answering for `cell`, walking the location parent
     /// chain (`CrimeFactionResolver`). Nil where the place belongs to nobody.
     func crimeFaction(in cell: CellSceneLocation?) -> ReferenceKey?

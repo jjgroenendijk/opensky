@@ -46,7 +46,10 @@ struct InventoryCommandTests {
 
     @Test func scriptChangesRunTheirCommands() {
         let inventory = host.fakeInventory
-        inventory.scriptItems.scriptRemoveItemResult = Self.done
+        let moved = [InventoryStack(item: Self.item, count: 2)]
+        inventory.scriptItems.scriptRemoveResult = InventoryResult(
+            moved, commands: [.showNotice("Done")]
+        )
         inventory.scriptItems.scriptUnequipSlotResult = Self.done
         inventory.scriptItems.scriptDropObjectResult = InventoryResult(
             Self.actor,
@@ -57,7 +60,9 @@ struct InventoryCommandTests {
         inventory.scriptItems.scriptUnequipItemResult = Self.done
         inventory.scriptItems.scriptSetOutfitResult = Self.done
         inventory.scriptItems.scriptUnequipAllResult = Self.done
-        #expect(adapter.removeItem(Self.item, count: 2, from: .player, to: Self.actor))
+        #expect(adapter.removeItem(
+            .form(Self.item), count: 2, from: .player, to: Self.actor
+        ) == moved)
         #expect(adapter.unequipSlot(32, on: Self.actor))
         #expect(adapter.dropItem(Self.item, count: 1, from: .player) == Self.actor)
         #expect(adapter.removeAllItems(from: Self.actor, to: .player, removeQuestItems: false))
@@ -66,7 +71,7 @@ struct InventoryCommandTests {
         #expect(adapter.setOutfit(Self.item, on: Self.actor))
         #expect(adapter.unequipAll(on: Self.actor))
         #expect(host.fakeHUD.showNotificationCalls.count == 8)
-        #expect(inventory.scriptItems.scriptRemoveItemCalls.map(\.other) == [Self.actor])
+        #expect(inventory.scriptItems.scriptRemoveCalls.map(\.other) == [Self.actor])
         #expect(inventory.scriptItems.scriptUnequipSlotCalls.map(\.slot) == [32])
         inventory.scriptItems.scriptSetSleepOutfitResult = Self.done
         #expect(adapter.setSleepOutfit(Self.item, on: Self.actor))
@@ -75,7 +80,8 @@ struct InventoryCommandTests {
 
     @Test func scriptQuestionsReadTheInventory() {
         let inventory = host.fakeInventory
-        inventory.scriptItems.scriptAddItemResult = true
+        let added = [InventoryStack(item: Self.item, count: 3)]
+        inventory.scriptItems.scriptAddResult = added
         inventory.scriptItems.scriptItemCountResult = 3
         inventory.scriptItems.scriptIsEquippedResult = true
         inventory.scriptItems.scriptEquippedWeaponResult = .some(Self.item)
@@ -86,7 +92,8 @@ struct InventoryCommandTests {
         inventory.alchemyLab.learnIngredientEffectsResult = true
         inventory.alchemyLab.learnNextIngredientEffectResult = 2
         inventory.alchemyLab.isHostileItemResult = false
-        #expect(adapter.addItem(Self.item, count: 3, to: .player))
+        #expect(adapter.addItem(.form(Self.item), count: 3, to: .player) == added)
+        #expect(inventory.scriptItems.scriptAddCalls.map(\.source) == [.form(Self.item)])
         #expect(adapter.baselineInventory(of: Self.actor) == nil)
         #expect(adapter.itemCount(Self.item, in: .player) == 3)
         #expect(adapter.isEquipped(Self.item, on: Self.actor) == true)

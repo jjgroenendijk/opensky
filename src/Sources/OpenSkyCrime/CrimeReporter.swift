@@ -8,6 +8,7 @@ public import OpenSkyConditions
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyInventoryInterface
 
 /// Turns things that happened into ledger entries.
 @MainActor
@@ -62,7 +63,31 @@ public final class CrimeReporter: CrimeReporting {
         by actor: ReferenceKey
     ) -> OwnershipVerdict {
         guard let world else { return .unowned }
-        let verdict = world.crimeActor(actor).verdict(on: world.crimeOwner(of: reference))
+        return allowing(
+            item, world.crimeActor(actor).verdict(on: world.crimeOwner(of: reference)),
+            by: actor, in: world
+        )
+    }
+
+    public func copyVerdict(
+        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+    ) -> OwnershipVerdict {
+        guard let world else { return .unowned }
+        return allowing(
+            item, world.crimeActor(actor).verdict(on: world.crimeOwner(of: owner)),
+            by: actor, in: world
+        )
+    }
+
+    public func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
+        world?.ownOwner(of: reference)
+    }
+
+    /// `verdict`, unless a friend's faction lets the player take a cheap `item`.
+    private func allowing(
+        _ item: FormID?, _ verdict: OwnershipVerdict,
+        by actor: ReferenceKey, in world: any CrimeWorld
+    ) -> OwnershipVerdict {
         guard
             actor == .player, let item,
             case let .forbidden(owner) = verdict,

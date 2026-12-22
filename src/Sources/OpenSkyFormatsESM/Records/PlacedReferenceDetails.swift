@@ -132,7 +132,7 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     /// XIS2 or XIBS.
     var isIgnoredBySandbox = false
     /// XCHG.
-    var charge: Float?
+    public internal(set) var charge: Float?
     public var patrols: [Patrol] = []
     /// XACT: 0x01 use default, 0x02 activate, 0x04 open, 0x08 open by default.
     public var actionFlags: UInt32?

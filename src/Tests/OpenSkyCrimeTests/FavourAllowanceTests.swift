@@ -29,6 +29,14 @@ struct FavourAllowanceTests {
             owner
         }
 
+        func crimeOwner(of _: ItemOwner) -> ReferenceOwner? {
+            nil
+        }
+
+        func ownOwner(of _: ReferenceKey) -> ItemOwner? {
+            nil
+        }
+
         func crimeFaction(in _: CellSceneLocation?) -> ReferenceKey? {
             nil
         }
