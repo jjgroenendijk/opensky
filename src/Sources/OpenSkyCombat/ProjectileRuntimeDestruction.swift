@@ -71,7 +71,10 @@ extension ProjectileRuntime {
         if let spec = explosions.spec(itemLink: stage.explosion) {
             explosions.detonate(
                 spec, at: position, cause: .projectile,
-                origin: ExplosionOrigin(shooter: projectile.shooter, location: projectile.location)
+                origin: ExplosionOrigin(
+                    shooter: projectile.shooter, location: projectile.location,
+                    cause: projectile.cause
+                )
             )
         }
         if

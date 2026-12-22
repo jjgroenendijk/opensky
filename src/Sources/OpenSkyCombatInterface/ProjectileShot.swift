@@ -13,6 +13,8 @@ nonisolated public struct ProjectileShot: Equatable, Sendable {
     public var tiltsUp = true
     /// A crossbow bolt, which tilts up by the bolt settings instead of the arrow ones.
     public var isBolt = false
+    /// The cause of the reference that fired it, such as a trap's; nil for an actor's shot.
+    public var cause: ReferenceKey?
 
     public init(profile: ProjectileProfile, payload: ProjectilePayload) {
         self.profile = profile

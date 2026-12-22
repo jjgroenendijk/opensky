@@ -55,7 +55,10 @@ extension ExplosionRuntime {
             guard amount > 0 else { continue }
             if world.applyExplosionDamage(amount, to: target.key) {
                 damaged[target.key] = amount
-                if let owner = origin.shooter {
+                if let cause = origin.cause {
+                    world.noteTrapHit(on: target.key, by: cause, damage: amount)
+                }
+                if let owner = origin.cause ?? origin.shooter {
                     world.noteExplosionSound(owner: owner, level: spec.soundLevel, at: target.feet)
                 }
             }

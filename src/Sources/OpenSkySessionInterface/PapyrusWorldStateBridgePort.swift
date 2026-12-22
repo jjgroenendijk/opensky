@@ -47,6 +47,7 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     @discardableResult func removeFromFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
     var isPlayerSunGazing: Bool { get }
     @discardableResult func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool
+    func actorCause(of key: ReferenceKey) -> ReferenceKey?
     func localFormID(of key: ReferenceKey) -> FormID?
     func lockState(for key: ReferenceKey) -> ReferenceLockState?
     func checkLocation(afterDeathOf victim: ReferenceKey)

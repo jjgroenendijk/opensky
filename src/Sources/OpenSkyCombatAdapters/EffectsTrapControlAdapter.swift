@@ -164,8 +164,9 @@ extension EffectsTrapControlAdapter {
             at: anchor,
             count: count
         ) }
+        let origin = ExplosionOrigin(cause: game.scripts.bridge?.actorCause(of: anchor))
         for _ in 0 ..< max(1, count) {
-            game.combat.explosions.detonate(spec, at: position, cause: .script)
+            game.combat.explosions.detonate(spec, at: position, cause: .script, origin: origin)
         }
         // An explosion leaves no reference a script can hold.
         return nil
@@ -307,7 +308,11 @@ struct EffectsTrapWeapon {
         )
         payload.spendsAmmunition = false
         payload.impactDataSet = bow.impactDataSet
-        let shot = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))
+        var shot = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))
+        // An actor that fires is the attacker itself.
+        if source != .player, game.streamer.referenceEntry(key: source)?.placedActor == nil {
+            shot.cause = bridge.actorCause(of: source)
+        }
         return runtime.projectiles.fire(shot, from: shooter) != nil
     }
 

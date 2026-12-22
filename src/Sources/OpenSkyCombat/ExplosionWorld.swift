@@ -52,6 +52,9 @@ public protocol ExplosionWorld: AnyObject {
     func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool
     /// `owner` made a detection sound event of the `EXPL` sound level at `position`.
     func noteExplosionSound(owner: ReferenceKey, level: UInt32?, at position: SIMD3<Float>)
+    /// The blast hit `victim`, and its maker carried `cause`: the hit counts as an attack by
+    /// that actor.
+    func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)
     /// Casts the `EXPL` enchantment from `shooter` on `targets`; a hostile one skips the
     /// shooter. Returns the actors it reached.
     @discardableResult
@@ -65,6 +68,7 @@ extension ExplosionWorld {
         false
     }
 
+    public func noteTrapHit(on _: ReferenceKey, by _: ReferenceKey, damage _: Float) {}
     public func showExplosionLight(_: ReferenceKey, at _: SIMD3<Float>) {}
     public func playExplosionImpact(_: ReferenceKey, at _: SIMD3<Float>) {}
 

@@ -21,6 +21,16 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
     private(set) var objectDamage: [ReferenceKey: Float] = [:]
     private(set) var sightLines: [(SIMD3<Float>, SIMD3<Float>)] = []
     private(set) var placed: [ExplosionObjectPlacement] = []
+    private(set) var blamed: [(victim: ReferenceKey, cause: ReferenceKey)] = []
+    private(set) var soundOwners: [ReferenceKey] = []
+
+    func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage _: Float) {
+        blamed.append((victim, cause))
+    }
+
+    func noteExplosionSound(owner: ReferenceKey, level _: UInt32?, at _: SIMD3<Float>) {
+        soundOwners.append(owner)
+    }
 
     func explosionTargets() -> [MeleeTarget] {
         targets
@@ -78,6 +88,22 @@ struct ExplosionOriginTests {
     }
 
     private static let blast = ExplosionSpec(name: "Blast", damage: 40, radius: 200)
+
+    /// A trap's blast names the trap's cause for the reactions and the sounds.
+    @Test func theCopiedCauseIsBlamedForEachVictim() throws {
+        let world = FakeOriginExplosionWorld()
+        world.targets = [MeleeTarget(key: Self.npc, feet: .zero)]
+        let runtime = try Self.runtime(world)
+        runtime.detonate(Self.blast, at: .zero, cause: .script)
+        #expect(world.blamed.isEmpty)
+        #expect(world.soundOwners.isEmpty)
+        runtime.detonate(
+            Self.blast, at: .zero, cause: .script, origin: ExplosionOrigin(cause: .player)
+        )
+        #expect(world.blamed.map(\.victim) == [Self.npc])
+        #expect(world.blamed.map(\.cause) == [.player])
+        #expect(world.soundOwners == [.player, .player])
+    }
 
     @Test func theShooterTakesNoDamageAndTheSkillScalesTheRest() throws {
         let world = FakeOriginExplosionWorld()

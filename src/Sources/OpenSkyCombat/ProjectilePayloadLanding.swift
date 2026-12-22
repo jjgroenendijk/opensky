@@ -78,14 +78,16 @@ struct ProjectilePayloadLanding {
         ) else { return (0, nil) }
         // After the damage, as the melee path does. `akProjectile` is filled in; vanilla
         // leaves it `None` for an actor target, which handlers already tolerate.
-        world.reportScriptHit(ScriptHitEvent(
+        var hit = ScriptHitEvent(
             target: target,
             aggressor: projectile.shooter,
             source: arrow.weapon,
             projectile: projectile.profile.projectile,
             isSneakAttack: sneak,
             damage: arrow.damage.applied
-        ))
+        )
+        hit.cause = projectile.cause
+        world.reportScriptHit(hit)
         // Archery levels on the bow's base WEAP damage
         // (<https://en.uesp.net/wiki/Skyrim:Leveling>), and the target takes the armor
         // half, as for a swing.
@@ -210,7 +212,7 @@ struct ProjectilePayloadLanding {
         world.playProjectileImpact(resolved, at: impact.position)
         world.noteProjectileSound(
             level: resolved.impact?.effect?.soundLevel, at: impact.position,
-            by: projectile.shooter
+            by: projectile.cause ?? projectile.shooter
         )
     }
 
@@ -229,10 +231,13 @@ struct ProjectilePayloadLanding {
             spec, at: position, cause: projectile.payload.spell == nil ? .projectile : .spell,
             origin: ExplosionOrigin(
                 shooter: projectile.shooter, skill: skill, direction: impact.normal,
-                location: projectile.location, struck: impact.reference
+                location: projectile.location, struck: impact.reference,
+                cause: projectile.cause
             )
         )
-        world?.noteProjectileSound(level: spec.soundLevel, at: position, by: projectile.shooter)
+        world?.noteProjectileSound(
+            level: spec.soundLevel, at: position, by: projectile.cause ?? projectile.shooter
+        )
     }
 
     /// An arrow that strikes a destructible object deals it the same damage as an actor.

@@ -96,7 +96,8 @@ public struct EffectsDestructionAdapter {
                     heading: transform.rotation.z, random: { burns.random.float(in: 0 ..< 1) }
                 )
                 explosions.detonate(
-                    spec, at: centre, cause: .script, origin: ExplosionOrigin(owner: key)
+                    spec, at: centre, cause: .script,
+                    origin: ExplosionOrigin(owner: key, cause: bridge.actorCause(of: key))
                 )
             }
         }
