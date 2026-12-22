@@ -23,4 +23,16 @@ extension LocomotionBridgeTests {
         let walk = PlayerMovementConfiguration.synthetic.walkSpeed.value * Self.step
         #expect(abs(simd_length(plan.horizontalDisplacement) - walk) < 1e-4)
     }
+
+    /// A sneaking player has the speeds of the sneak type, everyone else the default ones.
+    @Test
+    func theWalkAndRunSpeedsAreThoseOfThePresentType() {
+        let configuration = PlayerMovementConfiguration.synthetic
+        let bridge = LocomotionBridge(configuration: configuration)
+        #expect(bridge.walkRunSpeeds.walk == configuration.walkSpeed.value)
+        #expect(bridge.walkRunSpeeds.run == configuration.runSpeed.value)
+        bridge.intent = LocomotionIntent(moveForward: 1, sneak: true)
+        _ = bridge.plan(Self.state())
+        #expect(bridge.walkRunSpeeds.run == configuration.sneakSpeed.value)
+    }
 }

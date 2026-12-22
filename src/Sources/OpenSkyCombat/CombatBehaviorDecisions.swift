@@ -57,9 +57,12 @@ nonisolated extension CombatBehaviorInputs {
     /// The spell this actor would cast now: the best rated it can afford and reach, then
     /// the costliest, then by spell order. Nil when nothing qualifies.
     func castableSpell(settings: CombatBehaviorSettings) -> CombatSpellOption? {
-        Self.strongest(casting.options.filter {
-            $0.cost <= casting.magicka && distance <= min($0.range, settings.spellRangeCap)
-                && $0.range > unreachableDistance ?? -1
+        Self.strongest(casting.options.filter { spell in
+            spell.cost <= casting.magicka
+                && distance <= min(spell.range, settings.spellRangeCap)
+                && !(unreachableDistance.map {
+                    CombatUnreachableMark.isOutOfRange(reach: spell.range, distance: $0)
+                } ?? false)
         })
     }
 

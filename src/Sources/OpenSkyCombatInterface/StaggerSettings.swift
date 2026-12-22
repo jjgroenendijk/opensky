@@ -29,10 +29,17 @@ nonisolated public struct StaggerSettings: Equatable, Sendable {
     public var minimum: Float = 0
     /// `fStaggerBlockingMult`: what a bash keeps of its strength on a target that blocks.
     public var blockingMult: Float = 0
+    /// `fJogInterpolationBetweenWalkAndRun`: how far a jog lies from walk to run.
+    public var jogInterpolation: Float = 0.65
     /// `iPerkAttackDisarmChance` and `iPerkBlockDisarmChance`: percent chance that a
     /// disarm spell of `Apply Combat Hit Spell` or `Apply Bashing Spell` takes the weapon.
     public var attackDisarmChance = 50
     public var blockDisarmChance = 50
+
+    /// A target runs from this share of the way from its walk speed to its run speed.
+    public var runningShare: Float {
+        (1 + jogInterpolation) / 2
+    }
 
     public static let vanilla = Self()
 
@@ -51,6 +58,7 @@ nonisolated public struct StaggerSettings: Equatable, Sendable {
         store.read("fStaggerBlockBase", into: &settings, \.blockSkillBase)
         store.read("fStaggerMin", into: &settings, \.minimum)
         store.read("fStaggerBlockingMult", into: &settings, \.blockingMult)
+        store.read("fJogInterpolationBetweenWalkAndRun", into: &settings, \.jogInterpolation)
         store.read("iPerkAttackDisarmChance", into: &settings, \.attackDisarmChance)
         store.read("iPerkBlockDisarmChance", into: &settings, \.blockDisarmChance)
         return settings

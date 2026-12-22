@@ -100,6 +100,16 @@ struct CombatUnreachableTests {
         )?.item == Self.bow)
     }
 
+    /// Equal is out, but a weapon whose least reach is at the mark or past it stays in.
+    @Test func aWeaponThatWorksOnlyPastTheMarkStaysIn() {
+        typealias Mark = CombatUnreachableMark
+        #expect(Mark.isOutOfRange(reach: 141, distance: 141))
+        #expect(!Mark.isOutOfRange(reach: 142, distance: 141))
+        #expect(Mark.isOutOfRange(minimum: 140, reach: 141, distance: 141))
+        #expect(!Mark.isOutOfRange(minimum: 141, reach: 141, distance: 141))
+        #expect(!Mark.isOutOfRange(minimum: 256, reach: 4096, distance: 141))
+    }
+
     @Test func aSpellMustReachPastTheMark() {
         typealias Machine = CombatBehaviorFixture
         var inputs = Machine.inputs(

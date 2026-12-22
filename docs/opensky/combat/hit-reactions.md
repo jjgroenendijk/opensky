@@ -21,7 +21,9 @@ through its own effect.
 - The attack stagger comes from the attack data of the attacker's race, for the graph event of the
   attack. An arrow reads the data of the draw event, `bowAttackStart` or `crossbowAttackStart`.
   Without attack data the value is 0, so only `BowStaggerBonus` can make such a hit stagger.
-- A target runs when it is the player at a run or sprint, or an NPC that closes on its target.
+- A target's present speed is the player's planned ground speed, or the ramped speed of the NPC's
+  mover. An NPC that something holds in place has speed 0. The walk and run speeds hold the speed
+  multiplier, the worn weight, and the scale, because the present speed does too.
 - An NPC recoils while it plays the recoil of its own blocked blow.
 - The player starts an attack while its graph winds up or swings. An NPC does so in its windup.
 - A target blocks while its guard is up. The "blocked" flag also needs a hit from the front: at

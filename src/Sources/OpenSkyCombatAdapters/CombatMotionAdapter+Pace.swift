@@ -6,6 +6,7 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkySessionInterface
+import OpenSkyWorldInterface
 import simd
 
 extension CombatMotionAdapter {
@@ -37,6 +38,11 @@ extension CombatMotionAdapter {
 
     /// The movement type's speeds with the actor's own adjustments, as its mover takes them.
     public func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
+        guard key != .player else {
+            return (game.gameSession?.locomotion.walkRunSpeeds).map {
+                CombatWalkRunSpeeds(walk: $0.walk, run: $0.run)
+            }
+        }
         guard
             let movement = game.streamer.actors.npcMovementSpeeds?(key),
             let speeds = movement.speeds
@@ -46,6 +52,19 @@ extension CombatMotionAdapter {
         return CombatWalkRunSpeeds(
             walk: walk, run: movement.run(speeds.forwardRun * factor, walk: walk)
         )
+    }
+
+    /// A walker that something holds in place has no speed.
+    public func presentSpeed(of key: ReferenceKey) -> Float {
+        guard key != .player else {
+            return (game.gameSession?.locomotion.status.horizontalVelocity).map(simd_length) ?? 0
+        }
+        let mover = game.streamer.actors.npcMovementReadouts().first { $0.actor == key }
+        guard
+            let mover, mover.state == .moving, let step = mover.lastStep,
+            simd_length(SIMD2(step.moved.x, step.moved.y)) > 0
+        else { return 0 }
+        return step.speed
     }
 
     /// A whole level needs no blend: the gait alone gives the walk, run, or sprint speed.

@@ -13,9 +13,16 @@ nonisolated struct CombatUnreachableMark: Equatable, Sendable {
     static let testSeconds: Float = 3
 
     let target: ReferenceKey
-    /// The failed advance's inner radius plus its weapon's reach.
+    /// The failed advance's inner radius plus its weapon's reach. The game adds the sizes of
+    /// both bodies here and to each reach it compares, so they are left out on both sides.
     var distance: Float
     var untilTest: Float = testSeconds
+
+    /// Whether a weapon or spell that works from `minimum` to `reach` is out of range past
+    /// a mark at `distance`. One that works only at or past the mark stays in.
+    static func isOutOfRange(minimum: Float = 0, reach: Float, distance: Float) -> Bool {
+        reach <= distance && minimum < distance
+    }
 
     /// One step. True when the path test is due.
     mutating func advance(by seconds: Float) -> Bool {

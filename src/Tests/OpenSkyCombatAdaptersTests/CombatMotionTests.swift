@@ -145,6 +145,36 @@ struct CombatMotionTests {
             == CombatWalkRunSpeeds(walk: 200, run: 800))
     }
 
+    /// A walker moves at its ramped speed; one held in place, or done, has none.
+    @Test func thePresentSpeedComesFromTheMoverAndThePlayer() {
+        #expect(adapter.movement.presentSpeed(of: Self.foe) == 0)
+        let actors = host.fakeStreamer.actors
+        let readout = { (state: NPCMovementState, moved: Float) in
+            var readout = NPCMovementReadout(
+                actor: Self.foe, state: state, feetPosition: .zero, yaw: 0, waypointIndex: 0,
+                waypointCount: 1, gait: .run, repathCount: 0
+            )
+            readout.lastStep = NPCMoveStepReadout(speed: 330)
+            readout.lastStep?.moved = SIMD3(moved, 0, 0)
+            return readout
+        }
+        actors.npcMovementReadoutsResult = [readout(.moving, 5)]
+        #expect(adapter.movement.presentSpeed(of: Self.foe) == 330)
+        actors.npcMovementReadoutsResult = [readout(.moving, 0)]
+        #expect(adapter.movement.presentSpeed(of: Self.foe) == 0)
+        actors.npcMovementReadoutsResult = [readout(.arrived, 5)]
+        #expect(adapter.movement.presentSpeed(of: Self.foe) == 0)
+        #expect(adapter.movement.presentSpeed(of: .player) == 0)
+        #expect(adapter.movement.walkRunSpeeds(of: .player) == nil)
+        let session = FakeGameSessionPort()
+        session.locomotion.walkRunSpeeds = (walk: 80, run: 370)
+        session.locomotion.status.horizontalVelocity = SIMD2(300, 400)
+        host.gameSession = session
+        #expect(adapter.movement.presentSpeed(of: .player) == 500)
+        #expect(adapter.movement.walkRunSpeeds(of: .player)
+            == CombatWalkRunSpeeds(walk: 80, run: 370))
+    }
+
     @Test func actorGraphEventsAndVariablesReachTheGraphs() {
         host.fakeActorGraphs.raiseResult = true
         #expect(adapter.movement.raiseActorGraphEvent("staggerStart", on: Self.foe))

@@ -59,7 +59,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Spell-fire fallback | A hand whose graph raises no spell-fire event releases or starts its spell after 0.4 s | [spellcasting](../magic/spellcasting.md#casting-cues) |
 | Bounced arrow | Flies on as a harmless projectile and lies where it lands; one that lands on an actor is gone | [projectiles](projectiles.md) |
 | Close-range per-fighter distance | Both actors' radii | [combat style](combat-style.md) |
-| Unreachable mark | A weapon or spell is out of range when its own reach is at most the mark, with body sizes on neither side | [combat movement](movement.md#unreachable-targets) |
 | Score past the mark | A tenth, as for a target out of reach | [combat movement](movement.md#unreachable-targets) |
 | Target moving away | A target moves away when its speed away from the actor is above 1 unit a second. An actor moves toward its target above the same speed | [combat style](combat-style.md) |
 | Bare-hand block | Bare hands block only with a shield, and never bash | [combat blocking](blocking.md#in-opensky) |
