@@ -1376,8 +1376,8 @@ targets += composition(
         "OpenSkyWorld", "OpenSkyWorldConditions", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
-        "OpenSkyActorsInterface", "OpenSkyCells", "OpenSkyCombatInterface", "OpenSkyConditions",
-        "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
+        "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyCombatInterface",
+        "OpenSkyConditions", "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagic",
         "OpenSkyMagicInterface", "OpenSkyPhysics", "OpenSkyProgressionInterface",
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyScriptingInterface",

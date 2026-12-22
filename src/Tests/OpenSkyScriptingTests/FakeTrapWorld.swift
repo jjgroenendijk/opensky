@@ -88,6 +88,17 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
         return true
     }
 
+    /// The actors below the High process level.
+    var lowDetailActors: Set<ReferenceKey> = []
+    var refusingActors: Set<ReferenceKey> = []
+    func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool {
+        !lowDetailActors.contains(actor)
+    }
+
+    func refusesAreaStagger(_ actor: ReferenceKey) -> Bool {
+        refusingActors.contains(actor)
+    }
+
     func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
         strength * (incomingStaggerScale[actor] ?? 1)
     }

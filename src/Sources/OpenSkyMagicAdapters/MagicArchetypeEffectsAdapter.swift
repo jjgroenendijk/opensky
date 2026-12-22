@@ -102,16 +102,23 @@ extension MagicArchetypeEffectsAdapter {
         }
     }
 
-    /// The player's graph reads the magnitude before the event, as a melee
-    /// stagger writes it. An NPC has no graph, so the loop plays its clip.
+    /// A stagger without an attacker. The graph variables are written before the stagger
+    /// starts, with direction 0, which is a hit from the front. An actor already staggered
+    /// keeps the values of its running stagger.
     @discardableResult
     public func staggerActor(_ key: ReferenceKey, magnitude: Float) -> Bool {
         let combat = game.combat
         guard key != .player else {
             combat.writeCombatVariable(.real(magnitude), named: CombatGraphNames.staggerMagnitude)
+            combat.writeCombatVariable(.real(0), named: CombatGraphNames.staggerDirection)
             return combat.raiseCombatEvent(CombatGraphNames.staggerStart, on: nil)
         }
         guard let loop = combat.loop else { return false }
+        if loop.phase(of: key) != .staggered {
+            let graphs = game.actorGraphs
+            graphs.setVariable(.real(magnitude), named: CombatGraphNames.staggerMagnitude, on: key)
+            graphs.setVariable(.real(0), named: CombatGraphNames.staggerDirection, on: key)
+        }
         loop.noteStagger(of: key)
         return true
     }

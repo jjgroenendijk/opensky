@@ -68,6 +68,24 @@ struct PapyrusNativeKnockAreaTests {
         #expect(abs((strengths[.player] ?? 0) - 0.7515) < 0.001)
     }
 
+    @Test func anActorBelowFullAIDetailDoesNotStagger() throws {
+        let session = try Self.session()
+        let trapWorld = FakeTrapWorld()
+        trapWorld.lowDetailActors = [Self.key(Self.actorID)]
+        session.bridge.ports.trapWorld = trapWorld
+        _ = Self.knock(session, from: Self.leverID, magnitude: 1, radius: 2000)
+        #expect(trapWorld.staggers.map(\.actor) == [.player])
+    }
+
+    @Test func anActorThatStaggersAlreadyKeepsItsStagger() throws {
+        let session = try Self.session()
+        let trapWorld = FakeTrapWorld()
+        trapWorld.refusingActors = [Self.key(Self.actorID)]
+        session.bridge.ports.trapWorld = trapWorld
+        _ = Self.knock(session, from: Self.leverID, magnitude: 1, radius: 10)
+        #expect(trapWorld.staggers.isEmpty)
+    }
+
     @Test func theCallerAndAnActorWithNoStrengthLeftAreSkipped() throws {
         let session = try Self.session()
         let trapWorld = FakeTrapWorld()

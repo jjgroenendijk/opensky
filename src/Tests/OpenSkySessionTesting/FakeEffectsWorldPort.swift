@@ -53,6 +53,10 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var pushActorResult = false
     public var staggerActorCalls: [(actor: ReferenceKey, magnitude: Float)] = []
     public var staggerActorResult = false
+    public var isAtFullAIDetailCalls: [ReferenceKey] = []
+    public var isAtFullAIDetailResult = false
+    public var refusesAreaStaggerCalls: [ReferenceKey] = []
+    public var refusesAreaStaggerResult = false
     public var incomingStaggerCalls: [(strength: Float, actor: ReferenceKey)] = []
     public var incomingStaggerResult: Float = 0
     public var noteTrapHitCalls: [NoteTrapHitCall] = []
@@ -438,6 +442,16 @@ nonisolated extension FakeEffectsWorldPort {
     public func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool {
         staggerActorCalls.append((actor: actor, magnitude: magnitude))
         return staggerActorResult
+    }
+
+    public func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool {
+        isAtFullAIDetailCalls.append(actor)
+        return isAtFullAIDetailResult
+    }
+
+    public func refusesAreaStagger(_ actor: ReferenceKey) -> Bool {
+        refusesAreaStaggerCalls.append(actor)
+        return refusesAreaStaggerResult
     }
 
     public func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {

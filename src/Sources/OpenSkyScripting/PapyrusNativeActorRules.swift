@@ -172,10 +172,9 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
         return placed.owner.flatMap(bridge.referenceKey(forFormID:))
     }
 
-    /// `KnockAreaEffect(float afMagnitude, float afRadius)`: every actor within the
-    /// radius but the receiver is pushed away from it.
-    /// `KnockAreaEffect(afMagnitude, afRadius)` staggers each actor in the sphere but the
-    /// caller, with no push (docs/skyrim/scripting/papyrus-session-natives.md).
+    /// `KnockAreaEffect(float afMagnitude, float afRadius)` staggers each actor at full AI
+    /// detail in the sphere but the caller, with no push
+    /// (docs/skyrim/scripting/papyrus-session-natives.md).
     private static func installKnockAreaEffect(into registry: inout PapyrusNativeRegistry) {
         scriptState("ObjectReference", "KnockAreaEffect", into: &registry) { call, bridge, key in
             guard
@@ -190,7 +189,10 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
             )
             for (actor, distance) in actors.sorted(by: { $0.key < $1.key }) where actor != key {
                 let falloff = knockAreaStagger(magnitude, distance: distance, radius: radius)
-                guard let falloff else { continue }
+                guard
+                    let falloff, trapWorld.isAtFullAIDetail(actor),
+                    !trapWorld.refusesAreaStagger(actor)
+                else { continue }
                 let strength = min(trapWorld.incomingStagger(falloff, on: actor), 1)
                 guard strength > 0 else { continue }
                 _ = trapWorld.staggerActor(actor, magnitude: strength)
