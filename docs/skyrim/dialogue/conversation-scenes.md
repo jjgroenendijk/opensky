@@ -38,8 +38,8 @@ While a conversation scene waits for its first phase, two steps run at every upd
 gap is above 0:
 
 - The scene tests its actors for death. An actor with the "end on death" flag
-  ([behaviour flags](scenes.md#actor-behaviour-flags)) stops the scene in that update. The "pause on
-  death" flag does nothing before the start.
+  ([behaviour flags](scenes.md#actor-behaviour-flags)) stops the scene in that update, unless it has
+  the "pause on death" flag too. That flag alone does nothing before the start.
 - The scene frees each of its actors that another playing scene holds, when that scene is
   interruptible, and tells that scene to stop. A scene that is not interruptible goes on, and the
   wait has no end.
@@ -73,8 +73,10 @@ partner or both sit. When the heights of the two differ by more than 20 units, 2
 
 When a High walker meets its partner, the two turn to each other if they stand. The scene goes on
 from that moment, so the two do not have to face each other yet. The conversation package runs on
-through the scene; only its walk step ends. A pair that is already together starts at the pair's
-first AI update. The scene is stopped when one of them gets another current package while it waits.
+through the scene; only its walk step ends. A line starts at once, and its speaker turns while it
+plays ([facing the listener](scenes.md#facing-the-listener)). A pair that is already together starts
+at the pair's first AI update. The scene is stopped when one of them gets another current package
+while it waits.
 [Walking together](random-conversations.md#walking-together) describes the walk.
 
 ## The gap

@@ -44,8 +44,9 @@ look at anything. `Actor.SetLookAt` with pathing does not use slot 2: it stores 
 look-at reference. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update.
 
 A scene line makes its speaker look at the action's `HTID` alias for the length of the line
-([scene records](../formats/scenes.md)). The dialogue menu makes the speaker look at the player
-for the whole conversation. Both are dialogue targets.
+([scene records](../formats/scenes.md)). It uses slot 2, like a script target. The dialogue menu
+makes the speaker look at the player for the whole conversation, through slot 4. Only the player is
+ever a dialogue target.
 
 ### The script target
 
@@ -172,7 +173,6 @@ wiki value.
 
 | Rule | Setting | Vanilla |
 | --- | --- | --- |
-| Largest yaw | `fTrackXY` | 60 degrees |
 | Pitch range | `fTrackMinZ`, `fTrackMaxZ` | -60 to 60 degrees |
 | Slowest turn, at or below the smaller angle still to go | `fHeadTrackSpeedMin`, `fHeadTrackSpeedMinAngle` | 60 degrees per second, 5 degrees |
 | Fastest turn, at or above the larger angle still to go | `fHeadTrackSpeedMax`, `fHeadTrackSpeedMaxAngle` | 200 degrees per second, 10 degrees |
@@ -180,7 +180,8 @@ wiki value.
 | Turn speed cap | `fTrackSpeed` | 5 radians per second |
 | Hold on the player | `fAIHoldDefaultHeadTrackTimer` | 5 seconds |
 
-`fTrackXY`, `fTrackMinZ`, and `fTrackMaxZ` are not in `Skyrim.esm`.
+`fTrackMinZ` and `fTrackMaxZ` are not in `Skyrim.esm`. `fTrackXY` (60) is not either, and it has no
+effect. The [behaviour graph](#the-reach-of-the-head) sets how far the head turns.
 
 ### Through the behaviour graph
 
@@ -188,11 +189,25 @@ A race with `DATA` flag `0x8000` ([RACE DATA](../formats/race-data.md)) also
 drives the look through its graph. The look target goes to the graph variable `TargetLocation`,
 and graph head tracking is turned on; with no target it is turned off. When the actor's own
 head-track flag is set, the graph bool `LookAtOutOfRange` makes the body turn toward the target.
-The combat head-tracking angle is `LookAtHeadingMaxAngle` times 2. Scene dialogue cannot start
-while `LookAtOutOfRange` is true and the angle to the partner is above
-`fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or above
-`fAIMaxAngleRangeMovingToStartSceneDialogue` (80) while the actor moves. A race without the flag
-runs none of this.
+The combat head-tracking angle is `LookAtHeadingMaxAngle` times 2. A scene line waits for
+`LookAtOutOfRange` only in [one rare case](../dialogue/scenes.md#facing-the-listener). A race
+without the flag runs none of this.
+
+### The reach of the head
+
+The behaviour file `0_master.hkx` holds the reach. The angle is a cone around the front of the head
+as the animation poses it, so height counts too.
+
+| Value | Standing | On a cart |
+| --- | --- | --- |
+| Limit | 85 degrees | 95 degrees |
+| Threshold | 10 degrees | 15 degrees |
+| Out of reach above | 95 degrees | 110 degrees |
+| Back in reach at or below | 85 degrees | 95 degrees |
+| Bones that turn, and the limit of each | 4: 5, 20, 20, and 30 degrees | 2: 20 and 30 degrees |
+
+Between the two angles the last state stays. The turn has a gain of 0.05. When the target is out of
+reach, the head stays turned to the edge.
 
 More head-tracking settings and their vanilla values:
 

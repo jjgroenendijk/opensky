@@ -146,8 +146,8 @@ sees the partner or both sit or sleep, plus 20 when their heights differ by more
   one. A height difference of more than 20 units adds 20 units to the radius.
 - Once they have met, both turn to face each other, the partner gets the wait package again, and the
   scene resumes. A speaker at the High level can still walk its last steps then.
-- A scene line with the face target flag can wait for the speaker's head to turn
-  ([the head turn test](scenes.md#the-head-turn-test)).
+- A scene line starts at once, and the speaker turns while it talks
+  ([facing the listener](scenes.md#facing-the-listener)).
 - A speaker that enters combat on the way gives up the walk.
 - The speaker walks. It runs only when the actor always runs. The walk has no time limit: the
   speaker paths again when its goal is more than 100 units from the partner.

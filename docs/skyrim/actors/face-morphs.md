@@ -35,8 +35,11 @@ Each face moves toward one goal. The goal is the first rule that fits:
 3. The emotion of the actor's last line, when it is not neutral. While the actor speaks, it is the
    line target of the `TRDT` emotion, at the emotion value out of 100. After the line the same
    emotion stays on its mood target, and the value moves toward 50.
-4. The [scene emotion](../dialogue/scenes.md#emotion), when the actor plays in a scene.
-5. Otherwise: the `Mood*` target of the actor's `Mood` actor value, at 0.5.
+4. The [scene emotion](../dialogue/scenes.md#emotion), when the actor plays in a scene and the
+   emotion is not neutral, at the emotion value out of 100. It is the line target while the actor
+   speaks, and the mood target while it is silent.
+5. While the actor is silent: the `Mood*` target of the actor's `Mood` actor value, at 0.5. An actor
+   that speaks shows nothing.
 
 | Emotion or mood | Line target | Mood target | `Mood` value |
 | --- | --- | --- | --- |
