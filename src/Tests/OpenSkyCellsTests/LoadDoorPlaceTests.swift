@@ -15,6 +15,8 @@ struct LoadDoorPlaceTests {
     private static let house: UInt32 = 0x1000
     private static let insideDoor = FormID(0x300)
     private static let outsideDoor = FormID(0x200)
+    /// In cell (6, -2). A load door belongs to the cell it stands in.
+    private static let outside = SIMD3<Float>(26000, -6000, 100)
 
     @Test(.enabled(if: CellSceneFixture.hasDevice))
     func aDoorToAnExteriorShowsTheRegionAtItsArrivalDoor() throws {
@@ -52,14 +54,32 @@ struct LoadDoorPlaceTests {
         let fixture = try CellSceneFixture()
         let scene = try fixture.build(pluginData: fixture.plugin(
             temporaryRefs: fixture.refrRecord(
-                formID: Self.outsideDoor.rawValue, base: 0x100,
+                formID: Self.outsideDoor.rawValue, base: 0x100, position: Self.outside,
                 teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
             ),
             modelBaseRecords: ["DOOR": fixture.modelBaseRecord(
                 type: "DOOR", formID: 0x100, modelPath: nil, displayName: "Gate"
             )]
         ))
-        #expect(scene.interactions[Self.outsideDoor]?.name.isEmpty == true)
+        let door = try #require(scene.interactions[Self.outsideDoor])
+        #expect(door.name.isEmpty)
+        #expect(!door.isUnnamed, "the base has a name, so the use key finds the door")
+    }
+
+    /// The place a door leads to does not make up for a base without a name.
+    @Test(.enabled(if: CellSceneFixture.hasDevice))
+    func aLoadDoorWithoutABaseNameStaysUnnamed() throws {
+        let fixture = try CellSceneFixture()
+        let scene = try fixture.build(pluginData: fixture.plugin(
+            temporaryRefs: fixture.refrRecord(
+                formID: Self.outsideDoor.rawValue, base: 0x100, position: Self.outside,
+                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
+            ),
+            modelBaseRecords: ["DOOR": fixture.modelBaseRecord(
+                type: "DOOR", formID: 0x100, modelPath: nil, displayName: nil
+            )]
+        ))
+        #expect(scene.interactions[Self.outsideDoor]?.isUnnamed == true)
     }
 
     @Test(.enabled(if: CellSceneFixture.hasDevice))
@@ -100,12 +120,11 @@ struct LoadDoorPlaceTests {
         _ fixture: CellSceneFixture, regionName: String?, doorFields: Data = Data(),
         messageTitle: String = ""
     ) -> Data {
-        let outside = SIMD3<Float>(26000, -6000, 100)
         var regions = Data()
         regions.appendUInt32(0x800)
         return fixture.plugin(
             temporaryRefs: fixture.refrRecord(
-                formID: Self.outsideDoor.rawValue, base: 0x100, position: outside,
+                formID: Self.outsideDoor.rawValue, base: 0x100, position: Self.outside,
                 teleport: TeleportFixture(
                     door: Self.insideDoor.rawValue, position: .zero, rotation: .zero
                 )
@@ -128,7 +147,7 @@ struct LoadDoorPlaceTests {
                 refs: fixture.refrRecord(
                     formID: Self.insideDoor.rawValue, base: 0x100,
                     teleport: TeleportFixture(
-                        door: Self.outsideDoor.rawValue, position: outside, rotation: .zero
+                        door: Self.outsideDoor.rawValue, position: Self.outside, rotation: .zero
                     ),
                     extraFields: doorFields
                 ),
