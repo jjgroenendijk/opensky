@@ -52,6 +52,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case endActivity(SandboxActivity)
     /// A sandbox picks its next activity; the world answers with `activitiesOffered`.
     case seekActivities(SandboxSeatRequest)
+    /// A sandbox asks where its centre goes next; the world answers with `nextPlaceFound`.
+    case seekNextPlace(after: ReferenceKey)
     /// A sandbox picked this seat; the world answers with `seatOffered`.
     case reserveSeat(furniture: ReferenceKey, index: Int)
 }
@@ -71,6 +73,10 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case arrivedAtIdleMarker
     case movementFailed
     case tick(Float)
+    /// Where the reference of the procedure's place stands, and where the actor stands.
+    case placed(SIMD3<Float>, actor: SIMD3<Float>)
+    /// The next reference of a sandbox centre's chain, or nil at its end.
+    case nextPlaceFound(PackagePlaceStep?)
     case acted(PackageActionResult)
     case sensed(PackageSenses)
     /// The game clock, in game hours since the calendar's start.
@@ -86,6 +92,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var kind: PackageProcedureKind
     public var center: SIMD3<Float>
     public var destination: SIMD3<Float>?
+    /// The reference the place is near, which the place follows.
+    var placeReference: PackagePlaceReference?
     var radius: Float
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []
@@ -172,17 +180,18 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     /// Seconds since the guard last looked for its intruder.
     var guardSeconds: Float = 0
     var sandbox = SandboxProgress()
+    var place = PackagePlaceProgress()
 
     public var kind: PackageProcedureKind {
         setup.kind
     }
 
     public var center: SIMD3<Float> {
-        setup.center
+        place.center ?? setup.center
     }
 
     var destination: SIMD3<Float>? {
-        setup.destination
+        kind == .travel ? place.center ?? setup.destination : setup.destination
     }
 
     public var radius: Float {
@@ -235,18 +244,29 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handleArrival()
         case .arrivedAtIdleMarker:
             return handleArrivalAtIdleMarker()
-        case let .clock(hours):
-            return handleClock(hours)
-        case let .activitiesOffered(offers):
-            return handleActivityOffers(offers)
-        case let .seatOffered(seat):
-            return handleSeatOffer(seat)
         case let .tick(delta):
-            return handleTick(max(0, delta))
+            let delta = max(0, delta)
+            return kind == .sandbox ? advanceChain(by: delta) : handleTick(delta)
         case let .acted(result):
             return handleResult(result)
         case let .sensed(senses):
             return handleSenses(senses)
+        case let .placed(point, actor):
+            return handlePlace(point, actor: actor)
+        case .clock, .activitiesOffered, .seatOffered, .nextPlaceFound:
+            return handleSandboxEvent(event)
+        }
+    }
+
+    private mutating func handleSandboxEvent(
+        _ event: PackageProcedureEvent
+    ) -> [PackageProcedureCommand] {
+        switch event {
+        case let .clock(hours): handleClock(hours)
+        case let .activitiesOffered(offers): handleActivityOffers(offers)
+        case let .seatOffered(seat): handleSeatOffer(seat)
+        case let .nextPlaceFound(step): handleNextPlace(step)
+        default: []
         }
     }
 

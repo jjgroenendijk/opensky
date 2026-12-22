@@ -50,8 +50,17 @@ final class FakePackageWorld: PackageWorld {
         point: place
     )
 
-    func packageActorPosition(_: ReferenceKey) -> SIMD3<Float>? {
-        feet
+    /// The reference the package place is near, and where each reference stands.
+    var placeReference: PackagePlaceReference?
+    var positions: [ReferenceKey: SIMD3<Float>] = [:]
+    var nextPlaces: [ReferenceKey: PackagePlaceStep] = [:]
+
+    func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
+        positions[key] ?? feet
+    }
+
+    func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
+        nextPlaces[reference]
     }
 
     func seatPackageActor(_: ReferenceKey, in seat: PackageSeat) {
@@ -84,7 +93,8 @@ final class FakePackageWorld: PackageWorld {
     func packagePlace(
         of location: Package.Location, actor _: ReferenceKey, aliasQuest _: FormID?
     ) -> PackagePlace? {
-        location.formID == FormID(0x700) ? PackagePlace(point: Self.place, radius: 0) : nil
+        location.formID == FormID(0x700)
+            ? PackagePlace(point: Self.place, radius: 0, reference: placeReference) : nil
     }
 
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult {

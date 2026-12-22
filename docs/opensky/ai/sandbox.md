@@ -42,6 +42,13 @@ A meal or a night has a start time. `servedSlot` holds the start of the last one
 actor choose, so each slot cuts only one activity. A sleeper whose time runs out at night gets a new
 duration and stays in bed.
 
+## The centre
+
+The centre follows its reference while the sandbox runs. The machine sends `seekNextPlace` when it
+starts and at each new centre. The world answers with the next reference of the chain and its idle
+time, read from the plugins, so a chain can leave the loaded cells. The idle time counts as real
+seconds.
+
 ## Settings
 
 OpenSky uses the defaults from the Creation Kit wiki table, and a plugin that adds one overrides it.

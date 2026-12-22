@@ -79,8 +79,8 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     }
 
     /// XPRD opens a patrol stop; XPPA, INAM, PDTO, and TNAM belong to it.
-    struct Patrol: Equatable, Sendable {
-        var idleTime: Float?
+    public struct Patrol: Equatable, Sendable {
+        public internal(set) var idleTime: Float?
         var hasScriptMarker = false
         var idle: FormID?
         var topics: [PatrolTopic] = []
@@ -133,7 +133,7 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     var isIgnoredBySandbox = false
     /// XCHG.
     var charge: Float?
-    var patrols: [Patrol] = []
+    public var patrols: [Patrol] = []
     /// XACT: 0x01 use default, 0x02 activate, 0x04 open, 0x08 open by default.
     public var actionFlags: UInt32?
     /// XHTW.

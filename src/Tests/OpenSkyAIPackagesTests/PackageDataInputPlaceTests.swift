@@ -51,7 +51,8 @@ struct PackageDataInputPlaceTests {
         let target = Package.Target(rawKind: 0, value: 0x960, countOrDistance: 0)
         #expect(Self.place(input: .target(target)) == PackagePlace(
             point: SIMD3(5, 6, 7),
-            radius: 300
+            radius: 300,
+            reference: PackagePlaceReference(key: InputResolver.marker, kind: .other)
         ))
     }
 
@@ -79,6 +80,7 @@ struct PackageDataInputPlaceTests {
         )
         let plain = Self.guardSetup(area: area, [4: marker])
         #expect(plain.center == SIMD3(5, 6, 7))
+        #expect(plain.placeReference?.key == InputResolver.marker)
         #expect(plain.far == 300)
         #expect(plain.near == 0)
         #expect(plain.watched == .player)

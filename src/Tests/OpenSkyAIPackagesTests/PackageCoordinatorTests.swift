@@ -312,3 +312,26 @@ struct PackageCoordinatorTests {
         return (coordinator, world)
     }
 }
+
+extension PackageCoordinatorTests {
+    /// The place of a running Travel follows its reference.
+    @Test func aTravelWalksAgainWhenItsReferenceMoves() throws {
+        let (coordinator, world) = try Self.coordinator()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        world.placeReference = PackagePlaceReference(key: Self.otherKey, kind: .other)
+        world.positions[Self.otherKey] = FakePackageWorld.place
+        let override = PackageOverride(
+            packages: [FormID(0x102)],
+            owner: PackageOverrideOwner(source: FormID(0x4000), slot: 0), aliasQuest: nil
+        )
+        #expect(coordinator.runOverride(override, actor: Self.guardKey) == .running)
+        coordinator.advance(by: 0.1)
+        #expect(world.moves == [FakePackageWorld.place])
+        let far = SIMD3<Float>(900, 0, 0)
+        world.positions[Self.otherKey] = far
+        coordinator.advance(by: 0.1)
+        coordinator.advance(by: 0.1)
+        #expect(world.moves == [FakePackageWorld.place, far])
+    }
+}

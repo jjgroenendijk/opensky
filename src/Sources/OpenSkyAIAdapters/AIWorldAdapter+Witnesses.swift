@@ -234,6 +234,16 @@ extension AIWorldAdapter {
             packageMoves.packageActorPosition(actor)
         }
 
+        public func packageReferenceKind(
+            _ reference: ReferenceKey
+        ) -> PackagePlaceReference.Kind {
+            packageMoves.packageReferenceKind(reference)
+        }
+
+        public func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
+            packageMoves.packageNextPlace(after: reference)
+        }
+
         public func packageActorEnergy(_ actor: ReferenceKey) -> Float? {
             seating.actorEnergy(actor)
         }

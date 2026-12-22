@@ -30,6 +30,7 @@ extension PackageProcedureInputs {
             destination: targetPoint ?? place?.point, radius: Float(place?.radius ?? 0)
         )
         setup.seed = seed
+        setup.placeReference = place?.reference
         setup.targets = targets
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
@@ -193,6 +194,7 @@ extension PackageProcedureInputs {
             radius: Float(place?.radius ?? 0)
         )
         setup.seed = seed
+        setup.placeReference = place?.reference
         if leaf.kind == .sandbox {
             setup.sandbox = plainSandbox
         }

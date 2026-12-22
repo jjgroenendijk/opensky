@@ -68,15 +68,15 @@ nonisolated extension PackageProcedureMachine {
 
     /// An actor already inside the area chooses at once; one outside walks in first.
     mutating func startSandbox() -> [PackageProcedureCommand] {
-        guard isInSandboxArea(sandboxSetup.start) else {
-            return move(to: nextWanderPoint())
+        guard isInSandboxArea(sandboxSetup.start, radius: radius) else {
+            return chainCommands + move(to: nextWanderPoint())
         }
-        return seekActivities()
+        return chainCommands + seekActivities()
     }
 
     /// Inside the radius plus `fSandBoxRadiusHysteresis`, and inside the height of the
     /// cylinder the wiki describes.
-    func isInSandboxArea(_ point: SIMD3<Float>) -> Bool {
+    func isInSandboxArea(_ point: SIMD3<Float>, radius: Float) -> Bool {
         let settings = sandboxSetup.settings
         let offset = point - center
         let flat = simd_length(SIMD2(offset.x, offset.y))
@@ -117,10 +117,14 @@ nonisolated extension PackageProcedureMachine {
         if activity == .sleeping, nightSlot != nil, !isCut {
             return beginSandboxActivity(.sleeping)
         }
+        return endSandboxActivity(activity) + seekActivities()
+    }
+
+    mutating func endSandboxActivity(
+        _ activity: SandboxActivity
+    ) -> [PackageProcedureCommand] {
         sandbox.marker = nil
-        let ended = sandbox.seat == nil
-            ? [PackageProcedureCommand.endActivity(activity)] : leaveSandboxSeat()
-        return ended + seekActivities()
+        return sandbox.seat == nil ? [.endActivity(activity)] : leaveSandboxSeat()
     }
 
     /// Today's meal that is on now, when the package lets the actor eat.
