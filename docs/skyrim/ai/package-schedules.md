@@ -212,10 +212,42 @@ What the game does after a path fails, and how a patrol and an Activate procedur
 
 ## Travel arrival
 
-A Travel to a place with a radius ends when the actor stands in its area: in the place's cell or
-worldspace, within the radius across, and within a height difference of at least 100 units. The
-game checks this when the step starts and on each update. A loaded actor also ends the step when
-its path ends; one that cannot reach the area asks for the path again, with no time-out.
+A place near a reference has a radius of at least the base radius of its
+[kind](../scripting/game-setting-rules.md#arriving-at-a-furniture-or-marker): 50 for an X marker or
+heading marker, 150 for furniture, and 100 for any other reference. This holds for every procedure.
+The height limit is the larger of 100 and the radius.
+
+A Travel aims at the centre of the place, never at a random point. The radius is how near the path
+may end, and 0 becomes 35. What ends the step depends on the
+[process level](ai-process-levels.md):
+
+| Level | The step ends |
+| --- | --- |
+| High | When its path completes. There is no test of the area before that, not at the start and not on each update. A failed path does not end it: after a short time the actor asks again, with no time-out |
+| Middle-high | When its path completes. A failed path ends it too, unless one package flag is set. Which flag is not certain; it may be Must Complete |
+| Middle-low, Low | On any update in which the actor stands in the area, also the first |
+
+```mermaid
+flowchart TD
+    A[Loaded actor, Travel starts] --> B[Ask for a path to the centre]
+    B --> C{Radius of the place}
+    C -- "at or below the base radius" --> D[Slow down and end at the centre]
+    C -- "above the base radius" --> E[End where the path enters the radius<br/>for the last time]
+```
+
+The second end uses the flat radius less 1 unit, and 180 units up and down. So a loaded actor that
+already stands inside a large radius takes no real step, and the Travel ends soon after, most likely
+within a few updates. With a small radius it walks to the centre. For an actor that has just risen
+to High and already stands in its place, it is not certain whether the step ends at once, by a test
+of the area.
+
+Example: a Travel to an X marker with radius 0 has a radius of 50, so the actor walks to the marker
+itself. With radius 500 it stops about 500 units away.
+
+Only a heading marker or an idle marker gives the walk an end heading, with 5 degrees allowed. The
+path carries that heading. Travel then sends one turn request and succeeds in the same update, with
+no wait for the turn. At any other goal, a plain X marker or a piece of furniture included, the
+actor keeps the direction it walked in.
 
 The goal follows a reference that moves. The actor gets a new path when the reference is more than
 300 units from the present goal, or 100 units when the reference is an actor.
@@ -224,13 +256,14 @@ A Sequence goes on in the same update, up to 20 tree steps. In the shop template
 Sequence[Travel, UnlockDoors, Simultaneous[Sandbox, KeepAnEyeOn]], the doors open in the update
 the Travel ends ([owners lock and unlock](../crime/bounty.md#owners-lock-and-unlock)).
 
-While the actor's cell is not loaded, the tree keeps running. Travel walks the actor over game
-time. An actor outdoors, or in no cell, whose position gives no path data is moved straight to
-the destination. UnlockDoors acts while the actor is unloaded too. When the cell's actors attach,
-a Travel with a radius over 200 units puts the actor on a navmesh point in its area: the radius
-is capped at 5000 units, and the search round the centre is half the radius, capped at 256. An
-actor already in the area is only put on the navmesh where it stands. Earlier steps do not run
-again, and this pass never unlocks doors. Doors on the way: [NPC door travel](npc-door-travel.md).
+While the actor's cell is not loaded, the tree keeps running. Travel walks the actor over game time.
+An actor outdoors, or in no cell, whose position gives no path data can be moved straight to the
+destination ([the conditions](npc-door-travel.md#the-route-and-the-door)). UnlockDoors acts while
+the actor is unloaded too. When the actor goes from the Low or Middle-low level straight to High, a
+Travel with a radius over 200 units puts the actor on a navmesh point in its area: the radius is
+capped at 5000 units, and the search round the centre is half the radius, capped at 256. An actor
+already in the area is only put on the navmesh where it stands. Earlier steps do not run again, and
+this pass never unlocks doors. Doors on the way: [NPC door travel](npc-door-travel.md).
 
 ## Actors far from the player
 
