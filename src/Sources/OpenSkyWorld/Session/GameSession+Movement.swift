@@ -336,7 +336,9 @@ extension GameSession.MovementSteps {
         let bodies = session.motion.characterBodies
         var ground: WalkController.GroundSampler = session.motion.terrainSampler ?? { _ in nil }
         if session.locomotion.movement.walksOnWater, let water = session.locomotion.sampleWater {
-            ground = WalkController.waterWalkerGround(ground) { position in
+            let head = feetBefore.z + session.walkController.capsule.height
+            let land = WalkController.withoutCeilings(ground, head: head)
+            ground = WalkController.waterWalkerGround(land) { position in
                 water(SIMD3(position, feetBefore.z))?.surface
             }
         }

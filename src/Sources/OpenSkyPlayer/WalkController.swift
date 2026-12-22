@@ -158,9 +158,11 @@ nonisolated public struct WalkController: Sendable {
         dt: Float,
         world: StepWorld
     ) {
-        let sampleGround = Self.remembering(world.sampleGround)
         let collisionQuery = world.collisionQuery
         let currentPosition = feetPosition
+        let sampleGround = Self.remembering(
+            Self.withoutCeilings(world.sampleGround, head: currentPosition.z + capsule.height)
+        )
         let plan = world.plan?(LocomotionStepState(
             feetPosition: currentPosition,
             verticalVelocity: verticalVelocity,
@@ -205,10 +207,7 @@ nonisolated public struct WalkController: Sendable {
         )
         if let surface = plan.swimSurfaceHeight {
             swim(
-                SwimStep(
-                    surface: surface,
-                    wantedVelocity: plan.swimVerticalVelocity
-                ),
+                SwimStep(surface: surface, wantedVelocity: plan.swimVerticalVelocity),
                 dt: dt,
                 world: contact
             )

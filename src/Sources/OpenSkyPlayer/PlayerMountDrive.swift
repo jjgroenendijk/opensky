@@ -173,7 +173,7 @@ public final class PlayerMountDrive {
         let start = state.feet
         let result = DragonFlightRules.step(
             (state, goal), settings: flightSettings, deltaTime: step,
-            ground: { world.sampleGround($0)?.height }
+            ground: { world.sampleGround($0)?.lookupHeight }
         )
         let previousHeading = heading
         state = result.state

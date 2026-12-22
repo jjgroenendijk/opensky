@@ -369,10 +369,14 @@ extension NPCMover {
 
         /// A water walker stands on the water's surface where it lies above the ground.
         static func ground(
-            of body: SwimBody, at feetHeight: Float, in world: NPCMovementWorld
+            of body: SwimBody, for controller: WalkController, in world: NPCMovementWorld
         ) -> WalkController.GroundSampler {
-            guard body == .waterWalker else { return world.sampleGround }
-            return WalkController.waterWalkerGround(world.sampleGround) { position in
+            let feetHeight = controller.feetPosition.z
+            let ground = WalkController.withoutCeilings(
+                world.sampleGround, head: feetHeight + controller.capsule.height
+            )
+            guard body == .waterWalker else { return ground }
+            return WalkController.waterWalkerGround(ground) { position in
                 world.sampleWater(SIMD3(position, feetHeight))?.surface
             }
         }
@@ -397,7 +401,7 @@ extension NPCMover {
             )
             let (longBody, yaw) = (owner.longBody, owner.yaw)
             let body = owner.movementSpeeds.swimBody
-            let groundSampler = Self.ground(of: body, at: controller.feetPosition.z, in: world)
+            let groundSampler = Self.ground(of: body, for: controller, in: world)
             let before = controller.feetPosition
             var asked = NPCMoveStepReadout(speed: step.speed, yaw: yaw)
             controller.update(

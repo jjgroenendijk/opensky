@@ -32,7 +32,7 @@ extension FollowerCommandWorldAdapter {
         let owner: FollowerCommandWorldAdapter
         let game: any FollowerCommandWorldHost
 
-        /// The first ground the view ray meets within the pick distance: collision or terrain.
+        /// The first ground the view ray meets within the pick distance: collision or shown land.
         func groundTarget() -> FollowerCommandTarget? {
             guard
                 let camera = game.gameSession?.freeFlyCamera,
@@ -51,7 +51,7 @@ extension FollowerCommandWorldAdapter {
             .lazy.map { ray.origin + ray.direction * $0 }
             .first { point in
                 game.streamer.sampleTerrain(at: SIMD2(point.x, point.y))
-                    .map { point.z <= $0.height } ?? false
+                    .map { !$0.isHidden && point.z <= $0.height } ?? false
             }
             guard let point = terrain ?? hit?.position else { return nil }
             return FollowerCommandTarget(key: nil, kind: .ground, position: point)

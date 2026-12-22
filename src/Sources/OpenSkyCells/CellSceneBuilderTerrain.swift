@@ -65,7 +65,7 @@ nonisolated extension CellSceneBuilder.CellTerrainBuilder {
         found: FoundCell,
         worldspace: Worldspace?
     ) -> TerrainBuild? {
-        // A world without landscape has no ground to draw, collide with, or stand on.
+        // A world without landscape draws no ground; `hiddenLand` still collides there.
         guard let grid = found.cell.grid, worldspace?.flags.contains(.noLandscape) != true else {
             return nil
         }
@@ -110,10 +110,7 @@ nonisolated extension CellSceneBuilder.CellTerrainBuilder {
                 coordinate: coordinate,
                 heights: heights,
                 hiddenQuadrants: quadFlags,
-                surfaceMaterials: TerrainSurfaceMaterials.build(
-                    land: land,
-                    materialTypes: owner.modelIndex.materialTypeIndexBuildingIfNeeded()
-                )
+                surfaceMaterials: surfaceMaterials(of: land)
             )
             if let field {
                 return (
@@ -134,6 +131,32 @@ nonisolated extension CellSceneBuilder.CellTerrainBuilder {
             }
         }
         return nil
+    }
+
+    /// The LAND of a cell that draws no terrain. It still collides
+    /// (docs/skyrim/physics/collision-world.md#land).
+    nonisolated public func hiddenLand(
+        found: FoundCell, worldspace: Worldspace?
+    ) -> TerrainHeightField? {
+        guard
+            let grid = found.cell.grid,
+            let land = landRecord(in: found, worldspace: worldspace),
+            let heights = land.heightField?.heights
+        else { return nil }
+        return TerrainHeightField(
+            coordinate: CellCoordinate(x: grid.x, y: grid.y),
+            heights: heights,
+            hiddenQuadrants: grid.quadFlags,
+            surfaceMaterials: surfaceMaterials(of: land),
+            hasLandscape: worldspace?.flags.contains(.noLandscape) != true
+        )
+    }
+
+    nonisolated private func surfaceMaterials(of land: Land) -> TerrainSurfaceMaterials? {
+        TerrainSurfaceMaterials.build(
+            land: land,
+            materialTypes: owner.modelIndex.materialTypeIndexBuildingIfNeeded()
+        )
     }
 
     /// The cell's LAND as the load order has it: the last plugin's decodable

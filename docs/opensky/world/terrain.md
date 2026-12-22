@@ -46,7 +46,7 @@ way as NIF texture paths, so terrain and objects share one texture cache. A base
 link is broken gives the fallback material. A broken layer is dropped with its weight, and the
 other weights stay in line. The cell summary counts drawn and dropped layers.
 
-A hidden quarter has no mesh.
+A hidden quarter has no mesh, and it still collides ([walk mode](walk-mode.md#terrain-collision)).
 
 ## Normal maps
 

@@ -38,13 +38,13 @@ struct TerrainCollisionTests {
     }
 
     @Test
-    func aHiddenQuadrantGivesNoQuads() throws {
+    func aHiddenQuadrantStillGivesItsQuads() throws {
         let field = try #require(TerrainHeightField(
             coordinate: CellCoordinate(x: 0, y: 0),
             heights: TerrainHeightFieldTests.heights(0),
             hiddenQuadrants: 1 << 3
         ))
-        #expect(field.quads(from: SIMD2(3000, 3000), to: SIMD2(3010, 3010)).isEmpty)
+        #expect(field.quads(from: SIMD2(3000, 3000), to: SIMD2(3010, 3010)).count == 1)
         #expect(field.quads(from: SIMD2(1000, 1000), to: SIMD2(1010, 1010)).count == 1)
     }
 

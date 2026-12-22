@@ -20,6 +20,16 @@ nonisolated extension WalkController {
         }
     }
 
+    /// `sampleGround` without the land of a "no landscape" world that lies over `head`: it
+    /// must not lift a body under it to its top.
+    public static func withoutCeilings(
+        _ sampleGround: @escaping GroundSampler, head: Float
+    ) -> GroundSampler {
+        { position in
+            sampleGround(position).flatMap { $0.isCeiling(over: head) ? nil : $0 }
+        }
+    }
+
     /// How far below the eye a placement looks for ground: deeper than any drop in Skyrim's
     /// exteriors, so a teleport from high above still lands.
     public static let groundSearchDepth: Float = 16384
@@ -32,7 +42,7 @@ nonisolated extension WalkController {
     ) -> Float? {
         let spot = SIMD2(feetPosition.x, feetPosition.y)
         let eye = cameraPosition.z
-        let terrain = sampleGround(spot)?.height
+        let terrain = sampleGround(spot).flatMap { $0.isCeiling(over: eye) ? nil : $0.height }
         let support = CapsuleWorldCollider(capsule: capsule).stepSupport(
             at: spot,
             minimumHeight: eye - Self.groundSearchDepth,

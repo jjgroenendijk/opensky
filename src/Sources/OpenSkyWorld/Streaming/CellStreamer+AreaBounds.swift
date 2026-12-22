@@ -30,7 +30,7 @@ extension CellStreamer {
 
     private static func measured(_ scene: CellScene) -> LoadedAreaBounds.Cell {
         .init(
-            land: scene.terrainHeightField?.bounds,
+            land: scene.terrainHeightField.flatMap { $0.hasLandscape ? $0.bounds : nil },
             fixedBodies: scene.staticCollision.fixedBodyBounds
         )
     }

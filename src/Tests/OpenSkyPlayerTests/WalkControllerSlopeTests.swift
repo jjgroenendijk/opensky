@@ -69,6 +69,43 @@ struct WalkControllerSlopeTests {
         #expect(!controller.hasUnresolvedPenetration)
     }
 
+    /// The land is 500 units above the body. A floor holds the body there. Without one the
+    /// land lifts it, but not in a "no landscape" world.
+    @Test(arguments: [TerrainVisibility.hiddenWorld, .hiddenQuadrant, .shown])
+    func landOverABodyLiftsItOnlyWithoutAFloor(visibility: TerrainVisibility) {
+        let land: WalkController.GroundSampler = { _ in
+            TerrainGroundSample(height: 500, normal: SIMD3(0, 0, 1), visibility: visibility)
+        }
+        let query = DynamicBodyScene.candidateQuery([DynamicBodyScene.floor(extent: 400)])
+        var camera = CapsuleCollisionTests.camera(feet: .zero)
+        var controller = WalkController(cameraPosition: camera.position)
+        Self.walk(&controller, camera: &camera, forward: 1, steps: 30, ground: land, query: query)
+        #expect(abs(controller.feetPosition.z) < 0.5)
+        #expect(controller.isGrounded)
+
+        camera = CapsuleCollisionTests.camera(feet: .zero)
+        var falling = WalkController(cameraPosition: camera.position)
+        Self.walk(&falling, camera: &camera, forward: 0, steps: 30, ground: land)
+        #expect(falling.isGrounded == (visibility != .hiddenWorld))
+        #expect((falling.feetPosition.z == 500) == (visibility != .hiddenWorld))
+
+        var placed = WalkController(cameraPosition: SIMD3(0, 0, 100))
+        placed.standOnGround(sampleGround: land, query: query)
+        #expect(placed.feetPosition.z == 0)
+    }
+
+    @Test
+    func aBodyStandsOnHiddenLand() {
+        let land: WalkController.GroundSampler = { _ in
+            TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1), visibility: .hiddenWorld)
+        }
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(0, 0, 40))
+        var controller = WalkController(cameraPosition: camera.position)
+        Self.walk(&controller, camera: &camera, forward: 0, steps: 60, ground: land)
+        #expect(controller.feetPosition.z == 0)
+        #expect(controller.isGrounded)
+    }
+
     @Test
     func aMeshFloorOverSteepTerrainIsWalkedAsTheFloor() {
         // A dock 100 units up over a 60-degree bank that stays under it.
