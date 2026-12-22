@@ -260,11 +260,35 @@ struct LoadingScreenCoordinatorTests {
         #expect(loading.session?.screen?.record.editorID == "LoadScreenMenu")
     }
 
-    @Test func aLaterTipComesFromAScreenThatMayShow() throws {
-        let world = try Self.world()
+    /// docs/skyrim/formats/loading-screens.md#selection: the tips of one loading screen never
+    /// repeat, and a screen without a model gives a tip too.
+    @Test func eachLaterTipComesFromAScreenThatGaveNoneYet() throws {
+        let world = try Self.world(extra: [
+            Self.textOnly(0x51, "TipA"),
+            Self.textOnly(0x52, "TipB")
+        ])
         let loading = LoadingScreenCoordinator(world: world)
         #expect(loading.nextTip() == nil)
         loading.beginLoad(at: 0)
-        #expect(loading.nextTip() == "LoadScreenDragon")
+        #expect(world.frames.last??.text == "LoadScreenDragon")
+        let tips = [loading.nextTip(), loading.nextTip()].compactMap(\.self)
+        #expect(tips.sorted() == ["TipA", "TipB"])
+        #expect(loading.nextTip() == nil, "every screen gave its tip")
+    }
+
+    @Test func withNoModelToShowAScreenStillGivesItsTip() throws {
+        let world = FakeLoadingWorld()
+        world.presentationRecords = try PresentationRecordStore(
+            plugins: [("Base.esm", Fixture.plugin(records: [Self.textOnly(0x51, "TipA")]))]
+        )
+        let loading = LoadingScreenCoordinator(world: world)
+        loading.beginLoad(at: 0)
+        #expect(loading.session?.screen == nil)
+        #expect(world.frames.last??.text == "TipA")
+        #expect(loading.nextTip() == nil)
+    }
+
+    private static func textOnly(_ formID: UInt32, _ editorID: String) -> Data {
+        Fixture.recordBytes("LSCR", formID: formID, fields: [("EDID", Fixture.zstring(editorID))])
     }
 }
