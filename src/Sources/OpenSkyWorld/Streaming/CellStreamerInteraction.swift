@@ -340,6 +340,7 @@ extension CellStreamer.Activation {
         let fade = target.interaction.isAutomaticDoor ? doors.automaticFade : doors.normalFade
         guard
             target.interaction.action == .open,
+            streamer.events.isLoadDoorMoving?(target.interaction.reference) != true,
             streamer.transitions.requestDoorTransition(
                 activeDoor(reference: target.interaction.reference), fade: fade, startsFade: false
             )

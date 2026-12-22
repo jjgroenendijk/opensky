@@ -15,7 +15,6 @@ nonisolated public final class FakeObjectBehaviorPort: ObjectBehaviorPort {
     public var boneMatricesCalls: [UInt32] = []
     public var boneMatricesResult: [simd_float4x4]?
     public var rows: [ObjectAnimationRow] = []
-    public var isEnabled = false
     public var awaitEventCalls: [(event: String, reference: UInt32)] = []
     public var awaitEventResult: UInt64?
     public var contactPositionsCalls: [UInt32] = []
