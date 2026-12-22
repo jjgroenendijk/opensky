@@ -101,6 +101,19 @@ flowchart TD
     E --> F[Build a full navmesh path from there]
 ```
 
+"Rises" means straight to the High level. A rise to Middle-high gives no placement, and neither does
+a later one from Middle-high to High, unless the actor has no valid place. While a save loads there
+is no placement.
+
+An actor whose step is a [sandbox](../ai/sandbox.md) is placed by its place and its activity:
+
+- inside its place, at a random navmesh point in it, clear of other actors and the player;
+- outside its place, or with an idle marker as its activity, it stays where it is and is only put on
+  the navmesh.
+
+The actor loses the seat it had before. Afterwards the [instant
+entry](../world/furniture-instant-entry.md) can seat it.
+
 No new walk starts from the package's start point. An actor moved through a load door into a
 cell that was not loaded has no valid place, so it takes that branch when the cell loads.
 
@@ -119,6 +132,9 @@ So a new game started in Riverwood at midday shows the blacksmith at his forge a
 house.
 
 An actor enabled from an initially disabled state is also placed straight at its package location.
+For a sandbox this start placement does nothing when the actor is in any sit state. An activity at
+an idle marker puts the actor on that marker. Any other activity puts it at a random navmesh point
+in the place, with the radius capped at 5,000.
 
 A save stores each actor's place and its last update hour. Loading it keeps both, and does not pick
 places again by the hour.

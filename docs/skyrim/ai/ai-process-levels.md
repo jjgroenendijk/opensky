@@ -43,6 +43,15 @@ When the level changes, the actor moves to the other level's list. On leaving Hi
 and extra state are built again. An actor found on a list that no longer matches its level is
 moved.
 
+A change of level keeps the running package. The step goes on in its other version, with its counts
+and timers. On the rise to High the game makes a pick, and when the same package wins, nothing
+changes. Three things are lost:
+
+- a clip of sitting down or getting up that runs: the sit state becomes 0;
+- the activity of a sandbox, when the actor is outside its place;
+- a package that the game made itself, such as a warning after a crime. It ends when the level
+  drops.
+
 ## How often each level updates
 
 | Level | Update |
@@ -85,16 +94,67 @@ sequenceDiagram
 ```
 
 The time is checked after every 10 actors. Over budget, the pass stops, and the next frame goes on
-from the same place. Each level uses the same actor update.
+from the same place.
 
-Most likely, the actor update does nothing unless the actor's cell is fully attached. So an actor
-in a cell that is loaded but not attached, the middle-high level, runs no packages and no
-detection. The update also skips an actor without 3D and an actor in certain life states. What
-the middle-low and low levels skip in detail was not found.
+All four levels run packages:
+
+| Level | Its update runs |
+| --- | --- |
+| High | Only with 3D and a fully attached cell |
+| Middle-high | Only with 3D and a cell that is loaded but not attached |
+| Middle-low, Low | With no test of the cell |
+
+Detection most likely runs only at High. The update also skips an actor in certain life states.
 
 ## Procedures by level
 
-A package procedure runs in full at High and Middle-high, with walking, animation, and furniture
-use. At Middle-low and Low it runs a cheap version with no animation and no wait, and these actors
-have no 3D, so no collision shape. For example, an [Activate procedure](activate-procedure.md#low-process-levels)
-at Low counts a furniture target without the actor sitting down.
+A package procedure has a full version, with walking, animation, and furniture use, and a cheap one.
+Most procedures run in full at High and Middle-high, and cheap at Middle-low and Low. Sandbox,
+Escort, Wander, UseMagic, Shout, and Flee run in full only at High. Actors at Middle-low and Low
+have no 3D, so no collision shape.
+
+This is the cheap version at each update:
+
+| Procedure | What it does | Result |
+| --- | --- | --- |
+| Travel | In the place, it takes the place's heading, if there is one. Else it walks ([no route](npc-door-travel.md#the-route-and-the-door)) | Success in the place |
+| Sandbox | No pick, no activity, and no timers. Outside the place it drops its activity, gets up at once, and goes to the centre | Never ends |
+| Sleep, Sit | Walks to within 50 units of the furniture and never sits. A flyer flies to its perch and counts as perched | None |
+| Eat | Nothing; no item is used | Success at once |
+| Patrol | Walks from marker to marker (35 units), takes the marker's heading, and waits its idle time. No furniture and no idles | Success at the end, unless it repeats. Failure with no marker |
+| Follow, FollowTo | Walks to the target when it is farther than the maximum distance and no path runs. Stops within the minimum distance | Failure when the target is dead, deleted, or disabled. Success when its goal area or end condition is met |
+| Escort | Walks to the goal. Waits when the player it escorts is in another space or too far behind | Success when the escort and all living, enabled actors it escorts are in the goal. Failure without a goal or anyone to escort |
+| Wander | Outside the place, walks back. Inside, nothing | Never ends |
+| Wait | The same as the full version | Success when the time is over |
+| Guard | Looks for nobody, also at Middle-high | None |
+| KeepAnEyeOn | Looks for nobody, also at Middle-high | None. Failure without a place |
+| Activate | Walks to the object. Furniture is only counted. Another object is really activated. Whether a living actor as target is activated or passed over is not certain ([Activate](activate-procedure.md#low-process-levels)) | Success when the count is done. Failure without a target |
+| Acquire | No version of its own: it runs Activate on what it found | As Activate |
+| Find | Does not search the world for kinds 1 and 2 ([Find](find-procedure.md#how-often-and-the-end)) | As the full version |
+| UseIdleMarker | Walks to within 25 units, with the marker's heading, and stays. No idle | None |
+| UseMagic, Shout | Travels to its place. No cast | None. UseMagic fails without a place |
+| UseWeapon | Travels to its place | None |
+| Say | Below High the line runs with no sound, and its results run at once | Success |
+| ForceGreet, DialogueActivate | Away from the target it starts one walk. Near a target that is not the player it sends the dialogue event between two actors | Success. Whether in the first update, or only on arrival, is not certain |
+| LockDoors, UnlockDoors | The same at every level: acts once on the doors of the place's interior, and does nothing in the exterior. Only at High does LockDoors wait for strangers to leave | Success |
+| HoldPosition | The same at every level: stores the area for combat | None. Failure without a place |
+| Orbit | Flyers only: one orbit path at a time | Success when the path is done |
+| Hover | A flyer flies to its point | Success when it hovers inside the radius |
+| Flee | Picks its flee place and travels there | Success on arrival, when it is there already, or with no place |
+| FlightGrab | Flies to the target ([dragon grab](../world/dragon-grab.md#the-end)) | Success when the path ends, and the target dies |
+
+A sandbox below High brings the actor to the centre in one of three ways:
+
+- it is put there at once, when it has no navmesh, does not fly, and is not in an interior.
+  Swimming and riding may prevent this too, but that is not certain;
+- it is put there at once, when it is in the centre's cell and that cell is not loaded. Whether a
+  cell that is loaded but not attached counts too is not certain;
+- else it walks a path that ends within the larger of the radius and 35 units.
+
+Wait and Patrol count the real seconds since the actor's last update: the game hours passed, plus 24
+when that is below 0, × 3600 / `TimeScale`. A Patrol takes the time left over into its next markers
+in the same update. The other cheap versions have no timers. One update can complete up to 20 steps
+of the tree.
+
+Example: at `TimeScale` 20 a Low actor updates every 2.7 s. A Wait of 10 s ends on its fourth
+update, after 10.8 s.
