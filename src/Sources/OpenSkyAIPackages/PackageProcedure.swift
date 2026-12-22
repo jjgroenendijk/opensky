@@ -5,6 +5,7 @@
 import OpenSkyCombatInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import simd
@@ -100,6 +101,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     public var destination: SIMD3<Float>?
     /// The reference the place is near, which the place follows.
     var placeReference: PackagePlaceReference?
+    /// The cell or worldspace of a place that is only a point.
+    var placeSpace: SceneSpace?
     var radius: Float
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []

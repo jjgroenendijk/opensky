@@ -51,13 +51,13 @@ nonisolated public enum AggroAwareness: Equatable, Sendable {
 /// What one step of a watch asks of the actor.
 nonisolated public enum AggroStepOutcome: Equatable, Sendable {
     case waits
-    /// An interval ended: the actor says its warning line.
+    /// An interval ended with the target in sight: the actor says its warning line.
     case warns
     case attacks
 }
 
 nonisolated public enum AggroRadiusRule {
-    /// The actor says its line only while it faces the target within this angle.
+    /// A warning needs the actor to face its target within this angle.
     public static let lineFacingRadians: Float = 20 * .pi / 180
     /// The weapon events of the warning, as a guard's warning raises them.
     public static let drawEvent = "WeapEquip"
@@ -104,10 +104,12 @@ nonisolated public enum AggroRadiusRule {
     }
 
     /// One step of the watch. The actor attacks at once inside the attack distance. Each
-    /// interval ends in a warning, which counts only inside the warn-or-attack distance.
+    /// interval ends in a warning, which counts only inside the warn-or-attack distance. An
+    /// actor that does not face and detect the target then tries again at the next step.
     public static func advance(
         _ watch: AggroWatch, zone: AggroZone, by seconds: Float,
-        interval: Float = warnInterval, awareness: AggroAwareness = .detected
+        interval: Float = warnInterval, awareness: AggroAwareness = .detected,
+        faces: Bool = true
     ) -> (watch: AggroWatch, outcome: AggroStepOutcome) {
         guard zone != .outside, knows(watch, awareness: awareness, after: seconds)
         else { return (AggroWatch(), .waits) }
@@ -117,10 +119,11 @@ nonisolated public enum AggroRadiusRule {
         guard zone != .attack else { return (next, .attacks) }
         next.timer += max(0, seconds)
         guard next.timer >= interval else { return (next, .waits) }
-        next.timer = 0
-        if next.warnings > maximumWarnings {
+        if zone == .warnOrAttack, next.warnings > maximumWarnings {
             return (next, .attacks)
         }
+        guard faces, awareness == .detected else { return (next, .waits) }
+        next.timer = 0
         if zone == .warnOrAttack {
             next.warnings += 1
         }
@@ -128,7 +131,7 @@ nonisolated public enum AggroRadiusRule {
     }
 
     /// True when an actor at `feet` with `yaw`, counter-clockwise from +X, faces `target`
-    /// closely enough to say its line.
+    /// closely enough to warn it.
     public static func faces(
         _ target: SIMD3<Float>, from feet: SIMD3<Float>, yaw: Float
     ) -> Bool {

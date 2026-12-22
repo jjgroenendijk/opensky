@@ -77,7 +77,27 @@ extension AIPackageMovesAdapter {
             default:
                 nil
             }
-            return point.map { PackagePlace(point: $0, radius: radius) }
+            return point.map {
+                PackagePlace(
+                    point: $0, radius: radius, space: pointSpace(of: location, actor: actor)
+                )
+            }
+        }
+
+        /// The cell or worldspace of a package's start or of the actor's editor location.
+        private func pointSpace(
+            of location: Package.Location, actor: ReferenceKey
+        ) -> SceneSpace? {
+            switch location.kind {
+            case .nearPackageStart:
+                game.packages.packageStart(of: actor)?.space
+            case .nearEditorLocation:
+                game.streamer.pluginPlacement(of: actor).flatMap {
+                    SceneSpace(location: $0.home, worldspace: $0.worldspace)
+                }
+            default:
+                nil
+            }
         }
 
         /// The reference a location is near, whose moves the place follows.

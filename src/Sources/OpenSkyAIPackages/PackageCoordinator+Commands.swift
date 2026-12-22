@@ -160,6 +160,9 @@ extension PackageCoordinator {
             senses.isInsideArea = senses.watched.map { intruder in
                 isInCell(of: machine.center, intruder: intruder, watched: watched, actor: actor)
             } ?? false
+            senses.isInPlaceSpace = SceneSpace.match(
+                machine.setup.placeSpace, world.packageActorSpace(actor)
+            )
             guard machine.isWarning, let intruder = senses.watched else { return }
             let offset = intruder - senses.actor
             let tolerance = AggroRadiusRule.lineFacingRadians

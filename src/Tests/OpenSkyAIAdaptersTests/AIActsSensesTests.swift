@@ -28,11 +28,10 @@ struct AIActsSensesTests {
         host.fakeStoryWorld.sayTopicResult = 2
         let results = [
             PackageAction.threaten(Self.other),
-            .warn(Self.other, speaks: true),
-            .warn(Self.other, speaks: false),
+            .warn(Self.other),
             .endWarning(Self.other, sheathes: true)
         ].map { adapter.worlds.packageAction($0, actor: Self.actor) }
-        #expect(results == [.done, .lasts(seconds: 2), .done, .done])
+        #expect(results == [.done, .lasts(seconds: 2), .done])
         #expect(graphs.raiseCalls.map(\.event) == ["WeapEquip", "Unequip"])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [Self.other])
         let looks = host.fakeHeadTracking.setWarningLookTargetCalls

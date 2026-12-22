@@ -77,11 +77,11 @@ nonisolated public struct CrimeSituation: Equatable, Sendable {
     public var aggroWarners: Set<ReferenceKey> = []
 
     /// Adds the warnings guards gave and the counts of actors that warn by their aggro
-    /// radius. `GetTrespassWarningLevel` reads the larger count of the two.
+    /// radius to those of home owners. `GetTrespassWarningLevel` reads the largest count.
     public mutating func note(
         guardWarnings: [ReferenceKey: Int], aggroWarnings: [ReferenceKey: Int]
     ) {
-        trespassWarnings = guardWarnings
+        trespassWarnings.merge(guardWarnings, uniquingKeysWith: max)
         for (actor, count) in aggroWarnings {
             aggroWarners.insert(actor)
             trespassWarnings[actor] = max(trespassWarnings[actor] ?? 0, count)

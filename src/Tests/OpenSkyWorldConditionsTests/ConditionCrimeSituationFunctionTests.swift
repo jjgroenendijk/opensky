@@ -67,6 +67,9 @@ struct ConditionCrimeSituationFunctionTests {
         situation.note(guardWarnings: [Self.subject: 1], aggroWarnings: [Self.subject: 3])
         #expect(try Self.outcome(118, equals: 1, situation: situation) == .true)
         #expect(try Self.outcome(144, equals: 3, situation: situation) == .true)
+        situation.trespassWarnings[Self.subject] = 4
+        situation.note(guardWarnings: [:], aggroWarnings: [:])
+        #expect(try Self.outcome(144, equals: 4, situation: situation) == .true, "a home owner")
     }
 
     @Test func aGuardPolicesItsCrimeFaction() throws {

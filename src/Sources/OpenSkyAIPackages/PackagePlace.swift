@@ -3,6 +3,7 @@
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 public import OpenSkyWorldInterface
 
 /// The reference a package place is near. The place moves with it.
@@ -33,11 +34,17 @@ nonisolated public struct PackagePlace: Equatable, Sendable {
     public let radius: Int32
     /// Nil for a place that is only a point, such as a cell or a package's start.
     public var reference: PackagePlaceReference?
+    /// The cell or worldspace of a place that is only a point. Nil when it is not known.
+    public var space: SceneSpace?
 
-    public init(point: SIMD3<Float>, radius: Int32, reference: PackagePlaceReference? = nil) {
+    public init(
+        point: SIMD3<Float>, radius: Int32, reference: PackagePlaceReference? = nil,
+        space: SceneSpace? = nil
+    ) {
         self.point = point
         self.radius = radius
         self.reference = reference
+        self.space = space
     }
 }
 
