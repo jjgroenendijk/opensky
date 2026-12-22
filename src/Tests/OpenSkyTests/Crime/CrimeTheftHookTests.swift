@@ -196,7 +196,7 @@ struct CrimeTheftHookTests {
 
         let bounty = try session.take(InventoryBaselineFixture.lockpick, count: 2)
 
-        #expect(bounty == 0) // A lockpick's fixture value is zero.
+        #expect(bounty == 1) // A lockpick is worth nothing here, and a theft costs at least 1.
         #expect(harness.reporter.runtime.crimeCounts(of: hold).theft == 1)
         #expect(
             harness.chain.runtime.inventory

@@ -294,10 +294,6 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest number of bytes one `RELF` row can occupy: a plugin key with an
     /// empty name (7) and the rank byte.
     static let minimumRelationshipFavourRowSize = 8
-    /// Smallest `STOF` entry: the smallest key and cell (8) and a zero row count (4).
-    static let minimumStolenOriginsEntrySize = 12
-    /// Smallest `STOF` row: a plugin key with an empty name (7), the item, and the count.
-    static let minimumStolenOriginRowSize = 15
     /// Smallest `TMPR` entry: a plugin key with an empty name (7), the "no cell"
     /// tag (1), and a zero item count (4).
     static let minimumTemperedEntrySize = 12

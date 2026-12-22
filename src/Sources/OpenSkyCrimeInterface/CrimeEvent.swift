@@ -123,10 +123,6 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
 /// The bounty one faction charges for one crime: its `CRVA` block, or the game
 /// setting defaults when the faction sets "Use Defaults".
 nonisolated public struct CrimeGoldTable: Equatable, Sendable {
-    /// Multiplier used when the record's `CRVA` is too short to carry one. It is 1,
-    /// so a 12-byte `CRVA` charges full value; 0 would make every theft free.
-    public static let defaultStealMultiplier: Float = 1
-
     public let prices: CrimePrices?
 
     /// Nothing priced, which is what a faction with no `CRVA` charges: zero for
@@ -146,8 +142,8 @@ nonisolated public struct CrimeGoldTable: Equatable, Sendable {
     }
 
     /// What `event` costs, in gold. Theft is the item value times the steal
-    /// multiplier, rounded down (<https://en.uesp.net/wiki/Skyrim:Crime>). The others
-    /// are flat amounts.
+    /// multiplier, rounded down (<https://en.uesp.net/wiki/Skyrim:Crime>), and at least
+    /// 1 unless the multiplier is 0. The others are flat amounts.
     public func bounty(for event: CrimeEvent) -> Int32 {
         guard let prices else { return 0 }
         return switch event.kind {
@@ -167,9 +163,9 @@ nonisolated public struct CrimeGoldTable: Equatable, Sendable {
     /// Computed in `Double` and clamped into `Int32`: a mod may author a large
     /// multiplier, and a stack of a thousand jewels times it must saturate
     /// rather than wrap into a negative bounty.
-    public static func stealBounty(of value: Int64, multiplier: Float?) -> Int32 {
-        let factor = multiplier ?? defaultStealMultiplier
-        guard value > 0, factor.isFinite, factor > 0 else { return 0 }
-        return Int32(clamping: Int64((Double(value) * Double(factor)).rounded(.down)))
+    public static func stealBounty(of value: Int64, multiplier: Float) -> Int32 {
+        guard multiplier.isFinite, multiplier > 0 else { return 0 }
+        let gold = (Double(max(0, value)) * Double(multiplier)).rounded(.down)
+        return Int32(clamping: max(1, Int64(gold)))
     }
 }
