@@ -19,8 +19,8 @@ public struct CellStreamerNavigationState {
     public var onRepath: ((NavigationRepathResponse) -> Void)?
     /// Most recently completed path, retained only as the debug-overlay source.
     public var lastPath: NavigationPath?
-    /// Seconds since the moving obstacle pieces were last cut.
-    public var secondsSinceMovingCut: Float = .infinity
+    /// The moving and loose pieces in the navmesh, each with its own clock.
+    var obstacles = NavigationObstacleLedger()
     /// Seconds since the last batch of cuts.
     var secondsSinceBatch: Float = .infinity
     /// The open doors that wait for the next batch.
@@ -105,7 +105,7 @@ extension CellStreamer.NavigationSteps {
             streamer.physics.advancePhysics(frameTime: frameTime, player: player)
         }
         profiler.measure("npcMovement") { streamer.actors.advanceNPCMovement(frameTime: frameTime) }
-        streamer.navigationState.secondsSinceMovingCut += max(frameTime, 0)
+        streamer.navigationState.obstacles.advance(by: frameTime)
         streamer.navigationState.secondsSinceBatch += max(frameTime, 0)
         profiler.measure("navigation") { advanceNavigation() }
     }
@@ -132,7 +132,9 @@ extension CellStreamer.NavigationSteps {
     /// Adds every newly resident/rebuilt cell and drops every departed one.
     public func reconcileNavigation() {
         let resident = residentNavigationScenes()
-        defer { reconcileMovingObstacles(in: Array(resident.values)) }
+        let installed = Set(streamer.navigationState.graph.installedCells.keys)
+        let cellLoaded = !installed.isSuperset(of: resident.keys)
+        defer { reconcileMovingObstacles(in: Array(resident.values), cellLoaded: cellLoaded) }
         streamer.navigationState.graph.cuttingObstaclesOnce { graph in
             graph.retainCells(Set(resident.keys))
             for location in resident.keys.sorted(by: CellSceneLocation.isOrderedBefore) {
@@ -147,15 +149,12 @@ extension CellStreamer.NavigationSteps {
         }
     }
 
-    /// Cuts the navmesh again under an animated obstacle or an awake loose body once one of
-    /// its parts moved more than 5 units or turned more than 5 degrees, and 1 s has passed
-    /// since the last cut. A piece that comes, goes, or falls asleep, and a door that opens
-    /// or closes, cut in the next batch. Batches come at most every 0.5 s
-    /// (docs/skyrim/formats/navmesh.md#obstacle-references).
-    private func reconcileMovingObstacles(in scenes: [CellScene]) {
-        guard isBatchDue else { return }
+    /// Cuts the navmesh again under the pieces that came, went, moved, or came to rest, and
+    /// under the doors that wait. Batches come at most every 0.5 s, but a cell that just
+    /// loaded does not wait (docs/skyrim/formats/navmesh.md#obstacle-references).
+    private func reconcileMovingObstacles(in scenes: [CellScene], cellLoaded: Bool) {
+        guard isBatchDue || cellLoaded else { return }
         let doors = takeWaitingDoors()
-        let state = streamer.navigationState
         let loose = streamer.dynamicBodies.bodies.filter { !$0.definition.navigationPieces.isEmpty }
         let posed = scenes.flatMap(\.doorCollision).flatMap { collision in
             collision.obstaclePieces(
@@ -163,24 +162,17 @@ extension CellStreamer.NavigationSteps {
             )
         } + loose.filter { !$0.isSleeping }.flatMap(\.posedNavigationPieces)
         let settled = loose.filter(\.isSleeping).flatMap(\.posedNavigationPieces)
-        let cut = state.graph.movingObstacles
-        let joined = posed.count != cut.count
-            || zip(posed, cut).contains { $0.reference != $1.reference }
-            || settled != state.graph.settledObstacles
-        let moved = state.secondsSinceMovingCut >= NavigationObstaclePiece.recutSeconds
-            && zip(posed, cut).contains { $0.needsRecut(since: $1) }
-        guard joined || moved || doors != nil else { return }
+        let changed = streamer.navigationState.obstacles.update(moving: posed, settled: settled)
+        guard changed || doors != nil else { return }
         streamer.navigationState.secondsSinceBatch = 0
+        let obstacles = streamer.navigationState.obstacles
         streamer.navigationState.graph.cuttingObstaclesOnce { graph in
             if let doors {
                 graph.setDoorObstacles(doors)
             }
-            if joined || moved {
-                graph.setMovingObstacles(posed, settled: settled)
+            if changed {
+                graph.setMovingObstacles(obstacles.moving, settled: obstacles.settled)
             }
-        }
-        if joined || moved {
-            streamer.navigationState.secondsSinceMovingCut = 0
         }
     }
 
