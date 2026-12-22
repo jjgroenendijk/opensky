@@ -5,6 +5,7 @@
 import OpenSkyFormatsESM
 import OpenSkyNavigation
 import OpenSkyPhysics
+import OpenSkyPlayer
 import OpenSkyWorldInterface
 import simd
 import Testing
@@ -56,6 +57,35 @@ extension NPCMovementRuntimeTests {
         #expect(readout.repathCount == 0)
         #expect(repaths == 0)
         #expect(readout.lastStep?.hold == .shape(FormID(0x900)), "the readout names the wall")
+    }
+
+    /// Pushed more than five radii off its path, a navmesh walker asks once for a new path to
+    /// the same goal, and gives up without one. A static walker ignores it.
+    @Test(arguments: [false, true])
+    func aWalkerPushedFarOffItsPathAsksForANewOne(isStatic: Bool) {
+        let goal = SIMD3<Float>(400, 0, 0)
+        var start = Self.start(actor: actor, path: .straight(to: goal))
+        start.followsStaticPath = isStatic
+        var asked: [SIMD3<Float>] = []
+        let off = 5 * PlayerCapsule.standard.radius + 10
+        var mover = NPCMover(start: start)
+        _ = mover.advance(by: 1.0 / 60, world: Self.world())
+        mover.controller.reset(
+            cameraPosition: SIMD3(20, off, PlayerCapsule.standard.eyeHeight)
+        )
+        let found = Self.world(repath: { query in
+            asked.append(query.target)
+            return .path(.straight(to: goal))
+        })
+        _ = mover.advance(by: 1.0 / 60, world: found)
+        _ = mover.advance(by: 1.0 / 60, world: found)
+        #expect(asked == (isStatic ? [] : [goal]))
+        #expect(mover.state == .moving)
+        mover.controller.reset(
+            cameraPosition: SIMD3(20, -off, PlayerCapsule.standard.eyeHeight)
+        )
+        _ = mover.advance(by: 1.0 / 60, world: Self.world())
+        #expect(mover.state == (isStatic ? .moving : .gaveUp))
     }
 
     /// A point of the curve high above the ground is passed on the ground below it.

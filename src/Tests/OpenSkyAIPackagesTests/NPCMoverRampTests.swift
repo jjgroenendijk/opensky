@@ -5,6 +5,7 @@
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyNavigation
 @testable import OpenSkyPhysics
 @testable import OpenSkyPlayer
 import OpenSkyWorldInterface
@@ -49,6 +50,62 @@ struct NPCMoverRampTests {
         }
         #expect(last.speed > first.speed)
         #expect(abs(last.speed - walk) < 1)
+    }
+
+    /// Deceleration 200 with 100 units left gives sqrt(25 + 40000), about 200.
+    @Test func theTopSpeedFallsTowardTheEndOfAPath() {
+        #expect(abs(NPCPathEnd.topSpeed(distance: 100, deceleration: 200) - 200.06) < 0.01)
+        #expect(NPCPathEnd.topSpeed(distance: 0, deceleration: 200) == 5)
+    }
+
+    /// A static walker slows before its end line, crosses it, and brakes until it stands.
+    @Test func aStaticWalkerBrakesPastItsEndLine() {
+        var start = NPCMovementRuntimeTests.start(
+            actor: Self.actor, path: .through([SIMD3(150, 0, 0), SIMD3(300, 0, 0)])
+        )
+        start.followsStaticPath = true
+        start.gait = .run
+        var mover = NPCMover(start: start)
+        var world = NPCMovementRuntimeTests.world()
+        world.movementSpeeds = { _ in
+            var speeds = ActorMovementSpeeds()
+            speeds.ramp = Self.ramp
+            return speeds
+        }
+        var fastest: Float = 0
+        var braked = false
+        for _ in 0 ..< 2000 where mover.state == .moving {
+            _ = mover.advance(by: 1.0 / 60, world: world)
+            fastest = max(fastest, mover.raceRamp.speed)
+            braked = braked || mover.brakesAtEnd
+        }
+        #expect(mover.state == .arrived)
+        #expect(mover.raceRamp.speed < NPCPathEnd.endSpeed)
+        #expect(fastest > 50)
+        #expect(braked)
+        #expect(mover.controller.feetPosition.x >= 299)
+        #expect(mover.controller.feetPosition.x < 320)
+    }
+
+    /// A navmesh walker slows before its end, and before a jump link on its way.
+    @Test(arguments: [false, true])
+    func aNavmeshWalkerSlowsBeforeItsEndAndALedge(hasLedge: Bool) {
+        var path = NavigationPath.through([SIMD3(300, 0, 0), SIMD3(900, 0, 0)])
+        if hasLedge {
+            path.ledgeCrossings = [NavigationLedgeCrossing(waypointIndex: 0)]
+        }
+        var start = NPCMovementRuntimeTests.start(actor: Self.actor, path: path)
+        start.gait = .run
+        var mover = NPCMover(start: start)
+        mover.movementSpeeds.ramp = Self.ramp
+        mover.raceRamp.speed = 100
+        mover.controller.reset(
+            cameraPosition: SIMD3(280, 0, PlayerCapsule.standard.eyeHeight)
+        )
+        mover.pathPlace.follow(SIMD3(280, 0, 0), countsHeight: false)
+        let deceleration = mover.raceRamp.deceleration(Self.ramp, run: mover.speed(of: .run))
+        let top = NPCPathEnd.topSpeed(distance: hasLedge ? 20 : 620, deceleration: deceleration)
+        #expect(mover.speedAtPathEnd(10000) == top)
     }
 
     @Test func aFighterThatSlowsDownBrakesAtTheHarderRate() {

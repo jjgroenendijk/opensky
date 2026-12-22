@@ -15,4 +15,19 @@ struct MovementRampCombatTests {
         #expect(combat.decelerationTime == 0.125)
         #expect(combat.angularAccelerationTime == 2)
     }
+
+    /// A race time of 0.0001 or less counts as 1 s, before combat divides it.
+    @Test func aTimeNearZeroCountsAsOneSecond() {
+        #expect(MovementRamp.seconds(0.0001) == 1)
+        #expect(MovementRamp.seconds(0) == 1)
+        #expect(MovementRamp.seconds(0.5) == 0.5)
+        let still = MovementRamp(
+            accelerationTime: 0,
+            decelerationTime: 0,
+            angularAccelerationTime: 0
+        )
+        #expect(still.inCombat(acceleration: 2, deceleration: 4, rotation: 0) == MovementRamp(
+            accelerationTime: 0.5, decelerationTime: 0.25, angularAccelerationTime: 0
+        ))
+    }
 }

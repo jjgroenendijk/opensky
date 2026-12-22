@@ -27,6 +27,8 @@ public final class SessionMotion {
     /// Current resident terrain lookup, wired by GameViewController. nil in
     /// renderer-only tests/offscreen paths -> walk mode has no ground.
     public var terrainSampler: WalkController.GroundSampler?
+    /// The land height a player that fell under the land is put back on, nil indoors.
+    public var landHeight: ((SIMD2<Float>) -> Float?)?
     /// Whether the player may walk from one point to the next: the border regions.
     public var borderCheck: (@Sendable (SIMD2<Float>, SIMD2<Float>) -> Bool)?
     /// Runs once each time a border region first holds the player back.

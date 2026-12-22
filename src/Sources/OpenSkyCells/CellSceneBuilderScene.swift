@@ -137,6 +137,9 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.skyRegion = found.cell.isInterior && geometry.skyMode != .none
             ? found.cell.extras.skyRegion : nil
         scene.worldMaxHeights = geometry.world?.worldspace?.details.maxHeights
+        if geometry.world?.worldspace?.flags.contains(.noLandscape) == true {
+            scene.heightWithoutLandscape = CellSceneBuilder.CellTerrainBuilder.noLandscapeHeight
+        }
         scene.fixedAreaCentre = geometry.world?.worldspace?.fixedAreaCentre
         scene.cellName = found.cell.name
         scene.worldspaceName = geometry.world?.worldspace?.name

@@ -203,36 +203,6 @@ struct GameSessionScopeBuild {
         }
     }
 
-    /// The ground, collision, water, and worldspace the session reads from the streamer.
-    private func registerWorldQueries(gameSession: GameSession, streamer: CellStreamer) {
-        gameSession.motion.terrainSampler = { [weak streamer] position in
-            streamer?.collision.sampleTerrain(at: position)
-        }
-        gameSession.motion.collisionQuery = { [weak streamer] bounds in
-            streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
-        }
-        gameSession.motion.characterCarry = { [weak streamer, weak scope] capsule, feet in
-            guard let scope, playerCollision(in: scope).controllerCollides else { return .zero }
-            return streamer?.dynamicBodies
-                .characterCarry(capsule: capsule, feetPosition: feet) ?? .zero
-        }
-        gameSession.locomotion.sampleWater = { [weak streamer] position in
-            streamer?.collision.water(at: position)
-        }
-        scope.streamer.events.onWorldspaceChanged
-            .register(.weather) { [weak gameSession] editorID in
-                gameSession?.weather?.setWorldspace(editorID: editorID)
-                if let gameSession {
-                    Self.holdAtBorders(of: editorID, in: gameSession)
-                }
-            }
-        gameSession.motion.onBorderReached = { [weak scope] in
-            guard let scope else { return }
-            let texts = scope.mapWorld.settingTexts(WorldRefusalText.self)
-            _ = scope.messages.postNotification(texts[.leavingBorderRegion])
-        }
-    }
-
     /// Settings, key bindings, menu text, sounds, and the frame tick that every menu movie
     /// shares. Menu mode drives the renderer's world-sim pause and clears held world input
     /// on entry, so no key sticks while the menu owns input.
@@ -335,6 +305,39 @@ extension GameSessionScopeBuild {
         }
         scope.streamer.events.isLoadDoorMoving = { [weak scope] door in
             scope?.objectAnimationWorld.isLoadDoorMoving(door) ?? false
+        }
+    }
+
+    /// The ground, collision, water, and worldspace the session reads from the streamer.
+    private func registerWorldQueries(gameSession: GameSession, streamer: CellStreamer) {
+        gameSession.motion.terrainSampler = { [weak streamer] position in
+            streamer?.collision.sampleTerrain(at: position)
+        }
+        gameSession.motion.landHeight = { [weak streamer] point in
+            streamer?.collision.landHeight(at: point)
+        }
+        gameSession.motion.collisionQuery = { [weak streamer] bounds in
+            streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
+        }
+        gameSession.motion.characterCarry = { [weak streamer, weak scope] capsule, feet in
+            guard let scope, playerCollision(in: scope).controllerCollides else { return .zero }
+            return streamer?.dynamicBodies
+                .characterCarry(capsule: capsule, feetPosition: feet) ?? .zero
+        }
+        gameSession.locomotion.sampleWater = { [weak streamer] position in
+            streamer?.collision.water(at: position)
+        }
+        scope.streamer.events.onWorldspaceChanged
+            .register(.weather) { [weak gameSession] editorID in
+                gameSession?.weather?.setWorldspace(editorID: editorID)
+                if let gameSession {
+                    Self.holdAtBorders(of: editorID, in: gameSession)
+                }
+            }
+        gameSession.motion.onBorderReached = { [weak scope] in
+            guard let scope else { return }
+            let texts = scope.mapWorld.settingTexts(WorldRefusalText.self)
+            _ = scope.messages.postNotification(texts[.leavingBorderRegion])
         }
     }
 }

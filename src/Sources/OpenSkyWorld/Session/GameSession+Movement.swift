@@ -350,6 +350,8 @@ extension GameSession.MovementSteps {
             plan: { [locomotion = session.locomotion] state in locomotion.plan(state) }
         )
         applyMagnetism(frameInput, feetBefore: feetBefore)
+        let feet = session.walkController.feetPosition
+        session.walkController.raiseToLand(session.motion.landHeight?(SIMD2(feet.x, feet.y)))
         let atBorder = session.walkController.isHeldAtEdge
         if atBorder, !session.motion.wasAtBorder {
             session.motion.onBorderReached?()

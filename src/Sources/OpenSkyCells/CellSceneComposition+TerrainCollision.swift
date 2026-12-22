@@ -11,6 +11,15 @@ import OpenSkyTerrain
 import simd
 
 nonisolated extension CellSceneComposition {
+    /// The land height an actor under the land is put back on: also in a hidden quad.
+    public func landHeight(at position: SIMD2<Float>) -> Float? {
+        let coordinate = CellGridManager.cellCoordinate(
+            for: SIMD3<Float>(position.x, position.y, 0)
+        )
+        guard let cell = cells[coordinate] else { return nil }
+        return cell.terrainHeightField?.landHeight(at: position) ?? cell.heightWithoutLandscape
+    }
+
     /// One two-triangle shape for each terrain quad under `bounds`, over the resident cells.
     public func terrainCollisionCandidates(
         overlapping bounds: ModelBounds

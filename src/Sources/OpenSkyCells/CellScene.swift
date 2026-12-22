@@ -103,6 +103,8 @@ nonisolated public struct CellScene: Sendable {
     public var maxHeights: CellMaxHeights?
     /// The worldspace's `MHDT`, for a point whose cell has no grid of its own.
     public var worldMaxHeights: WorldMaxHeights?
+    /// The height that stands in for the land in a world without landscape.
+    public var heightWithoutLandscape: Float?
     /// The world's `WCTR` cell when it has fixed dimensions.
     public var fixedAreaCentre: SIMD2<Int16>?
     /// The references whose base a weather lists as a sky static, with that base.

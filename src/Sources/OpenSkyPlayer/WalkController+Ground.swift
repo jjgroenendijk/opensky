@@ -74,7 +74,7 @@ nonisolated extension WalkController {
         } else if verticalVelocity > 0, hitCeiling {
             verticalVelocity = 0
         }
-        if let terrain = touchTerrain(world) {
+        if let terrain = touchTerrain(world, isSupported: ground != nil) {
             ground = terrain
         }
         isGroundedByProbe = false
@@ -106,16 +106,19 @@ nonisolated extension WalkController {
 
     /// Keeps the feet out of the terrain. Walkable terrain under the feet holds them up;
     /// a steeper face pushes them out along its normal, so gravity slides them down it.
-    mutating func touchTerrain(_ world: ContactWorld) -> GroundContact? {
+    /// A body that something holds far below the terrain, as on a cave floor, stays there.
+    mutating func touchTerrain(_ world: ContactWorld, isSupported: Bool) -> GroundContact? {
         guard let terrain = world.sampleGround(SIMD2(feetPosition.x, feetPosition.y)) else {
             return nil
         }
         let depth = terrain.height - feetPosition.z
         // A mesh resting the feet a hair above the terrain still leaves them on the terrain.
         guard depth >= -Self.terrainContactTolerance else { return nil }
+        let isDeep = depth > Self.landRaiseDepth
+        guard !isDeep || !(isSupported || isGrounded && probeGround(world) != nil)
+        else { return nil }
         let walkable = isWalkable(terrain.normal)
-        // Feet a whole body deep under a steep face did not walk there; stand them on it.
-        guard walkable || depth > capsule.height else {
+        guard walkable || isDeep else {
             slide(off: terrain, depth: max(depth, 0), world: world)
             return nil
         }
@@ -147,7 +150,7 @@ nonisolated extension WalkController {
         var foundHeight = -Float.greatestFiniteMagnitude
         if
             let terrain = world.sampleGround(SIMD2(feetPosition.x, feetPosition.y)),
-            feetPosition.z - terrain.height <= Self.groundProbeDepth,
+            -Self.landRaiseDepth ... Self.groundProbeDepth ~= feetPosition.z - terrain.height,
             isWalkable(terrain.normal)
         {
             found = GroundContact(normal: terrain.normal, material: terrain.material)
@@ -181,7 +184,9 @@ nonisolated extension WalkController {
             candidate != currentXY,
             let terrain = sampleGround(candidate),
             terrain.height > current.z,
-            !isWalkable(terrain.normal)
+            !isWalkable(terrain.normal),
+            // Far below the land, as in a cave, the land above is no wall.
+            (sampleGround(currentXY)?.height ?? current.z) - current.z <= Self.landRaiseDepth
         else { return }
         let outward = SIMD2(terrain.normal.x, terrain.normal.y)
         guard simd_length_squared(outward) > .ulpOfOne else { return }

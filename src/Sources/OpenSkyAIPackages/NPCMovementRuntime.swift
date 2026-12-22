@@ -18,6 +18,8 @@ public struct NPCMovementWorld {
     public let cellAt: (SIMD3<Float>) -> CellSceneLocation?
     /// False over an exterior cell whose terrain is not loaded, where a walk would fall.
     public var hasGround: (SIMD2<Float>) -> Bool = { _ in true }
+    /// The land height an actor that fell under the land is put back on, nil indoors.
+    public var landHeight: (SIMD2<Float>) -> Float? = { _ in nil }
     /// Actors that are not walking, such as the player and standing NPCs, that a mover
     /// steers around. Walking actors come from the runtime itself.
     public var standingActors: () -> [NPCNeighbour] = { [] }

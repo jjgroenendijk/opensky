@@ -34,7 +34,7 @@ nonisolated extension WalkController {
         if ground != nil, verticalVelocity < 0 {
             verticalVelocity = 0
         }
-        if let terrain = touchTerrain(world) {
+        if let terrain = touchTerrain(world, isSupported: ground != nil) {
             ground = terrain
         }
         // The swim rule reads `isGrounded` as "walkable ground below", so search for it.

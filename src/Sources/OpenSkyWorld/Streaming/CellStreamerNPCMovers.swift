@@ -289,6 +289,7 @@ extension CellNPCMovers {
                     }
                 }
             )
+            world.landHeight = { [weak streamer] in streamer?.collision.landHeight(at: $0) }
             world.viewer = streamer.viewerPosition
             world.viewerForward = streamer.viewerForward
             world.navmeshNormal = { [weak streamer] point in

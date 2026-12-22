@@ -40,9 +40,8 @@ nonisolated extension PlacedRecordLookup {
             heights = index.landHeights(ofCell: shared.formID, in: source.formID, at: square)
         }
         guard let heights else { return source.defaultLandHeight }
-        return TerrainHeightField(
-            coordinate: square, heights: heights, hiddenQuadrants: grid.quadFlags
-        )?.sample(at: point)?.height
+        // A quad the cell hides still gives its height.
+        return TerrainHeightField(coordinate: square, heights: heights)?.sample(at: point)?.height
     }
 
     /// The world that holds `worldspace`'s land data: itself, or a parent it takes it from.

@@ -55,6 +55,7 @@ struct TerrainHeightFieldTests {
         ))
         #expect(field.sample(at: SIMD2(3000, 3000)) == nil)
         #expect(field.sample(at: SIMD2(1000, 1000)) != nil)
+        #expect(field.landHeight(at: SIMD2(3000, 3000)) == 0, "a hidden quad keeps its height")
     }
 
     @Test

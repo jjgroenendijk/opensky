@@ -36,6 +36,7 @@ extension NPCMovementRuntimeTests {
         #expect(runtime.instanceDeltas()[UInt32(1)] != nil)
     }
 
+    /// The push stays inside the five radii in which a walker keeps its path.
     @Test
     func aWalkingActorTakesThePushOnItsMover() {
         var runtime = NPCMovementRuntime()
@@ -46,7 +47,7 @@ extension NPCMovementRuntimeTests {
         #expect(walked)
         runtime.knock(
             Self.face(actor: actor, target: .zero),
-            velocity: SIMD3(600, 0, 0),
+            velocity: SIMD3(300, 0, 0),
             configuration: .synthetic
         )
         for _ in 0 ..< 30 {
@@ -54,7 +55,7 @@ extension NPCMovementRuntimeTests {
         }
 
         #expect(runtime.activeMoverCount == 1)
-        #expect((runtime.transform(for: actor)?.position.x ?? 0) > 50)
+        #expect((runtime.transform(for: actor)?.position.x ?? 0) > 20)
     }
 
     @Test
