@@ -35,6 +35,10 @@ private final class FakeAudioWorld: AudioWorld {
         nil
     }
 
+    func speakerFeetPosition(of _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
+
     func playerConditionsPass(_: [Condition]) -> Bool {
         true
     }
@@ -217,7 +221,7 @@ extension AudioCoordinatorTests {
     }
 
     @Test
-    func aStoppedLineIsNotedAndASpeakerWithNoHeadIsInRange() {
+    func aStoppedLineIsNotedAndASpeakerWithNoPlaceIsInRange() {
         let (audio, _) = Self.makeCoordinator()
         let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x12)
         audio.speech.channels[talker] = Self.playingChannel("c.fuz", played: 2, audioDelay: 0)
@@ -231,9 +235,9 @@ extension AudioCoordinatorTests {
 extension AudioCoordinatorTests {
     @Test
     func theVoiceWaitsForTheLipsAndTheDelayIsCapped() {
-        #expect(AudioCoordinator.voiceDelay(hasLips: false, speechDelay: 0.3, lead: 0.2) == 0)
-        #expect(AudioCoordinator.voiceDelay(hasLips: true, speechDelay: 0.3, lead: 0.2) == 0.5)
-        #expect(AudioCoordinator.voiceDelay(hasLips: true, speechDelay: 9, lead: 4) == 10)
+        #expect(AudioCoordinator.voiceDelay(speechDelay: 0.3, lead: nil) == 0.001)
+        #expect(AudioCoordinator.voiceDelay(speechDelay: 0.3, lead: 0.2) == 0.5)
+        #expect(AudioCoordinator.voiceDelay(speechDelay: 9, lead: 4) == 10)
     }
 
     @Test
@@ -284,7 +288,7 @@ extension AudioCoordinatorTests {
         #expect(audio.startLipSync(lipData: nil, path: "f.fuz", on: nil).driver == nil)
         #expect(audio.startLipSync(lipData: Data([1]), path: "f.fuz", on: nil).track == nil)
         audio.speech.channels[talker] = Self.playingChannel("f.fuz", played: 0, audioDelay: 0)
-        #expect(audio.startSpeakerLipSync(talker, lipData: Data([1])) == 0)
+        #expect(audio.startSpeakerLipSync(talker, lipData: Data([1])) == nil)
         #expect(audio.speech.channels[talker]?.lip == nil)
     }
 }

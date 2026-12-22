@@ -72,6 +72,10 @@ public final class ActiveAudioSource {
     /// Nonisolated snapshot read by one actor's LipSyncPlayback. Voice sources
     /// attach it after adoption; every other audio source leaves it nil.
     public var voiceClock: VoicePlaybackClock?
+    /// The whole length of a voice line; nil when its file does not tell.
+    var voiceSeconds: Double?
+    /// The voice of the actor the player talks with.
+    var isDialoguePartner = false
 
     public var isPositional: Bool {
         routing == .positional

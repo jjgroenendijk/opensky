@@ -74,4 +74,12 @@ extension AudioListenerAdapter {
     public func speakerHeadPosition(of speaker: ReferenceKey) -> SIMD3<Float>? {
         game.dialogueWorld.headPosition(of: speaker)
     }
+
+    public func speakerFeetPosition(of speaker: ReferenceKey) -> SIMD3<Float>? {
+        guard speaker != .player else { return playerFeetPosition }
+        let entry = game.streamer.referenceEntry(key: speaker)
+        return game.streamer.npcTransform(for: speaker)?.position
+            ?? entry?.placedActor?.placement.position
+            ?? entry?.placedReference?.placement.position
+    }
 }

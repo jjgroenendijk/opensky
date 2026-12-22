@@ -7,6 +7,7 @@ import OpenSkyActorsInterface
 import OpenSkyAudio
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkySessionAdapters
 import OpenSkySessionTesting
@@ -59,6 +60,35 @@ struct AudioRuntimeStateTests {
         #expect(audio.listener.speakerHeadPosition(of: Self.speaker) == .one)
         #expect(audio.audioWorldData == nil)
         #expect(audio.audioFileSystem == nil)
+    }
+
+    /// A moved actor is where it walked to, and a thing is where it was placed.
+    @Test func aSpeakersFeetAreAtItsPlace() throws {
+        let audio = AudioWorldAdapter(game: host, stage: nil)
+        #expect(audio.speakerFeetPosition(of: .player) == nil)
+        #expect(audio.speakerFeetPosition(of: Self.speaker) == nil)
+        let data = ESMFixture.field("NAME", ESMFixture.u32(0x30))
+            + ESMFixture.field("DATA", ESMFixture.f32(1, 2, 3, 0, 0, 0))
+        let thing = try PlacedReference(record: ESMFixture.parseRecord(
+            ESMFixture.record("REFR", formID: 0x20, data: data)
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = Self.entry(.reference(thing))
+        #expect(audio.speakerFeetPosition(of: Self.speaker) == SIMD3(1, 2, 3))
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x20, data: data)
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = Self.entry(.actor(actor))
+        #expect(audio.speakerFeetPosition(of: Self.speaker) == SIMD3(1, 2, 3))
+        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(
+            position: SIMD3(7, 8, 9)
+        )
+        #expect(audio.speakerFeetPosition(of: Self.speaker) == SIMD3(7, 8, 9))
+    }
+
+    private static func entry(_ record: RuntimeReferenceRecord) -> RuntimeReferenceEntry {
+        RuntimeReferenceEntry(
+            key: speaker, formID: FormID(0x20), isPersistent: true, record: record
+        )
     }
 
     @Test func withoutASessionTheClockReadsAreEmpty() {

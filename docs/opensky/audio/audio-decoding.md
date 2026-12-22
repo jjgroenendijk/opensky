@@ -83,13 +83,21 @@ when the line ends, not when it is cut off.
 
 Scenes and the dialogue menu speak through one channel per actor. A line is the voice files of
 its responses, in response order. A [shared response](../dialogue/runtime.md) uses the files of the
-`INFO` it shares. Each file plays at the speaker's head bone, on the Voice category, and drives the
+`INFO` it shares. Each file plays at the speaker's head bone, or at the place of a speaker that is not
+an actor, on the Voice category, and drives the
 speaker's mouth from its lip track while lip sync is on. When a file plays out, the next one
 starts. A file that does not load is skipped, and the next one plays.
 
 A new line for the same actor cuts off the old one, and so does a closed conversation. The menu
 gets a call when the last file plays out, not when the line is cut off. With audio off, nothing is
 said, and the scene still times the line by its voice file length.
+
+The output model of a line is the `INFO`'s own, or the `DOP3` default object for an NPC and `DOP2` for
+the player and for a line in the player's head. The same model gives the distance curve and the
+[range test](../../skyrim/animation/lip-sync.md#what-stops-a-line). A scene asks for that test before
+it starts the line's clock, so a line that is too far away takes 0 seconds.
+
+A lip track that does not decode counts as no lip file: the audio waits 1 ms and nothing else.
 
 The voice stays where it started. A speaker who walks during a long line is not followed.
 

@@ -67,6 +67,20 @@ struct StoryScriptedSayTests {
         #expect(host.fakeSubtitles.sayAroundCalls.count == 4, "each line that is heard")
     }
 
+    /// The range of a scene line follows the output model of its own `INFO`.
+    @Test func theRangeOfASceneLineIsAskedWithItsOwnModel() throws {
+        let info = try DialogueFixture.info(
+            DialogueFixture.infoData(flags: 0x2000)
+                + ESMFixture.field("ONAM", ESMFixture.u32(0x42))
+        )
+        #expect(!adapter.isInVoiceRange(of: info, speaker: Self.speaker))
+        host.fakeAudio.isInVoiceRangeResult = true
+        #expect(adapter.isInVoiceRange(of: info, speaker: Self.speaker))
+        let calls = host.fakeAudio.isInVoiceRangeCalls
+        #expect(calls.map(\.speaker) == [Self.speaker, Self.speaker])
+        #expect(calls.map(\.options.outputModel) == [FormID(0x42), FormID(0x42)])
+    }
+
     /// A line at an actor sets the target, and it holds until the line is over.
     @Test func theTargetIsWhoTheLastLineWasSaidTo() throws {
         #expect(adapter.dialogueTarget(of: Self.speaker) == nil)

@@ -17,22 +17,36 @@ The game's sound categories are on [the Skyrim page](../../skyrim/audio/sound-mi
 | `PIMC` | Pauses at once in menu mode |
 | `PDLC` | Pauses while a loading screen shows |
 | `SFDC` | Falls to `SoundCategoryMix.dialogueDuckLevel` during a conversation |
-| `NDSC` | The same as `SFDC`, so other actors' speech is quieter than the speaker's |
+| `NDSC` | Holds every voice except the dialogue partner's; `VoiceMix` sets their levels |
 | `MDSC` | Falls to `SoundCategoryMix.musicDuckLevel` during a conversation, over `fMusicDuckingSeconds`, and comes back over `fMusicUnDuckingSeconds` |
 | `SMSC` | Silent while the skills menu is open |
-| `DDSC` | Nothing: the speaker stays at full level |
+| `DDSC` | Nothing: the dialogue partner's voice stays at full level |
 
 OpenSky reads them through the same INI chain as the LOD settings, so a user's `Skyrim.ini`
-wins. The `SFDC` and `NDSC` fades use the music seconds.
+wins. The `SFDC` fade uses the music seconds.
 
 [WARNING] How far music and the dialogue sounds duck is not in the data. The two levels are
-OpenSky's values, and the fade timing of `SFDC` and `NDSC` is borrowed from the music duck.
+OpenSky's values, and the fade timing of `SFDC` is borrowed from the music duck.
 Both are in the [unverified values](../unverified-values.md).
 
 ## A sound with no descriptor
 
 Music tracks and the dialogue voice files have no `SNDR`. They take the category their kind maps
 to: music takes `MDSC`, the conversation's speaker `DDSC`, and any other voice `NDSC`.
+
+## Voices
+
+`VoiceMix` applies the [highlighting of near voices](../../skyrim/animation/lip-sync.md#what-stops-a-line).
+Each frame it gets every playing voice with its distance from the listener and the seconds it has
+left. A near voice in its last half second no longer turns the others down, but it keeps its own
+level to the end. A voice that starts while a near one plays starts turned down, with no fade.
+
+When a talking actor becomes the dialogue partner, `VoiceMix` moves its share from `NDSC` to `DDSC`.
+In between, the voice sounds with a part of each category's level. A line the partner starts later is
+in `DDSC` from its first moment.
+
+[WARNING] A voice without a place, such as the player's own, neither turns voices down nor is turned
+down. That is OpenSky's reading ([unverified values](../unverified-values.md)).
 
 ## Rumble
 
@@ -47,6 +61,7 @@ only on some, are OpenSky's reading. Both are in the
 ## Reading it
 
 `state frame` shows `soundMix`: the inputs (`menuMode`, `loading`, `dialogue`, `submerged`,
-`statsMenu`), the `menuLevel`, `dialogueLevel`, and `musicLevel`, the level and pause of
+`statsMenu`), the `menuLevel`, `dialogueLevel`, `musicLevel`, and `otherVoicesLevel` (the voices
+that are not near), the level and pause of
 each role's category, and `menuValues`, the audio menu value of each category by its editor ID.
 `debug setting audio.category.AudioCategoryMUS=0.2` sets one.

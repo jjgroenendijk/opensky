@@ -22,6 +22,8 @@ nonisolated public final class FakeAudioPort: AudioPort {
     public var isSpeakingResult = false
     public var isLoadingLineCalls: [ReferenceKey] = []
     public var isLoadingLineResult = false
+    public var isInVoiceRangeCalls: [(speaker: ReferenceKey, options: SpokenLineOptions)] = []
+    public var isInVoiceRangeResult = false
     public var speechReadoutValue: SpeechReadout?
     public var updateFootstepSetCalls: [[FormID]] = []
 
@@ -68,6 +70,11 @@ nonisolated extension FakeAudioPort {
     public func isLoadingLine(_ speaker: ReferenceKey) -> Bool {
         isLoadingLineCalls.append(speaker)
         return isLoadingLineResult
+    }
+
+    public func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
+        isInVoiceRangeCalls.append((speaker: speaker, options: options))
+        return isInVoiceRangeResult
     }
 
     public var speechReadout: SpeechReadout {

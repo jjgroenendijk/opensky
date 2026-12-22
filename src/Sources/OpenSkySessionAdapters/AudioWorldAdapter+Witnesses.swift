@@ -53,6 +53,10 @@ extension AudioWorldAdapter {
         listener.speakerHeadPosition(of: speaker)
     }
 
+    public func speakerFeetPosition(of speaker: ReferenceKey) -> SIMD3<Float>? {
+        listener.speakerFeetPosition(of: speaker)
+    }
+
     public func isConversationSpeaker(_ speaker: ReferenceKey) -> Bool {
         mix.isConversationSpeaker(speaker)
     }

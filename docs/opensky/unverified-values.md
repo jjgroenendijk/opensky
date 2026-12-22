@@ -236,7 +236,8 @@ The rendering values are on their own page: [unverified rendering values](render
 | Casting light position | In front of the caster's eye, where a held Light spell floats | [spellcasting](magic/spellcasting.md) |
 | Creature loop reach and count | Loops play for the nearest 8 actors within 3000 units | [creature sounds](audio/actor-sounds.md#loops) |
 | Creature conscious loop state | Stops while the actor is unconscious | [creature sounds](audio/actor-sounds.md#loops) |
-| Music and dialogue duck levels | Music falls to 0.4 and `SFDC`/`NDSC` sounds to 0.5 in a conversation; `SFDC`/`NDSC` fade over the music seconds | [sound mix](../skyrim/audio/sound-mix.md#what-a-category-does) |
+| Music and dialogue duck levels | Music falls to 0.4 and `SFDC` sounds to 0.5 in a conversation; `SFDC` fades over the music seconds | [sound mix](../skyrim/audio/sound-mix.md#what-a-category-does) |
+| Voice without a place | It is in no highlight group: it turns no voice down and keeps its level | [sound mix](audio/sound-mix.md#voices) |
 | Sound rumble bus level | The sum of each sound's `LNAM` send times its heard level, master volume included | [sound mix](audio/sound-mix.md#rumble) |
 | Weapon rumble timing | Every blow the player's weapon lands | [sound mix](audio/sound-mix.md#rumble) |
 | Body collision sound | A speed loss of 150 units/s is a hit; level 0.25 to 1 up to a loss of 800; 15 quiet steps | [impulses](physics/impulses.md) |

@@ -331,7 +331,9 @@ extension AgentRenderStateReads.EffectReads {
     }
 
     func soundMixState() -> AgentJSON {
-        guard let mix = owner.game.gameSession?.worldAudio?.soundMix else { return .null }
+        guard let engine = owner.game.gameSession?.worldAudio, let mix = engine.soundMix else {
+            return .null
+        }
         let inputs = mix.inputs
         var roles: [String: AgentJSON] = [:]
         for role in SoundCategoryRole.allCases {
@@ -352,6 +354,7 @@ extension AgentRenderStateReads.EffectReads {
             "menuLevel": .init(mix.menuLevel),
             "dialogueLevel": .init(mix.dialogueLevel),
             "musicLevel": .init(mix.musicLevel),
+            "otherVoicesLevel": .init(engine.voiceMix.othersGain),
             "roles": .object(roles),
             "menuValues": .object(Dictionary(uniqueKeysWithValues: mix.menuValues.map { id, value in
                 let category = mix.categories[id]

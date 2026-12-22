@@ -25,6 +25,8 @@ public protocol AudioPort: AnyObject {
     func isSpeaking(_ speaker: ReferenceKey) -> Bool
     /// Whether the voice file of `speaker`'s line still loads.
     func isLoadingLine(_ speaker: ReferenceKey) -> Bool
+    /// Whether a line of `speaker` with `options` may start this far from the listener.
+    func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool
     /// The lines said now and the newest ones that ended, for `state speech`.
     var speechReadout: SpeechReadout { get }
     func updateFootstepSet(feetArmatures: [FormID])

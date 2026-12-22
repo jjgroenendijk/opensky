@@ -105,21 +105,33 @@ extension AudioCoordinator {
         channel.lip?.cut(at: world?.audioAnimationTime ?? 0)
     }
 
-    /// The game's distance test for a line start: a box around the listener, per axis.
-    /// The `INFO`'s own output model sets the range; without one an NPC uses the 3D
-    /// dialogue default. A model with no attenuation has no limit.
-    func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
-        guard let world, let point = world.speakerHeadPosition(of: speaker) else { return true }
-        let limit: Float? = if let model = options.outputModel {
-            soundDirector?.outputModels?(model)?.attenuation?.maximumDistance
-        } else {
-            Self.dialogueVoiceRange
-        }
-        return Self.isInVoiceRange(point, listener: world.audioListenerPose.position, limit: limit)
+    /// The game's distance test for a line start: a box around the listener, per axis, from
+    /// the speaker's feet. A voice model with no attenuation has no limit, and the player's
+    /// dialogue partner skips the test.
+    public func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
+        guard
+            let world, !world.isConversationSpeaker(speaker),
+            let point = world.speakerFeetPosition(of: speaker)
+        else { return true }
+        return Self.isInVoiceRange(
+            point, listener: world.audioListenerPose.position,
+            limit: voiceModel(of: speaker, options: options)?.attenuation?.maximumDistance
+        )
     }
 
-    /// `SOMDialogue3DDefault` `ANAM` maximum in `Skyrim.esm`, the NPC line default.
-    static let dialogueVoiceRange: Float = 3000
+    /// The `INFO`'s own output model, or a default object: the 3D dialogue model for an NPC,
+    /// and the 2D one for the player and for a line in the player's head.
+    func voiceModel(of speaker: ReferenceKey, options: SpokenLineOptions) -> OutputModelProfile? {
+        guard let records = world?.audioWorldData?.effectRecords else { return nil }
+        if options.isInPlayersHead {
+            return records.dialogueModel2D.map { OutputModelProfile(model: $0) }
+        }
+        if let model = options.outputModel {
+            return WorldAudioSoundDirector.outputModels(records)(model)
+        }
+        return (speaker == .player ? records.dialogueModel2D : records.dialogueModel3D)
+            .map { OutputModelProfile(model: $0) }
+    }
 
     /// A distance equal to the limit on any axis is too far.
     nonisolated static func isInVoiceRange(
@@ -140,13 +152,15 @@ extension AudioCoordinator {
         speech.channels[speaker]?.isWaiting == true
     }
 
-    /// Where a line sounds from: the speaker's head, or nowhere for a line in the
-    /// player's head.
+    /// Where a line sounds from: the speaker's head, the place of a speaker with no head, or
+    /// nowhere for a line in the player's head.
     func voicePosition(
         of speaker: ReferenceKey, options: SpokenLineOptions
     ) -> SIMD3<Float>? {
         options.isInPlayersHead
-            ? nil : world?.speakerHeadPosition(of: speaker) ?? triggerPosition()
+            ? nil
+            : world?.speakerHeadPosition(of: speaker) ?? world?.speakerFeetPosition(of: speaker)
+            ?? triggerPosition()
     }
 
     /// One row per speaking actor, for the Voice section.
@@ -186,6 +200,11 @@ extension AudioCoordinator {
                 startAudio(speaker, delayed.data, path: delayed.path)
             }
             followVoiceClock(speaker, now: now)
+            if let playing = channel.playing {
+                engine?.setDialoguePartner(
+                    world?.isConversationSpeaker(speaker) == true, ofSource: playing.sourceID
+                )
+            }
             if let due = channel.timerDue, now >= due {
                 endOnTimer(speaker)
             }
@@ -251,13 +270,10 @@ extension AudioCoordinator {
                 speech.channels[speaker]?.timerDue = now + Float((seconds ?? 0) + padding)
             }
             // The lip track goes on the face now; the audio follows after `fSpeechDelay`
-            // plus the track's lead. A line with no lip file starts at once
-            // (docs/skyrim/animation/lip-sync.md).
+            // plus the track's lead (docs/skyrim/animation/lip-sync.md).
             let lipData = channel.options.lipSync ? WorldAudioEngine.lipData(fuzData: data) : nil
             let lead = startSpeakerLipSync(speaker, lipData: lipData)
-            let delay = Self.voiceDelay(
-                hasLips: lipData != nil, speechDelay: channel.options.speechDelay, lead: lead
-            )
+            let delay = Self.voiceDelay(speechDelay: channel.options.speechDelay, lead: lead)
             let lips = speech.channels[speaker]?.lip != nil
             speech.channels[speaker]?.lipStart = lips ? now : nil
             speech.channels[speaker]?.audioDelay = delay
@@ -288,10 +304,14 @@ extension AudioCoordinator {
         10
     }
 
-    nonisolated static func voiceDelay(
-        hasLips: Bool, speechDelay: Double, lead: Double
-    ) -> Double {
-        hasLips ? min(speechDelay + lead, longestVoiceDelay) : 0
+    /// Seconds a line with no usable lip track waits.
+    nonisolated static var delayWithoutLips: Double {
+        0.001
+    }
+
+    /// `lead` is the lip track's lead, nil without a usable track.
+    nonisolated static func voiceDelay(speechDelay: Double, lead: Double?) -> Double {
+        lead.map { min(speechDelay + $0, longestVoiceDelay) } ?? delayWithoutLips
     }
 
     private func startAudio(_ speaker: ReferenceKey, _ data: Data, path: String) {
@@ -326,10 +346,8 @@ extension AudioCoordinator {
             fuzData: data,
             name: path,
             worldPosition: voicePosition(of: speaker, options: options),
-            soundCategory: engine.voiceCategory(
-                conversation: world?.isConversationSpeaker(speaker) == true
-            ),
-            outputModel: options.outputModel.flatMap { soundDirector?.outputModels?($0) }
+            isDialoguePartner: world?.isConversationSpeaker(speaker) == true,
+            outputModel: voiceModel(of: speaker, options: options)
         )
     }
 
@@ -345,17 +363,17 @@ extension AudioCoordinator {
         advanceSpeech(speaker)
     }
 
-    /// Starts the speaker's lip track and returns the track's lead in seconds, 0 when no
-    /// track starts. A line flagged with no lip file keeps the mouth still.
-    func startSpeakerLipSync(_ speaker: ReferenceKey, lipData: Data?) -> Double {
+    /// Starts the speaker's lip track and returns the track's lead in seconds, nil without a
+    /// usable track. A line flagged with no lip file keeps the mouth still.
+    func startSpeakerLipSync(_ speaker: ReferenceKey, lipData: Data?) -> Double? {
         guard
             voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false,
             let path = speech.channels[speaker]?.queue.current
-        else { return 0 }
+        else { return nil }
         let started = startLipSync(
             lipData: lipData, path: path, on: world?.lipSyncTarget(for: speaker)
         )
         speech.channels[speaker]?.lip = started.driver
-        return started.track?.audioLead ?? 0
+        return started.track?.audioLead
     }
 }
