@@ -14,13 +14,19 @@ straight-line check that can skip the search, and how combat handles a target no
 
 ## A point on a triangle
 
-Only the navmeshes of the cell that contains the point count. A cell with no `NAVM` record has
-none, so every point in it is off the navmesh.
+Only the navmeshes of the cell that contains the point count. A cell with no `NAVM` record has none,
+so every point in it is off the navmesh. Which cell contains a point:
 
-A triangle holds the point when the point lies inside it seen from above, in X and Y. When
-several triangles hold it, as on a bridge over a path, the one nearest in height wins. The
-search stops at the first triangle less than 40 units away in height. There is no height limit
-and no reach to the side. A point inside no triangle is off the navmesh.
+- outdoors, the cell of the worldspace whose grid square holds X and Y (each divided by 4096 and
+  rounded down). Height does not count, and the persistent cell is never used for this;
+- indoors, the cell of the reference;
+- for a package location, its worldspace and coordinates, or else the cell it names.
+
+A triangle holds the point when the point lies inside it seen from above, in X and Y. When several
+triangles hold it, as on a bridge over a path, the one nearest in height wins. The search stops at
+the first triangle less than 40 units away in height. Triangles with the Overlapping flag (`0x20`)
+are skipped. There is no height limit and no reach to the side. A point inside no triangle is off
+the navmesh.
 
 Example: an actor stands on a rock 30 units beside the navmesh edge. No triangle holds its
 feet, so it is off the navmesh, even though the edge is close.
@@ -36,12 +42,20 @@ A point off the navmesh in a cell with loaded navmeshes is joined by an edge sea
 4. The first point the walk reaches joins the path: the actor walks to it, then on along the
    navmesh.
 
-A ground walk tests with physics rays, not with the navmesh. It moves in steps of
-max(actor radius, 32) units. Each step casts a level ray 32 units above the ground and fails
-when it hits something. It then casts a ray down to 256 units below the ground and fails when
-it finds no ground. The last step lands on the target point, and the ground there must be within
-64 units of that point's height. A request made on the main thread queues the walk, so its
-answer comes on a later update.
+A ground walk tests with physics rays, not with the navmesh. It moves in steps of max(actor radius,
+32) units. Each step casts a level ray 32 units above the ground and fails when it hits something.
+It then casts a ray down to 256 units below the ground and fails when it finds no ground. The last
+step lands on the target point, and the ground there must be less than 64 units from that point's
+height. The slope is not tested. A request made on the main thread queues the walk, so its answer
+comes on a later update.
+
+Both rays test on the path picking layer, `COLL` layer 42:
+
+- They hit statics, animated statics (so doors and moving scenery), transparent objects (large,
+  small, and small animated), trees, water, terrain, ground, large debris, invisible walls,
+  collision boxes, cone projectiles, and objects with no layer.
+- They pass through living and dead actors, clutter, weapons, props, traps, projectiles, small
+  debris, and triggers.
 
 A start that no point joins fails. A start in a cell with no navmesh data, or whose navmeshes
 are not loaded, fails at once: the game does not look for navmesh further away.
@@ -75,7 +89,9 @@ A goal off the navmesh, in a cell that has navmesh, uses the same edge search ro
   marked incomplete.
 - With no edge point at all, the path fails.
 
-A goal in a cell with no navmesh data is reached only by the direct ground walk below.
+A goal in a cell with no navmesh data is reached only by the direct ground walk below. The same
+holds when only one of the two cells has navmesh: no route is planned, and the request fails unless
+that walk works.
 
 A direct ground walk from the start to the goal is also tried:
 
@@ -85,19 +101,27 @@ A direct ground walk from the start to the goal is also tried:
 - after the navmesh search fails, when the start and goal are less than 512 units apart in X and
   Y, the actor's radius is under 80, and a navmesh line between them is blocked.
 
-When it passes, the path is the start point and the goal point.
+The navmesh line of the last case is one line, from the start triangle towards the goal. It has no
+width and does not look at water or land. It is blocked when the start is on no triangle, at an edge
+with no neighbour, at a navmesh that is not loaded, at a ledge up, or after 1,000 triangles. When
+the line is clear, no ground walk is tried, and the path has failed.
+
+When the direct ground walk passes, the path is the start point and the goal point.
 
 ## The straight-line check
 
 With `bUseStraightLineCheckFirst` on, the default, the game tries a straight line before every
-navmesh search. It is skipped when the request has avoid zones, and when the goal point carries
-a special mark, probably a door crossing.
+navmesh search. It is skipped when the request has avoid zones, and when the goal asks for a facing:
+to stand at an angle, or to look at a point. It does not look at [stuck
+spots](path-fitting.md#stuck-spots), so a clear line runs right through one.
 
 The check walks the navmesh, triangle to triangle, along three lines. Both ends must be on a
 triangle, after any joining above.
 
 - The centre line goes from the start to the goal and must end in the goal's own triangle.
-- Two side lines sit to the left and right, offset by 0.9 x the actor's path radius. When the
+- Two side lines sit to the left and right, offset by 0.9 x the actor's path radius. That radius is
+  half the X size of the actor's box times its scale, at least 16. For a flyer it is the flight
+  radius of its race times its scale. When the
   whole distance is shorter than the radius, the offset is 0.9 x the distance. Each side line is
   pulled in at both ends by half the offset.
 - A line fails at an edge with no neighbour, and at an edge link of type 1.
@@ -106,8 +130,18 @@ triangle, after any joining above.
   walk stays on water triangles.
 - A line crosses at most 1,000 triangles. There is no length limit.
 
-When all three lines pass, no search runs. The path is the start, then the goal, with extra
-points where the navmesh height along the line changes sharply.
+When all three lines pass, no search runs. The path is the start, then the goal, with extra points
+where the ground is not flat.
+
+The extra points come from a walk along the centre line. The points looked at are the start, each
+point where the line crosses a triangle border, at navmesh height, and the goal. The first anchor is
+the start. For each later point E, the game tests all points between the anchor and E. When one of
+them is 0.25 x the actor's height or more, in 3D, from the straight line between the anchor and E,
+the point just before E joins the path and becomes the new anchor. The actor's height is the height
+of its box times its scale, or 128 by default.
+
+Example: an actor 128 units tall crosses a ridge 40 units high. The limit is 32 units, so the path
+gets a point on the ridge. A bump of 20 units adds none.
 
 ## Combat paths
 
@@ -121,10 +155,10 @@ Combat builds its paths by its own steps:
 4. The straight-line check runs, then the triangle search. A partial path counts only when the
    request allows it and its end is more than 64 units from its start.
 
-The advance looks for a place to stand near the target. When the target stands off the
-triangles, the advance goes to the target's own position. While no movement runs, a fighter on a
-triangle, outside a known unreachable place, asks for the path again every 0.25 s. Otherwise it
-waits until 1 s has passed since the advance began, and the advance fails. The fighter does not
+The advance looks for a place to stand near the target. When the target stands off the triangles,
+the advance goes to the target's own position. While no movement runs, a fighter on a triangle, not
+inside a [stuck spot](path-fitting.md#stuck-spots), asks for the path again every 0.25 s. Otherwise
+it waits until 1 s has passed since the advance began, and the advance fails. The fighter does not
 move in that time.
 
 A failed advance gives the target an unreachable distance: the advance's [inner
@@ -138,9 +172,9 @@ and fails again about once a second. Every 3 s the game tests a path to the targ
 mark when the path's end comes within the two bodies' radii of the target.
 
 Example: a bandit with a sword and a bow stands in a cell with no navmesh. Its advance fails after
-one second. The sword reaches 141 units, the two sizes add up to 40, and the inner radius is 0. So the
-unreachable distance is 181. The sword reaches exactly 181 with the sizes, so it is out of range,
-and the bandit draws its bow. A wolf has no ranged item, so it stands and retries.
+one second. The sword reaches 141 units, the two sizes add up to 40, and the inner radius is 0. So
+the unreachable distance is 181. The sword reaches exactly 181 with the sizes, so it is out of
+range, and the bandit draws its bow. A wolf has no ranged item, so it stands and retries.
 
 Every walking actor follows these rules; the advance tests no race. Only fliers have their own
 branch.
