@@ -59,7 +59,8 @@ extension InventoryCoordinator.FollowerTakes {
         let verdict = runtime.crime?.verdict(on: item, item: reference.base) ?? .unowned
         do {
             try runtime.inventory.add(
-                reference.base, count: count, to: destination, stolen: verdict.isTheft
+                reference.base, count: count, to: destination, stolen: verdict.isTheft,
+                copies: runtime.arrivingCopies(of: reference.base, count: count, from: item)
             )
         } catch {
             return false
