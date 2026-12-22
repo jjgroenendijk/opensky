@@ -66,11 +66,17 @@ A follower draws its weapon, and keeps it drawn, when all of these are true:
 
 - it is marked as a teammate of the player;
 - the player's weapon is drawn, or is just going away;
-- the 3D distance to the player is below 2,000 units, a value built into the program.
+- the 3D distance to the player is below 2,000 units, a value built into the program;
+- it stands, so it is not in furniture.
 
 When one of them fails, the follower puts the weapon away. It keeps it when it has another reason:
-a combat target, or a package with the Weapon Drawn flag. When the follower has no weapon out at
-the moment it draws, the game first equips the best one.
+a combat target, or a package with the Weapon Drawn flag.
+
+When its right hand holds no weapon as it draws, the follower first equips the best weapon it has,
+of any type its race may use. A spell in the hand does not count as a weapon. The best one has the
+highest damage times the combat style's multiplier: the ranged one for a bow or a crossbow, else the
+melee one. The higher gold value wins a tie. The distance to an enemy plays no part, and spells are
+not in the choice.
 
 ## Settings
 

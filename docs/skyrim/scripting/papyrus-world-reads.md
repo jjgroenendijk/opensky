@@ -138,6 +138,9 @@ flag `abSpeakInPlayersHead` does depends on the actor's
 - "Without a place" means the 2D dialogue output of the game's default objects. There is no
   fall-off by distance and no direction. The volume is the full volume of the voice category,
   times the player's voice slider.
+- A line of an actor at a lower level can have a subtitle, by the usual rules: the actor's stored
+  position is within 1,250 units of the player, or the `INFO` forces the subtitle. The subtitle goes
+  when the speech ends.
 - On the normal path a line is dropped when the actor's voice file is still loading.
 - When an actor says a line while the player sleeps, waits, or travels, no sound plays. Only the
   fragments run.

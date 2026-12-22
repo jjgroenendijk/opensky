@@ -156,27 +156,50 @@ A reference with `XAPR` children passes its activation on to them
 (Creation Kit wiki "Reference", <https://ck.uesp.net/wiki/Reference>). A child with a delay
 above 0 activates once that many seconds of world time have passed, so a menu pause holds it.
 A reference with `XAPD`
-"Parent Activate Only" can be activated only by its parent or a script. The use key on it shows
-`sRemoteActivation`, "This object is activated from somewhere else.", as the Creation Kit wiki
-[settings list](https://ck.uesp.net/wiki/Category:Settings) describes.
+"Parent Activate Only" can be activated only by its parent or a script. The use key on it is
+[refused](#refused-activations).
 
 ## Refused activations
 
-After the lock check, the game refuses a press with a notice. The checks, in order:
+The game checks a press in this order, and the first case that fits ends it:
 
-| Case | Notice |
+1. Activation is switched off: nothing happens. While the player commands a follower, the press goes
+   to the command.
+2. The object is destroyed, has no name, or is an inaccessible door: refused. An actor is never
+   "destroyed" here.
+3. The object has "Parent Activate Only", and the activator is not one of its activate parents:
+   refused.
+4. The `OnActivate` event is sent. An object with blocked activation stops here.
+5. The object's own use runs. The [lock](#locks) check is part of it.
+
+A refusal plays only the "failed" sound, unless a table below names a notice.
+
+An actor, in order:
+
+| Case | What happens |
 | --- | --- |
-| Parent Activate Only | `sRemoteActivation` |
-| Talking to an unconscious actor (`SetUnconscious`) | name + `sNoTalkUnConscious` |
-| Talking to a calmed actor | `sActivateCreatureCalmed` for a creature, else name + `sActivateNPCCalmed` |
-| Talking to an actor that flees | name + `sNoTalkFleeing` |
-| Talking to an actor in a playing scene | `sSceneBlockingActorActivation` |
-| Furniture whose every seat another actor sits in | `sObjectInUse` |
-| Furniture whose every seat another actor walks to | `sFailedActivation` |
-| A crafting station or bed while the player is in combat | `sCombatCannotActivate` |
-| Furniture, when the player's race is a child race | `sNoChildUse` |
+| It is dying | Nothing |
+| Its scene blocks activation | `sSceneBlockingActorActivation` |
+| It is busy, or goes through a door | Nothing |
+| It is unconscious, paralysed, or flees | Nothing |
+| It is a follower in combat | The talk opens |
+| It is in combat, in bleedout, or half in or out of a seat | Nothing |
+| It is reanimated | Refused |
+| It is dead | Its inventory opens |
+| The player sneaks | Pickpocket |
+| Any other case | The talk opens |
 
-A creature is an actor without the `ActorTypeNPC` keyword.
+Furniture, in order:
+
+| Case | What happens |
+| --- | --- |
+| The player already sits in furniture | The player gets up |
+| The player is in combat | `sCombatCannotActivate` |
+| A bed with no free place, after the checks for using a bed | `sObjectInUse`. The owner check comes after it |
+| Other furniture with no free place | `sFailedActivation` |
+
+A child player is not tested. The game never shows `sNoChildUse`, `sNoTalkFleeing`,
+`sNoTalkUnConscious`, `sActivateCreatureCalmed`, `sActivateNPCCalmed`, and `sRemoteActivation`.
 
 ## Locks
 

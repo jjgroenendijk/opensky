@@ -114,4 +114,5 @@ counts as highlighted; every other voice is in a non-highlighted group. While an
 voice plays, the non-highlighted group is turned down by 12 dB; otherwise it plays at full volume.
 The change takes 0.5 s, and a voice leaves the highlighted list 0.5 s before its audio ends. The
 player's dialogue partner is left out of these groups: it moves to the dialogue sound category
-with a 1 s fade. These lower the volume only; they never stop a line.
+with a 1 s fade. A voice without a place, and the player's own voice, neither count nor get quieter.
+These lower the volume only; they never stop a line.

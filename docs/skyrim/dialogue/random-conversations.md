@@ -123,6 +123,9 @@ When the answering quest's [scene](conversation-scenes.md) is about to begin, th
 game checks both actors again by the partner rules above. A failed check stops the scene. A
 partner that is in another dialogue makes the game try again after 1 s.
 
+A conversation that no scene uses ends in the update in which its walk would start. No timer runs
+for this.
+
 ## Walking together
 
 The answering quest's scene takes the pair. Both get an In Game Dialogue package. The target
