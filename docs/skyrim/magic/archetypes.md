@@ -125,7 +125,10 @@ detection. Others that fight it keep it as their target. When Frenzy ends while 
 combat, its fight stops again, every combat group drops it as a target, and every loaded actor that
 flees from it forgets it. When it is not in combat then, only its Aggression goes back. The actions
 that break invisibility also end Etherealize. An attacker that fights others too fights on: only the
-one actor leaves its group's target list. A fleeing actor flees until no foe is left on its list.
+one actor leaves its group's target list. A fleeing actor stops when no foe is left on its list, when
+its [strength ratio](../combat/behavior.md#confidence-and-assistance) is high enough, or when it
+finds no way to flee. A foe on the list keeps it fleeing also when undetected. A hostile actor that
+is not [on the list](../combat/loop.md#who-is-on-the-target-list) does not.
 
 An effect with the "dispel effects with these keywords" flag ends every other effect on its target
 that shares a keyword, at the moment it is added and before it starts. Effects of the same spell

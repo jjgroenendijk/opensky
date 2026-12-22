@@ -122,6 +122,10 @@ unless it counts that target an Ally or a Friend.
   ([Confidence and Assistance](behavior.md#confidence-and-assistance)).
 - An actor that fights the player picks the nearest of the player, the player's allies it has seen,
   and its NPC foe. While it has a foe, a player it has not detected does not pull it away.
+- The player is a target only when it is on the actor's [target
+  list](../../skyrim/combat/loop.md#who-is-on-the-target-list). `playerListers` holds the actors
+  that list the player: by detection, a blow, a joined fight, or a direct start of combat, until
+  the fight ends. A fight ends when no target is left.
 - The player is in combat only while an actor fights the player or the player's allies.
 - `settleFrenzy` ends an actor's fight as its Frenzy starts and as it ends, by [the game's
   rule](../../skyrim/magic/archetypes.md#influence). At the end, an attacker of that actor with no

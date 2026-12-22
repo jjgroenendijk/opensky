@@ -134,6 +134,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var foeScanRandom = ConditionRandom(seed: 0xF0E5_CA11)
     /// Each fighting NPC's target pick: the target and the seconds until it picks again.
     var targetPicks: [ReferenceKey: CombatTargetPick] = [:]
+    /// The engaged actors that have the player on their target list.
+    var playerListers: Set<ReferenceKey> = []
     /// Actors that fight an NPC that fights them, this step. They engage unseen.
     var retaliating: Set<ReferenceKey> = []
     /// Calm actors that joined an ally's fight against an NPC, with that NPC.
@@ -227,8 +229,12 @@ public final class CombatLoopRuntime: CombatControlling {
     /// called `StartCombat`, the player hit it and it has not detected the player yet,
     /// it is an ally sent at its commander's foe, or it fights back an NPC that attacks it.
     func engagesWithoutPerceiving(_ key: ReferenceKey) -> Bool {
+        isSentAtPlayer(key) || retaliating.contains(key)
+    }
+
+    /// Whether a script, a blow, a joined fight, or a commander put `key` in the fight.
+    func isSentAtPlayer(_ key: ReferenceKey) -> Bool {
         forcedTargets[key] != nil || provoked.contains(key) || commanders[key] != nil
-            || retaliating.contains(key)
     }
 
     /// Whether a script named the player as `key`'s target.

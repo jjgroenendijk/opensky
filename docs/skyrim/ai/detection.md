@@ -268,7 +268,8 @@ use the detection value alone.
 
 In the game, each combat group keeps one record per target. It holds the best detection value
 any member has now, the target's stealth points, which start at 99, and two states: noticed
-and lost.
+and lost. A target on the list is not always a detected one: some get there
+[without being noticed](../combat/loop.md#who-is-on-the-target-list).
 
 ```mermaid
 stateDiagram-v2
@@ -296,6 +297,7 @@ stateDiagram-v2
   3. The value is below 0, the target is not noticed, and a member within 256 units of the
      last known position has a clear line to it.
   4. The value is positive but does not count.
+  5. The target was never seen, and the value is negative.
 - The points refill only while the target is lost: 5 per second, or 0.2 per point of value
   below 0 when that is more. The refill waits 10 s after the target was alerted or lost, and
   the [waits](#stealth-points) after an attack or a detection event.
@@ -306,7 +308,8 @@ stateDiagram-v2
   least one. `GetCombatState` returns 2 during the search. The search ends when any target is
   no longer lost. A line plays when a target is found again and when one is dropped.
 - A lost target is dropped after 30 s. One with engaged members also needs 60 s with no member
-  within 4,096 units.
+  within 4,096 units. When every member flees, 30 s is enough at any distance. During a search, a
+  target is also dropped when its points reach 100.
 - A group member within 4,096 units of the target receives a synthetic detection value of 100
   with line of sight. A member below the high process level counts every group target within
   4,096 units as detected.

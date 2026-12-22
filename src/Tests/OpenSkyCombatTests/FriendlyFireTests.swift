@@ -11,12 +11,12 @@ import Testing
 struct FriendlyFireTests {
     private let guardKey = ReferenceKey.generated(1)
 
-    @Test func aFriendInCombatAttacksOnTheFourthBlow() {
+    @Test func aFriendInCombatAttacksOnTheFifthBlow() {
         var fire = CombatLoopRuntime.FriendlyFire()
-        let turns = (0 ..< 4).map {
+        let turns = (0 ..< 5).map {
             fire.noteHit(on: guardKey, reaction: .friend, inCombat: true, now: Double($0))
         }
-        #expect(turns == [false, false, false, true])
+        #expect(turns == [false, false, false, false, true])
         #expect(fire.count(on: guardKey) == 0)
     }
 
