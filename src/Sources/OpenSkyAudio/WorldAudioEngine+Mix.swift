@@ -4,13 +4,17 @@
 
 import AVFAudio
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
+import simd
 
 extension WorldAudioEngine {
     /// The mix's level for `source`; full level without a mix.
     func mixLevel(of source: ActiveAudioSource) -> SoundCategoryLevel {
         guard let soundMix else { return SoundCategoryLevel(gain: 1, paused: false) }
-        return soundMix.level(of: source.soundCategory ?? mixCategory(for: source.category))
+        guard source.category == .voice, source.soundCategory == nil else {
+            return soundMix.level(of: source.soundCategory ?? mixCategory(for: source.category))
+        }
+        return voiceLevel(of: source, in: soundMix)
     }
 
     /// Steps the mix and brings every source to its new level, pausing or resuming it.
@@ -19,6 +23,7 @@ extension WorldAudioEngine {
         var inputs = inputs
         inputs.movieMute = movieMutesAudio
         soundMix?.advance(inputs, seconds: seconds)
+        voiceMix.advance(sources.filter { $0.category == .voice }.map(voice), seconds: seconds)
         for source in sources {
             let level = mixLevel(of: source)
             if level.paused, !source.mixPaused {
@@ -32,9 +37,44 @@ extension WorldAudioEngine {
         }
     }
 
-    /// The category of a voice line: the conversation's speaker, or any other voice.
-    public func voiceCategory(conversation: Bool) -> FormID? {
-        soundMix?.roles[conversation ? .dialogueVoice : .nonDialogueVoice]
+    /// Says whether the voice of `id` is the player's dialogue partner now. A change fades.
+    public func setDialoguePartner(_ isPartner: Bool, ofSource id: Int) {
+        sources.first { $0.id == id }?.isDialoguePartner = isPartner
+    }
+
+    /// Notes a voice that has just started, at the level it starts with.
+    func startVoice(_ source: ActiveAudioSource) {
+        voiceMix.start(voice(source))
+        applyVolume(to: source)
+    }
+
+    private func voice(_ source: ActiveAudioSource) -> VoiceMix.Voice {
+        let hasPlace = !source.hasNoCategory
+            && (source.isPositional || source.attenuation != nil)
+        let played = playbackClockSeconds - source.startClockSeconds
+        return VoiceMix.Voice(
+            id: source.id,
+            distance: hasPlace ? simd_distance(source.worldPosition, listenerWorldPosition) : nil,
+            secondsLeft: source.voiceSeconds.map { $0 - played },
+            isDialoguePartner: source.isDialoguePartner
+        )
+    }
+
+    /// The dialogue partner's voice is in one category, every other voice in the other. A
+    /// voice that moves between them sounds from both. A line in the player's head and a
+    /// talking object are in none (docs/skyrim/audio/sound-mix.md#voices-with-no-category).
+    private func voiceLevel(
+        of source: ActiveAudioSource, in mix: SoundCategoryMix
+    ) -> SoundCategoryLevel {
+        guard !source.hasNoCategory else { return SoundCategoryLevel(gain: 1, paused: false) }
+        let voice = voiceMix.level(of: source.id)
+        let partner = mix.level(of: mix.roles[.dialogueVoice])
+        let other = mix.level(of: mix.roles[.nonDialogueVoice])
+        let share = voice.partnerShare
+        return SoundCategoryLevel(
+            gain: voice.gain * (partner.gain * share + other.gain * (1 - share)),
+            paused: source.isDialoguePartner ? partner.paused : other.paused
+        )
     }
 
     /// The category a sound without a descriptor takes, such as a music track.

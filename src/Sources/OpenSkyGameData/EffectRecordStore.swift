@@ -41,6 +41,10 @@ nonisolated public struct EffectRecordStore: Sendable {
     /// The default objects `MFSN` and `SFSN`: the sound of a failed cast, and of a failed shout.
     public let magicFailSound: ReferenceKey?
     public let shoutFailSound: ReferenceKey?
+    /// `DOP3` and `DOP2`: the output models a voice line without its own uses, in the world
+    /// and without a place (docs/skyrim/formats/sound-output-reverb.md#attenuation).
+    public let dialogueModel3D: SoundOutputModel?
+    public let dialogueModel2D: SoundOutputModel?
     /// `FMYS` and `FMNS`: the form lists of spells a rider on a flying mount may and may
     /// not cast.
     public let flyingMountAllowedSpells: ResolvedFormID?
@@ -77,6 +81,8 @@ nonisolated public struct EffectRecordStore: Sendable {
         menuModifier = defaults.object(tag: "IMID").map(ReferenceKey.init(resolved:))
         magicFailSound = defaults.object(tag: "MFSN").map(ReferenceKey.init(resolved:))
         shoutFailSound = defaults.object(tag: "SFSN").map(ReferenceKey.init(resolved:))
+        dialogueModel3D = defaults.object(tag: "DOP3").flatMap(outputModels.record(_:))?.record
+        dialogueModel2D = defaults.object(tag: "DOP2").flatMap(outputModels.record(_:))?.record
         flyingMountAllowedSpells = defaults.object(tag: "FMYS")
         flyingMountRefusedSpells = defaults.object(tag: "FMNS")
     }

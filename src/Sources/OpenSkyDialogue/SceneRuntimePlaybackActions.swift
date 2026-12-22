@@ -133,7 +133,8 @@ extension SceneRuntime.Playback {
             let host = runtime.host,
             let info = runtime.dialogue.dialogue.info(line.info)
         {
-            host.lineDuration(of: info, speaker: line.speaker)
+            line.checksVoiceRange && !host.isInVoiceRange(of: info, speaker: line.speaker)
+                ? 0 : host.lineDuration(of: info, speaker: line.speaker)
         } else {
             SceneRuntime.defaultLineDuration
         }

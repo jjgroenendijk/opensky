@@ -26,6 +26,20 @@ struct SceneRuntimeTests {
         return line
     }
 
+    /// A line that starts too far away has no length, but only an interruptible scene tests it.
+    @Test func onlyAnInterruptibleSceneCutsALineOutOfVoiceRange() throws {
+        func seconds(flags: UInt32) throws -> [Float] {
+            let driver = try SceneDriver(SceneFixture.scene(flags: flags))
+            driver.host.inVoiceRange = false
+            try driver.start()
+            return try driver.frames(4).joined().compactMap { step in
+                if case let .line(line) = step { line.seconds } else { nil }
+            }
+        }
+        #expect(try seconds(flags: 0) == [2])
+        #expect(try seconds(flags: 0x10) == [0])
+    }
+
     /// Frame 1 holds the actors, frame 2 tests the conditions, frame 4 starts the actions. A
     /// phase with one line of no length takes 6 frames.
     @Test func aPhaseTakesTheGamesFrames() throws {

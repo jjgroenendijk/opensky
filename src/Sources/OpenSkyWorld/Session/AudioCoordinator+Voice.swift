@@ -180,8 +180,8 @@ extension AudioCoordinator {
     }
 
     /// Puts the line's lip track on `target`'s face now. When the audio already started,
-    /// as in the picker, the track counts its lead as passed. Returns the driver and the
-    /// track, both nil when it did not start; the log says why, and the audio plays either way.
+    /// as in the picker, the track counts its lead as passed. Returns the driver, nil when
+    /// nothing moves, and the track, nil when it does not decode; the log says why.
     func startLipSync(
         lipData: Data?, path: String, on target: LipSyncPlayback?, audioStarted: Bool = false
     ) -> (driver: LipSyncPlayback?, track: LIPFile?) {
@@ -189,12 +189,12 @@ extension AudioCoordinator {
             Self.lipSyncLogger.info("[INFO] lip sync miss: line has no lip data")
             return (nil, nil)
         }
-        guard let target else {
-            Self.lipSyncLogger.info("[INFO] lip sync miss: no actor with TRI bindings")
-            return (nil, nil)
-        }
         do {
             let track = try LIPFile(data: lipData)
+            guard let target else {
+                Self.lipSyncLogger.info("[INFO] lip sync miss: no actor with TRI bindings")
+                return (nil, track)
+            }
             target.isEnabled = true
             let now = world?.audioAnimationTime ?? 0
             target.start(

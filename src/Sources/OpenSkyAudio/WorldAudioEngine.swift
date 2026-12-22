@@ -86,6 +86,9 @@ public final class WorldAudioEngine {
         didSet { soundMix?.setMenuValues(menuValues) }
     }
 
+    /// The highlight and dialogue partner levels of the playing voices.
+    public internal(set) var voiceMix = VoiceMix()
+
     /// The audio menu values by category settings key, kept for a mix installed later.
     private var menuValues: [String: Float] = [:]
 

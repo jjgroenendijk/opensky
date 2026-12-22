@@ -7,7 +7,6 @@ import AVFAudio
 public import Foundation
 import OpenSkyFormatsAudio
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
 import simd
 
 /// What a started voice line hands back: the source to track, how long the
@@ -30,14 +29,16 @@ nonisolated public struct VoicePlayback: Equatable, Sendable {
 
 extension WorldAudioEngine {
     /// Plays one `.fuz` voice line at the speaker's head (native units) on the voice
-    /// submix. `name` is the VFS path the readout shows.
+    /// submix. `name` is the VFS path the readout shows. A line without a position, or with a
+    /// flat output model, plays without a place.
     @discardableResult
     public func playVoice(
         fuzData: Data,
         name: String,
         worldPosition: SIMD3<Float>?,
         gain: Float = 1,
-        soundCategory: FormID? = nil,
+        isDialoguePartner: Bool = false,
+        hasNoCategory: Bool = false,
         outputModel: OutputModelProfile? = nil
     ) throws -> VoicePlayback {
         let container = try FUZFile(data: fuzData)
@@ -46,18 +47,25 @@ extension WorldAudioEngine {
             name: name,
             category: .voice,
             worldPosition: worldPosition ?? .zero,
-            gain: gain,
-            soundCategory: soundCategory
+            gain: gain
         )
         request.outputModel = outputModel
-        let sourceID = try worldPosition == nil
+        let isFlat = worldPosition == nil || outputModel?.routing == .nonPositional
+        let sourceID = try isFlat
             ? playNonPositional(asset: audio, request: request)
             : playPositional(asset: audio, request: request)
         let clock = VoicePlaybackClock()
-        sources.first { $0.id == sourceID }?.voiceClock = clock
+        let duration = Self.duration(of: audio)
+        if let source = sources.first(where: { $0.id == sourceID }) {
+            source.voiceClock = clock
+            source.voiceSeconds = duration
+            source.isDialoguePartner = isDialoguePartner
+            source.hasNoCategory = hasNoCategory
+            startVoice(source)
+        }
         return VoicePlayback(
             sourceID: sourceID,
-            duration: Self.duration(of: audio),
+            duration: duration,
             lipData: container.lipData,
             clock: clock
         )

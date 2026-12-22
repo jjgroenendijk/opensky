@@ -90,7 +90,7 @@ nonisolated public struct SoundCategoryLevel: Equatable, Sendable {
 nonisolated public struct SoundCategoryMix: Sendable {
     /// Music's level under dialogue; OpenSky's value.
     public static let musicDuckLevel: Float = 0.4
-    /// The level of the dialogue-fade sounds and of other voices under dialogue; OpenSky's.
+    /// The level of the dialogue-fade sounds under dialogue; OpenSky's.
     public static let dialogueDuckLevel: Float = 0.5
     /// A movie that mutes audio pauses the master category with a fade time of 0; a sound
     /// that cannot pause plays 40 dB down (docs/skyrim/ui/movies.md#sound).
@@ -191,7 +191,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
             paused = paused || inputs.menuMode
         case .pausedDuringLoading:
             paused = paused || inputs.loading
-        case .fadesInDialogue, .nonDialogueVoice:
+        case .fadesInDialogue:
             gain *= dialogueLevel
         case .music:
             gain *= musicLevel
@@ -199,7 +199,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
             if inputs.statsMenu {
                 gain = 0
             }
-        case .dialogueVoice:
+        case .dialogueVoice, .nonDialogueVoice:
             break
         }
     }
