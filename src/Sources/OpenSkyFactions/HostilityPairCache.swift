@@ -55,7 +55,7 @@ final class HostilityPairCache {
     /// each one that had such a record detect again. It works only for a High actor.
     func reset(actor: ReferenceKey) {
         guard isHigh(actor) else {
-            answers = answers.filter { isHigh($0.key.observer) }
+            dropAbsentObservers()
             return
         }
         let observers = answers.keys.filter { $0.target == actor }.map(\.observer)
@@ -63,6 +63,13 @@ final class HostilityPairCache {
         for observer in Set(observers + [actor]).sorted() {
             detectAgain(observer)
         }
+    }
+
+    /// An observer that leaves the High level loses its records. A record about an actor
+    /// that left stays, and counts again when that actor returns.
+    func dropAbsentObservers() {
+        let present = Set(answers.keys.map(\.observer)).filter(isHigh)
+        answers = answers.filter { present.contains($0.key.observer) }
     }
 
     /// A relationship rank clears one record: the first actor's about the second.

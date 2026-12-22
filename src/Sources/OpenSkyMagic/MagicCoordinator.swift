@@ -69,7 +69,7 @@ public final class MagicCoordinator {
     var holds: [MagicHold] = []
     /// Lights the Light archetype placed. Not saved.
     public internal(set) var magicLights: [MagicLight] = []
-    /// The actor the player's running Disguise effect acts on.
+    /// The target of the newest running Disguise effect, whoever cast it.
     var playerDisguise: ReferenceKey?
     /// Each system's game settings, as the session read them.
     let rules: MagicRules

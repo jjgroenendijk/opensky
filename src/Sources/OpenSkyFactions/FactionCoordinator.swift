@@ -46,6 +46,8 @@ public final class FactionCoordinator {
     let world: any FactionWorld
     /// Each ordered pair's reaction, kept until one of the game's resets clears it.
     private let pairs: HostilityPairCache
+    /// The actor a running Disguise effect acts on.
+    private var playerDisguise: ReferenceKey?
 
     public init(store: WorldStateStore, world: any FactionWorld, data: FactionSessionData?) {
         self.store = store
@@ -131,7 +133,7 @@ public final class FactionCoordinator {
         toward target: ReferenceKey
     ) -> (isHostile: Bool, factionReaction: ActorReaction)? {
         pairAnswer(of: observer, toward: target).map {
-            (decision($0, of: observer).isHostile, $0.factionReaction)
+            (decision($0, of: observer, toward: target).isHostile, $0.factionReaction)
         }
     }
 
@@ -157,12 +159,16 @@ public final class FactionCoordinator {
         }
         guard
             var mine = profile(of: observer),
-            let theirs = profile(of: target),
+            let theirs = profile(of: disguise(of: target) ?? target),
             let derivation = runtime?.derivation
         else { return nil }
         mine.hostilityOverride = nil
+        // The actor whose place the player took is the player's ally.
+        let derived = mine.key == theirs.key && observer != target
+            ? HostilityDecision(hostility: .neutral, reaction: .ally, source: .relationship)
+            : derivation.decide(mine, toward: theirs)
         let answer = HostilityPairAnswer(
-            derived: derivation.decide(mine, toward: theirs),
+            derived: derived,
             factionReaction: derivation.factionReaction(of: mine, toward: theirs) ?? .neutral
         )
         pairs[pair] = answer
@@ -170,10 +176,13 @@ public final class FactionCoordinator {
     }
 
     /// The pair's decision, with the hostility stored on `observer` over the derived one.
+    /// That one is about the player, so it does not count for a disguised player.
     private func decision(
-        _ answer: HostilityPairAnswer, of observer: ReferenceKey
+        _ answer: HostilityPairAnswer, of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityDecision {
-        guard let stored = store.component(ActorCombatState.self, for: observer)?.hostility
+        guard
+            disguise(of: target) == nil,
+            let stored = store.component(ActorCombatState.self, for: observer)?.hostility
         else { return answer.derived }
         return HostilityDecision(
             hostility: stored, reaction: answer.derived.reaction, source: .runtimeOverride
@@ -192,7 +201,8 @@ public final class FactionCoordinator {
             factions: runtime.factions,
             sourcePlugin: runtime.pluginName,
             derivation: runtime.derivation,
-            profiles: profiles
+            profiles: profiles,
+            playerDisguise: disguise(of: .player)
         )
     }
 
@@ -217,7 +227,7 @@ public final class FactionCoordinator {
     /// What `key` makes of the player. Nil without a runtime or for the player.
     public func derivedHostilityDecision(of key: ReferenceKey) -> HostilityDecision? {
         guard key != .player, runtime != nil else { return nil }
-        return pairAnswer(of: key, toward: .player).map { decision($0, of: key) }
+        return pairAnswer(of: key, toward: .player).map { decision($0, of: key, toward: .player) }
     }
 
     /// The derived answer, or the stored override alone without a runtime.
@@ -240,9 +250,25 @@ public final class FactionCoordinator {
         return changed
     }
 
-    /// The full reset of one actor, for a cause outside the factions, such as a Disguise.
-    public func resetReactions(of actor: ReferenceKey) {
-        pairs.reset(actor: actor)
+    /// Others judge the player as `actor` from now on, or as the player again with nil
+    /// (docs/skyrim/ai/hostility.md#what-is-stored). Either is a full reset of the player.
+    public func disguisePlayer(as actor: ReferenceKey?) {
+        playerDisguise = actor
+        pairs.reset(actor: .player)
+    }
+
+    /// The actor the player is judged as. Nil also when it is gone or is the player.
+    private func disguise(of target: ReferenceKey) -> ReferenceKey? {
+        guard
+            target == .player, let playerDisguise, playerDisguise != .player,
+            world.actorValueHolder(for: playerDisguise) != nil
+        else { return nil }
+        return playerDisguise
+    }
+
+    /// Call it after actors left the High level.
+    public func dropAbsentObservers() {
+        pairs.dropAbsentObservers()
     }
 
     /// What the derivation reads about the player's bounties.

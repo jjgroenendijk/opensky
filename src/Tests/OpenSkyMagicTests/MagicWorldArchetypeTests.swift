@@ -174,8 +174,8 @@ struct MagicWorldArchetypeTests {
         #expect(world.disguiseChanges == [.player, nil])
     }
 
-    /// The disguise ends only with the effect that holds it now, and an NPC gets none.
-    @Test func onlyThePlayersNewestDisguiseEnds() throws {
+    /// The disguise ends only with the effect that holds it now. Any caster gives one.
+    @Test func onlyTheNewestDisguiseEnds() throws {
         let coordinator = try makeCoordinator()
         Self.cast(Effect.disguise, on: .player, by: Self.victim, duration: 60, coordinator)
         Self.cast(Effect.disguise, on: Self.victim, duration: 60, coordinator)
@@ -187,7 +187,7 @@ struct MagicWorldArchetypeTests {
         #expect(world.disguiseChanges == [.player, Self.victim, nil])
 
         Self.cast(Effect.disguise, on: Self.victim, by: Self.victim, duration: 60, coordinator)
-        #expect(world.disguiseChanges.count == 3)
+        #expect(world.disguiseChanges.last == Self.victim)
     }
 
     // MARK: - Grab Actor

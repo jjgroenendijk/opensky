@@ -108,12 +108,16 @@ public final class MagicWorldAdapter {
         game.inventoryWorld.forgetPickpocketCatch(of: key)
     }
 
-    /// Clears the reactions to the player, and an actor that fights the player stops.
+    /// The player is judged as `actor` now. An actor that was hostile to the player stops
+    /// its combat; it is asked first, because it turns into an ally.
     public func playerDisguiseChanged(to actor: ReferenceKey?) {
         let factions = game.factions
-        factions.resetReactions(of: .player)
-        guard let actor, actor != .player, factions.hostility(of: actor) == .hostile else { return }
-        game.scripts.bridge?.stopActorCombat(actor)
+        let enemy = actor.flatMap {
+            $0 != .player && factions.hostility(of: $0) == .hostile ? $0 : nil
+        }
+        factions.disguisePlayer(as: actor)
+        guard let enemy else { return }
+        game.scripts.bridge?.stopActorCombat(enemy)
     }
 }
 

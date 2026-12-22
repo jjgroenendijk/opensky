@@ -64,6 +64,8 @@ is kept for every loaded pair, and given only while both actors are loaded. Thes
   When an alarm is about an NPC, every pair of that NPC too.
 - The player's Disguise starts or ends: every pair of the player. `MagicCoordinator.playerDisguise`
   holds the actor of the newest effect, and only the end of that effect counts.
+  `FactionCoordinator.disguisePlayer` keeps it for the pairs about the player.
+- A cell detaches: every pair whose observer left with it (`dropAbsentObservers`).
 - A new game or a load: every pair.
 
 A full reset of an actor that is not loaded clears no record about it.

@@ -213,7 +213,7 @@ struct FactionCoordinatorTests {
         #expect(world.detections == [Self.bandit])
     }
 
-    /// A Disguise asks for the full reset of the player: its records go, the others stay.
+    /// A Disguise is a full reset of the player: its records go, the others stay.
     @Test func aFullResetClearsTheRecordsAboutTheActor() throws {
         let world = FakeWorld()
         let coordinator = try Self.pairOfFactions(world)
@@ -222,10 +222,56 @@ struct FactionCoordinatorTests {
         coordinator.setScriptedReactions(Self.hostileFactions, reset: .nothing)
         world.detections = []
 
-        coordinator.resetReactions(of: .player)
+        coordinator.disguisePlayer(as: .player)
         #expect(Set(world.detections) == [.player, Self.bandit])
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == old)
-        coordinator.resetReactions(of: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
+    }
+
+    /// Others judge a disguised player as the stored actor, and that actor is an ally.
+    @Test func aDisguisedPlayerIsJudgedAsTheStoredActor() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
+        coordinator.setHostility(.hostile, on: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
+
+        coordinator.disguisePlayer(as: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .enemy)
+        #expect(coordinator.reaction(of: Self.guardActor, toward: .player) == .ally)
+        #expect(coordinator.hostility(of: Self.guardActor) == .neutral, "its anger is skipped")
+        let conditions = coordinator.conditionResolution()
+        #expect(conditions.isHostile(Self.guardActor, toward: .player) == false)
+        #expect(conditions.isHostile(Self.bandit, toward: .player)
+            == coordinator.isHostile(Self.bandit, toward: .player))
+
+        coordinator.disguisePlayer(as: nil)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
+        #expect(coordinator.hostility(of: Self.guardActor) == .hostile)
+    }
+
+    @Test func aDisguiseAsAnActorThatIsGoneChangesNothing() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
+        world.residents = [Self.bandit]
+        coordinator.disguisePlayer(as: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
+    }
+
+    /// The observer that leaves works its reactions out again; the one that stays keeps them.
+    @Test func anObserverThatLeavesLosesItsReactions() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        let old = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .nothing)
+        world.residents = [Self.bandit]
+        coordinator.dropAbsentObservers()
+        world.residents = [Self.bandit, Self.guardActor]
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == old)
+        world.residents = [Self.guardActor]
+        coordinator.dropAbsentObservers()
+        world.residents = [Self.bandit, Self.guardActor]
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .enemy)
     }
 }

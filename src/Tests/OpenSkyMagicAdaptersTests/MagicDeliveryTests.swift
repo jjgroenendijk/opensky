@@ -313,6 +313,6 @@ extension MagicDeliveryTests {
         adapter.playerDisguiseChanged(to: Self.foe)
         adapter.playerDisguiseChanged(to: nil)
         #expect(bridge.stopActorCombatCalls == [Self.foe])
-        #expect(host.fakeFactions.resetReactionsCalls == [.player, .player, .player])
+        #expect(host.fakeFactions.disguisePlayerCalls == [Self.foe, Self.foe, nil])
     }
 }
