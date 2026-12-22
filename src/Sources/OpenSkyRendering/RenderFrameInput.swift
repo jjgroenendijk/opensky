@@ -28,6 +28,8 @@ public struct RenderFrameInput {
     public var hidesDistantWater = false
     /// The world map camera is in use: the weather lights every scene, and tree LOD hides.
     public var showsWorldMapSky = false
+    /// The world map's cloud model, relative to `meshes\`, held while the map is closed too.
+    public var worldMapCloudModel: String?
     /// Fractional hour of day in [0, 24).
     public var timeOfDay = RenderFrameInput.defaultTimeOfDay
     /// Wind for precipitation, grass and particles. Calm when no weather is active.

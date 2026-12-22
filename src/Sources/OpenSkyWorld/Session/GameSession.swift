@@ -50,6 +50,8 @@ public final class GameSession: RenderFrameDriver {
     public var localMapLook: LocalMapLook?
     /// The open world map shows a small world, so distant water is off.
     public var mapHidesDistantWater = false
+    /// The cloud model of the last exterior worldspace's map, which the renderer holds.
+    public var worldMapCloudModel: String?
     /// Runs once the engine's fade overlay is black, such as a sleep's hours passing.
     var afterFadeToBlack: (@MainActor () -> Void)?
     /// Whether `SetVehicle` linked the player to a vehicle, which lets input through a fade.
@@ -367,6 +369,7 @@ extension GameSession {
             input.localMapLook = input.orthographicWidth == nil ? nil : owner.localMapLook
             input.hidesDistantWater = owner.mapHidesDistantWater
             input.showsWorldMapSky = owner.showsWorldMapSky
+            input.worldMapCloudModel = owner.worldMapCloudModel
             input.timeOfDay = owner.timeOfDay
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather

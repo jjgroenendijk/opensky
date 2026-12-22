@@ -57,14 +57,15 @@ extension Renderer {
         )
     }
 
-    /// Draws and instances the player rigs, the loading cover, and the effect particle
-    /// systems add on top of the scene.
+    /// Draws and instances the player rigs, the loading cover, the effect particle
+    /// systems, and the world map's clouds add on top of the scene.
     var rigDrawCount: Int {
         (frameInput.rigs.body?.render.drawCount ?? 0)
             + (frameInput.rigs.arms?.render.drawCount ?? 0)
             + (effects.bookModel.rig?.render.drawCount ?? 0)
             + (effects.loadingCover?.drawCount ?? 0) + effects.particles.count
             + (effects.loadingCover?.particles.count ?? 0)
+            + (worldMapClouds?.scene?.drawCount ?? 0)
     }
 
     var rigInstanceCount: Int {
@@ -72,6 +73,7 @@ extension Renderer {
             + (frameInput.rigs.arms?.render.instanceCount ?? 0)
             + (effects.bookModel.rig?.render.instanceCount ?? 0)
             + (effects.loadingCover?.instanceCount ?? 0)
+            + (worldMapClouds?.scene?.instanceCount ?? 0)
     }
 
     /// Encodes every membrane over the meshes of its target. Skipped in a debug view,

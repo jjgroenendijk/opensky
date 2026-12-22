@@ -29,6 +29,14 @@ extension MapWorldAdapter {
         return quests.exitArrival(into: map, from: feet)
     }
 
+    public func loadMapClouds() -> Bool {
+        guard let session = game.gameSession, let records, let map = mapWorldspace else {
+            return false
+        }
+        session.worldMapCloudModel = records.mapCloudModel(of: map)
+        return true
+    }
+
     /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`.
     func onMap(_ place: LastExteriorPlace, map: String) -> SIMD3<Float> {
         HostCalls.onMap(place, map: map, records: records)

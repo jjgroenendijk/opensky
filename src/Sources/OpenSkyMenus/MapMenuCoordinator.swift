@@ -48,6 +48,9 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     /// The loaded cells' bounds, which the local map shows; nil before anything loaded.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
+    /// Loads the cloud model of the map the player's exterior worldspace shows, in place of
+    /// the held one. False when the session cannot tell it yet.
+    func loadMapClouds() -> Bool
     var localMapFog: LocalMapFogState { get set }
     /// The local map's turn, in radians clockwise: the interior's `NorthMarker` heading,
     /// or the worldspace's north outdoors. Zero keeps north up.
@@ -115,6 +118,8 @@ public final class MapMenuCoordinator {
     private var lastFogCheck: (cell: CellSceneLocation, square: SIMD2<Int32>)?
     /// The player's place on the last frame outside, kept once they are inside.
     private var lastOutside: LastExteriorPlace?
+    /// The exterior worldspace whose map clouds are held.
+    private var cloudsWorldspace: String?
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
     private var localShowedAtLastClose = false
     /// The map closes once the fade overlay is black; keys wait until then.
@@ -176,6 +181,9 @@ public final class MapMenuCoordinator {
         guard let world else { return }
         if let worldspace = world.exteriorWorldspace, let position = world.playerPosition {
             lastOutside = LastExteriorPlace(worldspace: worldspace, position: position)
+            if cloudsWorldspace != worldspace, world.loadMapClouds() {
+                cloudsWorldspace = worldspace
+            }
         } else if let outside = lastOutside {
             world.lastExteriorPlace = outside
             lastOutside = nil

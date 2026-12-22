@@ -28,6 +28,8 @@ public final class FakeRendererPort: RendererPort {
     public let device: any MTLDevice
     public var skyCelestial: SkyCelestial?
     public var skyClouds: SkyClouds?
+    public var worldMapClouds: WorldMapClouds?
+    public var worldMapCloudSeconds: Double = 0
     public var swfScale: Float = 1
     public var swfHUDHidden = false
     /// What `setSWFHUD` hands back for a scene, and the HUD the updates reach.

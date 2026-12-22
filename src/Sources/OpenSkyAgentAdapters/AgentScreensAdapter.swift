@@ -168,6 +168,9 @@ extension AgentScreensAdapter {
             "compassPlayerMarker": compass ?? .null,
             "hidesDistantWater": .bool(game.gameSession?.mapHidesDistantWater == true),
             "showsWorldMapSky": .bool(game.gameSession?.showsWorldMapSky == true),
+            "cloudModel": .init(game.renderer?.worldMapClouds?.path),
+            "cloudsLoaded": .bool(game.renderer?.worldMapClouds?.isLoaded == true),
+            "cloudSeconds": .number(game.renderer?.worldMapCloudSeconds ?? 0),
             "lodWorld": .init(game.streamer.worldMapLODWorld),
             "lodBlocks": game.streamer.worldMapLODBlockCount
                 .map { .number(Double($0)) } ?? .null,

@@ -66,6 +66,7 @@ extension Renderer {
         }
         prepareClouds()
         prepareCelestial()
+        prepareWorldMapClouds()
         prepareWaterTextures()
     }
 }

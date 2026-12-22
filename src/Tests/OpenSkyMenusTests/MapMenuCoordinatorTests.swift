@@ -91,6 +91,16 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         viewWidth = orthographicWidth
     }
 
+    /// The exterior worldspace at each cloud load, and whether the next load succeeds.
+    var cloudLoads: [String?] = []
+    var canLoadClouds = true
+
+    func loadMapClouds() -> Bool {
+        guard canLoadClouds else { return false }
+        cloudLoads.append(exteriorWorldspace)
+        return true
+    }
+
     func clearMapView() {
         view = nil
     }

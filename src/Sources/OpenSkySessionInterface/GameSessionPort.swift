@@ -75,6 +75,8 @@ public protocol GameSessionPort: AnyObject {
     var mapHidesDistantWater: Bool { get set }
     /// The world map's weather, full sky, and hidden sun and tree LOD.
     var showsWorldMapSky: Bool { get set }
+    /// The cloud model the world map draws, relative to `meshes\`.
+    var worldMapCloudModel: String? { get set }
     func updateWeather(deltaTime: Float)
     var viewFOVYRadians: Float { get }
     var walkController: WalkController { get }
