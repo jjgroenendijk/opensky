@@ -267,7 +267,9 @@ nonisolated extension GrassPlacementBuilder {
                 guard random.unitFloat() < density(entry.densities, at: inPatch) else { continue }
                 let local = patch.origin + inPatch
                 let worldXY = cellOrigin + local
-                guard let sample = ground.heightField.sample(at: worldXY) else { continue }
+                guard
+                    let sample = ground.heightField.sample(at: worldXY), !sample.isHidden
+                else { continue }
                 let slope = slopeDegrees(normal: sample.normal)
                 guard
                     slope >= minimumSlope, slope <= maximumSlope,

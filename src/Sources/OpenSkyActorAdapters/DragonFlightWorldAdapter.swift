@@ -198,7 +198,7 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
     }
 
     public func flightGroundHeight(at point: SIMD2<Float>) -> Float? {
-        game.gameSession?.terrainSampler?(point)?.height
+        game.gameSession?.terrainSampler?(point)?.lookupHeight
     }
 
     public func flightRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {

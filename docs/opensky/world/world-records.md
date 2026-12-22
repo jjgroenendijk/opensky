@@ -13,7 +13,8 @@ How a cell becomes a scene is on [cell scene](cell-scene.md).
 
 ## WRLD
 
-OpenSky builds no terrain in a world with `DATA` flag `0x10`.
+OpenSky draws no terrain in a world with `DATA` flag `0x10`. A cell's `LAND` there only
+collides ([walk mode](walk-mode.md#terrain-collision)).
 
 OpenSky walks up the parents while the `PNAM` flag is set, and stops at a cycle.
 

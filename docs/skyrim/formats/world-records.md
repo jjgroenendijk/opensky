@@ -41,9 +41,10 @@ landscape, `0x20` no sky, `0x40` fixed dimensions, `0x80` no grass. Some of them
 - `0x08`: without it, the game sets up distant water at the `NAM4` height, with the parent's
   water type when the world takes its water data from the parent. Distant water in play
   depends on this flag and `NAM4` only.
-- `0x10`: the world has no ground. A land height lookup gives nothing (the default -2048), every
-  land quadrant counts as hidden, so the land meshes are culled, a cell's physics bounds leave the
-  land out, and actors are neither pushed up 32 units onto the land nor snapped to it. Distant LOD,
+- `0x10`: the world shows no land. A land height lookup gives the default -2048, every land
+  quadrant counts as hidden, so the land meshes are culled, a cell's physics bounds leave the
+  land out, and actors are neither pushed up 32 units onto the land nor snapped to it. A cell's
+  `LAND` still [collides](../physics/collision-world.md#land). Distant LOD,
   LOD water, and the world map do not read it. Only `LabyrinthianMazeWorld` and
   `DLC2ApocryphaWorld` set it.
 

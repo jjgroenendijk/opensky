@@ -59,15 +59,35 @@ struct TerrainHeightFieldTests {
     }
 
     @Test
-    func hiddenQuadrantHasNoGround() throws {
+    func hiddenLandKeepsItsHeight() throws {
         let field = try #require(TerrainHeightField(
             coordinate: CellCoordinate(x: 0, y: 0),
             heights: Self.heights(0),
             hiddenQuadrants: 1 << 3
         ))
-        #expect(field.sample(at: SIMD2(3000, 3000)) == nil)
-        #expect(field.sample(at: SIMD2(1000, 1000)) != nil)
-        #expect(field.landHeight(at: SIMD2(3000, 3000)) == 0, "a hidden quad keeps its height")
+        let hidden = try #require(field.sample(at: SIMD2(3000, 3000)))
+        #expect(hidden.visibility == .hiddenQuadrant)
+        #expect(hidden.lookupHeight == 0)
+        #expect(field.landHeight(at: SIMD2(3000, 3000)) == 0)
+        #expect(!hidden.isCeiling(over: -1))
+        let shown = try #require(field.sample(at: SIMD2(1000, 1000)))
+        #expect(!shown.isHidden)
+        #expect(!shown.isCeiling(over: -1))
+    }
+
+    /// A lookup in a "no landscape" world gives -2048, while the land collides at its height.
+    @Test
+    func aWorldWithoutLandscapeAnswersALookupWithItsOwnHeight() throws {
+        let field = try #require(TerrainHeightField(
+            coordinate: CellCoordinate(x: 0, y: 0), heights: Self.heights(40), hasLandscape: false
+        ))
+        let sample = try #require(field.sample(at: SIMD2(1000, 1000)))
+        #expect(sample.visibility == .hiddenWorld)
+        #expect(sample.height == 40)
+        #expect(sample.lookupHeight == -2048)
+        #expect(field.landHeight(at: SIMD2(1000, 1000)) == -2048)
+        #expect(sample.isCeiling(over: 39))
+        #expect(!sample.isCeiling(over: 40))
     }
 
     @Test

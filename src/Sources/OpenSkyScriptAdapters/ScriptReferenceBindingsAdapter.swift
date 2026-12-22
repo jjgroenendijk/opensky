@@ -71,8 +71,8 @@ extension ScriptReferenceBindingsAdapter {
         return ImpactPick.resolve(
             along: (origin, direction), length: pick.length, staticHit: solid
         ) { point in
-            streamer.collision.sampleTerrain(at: point).map { sample in
-                ImpactPickGround(
+            streamer.collision.sampleTerrain(at: point).flatMap { sample in
+                sample.isCeiling(over: origin.z) ? nil : ImpactPickGround(
                     height: sample.height, material: sample.material, normal: sample.normal
                 )
             }

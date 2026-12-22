@@ -46,6 +46,8 @@ nonisolated public struct CellGeometryBuild {
     /// An exterior's light fade from its worldspace's lighting template.
     public var exteriorLightFade: SIMD2<Float>?
     public var waterVolumes: WaterVolumeSet = .empty
+    /// The land of a cell that draws none, for collision only.
+    public var hiddenLand: TerrainHeightField?
 
     public var referenceIndex: RuntimeReferenceIndex {
         RuntimeReferenceIndex(
@@ -64,6 +66,7 @@ nonisolated public struct EnvironmentBuild {
     public var skyMode = CellSkyMode.full
     /// The worldspace's `LTMP` light, for a worldspace with interior lighting.
     public var lighting: RenderLighting?
+    public var hiddenLand: TerrainHeightField?
 }
 
 nonisolated extension CellSceneBuilder.CellSceneAssembler {
@@ -96,6 +99,10 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             sky: drawsSky ? SkyParameters() : nil
         )
         environment.skyMode = mode
+        if terrain == nil {
+            environment.hiddenLand = owner.terrainBuilder
+                .hiddenLand(found: found, worldspace: worldspace)
+        }
         environment.lighting = template.flatMap {
             CellSceneBuilder.CellInteriorLighting.renderLighting(
                 cell: nil,
@@ -237,7 +244,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             ownerPluginName: owner.pluginName,
             worldspaceMusicType: geometry.world?.worldspace?.musicType,
             worldspace: geometry.world?.formID,
-            terrainHeightField: geometry.terrain?.heightField,
+            terrainHeightField: geometry.terrain?.heightField ?? geometry.hiddenLand,
             waterHeight: geometry.water?.height,
             grassPlacements: geometry.grass?.placements ?? [],
             staticCollision: geometry.staticCollision,

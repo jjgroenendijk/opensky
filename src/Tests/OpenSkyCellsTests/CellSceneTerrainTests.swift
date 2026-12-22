@@ -100,7 +100,17 @@ struct CellSceneTerrainTests {
         ))
         #expect(scene.summary.terrainQuadrantCount == 2)
         #expect(scene.renderScene.terrain.count == 2)
-        #expect(scene.terrainHeightField?.sample(at: SIMD2<Float>(27576, -5192)) == nil)
+        let hidden = scene.terrainHeightField?.sample(at: SIMD2<Float>(27576, -5192))
+        #expect(hidden?.visibility == .hiddenQuadrant)
+    }
+
+    @Test(.enabled(if: Self.hasDevice)) func landWithEveryQuadrantHiddenStillCollides() throws {
+        let scene = try build(pluginData: pluginWithLand(
+            land: landFields(baseQuadrants: [0, 1, 2, 3], ltexFormID: 0), quadFlags: 0xF
+        ))
+        #expect(scene.renderScene.terrain.isEmpty)
+        #expect(scene.terrainHeightField?.hasLandscape == true)
+        #expect(scene.terrainHeightField?.sample(at: SIMD2<Float>(25000, -8000))?.isHidden == true)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func resolvesATXTLayersInBlendOrder() throws {
@@ -187,8 +197,8 @@ struct CellSceneTerrainTests {
         #expect(scene.terrainHeightField == nil)
     }
 
-    @Test(.enabled(if: Self.hasDevice)) func worldWithoutLandscapeHasNoGround() throws {
-        // WRLD DATA 0x10: neither the LAND nor the DNAM plane gives ground.
+    @Test(.enabled(if: Self.hasDevice)) func worldWithoutLandscapeOnlyCollides() throws {
+        // WRLD DATA 0x10: the LAND is not drawn, and the DNAM plane is not used.
         let scene = try build(pluginData: pluginWithLand(
             land: landFields(baseQuadrants: [0, 1, 2, 3], ltexFormID: 0),
             defaultLandHeight: -27000,
@@ -196,7 +206,12 @@ struct CellSceneTerrainTests {
         ))
         #expect(scene.summary.terrainQuadrantCount == 0)
         #expect(scene.renderScene.terrain.isEmpty)
-        #expect(scene.terrainHeightField == nil)
+        #expect(scene.terrainHeightField?.hasLandscape == false)
+        #expect(scene.terrainHeightField?.sample(at: SIMD2<Float>(25000, -8000))?.height == 0)
+        let bare = try build(pluginData: pluginWithLand(
+            land: Data(), defaultLandHeight: -27000, worldFlags: 0x10
+        ))
+        #expect(bare.terrainHeightField == nil)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func retainsGrassPlacementsWithCellLifetime() throws {

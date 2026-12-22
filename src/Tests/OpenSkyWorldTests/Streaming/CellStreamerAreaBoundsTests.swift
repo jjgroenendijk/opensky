@@ -22,7 +22,8 @@ struct CellStreamerAreaBoundsTests {
     }
 
     private static func scene(
-        location: CellSceneLocation? = nil, fixedBodies: ModelBounds?, landHeight: Float? = nil
+        location: CellSceneLocation? = nil, fixedBodies: ModelBounds?, landHeight: Float? = nil,
+        hasLandscape: Bool = true
     ) throws -> CellScene {
         var collision = StaticCollisionSet(
             location: location, shapes: [], stats: StaticCollisionStats()
@@ -31,12 +32,13 @@ struct CellStreamerAreaBoundsTests {
         let land = try landHeight.map { height in
             try #require(TerrainHeightField(
                 coordinate: CellCoordinate(x: 0, y: 0),
-                heights: [Float](repeating: height, count: Land.vertexCount)
+                heights: [Float](repeating: height, count: Land.vertexCount),
+                hasLandscape: hasLandscape
             ))
         }
         let empty = CellStreamerFixture.cellScene()
         return CellScene(
-            renderScene: empty.renderScene, summary: empty.summary, bounds: nil,
+            renderScene: empty.renderScene, summary: empty.summary, bounds: empty.bounds,
             location: location, terrainHeightField: land, staticCollision: collision
         )
     }
@@ -73,6 +75,18 @@ struct CellStreamerAreaBoundsTests {
         #expect(streamer.areaBounds.land == nil, "the check runs before the update")
         streamer.update(cameraPosition: camera)
         #expect(streamer.areaBounds.land?.max == SIMD3(4096, 4096, 7))
+        #expect(streamer.areaBounds.fixedBodies == Self.box(10))
+    }
+
+    /// The land of a "no landscape" world collides and does not count here.
+    @Test func hiddenWorldLandIsNotMeasured() throws {
+        let streamer = CellStreamerFixture.makeStreamer(runner: ManualCellBuildRunner())
+        streamer.interiorScene = try Self.scene(
+            location: .interior(FormID(0x10)), fixedBodies: Self.box(10), landHeight: 7,
+            hasLandscape: false
+        )
+        streamer.measureAreaBounds()
+        #expect(streamer.areaBounds.land == nil)
         #expect(streamer.areaBounds.fixedBodies == Self.box(10))
     }
 
