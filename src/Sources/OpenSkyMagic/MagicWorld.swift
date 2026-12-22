@@ -122,6 +122,8 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     func isOnFlyingMount(_ key: ReferenceKey) -> Bool
     /// The actor no longer refuses a pickpocket for having caught the player.
     func forgetPickpocketCatch(of key: ReferenceKey)
+    /// The player's disguise is now `actor`, or ended with nil.
+    func playerDisguiseChanged(to actor: ReferenceKey?)
     /// Whether `key` holds its weapons out, which shows a weapon enchantment.
     func weaponsDrawn(of key: ReferenceKey) -> Bool
 }
@@ -133,6 +135,9 @@ extension MagicWorld {
 
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
+
+    /// A session with no factions keeps no reactions to clear.
+    public func playerDisguiseChanged(to _: ReferenceKey?) {}
 
     /// A session with no mounts has no rider in the air.
     public func isOnFlyingMount(_: ReferenceKey) -> Bool {

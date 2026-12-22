@@ -50,6 +50,17 @@ struct PerceptionBandedRosterTests {
         #expect(roster.clocks[Self.far]?.band == .distant)
     }
 
+    @Test func anAskedObserverIsBuiltAgainOnce() {
+        var roster = PerceptionBandedRoster()
+        let feet = SIMD3<Float>(9000, 0, 0)
+        _ = roster.apply((present: [Self.far], fresh: [Self.candidate(Self.far, at: feet)]))
+        roster.ask(Self.far)
+        let asked = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
+        let after = roster.isDue(Self.far, feet: feet, viewers: [Self.player])
+        #expect(asked)
+        #expect(!after)
+    }
+
     @Test func aDepartedObserverIsDropped() {
         var roster = PerceptionBandedRoster()
         roster.waited = 1.0 / 60

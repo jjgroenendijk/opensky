@@ -24,7 +24,7 @@ Each archetype has one rule (`MagicArchetypeRule`). The rule decides where the a
 | Actor values | The target's actor values, in the effect runtime | Value Modifier, Dual Value Modifier, Peak Value Modifier, Value and Parts, Absorb, Accumulate Magnitude, Invisibility |
 | Influence | The combat loop, through `ActorMagicInfluence` | Calm, Frenzy, Demoralize, Rally, Turn Undead, Paralysis, Etherealize |
 | Effect list | The target's running effects | Dispel, Cure Disease, Cure Poison, Cure Paralysis |
-| World | The session, through `MagicWorld` | Stagger, Spawn Hazard, Cloak, Bound Weapon, Disarm, Soul Trap, Slow Time, Summon Creature, Reanimate, Banish, Command Summoned, Werewolf, Vampire Lord, Werewolf Feed, Light, Enhance Weapon, Detect Life, Telekinesis, Grab Actor, Guide |
+| World | The session, through `MagicWorld` | Stagger, Spawn Hazard, Cloak, Bound Weapon, Disarm, Soul Trap, Slow Time, Summon Creature, Reanimate, Banish, Command Summoned, Werewolf, Vampire Lord, Werewolf Feed, Light, Enhance Weapon, Detect Life, Telekinesis, Grab Actor, Guide, Disguise |
 
 A timed carrier is stored, so `HasMagicEffect` sees it.
 

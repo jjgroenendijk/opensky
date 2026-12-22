@@ -74,7 +74,8 @@ public final class PerceptionRuntime {
     /// Step index each pair was last advanced at, so a sliced evaluation knows
     /// how much simulated time to charge it.
     private var lastEvaluatedStep: [DetectionPairKey: Int] = [:]
-
+    /// The observers whose pairs the next step checks before its slice.
+    private var askedObservers: Set<ReferenceKey> = []
     public init(
         settings: DetectionSettings,
         stealthPoints: StealthPointSettings = .vanilla,
@@ -108,9 +109,13 @@ public final class PerceptionRuntime {
             .sorted()
     }
 
-    // MARK: - Events
-
     // MARK: - Frames
+
+    /// Checks every pair of `observer` in the next step, as after a reset of its stored
+    /// reactions (docs/skyrim/ai/hostility.md).
+    public func detectAgain(_ observer: ReferenceKey) {
+        askedObservers.insert(observer)
+    }
 
     /// Advances perception by a wall delta, running whole fixed steps only. A zero,
     /// negative, or non-finite delta runs nothing.
@@ -153,6 +158,7 @@ public final class PerceptionRuntime {
         observerIndex = [:]
         targetIndex = [:]
         lastEvaluatedStep = [:]
+        askedObservers = []
         droppedPairCount = 0
         lineOfSightQueryCount = 0
         stepCount = 0
@@ -223,18 +229,33 @@ public final class PerceptionRuntime {
     private func step(world: any PerceptionWorld) {
         stepCount += 1
         guard !order.isEmpty else { return }
+        checkAskedObservers(world: world)
         let count = min(Self.pairsPerStep, order.count)
         for offset in 0 ..< count {
-            let key = order[(cursor + offset) % order.count]
-            guard
-                let observer = observerIndex[key.observer],
-                let target = targetIndex[key.target]
-            else { continue }
-            evaluate(key: key, observer: observer, target: target, world: world)
+            check(order[(cursor + offset) % order.count], world: world)
         }
         cursor = (cursor + count) % order.count
         ageSoundEvents()
         updateStealthPoints(world: world)
+    }
+
+    private func checkAskedObservers(world: any PerceptionWorld) {
+        guard !askedObservers.isEmpty else { return }
+        let asked = askedObservers
+        askedObservers = []
+        for key in order where asked.contains(key.observer) {
+            check(key, world: world)
+        }
+    }
+
+    /// Checks one pair, at most once a step.
+    private func check(_ key: DetectionPairKey, world: any PerceptionWorld) {
+        guard
+            lastEvaluatedStep[key] != stepCount,
+            let observer = observerIndex[key.observer],
+            let target = targetIndex[key.target]
+        else { return }
+        evaluate(key: key, observer: observer, target: target, world: world)
     }
 
     /// One pair, advanced by the simulated time since it was last looked at.

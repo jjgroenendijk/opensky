@@ -73,6 +73,9 @@ nonisolated public enum MagicWorldArchetype: Equatable, Sendable {
     case grabActor
     /// "Creates a trail of Hazard objects from the caster to the nearest quest target."
     case guide
+    /// The wiki gives no text. On the player it clears the stored reactions
+    /// (docs/skyrim/ai/hostility.md).
+    case disguise
 }
 
 nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
@@ -117,8 +120,7 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         case .absorb: .absorb
         case .accumulateMagnitude: .accumulate
         case .invisibility: .heldFlag(actorValue: invisibilityActorValue)
-        case .script, .concussion, .cureAddiction, .lock, .open, .disguise,
-             .spawnScriptedReference:
+        case .script, .concussion, .cureAddiction, .lock, .open, .spawnScriptedReference:
             .carrier
         case .valueAndParts: .valueAndParts
         case .dispel: .dispel(.timed)
@@ -140,7 +142,8 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         .banish: .banish, .commandSummoned: .commandSummoned, .detectLife: .detectLife,
         .light: .light, .enhanceWeapon: .enhanceWeapon, .werewolf: .changeRace,
         .vampireLord: .changeRace, .werewolfFeed: .werewolfFeed,
-        .telekinesis: .telekinesis, .grabActor: .grabActor, .guide: .guide
+        .telekinesis: .telekinesis, .grabActor: .grabActor, .guide: .guide,
+        .disguise: .disguise
     ]
 
     private static func influenceRule(for archetype: MagicEffectArchetype) -> Self? {

@@ -299,3 +299,20 @@ struct MagicDeliveryTests {
         #expect(host.fakeDialogue.npcLineCalls.map(\.speaker) == [Self.foe])
     }
 }
+
+@MainActor
+extension MagicDeliveryTests {
+    /// A target that is hostile to the player stops its combat at the start.
+    @Test func aDisguiseClearsReactionsAndEndsTheTargetsFight() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        host.fakeFactions.hostilityResult = .neutral
+        adapter.playerDisguiseChanged(to: Self.foe)
+        #expect(bridge.stopActorCombatCalls.isEmpty)
+        host.fakeFactions.hostilityResult = .hostile
+        adapter.playerDisguiseChanged(to: Self.foe)
+        adapter.playerDisguiseChanged(to: nil)
+        #expect(bridge.stopActorCombatCalls == [Self.foe])
+        #expect(host.fakeFactions.disguisePlayerCalls == [Self.foe, Self.foe, nil])
+    }
+}
