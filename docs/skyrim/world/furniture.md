@@ -227,7 +227,7 @@ Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 | Header `0x20000000` Child Can Use | A child actor (race flag) takes only furniture with it |
 | Header `0x10000000` Must Exit To Talk | A seated NPC stands up when the player starts dialogue with it. Always paired with `MNAM` `0x08000000` |
 | `MNAM` `0x04000000` Is Perch | A flyer, an actor whose race has the Flies flag, flies to it and never walks. The instant entry needs no 3D for it. A perch with its own graph reacts to the dragon's events, such as the Helgen tower wall |
-| `MNAM` `0x02000000` | The player cannot activate it |
+| `MNAM` `0x02000000` Disables Activation | The crosshair does not pick an actor that sits or sleeps in it, getting in and out included. The furniture itself stays usable, for the player, for NPCs, and for scripts |
 | `FNAM` `0x02` Ignored By Sandbox | A sandbox does not choose the furniture ([sandbox](../ai/sandbox.md)) |
 | `NAM1` Associated Spell | Added to the actor when it sits, removed when it gets up. No vanilla record has one |
 

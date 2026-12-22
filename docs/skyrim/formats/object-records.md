@@ -28,7 +28,7 @@ These placeable base objects share the fields that matter here:
 | `KSIZ` + `KWDA` | uint32 + FormID array | keywords |
 | `KNAM` | FormID | ACTI and FURN: interaction keyword, below |
 | `FNAM` | uint8 | DOOR flags; bit 1 means automatic |
-| `MNAM` | uint32 | FURN marker flags; bit 25 turns off activation |
+| `MNAM` | uint32 | FURN marker flags; bit 25 keeps the crosshair off an actor that uses it |
 | `SNAM` | FormID | sound; meaning depends on the type (below) |
 | `ANAM` | FormID | DOOR close sound |
 | `BNAM` | FormID | DOOR loop sound |
@@ -62,8 +62,8 @@ them.
 A projectile that is not a cone sends no hit event to an
 overlapped trigger at all, so only a cone's hit event is checked.
 
-ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
-DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT
+ACTI record-header bit 20 means `Ignore Object Interaction`. It changes only an NPC's activation
+([interaction](../world/interaction.md)). xEdit lines: ACTI 3297-3332, CONT
 4492-4521, DOOR 4908-4933, FURN 5205-5260, MSTT 5409-5437, TREE 10221-10253. CONT contents
 are on [item records](item-records.md).
 
