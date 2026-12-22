@@ -72,7 +72,9 @@ extension CombatFightJoining {
                 let step = AggroRadiusRule.advance(
                     watch,
                     zone: seen.zone,
-                    by: CombatLoopRuntime.fixedStepSeconds
+                    by: CombatLoopRuntime.fixedStepSeconds,
+                    interval: owner.tuning.warnings.warningSeconds,
+                    awareness: awareness(of: actor.key, toward: seen.target.key, world: world)
                 )
                 if step.outcome == .attacks {
                     attack(seen.target, by: actor.key, hostility: &hostility, world: world)
@@ -155,12 +157,12 @@ extension CombatFightJoining {
         ) {
             guard
                 AggroRadiusRule.faces(target.feet, from: actor.feet, yaw: actor.yaw),
-                world.combatAwareness(of: actor.key, toward: target.key).state == .detected
+                awareness(of: actor.key, toward: target.key, world: world) == .detected
             else { return }
             world.sayCombatWarning(by: actor.key, to: target.key)
         }
 
-        /// The nearest target the actor has noticed inside one of its distances, with its
+        /// The nearest target the actor knows of inside one of its distances, with its
         /// zone. Nil when the actor has no radius. For the player's side the reaction test
         /// is run against the player (`AggroRadiusRule.qualifies`).
         func aggroTarget(
@@ -180,7 +182,7 @@ extension CombatFightJoining {
                         playerReaction: playerReaction,
                         world: world
                     )
-                    && world.combatAwareness(of: actor.key, toward: target.key).state != .unaware
+                    && knows(target.key, observer: actor.key, world: world)
             }
             guard
                 let nearest = noticed.min(by: {
@@ -192,6 +194,28 @@ extension CombatFightJoining {
                 distance: simd_distance(actor.feet, nearest.feet), radius: radius
             )
             return (nearest, zone)
+        }
+
+        /// The actor must notice a new target, and keeps the one it warns for a while.
+        private func knows(
+            _ target: ReferenceKey, observer: ReferenceKey, world: any CombatLoopWorld
+        ) -> Bool {
+            let watch = owner.aggroWatches[observer].flatMap { $0.target == target ? $0 : nil }
+            return AggroRadiusRule.knows(
+                watch ?? AggroWatch(),
+                awareness: awareness(of: observer, toward: target, world: world),
+                after: CombatLoopRuntime.fixedStepSeconds
+            )
+        }
+
+        private func awareness(
+            of observer: ReferenceKey, toward target: ReferenceKey, world: any CombatLoopWorld
+        ) -> AggroAwareness {
+            switch world.combatAwareness(of: observer, toward: target).state {
+            case .unaware: .unaware
+            case .suspicious: .noticed
+            case .detected: .detected
+            }
         }
 
         /// An NPC target needs a known reaction, and is skipped once the actor fights it.

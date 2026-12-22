@@ -124,12 +124,19 @@ extension AIPerceptionSenseAdapter {
     }
 
     public func perceptionActorPairs() -> [DetectionPairKey] {
-        (game.combat.loop?.watchedPairs ?? []).sorted()
-            .map { DetectionPairKey(observer: $0.observer, target: $0.target) }
+        watchedPairs.sorted().map { DetectionPairKey(observer: $0.observer, target: $0.target) }
+    }
+
+    /// The NPC pairs of the fight rules, and each guard with its intruder.
+    private var watchedPairs: Set<CombatFoePair> {
+        let guards = game.packages.guardIntruders.map {
+            CombatFoePair(observer: $0.key, target: $0.value)
+        }
+        return (game.combat.loop?.watchedPairs ?? []).union(guards)
     }
 
     private func actorTargets() -> [PerceptionTarget] {
-        let wanted = Set((game.combat.loop?.watchedPairs ?? []).map(\.target))
+        let wanted = Set(watchedPairs.map(\.target))
         guard !wanted.isEmpty else { return [] }
         return game.actorWorld.combatActors()
             .filter { wanted.contains($0.key) && !$0.isDead }

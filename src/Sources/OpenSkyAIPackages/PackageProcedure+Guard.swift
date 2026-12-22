@@ -1,5 +1,5 @@
 // The Guard procedure: it warns an intruder and attacks by the aggro radius rule, with its
-// own three distances. docs/skyrim/ai/aggro-radius.md.
+// own three distances. docs/skyrim/ai/package-schedules.md#guard.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
@@ -21,17 +21,36 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// `far` is the warn distance, the area's radius the warn-or-attack distance, and `near`
-    /// the attack distance, all from the area's centre. An area without a centre reference
-    /// has no distances: the intruder is inside it or not.
+    /// the attack distance. They run from the area's centre reference, or from the guard
+    /// when the area has none.
     private func guardZone(_ senses: PackageSenses) -> AggroZone {
         guard let intruder = senses.watched else { return .outside }
-        if setup.areaCell != nil {
-            return senses.isInsideArea ? .warnOrAttack : .outside
-        }
-        return AggroRadiusRule.zone(
-            distance: simd_distance(intruder, center),
+        let origin = placeReference == nil ? senses.actor : center
+        let zone = AggroRadiusRule.zone(
+            distance: simd_distance(intruder, origin),
             radius: AggroRadius(warn: setup.far, warnOrAttack: radius, attack: setup.near)
         )
+        // A whole cell has no limit, so the intruder is always inside.
+        guard placeReference == nil else { return zone }
+        if setup.areaCell == nil {
+            guard isWarning || findsAtPoint(intruder) else { return .outside }
+            guard senses.isInsideArea else { return zone }
+        }
+        return zone == .attack ? .attack : .warnOrAttack
+    }
+
+    /// The first search for an intruder is round the area's own point, flat and with a
+    /// height limit.
+    private func findsAtPoint(_ intruder: SIMD3<Float>) -> Bool {
+        let offset = intruder - center
+        let limit = max(setup.far, radius)
+        return simd_length(SIMD2(offset.x, offset.y)) < limit
+            && abs(offset.z) <= max(limit, Self.areaHeightTolerance)
+    }
+
+    /// A line needs the guard to face the intruder and to detect it.
+    private func speaks(_ senses: PackageSenses) -> Bool {
+        senses.facesWatched && senses.awareness == .detected
     }
 
     mutating func guardArea(_ senses: PackageSenses) -> [PackageProcedureCommand] {
@@ -41,7 +60,7 @@ nonisolated extension PackageProcedureMachine {
         guardSeconds = 0
         let step = AggroRadiusRule.advance(
             guardWatch, zone: guardZone(senses), by: elapsed,
-            interval: setup.guardWarnings.warningSeconds
+            interval: setup.guardWarnings.warningSeconds, awareness: senses.awareness
         )
         guardWatch = step.watch
         switch step.outcome {
@@ -50,7 +69,7 @@ nonisolated extension PackageProcedureMachine {
             let ends = wasWarning ? act(.endWarning(intruder, sheathes: false)) : []
             return ends + act(.attack(intruder, startsCombat: true))
         case .warns:
-            return act(.warn(intruder, speaks: senses.facesWatched))
+            return act(.warn(intruder, speaks: speaks(senses)))
         case .waits where isWarning != wasWarning:
             return act(isWarning ? .threaten(intruder) : .endWarning(intruder, sheathes: true))
         case .waits:

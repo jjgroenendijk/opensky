@@ -12,4 +12,6 @@ nonisolated public struct CombatLoopTuning: Equatable, Sendable {
     var powerAttacks = PowerAttackSettings.vanilla
     /// The `fCombatDodge*` numbers a fighter sidesteps a threat by.
     public var danger = DangerSettings.vanilla
+    /// How often an actor warns a stranger inside its aggro radius.
+    var warnings = AggroWarningSettings.vanilla
 }

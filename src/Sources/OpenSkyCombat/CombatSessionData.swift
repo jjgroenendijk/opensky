@@ -20,6 +20,7 @@ public struct CombatSessionData {
     public var skillUses = MeleeSkillUseSettings.vanilla
     public var staggers = StaggerSettings.vanilla
     public var danger = DangerSettings.vanilla
+    public var warnings = AggroWarningSettings.vanilla
     public var friendlyFire = FriendlyFireSettings.vanilla
     public var combatAI = CombatAISettings.vanilla
     public var arrows = ArrowSettings.vanilla

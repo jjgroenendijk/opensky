@@ -39,6 +39,8 @@ public protocol PackagePort: AnyObject {
     func isSuspended(_ actor: ReferenceKey) -> Bool
     func template(of package: FormID) -> FormID?
     var trespassWarnings: [ReferenceKey: Int] { get }
+    /// The NPC each guard looks for in the place it keeps.
+    var guardIntruders: [ReferenceKey: ReferenceKey] { get }
     func sandboxArea(of actor: ReferenceKey) -> IdleSearchArea?
     func sandboxPlace(of actor: ReferenceKey) -> PackagePlace?
     func allowsSandboxConversation(_ actor: ReferenceKey) -> Bool
