@@ -327,7 +327,7 @@ extension EffectsBlastsAdapter {
                 return launch(profile, from: placement, in: cell)
             }
             let spawn = ReferenceSpawnState(
-                base: formID, location: cell,
+                base: formID, location: cell, worldspace: game.streamer.residentWorldspace,
                 placement: PlacedReference.Placement(
                     position: position,
                     rotation: placement.rotation

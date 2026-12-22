@@ -117,8 +117,9 @@ struct DropPlacementRulesTests {
         let rotation = SIMD3<Float>(0, 0, .pi / 2)
         let placement = HolderDropRule.placement(
             from: PlacedReference.Placement(position: SIMD3(10, 20, 30), rotation: rotation),
-            in: cell
+            in: cell, worldspace: "Tamriel"
         )
+        #expect(placement.worldspace == "Tamriel")
         #expect(Self.isNear(placement.position, SIMD3(60, 20, 60)))
         #expect(placement.rotation == rotation)
         #expect(placement.location == cell)

@@ -47,7 +47,10 @@ extension PapyrusWorldStateBridge.Placements {
         }
         guard let placement = placement(of: anchor), let location = placement.location
         else { return nil }
-        return spawn(base, placement: placement.state.transform.placement, in: location)
+        return spawn(
+            base, placement: placement.state.transform.placement,
+            in: location, worldspace: placement.worldspace
+        )
     }
 
     /// A new reference of `base` at `placement`, in the cell the player stands in.
@@ -55,11 +58,14 @@ extension PapyrusWorldStateBridge.Placements {
         of base: ReferenceKey, placement: PlacedReference.Placement
     ) -> ReferenceKey? {
         guard let location = bridge.ports.references?.playerCellLocation else { return nil }
-        return spawn(base, placement: placement, in: location)
+        return spawn(
+            base, placement: placement, in: location, worldspace: residentWorldspace(of: location)
+        )
     }
 
     private func spawn(
-        _ base: ReferenceKey, placement: PlacedReference.Placement, in location: CellSceneLocation
+        _ base: ReferenceKey, placement: PlacedReference.Placement,
+        in location: CellSceneLocation, worldspace: String?
     ) -> ReferenceKey? {
         guard
             case let .plugin(name, objectID) = base,
@@ -69,7 +75,9 @@ extension PapyrusWorldStateBridge.Placements {
         else { return nil }
         let key = bridge.worldState.allocateGeneratedKey()
         bridge.worldState.set(
-            ReferenceSpawnState(base: formID, location: location, placement: placement),
+            ReferenceSpawnState(
+                base: formID, location: location, worldspace: worldspace, placement: placement
+            ),
             for: key, in: location
         )
         return key

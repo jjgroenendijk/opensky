@@ -234,6 +234,7 @@ public final class WorldItemRuntime {
             ReferenceSpawnState(
                 base: item,
                 location: placement.location,
+                worldspace: placement.worldspace,
                 placement: PlacedReference.Placement(
                     position: placement.position, rotation: placement.rotation
                 ),

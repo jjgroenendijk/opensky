@@ -24,6 +24,7 @@ extension CellSceneBuilderFixture {
         scale: Float = 1,
         count: Int32 = 1,
         location: CellSceneLocation? = nil,
+        worldspace: String? = nil,
         deltas extra: [WorldStateComponentKind: WorldStateComponentValue] = [:]
     ) -> WorldStateSnapshot {
         let location = location ?? Self.spawnCell
@@ -31,6 +32,7 @@ extension CellSceneBuilderFixture {
         components[.spawn] = ReferenceSpawnState(
             base: FormID(base),
             location: location,
+            worldspace: worldspace,
             placement: PlacedReference.Placement(position: position, rotation: .zero),
             scale: scale,
             count: count

@@ -20,6 +20,9 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
     /// The cell the object exists in. Non-optional: an object with no cell is
     /// not in the world, and a build has no way to draw it.
     public let location: CellSceneLocation
+    /// The worldspace editor ID of an exterior cell, because worlds share grid coordinates.
+    /// Nil for an interior, or when the maker did not know it.
+    public var worldspace: String?
     /// Position and rotation, in the same game units and radians REFR DATA
     /// uses.
     public let placement: PlacedReference.Placement
@@ -40,15 +43,23 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
     public init(
         base: FormID,
         location: CellSceneLocation,
+        worldspace: String? = nil,
         placement: PlacedReference.Placement,
         scale: Float = 1,
         count: Int32 = 1
     ) {
         self.base = base
         self.location = location
+        self.worldspace = worldspace
         self.placement = placement
         self.scale = scale.isFinite && scale > 0 ? scale : 1
         self.count = max(1, count)
+    }
+
+    /// True when the cell `location` of `worldspace` draws the object.
+    public func lands(in location: CellSceneLocation, worldspace: String?) -> Bool {
+        ReferenceRelocation(location: self.location, worldspace: self.worldspace)
+            .lands(in: location, worldspace: worldspace)
     }
 }
 
