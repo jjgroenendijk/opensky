@@ -26,8 +26,8 @@ map marker static counts as 1000. The walk to an ordinary target ends within 5°
 A furniture target is walked to with a radius of the larger of the reach and 150 units, and a
 facing tolerance of 10°. `Skyrim.esm` sets both; without it they are 25 units and 1°. The actor
 then walks to the furniture marker, with a radius of 50 units (25 without `Skyrim.esm`), and ends
-facing the marker's heading. In some movement states that radius is ten times larger; which states
-is not known.
+facing the marker's heading. That radius is ten times larger while the actor flies: `GetFlyingState`
+1, 2, 3, 4, or 6, but not 0 (on the ground) or 5 (perched).
 
 When the target moves more than the smaller of 0.75 × reach and 300 units from the walk's goal,
 the walk is planned again.
@@ -36,6 +36,7 @@ the walk is planned again.
 
 ```mermaid
 stateDiagram-v2
+    [*] --> Succeeded: count 0 or less at the start
     [*] --> Walking
     Walking --> Walking: path failed, plan again on a later update
     Walking --> Furniture: in reach, target is furniture
@@ -43,31 +44,64 @@ stateDiagram-v2
     Animating --> Activated: 1.0 s later
     Furniture --> Counted: actor is sitting, or sleeping in a bed
     Activated --> Counted
-    Counted --> Walking: count left, next target found
-    Counted --> Failed: count left, no next target
+    Counted --> Walking: count left, next entry in the object list
+    Counted --> Failed: count left, no next entry
     Counted --> Succeeded: count 0 or less
 ```
 
 An ordinary target: the actor sends its activate action to its animation, waits 1.0 second of
-frame time, then activates the target. A target whose model carries an extra-data block named
-`INT` skips the action and the wait.
+frame time, then activates the target.
+
+A target whose model carries an extra-data block named `INT` has an interaction point: a position
+and a heading.
+
+- The actor walks to that position, in the object's own axes, and turns to the object's heading plus
+  the stored one. The heading is stored in thousandths of a radian. The actor must end within 1° of
+  it.
+- The action and the 1.0 s wait are left out. At the activation the actor is put exactly on the
+  point and heading, and the actor and the object play the activate action as a pair.
+- When the actor or the object refuses that action, the whole activation is refused.
+- Record header flag `0x100000` on the target's base record switches off the exact place and the
+  paired action. The walk to the point and the activation stay. The game tests the flag on any
+  kind of base record. The player never uses the pairing.
 
 A furniture target: the actor uses the furniture. The procedure counts one and succeeds as soon as
 the actor is sitting, or sleeping for a bed. It does not keep running while the actor uses the
-furniture. What makes the actor get up later was not found.
+furniture. The actor most likely gets up when another step or package needs it to.
 
 An actor target is activated on each update until the activation succeeds, with no timer.
 
 ## Counting
 
+Without the input, Number to Activate is 1. A count of 0 or less at the start succeeds at once, with
+no walk and no activation.
+
 Each activation takes from Number to Activate the smaller of the count left and the target's item
-count; for a plain reference that is 1. The count drops even when the activation is refused, and a
-refused activation is not tried again. So with a count of 1, the actor activates its target once
-while it holds the package.
+count. The count drops even when the activation is refused, and a refused activation is not tried
+again.
+
+| Target | Its item count |
+| --- | --- |
+| A placed reference | The size of its stack, else 1 |
+| A container, or an actor that holds items | How many of the wanted object it holds |
+
+A container that is itself the single target is looked at for its own base, which it does not hold.
+When it already has contents data, the count drops by 0: the activation happens, but the procedure
+most likely ends as failed.
+
+With a count left, the next target is the next entry of an object list, such as the list of a
+[Find](find-procedure.md). The first entry is dropped, entries whose reference is gone are passed
+over, and the order is that of the list. The game does not look for activate children and makes no
+new search. A target input that names one reference has no next target, so the procedure fails.
+
+Each start of the procedure takes a new count from the package, also when a Sequence with the repeat
+flag starts it again. `ActivateSpecialFurniture` is such a Sequence: the actor already sits in the
+target, so each new start counts one and succeeds, and the actor stays seated. For a target such as
+a lever nothing stops the repeat, so the actor most likely uses it again and again.
 
 The procedure fails at once when the target is missing, deleted, or disabled, or when the target's
-base object is the procedure's own object filter and that reference reports itself blocked. No
-retry interval for busy furniture was found.
+base object is the procedure's own object filter and that reference is dead, or destroyed for an
+object. No retry interval for busy furniture was found.
 
 ## A blocked path
 
@@ -83,3 +117,7 @@ At Middle-low and Low it runs a cheap version with no animation and no wait:
   next target or fails;
 - in reach, it activates at once;
 - a furniture target is counted, and the procedure succeeds, without the actor sitting.
+
+What happens with a living actor as target, such as the player, is not certain. It may be activated
+like an object, or passed over. So it is also not certain that an actor who reaches the player this
+way stops the player's sleep or wait.
