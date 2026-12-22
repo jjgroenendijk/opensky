@@ -29,8 +29,13 @@ An actor is not in this table: a living one is Talk, a dead one Search, which op
 menu on its inventory ([ragdoll](../physics/ragdoll.md#looting-a-corpse)). How the cast finds an
 actor is under [actors](#actors).
 
-Not usable: `MSTT`, an `ACTI` with "ignore object interaction", an automatic `DOOR`, and a `FURN`
-whose marker flags turn off activation. The fields are on the
+Not usable: `MSTT`, and a `DOOR` reference marked Inaccessible (header flag `0x100`). Such a door is
+picked, so nothing behind it is, but it shows no prompt and refuses the use key.
+
+An `ACTI` with "ignore object interaction" (header bit 20), such as the lever `NorLever01`, is
+usable. The flag only changes an NPC's activation: the NPC does not walk to the object's interaction
+point and plays no paired action. An automatic `DOOR` has no test of its own either. The mesh
+`AutoLoadDoor01` has no collision, so the cast never meets it. The fields are on the
 [world records](../formats/world-records.md) page.
 
 ## Picking a target
@@ -107,8 +112,10 @@ carryable.
 
 Refused targets: an object with an empty display name, any static or static collection, and a light
 that cannot be carried. An actor that sits or sleeps in furniture with the "disables activation"
-marker flag (bit 25) is refused too. A moveable static is not refused here. Disabled and deleted
-references have no collision, so the cast cannot reach them. Dead actors are valid targets.
+marker flag (bit 25) is refused too, but the furniture itself is not. After a refused actor the
+exact ray does not go on, and only the fuzzy test can give another object. A moveable static is not
+refused here. Disabled and deleted references have no collision, so the cast cannot reach them.
+Dead actors are valid targets.
 
 #### Actors
 
@@ -151,8 +158,7 @@ above 0 activates once that many seconds of world time have passed, so a menu pa
 A reference with `XAPD`
 "Parent Activate Only" can be activated only by its parent or a script. The use key on it shows
 `sRemoteActivation`, "This object is activated from somewhere else.", as the Creation Kit wiki
-[settings list](https://ck.uesp.net/wiki/Category:Settings) describes. An automatic door with the
-flag has no target.
+[settings list](https://ck.uesp.net/wiki/Category:Settings) describes.
 
 ## Refused activations
 
