@@ -489,6 +489,7 @@ extension ActorWorldAdapter.Observation {
         )
         observation.unarmedReach = owner.actorValueHolder(for: entry.key)
             .flatMap { owner.game.actorValues.runtime?.baseline(of: $0).unarmedReach }
+        observation.isSwimming = streamer.npcMovement.isSwimming(entry.key)
         return observation
     }
 }

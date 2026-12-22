@@ -252,8 +252,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         _ = owner.refuseCloseMove(of: actor)
     }
 
-    /// The contact step: test the actor's own target against the swing's cone. An ethereal
-    /// target is never hit.
+    /// The contact step: test the actor's own target against the swing's cone. A sweep attack
+    /// hits every other actor there first. An ethereal target is never hit.
     func resolveContact(
         actor: CombatActorObservation,
         weapon: MeleeWeaponProfile,
@@ -262,11 +262,20 @@ extension CombatLoopRuntime.BehaviorStrikes {
     ) {
         ObjectStrikes(strikes: self)
             .strike(actor: actor, weapon: weapon, toward: target.feet, world: world)
+        let reads = CombatLoopRuntime.BehaviorInputReads(owner: owner)
+        let blow = CombatNPCBlowLanding.blow(
+            by: actor.key, weapon: weapon, attack: owner.swings.pickedAttacks[actor.key]
+        )
+        if world.combatSweeps(blow) {
+            for other in reads.sweptActors(
+                by: actor, weapon: weapon, besides: target.key, world: world
+            ) {
+                apply(from: actor, weapon: weapon, to: other, world: world)
+            }
+        }
         guard
             !world.combatInfluence(of: target.key).isEthereal,
-            CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
-                actor: actor, weapon: weapon, target: target, world: world
-            )
+            reads.reaches(actor: actor, weapon: weapon, target: target, world: world)
         else { return }
         apply(from: actor, weapon: weapon, to: target.key, world: world)
     }

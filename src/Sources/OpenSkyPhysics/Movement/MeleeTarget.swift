@@ -14,6 +14,7 @@ nonisolated public struct MeleeTarget: Equatable, Sendable {
     /// The radius from the body's bounds, or nil to use the capsule's.
     public var bodyRadius: Float?
     public var isDead = false
+    public var isSwimming = false
 
     public init(key: ReferenceKey, feet: SIMD3<Float>, capsule: PlayerCapsule = .standard) {
         self.key = key

@@ -431,6 +431,10 @@ extension NPCMovementRuntime {
         Set(movers.filter(\.value.isSwimming).keys)
     }
 
+    public func isSwimming(_ actor: ReferenceKey) -> Bool {
+        movers[actor]?.isSwimming == true
+    }
+
     /// Every walker where it stands, with its long body, then the standing actors that do
     /// not walk.
     public func crowd(standing: [NPCNeighbour]) -> [NPCNeighbour] {

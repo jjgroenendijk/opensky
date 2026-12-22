@@ -125,6 +125,10 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         WorldReads(owner: self).applyCombatHitSpell(blow, on: target)
     }
 
+    func combatSweeps(_ blow: CombatBlow) -> Bool {
+        shared.perks.perkSweeps(blow)
+    }
+
     func applyCombatSwingSpell(_ blow: CombatBlow, at target: ReferenceKey) {
         WorldReads(owner: self).applyCombatSwingSpell(blow, at: target)
     }

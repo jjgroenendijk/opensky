@@ -5,6 +5,7 @@ import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
@@ -118,26 +119,63 @@ extension CombatLoopRuntime.BehaviorInputReads {
         actor: CombatActorObservation, weapon: MeleeWeaponProfile, target: MeleeTarget,
         world: any CombatLoopWorld
     ) -> Bool {
-        let reach = owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
-            : reach(of: weapon, scale: actor.scale, unarmed: actor.unarmedReach)
+        let cone = strikeCone(of: actor, weapon: weapon, world: world)
         var struck = target
         struck.bodyRadius = bodyRadius(of: target.key, world: world)
-        var body = MeleeTarget(key: actor.key, feet: actor.feet, capsule: actor.capsule)
-        body.bodyRadius = bodyRadius(of: actor.key, world: world)
-        // A swing without attack data uses the default 35 degree strike angle.
-        let cone = MeleeStrikeCone(
-            attacker: body, heading: actor.yaw,
-            attack: owner.swings.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties(),
-            reach: reach
-        )
+        struck.isSwimming = target.key == world.combatPlayer.key
+            ? world.combatPlayer.isSwimming
+            : world.combatActor(key: target.key)?.isSwimming == true
         if cone.contains(struck, isCombatTarget: true) {
             return true
         }
         let volume = MeleeSwing.volume(
-            feet: actor.feet, capsule: actor.capsule, facing: actor.yaw, reach: reach
+            feet: actor.feet, capsule: actor.capsule, facing: actor.yaw, reach: cone.reach
         )
         return cone.isAhead(struck)
             && !MeleeHitDetector.hits(swing: volume, targets: [struck], attacker: actor.key).isEmpty
+    }
+
+    /// The other actors a fighter's sweep attack hurts: its enemies in reach and in twice the
+    /// cone, in the world's order. The player is hit only as the main target, and an ethereal
+    /// actor never (docs/skyrim/combat/melee.md#targets).
+    func sweptActors(
+        by actor: CombatActorObservation, weapon: MeleeWeaponProfile, besides main: ReferenceKey,
+        world: any CombatLoopWorld
+    ) -> [ReferenceKey] {
+        let cone = strikeCone(of: actor, weapon: weapon, world: world)
+        return world.combatActors().filter { other in
+            guard other.key != main, !other.isDead else { return false }
+            var body = MeleeTarget(key: other.key, feet: other.feet, capsule: other.capsule)
+            body.isSwimming = other.isSwimming
+            body.bodyRadius = bodyRadius(of: other.key, world: world)
+            return cone.contains(body, widening: MeleeStrikeCone.wideCone)
+                && fights(actor.key, other.key, world: world)
+                && !world.combatInfluence(of: other.key).isEthereal
+        }.map(\.key)
+    }
+
+    /// Whether `other` is one of the combat targets of `actor`.
+    private func fights(
+        _ actor: ReferenceKey, _ other: ReferenceKey, world: any CombatLoopWorld
+    ) -> Bool {
+        (owner.behaviors[other]?.isEngaged == true && owner.targets[other] == actor)
+            || world.combatIsHostile(actor, toward: other)
+    }
+
+    private func strikeCone(
+        of actor: CombatActorObservation, weapon: MeleeWeaponProfile, world: any CombatLoopWorld
+    ) -> MeleeStrikeCone {
+        let reach = owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
+            : reach(of: weapon, scale: actor.scale, unarmed: actor.unarmedReach)
+        var body = MeleeTarget(key: actor.key, feet: actor.feet, capsule: actor.capsule)
+        body.bodyRadius = bodyRadius(of: actor.key, world: world)
+        body.isSwimming = actor.isSwimming
+        // A swing without attack data uses the default 35 degree strike angle.
+        return MeleeStrikeCone(
+            attacker: body, heading: actor.yaw,
+            attack: owner.swings.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties(),
+            reach: reach
+        )
     }
 
     /// Nil when the world knows no bounds, so the capsule's radius counts.

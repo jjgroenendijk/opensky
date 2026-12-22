@@ -129,6 +129,8 @@ roughly where.
 4. An NPC tests only the actor it fights.
 5. With Set Sweep Attack, the player also hits every other actor in reach and in twice the cone.
    These come first, and the main target comes last.
+   An NPC with a sweep perk hits only its own enemies this way, and never the player as an extra
+   target.
 6. Never an ethereal actor.
 7. At most one hit per swing per target. This is held by swing number, not time. A graph can fire
    two contact marks in one attack (the census shows `2_HitFrame` beside `HitFrame`), and it still

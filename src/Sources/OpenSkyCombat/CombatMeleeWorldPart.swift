@@ -35,6 +35,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
             var target = MeleeTarget(key: actor.key, feet: actor.feet)
             target.bodyRadius = bodyRadius(of: actor.key, scale: actor.scale)
             target.isDead = actor.isDead
+            target.isSwimming = actor.isSwimming
             return target
         }
     }

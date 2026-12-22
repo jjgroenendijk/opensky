@@ -33,6 +33,7 @@ nonisolated public struct CombatActorObservation: Equatable, Sendable {
     /// Whether `ActorDeathState` has latched. A dead actor is never a combat
     /// target and never attacks.
     public let isDead: Bool
+    public var isSwimming = false
     /// FULL name, editor ID, or key and base form, formatted only when read.
     public let label: ActorLabel
 

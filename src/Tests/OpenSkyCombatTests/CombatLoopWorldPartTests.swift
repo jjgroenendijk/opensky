@@ -187,6 +187,10 @@ struct CombatLoopWorldPartTests {
         let part = Self.coordinator(world).loopWorld
         let blow = CombatBlow(attacker: Self.foe, handType: .handToHand, baseDamage: 4)
         #expect(part.combatStrike(blow, on: .player).sneakMultiplier == 1)
+        #expect(!part.combatSweeps(blow))
+        world.perkAddends[.setSweepAttack] = 1
+        #expect(part.combatSweeps(blow))
+        world.perkAddends = [:]
         part.applyCombatHitSpell(blow, on: .player)
         part.applyCombatSwingSpell(blow, at: .player)
         #expect(world.spellHits.isEmpty)
