@@ -46,8 +46,8 @@ every field after it belongs to that group until the next marker.
 | `ALST` / `ALLS` | uint32 | opens a reference alias / location alias |
 | `ALED` | empty | closes the alias |
 
-A quest with `DNAM` type 0 does not appear in the journal. Vanilla runs many type-0
-controller quests.
+Vanilla runs many type-0 controller quests. The journal does not test the type: a shown objective
+decides [what it lists](../ui/journal.md#what-a-row-shows).
 
 The game reads only the low byte of the `DNAM` type.
 
