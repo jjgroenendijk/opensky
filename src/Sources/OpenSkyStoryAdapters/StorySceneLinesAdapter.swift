@@ -210,6 +210,10 @@ extension StorySceneLinesAdapter {
         )
     }
 
+    public func isInVoiceRange(of info: TopicInfo, speaker: ReferenceKey) -> Bool {
+        game.audio.isInVoiceRange(speaker, options: SpokenLineOptions(info))
+    }
+
     /// A shared INFO (`DNAM`) says its target's text.
     private func responseTexts(of info: TopicInfo) -> [String?] {
         let info = game.dialogue.index?.responseSource(ofInfo: info.formID) ?? info
@@ -383,7 +387,7 @@ extension StorySceneLinesAdapter.LineStart {
         let info = owner.game.dialogue.runtime?.dialogue.info(id)
         var options = info.map(SpokenLineOptions.init) ?? .standard
         options.speechDelay = Double(max(owner.game.dialogue.speechTimers.speechDelay, 0))
-        options.checksRange = checksRange && speaker != .player
+        options.checksRange = checksRange
         if inPlayersHead {
             options = options.inPlayersHead()
         }

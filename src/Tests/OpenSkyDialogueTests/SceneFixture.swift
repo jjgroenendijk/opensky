@@ -261,6 +261,12 @@ final class FakeSceneHost: SceneWorld {
         lineSeconds
     }
 
+    var inVoiceRange = true
+
+    func isInVoiceRange(of _: TopicInfo, speaker _: ReferenceKey) -> Bool {
+        inVoiceRange
+    }
+
     private(set) var stoppedQuests: [FormID] = []
 
     func stopQuest(_ quest: FormID) {

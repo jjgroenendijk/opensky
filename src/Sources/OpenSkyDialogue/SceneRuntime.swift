@@ -14,6 +14,9 @@ public import OpenSkyWorldState
 public protocol SceneHost: AnyObject {
     /// Seconds a selected line takes to say, or nil while its voice file loads.
     func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float?
+    /// Whether `speaker` stands near enough to the listener to start the line. A line that
+    /// starts too far away has no audio and no length.
+    func isInVoiceRange(of info: TopicInfo, speaker: ReferenceKey) -> Bool
     /// Stops the quest, for a scene flagged to stop its quest on end.
     func stopQuest(_ quest: FormID)
     /// Gives `actor` the action's packages ahead of its schedule, or keeps them.

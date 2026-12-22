@@ -41,6 +41,10 @@ public protocol AudioWorld: AnyObject {
     func lipSyncTarget(for speaker: ReferenceKey) -> LipSyncPlayback?
     /// Where `speaker`'s voice comes from, in native units; nil when it is not loaded.
     func speakerHeadPosition(of speaker: ReferenceKey) -> SIMD3<Float>?
+    /// The reference origin of `speaker`, at its feet; nil when it is not loaded.
+    func speakerFeetPosition(of speaker: ReferenceKey) -> SIMD3<Float>?
+    /// Whether `speaker` is the player or a loaded actor.
+    func isActorSpeaker(_ speaker: ReferenceKey) -> Bool
     /// Whether `speaker` is the actor the player is in conversation with.
     func isConversationSpeaker(_ speaker: ReferenceKey) -> Bool
 }

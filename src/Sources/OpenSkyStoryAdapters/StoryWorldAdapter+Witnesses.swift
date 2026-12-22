@@ -89,6 +89,10 @@ extension StoryWorldAdapter {
         sceneLines.lineDuration(of: info, speaker: speaker)
     }
 
+    public func isInVoiceRange(of info: TopicInfo, speaker: ReferenceKey) -> Bool {
+        sceneLines.isInVoiceRange(of: info, speaker: speaker)
+    }
+
     public func hasLoadedBody(_ actor: ReferenceKey) -> Bool {
         sceneLines.hasLoadedBody(actor)
     }
