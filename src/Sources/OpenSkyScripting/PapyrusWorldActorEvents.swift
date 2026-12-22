@@ -20,9 +20,9 @@ extension PapyrusWorldRuntime.ScriptEvents {
             PapyrusEngineEvents.onHit,
             on: hit.target,
             arguments: [
-                .object(world.objectHandle(for: hit.aggressor)),
+                hit.scriptAggressor.map { .object(world.objectHandle(for: $0)) } ?? .none,
                 formValue(hit.source),
-                formValue(hit.projectile),
+                formValue(hit.scriptProjectile),
                 .boolean(hit.isPowerAttack),
                 .boolean(hit.isSneakAttack),
                 .boolean(hit.isBashAttack),

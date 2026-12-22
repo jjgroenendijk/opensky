@@ -36,6 +36,7 @@ public protocol CombatReportsHost: AnyObject, SendableMetatype {
     var controllerRumble: any ControllerRumblePort { get }
     var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var perception: any PerceptionPort { get }
@@ -62,7 +63,24 @@ extension CombatReportsAdapter: ScriptHitReporting, SkillUseReporting, SpellHitA
 extension CombatReportsAdapter {
     /// Every landed blow passes here, so assault is noticed in one place.
     @discardableResult
-    public func reportScriptHit(_ hit: ScriptHitEvent) -> Int {
+    public func reportScriptHit(_ landed: ScriptHitEvent) -> Int {
+        var hit = landed
+        hit.isFromObject = hit.aggressor != .player && actorFacts
+            .residentActor(key: hit.aggressor) == nil
+        if let cause = hit.cause {
+            game.effectsWorld.noteTrapHit(on: hit.target, by: cause, damage: hit.damage)
+        } else if !hit.isFromObject {
+            noteAttack(hit)
+        }
+        CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
+        if hit.delivery == .spell, hit.causesPain {
+            game.combat.reactToPain(hit.target, cause: .hostileEffect)
+        }
+        rumbleWeapon(for: hit)
+        return game.scripts.runtime?.queueOnHit(hit) ?? 0
+    }
+
+    private func noteAttack(_ hit: ScriptHitEvent) {
         let wasHostile = actorFacts.hostility(of: hit.target) == .hostile
         if !hit.isNonHostile {
             game.crime.reportAssault(
@@ -73,12 +91,6 @@ extension CombatReportsAdapter {
             game.perception.runtime?.noteAttack(by: .player)
         }
         game.scripts.bridge?.recordHit(hit, targetWasHostile: wasHostile)
-        CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
-        if hit.delivery == .spell, hit.causesPain {
-            game.combat.reactToPain(hit.target, cause: .hostileEffect)
-        }
-        rumbleWeapon(for: hit)
-        return game.scripts.runtime?.queueOnHit(hit) ?? 0
     }
 
     /// The player's own weapon blow shakes the controller with the weapon's Rumble tab.

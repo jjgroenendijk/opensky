@@ -111,7 +111,7 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
             let trapWorld = bridge.ports.trapWorld,
             let handle = objectArgument(call, at: 0),
             let trap = world.referenceKey(for: handle),
-            let cause = bridge.runState.actorCauses[trap]?.actor, cause != actor
+            let cause = bridge.actorCause(of: trap), cause != actor
         else { return }
         trapWorld.noteTrapHit(on: actor, by: cause, damage: damage)
     }

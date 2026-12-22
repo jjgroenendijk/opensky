@@ -40,7 +40,8 @@ speaker of the player's conversation always answers the player.
 mouth, whatever the flag says, and the line is dropped while it still talks. An actor without one is
 silent, or plays its line without a place when the flag is set. The stored death of an actor counts
 too, so a dead one that is not loaded stays silent. A line without a place skips the speaker's
-position, its output model, and the wait for the lips.
+position, its output model, and the wait for the lips. It lets an older line of the same speaker
+play on.
 
 ## Radius searches
 
@@ -74,7 +75,8 @@ only while the cell stays loaded. A cell without recorded fog shows the new fog 
 Both hands and the voice lose their spell. A shout that has not fired runs its steps to the end,
 says its words, fires nothing, and starts no recovery. A power
 [applies at once](../magic/spellcasting.md#abilities-and-powers), so its caster never holds a spell
-to clear.
+to clear. A cast from a reference that is not an actor also applies at once, so there is no caster
+to interrupt.
 
 ### SetActorCause
 
@@ -83,6 +85,12 @@ actor is the attacker for the victim's reaction, and the hit goes to the crime r
 The damage itself keeps no attacker. With the player as the cause, `GetFriendHit` counts the hit
 and the friend and ally allowances apply. An NPC as the cause gets no allowance and no bounty; the
 alarm decides who fights it.
+
+A shot of `Weapon.Fire` copies the cause of the object that fired it, and hands it to its explosion.
+An explosion of `PlaceAtMe` copies that of its anchor, and one of a destruction stage that of the
+broken object. Their hits then follow the same rules, and their sounds are the cause's detection
+events. `OnHit` gets this actor only for a spell, and None for an arrow
+([traps](../../skyrim/physics/traps.md#the-aggressor-of-a-traps-hit)).
 
 ### PlayGamebryoAnimation
 
