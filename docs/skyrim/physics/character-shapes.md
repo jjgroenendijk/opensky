@@ -26,7 +26,8 @@ actor is built, the collision bodies of its skeleton, its hit bodies, are made a
 (keyframed): they follow the animated bones. A dead actor's bodies are made dynamic, which is its
 ragdoll. Race `DATA` flag `0x40000` puts the hit bodies on the solid layer `L_BIPED_NO_CC`, which
 other characters' controllers collide with
-([character contacts](character-contacts.md)).
+([character contacts](character-contacts.md)). While an actor sits, its hit bodies are on that layer
+whatever its race ([sitting](../world/furniture.md#sitting-down-and-standing-up)).
 
 ## Upright bodies
 
