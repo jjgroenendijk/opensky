@@ -17,9 +17,11 @@ public protocol HeadTrackingPort: AnyObject {
     var isEnabled: Bool { get set }
     /// How far the actor's head is turned on top of its clip, in radians. Positive is left.
     func headTurn(of actor: ReferenceKey) -> Float
-    /// The actor's graph tracks with its head now, and a target `turn` radians from its body's
-    /// front is past what the neck reaches, so the body must turn.
-    func isLookOutOfRange(turn: Float, for actor: ReferenceKey) -> Bool
+    /// The actor's graph tracks with its head now, and a target `angle` radians from the front
+    /// of its posed head is out of reach. Near the limit the state `before` stays.
+    func isLookOutOfRange(angle: Float, before: Bool, for actor: ReferenceKey) -> Bool
+    /// The actor's dialogue target is the player, as during a greeting.
+    func talksWithPlayer(_ actor: ReferenceKey) -> Bool
     func tick(deltaTime: Float)
 }
 

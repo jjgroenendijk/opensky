@@ -24,7 +24,7 @@ final class ScenePendingLines {
     var conversationGap: Double = 0
     /// The package each partner ran when its conversation scene began to wait for the walk.
     var partnerPackages: [FormID: [FormID?]] = [:]
-    /// The lines whose speaker turns to the listener, noted once in the trace.
+    /// The lines whose speaker turns to the player, noted once in the trace.
     var turningLines: Set<ScenePackageOwner> = []
     /// The fragments each scene sent and still waits for.
     var sentFragments: [FormID: [SceneSentFragment]] = [:]

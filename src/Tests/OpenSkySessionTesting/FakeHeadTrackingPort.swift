@@ -12,8 +12,10 @@ nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var isEnabled = false
     public var headTurnCalls: [ReferenceKey] = []
     public var headTurnResult: Float = 0
-    public var isLookOutOfRangeCalls: [(turn: Float, actor: ReferenceKey)] = []
+    public var isLookOutOfRangeCalls: [IsLookOutOfRangeCall] = []
     public var isLookOutOfRangeResult = false
+    public var talksWithPlayerCalls: [ReferenceKey] = []
+    public var talksWithPlayerResult = false
     public var tickCalls: [Float] = []
 
     public init() {}
@@ -46,6 +48,20 @@ extension FakeHeadTrackingPort {
                 "target: " + String(describing: target),
                 "actor: " + String(describing: actor),
                 "seconds: " + String(describing: seconds)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct IsLookOutOfRangeCall: CustomStringConvertible {
+        public let angle: Float
+        public let before: Bool
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "angle: " + String(describing: angle),
+                "before: " + String(describing: before),
+                "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
     }
@@ -91,9 +107,18 @@ nonisolated extension FakeHeadTrackingPort {
         return headTurnResult
     }
 
-    public func isLookOutOfRange(turn: Float, for actor: ReferenceKey) -> Bool {
-        isLookOutOfRangeCalls.append((turn: turn, actor: actor))
+    public func isLookOutOfRange(angle: Float, before: Bool, for actor: ReferenceKey) -> Bool {
+        isLookOutOfRangeCalls.append(IsLookOutOfRangeCall(
+            angle: angle,
+            before: before,
+            actor: actor
+        ))
         return isLookOutOfRangeResult
+    }
+
+    public func talksWithPlayer(_ actor: ReferenceKey) -> Bool {
+        talksWithPlayerCalls.append(actor)
+        return talksWithPlayerResult
     }
 
     public func tick(deltaTime: Float) {

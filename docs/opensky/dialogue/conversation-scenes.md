@@ -36,18 +36,13 @@ has no lines, so its lines end at once.
 
 ## Facing the listener
 
-A dialogue action with the "face target" flag tests the speaker's head before its line, in any
-scene. The listener is the action's look target, or the other partner of a conversation scene. The
-angle is flat. It lies between the front of the posed head bone, with the head tracking turn on top,
-and the line to the listener. The limit is 20 degrees, or 80 while the speaker walks.
+A scene line starts at once, and `HeadTrackingCoordinator` turns the head to the listener. For an
+action with the "face target" flag, `StorySceneFacingAdapter` also turns the body while the line
+plays. Each frame it takes the angle between the front of the posed head bone and the line to the
+listener. It asks `HeadTrackingCoordinator` whether that angle is out of the head's reach, turns the
+body until it faces the listener within 5 degrees, and lets go when the line ends. The
+[rules](../../skyrim/dialogue/scenes.md#facing-the-listener) say who does not turn.
 
-Outside the limit the line waits only when `HeadTrackingCoordinator` says that the neck cannot reach
-the listener. That needs a race with graph head tracking, a head that nothing holds still, and a
-target more than `fTrackXY` (60 degrees) from the front of the body. The body then turns, and the
-test runs again each frame. A target more than 120 degrees to the side is waited for only when it is
-the speaker's own partner. A listener past `fAIMaxHeadTrackDistance` is not waited for, nor one that
-rides the same mount, nor a pair of seated NPCs. A speaker that the streamer cannot turn starts its
-line at once ([unverified values](../unverified-values.md)).
-
-The trace of `openskycli game state scenes` shows "waiting for its partners to meet" and "speaker
-turns to the listener".
+A line waits only when the speaker still looks at the player as its dialogue target. The trace of
+`openskycli game state scenes` then shows "speaker turns to the player". It shows "waiting for its
+partners to meet" for a pair that still walks.
