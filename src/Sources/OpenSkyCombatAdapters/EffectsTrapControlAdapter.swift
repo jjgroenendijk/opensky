@@ -51,7 +51,7 @@ extension EffectsTrapControlAdapter {
         of reference: ReferenceKey
     ) -> Bool {
         guard let cell = game.streamer.cellLocation(of: reference) else { return false }
-        if motionType == .keyframed, let body = game.streamer.dynamicBodies.body(for: reference) {
+        if motionType != .dynamic, let body = game.streamer.dynamicBodies.body(for: reference) {
             let pose = PlacedReference.Placement(
                 position: body.originPosition,
                 rotation: MatrixMath.eulerAngles(of: body.orientation)
