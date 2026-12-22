@@ -68,8 +68,8 @@ nonisolated enum CombatWeaponChoice {
         return weapon.flags.contains(.boundWeapon) ? weighted + boundWeaponBonus : weighted
     }
 
-    /// The score at `distance`, with `radii` the two bodies' radii together. An option that
-    /// does not strike past `unreachable`, the target's mark, counts as out of reach.
+    /// The score at `distance`, with `radii` the two bodies' radii together. An option out of
+    /// range past `unreachable`, the target's mark, counts as out of reach.
     static func score(
         _ option: CombatWeaponOption, distance: Float, radii: Float, unreachable: Float? = nil
     ) -> Float {
@@ -80,7 +80,11 @@ nonisolated enum CombatWeaponChoice {
         let reach = option.maximum + radii
         let farthest = reach + (option.isEquipped ? heldReachSlack : 0)
         let closest = option.minimum + radii + (option.isEquipped ? 0 : unheldCloseSlack)
-        let isCutOff = unreachable.map { option.reach <= $0 } ?? false
+        let isCutOff = unreachable.map {
+            CombatUnreachableMark.isOutOfRange(
+                minimum: option.minimum, reach: option.reach, distance: $0
+            )
+        } ?? false
         if distance > farthest || isCutOff {
             score *= outOfRangeShare * min(1, reach / max(distance, 1))
         } else if option.minimum > 0, distance < closest {

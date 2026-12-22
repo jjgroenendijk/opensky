@@ -32,7 +32,6 @@ struct CombatAssistFactsTests {
     @Test func withoutASessionOrRecordsTheHelperFactsAreEmpty() {
         #expect(adapter.aggroRadius(of: Self.foe) == nil)
         #expect(adapter.playerViewFOVYRadians == nil)
-        #expect(!adapter.playerRuns)
         #expect(adapter.playerViewAspect == nil)
         #expect(adapter.playerMount == nil)
         host.fakeMountWorld.riddenMount = Self.foe

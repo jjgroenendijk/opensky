@@ -352,6 +352,7 @@ struct PaceCall {
 struct CoordinatorCallLog {
     var repaced: [PaceCall] = []
     var walkRunSpeeds: [ReferenceKey: CombatWalkRunSpeeds] = [:]
+    var presentSpeeds: [ReferenceKey: Float] = [:]
     var enchantmentPayers: [ReferenceKey] = []
 }
 
@@ -412,6 +413,10 @@ extension FakeCoordinatorWorld {
 
     func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
         calls.walkRunSpeeds[key]
+    }
+
+    func presentSpeed(of key: ReferenceKey) -> Float {
+        calls.presentSpeeds[key] ?? 0
     }
 
     /// This world's weapons never hold enough charge.

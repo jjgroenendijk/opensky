@@ -2,6 +2,7 @@
 // arguments. The one place OpenSky's yaw (counterclockwise from +X) becomes Havok's
 // `Direction` (radians from facing, positive left).
 
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyWorldInterface
@@ -37,6 +38,20 @@ nonisolated extension LocomotionBridge {
         }
         let scaled = base * movement.multiplier
         return gait == .run || gait == .sprint ? movement.run(scaled, walk: walk) : scaled
+    }
+
+    /// The walk and run speed of the present movement type. The swim type gives its run only.
+    public var walkRunSpeeds: (walk: Float, run: Float) {
+        switch status.gait {
+        case .sneak:
+            let run = speed(of: .sneak)
+            let walk = configuration.sneakingTypeSpeeds.map {
+                $0.forwardWalk * movement.multiplier
+            }
+            return (walk ?? run, run)
+        case .swim: return (speed(of: .swim), speed(of: .swim))
+        case .walk, .run, .sprint: return (speed(of: .walk), speed(of: .run))
+        }
     }
 
     /// This frame's intent as a level world-space movement direction, unit

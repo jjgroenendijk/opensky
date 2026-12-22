@@ -16,6 +16,8 @@ public protocol LocomotionBridgePort: AnyObject {
     var walksOnWater: Bool { get }
     /// A look target that replaces the view's, such as the race menu's head look.
     var lookTargetOverride: SIMD3<Float>? { get set }
+    /// The walk and run speed of the player's present movement type, in units a second.
+    var walkRunSpeeds: (walk: Float, run: Float) { get }
     @discardableResult func drainMountEvents() -> [String]
     var pose: SkinnedPoseBuffer { get }
     func raise(_ name: String)

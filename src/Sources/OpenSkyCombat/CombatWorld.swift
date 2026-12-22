@@ -119,8 +119,6 @@ public protocol CombatWorld: AnyObject {
     var playerViewAspect: Float? { get }
     /// The actor the player rides, or nil.
     var playerMount: ReferenceKey? { get }
-    /// True while the player runs or sprints.
-    var playerRuns: Bool { get }
     /// Every resident actor, with its current pose and death state.
     func residentActors() -> [CombatActorObservation]
     /// The resident actor `key`, as `residentActors()` lists it.
@@ -256,10 +254,6 @@ public protocol CombatWorld: AnyObject {
 extension CombatWorld {
     public var playerViewFOVYRadians: Float? {
         nil
-    }
-
-    public var playerRuns: Bool {
-        false
     }
 
     public func attacks(of _: ReferenceKey) -> [RaceAttack] {

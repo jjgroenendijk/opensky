@@ -171,10 +171,6 @@ extension CombatWorldAdapter {
         actorFacts.playerMount
     }
 
-    public var playerRuns: Bool {
-        actorFacts.playerRuns
-    }
-
     public func residentActors() -> [CombatActorObservation] {
         actorFacts.residentActors()
     }

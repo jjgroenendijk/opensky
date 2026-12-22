@@ -59,6 +59,12 @@ nonisolated public struct CombatWalkRunSpeeds: Equatable, Sendable {
         level < 1 ? walk * level : walk + (run - walk) * (level - 1)
     }
 
+    /// Whether an actor of these speeds runs at `speed`: it is at least `share` of the way
+    /// from walk to run (docs/skyrim/combat/hit-reactions.md#a-bash).
+    public func isRunning(at speed: Float, share: Float) -> Bool {
+        speed > 0 && speed >= walk + share * (run - walk)
+    }
+
     /// The level of `speed`, at most run.
     public func level(of speed: Float) -> Float {
         guard walk > 0, speed.isFinite else { return 0 }
