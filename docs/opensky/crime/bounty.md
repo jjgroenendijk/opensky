@@ -74,10 +74,11 @@ wrong hold.
 
 ## The crimes
 
-OpenSky takes the first actor that detects the player as the witness of a werewolf change. OpenSky
-puts its gold in the violent half, beside murder, which costs the same. The ledger keeps a werewolf
-count per crime faction, and a change seen when that count is above 0 is recorded with no gold. Per
-crime faction is OpenSky's reading of "first".
+`CrimeReporter.reportWerewolfTransformation` finds the caller of [a werewolf
+change](../../skyrim/actors/beast-forms.md#the-crime) among the actors that detect the player, by
+`ReferenceKey` order. `CrimeWorld.beastChangeFaction(witness:)` finds the faction that charges
+it. OpenSky puts its gold in the violent half, beside murder, which costs the
+same.
 
 The order of gold, words, and faction in the HUD notice is OpenSky's reading.
 
@@ -101,8 +102,8 @@ page](../../skyrim/scripting/papyrus-script-state.md).
 With no perception pass, the answer is "nobody saw". That is the safe side: an unseen theft still
 marks the item.
 
-OpenSky starts the favour test from the stolen value for a theft, 1000 for a werewolf
-transformation, and the bounty the crime would cost for every other kind.
+OpenSky starts the favour test from the stolen value for a theft, and from the bounty the crime
+would cost for every other kind. A werewolf change takes no favour test.
 
 Spending the stolen copies first in crafting keeps the honest ones.
 

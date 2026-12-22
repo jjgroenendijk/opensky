@@ -34,6 +34,3 @@ reads the open page as "... beast tree (N points)".
 the player wears, because worn clothes cover the beast skin and have no model for a beast race.
 It does not put on the form's own clothes. `state player` shows `form` and the
 `behaviorProject` the body runs.
-
-OpenSky counts "first witnessed change" per crime faction ([crime](../crime/bounty.md)); UESP does
-not say whether it is per hold or for the whole game.

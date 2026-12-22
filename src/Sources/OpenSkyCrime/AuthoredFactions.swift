@@ -29,4 +29,14 @@ nonisolated public struct AuthoredFactions: Sendable {
             return $0.joining(ReferenceKey(resolved: faction.id), rank: $1.rank)
         }
     }
+
+    /// The `CRIF` of the base `key` names, through its template chain.
+    public func crimeFaction(ofBase key: ReferenceKey, factions: FactionStore) -> ReferenceKey? {
+        guard
+            let base = factions.localFormID(of: key, inPlugin: pluginName),
+            let link = baselines.baseline(for: base).crimeFaction,
+            let faction = factions.resolve(link, fromPlugin: pluginName)
+        else { return nil }
+        return ReferenceKey(resolved: faction.id)
+    }
 }
