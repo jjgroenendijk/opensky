@@ -92,6 +92,9 @@ extension AIBumpsAdapter {
                 key: $0.key, position: SIMD2($0.feet.x, $0.feet.y),
                 radius: $0.capsule.radius * max($0.scale, 0)
             )
+            if let half = game.streamer.npcBodyHalfExtents?($0.key) {
+                actor.halfSize = SIMD2(half.x, half.y) * max($0.scale, 0)
+            }
             actor.span = $0.feet.z ... $0.feet.z + $0.capsule.height * max($0.scale, 0)
             return actor
         }

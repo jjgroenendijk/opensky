@@ -85,6 +85,7 @@ extension NPCMovementRuntime {
                         * step.speed
                 }
                 neighbour.isAIMoving = true
+                neighbour.halfSize = mover.halfSize
                 neighbour.longBody = mover.longBody.map {
                     NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
                 }

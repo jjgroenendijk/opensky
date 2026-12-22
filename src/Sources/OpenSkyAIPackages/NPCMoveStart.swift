@@ -35,6 +35,8 @@ public struct NPCMoveStart {
     public var walkRunBlend: Float?
     /// The end spheres of a long body such as a horse; nil for an upright one.
     public var longBody: LongBodyShape?
+    /// Half the x and y sizes of the actor's box, scaled; nil without a skeleton's box.
+    public var halfSize: SIMD2<Float>?
     /// The actor's height times its race's height, which its speeds grow with.
     public var heightScale: Float = 1
     /// A fighter's move: when every mover slot is taken, it takes the slot of a walker

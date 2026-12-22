@@ -108,6 +108,17 @@ struct NPCMoverRampTests {
         #expect(mover.speedAtPathEnd(10000) == top)
     }
 
+    /// The base rate is the run speed over the race's time, for a walk too.
+    @Test(arguments: [Float(1), 4])
+    func aStandingWalkerGainsTheRunSpeedOverTheRaceTime(time: Float) {
+        var mover = Self.mover(toward: SIMD3(2000, 0, 0))
+        mover.movementSpeeds.ramp = MovementRamp(
+            accelerationTime: time, decelerationTime: 1, angularAccelerationTime: 0.5
+        )
+        let run = PlayerMovementConfiguration.synthetic.runSpeed.value
+        #expect(abs(mover.stepPlan(frameTime: 0.02).speed - run / time * 0.02) < 0.01)
+    }
+
     @Test func aFighterThatSlowsDownBrakesAtTheHarderRate() {
         func speedAfterSlowing(hard: Bool) -> Float {
             var mover = Self.mover(toward: SIMD3(2000, 0, 0))

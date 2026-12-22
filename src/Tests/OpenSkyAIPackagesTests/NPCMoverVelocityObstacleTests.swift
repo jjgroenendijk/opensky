@@ -33,7 +33,8 @@ struct NPCMoverVelocityObstacleTests {
         var runtime = NPCMovementRuntime()
         Self.start(Self.west, from: 0, to: SIMD3(600, 0, 0), in: &runtime)
         Self.start(Self.east, from: 600, to: SIMD3(0, 0, 0), in: &runtime)
-        var world = NPCMovementRuntimeTests.world()
+        var world = NPCMovementRuntimeTests
+            .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
         world.usesVelocityObstacles = { _ in true }
         var steered = false
         for _ in 0 ..< 900 where runtime.activeMoverCount > 0 {
@@ -61,7 +62,8 @@ struct NPCMoverVelocityObstacleTests {
     func anActorOnTheGoalHoldsTheWalker(obstacles: Bool, standing: ReferenceKey, arrives: Bool) {
         var runtime = NPCMovementRuntime()
         Self.start(Self.west, from: 0, to: SIMD3(400, 0, 0), in: &runtime)
-        var world = NPCMovementRuntimeTests.world()
+        var world = NPCMovementRuntimeTests
+            .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
         world.usesVelocityObstacles = { _ in obstacles }
         world.detectsPlayer = { _ in false }
         world
@@ -90,10 +92,13 @@ struct NPCMoverVelocityObstacleTests {
     func anActorAheadSkipsTheStartTurn(actorAhead: Bool) {
         var runtime = NPCMovementRuntime()
         Self.start(Self.west, from: 0, to: SIMD3(-400, 0, 0), in: &runtime)
-        var world = NPCMovementRuntimeTests.world()
+        var world = NPCMovementRuntimeTests
+            .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
         world.usesVelocityObstacles = { _ in true }
         let standing = NPCNeighbour(key: Self.east, position: SIMD2(-60, 0), radius: 20)
         world.standingActors = { actorAhead ? [standing] : [] }
+        // The first frame plans a path round the actor, which starts the turn check anew.
+        runtime.advance(by: 1 / 60, world: world)
         runtime.advance(by: 1 / 60, world: world)
         #expect(runtime.movers[Self.west]?.startTurn == (actorAhead ? .done : .turning))
     }
