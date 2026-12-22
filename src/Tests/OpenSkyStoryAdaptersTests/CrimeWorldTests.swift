@@ -5,6 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
+import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -60,6 +61,19 @@ struct CrimeWorldTests {
         )
         terms.witnessHasAI = false
         #expect(adapter.crimeFavourTerms(of: Self.guardKey, target: nil) == terms)
+    }
+
+    /// `Actor.SetCrimeFaction` wins over the record's `CRIF`.
+    @Test func aCrimeFactionAScriptSetReplacesTheRecords() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        host.fakeScripts.bridge = bridge
+        host.fakeFactions.profileResult = ActorSocialProfile(key: Self.guardKey)
+        #expect(adapter.socialProfile(of: Self.guardKey)?.crimeFaction == nil)
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            forms: [ScriptedStateName.crimeFaction: Self.faction]
+        )
+        #expect(adapter.socialProfile(of: Self.guardKey)?.crimeFaction == Self.faction)
     }
 
     @Test func alarmAndFollowerReadsReachTheirPorts() {

@@ -83,7 +83,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
     /// One `Actor` form link a setter stores; `None` clears it.
     private static let scriptedForms: [(setter: String, name: String)] = [
         ("SetForcedLandingMarker", "forcedLandingMarker"),
-        ("SetCrimeFaction", "crimeFaction"),
+        ("SetCrimeFaction", ScriptedStateName.crimeFaction),
         ("SetLookAt", "lookAt")
     ]
 

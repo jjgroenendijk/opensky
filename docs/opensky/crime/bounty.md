@@ -79,7 +79,8 @@ wrong hold.
 
 `CrimeReporter.reportWerewolfTransformation` finds the caller of [a werewolf
 change](../../skyrim/actors/beast-forms.md#the-crime) among the actors that detect the player, by
-`ReferenceKey` order. OpenSky puts its gold in the violent half, beside murder, which costs the
+`ReferenceKey` order. `CrimeWorld.beastChangeFaction(witness:)` finds the faction that charges
+it. OpenSky puts its gold in the violent half, beside murder, which costs the
 same.
 
 The order of gold, words, and faction in the HUD notice is OpenSky's reading.

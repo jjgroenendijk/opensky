@@ -61,6 +61,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     /// The value `Actor.SetAlpha` stores, and whether it asked for a fade.
     public static let alpha = "SetAlpha"
     public static let alphaFades = "alphaFades"
+    /// The form `Actor.SetCrimeFaction` stores.
+    public static let crimeFaction = "crimeFaction"
     public static let bribed = "bribed"
     public static let cleared = "cleared"
     /// Stays set once a location was cleared, also after it stops being cleared.

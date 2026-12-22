@@ -30,7 +30,11 @@ extension CrimeWorldAdapter {
     }
 
     public func socialProfile(of key: ReferenceKey) -> ActorSocialProfile? {
-        factions.socialProfile(of: key)
+        var profile = factions.socialProfile(of: key)
+        if let scripted = actors.scriptedCrimeFaction(of: key) {
+            profile?.crimeFaction = scripted
+        }
+        return profile
     }
 
     public func reactionTerms(of observer: ActorSocialProfile) -> ReactionTermsReadout? {

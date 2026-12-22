@@ -87,6 +87,11 @@ extension CrimeActorsAdapter {
         game.dialogueMenu.begin(with: speaker)
     }
 
+    /// The faction `Actor.SetCrimeFaction` set, which wins over `CRIF`.
+    func scriptedCrimeFaction(of key: ReferenceKey) -> ReferenceKey? {
+        game.scripts.bridge?.scriptedState(of: key).form(ScriptedStateName.crimeFaction)
+    }
+
     /// The witness's rank with the player as scripts and `RELA` set it, else 0.
     func crimeFavourTerms(of witness: ReferenceKey, target: ReferenceKey?)
         -> CrimeFavourTerms?

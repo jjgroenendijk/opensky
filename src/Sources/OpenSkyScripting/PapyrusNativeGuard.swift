@@ -32,7 +32,7 @@ extension PapyrusNativeFunctions.GuardNatives {
             let bridge = actor.world as? PapyrusWorldStateBridge
             if
                 let scripted = bridge?.scriptedState(of: actor.key)
-                    .form("crimeFaction")
+                    .form(ScriptedStateName.crimeFaction)
             {
                 return .returned(handle(scripted, in: actor.world))
             }
