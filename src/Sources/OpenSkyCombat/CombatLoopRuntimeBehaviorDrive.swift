@@ -79,7 +79,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
     /// One step of what the driven actor holds between steps: its target, its recoil,
     /// and the age of a shot its graph plays.
     private func note(_ actor: ReferenceKey, fighting target: ReferenceKey) {
-        owner.targets[actor] = target
+        owner.setTarget(target, of: actor)
         owner.archers.graphShots[actor] = owner.archers.graphShots[actor]?
             .aged(by: CombatLoopRuntime.fixedStepSeconds)
         if owner.behaviors[actor]?.phase != .staggered {

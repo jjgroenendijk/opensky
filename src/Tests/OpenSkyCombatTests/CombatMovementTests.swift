@@ -94,6 +94,16 @@ struct CombatMovementTests {
         #expect(machine.pathMoveCount == 1)
     }
 
+    @Test func aNewTargetEndsTheMoveUnderWay() {
+        var machine = Self.styled()
+        Self.run(&machine, seconds: 1.5, inputs: Fixture.inputs(distance: 2000))
+        #expect(machine.pathMoveKind == "surround")
+        machine.changeTarget()
+        #expect(machine.pathMoveKind == nil)
+        #expect(machine.closeMoveKind == nil)
+        #expect(machine.pathMoveCount == 1, "the count of started moves stays")
+    }
+
     @Test func aReachedAdvanceNeverSurrounds() {
         var machine = Self.styled()
         Self.run(&machine, seconds: 3, inputs: Fixture.inputs(distance: 2000), reached: true)
