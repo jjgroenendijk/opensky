@@ -326,6 +326,18 @@ nonisolated extension MenuRecordData {
         return world
     }
 
+    /// The cloud model over the map of `world`, relative to `meshes\`: the parent's when it
+    /// uses the parent's map data, else its own, else the game's default
+    /// (docs/skyrim/ui/world-map.md#map-clouds).
+    public func mapCloudModel(of world: Worldspace) -> String {
+        let parent = world.parentFlags.contains(.useMapData)
+            ? worldspaces.values.first { $0.formID == world.parent } : nil
+        return parent?.details.cloudModel?.path ?? world.details.cloudModel?.path
+            ?? Self.defaultMapCloudModel
+    }
+
+    static let defaultMapCloudModel = "Sky\\SkyrimWorldMapCloudBank.nif"
+
     /// Parents inside parents stop here, so a loop in bad data cannot hang.
     static let worldspaceParentDepth = 8
 

@@ -94,7 +94,8 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     public var lodWaterHeight: Float?
     /// ICON.
     var mapImage: String?
-    var cloudModel: ModelData?
+    /// MODL, the world map's clouds.
+    public internal(set) var cloudModel: ModelData?
     public var map: WorldspaceMapData?
     public internal(set) var mapOffset: WorldspaceMapOffset?
     /// NAMA.

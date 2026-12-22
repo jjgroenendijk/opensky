@@ -115,7 +115,7 @@ extension Renderer {
         let offset = Self.alignedDrawUniformsSize * (slot * drawUniformSlotCapacity + draw)
         let material = group.material
         let effect = material.effect
-        let scalars = material.scalars(at: animationTime)
+        let scalars = material.scalars(at: materialTime(of: group))
         let bones = TreeMotion.boneUniforms(
             group.instances.first?.treeMotion,
             skinned: group.mesh.bonePivotBuffer != nil && group.faceMorph == nil
