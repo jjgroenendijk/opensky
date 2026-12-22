@@ -51,25 +51,30 @@ nonisolated public enum InCellPoint {
         /// The arrival a load door's partner stores.
         public var arrival: (PlacedReference) -> PlacedReference.Placement?
         public var baseType: (FormID) -> FourCC?
+        /// The height of the land or water at a point of an exterior CELL.
+        public var ground: (FormID, SIMD2<Float>) -> Float?
 
         public init(
             location: @escaping (FormID) -> CellSceneLocation?,
             cell: @escaping (FormID) -> FormID?, world: @escaping (FormID) -> FormID?,
             arrival: @escaping (PlacedReference) -> PlacedReference.Placement?,
-            baseType: @escaping (FormID) -> FourCC?
+            baseType: @escaping (FormID) -> FourCC?,
+            ground: @escaping (FormID, SIMD2<Float>) -> Float?
         ) {
             self.location = location
             self.cell = cell
             self.world = world
             self.arrival = arrival
             self.baseType = baseType
+            self.ground = ground
         }
 
         public init(lookup: PlacedRecordLookup) {
             self.init(
                 location: lookup.location(ofCell:), cell: lookup.cellFormID(holding:),
                 world: lookup.worldFormID(holding:), arrival: lookup.arrival(through:),
-                baseType: lookup.recordType(ofBase:)
+                baseType: lookup.recordType(ofBase:),
+                ground: lookup.groundHeight(inCell:at:)
             )
         }
     }
@@ -88,7 +93,8 @@ nonisolated public enum InCellPoint {
     }
 
     /// The candidates of `cell` among the persistent references, in their order. An exterior
-    /// candidate counts only inside the cell's grid square.
+    /// candidate counts only inside the cell's grid square, and a point below the land or the
+    /// water is raised to it.
     public static func point(
         of cell: FormID, placements: [PersistentPlacement], records: Records
     ) -> SIMD3<Float>? {
@@ -107,6 +113,10 @@ nonisolated public enum InCellPoint {
             }
             return candidate(of: reference, records: records)
         }
-        return pick(candidates)?.point
+        guard var point = pick(candidates)?.point else { return nil }
+        if case .exterior = location, let ground = records.ground(cell, SIMD2(point.x, point.y)) {
+            point.z = max(point.z, ground)
+        }
+        return point
     }
 }

@@ -14,15 +14,7 @@ nonisolated extension LoadOrderRecordIndex {
 
     private func gridCell(ofWorld world: FormID, at grid: CellCoordinate, byLabel: Bool) -> Cell? {
         for plugin in plugins.reversed() {
-            guard let top = plugin.file.topGroup(of: "WRLD") else { continue }
-            var skipped = SkippedRecords()
-            for case let .group(children) in skipped.children(of: top)
-                where children.kind == .worldChildren
-            {
-                guard
-                    let label = children.parentFormID,
-                    plugin.translation(FormID(stored: label)) == world
-                else { continue }
+            for children in plugin.worldChildren(of: world) {
                 if let cell = winningCell(at: grid, in: children, of: plugin, byLabel: byLabel) {
                     return cell
                 }
@@ -63,12 +55,12 @@ nonisolated extension LoadOrderRecordIndex {
 }
 
 nonisolated extension ESMGroup {
-    fileprivate var isExterior: Bool {
+    var isExterior: Bool {
         kind == .exteriorCellBlock || kind == .exteriorCellSubBlock
     }
 
     /// Whether this exterior block of 32 by 32 cells, or sub-block of 8 by 8, covers `cell`.
-    fileprivate func holds(_ cell: CellCoordinate) -> Bool {
+    func holds(_ cell: CellCoordinate) -> Bool {
         let shift: Int32
         switch kind {
         case .exteriorCellBlock: shift = 5
