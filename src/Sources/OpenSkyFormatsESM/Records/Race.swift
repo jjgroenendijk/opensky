@@ -91,6 +91,8 @@ nonisolated public struct Race: Sendable {
         public static let bodyAvoidsControllers = Flags(rawValue: 0x0004_0000)
         public static let noBloodSpray = Flags(rawValue: 0x0000_2000)
         public static let noBloodDecal = Flags(rawValue: 0x0000_4000)
+        /// The body never turns to follow the look target.
+        public static let neverTurnsToLook = Flags(rawValue: 0x0000_1000)
         /// The behaviour graph also drives the look, and the actor looks along its path.
         public static let usesGraphHeadTracking = Flags(rawValue: 0x0000_8000)
         /// A knockdown staggers the actor instead.

@@ -21,7 +21,7 @@ nonisolated public struct SceneLine: Equatable, Sendable {
     public var seconds: Float = Self.defaultSeconds
     /// The actor the speaker looks at, from the action's `HTID` alias.
     public var lookAt: ReferenceKey?
-    /// The speaker turns to its listener before the line (action flag 0x8000).
+    /// The speaker's body turns to its listener during the line (action flag 0x8000).
     public var facesTarget = false
     /// False in a scene that is not interruptible: its lines start at any distance.
     public var checksVoiceRange = true

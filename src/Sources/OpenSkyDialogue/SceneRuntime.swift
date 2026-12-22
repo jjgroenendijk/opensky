@@ -33,11 +33,9 @@ public protocol SceneHost: AnyObject {
     /// Brings the two partners of a conversation scene together before its first
     /// phase. Asked each tick. True once the walker stands still near the other.
     func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool
-    /// Turns `speaker` toward `listener` before a line. True once its head faces it closely
-    /// enough, or the game does not wait for it. `isPartner`: its own conversation partner.
-    func sceneSpeakerFaces(
-        _ speaker: ReferenceKey, _ listener: ReferenceKey, isPartner: Bool
-    ) -> Bool
+    /// False while a speaker whose dialogue target is the player must turn to the player before
+    /// its scene line. True at once for any other speaker.
+    func sceneSpeakerFacesPlayer(_ speaker: ReferenceKey) -> Bool
     /// The package the actor runs now. Nil when it runs none.
     func currentPackage(of actor: ReferenceKey) -> FormID?
 }

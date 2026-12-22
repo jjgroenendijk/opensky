@@ -238,19 +238,14 @@ final class FakeSceneHost: SceneWorld {
     var statuses: [ReferenceKey: SceneActorStatus] = [:]
     var partnersMet = true
     var faces = true
-    /// Whether the last listener asked for was the speaker's conversation partner.
-    private(set) var facedPartner: Bool?
     var packages: [ReferenceKey: FormID] = [:]
 
     func conversationPartnersMeet(_: ReferenceKey, _: ReferenceKey) -> Bool {
         partnersMet
     }
 
-    func sceneSpeakerFaces(
-        _: ReferenceKey, _: ReferenceKey, isPartner: Bool
-    ) -> Bool {
-        facedPartner = isPartner
-        return faces
+    func sceneSpeakerFacesPlayer(_: ReferenceKey) -> Bool {
+        faces
     }
 
     func currentPackage(of actor: ReferenceKey) -> FormID? {
