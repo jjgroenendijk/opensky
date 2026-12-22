@@ -69,11 +69,15 @@ nonisolated public struct TransitionFade: Equatable, Sendable {
         SIMD4(0, 0, 0, cover)
     }
 
+    /// A fade that starts while the overlay is part way counts its hold from the start of
+    /// the earlier fade.
     private mutating func begin(target: Float, hold: Float, length: Float) {
+        let isPartWay = cover > 0 && cover < 1
+        let counted = isPartWay ? elapsed : 0
         isOpen = true
         from = cover
         self.target = target
-        self.hold = Self.seconds(hold)
+        self.hold = max(0, Self.seconds(hold) - counted)
         self.length = Self.seconds(length)
         elapsed = 0
         advance(0)

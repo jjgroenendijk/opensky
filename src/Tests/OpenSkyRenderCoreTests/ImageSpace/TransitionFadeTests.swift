@@ -50,6 +50,29 @@ struct TransitionFadeTests {
         #expect(abs(fade.cover - 0.75) < 0.001)
     }
 
+    @Test(arguments: [(hold: Float(0.75), left: Float(0.25)), (hold: 0.25, left: 0)])
+    func aFadeThatInterruptsAnotherHoldsFromTheEarlierStart(hold: Float, left: Float) {
+        var fade = TransitionFade()
+        fade.fadeOut(length: 1)
+        fade.advance(0.5)
+        fade.fadeIn(hold: hold, length: 1)
+        fade.advance(left)
+        #expect(abs(fade.cover - 0.5) < 0.001)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.25) < 0.001)
+    }
+
+    @Test func aFadeFromFullBlackHoldsItsWholeTime() {
+        var fade = TransitionFade()
+        fade.fadeOut(length: 0.5)
+        fade.advance(5)
+        fade.fadeIn(hold: 1.5, length: 1)
+        fade.advance(1.5)
+        #expect(fade.cover == 1)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.5) < 0.001)
+    }
+
     @Test func theOverlayLaysBlackOverTheImageSpace() {
         var state = ImageSpaceState()
         #expect(!state.isFadeOverlayOpen)

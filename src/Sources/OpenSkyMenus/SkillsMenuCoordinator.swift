@@ -86,6 +86,7 @@ public final class SkillsMenuCoordinator {
         movie.error
     }
 
+    /// Fades to black, then shows the menu over the black (docs/skyrim/ui/fade-overlay.md).
     /// False before a world with progression loads.
     @discardableResult
     public func open() -> Bool {
@@ -95,6 +96,18 @@ public final class SkillsMenuCoordinator {
         else {
             return false
         }
+        let skyLoaded = world.renderer.flatMap { world.perkSkySource?.models(device: $0.device) }
+        world.fadeOverlayToBlack(
+            length: skyLoaded == nil
+                ? FadeOverlayTimes.skillsMenuOpen : FadeOverlayTimes.skillsMenuOpenLoaded
+        ) { [weak self] in
+            self?.present(source)
+        }
+        return true
+    }
+
+    private func present(_ source: any SkillsMenuSource) {
+        guard model == nil, let world else { return }
         source.skillsMenuWillOpen()
         if let tree = source.skillsMenuBeastTree {
             model = .beast(player: source.skillsMenuPlayer, tree: tree)
@@ -108,17 +121,10 @@ public final class SkillsMenuCoordinator {
         loadTrees(source)
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
-        let skyLoaded = world.renderer.flatMap { world.perkSkySource?.models(device: $0.device) }
-        world.fadeOverlayToBlack(
-            length: skyLoaded == nil
-                ? FadeOverlayTimes.skillsMenuOpen : FadeOverlayTimes.skillsMenuOpenLoaded,
-            then: nil
-        )
         if model?.page == .levelUp {
             world.playLevelUpMusic()
         }
         syncMovie()
-        return true
     }
 
     /// The text goes at once; the sky then plays `CameraOutro` before the menu leaves.
