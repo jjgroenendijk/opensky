@@ -50,8 +50,6 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 .flatMap { $0.isEmpty ? nil : $0 }
             let name = resolvedText(base.name)
                 .flatMap { $0.isEmpty ? nil : $0 }
-            let shownName = ref.teleportDestination.flatMap { destinationName(door: $0.door) }
-                ?? name
             let seats = base.recordType == "FURN" ? owner.objectBuilder
                 .seats(of: base, at: ref) : []
             // The game's verbs are string settings; `ActivationPrompt` lays them on at run time.
@@ -62,7 +60,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 reference: ref.formID,
                 base: ref.base,
                 position: ref.placement.position,
-                name: destination.name ?? shownName ?? base.editorID ?? base.formID.description,
+                name: destination.name ?? name ?? base.editorID ?? base.formID.description,
                 action: action,
                 actionLabel: override ?? furnitureLabel,
                 sounds: playsOwnSounds(base) ? base.sounds : nil,
@@ -74,7 +72,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 lock: action == .open || action == .search ? ref.lock : nil
             )
             interaction.seats = seats
-            interaction.isUnnamed = (destination.name ?? shownName) == nil
+            interaction.isUnnamed = name == nil
             interaction.arrival = destination.arrival
             interaction.hasLabelOverride = override != nil
             // XAPD: only an activate parent or a script may activate the reference.
