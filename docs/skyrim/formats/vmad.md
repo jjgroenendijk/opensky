@@ -14,9 +14,9 @@ to the backing variables named in the [PEX](pex.md) file.
 
 Sources:
 
-- [xEdit dev-4.1.6 `wbDefinitionsTES5.pas`](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.6/Core/wbDefinitionsTES5.pas),
-  mainly `wbScriptPropertyObject`, `wbScriptEntry`, `wbVMAD`, and the five fragment
-  variants.
+- [xEdit dev-4.1.6
+  `wbDefinitionsTES5.pas`](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.6/Core/wbDefinitionsTES5.pas),
+  mainly `wbScriptPropertyObject`, `wbScriptEntry`, `wbVMAD`, and the five fragment variants.
 - [UESP, VMAD Field](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field), for
   the version-dependent flag bytes and when arrays exist.
 
@@ -91,9 +91,12 @@ Strings have no encoding marker. Vanilla names are ASCII.
 
 An item in a container has no reference, but its base scripts still run:
 
-- Each scripted item in an inventory gets a unique number from 1 to 65535 and its own script
-  instance, made from the base scripts. The instance moves with the item between containers
-  and keeps its state.
+- Each scripted stack in an inventory gets a unique number from 1 to 65535 and a script instance,
+  made from the base scripts. The items from the record of a container or an actor get one instance
+  per unit, and one `AddItem` makes one instance for all its units.
+- The instance moves with the item at a pick-up, between containers, and at a drop, and it keeps its
+  state. The item gets a new number at each move to another holder. [Script instance
+  lifetime](../scripting/script-lifetime.md#a-scripted-item) gives the events and what a split does.
 - `OnContainerChanged` goes to that instance, and to the world reference when there is one.
 - `OnItemAdded` and `OnItemRemoved` go to the containers.
 - `OnObjectEquipped` and `OnObjectUnequipped` go to the actor.

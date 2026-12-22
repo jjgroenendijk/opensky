@@ -21,7 +21,8 @@ properties to the values of the record, and its state to the auto state. `OnInit
 the `OnStory` event of a quest that a story event started. The reset of a script waits until no
 function runs on it.
 
-- A start-game quest gets `OnInit` twice: once when the data loads and once from its start.
+- A start-game quest gets `OnInit` twice: once when the data loads and once from its start
+  ([new game order](script-lifetime.md#the-order-in-a-new-game)).
 - A "Run Once" quest is not reset at its start, so its `OnInit` runs only the first time.
 
 ### After a stop

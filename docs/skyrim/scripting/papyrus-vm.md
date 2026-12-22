@@ -41,6 +41,13 @@ Variables are stored under the script that declared them, so a child and a paren
 private variable with the same name. The shipped `PressurePlate` writes `::Type_var`, which only its
 parent `TrapTriggerBase` declares.
 
+Each script on an object is an instance of its own, with its own lock, variables, and state, and
+`GotoState` changes only that one. One event starts one call per script, and these calls do not wait
+for each other. A call from one script to another script on the same object gives up the caller's
+lock and takes the other's, like a call to any other object. A cast to another script finds the
+script of that name on the same object, and gives `None` when it is not attached. Two script objects
+of the same form are equal when compared.
+
 ## Branch offsets
 
 A branch offset is relative to the branch instruction itself, so `jmp 1` goes to the next

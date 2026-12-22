@@ -17,15 +17,16 @@ less resumes at once, and the longest wait is 86,400 s.
 
 ## Latent calls
 
-A script that changes its state after
-an external call races with its next event, and a `GotoState` before the call guards it.
-A thread unlocks its object during a latent call (Creation
-Kit wiki, "Threading Notes (Papyrus)"). Example: `CritterSpawn` waits in a loop in `OnLoad` for as
-long as its cell is loaded, and its `OnCellLoad` still runs.
+A script that changes its state after an external call races with its next event, and a `GotoState`
+before the call guards it. A thread unlocks its object during a latent call (Creation Kit wiki,
+"Threading Notes (Papyrus)"). Example: `CritterSpawn` waits in a loop in `OnLoad` for as long as its
+cell is loaded, and its `OnCellLoad` still runs. What an unload, a delete, and a reset do to a
+waiting call is on [script instance lifetime](script-lifetime.md#a-waiting-call).
 
 ## Script attach
 
-`OnInit` fires once ever per instance.
+When an instance starts, when `OnInit` runs, and which events a cell load sends are on [script
+instance lifetime](script-lifetime.md).
 
 A reference runs the `VMAD` scripts of its base object as well as its own. The flags value of each
 reference entry decides how a script of the same name combines with the base's. For example, 1 adds
@@ -37,16 +38,36 @@ resolution](../actors/actor-resolution.md)). The game's attach order is not fixe
 ## Player, furniture, and spell events
 
 After a save loads, each script on the player, alias scripts included, gets `OnPlayerLoadGame`. A
-change of the player's location queues `OnLocationChange(akOldLoc, akNewLoc)` on the player's
-scripts, with `None` for the wilderness. A finished fast travel queues
-`OnPlayerFastTravelEnd(afTravelGameTimeHours)` on the player's scripts, with the game hours the trip
-took.
+finished fast travel queues `OnPlayerFastTravelEnd(afTravelGameTimeHours)` on the player's scripts,
+with the game hours the trip took.
 
 An actor that a package seats in furniture gets `OnSit(akFurniture)`, and `OnGetUp(akFurniture)`
 when it stands up. Every completed
 cast, fire-and-forget or the start of a concentration spell,
 queues `OnSpellCast(akSpell)` on the caster's scripts. Sources: the Creation Kit wiki pages
 "OnSit - Actor", "OnGetUp - Actor", and "OnSpellCast - ObjectReference".
+
+### Change of location
+
+Every actor gets `OnLocationChange(akOldLoc, akNewLoc)`, not only the player. The scripts of the
+actor's aliases and magic effects hear it too. Objects do not get it.
+
+- The game compares the location before and after each time it changes the actor's cell or
+  worldspace. There is no timer, and no test for loaded, disabled, dead, or flying. So an unloaded
+  actor that a package moves gets the event, and so does an actor that `MoveTo` moves.
+- The location is that of the cell. An exterior cell with none of its own uses the location that the
+  worldspace gives for that place. An actor with no cell uses its last position in its worldspace,
+  and else the [`XLCN`](../formats/placed-references.md#other-refr-and-achr-fields) of its record.
+- Any two different `LCTN` records count, so a move from a location to its parent or child sends the
+  event.
+- `None` means the wilderness.
+- The first cell of an actor that `PlaceAtMe` makes sends no event.
+
+A teleport of an actor other than the player, such as by `MoveTo`, sends the event twice, with the
+same arguments, when all of these hold: the actor has a loaded cell, the start and the target are in
+the same outdoor worldspace, and their locations differ. The second event comes directly after the
+first. A move of an actor in an unloaded place, or between worldspaces, or into, out of, or between
+interiors sends one.
 
 ## Combat events
 
@@ -69,8 +90,9 @@ the filter names, directly or through a form list.
 
 - A change of the open flag queues `OnOpen(akActionRef)` or `OnClose(akActionRef)`.
 - A change of the locked flag queues `OnLockStateChanged()`.
-- A take queues
-  `OnContainerChanged(akNewContainer, akOldContainer)`.
+- A take, a move between containers, and a drop queue `OnContainerChanged(akNewContainer,
+  akOldContainer)`. The order of the events of each action, and `OnSell`, are on [a scripted
+  item](script-lifetime.md#a-scripted-item).
 
 Sources: the Creation Kit wiki pages
 [OnOpen](https://ck.uesp.net/wiki/OnOpen_-_ObjectReference),
@@ -82,9 +104,9 @@ old container, `OnItemAdded` on the new one ([script item
 natives](../items/inventory-state.md#what-removeitem-accepts)). A scripted item in an inventory has
 its own script instance ([inventory items](../formats/vmad.md#inventory-items)).
 
-A scripted item that `AddItem` makes from a base form gets `OnContainerChanged(new container, None)`,
-and then the container gets `OnItemAdded`. An item that is destroyed in a container gets nothing. The
-first contents of a container, and the pieces of an outfit, send no event.
+A scripted item that `AddItem` makes from a base form gets `OnContainerChanged(new container,
+None)`, and then the container gets `OnItemAdded`. An item that is destroyed in a container gets
+nothing. The first contents of a container, and the pieces of an outfit, send no event.
 
 `UnequipItem`, `UnequipAll`, and `UnequipItemSlot` send `OnObjectUnequipped` on the actor and then
 `OnUnequipped` on the item, for each piece that comes off. When nothing comes off, no event is sent.
