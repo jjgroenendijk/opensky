@@ -34,6 +34,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var currentTimescale: Float = 0
     public var dialogueRestorePose: FreeFlyCamera?
     public var frameStepsValue: FrameSchedule<FrameStep, SIMD3<Float>>?
+    public var frameSeconds: Float = 0
     public var freeFlyCameraValue: FreeFlyCamera?
     public var gameClockValue: GameClock?
     public var gameTimeValue: RendererGameTime?

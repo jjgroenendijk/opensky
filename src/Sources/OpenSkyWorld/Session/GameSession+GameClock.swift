@@ -41,6 +41,15 @@ extension GameSession.ClockSteps {
         session.gameTime.passTime(wallDelta: delta, timescale: currentTimescale)
     }
 
+    /// Reads this frame's time on a copy of the clock, so the world tick still advances it.
+    /// A menu pause does not make it 0 (docs/skyrim/ui/main-menu.md#the-frame-time).
+    public func measureFrameTime() {
+        var clock = session.worldSimClock
+        session.frameSeconds = clock.advance(
+            to: session.renderer.wallClock.now, paused: false
+        ) * session.effectiveWorldTimeScale
+    }
+
     /// Per-frame world simulation tick, after the clock advances, so a script sees this
     /// frame's time. While paused `worldSimClock` returns zero, which is no advance.
     public func updateWorldSimFromWallClock() {

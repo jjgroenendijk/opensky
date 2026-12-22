@@ -45,6 +45,27 @@ struct RendererWallClockTests {
         #expect(abs(gameSession.clockSteps.gameClock.totalGameSeconds - expected) < 1e-6)
     }
 
+    /// The frame's time is known before the world tick, which still advances by all of it.
+    @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))
+    func theFrameTimeIsReadWithoutAdvancingTheWorldClock() throws {
+        let clock = ManualWallClock(now: 100)
+        let gameSession = try makeSession(clock: clock)
+        gameSession.worldSimClock.smoothing = nil
+        gameSession.clockSteps.updateWorldSimFromWallClock()
+        clock.advance(by: 0.05)
+
+        gameSession.clockSteps.measureFrameTime()
+
+        #expect(abs(gameSession.frameSeconds - 0.05) < 1e-6)
+        let tick = gameSession.worldSimClock.advance(to: clock.now, paused: false)
+        #expect(tick == gameSession.frameSeconds)
+
+        clock.advance(by: 0.05)
+        gameSession.worldTimeScale = 0.5
+        gameSession.clockSteps.measureFrameTime()
+        #expect(abs(gameSession.frameSeconds - 0.025) < 1e-6, "slow motion shortens it")
+    }
+
     @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))
     func pausedRendererIgnoresTheManualStep() throws {
         let clock = ManualWallClock()

@@ -41,5 +41,11 @@ touched, and an NPC's blow 32 units from the middle of its target, on the attack
 middle is that of the actor's capsule. The spray runs from the attacker's middle to the target's, or
 to the point an arrow touched.
 
-A mark a projectile leaves shows no model and no decal past `fGunParticleCameraDistance` from the
-camera. Its sound still plays.
+A mark a projectile leaves shows no decal and plays no sound past `fGunParticleCameraDistance` from
+the camera. Its model still shows.
+
+The [slow frame rules](../../skyrim/formats/body-parts.md#blood-on-a-slow-frame) are in
+`SlowFrameRules`. The frame time is read before the frame's steps run, so a blow and a shot in one
+frame use the same time. OpenSky has no process levels: every loaded actor counts as near the player.
+The bounds of an actor are a sphere around the middle of its capsule, as wide as the capsule is
+high.

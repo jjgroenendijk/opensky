@@ -93,8 +93,4 @@ class CombatSharedPart {
     func unarmedImpactDataSet(of attacker: ReferenceKey) -> FormID? {
         shared.world.unarmedImpactDataSet(of: attacker)
     }
-
-    func showDefaultBlood(on target: ReferenceKey, at position: SIMD3<Float>, melee: Bool) {
-        shared.pendingCommands.append(.showDefaultBlood(on: target, at: position, melee: melee))
-    }
 }

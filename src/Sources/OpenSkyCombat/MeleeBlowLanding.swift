@@ -74,18 +74,17 @@ struct MeleeBlowLanding {
             ? MeleeImpactChoice.blockedMaterial(world.meleeBlockGear(of: hit.target), race: race)
             : race
         if damage.wasBlocked, material == nil { return staggered }
-        var impact = dataSet.flatMap {
-            impacts?.resolve(dataSet: $0, material: material)
-        }
+        var impact = damage.wasBlocked
+            ? dataSet.flatMap { impacts?.resolve(dataSet: $0, material: material) }
+            : impacts?.resolveHit(dataSet: dataSet, material: material)
         let normalHit = !kind.isBash && !damage.wasBlocked
         if normalHit, world.meleeAttacker.key == .player, let resolved = impact {
             impact = resolved.playedByThePlayer()
         }
         impact?.target = hit.target
+        impact?.attacker = world.meleeAttacker.key
         if let impact {
             world.playMeleeImpact(impact, at: hit.position)
-        } else {
-            world.showDefaultBlood(on: hit.target, at: hit.position, melee: true)
         }
         return staggered
     }

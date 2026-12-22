@@ -87,6 +87,7 @@ extension ProjectileAreaHits {
             impacts.resolve(dataSet: $0, material: material)
         }
         guard var resolved else { return }
+        resolved.attacker = projectile.shooter
         resolved.surfaceNormal = impact.normal
         world.playProjectileImpact(resolved, at: impact.position)
     }

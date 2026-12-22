@@ -89,13 +89,33 @@ struct EffectsCoordinatorImpactTests {
         #expect(effects.lastImpact?.decal == Self.decal)
     }
 
+    /// The model turns with the decal's direction although the decal is left out.
+    @Test func aLeftOutDecalStillShowsTheModel() throws {
+        let effects = EffectsCoordinator(world: FeetWorld())
+        var decal = Self.decal
+        decal.isLeftOut = true
+        try effects.showImpact(
+            Self.impact(model: "Effects\\Dust.nif"),
+            decal: decal,
+            at: .zero,
+            on: .ground
+        )
+        #expect(effects.visualEffects.instances.count == 1)
+        #expect(effects.decals.decals.isEmpty)
+    }
+
     @Test func aProjectileLeavesNoMarkFarFromTheCamera() {
         let world = FeetWorld()
         let effects = EffectsCoordinator(world: world)
-        #expect(effects.showsProjectileMark(at: SIMD3(9000, 0, 0)), "no camera, no limit")
+        #expect(
+            effects.showsProjectileMark(at: SIMD3(9000, 0, 0), limitDivisor: 1),
+            "no camera, no limit"
+        )
         world.effectCamera = VisualEffectRuntime.CameraPose(eye: SIMD3(100, 0, 0), target: .zero)
-        #expect(effects.showsProjectileMark(at: SIMD3(2148, 0, 0)))
-        #expect(!effects.showsProjectileMark(at: SIMD3(2149, 0, 0)))
+        #expect(effects.showsProjectileMark(at: SIMD3(2148, 0, 0), limitDivisor: 1))
+        #expect(effects.showsProjectileMark(at: SIMD3(612, 0, 0), limitDivisor: 4))
+        #expect(!effects.showsProjectileMark(at: SIMD3(613, 0, 0), limitDivisor: 4))
+        #expect(!effects.showsProjectileMark(at: SIMD3(2149, 0, 0), limitDivisor: 1))
     }
 
     @Test func sprayedBloodLeavesItsDecalAloneOnTheSurface() {

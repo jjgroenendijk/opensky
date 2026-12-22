@@ -22,12 +22,14 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var heartbeatSoundCalls: [Heartbeat] = []
     public var heartbeatSoundResult: FormID?
     public var recordsValue: EffectRecordStore?
-    public var showDefaultBloodCalls: [ShowDefaultBloodCall] = []
+    public var hidesGore = false
     public var showImpactCalls: [ShowImpactCall] = []
     public var placeImpactDecalCalls: [PlaceImpactDecalCall] = []
     public var placeImpactDecalResult = false
-    public var showsProjectileMarkCalls: [SIMD3<Float>] = []
+    public var showsProjectileMarkCalls: [(position: SIMD3<Float>, limitDivisor: Float)] = []
     public var showsProjectileMarkResult = false
+    public var cameraDistanceCalls: [SIMD3<Float>] = []
+    public var cameraDistanceResult: Float?
     public var skinDecalsValue: SkinDecalRuntime?
     public var decalsValue: DecalRuntime?
     public var splatterScreenDamageCalls: [Float] = []
@@ -81,20 +83,6 @@ extension FakeEffectsPort {
                 "anchor: " + String(describing: anchor),
                 "cause: " + String(describing: cause),
                 "placement: " + String(describing: placement)
-            ].joined(separator: ", ")
-        }
-    }
-
-    nonisolated public struct ShowDefaultBloodCall: CustomStringConvertible {
-        public let actor: ReferenceKey
-        public let position: SIMD3<Float>
-        public let melee: Bool
-
-        public var description: String {
-            [
-                "actor: " + String(describing: actor),
-                "position: " + String(describing: position),
-                "melee: " + String(describing: melee)
             ].joined(separator: ", ")
         }
     }
@@ -307,14 +295,6 @@ nonisolated extension FakeEffectsPort {
         set { recordsValue = newValue }
     }
 
-    public func showDefaultBlood(on actor: ReferenceKey, at position: SIMD3<Float>, melee: Bool) {
-        showDefaultBloodCalls.append(ShowDefaultBloodCall(
-            actor: actor,
-            position: position,
-            melee: melee
-        ))
-    }
-
     public func showImpact(
         _ impact: Impact,
         decal: ImpactDecal?,
@@ -341,9 +321,14 @@ nonisolated extension FakeEffectsPort {
         return placeImpactDecalResult
     }
 
-    public func showsProjectileMark(at position: SIMD3<Float>) -> Bool {
-        showsProjectileMarkCalls.append(position)
+    public func showsProjectileMark(at position: SIMD3<Float>, limitDivisor: Float) -> Bool {
+        showsProjectileMarkCalls.append((position: position, limitDivisor: limitDivisor))
         return showsProjectileMarkResult
+    }
+
+    public func cameraDistance(to position: SIMD3<Float>) -> Float? {
+        cameraDistanceCalls.append(position)
+        return cameraDistanceResult
     }
 
     public var skinDecals: SkinDecalRuntime {

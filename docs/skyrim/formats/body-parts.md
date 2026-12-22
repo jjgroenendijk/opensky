@@ -215,9 +215,13 @@ on walls near the struck actor.
    - the actor is a child;
    - the actor has a critical stage other than 0 (`SetCriticalStage`): goo or ash, started or ended;
    - a block took away any part of the damage. The target then plays its block reaction.
-2. The weapon's or projectile's impact plays on the body, picked by the race's material: its
-   particle at the hit point, its decal on the body, and its sound.
-3. Then the struck part's severable impact data set gives a second impact for the same material.
+2. An impact plays on the body: its particle at the hit point, its decal on the body, and its
+   sound. It comes from the impact data set of the weapon the attacker holds, or of the attacker's
+   race when no weapon is held. It never comes from the projectile's own set. When that gives
+   nothing, the default set `00000276` is asked. No plugin of the game has this set, so it shows
+   nothing; only a mod can fill it.
+3. If that impact has a decal or a particle, the struck part's severable impact data set gives a
+   second impact for the same material.
    With chance 0.75, a ray leaves the hit point. Its direction is twice the hit direction plus a
    random offset from -0.3 to 0.3 on each axis, normalised, with its height part lowered by 0.5.
    The ray is 512 units long.
@@ -226,11 +230,12 @@ on walls near the struck actor.
 
 A skipped blood step also leaves out the blood on the screen when the player is struck. The hit
 keeps its sound, the impact effect that a projectile makes itself, and the blood of a
-decapitation. A hit inside a kill move follows the same rule. Blood on the attacker's weapon is a
-separate step. The two race flags, the "does not bleed" flag, and the critical stage do not change it.
-It needs all of these: no block and no bash, the gore switch on, a struck race without the flag
-`0x2000000` (no weapon blood), more than 1 damage left, and a weapon that is no bow, crossbow, or
-staff. On a frame of 0.043 s or longer both steps are left out, unless the player attacks.
+decapitation. A slow frame is the exception for the projectile
+([below](#blood-on-a-slow-frame)). A hit inside a kill move follows the same rule. Blood on the
+attacker's weapon is a separate step. The two race flags, the "does not bleed" flag, and the
+critical stage do not change it. It needs all of these: no block and no bash, the gore switch on,
+a struck race without the flag `0x2000000` (no weapon blood), more than 1 damage left, and a weapon
+that is no bow, crossbow, or staff.
 
 `SetCriticalStage` takes one of five stages. A dead actor without a stage bleeds as normal, and a
 living actor loses its stage when a save is loaded.
@@ -249,14 +254,58 @@ distance is tested. While it is above 0:
 
 - blood is skipped when the hit is in the camera's view and farther from the camera than
   `fGunParticleCameraDistance` (2048 in `Skyrim.esm`);
-- the limit is divided by 2 to 4 on frames longer than 0.04 seconds;
+- the limit is divided by 3 on frames of 0.043 seconds or longer;
 - the test is not made for NPCs that fight each other when more than 4 actors fight.
 
-The marks that a projectile leaves always use the distance: past it the full effect is left out,
-and the limit is also divided on slow frames.
+A projectile without a spell, such as an arrow, never leaves its own decal or particle on an actor.
+The blood of its hit comes from the steps above. A projectile with a spell can add its own impact.
+
+The marks that a projectile leaves always use the distance. Past it the decal and the sound are left
+out, and the particle stays. While the counter is above 0, the decal and the sound are left out at
+any distance. A slow frame divides this limit:
+
+| Frame time | The player fired it | Another actor fired it |
+| --- | --- | --- |
+| Below 0.04 s | 2048 | 2048 |
+| 0.04 s or longer | 1024 | 1024 |
+| 0.043 s or longer | 1024 | 512 |
 
 Example: a sword hits a bandit from the west. The spray points east, so the ray runs east and
 down, and its decal lands on the floor or a wall east of the bandit.
+
+### Blood on a slow frame
+
+The game leaves out blood and some impact effects on a slow frame. The time it tests is the
+[smoothed frame time](../ui/main-menu.md#the-frame-time) times the global time multiplier. So one
+long frame rarely counts, and slow motion makes the value smaller. The limits, 0.043 s and 0.04 s,
+are defaults of two INI settings that the game's own INI files do not change.
+
+| Effect | Frame of 0.043 s or longer |
+| --- | --- |
+| Blood on the body, on the ground and walls, on the screen, and on the attacker's weapon | Left out, unless the player attacks |
+| Sound of a hit on an actor | Kept |
+| A projectile's own decal and particle, on an actor only with a spell | Left out, unless the player fired it |
+| A projectile's own sound | Kept, within its distance limit |
+| Particle and sound of a melee weapon on a wall or an object | Left out for everyone |
+| Decal of a melee weapon on a wall or an object | Kept |
+
+The exception is for the player as the attacker. A player struck by someone else gets no blood, also
+not on the screen.
+
+A struck actor is far when its bounds are more than about 1352 units from the camera. The player is
+never far. A far actor has two more rules:
+
+- on a frame of 0.043 s or longer its hit draws no blood, also when the player attacks;
+- on a frame of 0.04 s or longer its hit draws no blood when it was already dead, whoever attacks.
+
+These rules remove all blood of the hit: on the body, on the ground and walls, and on the attacker's
+weapon.
+
+The frame time removes blood only for a struck actor in the high process level, which means an actor
+near the player.
+
+Example: slow motion runs the world at 0.3 speed, and each frame takes 0.1 s. The tested time is
+0.03 s, so blood stays.
 
 ### Parts the game reads elsewhere
 

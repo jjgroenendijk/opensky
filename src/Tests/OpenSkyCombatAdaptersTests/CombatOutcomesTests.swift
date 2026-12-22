@@ -70,6 +70,34 @@ struct CombatOutcomesTests {
         #expect(host.fakeEffects.bloodyWeaponCalls == [Self.foe])
     }
 
+    /// The weapon stays clean after a block, a bash, one point of damage, or with gore off.
+    @Test func theWeaponsBloodHasItsOwnRule() {
+        var blocked = Self.meleeHit
+        blocked.wasBlocked = true
+        var bash = Self.meleeHit
+        bash.isBash = true
+        let weak = CombatHitRecord(damage: 1, kind: .melee, attacker: Self.foe)
+        for hit in [blocked, bash, weak] {
+            adapter.run([.drewBlood(hit, target: .player)])
+        }
+        #expect(host.fakeEffects.bloodyWeaponCalls.isEmpty)
+        #expect(host.fakeEffects.splatterScreenDamageCalls == [12, 1], "a block draws no blood")
+        host.fakeEffects.hidesGore = true
+        adapter.run([.drewBlood(Self.meleeHit, target: .player)])
+        #expect(host.fakeEffects.bloodyWeaponCalls.isEmpty)
+        #expect(host.fakeEffects.splatterScreenDamageCalls.count == 2)
+    }
+
+    /// `ACBS` "does not bleed" keeps the body clean, not the weapon.
+    @Test func anActorThatDoesNotBleedStillMarksTheWeapon() {
+        host.fakeMenuWorld.recordFlagsOfResult = .doesNotBleed
+        adapter.run([.drewBlood(
+            CombatHitRecord(damage: 12, kind: .melee, attacker: .player), target: Self.foe
+        )])
+        #expect(!adapter.bleeds(Self.foe, struckBy: .player))
+        #expect(host.fakeEffects.bloodyWeaponCalls == [.player])
+    }
+
     @Test func aRangedHitOnAnNPCDrawsNoWeaponBlood() {
         let arrow = CombatHitRecord(damage: 5, kind: .ranged, attacker: .player)
         adapter.run([.drewBlood(arrow, target: Self.foe)])
@@ -77,9 +105,8 @@ struct CombatOutcomesTests {
         #expect(host.fakeEffects.bloodyWeaponCalls.isEmpty)
     }
 
-    @Test func defaultBloodShowsWithoutRaceRecords() {
-        adapter.run([.showDefaultBlood(on: Self.foe, at: .zero, melee: true)])
-        #expect(host.fakeEffects.showDefaultBloodCalls.count == 1)
+    @Test func anActorWithoutRaceRecordsBleeds() {
+        #expect(adapter.bleeds(Self.foe, struckBy: .player))
         #expect(!adapter.actorFlies(Self.foe))
         #expect(!adapter.actorIsChild(Self.foe))
         #expect(adapter.impactMaterial(of: Self.foe) == nil)
