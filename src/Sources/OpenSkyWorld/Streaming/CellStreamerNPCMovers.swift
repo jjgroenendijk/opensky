@@ -73,6 +73,7 @@ extension CellNPCMovers {
         start.walkRunBlend = walkRunBlend
         start.longBody = body.longBody
         start.heightScale = body.heightScale
+        start.halfSize = body.halfSize
         start.isCombat = isCombat
         start.tilt = standing.tilt
         let started = streamer.actors.npcMovement.start(start)
@@ -84,6 +85,7 @@ extension CellNPCMovers {
         var configuration: PlayerMovementConfiguration
         var longBody: LongBodyShape?
         var heightScale: Float
+        var halfSize: SIMD2<Float>?
     }
 
     /// The actor's own character body for the trigger test: its long body, else its capsule.
@@ -115,7 +117,8 @@ extension CellNPCMovers {
         )
         return MoverBody(
             capsule: capsule, configuration: configuration,
-            longBody: longBody, heightScale: height
+            longBody: longBody, heightScale: height,
+            halfSize: bounds.map { SIMD2($0.x, $0.y) * size }
         )
     }
 

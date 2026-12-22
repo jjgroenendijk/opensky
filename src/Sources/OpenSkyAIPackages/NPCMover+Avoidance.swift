@@ -1,4 +1,4 @@
-// A walker plans round the actors ahead of it, and fails its path when the velocity-obstacle
+// A walker plans round the actors it watches, and fails its path when the velocity-obstacle
 // steering holds it for too long. See docs/skyrim/ai/navigation.md#blocked-walks.
 
 import OpenSkyFormatsESM
@@ -8,21 +8,35 @@ import OpenSkyWorldInterface
 import simd
 
 extension NPCMover {
-    mutating func avoidActors(world: NPCMovementWorld, emissions: inout NPCMoverEmissions) {
+    mutating func avoidActors(
+        frameTime: Float, world: NPCMovementWorld, emissions: inout NPCMoverEmissions
+    ) {
         let feet = controller.feetPosition
-        let flat = SIMD2(feet.x, feet.y)
-        let remaining = path.waypoints.dropFirst(waypointIndex).map { SIMD2($0.x, $0.y) }
-        let speed = lastStep.map(\.speed) ?? 0
-        let ahead = NPCActorAvoidance.ahead(
-            on: remaining,
-            from: NPCNeighbour(key: actor, position: flat, radius: capsule.radius, speed: speed),
-            neighbours: neighbours, includesMovers: !usesVelocityObstacles
+        let line = [feet] + path.waypoints.dropFirst(waypointIndex)
+        let left = zip(line, line.dropFirst()).reduce(Float(0)) { sum, leg in
+            sum + simd_distance(SIMD2(leg.0.x, leg.0.y), SIMD2(leg.1.x, leg.1.y))
+        }
+        let half = avoidanceHalfSize
+        guard left > capsule.radius / 2 else { return }
+        let watched = NPCActorAvoidance.watched(
+            from: SIMD2(feet.x, feet.y), speed: lastStep.map(\.speed) ?? 0, halfLength: half.y,
+            neighbours: neighbours
         )
-        let zones = NPCActorAvoidance.zones(round: ahead, feetHeight: feet.z)
-        if !Set(ahead.map(\.key)).isSubset(of: avoidedActors) {
-            avoidedActors.formUnion(ahead.map(\.key))
+        let zoned = usesVelocityObstacles
+            ? watched.filter(NPCActorAvoidance.isStanding) : watched
+        let zones = NPCActorAvoidance.zones(round: zoned, feetHeight: feet.z)
+        let blocking = watched.filter {
+            NPCActorAvoidance.isInTheWay($0, along: line, halfWidth: half.x)
+        }
+        avoidance.keepOnly(Set(watched.map(\.key)))
+        let needsPlan = avoidance.needsPlan(
+            watched: watched, blocking: Set(blocking.map(\.key)),
+            usesVelocityObstacles: usesVelocityObstacles, frameTime: frameTime
+        )
+        if needsPlan, left > half.y {
+            avoidance.notePlan(round: zoned)
             if !replacePath(avoiding: zones, world: world, emissions: &emissions) {
-                state = .moving
+                finish(.gaveUp, reason: .giveUp, emissions: &emissions)
             }
             return
         }
@@ -32,12 +46,7 @@ extension NPCMover {
             secondsBlockedByActors = 0
             return
         }
-        let left = zip([flat] + remaining, remaining).reduce(Float(0)) {
-            $0 + simd_distance($1.0, $1.1)
-        }
-        guard
-            secondsBlockedByActors > NPCActorAvoidance.blockedLimit, left > capsule.radius / 2
-        else { return }
+        guard secondsBlockedByActors > NPCActorAvoidance.blockedLimit else { return }
         guard repathCount == 0 else {
             finish(.gaveUp, reason: .giveUp, emissions: &emissions)
             return
@@ -46,6 +55,14 @@ extension NPCMover {
         if !replacePath(avoiding: zones, world: world, emissions: &emissions) {
             finish(.gaveUp, reason: .giveUp, emissions: &emissions)
         }
+    }
+
+    /// Half the width and half the length of the walker's box, each at least 16.
+    private var avoidanceHalfSize: SIMD2<Float> {
+        simd_max(
+            halfSize ?? SIMD2(repeating: capsule.radius),
+            SIMD2(repeating: NPCActorAvoidance.minimumHalfSize)
+        )
     }
 
     /// Plans a new path to the same target round `zones`. False, with the walk waiting

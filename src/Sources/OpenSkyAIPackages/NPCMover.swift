@@ -51,8 +51,8 @@ public struct NPCMover {
     var usesVelocityObstacles = false
     /// This step's heading from the velocity-obstacle steering, nil to follow the path.
     var steeredHeading: SIMD2<Float>?
-    /// The standing actors the current path was planned round.
-    var avoidedActors: Set<ReferenceKey> = []
+    /// The actors met on this walk, and when the path was planned round them.
+    var avoidance = NPCAvoidanceMemory()
     var bestWaypointDistance: Float = .greatestFiniteMagnitude
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
@@ -74,6 +74,8 @@ public struct NPCMover {
     let isCombat: Bool
     /// This step's movement type speeds and their adjustments.
     var movementSpeeds = ActorMovementSpeeds()
+    /// Half the x and y sizes of the actor's box, scaled.
+    let halfSize: SIMD2<Float>?
     /// The other actors near this one for the step in progress.
     private(set) var neighbours: [NPCNeighbour] = []
     /// The jump across a ledge link in progress.
@@ -122,6 +124,7 @@ public struct NPCMover {
         walkRunBlend = start.walkRunBlend
         longBody = start.longBody
         heightScale = start.heightScale
+        halfSize = start.halfSize
         isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
@@ -198,7 +201,7 @@ public struct NPCMover {
             // A horse that tows a cart and a static path have no avoidance and no stuck
             // rule: they push on into a body until the way is free.
             if !followsStaticPath, !world.towsCart(actor) {
-                avoidActors(world: world, emissions: &emissions)
+                avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
             }
             if state == .moving, !followsStaticPath {
                 recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)
