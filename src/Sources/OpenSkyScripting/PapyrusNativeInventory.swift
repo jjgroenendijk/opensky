@@ -185,8 +185,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
     }
 
     /// `RemoveAllItems(ObjectReference akTransferTo, bool abKeepOwnership,
-    /// bool abRemoveQuestItems)`. The items lose their owners unless the second argument is
-    /// true, and quest items stay unless the third is.
+    /// bool abRemoveQuestItems)`. The game never reads the third argument.
     private static func installRemoveAllItems(
         on script: String, into registry: inout PapyrusNativeRegistry
     ) {
@@ -202,8 +201,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 .flatMap { world.referenceKey(for: $0) }
             _ = bridge.removeAllItems(
                 from: holder, to: other,
-                keepOwnership: boolean(call, at: 1, default: false),
-                removeQuestItems: boolean(call, at: 2, default: false)
+                keepOwnership: boolean(call, at: 1, default: false)
             )
             return .returned(.none)
         })

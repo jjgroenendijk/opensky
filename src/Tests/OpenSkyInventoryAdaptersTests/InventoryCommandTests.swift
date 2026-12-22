@@ -66,7 +66,7 @@ struct InventoryCommandTests {
         #expect(adapter.unequipSlot(32, on: Self.actor))
         #expect(adapter.dropItem(Self.item, count: 1, from: .player) == Self.actor)
         #expect(adapter.removeAllItems(
-            from: Self.actor, to: .player, keepOwnership: true, removeQuestItems: false
+            from: Self.actor, to: .player, keepOwnership: true
         ))
         #expect(inventory.scriptItems.scriptRemoveAllItemsCalls.first?.keepOwnership == true)
         #expect(adapter.equipItem(Self.item, on: Self.actor, preventRemoval: false))

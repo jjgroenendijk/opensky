@@ -208,8 +208,8 @@ aliases, so the item is free again. A quest item:
 
 - cannot be dropped, eaten, stored in a container, or sold. Each refusal shows
   `sDropQuestItemWarning`, or `sNoEatQuestItem` for eating.
-- stays when a script calls `RemoveAllItems` with `abRemoveQuestItems` false
-  ([RemoveAllItems](https://ck.uesp.net/wiki/RemoveAllItems_-_ObjectReference)).
+- stays with the player when a script calls
+  [`RemoveAllItems`](../items/inventory-state.md#what-removeallitems-does).
 - keeps the inventory of the container that holds it through a [cell reset](../world/cell-reset.md).
 - reads no quest field in the vanilla `inventorylists.swf`, `itemcard.swf`, and `inventorymenu.swf`,
   so the movie shows no marker.

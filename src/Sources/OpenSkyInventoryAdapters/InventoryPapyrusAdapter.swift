@@ -65,12 +65,10 @@ extension InventoryPapyrusAdapter {
     }
 
     public func removeAllItems(
-        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool,
-        removeQuestItems: Bool
+        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool
     ) -> Bool {
         InventoryCommandRunner(game: game).run(game.inventory.scriptItems.scriptRemoveAllItems(
-            from: holder, to: other, keepOwnership: keepOwnership,
-            removeQuestItems: removeQuestItems
+            from: holder, to: other, keepOwnership: keepOwnership
         ))
     }
 

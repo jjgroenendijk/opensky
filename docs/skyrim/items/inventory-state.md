@@ -43,8 +43,7 @@ of a kind that can have no world object. An item whose record names no model sti
 - `EquipItem` gives the actor one copy first when it holds none. This is the one place an item is
   equipped "from nowhere". The wiki page says the game does the same, and the opening relies on
   it: stage 10 of `MQ101` removes all the player's items, then equips the prisoner clothes.
-- `RemoveAllItems` keeps [quest items](../ui/inventory-menu.md#quest-items) unless
-  `abRemoveQuestItems` is true.
+- `RemoveAllItems` has [rules of its own](#what-removeallitems-does).
 
 ### What AddItem accepts
 
@@ -84,8 +83,7 @@ moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Che
 
 Items that move to another container keep their owner, enchantment, and quest item status. Gold keeps
 its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that the
-player's own base record owns loses its owner when it enters the player's inventory. A move that does
-not keep ownership, such as `RemoveAllItems` without its second argument, clears every owner. Without
+player's own base record owns loses its owner when it enters the player's inventory. Without
 another container the items are destroyed.
 
 Nothing cleans the owners of the player's gold later. Gold [stolen from a
@@ -95,6 +93,31 @@ the world does. A pick-up of free gold, or of the player's own, clears its owner
 One move sends `OnContainerChanged` on the item, then `OnItemRemoved` on the old container, then
 `OnItemAdded` on the new one. When the items are destroyed, only the container's `OnItemRemoved` is
 sent.
+
+### What RemoveAllItems does
+
+It moves everything the holder has, worn outfit pieces too. Without a target the items are destroyed.
+These items stay:
+
+- an item that is not playable;
+- a bound weapon that an NPC was given later;
+- a worn item that a script locked on;
+- the player's [quest items](../ui/inventory-menu.md#quest-items) that it was given, unless a quest
+  object alias of the same quest holds the target. An NPC and a container always lose theirs.
+
+The game never reads `abRemoveQuestItems`.
+
+`abKeepOwnership` true gives each moved item without an owner the holder as its owner, or the owner
+of the holder's reference when that has one. Gold gets none. With false no owner is added. Owners
+that are already on the items stay in both cases.
+
+A plain outfit piece loses the mark of its outfit. An NPC near the player looks naked at once. The
+call does not run the [gear routine](inventory-equipment.md#when-the-routine-runs), and the NPC does
+not take its best remaining weapon. The next run of the routine gives the whole outfit again when no
+marked piece is left. A locked marked piece that stays prevents that.
+
+Example: a script empties a guard into a chest. The guard stands there without clothes. After its
+cell loads again, it wears a new uniform, and the old one is still in the chest.
 
 ### Forms that are no item
 

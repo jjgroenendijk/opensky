@@ -69,8 +69,9 @@ The first copy of a stack also names the reference the stack was, with its count
 move or remove what the player picked up. Example: a player with five lockpicks picks up three
 more. `RemoveItem` with that reference takes three of the eight.
 
-`ItemMoveOwners` says what a move does with the owners: keep them, clear them (`RemoveAllItems`
-without `abKeepOwnership`, and a sale to a fence), or mark a theft. The
+`ItemMoveOwners` says what a move does with the owners: keep them, clear them (a sale to a fence),
+mark a theft, or name the holder (`RemoveAllItems` with `abKeepOwnership`). A container without an
+owner names nobody. The
 [rules](../../skyrim/items/inventory-state.md#what-removeitem-accepts) for gold, ammunition, and the
 player's own things are in `InventoryRuntime.arriving`.
 

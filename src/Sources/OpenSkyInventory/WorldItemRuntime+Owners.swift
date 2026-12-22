@@ -59,6 +59,13 @@ extension WorldItemRuntime {
         }
     }
 
+    /// Who owns what `holder` holds: the owner of the reference itself, else the holder. A
+    /// container is no owner.
+    func ownerOfContents(of holder: InventoryHolder) -> ItemOwner? {
+        crime?.ownOwner(of: holder.key)
+            ?? holder.actorBase.map { ItemOwner(form: $0, rank: nil) }
+    }
+
     // MARK: - The reference that comes back
 
     /// Puts a dropped stack back into the world as the reference it was, when that one is

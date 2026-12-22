@@ -9,11 +9,14 @@ public import OpenSkyInventoryInterface
 nonisolated public enum ItemMoveOwners: Equatable, Sendable {
     /// Each copy keeps its owner.
     case kept
-    /// Every copy loses its owner, as `RemoveAllItems` without `abKeepOwnership` does.
+    /// Every copy loses its owner, as a sale to a fence does.
     case cleared
     /// A theft: a copy without an owner gets this one, but gold and ammunition do not. With
     /// no owner to name, the stack itself is marked stolen.
     case stolen(from: ItemOwner?)
+    /// `RemoveAllItems`: a copy without an owner gets this one, but gold does not. A copy
+    /// that only its outfit marks becomes plain.
+    case emptied(owner: ItemOwner?)
 }
 
 /// Says whether a copy with this owner and gold value reads as stolen in the player's inventory.
@@ -108,6 +111,11 @@ extension InventoryRuntime {
             case .cleared: copy.owner = nil
             case let .stolen(owner):
                 copy.owner = copy.owner ?? (takesNoMark ? nil : owner)
+            case let .emptied(owner):
+                if copy.kind.isPlain, copy.reference == nil {
+                    copy = .plain
+                }
+                copy.owner = copy.owner ?? (item == goldFormID ? nil : owner)
             }
             if destination == .player, isAmmunition || copy.owner?.isPlayer == true {
                 copy.owner = nil

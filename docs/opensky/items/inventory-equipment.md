@@ -115,7 +115,7 @@ inventory, so it gives that set again.
 | A cell loads with a living actor that wears nothing | `CellAttachStep.bareActors` |
 
 A pickpocket or a gift from an actor that is no teammate does not run the routine. The actor then
-only takes its best remaining weapon when its weapon hand is empty. `RemoveAllItems` does the same.
+only takes its best remaining weapon when its weapon hand is empty. `RemoveAllItems` runs neither.
 
 A held piece is a copy with the [mark of the outfit](item-copies.md#outfit-marks). An item of the
 outfit that came another way is no piece. Example: a guard with a bought steel helmet and no marked
