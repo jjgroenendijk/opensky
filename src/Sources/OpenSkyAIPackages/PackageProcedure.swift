@@ -93,8 +93,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case nextPlaceFound(PackagePlaceStep?)
     case acted(PackageActionResult)
     case sensed(PackageSenses)
-    /// The game clock, in game hours since the calendar's start.
-    case clock(hours: Double)
+    /// The game clock, in game hours since the calendar's start, and where the actor stands.
+    case clock(hours: Double, feet: SIMD3<Float>? = nil)
     /// The seats and idle markers a sandbox may use now.
     case activitiesOffered([SandboxOffer])
     /// The seat the world reserved for a sandbox, or nil when it is taken by now.
@@ -284,7 +284,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         _ event: PackageProcedureEvent
     ) -> [PackageProcedureCommand] {
         switch event {
-        case let .clock(hours): handleClock(hours)
+        case let .clock(hours, feet): handleClock(hours, feet: feet)
         case let .activitiesOffered(offers): handleActivityOffers(offers)
         case let .seatOffered(seat): handleSeatOffer(seat)
         case let .nextPlaceFound(step): handleNextPlace(step)
@@ -313,7 +313,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     /// (docs/skyrim/ai/navigation.md#blocked-walks).
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
         if kind == .sandbox {
-            return leaveSandboxPlace() + beginSandboxActivity(.wandering)
+            return walksWhileWandering
+                ? standWhileWandering()
+                : leaveSandboxPlace() + beginSandboxActivity(.wandering)
         }
         if kind == .patrol {
             state = .rewalking(setup.staticPathing ? goal : patrolGoal)

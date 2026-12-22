@@ -12,6 +12,8 @@ nonisolated public struct PackageSandboxSetup: Equatable, Sendable {
     public var settings: SandboxSettings
     /// The Energy parameter, 0 to 100. A lively actor wanders longer and sits less.
     var energy: Float = 50
+    /// The Energy of the actor's record, which sets the waits between its wander walks.
+    var ownEnergy: Float = 50
     var eats = false
     public var usesIdleMarkers = true
     /// Allow Wandering.
@@ -57,7 +59,11 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     var seatActivity: SandboxActivity?
     /// The idle marker the actor walks to or uses.
     var marker: ReferenceKey?
-    /// The actor walks to the centre, because the place moved away from it.
+    /// The Wandering activity that runs now, also during its walks.
+    var wander: SandboxWander?
+    /// Where the actor stood at the last `clock` event.
+    var feet: SIMD3<Float>?
+    /// The actor walks to the centre, because it is outside the place.
     var returnsToCentre = false
     var weights = SandboxWeights()
     /// The list of the last pick that built one, and the real seconds it may still serve.
@@ -80,7 +86,7 @@ nonisolated extension PackageProcedureMachine {
     /// An actor already inside the area chooses at once; one outside walks in first.
     mutating func startSandbox() -> [PackageProcedureCommand] {
         guard isInSandboxArea(sandboxSetup.start, radius: radius) else {
-            return chainCommands + move(to: nextWanderPoint())
+            return chainCommands + returnToCentre()
         }
         return chainCommands + seekActivities()
     }
@@ -114,6 +120,10 @@ nonisolated extension PackageProcedureMachine {
         sandbox.hoursLeft = sandboxSetup.settings.duration(
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
         )
+        sandbox.wander = nil
+        if activity == .wandering {
+            noteWandering()
+        }
         state = .sandboxing(activity)
         return activity == .eatStanding ? [.eat] : []
     }
@@ -172,12 +182,15 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// Counts the activity down in game hours. A meal or a night that starts cuts it short.
-    mutating func handleClock(_ hours: Double) -> [PackageProcedureCommand] {
+    mutating func handleClock(
+        _ hours: Double, feet: SIMD3<Float>?
+    ) -> [PackageProcedureCommand] {
         guard kind == .sandbox else { return [] }
+        sandbox.feet = feet ?? sandbox.feet
         let elapsed = sandbox.hours.map { max(0, hours - $0) } ?? 0
         sandbox.hours = hours
         rollSlots(day: Int(floor(hours / Self.hoursPerDay)))
-        guard case let .sandboxing(activity) = state else { return [] }
+        guard let activity = runningActivity else { return [] }
         if sandbox.clockRuns {
             sandbox.hoursLeft -= Float(elapsed)
         }
@@ -188,7 +201,16 @@ nonisolated extension PackageProcedureMachine {
             sandbox.clockRuns = true
             return commands
         }
-        return endSandboxActivity(activity) + moveAlongChain() + seekActivities()
+        let stop: [PackageProcedureCommand] = state == .moving ? [.stop] : []
+        return stop + endSandboxActivity(activity) + moveAlongChain() + seekActivities()
+    }
+
+    /// The activity whose time counts now.
+    private var runningActivity: SandboxActivity? {
+        if case let .sandboxing(activity) = state {
+            return activity
+        }
+        return walksWhileWandering ? .wandering : nil
     }
 
     mutating func endSandboxActivity(
