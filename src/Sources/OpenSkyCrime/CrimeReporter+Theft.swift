@@ -3,7 +3,7 @@
 
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
-public import OpenSkyGameData
+import OpenSkyGameData
 
 extension CrimeReporter {
     /// What taking `count` of `item` out of `reference` would cost if somebody
@@ -38,8 +38,7 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        noteStolen(stack, owner: owner, by: actor)
-        return record(theftEvent(stack, from: reference, by: actor, owner: owner))
+        record(theftEvent(stack, from: reference, by: actor, owner: owner))
     }
 
     @discardableResult
@@ -49,8 +48,7 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        noteStolen(stack, owner: owner, by: actor)
-        return record(
+        record(
             theftEvent(stack, from: reference, by: actor, owner: owner),
             seenBy: stealthTest(owner: owner)
         )
@@ -60,14 +58,6 @@ extension CrimeReporter {
     func stealthTest(owner: ReferenceOwner?) -> StealthTestWitnesses {
         StealthTestWitnesses(seeing: runtime.witnesses) { [world] witness in
             owner.flatMap { world?.isUniqueOwner(witness, $0) } == true
-        }
-    }
-
-    private func noteStolen(
-        _ stack: (item: FormID, count: Int32), owner: ReferenceOwner?, by actor: ReferenceKey
-    ) {
-        if actor == .player, case let .faction(faction, _) = owner {
-            runtime.recordStolen(stack.item, count: stack.count, from: faction)
         }
     }
 

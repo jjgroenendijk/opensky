@@ -4,7 +4,6 @@
 
 import Foundation
 public import OpenSkyActorsInterface
-public import OpenSkyCrimeInterface
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface
@@ -105,7 +104,6 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     /// Absent `CRVG`: every `CRIM` row is non-violent gold.
     var violentCrimeGold: [SaveViolentCrimeGoldEntry] = []
     var relationshipFavour: [SaveRelationshipFavourEntry] = []
-    var stolenOrigins: [SaveStoryEntry<StolenOriginsState>] = []
     /// Absent `HRVS`: every plant is unharvested.
     var harvests: [SaveHarvestEntry] = []
     /// Absent `HRVD`: no harvest has a known day, so none grows back.

@@ -67,9 +67,6 @@ record's rank does not count. A faction without the "can be owner" flag gives no
 friends at ranks 4 and 1 in one faction give the allowance of rank 1. Each relationship row also
 keeps the first friendly rank, which a save stores in `RELF`; the allowance does not read it.
 
-A theft from a faction owner records the item and count. Once a friend of that faction covers the
-item's value, those copies lose the stolen flag, and the record goes.
-
 ## Which crime faction answers for a place
 
 No default is used. A broken `FNAM` link also stops the walk. Skipping past it would charge the
