@@ -352,6 +352,11 @@ extension EffectsWorldAdapter {
         race(of: actor)?.flags.contains(.stacksMembranes) == true
     }
 
+    public func hasActiveEffect(_ magicEffect: ReferenceKey, on actor: ReferenceKey) -> Bool {
+        hosts.worldState.component(ActiveEffectState.self, for: actor)?
+            .hasEffect(magicEffect) == true
+    }
+
     public func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>) {
         effectPlacement.detonateEffectExplosion(explosion, at: position)
     }

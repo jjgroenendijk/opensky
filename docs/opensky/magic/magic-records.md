@@ -15,8 +15,10 @@ The combat AI rules for the script-effect AI score are on [AI spell use](../ai/a
 The Accumulate Magnitude behaviour of flag bit 30 is on
 [magic archetypes](archetypes.md#actor-values).
 
-For flag bit 12 (effects persist), OpenSky keeps the art and the shader for the duration, and
-keeps the sound until the duration ends.
+For flag bit 12 (effects persist), OpenSky ties the art and the shader to the `MGEF` and removes
+them once no active effect of it is on the target. An effect that changes no actor value has no
+active effect in OpenSky, so its art and shader run for the duration instead. The sound runs for the
+duration.
 
 ## SPEL and SCRL
 
