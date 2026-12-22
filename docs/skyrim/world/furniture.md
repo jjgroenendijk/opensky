@@ -44,16 +44,20 @@ arrives this way: it is seated only by a perch landing or the instant entry
 
 - A furniture reference: the arrival radius is the larger of the game's furniture radius (150
   units) and the radius the walk asks for.
-- An X marker or a heading marker: the marker radius, 50 units. A heading marker allows 5
-  degrees of facing, and an idle marker 1 degree.
-- Any other reference: the larger of `fAIDistanceRadiusMinLocation` (100 units) and the radius
-  the walk asks for, and a facing of 5 degrees (`fDefaultAngleTolerance`). In combat the facing
-  is 1 degree.
+- An X marker or a heading marker: the larger of the marker radius, 50 units, and the radius the
+  walk asks for. A heading marker allows 5 degrees of facing. An idle marker as the place of a
+  package also allows 5 degrees, and in a UseIdleMarker procedure 1 degree.
+- Any other reference: the larger of 100 units and the radius the walk asks for. Whether the 100 is
+  `fAIDistanceRadiusMinLocation` or a number in the program is not certain. A walk that asks for a
+  heading allows 5 degrees (`fDefaultAngleTolerance`), and 1 degree in combat.
+- These are the radii of the place itself, for every procedure that uses such a place
+  ([Travel arrival](../ai/package-schedules.md#travel-arrival)). A plain X marker, furniture as the
+  goal of a Travel, and any other reference ask for no turn at the end.
 - The radius is measured on the ground plane only. Arrival also needs the height difference to
   be at most the larger of `fAIMinLocationHeight` (100 units) and the radius the walk asks for.
 - A walk to a furniture entry marker asks to end facing the marker's heading. The allowed
-  difference is the game's furniture angle, 10 degrees. The entry clip starts after
-  that.
+  difference is the game's furniture angle, 10 degrees. The entry clip starts when that walk is
+  complete. There is no time limit on the turn, and the actor does not give up.
 
 How the actor gets onto the entry point, most likely:
 

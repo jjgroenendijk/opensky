@@ -21,6 +21,9 @@ A package location at a reference has a radius R. The arrival test depends on th
 | Furniture (`FURN`) | max(R, `fAIFurnitureDestinationRadius`) (150) | `fFurnitureMarkerAngleTolerance` (10 degrees) |
 | Anything else | max(R, `fAIDistanceRadiusMinLocation`) | `fDefaultAngleTolerance` |
 
+The last radius is 100 units. Whether the game reads it from `fAIDistanceRadiusMinLocation` here, or
+has the number built in, is not certain.
+
 The height tolerance is max(R, `fAIMinLocationHeight`). The actor has arrived when the height
 difference is inside the height tolerance and the horizontal distance is inside the arrival
 radius.
@@ -29,10 +32,15 @@ radius.
 point. `fFurnitureMarkerAngleTolerance` is how far the actor may face away from the marker's
 heading before it starts the enter animation.
 
-For example, a package with radius 0 targets a chair. The actor has arrived within 150 units of
-it, and must face within 10 degrees of the marker's heading. The Creation Kit wiki gives the
-same table of radii ([Category:Package Templates](https://ck.uesp.net/wiki/Category:Package_Templates)).
-See [furniture](../world/furniture.md).
+For example, a Sit package with radius 0 targets a chair. The place has a radius of 150 units. The
+walk to the chair's entry marker then has to end within 10 degrees of the marker's heading. The
+Creation Kit wiki gives the same table of radii ([Category:Package
+Templates](https://ck.uesp.net/wiki/Category:Package_Templates)). See
+[furniture](../world/furniture.md).
+
+The table holds at any package radius, for every procedure that uses such a place. The heading is
+asked for only at a heading marker, an idle marker, or the entry marker of a piece of furniture
+([Travel arrival](../ai/package-schedules.md#travel-arrival)).
 
 ## Dialogue mode with the player
 
