@@ -23,7 +23,7 @@ nonisolated public struct ESMRecord: Sendable {
         }
 
         /// TES4: ESM file, pinned to the top of the load order.
-        static let esm = Flags(rawValue: 1 << 0)
+        public static let esm = Flags(rawValue: 1 << 0)
         static let deleted = Flags(rawValue: 1 << 5)
         /// TES4: strings live in .strings/.dlstrings/.ilstrings tables.
         static let localized = Flags(rawValue: 1 << 7)
