@@ -16,6 +16,8 @@ extension CellStreamer {
     /// A door build that takes longer counts as failed, so a stuck build does not trap
     /// the player behind the cover.
     static let doorTransitionLimitSeconds: Float = 60
+    /// How long a used door may take to report "Open"; OpenSky's value.
+    static let openEventLimitSeconds: Float = 5
 }
 
 /// A door build that did not finish inside `CellStreamer.doorTransitionLimitSeconds`.
@@ -47,7 +49,10 @@ extension CellStreamer.TransitionSteps {
             return [timeout]
         }
         startFoundRandomDoor()
-        guard streamer.doorState.doorTransitionHold <= 0 || streamer.interiorRebuildInFlight
+        startOverdueFade()
+        guard
+            streamer.doorState.fadeAtOpen == nil, streamer.doorState.doorTransitionHold <= 0
+            || streamer.interiorRebuildInFlight
         else { return [] }
         defer { streamer.doorState.heldDoorTransitions = [] }
         return streamer.doorState.heldDoorTransitions
@@ -62,20 +67,49 @@ extension CellStreamer.TransitionSteps {
         else { return }
         streamer.doorState.randomDoorFade = nil
         guard case .success = entry.result else { return }
-        streamer.events.onDoorTransitionStarted?(fade)
         if let interaction = streamer.doorState.doorMotionInteraction {
             startDoorMotion(interaction, fade: fade)
+        } else {
+            startFade(fade)
         }
     }
 
-    /// The door swings open and the scene swaps only once the view is black.
+    /// The door swings open. The fade starts when its graph reports "Open", and at once for a
+    /// door with no graph and for an automatic door
+    /// (docs/skyrim/world/doors.md#the-load-door-fade).
     func startDoorMotion(_ interaction: PlacedInteraction, fade: DoorFade) {
-        streamer.doorState.doorTransitionHold = max(0, Float(fade.total))
-        streamer.events.onLoadDoorUsed?(interaction.reference)
+        let reportsOpen = streamer.events.onLoadDoorUsed?(interaction.reference) ?? false
+        if reportsOpen, !interaction.isAutomaticDoor {
+            streamer.doorState.fadeAtOpen = (interaction.reference, fade)
+        } else {
+            startFade(fade)
+        }
         streamer.events.onInteractionAnimation?(InteractionAnimationEvent(
             interaction: interaction,
             phase: .motionStarted
         ))
+    }
+
+    /// A door's graph reported "Open". Only the door in use starts a fade.
+    func loadDoorOpened(_ door: FormID) {
+        guard let waiting = streamer.doorState.fadeAtOpen, waiting.door == door else { return }
+        startFade(waiting.fade)
+    }
+
+    /// Fades for a door whose graph never reported "Open", such as one that unloaded.
+    private func startOverdueFade() {
+        guard
+            let waiting = streamer.doorState.fadeAtOpen,
+            streamer.doorState.doorTransitionWait > CellStreamer.openEventLimitSeconds
+        else { return }
+        startFade(waiting.fade)
+    }
+
+    /// The scene swaps only once the view is black.
+    private func startFade(_ fade: DoorFade) {
+        streamer.doorState.fadeAtOpen = nil
+        streamer.doorState.doorTransitionHold = max(0, Float(fade.total))
+        streamer.events.onDoorTransitionStarted?(fade)
     }
 
     /// Gives up on a build that passed the limit. Nil while the wait goes on.
@@ -116,6 +150,7 @@ extension CellStreamer.TransitionSteps {
         guard let entry = entries.last else { return false }
         streamer.transitionInFlight = nil
         streamer.doorState.randomDoorFade = nil
+        streamer.doorState.fadeAtOpen = nil
         streamer.doorState.automaticDoorDistances = [:]
         streamer.doorState.shownAutomaticDoor = nil
         let motionInteraction = streamer.doorState.doorMotionInteraction
@@ -183,10 +218,20 @@ extension CellStreamer.TransitionSteps {
             }
     }
 
+    /// With `startsFade` false the caller starts the fade, when the door opens.
     @discardableResult
-    public func requestDoorTransition(_ door: PlacedDoor?, fade: DoorFade = .none) -> Bool {
+    public func requestDoorTransition(
+        _ door: PlacedDoor?, fade: DoorFade = .none, startsFade: Bool = true
+    ) -> Bool {
         guard let door else { return false }
-        return request(from: door.reference, fade: fade, isRandomDoor: door.destination == nil)
+        let isRandomDoor = door.destination == nil
+        guard request(from: door.reference, randomDoorFade: isRandomDoor ? fade : nil) else {
+            return false
+        }
+        if startsFade, !isRandomDoor {
+            streamer.events.onDoorTransitionStarted?(fade)
+        }
+        return true
     }
 
     /// Goes through any door REFR in the load order, resident or not. A
@@ -194,10 +239,12 @@ extension CellStreamer.TransitionSteps {
     /// interior CELL itself when no door leads in.
     @discardableResult
     public func requestDoorTransition(from sourceDoor: FormID, fade: DoorFade = .none) -> Bool {
-        request(from: sourceDoor, fade: fade, isRandomDoor: false)
+        guard request(from: sourceDoor, randomDoorFade: nil) else { return false }
+        streamer.events.onDoorTransitionStarted?(fade)
+        return true
     }
 
-    private func request(from sourceDoor: FormID, fade: DoorFade, isRandomDoor: Bool) -> Bool {
+    private func request(from sourceDoor: FormID, randomDoorFade: DoorFade?) -> Bool {
         abandonInteriorRebuild()
         guard streamer.transitionInFlight == nil else { return false }
         streamer.transitionInFlight = sourceDoor
@@ -207,10 +254,8 @@ extension CellStreamer.TransitionSteps {
         streamer.doorState.abandonedDoors.remove(sourceDoor)
         // Built against the live store, so a changed interior comes back changed.
         streamer.runner.enqueueDoorTransition(from: sourceDoor, state: streamer.stateSource())
-        streamer.doorState.randomDoorFade = isRandomDoor ? fade : nil
-        if !isRandomDoor {
-            streamer.events.onDoorTransitionStarted?(fade)
-        }
+        streamer.doorState.randomDoorFade = randomDoorFade
+        streamer.doorState.fadeAtOpen = nil
         return true
     }
 

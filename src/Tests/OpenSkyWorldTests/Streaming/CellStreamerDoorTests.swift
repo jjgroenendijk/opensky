@@ -56,6 +56,76 @@ extension CellStreamerTests {
         #expect(phases == [.motionStarted, .closed])
     }
 
+    /// A door whose graph reports "Open" fades from that event, and the finished build waits.
+    @Test
+    func aDoorWithAGraphFadesAtItsOpenEvent() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        var fades: [DoorFade] = []
+        streamer.events.onDoorTransitionStarted = { fades.append($0) }
+        streamer.events.onLoadDoorUsed = { _ in true }
+        Self.useDoor(streamer, runner)
+        streamer.update(cameraPosition: Fixture.center, frameTime: 1)
+        #expect(fades.isEmpty)
+        #expect(!streamer.coverage.isInterior)
+        streamer.loadDoorOpened(FormID(0x99))
+        #expect(fades.isEmpty, "another door opened")
+        streamer.loadDoorOpened(FormID(0x10))
+        streamer.loadDoorOpened(FormID(0x10))
+        #expect(fades == [.normalDoor])
+        streamer.update(cameraPosition: Fixture.center, frameTime: 0.3)
+        #expect(!streamer.coverage.isInterior, "the view is not black yet")
+        streamer.update(cameraPosition: Fixture.center, frameTime: 0.15)
+        #expect(streamer.coverage.isInterior)
+    }
+
+    @Test
+    func aDoorWithNoGraphFadesAtOnce() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        var fades: [DoorFade] = []
+        streamer.events.onDoorTransitionStarted = { fades.append($0) }
+        streamer.events.onLoadDoorUsed = { _ in false }
+        Self.useDoor(streamer, runner)
+        #expect(fades == [.normalDoor])
+    }
+
+    @Test
+    func aDoorThatNeverReportsOpenStillFades() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        var started = 0
+        streamer.events.onDoorTransitionStarted = { _ in started += 1 }
+        streamer.events.onLoadDoorUsed = { _ in true }
+        Self.useDoor(streamer, runner)
+        streamer.update(
+            cameraPosition: Fixture.center, frameTime: CellStreamer.openEventLimitSeconds + 1
+        )
+        #expect(started == 1)
+    }
+
+    private static func streamerAtDoor() -> (ManualCellBuildRunner, CellStreamer) {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let door = Fixture.door(reference: 0x10, destination: 0x20, position: Fixture.center)
+        runner.complete(Fixture.coordinate(0, 0), with: .success(interactiveScene(
+            location: .exterior(Fixture.coordinate(0, 0)), door: door
+        )))
+        streamer.update(cameraPosition: Fixture.center)
+        return (runner, streamer)
+    }
+
+    /// Uses the door and finishes the build behind it.
+    private static func useDoor(_ streamer: CellStreamer, _ runner: ManualCellBuildRunner) {
+        activate(streamer, from: Fixture.center - SIMD3<Float>(10, 0, 0), toward: Fixture.center)
+        runner.completeDoorTransition(from: FormID(0x10), with: .success(DoorTransition(
+            sourceDoor: FormID(0x10),
+            destinationDoor: FormID(0x20),
+            destinationPlacement: PlacedReference.Placement(
+                position: Fixture.center, rotation: .zero
+            ),
+            scene: Fixture.cellScene(location: .interior(FormID(0x138CA)))
+        )))
+    }
+
     /// The loading menu over a door pauses the world, so its frame time is zero. The hold
     /// before the load counts in unpaused wall time, or the load never finishes.
     @Test

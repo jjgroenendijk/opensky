@@ -117,7 +117,12 @@ query moves a leaf's shapes by the leaf's move from rest, so an open gate does n
 path. A body on no leaf, such as a frame, stays where it is.
 
 A load door plays its open sequence while the load-door hold runs, then the transition starts.
-It is never saved open. A container lid opens while the container menu shows that container.
+It is never saved open. A load door with a behaviour graph gets the event `Open` instead, and the
+fade waits until the graph reports `Open` ([the load door
+fade](../../skyrim/world/doors.md#the-load-door-fade)). A graph reports an event it takes on its next
+step, so the leaf moves in the same frame the fade starts. A graph that reports nothing for 5 seconds
+fades anyway ([unverified values](../unverified-values.md)). A container lid opens
+while the container menu shows that container.
 Each text key also reaches Papyrus `OnAnimationEvent`, as a graph's events do.
 
 ## Node controllers

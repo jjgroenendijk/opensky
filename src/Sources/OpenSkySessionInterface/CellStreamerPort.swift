@@ -67,6 +67,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
 
     func moveStart(to position: SIMD3<Float>)
     @discardableResult func requestDoorTransition(from sourceDoor: FormID) -> Bool
+    /// The graph of a door reported its "Open" event.
+    func loadDoorOpened(_ door: FormID)
     func requestRebuild(of location: CellSceneLocation)
     /// A rebuild that goes before the first loads still queued.
     func requestUrgentRebuild(of location: CellSceneLocation)

@@ -157,7 +157,7 @@ struct GameSessionScopeBuild {
             gameSession?.instancePoses.dynamicDeltas = deltas
         }
         scope.streamer.events.onLoadDoorUsed = { [weak scope] door in
-            scope?.objectAnimationWorld.doors.swingOpen(door.rawValue)
+            scope?.objectAnimationWorld.openLoadDoor(door) ?? false
         }
         scope.streamer.events.onRandomDoorLeadsNowhere = { [weak scope] in
             _ = scope?.messages.postWorldNotice(.randomDoorLeadsNowhere)
