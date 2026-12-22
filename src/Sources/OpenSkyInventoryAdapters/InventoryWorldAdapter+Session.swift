@@ -1,6 +1,7 @@
 // `InventoryWorldAdapter` built over the started session: it registers its frame steps and
 // session events as it is built (docs/opensky/decisions/session-scope.md).
 
+import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyConditions
@@ -57,14 +58,30 @@ final class InventoryInteractions {
         game.menuScreens.book.isBook(base)
     }
 
-    /// Only an NPC owner is named; the owner comes from the theft rules.
+    /// The owner's name for the prompt (docs/skyrim/formats/item-records.md). A faction
+    /// without a name gives an empty one.
     func shownOwner(of interaction: PlacedInteraction) -> String? {
-        guard
-            let owner = hosts.inventory.runtime?.shownOwner(of: interaction),
-            let base = hosts.worldRecords?.factionStore?
-                .localFormID(of: owner, inPlugin: FormIDResolver.loadOrderSpaceName)
-        else { return nil }
-        return hosts.actorWorld.displayName(of: owner, base: base)
+        let factions = hosts.worldRecords?.factionStore
+        switch hosts.inventory.runtime?.shownOwner(of: interaction) {
+        case let .faction(key, _)?:
+            let name = factions?.faction(key: key)?.faction.name
+            return name.flatMap { hosts.mapWorld.text($0, kind: .strings) } ?? ""
+        case let .actor(key)?:
+            guard
+                let base = factions?
+                    .localFormID(of: key, inPlugin: FormIDResolver.loadOrderSpaceName)
+            else { return nil }
+            if base == InventoryBaselineResolver.playerBase {
+                let identity = hosts.worldState
+                    .component(PlayerIdentityState.self, for: .player)
+                if let identity {
+                    return identity.name
+                }
+            }
+            return hosts.actorWorld.displayName(of: key, base: base)
+        case nil:
+            return nil
+        }
     }
 
     /// A quest alias's name, else for a stuck projectile its `PROJ` `FULL`: it is drawn as

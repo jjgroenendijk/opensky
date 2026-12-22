@@ -122,6 +122,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var doorLinks: [SaveDoorLinkEntry] = []
     /// Absent `EQLK`: no script locked an item on.
     var removalLocks: [SaveRemovalLockEntry] = []
+    /// Absent `APQL`: every apparatus has the quality of its record.
+    var apparatusQualities: [SaveApparatusQualityEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.
     var leveledRolls: [SaveLeveledRollEntry] = []
     var questDisplayNames: [SaveQuestDisplayNameEntry] = []

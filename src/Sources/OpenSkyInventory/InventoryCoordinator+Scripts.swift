@@ -142,7 +142,9 @@ extension InventoryCoordinator.ScriptItems {
     /// `Apparatus.GetQuality`: the `QUAL` value, 0 novice to 4 master. Nil for a form
     /// that is no apparatus, or one without `QUAL`.
     public func scriptApparatusQuality(of item: FormID) -> Int32? {
-        if let set = coordinator.apparatusQualities[item] {
+        let changed = coordinator.runtime?.store
+            .component(ApparatusQualityState.self, for: .player)
+        if let set = changed?[item] {
             return set
         }
         let apparatus = coordinator.runtime?.inventory.baselines.items.apparatus[item.rawValue]
@@ -159,9 +161,14 @@ extension InventoryCoordinator.ScriptItems {
 
     /// `Apparatus.SetQuality`. False for a form that is no apparatus.
     public func scriptSetApparatusQuality(_ quality: Int32, of item: FormID) -> Bool {
-        guard coordinator.runtime?.inventory.baselines.items.apparatus[item.rawValue] != nil
+        guard
+            let runtime = coordinator.runtime,
+            runtime.inventory.baselines.items.apparatus[item.rawValue] != nil
         else { return false }
-        coordinator.apparatusQualities[item] = quality
+        var state = runtime.store.component(ApparatusQualityState.self, for: .player)
+            ?? ApparatusQualityState()
+        state[item] = quality
+        runtime.store.set(state, for: .player)
         return true
     }
 

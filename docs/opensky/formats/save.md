@@ -160,6 +160,7 @@ chunk cannot read into the next.
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |
 | `EQLK` | worn items scripts locked on with prevent removal | below |
+| `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
 | `QDNM` | display names quest aliases gave references | below |
 | `SUMM` | save list row: name, level, race, location, play time | below |
@@ -210,6 +211,10 @@ that ends before this second list still loads. See
 `EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and
 one uint32 FormID per item that `EquipItem` locked on with `abPreventRemoval`. An actor with
 no lock writes no entry ([armour, equip rule](../../skyrim/formats/armor.md#equip-rule)).
+
+`APQL` is a uint32 entry count, then the key and cell of the player, a uint32 item count, and per
+apparatus record a uint32 FormID and the int32 quality `Apparatus.SetQuality` gave it. Without a
+changed quality there is no chunk.
 
 `LVRL` is a uint32 entry count, then per reference: the key, the cell, and the player level
 as a uint32. A level below 1 is dropped, so that reference rolls at the live level. See

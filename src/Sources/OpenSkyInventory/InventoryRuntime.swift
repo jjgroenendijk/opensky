@@ -26,6 +26,8 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     /// A placed owner's plugin inventory by its roll. The per-frame weapon reads ask
     /// for it several times per actor, and deriving it expands leveled lists.
     private let placedBaselines = BaselineMemo<PlacedBaselineKey, ReferenceInventoryState>()
+    /// The owned copies in a holder's plugin inventory, by the same roll.
+    private let plannedCopies = BaselineMemo<PlacedBaselineKey, ItemCopyState>()
     /// The copy a menu row acts on, shared by every copy of this runtime value.
     let actingCopy = ActingCopy()
     /// The embedded weapons each `NPC_` base lost this session.
@@ -397,6 +399,18 @@ extension InventoryRuntime {
         return pruned(placedBaselines.value(for: key) {
             baselines.baseline(of: holder, frozenLevel: frozenLevel)
         }, of: holder)
+    }
+
+    /// The copies in `baseline(of:)` that have an owner.
+    func baselineCopies(of holder: InventoryHolder) -> ItemCopyState {
+        let key = PlacedBaselineKey(
+            holder: holder.key, owner: holder.owner, roll: roll(of: holder)
+        )
+        return plannedCopies.value(for: key) {
+            baselines.baselineCopies(
+                of: holder, frozenLevel: store.frozenLeveledLevel(of: holder.key)
+            )
+        }
     }
 
     /// `baseline` without the embedded weapons its base lost this session.

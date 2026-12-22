@@ -8,7 +8,7 @@ import OpenSkyWorldState
 
 extension InventoryRuntime {
     public func itemCopies(of holder: InventoryHolder) -> ItemCopyState {
-        store.component(ItemCopyState.self, for: holder.key) ?? ItemCopyState()
+        store.component(ItemCopyState.self, for: holder.key) ?? baselineCopies(of: holder)
     }
 
     /// The quality of the best held copy of `item`, which is the copy an equip wears.
@@ -131,7 +131,8 @@ extension InventoryRuntime {
     }
 
     func writeCopies(_ state: ItemCopyState, for holder: InventoryHolder) {
-        if state.isEmpty {
+        // An empty state is kept when plugin data gives owned copies, which would come back.
+        if state.isEmpty, baselineCopies(of: holder).isEmpty {
             store.reset(ItemCopyState.componentKind, for: holder.key)
         } else {
             store.set(state, for: holder.key, in: holder.cell)
