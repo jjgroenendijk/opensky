@@ -78,6 +78,9 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
     /// The reference whose owner a placed object takes, such as a destroyed barrel; nil
     /// falls back to the shooter.
     public var owner: ReferenceKey?
+    /// The cause copied from the reference that made the blast; it is the attacker for the
+    /// reactions, and the source of the sounds.
+    public var cause: ReferenceKey?
 
     public init(
         shooter: ReferenceKey? = nil,
@@ -85,9 +88,11 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
         direction: SIMD3<Float>? = nil,
         location: CellSceneLocation? = nil,
         struck: FormID? = nil,
-        owner: ReferenceKey? = nil
+        owner: ReferenceKey? = nil,
+        cause: ReferenceKey? = nil
     ) {
         self.owner = owner
+        self.cause = cause
         self.struck = struck
         self.shooter = shooter
         self.skill = skill

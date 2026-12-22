@@ -63,6 +63,11 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
 }
 
 extension PapyrusWorldStateBridge {
+    /// The actor `SetActorCause` stored on a reference. Its projectiles and explosions copy it.
+    public func actorCause(of key: ReferenceKey) -> ReferenceKey? {
+        runState.actorCauses[key]?.actor
+    }
+
     /// Who caused what happens to a reference, and where that actor stood.
     struct CauseTracking {
         let bridge: PapyrusWorldStateBridge

@@ -87,7 +87,7 @@ public final class ExplosionRuntime {
         }
         // A projectile's blast is its shooter's event already; a spell's or a script's
         // blast is one only when it has an owner (docs/skyrim/ai/detection-events.md).
-        if cause != .projectile, let owner = origin.shooter {
+        if cause != .projectile, let owner = origin.cause ?? origin.shooter {
             world?.noteExplosionSound(owner: owner, level: spec.soundLevel, at: position)
         }
         if let model = spec.model {

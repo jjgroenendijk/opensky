@@ -40,6 +40,7 @@ struct PapyrusNativeCasterCauseTests {
         #expect(cause?.serial == 1)
         _ = fixture.call("SetActorCause", arguments: [.object(fixture.receiver)])
         #expect(fixture.session.bridge.runState.actorCauses[fixture.key]?.serial == 2)
+        #expect(fixture.session.bridge.actorCause(of: fixture.key) == fixture.key)
         _ = fixture.call("SetActorCause", arguments: [.none])
         #expect(fixture.session.bridge.runState.actorCauses[fixture.key] == nil)
     }

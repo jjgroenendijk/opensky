@@ -57,6 +57,7 @@ extension ProjectileRuntime {
                 )
             )
             projectile.isBolt = shot.isBolt
+            projectile.cause = shot.cause
             if shot.profile.kind == .beam {
                 projectile.beamLength = beamLength(of: projectile)
             }

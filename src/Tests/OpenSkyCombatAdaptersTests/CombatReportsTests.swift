@@ -42,6 +42,44 @@ struct CombatReportsTests {
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe, Self.foe])
     }
 
+    /// A trap's arrow with a cause: the cause is the attacker, not the trap.
+    @Test func aCausedHitIsBlamedOnItsCause() {
+        var hit = ScriptHitEvent(target: Self.foe, aggressor: Self.ally, damage: 30)
+        hit.cause = .player
+        adapter.reporter.reportScriptHit(hit)
+        #expect(host.fakeEffectsWorld.noteTrapHitCalls.map(\.cause) == [.player])
+        #expect(host.fakeEffectsWorld.noteTrapHitCalls.map(\.victim) == [Self.foe])
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+    }
+
+    /// A trap with no cause attacks for nobody.
+    @Test func aHitByAnObjectIsNobodysAssault() {
+        let hit = ScriptHitEvent(target: Self.foe, aggressor: Self.ally, damage: 30)
+        adapter.reporter.reportScriptHit(hit)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+        #expect(host.fakeEffectsWorld.noteTrapHitCalls.isEmpty)
+    }
+
+    /// The arrow of a trap names nobody and no projectile; its spell names the cause.
+    @Test func scriptsNeverSeeAnObjectAsTheAggressor() {
+        var arrow = ScriptHitEvent(
+            target: Self.foe, aggressor: Self.ally, source: FormID(0x40),
+            projectile: FormID(0x50)
+        )
+        #expect(arrow.scriptAggressor == Self.ally && arrow.scriptProjectile == FormID(0x50))
+        arrow.isFromObject = true
+        arrow.cause = .player
+        #expect(arrow.scriptAggressor == nil && arrow.scriptProjectile == nil)
+
+        var spell = ScriptHitEvent(
+            target: Self.foe, aggressor: Self.ally, projectile: FormID(0x50)
+        )
+        spell.isFromObject = true
+        #expect(spell.scriptAggressor == nil)
+        spell.cause = .player
+        #expect(spell.scriptAggressor == .player && spell.scriptProjectile == FormID(0x50))
+    }
+
     @Test func aNonHostileWeaponHitReportsNoAssault() {
         var hit = ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
         hit.isNonHostile = true

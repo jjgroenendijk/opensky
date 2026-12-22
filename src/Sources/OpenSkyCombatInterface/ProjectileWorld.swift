@@ -64,6 +64,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var coneHandled: Set<ReferenceKey> = []
     /// A crossbow bolt, which sticks less deep than an arrow.
     public var isBolt = false
+    /// The cause copied from the reference that fired it.
+    public var cause: ReferenceKey?
     /// The player shot it in first person, so its weapon plays the `XNAM` fire sound.
     public var firedInFirstPerson = false
     /// An arrow that bounced: it does no more harm and lies where it next lands.

@@ -37,6 +37,13 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     public var causesPain = true
     /// A blow from a weapon with flags-2 `0x1000`: the target reports no assault.
     public var isNonHostile = false
+    /// The actor behind a shot that no actor fired: the attacker for the target's reaction,
+    /// but the aggressor that scripts see only for a
+    /// spell (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause).
+    public var cause: ReferenceKey?
+    /// An object fired the shot, such as a trap. Scripts never see it as the aggressor
+    /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit).
+    public var isFromObject = false
 
     public init(
         target: ReferenceKey,
@@ -58,6 +65,17 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
         self.isBashAttack = isBashAttack
         self.isBlocked = isBlocked
         self.damage = damage
+    }
+
+    /// `akAggressor`: for an object's spell the actor behind it, for its arrow nobody.
+    public var scriptAggressor: ReferenceKey? {
+        guard isFromObject else { return aggressor }
+        return delivery == .spell ? cause : nil
+    }
+
+    /// `akProjectile`, which the arrow of an object leaves out.
+    public var scriptProjectile: FormID? {
+        isFromObject && delivery == .ranged ? nil : projectile
     }
 
     /// How the blow arrived: a projectile with no source form is a spell, any other
