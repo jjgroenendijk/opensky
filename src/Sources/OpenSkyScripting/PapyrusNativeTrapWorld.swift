@@ -102,19 +102,23 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
     /// A trap hit names no attacker of its own, so the cause stored on the trap
     /// (`akTrap`) by `SetActorCause` counts as the attacker
     /// (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause). The blame comes before the
-    /// damage, because a deadly hit still records the assault.
+    /// damage, because a deadly hit still records the assault. The death itself has no killer.
     static func blameCause(
         _ call: PapyrusNativeCall, world: any PapyrusWorldBridge, actor: ReferenceKey,
         damage: Float
     ) {
         guard
             let bridge = world as? PapyrusWorldStateBridge,
-            let trapWorld = bridge.ports.trapWorld,
+            let trapWorld = bridge.ports.trapWorld
+        else { return }
+        if
             let handle = objectArgument(call, at: 0),
             let trap = world.referenceKey(for: handle),
             let cause = bridge.actorCause(of: trap), cause != actor
-        else { return }
-        trapWorld.noteTrapHit(on: actor, by: cause, damage: damage)
+        {
+            trapWorld.noteTrapHit(on: actor, by: cause, damage: damage)
+        }
+        trapWorld.noteStrikeWithoutKiller(on: actor)
     }
 
     static func vector(_ call: PapyrusNativeCall, from index: Int) -> SIMD3<Float>? {

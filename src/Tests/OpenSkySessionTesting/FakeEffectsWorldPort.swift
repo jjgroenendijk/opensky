@@ -60,6 +60,7 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var incomingStaggerCalls: [(strength: Float, actor: ReferenceKey)] = []
     public var incomingStaggerResult: Float = 0
     public var noteTrapHitCalls: [NoteTrapHitCall] = []
+    public var noteStrikeWithoutKillerCalls: [ReferenceKey] = []
     public var setMotionTypeCalls: [(motionType: ReferenceMotionType, reference: ReferenceKey)] = []
     public var setMotionTypeResult = false
     public var resetReferenceCalls: [(reference: ReferenceKey, target: ReferenceKey?)] = []
@@ -461,6 +462,10 @@ nonisolated extension FakeEffectsWorldPort {
 
     public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         noteTrapHitCalls.append(NoteTrapHitCall(victim: victim, cause: cause, damage: damage))
+    }
+
+    public func noteStrikeWithoutKiller(on victim: ReferenceKey) {
+        noteStrikeWithoutKillerCalls.append(victim)
     }
 
     public func setMotionType(

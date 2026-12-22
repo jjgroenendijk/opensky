@@ -98,6 +98,7 @@ struct PapyrusNativeTrapMotionTests {
         }
         blame()
         #expect(trapWorld.trapHits.isEmpty)
+        #expect(trapWorld.struckWithoutKiller == [victim], "without a cause too")
         fixture.session.bridge.causeTracking.setActorCause(.player, on: fixture.key)
         blame()
         #expect(trapWorld.trapHits.map(\.victim) == [victim])
