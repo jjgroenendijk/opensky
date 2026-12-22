@@ -82,6 +82,33 @@ public enum NIFBlockFixture: Sendable {
         return out
     }
 
+    /// One quadratic key: its value and its two tangents have the same number of floats.
+    public struct QuadraticKey {
+        let time: Float
+        let value: [Float]
+        let arriving: [Float]
+        let leaving: [Float]
+
+        public init(time: Float, value: [Float], arriving: [Float], leaving: [Float]) {
+            self.time = time
+            self.value = value
+            self.arriving = arriving
+            self.leaving = leaving
+        }
+    }
+
+    /// The same group with quadratic keys: time, value, arriving tangent, leaving tangent.
+    public static func quadraticKeyGroup(_ keys: [QuadraticKey]) -> Data {
+        var out = Data()
+        out.appendUInt32(UInt32(keys.count))
+        out.appendUInt32(2)
+        for key in keys {
+            out.appendFloat32(key.time)
+            out.append(floats(key.value + key.arriving + key.leaving))
+        }
+        return out
+    }
+
     /// `NiPathInterpolator`. Flags 0x10 is constant velocity.
     public static func pathInterpolator(
         flags: UInt16,

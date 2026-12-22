@@ -5,15 +5,31 @@ import Foundation
 import OpenSkyFormatsCore
 public import simd
 
-/// One interpolation key. Quadratic tangents and TBC values are read past and
-/// not kept: OpenSky samples every key type linearly.
+/// One interpolation key. TBC values are read past and not kept, so those keys sample
+/// linearly.
 nonisolated public struct NIFKey<Value: Equatable & Sendable>: Equatable, Sendable {
     public let time: Float
     public let value: Value
+    /// Set for a quadratic key only.
+    public let tangents: NIFKeyTangents<Value>?
 
-    public init(time: Float, value: Value) {
+    public init(time: Float, value: Value, tangents: NIFKeyTangents<Value>? = nil) {
         self.time = time
         self.value = value
+        self.tangents = tangents
+    }
+}
+
+/// The slopes of a quadratic key, each as a change over the whole span on its side.
+nonisolated public struct NIFKeyTangents<Value: Equatable & Sendable>: Equatable, Sendable {
+    /// Over the span that ends at the key; first in the file.
+    public let arriving: Value
+    /// Over the span that starts at the key.
+    public let leaving: Value
+
+    public init(arriving: Value, leaving: Value) {
+        self.arriving = arriving
+        self.leaving = leaving
     }
 }
 
@@ -91,16 +107,17 @@ nonisolated public struct NIFTransformData: Equatable, Sendable {
         for _ in 0 ..< count {
             let time = try reader.readFloat32()
             let value = try read(&reader)
+            var tangents: NIFKeyTangents<Value>?
             switch type {
             case .quadratic:
-                _ = try read(&reader)
-                _ = try read(&reader)
+                let arriving = try read(&reader)
+                tangents = try NIFKeyTangents(arriving: arriving, leaving: read(&reader))
             case .tbc:
                 reader.skip(12)
             case .linear, .constant, .xyzRotation:
                 break
             }
-            keys.append(NIFKey(time: time, value: value))
+            keys.append(NIFKey(time: time, value: value, tangents: tangents))
         }
         return keys
     }
