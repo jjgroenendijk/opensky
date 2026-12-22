@@ -14,7 +14,12 @@ lets the player change it.
 ## A quest's own flag
 
 Each quest has its own tracked flag. The journal's `ToggleQuestActiveStatus` call flips it, and
-so does the script function that sets a quest active. The flag is kept in the save.
+so does the script function `Quest.SetActive`. The flag is kept in the save.
+
+`SetActive` makes no checks: it works on a stopped, a completed, a type 0, and a miscellaneous
+quest. It shows no notice, plays no sound, and does not change the misc switch below. The change
+alone does not make the quest part of the save. The flag is saved with the quest's other flags once
+one of those has changed, which is always so for a quest that has started.
 
 ## The misc switch
 
@@ -22,15 +27,13 @@ There is one more switch, for all misc quests (type 6) together. It is not kept 
 per objective.
 
 - The journal's "Miscellaneous" row is that switch. When the player toggles the row, the movie
-
   flips the row's `active` and calls `ToggleShowMiscObjectives(active)`. The game stores the
   value as it is. It plays the sound `UIQuestActive` when the switch turns on and
   `UIQuestInactive` when it turns off.
-
 - The row does not change any misc quest's own flag. In the misc objective list, the toggle
   sends `ToggleQuestActiveStatus` for the objective's own quest.
 - A new game starts with the switch on. The save keeps it, and a save without a value loads it
-
+  as on.
 - A misc target is drawn only when its own quest is tracked and the switch is on. So with the
   row off, every misc marker hides. With it on again, the markers of the misc quests that are
   tracked come back ([objective targets](../formats/quest-records.md#objective-targets)).

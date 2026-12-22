@@ -81,6 +81,12 @@ fields are present. The table uses the Creation Kit's order:
 | from event | `ALFE` + `ALFD` | both |
 | none | none | filled by script, by `ALFI`, or by conditions |
 
+`ALCA` holds the target alias in its low 16 bits. Bit `0x80000000` means "create in" and not "create
+at". `ALCL` is the level of the created actor: 0 easy, 1 medium, 2 hard, 3 very hard, 4 none (xEdit
+`wbDefinitionsTES5.pas`). It changes only [the roll of a leveled
+list](../quests/alias-fills.md#create-reference-to-object). Over the whole load order, 682 aliases
+have 0, 182 have 1, 68 have 2, 29 have 3, and 7 have 4. All 355 near aliases have `ALNT` 0.
+
 ## Decode rules
 
 `SCHR`, `SCTX`, and `QNAM` inside a log entry are old fields that xEdit marks unused
