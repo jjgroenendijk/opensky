@@ -2,11 +2,14 @@
 // its posed ragdoll bones or else its movement capsule.
 
 @testable import OpenSkyActorAdapters
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyRenderCore
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -81,6 +84,37 @@ struct ActorCameraBodiesAdapterTests {
         let bodies = session.actorCameraBodies.first?.bodies ?? []
         #expect(bodies.count == 1)
         #expect(bodies.first?.radius == 6)
+    }
+
+    /// Looks go out in every camera, with the player's least alpha on the player.
+    @Test func magicAndScriptsGiveAnActorALook() {
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.npc, feet: SIMD3(0, -80, 0))
+        ]
+        adapter.publish()
+        #expect(session.actorLooks.isEmpty)
+
+        session.movementModeValue = .fly
+        let bridge = FakePapyrusWorldStateBridgePort()
+        var scripted = ScriptedReferenceState()
+        scripted.setValue(ScriptedStateName.alpha, 0.5)
+        scripted.setFlag(ScriptedStateName.alphaFades, true)
+        bridge.scriptedStateResult = scripted
+        host.fakeScripts.bridge = bridge
+        let values = FakeActorValueRuntimePort()
+        values.valueResult = 40
+        host.fakeActorValues.runtime = values
+        host.fakeActorWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.npc, subject: .player
+        )
+        adapter.publish()
+        var look = ActorCameraFade.Look()
+        look.invisibility = 40
+        look.scriptAlpha = 0.5
+        look.scriptFades = true
+        #expect(session.actorLooks[Self.formID] == look)
+        look.minimumAlpha = ActorCameraFade.playerMinimumAlpha
+        #expect(session.actorLooks[0x14] == look)
     }
 
     @Test func aFreeCameraPublishesNothing() {

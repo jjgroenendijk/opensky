@@ -1,11 +1,15 @@
 // Publishes the collision bodies of the living actors near the camera, which the actor
-// camera fade sweeps against (docs/skyrim/camera/actor-camera-fade.md#which-actor-fades).
+// camera fade sweeps against, and what each actor's magic and scripts do to its drawn
+// alpha (docs/skyrim/camera/actor-camera-fade.md).
 
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
+import OpenSkyPlayer
 import OpenSkyRenderCore
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -15,10 +19,12 @@ public import simd
 /// What `ActorCameraBodiesAdapter` reads from the session.
 @MainActor
 public protocol ActorCameraBodiesHost: AnyObject, SendableMetatype {
+    var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var mountWorld: any MountWorldPort { get }
     var ragdoll: any RagdollPort { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
 }
@@ -41,6 +47,8 @@ public final class ActorCameraBodiesAdapter {
     /// its animation holds them, or its movement capsule when it has no ragdoll.
     func publish() {
         guard let session = game.gameSession else { return }
+        let actors = game.actorWorld.combatActors()
+        session.actorLooks = looks(of: actors)
         guard session.movementMode.isPlayerControlled else {
             session.actorCameraBodies = []
             return
@@ -49,7 +57,7 @@ public final class ActorCameraBodiesAdapter {
         let eye = session.freeFlyCamera.position
         let range = simd_distance(feet, eye) + Self.reach
         let mount = game.mountWorld.riddenMount
-        session.actorCameraBodies = game.actorWorld.combatActors().compactMap { actor in
+        session.actorCameraBodies = actors.compactMap { actor in
             guard
                 actor.key != .player, actor.key != mount, !actor.isDead,
                 simd_distance(actor.feet, feet) < range
@@ -57,6 +65,40 @@ public final class ActorCameraBodiesAdapter {
             return candidate(for: actor)
         }
         .sorted { $0.formID < $1.formID }
+    }
+
+    /// The actors whose drawn alpha their magic or a script changes. Every loaded actor is
+    /// at the high process level, the only one whose alpha the game sets.
+    private func looks(
+        of actors: [CombatActorObservation]
+    ) -> [UInt32: ActorCameraFade.Look] {
+        var looks: [UInt32: ActorCameraFade.Look] = [:]
+        if var player = look(of: .player) {
+            player.minimumAlpha = ActorCameraFade.playerMinimumAlpha
+            looks[PlayerBody.referenceFormID] = player
+        }
+        for actor in actors where actor.key != .player {
+            guard
+                let look = look(of: actor.key),
+                let entry = game.streamer.referenceEntry(key: actor.key)
+            else { continue }
+            looks[entry.formID.rawValue] = look
+        }
+        return looks
+    }
+
+    private func look(of key: ReferenceKey) -> ActorCameraFade.Look? {
+        let scripted = game.scripts.bridge?.scriptedState(of: key)
+        let alpha = scripted?.value(ScriptedStateName.alpha)
+        let invisibility = game.actorWorld.actorValueHolder(for: key).flatMap {
+            game.actorValues.runtime?.value(at: ActorValueIndex.invisibility, on: $0)
+        } ?? 0
+        guard alpha != nil || invisibility > 0 else { return nil }
+        var look = ActorCameraFade.Look()
+        look.invisibility = invisibility
+        look.scriptAlpha = alpha
+        look.scriptFades = scripted?.flag(ScriptedStateName.alphaFades) == true
+        return look
     }
 
     private func candidate(for actor: CombatActorObservation) -> ActorCameraFade.Candidate? {

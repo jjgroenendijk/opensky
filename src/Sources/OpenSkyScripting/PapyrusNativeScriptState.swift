@@ -78,7 +78,6 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
 
     /// One `Actor` number a setter stores; the getter reads 0 until it is set.
     private static let scriptedValues: [(setter: String, getter: String?)] = [
-        ("SetAlpha", nil),
         ("SetVoiceRecoveryTime", "GetVoiceRecoveryTime"),
         (ScriptedStateName.criticalStage, nil)
     ]
@@ -91,6 +90,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
 
     public static func installScriptState(into registry: inout PapyrusNativeRegistry) {
         installDoingFavor(into: &registry)
+        installAlpha(into: &registry)
         // Landing requests are allowed by default, so the flag stores the refusal.
         scriptState(
             "Game",
@@ -151,6 +151,21 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         PapyrusNativeFunctions.ScriptStateLinksNatives.installOwnership(into: &registry)
         PapyrusNativeFunctions.ScriptStateLinksNatives.installPlayerControls(into: &registry)
         PapyrusNativeFunctions.ScriptStateLinksNatives.installAddedForms(into: &registry)
+    }
+
+    /// `SetAlpha(alpha, abFade = false)`: the actor's drawn alpha jumps without a fade.
+    private static func installAlpha(into registry: inout PapyrusNativeRegistry) {
+        scriptState("Actor", "SetAlpha", into: &registry) { call, bridge, key in
+            guard let alpha = float(call, at: 0), alpha.isFinite else {
+                return failure(call, "SetAlpha needs a finite number")
+            }
+            let fades = boolean(call, at: 1, default: false)
+            bridge.updateScriptedState(of: key) {
+                $0.setValue(ScriptedStateName.alpha, alpha)
+                $0.setFlag(ScriptedStateName.alphaFades, fades ? true : nil)
+            }
+            return .returned(.none)
+        }
     }
 
     private static func installScriptedForms(into registry: inout PapyrusNativeRegistry) {

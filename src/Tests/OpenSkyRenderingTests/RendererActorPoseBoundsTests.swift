@@ -5,6 +5,7 @@
 import Metal
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
+import OpenSkyRenderCore
 @testable import OpenSkyRendering
 import OpenSkyRenderResources
 import OpenSkyTagsTesting
@@ -63,6 +64,29 @@ struct RendererActorPoseBoundsTests {
         renderer.mergeInstanceDeltas()
         let live = try #require(renderer.instanceDeltas[Self.reference]) * Self.placement
         #expect(renderer.drawn(instance).bounds == seated.transformed(by: live).box)
+    }
+
+    /// The actor camera fade moves an actor's drawn alpha only while its bone sphere is in
+    /// the view, and starts again for a new model.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theCameraFadeAsksWhetherAnActorIsDrawn() throws {
+        let renderer = try Self.makeRenderer()
+        renderer.actorPoseBounds = [
+            Self.reference: BoundingSphere(center: .zero, radius: 60)
+        ]
+        // The identity projection shows only x and y from -1 to 1 and z from 0 to 1.
+        let frustum = Frustum(viewProjection: matrix_identity_float4x4)
+        #expect(renderer.actorDrawing(in: frustum)(Self.reference) == .outOfView)
+        #expect(renderer.actorDrawing(in: frustum)(0x999) == .noModel)
+
+        renderer.frameInput.instancePoses.scriptedPoses = [
+            Self.reference: matrix_identity_float4x4
+        ]
+        renderer.mergeInstanceDeltas()
+        #expect(renderer.actorDrawing(in: frustum)(Self.reference) == .inView)
+
+        renderer.actorPoseBounds = [:]
+        #expect(renderer.actorDrawing(in: frustum)(Self.reference) == .inView)
     }
 
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
