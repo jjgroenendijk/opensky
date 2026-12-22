@@ -27,7 +27,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldConditions
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 import simd
 

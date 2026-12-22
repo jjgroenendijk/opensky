@@ -29,9 +29,10 @@ Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.
 - An actor inside the place starts at once. Inside means within the radius plus
   `fSandBoxRadiusHysteresis`, and between `fSandboxCylinderBottom` below and
   `fSandboxCylinderTop` above the centre. An actor outside walks in first.
-- After a walk, the actor stands for a Wandering activity. When the idle runtime gave it an
-  idle marker, it uses the marker for an IdleMarker activity instead. A marker that the idle
-  runtime gives during a Wandering activity ends it and starts an IdleMarker activity.
+- After a walk to a random point, the actor stands for a Wandering activity. When the idle
+  runtime gave it an idle marker, it uses the marker for an IdleMarker activity instead. A
+  marker that the idle runtime gives during a Wandering activity ends it and starts an
+  IdleMarker activity.
 - A walk that fails starts a Wandering activity where the actor stands. The wiki says the
   procedure never completes, so a point the actor cannot reach does not end it.
 - When an activity ends, the actor leaves its marker and walks to a new random point. The
@@ -53,6 +54,14 @@ Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.
   Sleeping, or Furniture activity, then stands and walks on. Only the seat just used is left
   out, so the actor can go from one seat to another.
 
+## Wandering
+
+During one Wandering activity the actor walks more than once. After each walk it waits a random time
+from 0 to (100 - Energy) / 2 real seconds, and then walks to a new random point. This Energy is the
+one of the NPC record, not the package's input. With Energy 50 the wait is 0 to 25 s. The direction
+of a walk is within 45 degrees of the way back to the centre. Its distance is random, up to the
+radius.
+
 ## A centre that moves
 
 The centre follows its reference. The actor counts at its own position, or at the seat it uses. When
@@ -60,6 +69,19 @@ that is outside the place and no path runs, the actor stops its activity, gets u
 centre. The walk ends within the area radius, but at least 35 units. Furniture that is still inside
 the place keeps its user. A running path is replaced when its goal is outside the radius plus
 `fSandBoxRadiusHysteresis` (50).
+
+There is no wait after the walk back. What comes next depends on what the actor did before it:
+
+- It had no activity yet: it picks one from the list at once.
+- It wandered: it wanders on. The clock of that activity starts again from 0, with the same length.
+- It used a seat, a bed, or an idle marker: getting up keeps the place reserved for 5 s. When the
+  actor arrives later, or another actor took the place, it picks a new activity at once, and that
+  place is left out. While the place is still reserved, the actor keeps the old activity with a new
+  clock.
+- The centre moved along its chain: the actor picks from a new list at once.
+
+An actor below the High [level](ai-process-levels.md) walks back only when it is outside the place.
+In a cell that is not attached, it can be put there directly.
 
 The centre can also go along a chain. The first centre needs a link without a keyword to another
 reference, and a patrol idle time (`XPRD`). The sandbox reads that time once, at its start, and

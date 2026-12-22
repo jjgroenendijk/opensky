@@ -5,7 +5,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyWorldConditionFunctions
-public import OpenSkyWorldInterface
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PackageCoordinator {

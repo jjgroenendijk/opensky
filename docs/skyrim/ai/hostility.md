@@ -118,6 +118,10 @@ reaction is worked out on every call and nothing is stored.
 - The values are unknown, neutral, enemy, ally, and friend.
 - A record has one direction. A's record about B is not B's record about A.
 - No timer ends a stored reaction. It stays until something clears it.
+- When the observer leaves the High level, all its records are deleted.
+- When the other actor leaves the High level, the observer keeps its record but does not use it.
+  When that actor returns, the old value counts again, unless a reset cleared it.
+- A record goes when the other actor no longer exists.
 - A second, short cache keeps the yes or no answer to "is hostile", only for the same instant of
   game time, which is one frame.
 
@@ -138,12 +142,22 @@ A full reset of an actor happens when:
 - the actor is the player, and an actor's own "angry with the player" mark changes. That happens
   when combat with the player or an alarm about the player starts or stops, and when the marked
   actor dies or is resurrected;
-- the actor is the player, and a Disguise effect on the player starts or ends.
+- the actor is the player, and a Disguise effect starts or ends.
 
-A Disguise works for the player only, and does nothing for an NPC that has it. At its start the
-effect's target is stored as the player's disguise, the player gets one full reset, and a target
-that is hostile to the player stops combat. At its end the disguise is cleared and the player gets a
-full reset, but only when the stored actor is still the one of this effect.
+A Disguise makes others judge the player as if the player were the effect's target. The caster is
+not checked. At its start the target is stored as the player's disguise, the player gets one full
+reset, and a target that is hostile to the player stops combat. While it is stored:
+
+- An observer that judges the player reads the factions and the relationship of the stored actor.
+  The tests that belong to the player alone are skipped: the "player is an enemy" mark of a faction,
+  and the "angry with the player" mark.
+- The stored actor itself has the reaction Ally to the player.
+- An effect on the player stores the player, so nothing changes.
+- When the stored actor no longer exists, the normal rules apply.
+
+There is one disguise at a time, and a new one replaces it. At the end of an effect the disguise is
+cleared and the player gets a full reset, but only when the stored actor is still the one of this
+effect. No effect in the masters has this type.
 
 | Cause | What is cleared |
 | --- | --- |

@@ -5,6 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
 import OpenSkyWorldInterface

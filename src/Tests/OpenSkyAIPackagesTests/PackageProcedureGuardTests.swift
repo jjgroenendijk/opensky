@@ -155,7 +155,8 @@ struct PackageProcedureGuardTests {
     /// The first search at a point reaches as far as the largest of the three distances,
     /// the edge included, flat and in height.
     @Test(arguments: [
-        (SIMD3<Float>(900, 0, 900), true), ([901, 0, 0], false), ([0, 0, -901], false)
+        (SIMD3<Float>(900, 0, 900), true), (SIMD3<Float>(901, 0, 0), false),
+        (SIMD3<Float>(0, 0, -901), false)
     ])
     func theFirstSearchRunsRoundThePoint(intruder: SIMD3<Float>, isFound: Bool) {
         var machine = guardMachine()

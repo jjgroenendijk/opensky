@@ -151,7 +151,7 @@ extension AIWorldAdapter {
             _ actor: ReferenceKey,
             to point: SIMD3<Float>
         ) -> NPCMoveCommandResult {
-            PackageSteps(owner: self).moveActor(actor, to: point)
+            AIPackageSteps(owner: self).moveActor(actor, to: point)
         }
 
         public func stopActor(_ actor: ReferenceKey) -> Bool {
@@ -177,7 +177,7 @@ extension AIWorldAdapter {
         public func packagePlace(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
-            PackageSteps(owner: self).packagePlace(
+            AIPackageSteps(owner: self).packagePlace(
                 of: location,
                 actor: actor,
                 aliasQuest: aliasQuest
@@ -219,7 +219,7 @@ extension AIWorldAdapter {
         }
 
         public func packageProcedure(_ event: PackageScriptEvent) {
-            PackageSteps(owner: self).packageProcedure(event)
+            AIPackageSteps(owner: self).packageProcedure(event)
         }
 
         public func packageLeveledRoll(of actor: ReferenceKey, base: FormID) -> LeveledRoll? {
@@ -329,36 +329,34 @@ extension AIWorldAdapter.Worlds: AINavigationWorld {}
 extension AIWorldAdapter.Worlds: NPCAnimationWorld {}
 extension AIWorldAdapter.Worlds: AIWorldPort {}
 
-extension AIWorldAdapter.Worlds {
-    /// Moves package actors and runs package procedures.
-    struct PackageSteps {
-        let owner: AIWorldAdapter.Worlds
+/// Moves package actors and runs package procedures.
+struct AIPackageSteps {
+    let owner: AIWorldAdapter.Worlds
 
-        func moveActor(
-            _ actor: ReferenceKey,
-            to point: SIMD3<Float>
-        ) -> NPCMoveCommandResult {
-            let navigation = owner.navigation
-            return navigation.moveActor(actor, to: point)
-        }
+    func moveActor(
+        _ actor: ReferenceKey,
+        to point: SIMD3<Float>
+    ) -> NPCMoveCommandResult {
+        let navigation = owner.navigation
+        return navigation.moveActor(actor, to: point)
+    }
 
-        func packagePlace(
-            of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
-        ) -> PackagePlace? {
-            let packageMoves = owner.packageMoves
-            return packageMoves.packagePlace(of: location, actor: actor, aliasQuest: aliasQuest)
-        }
+    func packagePlace(
+        of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> PackagePlace? {
+        let packageMoves = owner.packageMoves
+        return packageMoves.packagePlace(of: location, actor: actor, aliasQuest: aliasQuest)
+    }
 
-        func packageProcedure(_ event: PackageScriptEvent) {
-            let packageActs = owner.packageActs
-            let packageMoves = owner.packageMoves
-            if event.unlocksDoors {
-                _ = packageActs.doorLocks.unlockOwnedDoors(of: event.actor)
-            }
-            if let idle = packageActs.runRecordEvent(event) {
-                packageMoves.playEventIdle(idle, on: event.actor)
-            }
-            packageMoves.packageProcedure(event)
+    func packageProcedure(_ event: PackageScriptEvent) {
+        let packageActs = owner.packageActs
+        let packageMoves = owner.packageMoves
+        if event.unlocksDoors {
+            _ = packageActs.doorLocks.unlockOwnedDoors(of: event.actor)
         }
+        if let idle = packageActs.runRecordEvent(event) {
+            packageMoves.playEventIdle(idle, on: event.actor)
+        }
+        packageMoves.packageProcedure(event)
     }
 }

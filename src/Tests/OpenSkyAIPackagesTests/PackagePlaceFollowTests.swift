@@ -2,11 +2,12 @@
 // along the chain of links (docs/skyrim/ai/sandbox.md).
 
 @testable import OpenSkyAIPackages
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
 import Testing
 
+@MainActor
 struct PackagePlaceFollowTests {
     private static let first = PackagePlaceReference(
         key: .plugin(name: "base.esm", objectID: 0x30), kind: .other

@@ -6,7 +6,7 @@ import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyPerception
-import OpenSkyPerceptionInterface
+@testable import OpenSkyPerceptionInterface
 import OpenSkyProgressionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface

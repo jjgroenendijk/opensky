@@ -82,10 +82,9 @@ struct ConditionActorSituationFunctionTests {
 
     /// `EatingRoot` runs `GetIsUsedItemType` on the food, which is no actor.
     @Test func aUsedFoodReadsItsItemType() throws {
+        let food = try #require(UsedItemResolution(item: Self.subject, recordType: "ALCH"))
         let uses = { (context: inout ConditionContext) in
-            context[resolution: UsedItemResolution.self] = UsedItemResolution(
-                item: Self.subject, recordType: "ALCH"
-            )
+            context[resolution: UsedItemResolution.self] = food
         }
         #expect(try Self.evaluate(247, equals: 1, parameter1: 17, uses) == .true)
         #expect(try Self.evaluate(247, equals: 0, parameter1: 16, uses) == .true)
