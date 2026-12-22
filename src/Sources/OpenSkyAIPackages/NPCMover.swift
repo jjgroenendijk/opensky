@@ -51,8 +51,8 @@ public struct NPCMover {
     var usesVelocityObstacles = false
     /// This step's heading from the velocity-obstacle steering, nil to follow the path.
     var steeredHeading: SIMD2<Float>?
-    /// The standing actors the current path was planned round.
-    var avoidedActors: Set<ReferenceKey> = []
+    /// The actors met on this walk, and when the path was planned round them.
+    var avoidance = NPCAvoidanceMemory()
     var bestWaypointDistance: Float = .greatestFiniteMagnitude
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
@@ -186,7 +186,7 @@ public struct NPCMover {
             // A horse that tows a cart and a static path have no avoidance and no stuck
             // rule: they push on into a body until the way is free.
             if !followsStaticPath, !world.towsCart(actor) {
-                avoidActors(world: world, emissions: &emissions)
+                avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
             }
             if state == .moving, !followsStaticPath {
                 recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)

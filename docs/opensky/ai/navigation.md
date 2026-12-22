@@ -101,7 +101,10 @@ original target. A second stall, or a failed search, gives up. There is no loop 
 
 ## Blocked walks
 
-OpenSky builds the avoid zones and the zone just ahead of a stuck walker. The stuck check is
+OpenSky builds the avoid zones and the zone just ahead of a stuck walker. A walker remembers the
+actors ahead of it, and plans again by the [game's rules](../../skyrim/ai/navigation.md#blocked-walks).
+When no path round them is found, it walks on along the old one. A plan round actors does not reset
+the stuck timer, because a held walker plans every second. The stuck check is
 OpenSky's own: two seconds without progress, one new search, then the walk gives up.
 
 ## Position and triggers

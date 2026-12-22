@@ -15,4 +15,16 @@ struct MovementRampCombatTests {
         #expect(combat.decelerationTime == 0.125)
         #expect(combat.angularAccelerationTime == 2)
     }
+
+    /// A time near 0 counts as 1 before the multiplier, so combat still halves it.
+    @Test func aTimeNearZeroCountsAsOne() {
+        let ramp = MovementRamp(
+            accelerationTime: 0, decelerationTime: 0.0001, angularAccelerationTime: -0.0001
+        )
+        let combat = ramp.inCombat(acceleration: 2, deceleration: 2, rotation: 2)
+        #expect(combat.accelerationTime == 0.5)
+        #expect(combat.decelerationTime == 0.5)
+        #expect(combat.angularAccelerationTime == 0.5)
+        #expect(MovementRamp.counted(4) == 4)
+    }
 }

@@ -18,13 +18,11 @@ struct NPCAvoidanceTests {
         NPCNeighbour(key: other, position: SIMD2(x, y), radius: 20)
     }
 
-    /// A standing actor ahead on the path gets a zone; one behind, one moving, and one out
-    /// of watch range do not.
-    @Test func onlyStandingActorsAheadGetAZone() {
+    /// An actor ahead on the path gets a zone; one behind and one out of watch range do not.
+    @Test func onlyWatchedActorsAheadGetAZone() {
         let path: [SIMD2<Float>] = [SIMD2(200, 0), SIMD2(200, 200)]
         let actors = [
             Self.neighbour(150, 0), Self.neighbour(-50, 0), Self.neighbour(200, 100),
-            NPCNeighbour(key: Self.other, position: SIMD2(100, 0), radius: 20, speed: 80),
             Self.neighbour(200, 900)
         ]
         let walker = NPCNeighbour(key: Self.other, position: .zero, radius: 20)

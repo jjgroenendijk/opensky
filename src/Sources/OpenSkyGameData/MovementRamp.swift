@@ -13,10 +13,15 @@ nonisolated public struct MovementRamp: Equatable, Sendable {
         self.angularAccelerationTime = angularAccelerationTime
     }
 
+    /// A time whose size is at most 0.0001 counts as 1.
+    public static func counted(_ time: Float) -> Float {
+        abs(time) <= 0.0001 ? 1 : time
+    }
+
     /// The times in combat pathing, where each rate is multiplied by its setting.
     public func inCombat(acceleration: Float, deceleration: Float, rotation: Float) -> Self {
         func shorter(_ time: Float, _ mult: Float) -> Float {
-            mult > 0 ? time / mult : time
+            mult > 0 ? Self.counted(time) / mult : time
         }
         return Self(
             accelerationTime: shorter(accelerationTime, acceleration),
