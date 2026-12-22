@@ -21,8 +21,9 @@ ragdoll's joints ([ragdoll joint solver](ragdoll-solver.md)).
 
 ## Which bodies simulate
 
-A body simulates only with a known simulated motion system and a positive, finite mass. An unknown
-byte becomes static.
+A body simulates only with a motion number that moves and a positive, finite mass
+([motion numbers](../../skyrim/formats/nif-rigid-body.md#a-body-is-simulated-when-it-has-mass)). An
+unknown byte becomes static.
 
 The cell build sends each player-solid `bhkRigidBody` to one of two places:
 

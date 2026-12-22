@@ -87,7 +87,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         _ body: NIFCollisionBody, of model: NIFCollisionModel, placement: CellCollisionPlacement
     ) -> Bool {
         if placement.hasScriptedMotion {
-            guard placement.motionType == .dynamic, !body.dynamics.hasMass else { return false }
+            guard placement.motionType == .dynamic, !body.dynamics.canBecomeDynamic
+            else { return false }
         }
         guard body.carrier != .shapePhantom else { return false }
         return body.isFixed || (placement.isStatic && model.hasHavokFlag)
@@ -154,14 +155,14 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
     }
 
-    /// Which bodies simulate: the model's own choice, every body with mass after
+    /// Which bodies simulate: the model's own choice, every body with a movable mass after
     /// `SetMotionType(Motion_Dynamic)`, or none after `Motion_Keyframed`.
     nonisolated private static func simulates(
         under motionType: ReferenceMotionType?
     ) -> (NIFCollisionBody) -> Bool {
         switch motionType {
         case nil: { $0.dynamics.isSimulated }
-        case .dynamic: { $0.dynamics.hasMass }
+        case .dynamic: { $0.dynamics.canBecomeDynamic }
         case .keyframed: { _ in false }
         }
     }

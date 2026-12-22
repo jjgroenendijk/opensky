@@ -24,7 +24,7 @@ struct RagdollSelfCollisionRealDataTests {
         let root = try #require(RealDataEnvironment.dataRoot)
         let vfs = VirtualFileSystem(root: root)
         let model = try NIFCollisionLibrary(fileSystem: vfs).model(path: Self.skeletonMesh)
-        for body in model.bodies where body.dynamics.isSimulated {
+        for body in model.bodies where body.dynamics.canBecomeDynamic {
             let name = body.targetName ?? ""
             // Every body is on SKYL_BIPED with no No Collision bit, in group 0.
             #expect(body.worldFilter.layer == 8, "\(name) is not on the biped layer")
