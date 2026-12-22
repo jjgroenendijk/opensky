@@ -7,6 +7,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeSleepWaitMenuPort: SleepWaitMenuPort {
     public var openCalls: [(sleeping: Bool, bed: FormID?)] = []
     public var openResult = false
+    public var stopRestCallCount = 0
 
     public init() {}
 }
@@ -16,5 +17,9 @@ nonisolated extension FakeSleepWaitMenuPort {
     public func open(sleeping: Bool, bed: FormID?) -> Bool {
         openCalls.append((sleeping: sleeping, bed: bed))
         return openResult
+    }
+
+    public func stopRest() {
+        stopRestCallCount += 1
     }
 }

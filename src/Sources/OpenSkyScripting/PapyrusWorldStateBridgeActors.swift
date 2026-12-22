@@ -116,7 +116,13 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
 
     @discardableResult
     public func startActorCombat(_ key: ReferenceKey, target: ReferenceKey) -> Bool {
-        bridge.natives.actor.combatRuntime?()?.startCombat(key, with: target) ?? false
+        guard
+            bridge.natives.actor.combatRuntime?()?.startCombat(key, with: target) == true
+        else { return false }
+        if target == .player {
+            bridge.natives.actor.stopPlayerRest?()
+        }
+        return true
     }
 
     @discardableResult
