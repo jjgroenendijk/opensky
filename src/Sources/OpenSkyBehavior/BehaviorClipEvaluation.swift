@@ -53,6 +53,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
         state.isHeldAtStart = held && !wasSeeded
         let advance = held
             ? 0 : step(generator, bound: bound, window: window, deltaTime: deltaTime)
+        let afterEnd = play.pieceAfterEnd(
+            at: state.localTime, advance: advance, deltaTime: deltaTime
+        )
         state.previousLocalTime = state.localTime
         var travel = advanceTime(&state, by: advance, play: play, bound: bound)
         let jumped = !held && applySyncPhase(
@@ -76,8 +79,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
         // place. A jump in time is not walking either.
         let frame = jumped || generator.ignoresMotion ? nil : clip.referenceFrame
         let motion = frame?.motion(
-            from: window.start + state.previousLocalTime,
-            to: window.start + state.localTime,
+            from: window.start + (afterEnd?.start ?? state.previousLocalTime),
+            to: window.start + (afterEnd?.end ?? state.localTime),
             loops: travel.loops,
             window: window.start ... window.start + window.length
         ) ?? .identity
@@ -338,4 +341,16 @@ nonisolated struct BehaviorClipPlay {
     let generator: HKBClipGenerator
     let clip: any BehaviorClip
     let window: BehaviorClipWindow
+
+    /// The piece whose travel an ended play-once clip repeats, as long as the update and at the
+    /// clip's own speed (docs/skyrim/animation/behavior-clips.md#clip-triggers-and-annotations).
+    func pieceAfterEnd(at time: Float, advance: Float, deltaTime: Float) -> BehaviorClipLeg? {
+        guard generator.mode == 0, generator.continuesMotion, advance != 0 else { return nil }
+        let piece = min(max(deltaTime, 0), window.length)
+        if advance > 0 {
+            guard time >= window.length else { return nil }
+            return BehaviorClipLeg(start: window.length - piece, end: window.length)
+        }
+        return time <= 0 ? BehaviorClipLeg(start: piece, end: 0) : nil
+    }
 }
