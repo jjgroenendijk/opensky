@@ -32,6 +32,9 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// The events the graph flags as sync points (`hkbEventInfo` flag 0x2).
     public let syncPointIDs: Set<Int>
     static let syncPointFlag: UInt32 = 0x2
+    /// The events the graph flags as silent (`hkbEventInfo` flag 0x1), which no clip raises.
+    let silentIDs: Set<Int>
+    static let silentFlag: UInt32 = 0x1
 
     /// Raised but not yet promoted into an update.
     public private(set) var pending: [BehaviorEvent] = []
@@ -57,9 +60,13 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
             byName[name.lowercased()] = index
         }
         indexByName = byName
-        syncPointIDs = Set((data?.eventFlags ?? []).indices.filter { index in
-            (data?.eventFlags[index] ?? 0) & Self.syncPointFlag != 0
-        })
+        let flags = data?.eventFlags ?? []
+        syncPointIDs = Self.ids(in: flags, with: Self.syncPointFlag)
+        silentIDs = Self.ids(in: flags, with: Self.silentFlag)
+    }
+
+    private static func ids(in flags: [UInt32], with flag: UInt32) -> Set<Int> {
+        Set(flags.indices.filter { flags[$0] & flag != 0 })
     }
 
     /// True when the graph declares an event spelled exactly `name`, case included.

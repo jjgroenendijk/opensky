@@ -58,7 +58,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let jumped = !held && applySyncPhase(
             &state, window: window, justSeeded: !wasSeeded,
             anchored: graph.pendingSyncAnchor.flatMap {
-                graph.clipPlayback.syncPoints(of: clip, window: window).time(at: $0)
+                graph.clipPlayback.syncPoints(of: play).time(at: $0)
             }
         )
         if jumped {
@@ -224,13 +224,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         graph.markReached(arrayTarget)
         for trigger in array.triggers {
-            // `m_relativeToEndOfClip` offsets are negative (`MT_JumpLand`'s
-            // `JumpLandEnd` is -0.8), so add them to the window length. Subtracting
-            // put the trigger past the end, and the graph never left `JumpLandState`.
-            let at = trigger.relativeToEndOfClip
-                ? window.length + trigger.localTime
-                : trigger.localTime
-            for _ in 0 ..< travel.passes(at, acyclic: trigger.acyclic) {
+            let passes = travel.passes(trigger.time(in: window), acyclic: trigger.acyclic)
+            for _ in 0 ..< passes {
                 raise(trigger)
             }
         }
@@ -239,12 +234,17 @@ nonisolated extension BehaviorGraphInstance.Clips {
     private func raise(_ trigger: HKBClipTrigger) {
         let payload = graph.payload(at: trigger.event.payload)
         guard let prefix = graph.nodeMemory.syncTrackPrefix else {
-            graph.events.raise(id: trigger.event.id, payload: payload)
+            raiseUnlessSilent(id: trigger.event.id, payload: payload)
             return
         }
         if let name = graph.events.name(at: trigger.event.id) {
             raiseSynchronized(name, prefix: prefix, payload: payload)
         }
+    }
+
+    private func raiseUnlessSilent(id: Int, payload: String? = nil) {
+        guard !graph.events.silentIDs.contains(id) else { return }
+        graph.events.raise(id: id, payload: payload)
     }
 
     /// Inside a synchronized clip only this actor's half reaches the graph: an event with
@@ -254,9 +254,10 @@ nonisolated extension BehaviorGraphInstance.Clips {
         guard
             let own = SynchronizedClipEvents.ownEvent(
                 name, prefix: prefix, declares: { graph.events.declaresExactly($0) }
-            )
+            ),
+            let id = graph.events.index(of: own)
         else { return }
-        graph.events.raise(named: own, payload: payload)
+        raiseUnlessSilent(id: id, payload: payload)
     }
 
     /// The game's match of an annotation against the clip's own graph: the whole text, or
@@ -264,7 +265,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
     /// the listeners through `unboundEvents` with its whole text. Any other name is dropped,
     /// and kept in `unmatchedAnnotations`.
     private func raiseAnnotation(_ text: String, clipGenerator: String) {
-        if graph.events.raise(named: text) {
+        if let id = graph.events.index(of: text) {
+            raiseUnlessSilent(id: id)
             return
         }
         guard let dot = text.firstIndex(of: ".") else {
@@ -273,11 +275,13 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         let head = String(text[..<dot])
         let payload = String(text[text.index(after: dot)...])
-        if graph.events.raise(named: head, payload: payload) {
-            graph.unboundEvents.append(text)
-        } else {
+        guard let id = graph.events.index(of: head) else {
             noteUnmatched(text, clipGenerator: clipGenerator)
+            return
         }
+        guard !graph.events.silentIDs.contains(id) else { return }
+        graph.events.raise(id: id, payload: payload)
+        graph.unboundEvents.append(text)
     }
 
     private func noteUnmatched(_ text: String, clipGenerator: String) {
@@ -286,8 +290,6 @@ nonisolated extension BehaviorGraphInstance.Clips {
         ))
     }
 
-    /// Raises each clip annotation the update stepped over, by name, measured from the
-    /// window start (`raiseAnnotation`).
     private func clipPose(
         _ clip: any BehaviorClip, samples: [HKABoneTransformSample], mirror: BehaviorMirror?
     ) -> BehaviorPose {
@@ -302,10 +304,14 @@ nonisolated extension BehaviorGraphInstance.Clips {
         )
     }
 
+    /// Raises each clip annotation the update stepped over, by name, measured from the
+    /// window start (`raiseAnnotation`).
     private func fireAnnotations(_ play: BehaviorClipPlay, travel: BehaviorClipTravel) {
         let (clip, window) = (play.clip, play.window)
         let clipGenerator = play.generator.node.name ?? ""
-        guard !graph.nodeMemory.mutesClipAnnotations else { return }
+        guard !graph.nodeMemory.mutesClipAnnotations, !play.generator.skipsAnnotations else {
+            return
+        }
         for annotation in clip.annotations {
             let at = annotation.time - window.start
             for _ in 0 ..< travel.passes(at) {
@@ -316,6 +322,14 @@ nonisolated extension BehaviorGraphInstance.Clips {
                 }
             }
         }
+    }
+}
+
+nonisolated extension HKBClipTrigger {
+    /// The trigger's time in `window`. An offset from the end is negative, so it is added:
+    /// `MT_JumpLand` has `JumpLandEnd` at -0.8.
+    func time(in window: BehaviorClipWindow) -> Float {
+        relativeToEndOfClip ? window.length + localTime : localTime
     }
 }
 
