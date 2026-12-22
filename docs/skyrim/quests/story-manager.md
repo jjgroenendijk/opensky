@@ -24,7 +24,8 @@ for that code in tree order, and each node's children in sibling order:
 1. A node whose conditions fail is skipped with its whole subtree.
 2. An event or branch node tries its children in order until one consumes the event.
 3. A quest node tries its quests. A quest may start when all of these hold:
-   - it is not starting, running, or stopping, and this event did not start it already;
+   - it is not starting, running, or stopping, and this event did not start it already. A quest
+     counts as starting once its aliases have filled;
    - its reset wait has passed;
    - it is not a "Run Once" quest that this node started before;
    - its own story-manager conditions (`QUST` after `NEXT`) pass.
@@ -53,9 +54,10 @@ The node may start it again from day 3.5.
 
 ### Do all before repeating
 
-With flag 0x10000 the node skips every quest it has started before. When nothing could start,
-and no quest the node started has a reset wait, the node forgets those starts and tries once
-more. So each quest runs once before any runs a second time.
+With flag 0x10000 the node skips every quest it has started before. When nothing could start, and no
+quest the node started has a reset wait, the node forgets those starts and tries once more. So each
+quest runs once before any runs a second time. A start with a reset wait is never forgotten in this
+way.
 
 Flag 0x02, "warn if no child quest started", has no known effect in the game.
 
@@ -77,31 +79,27 @@ the keyword ([conditions](../scripting/conditions.md)). Outside a walk, both fai
 
 ## Events and their data
 
-The data of each event comes from its Creation Kit wiki page, such as
-<https://ck.uesp.net/wiki/Kill_Actor_Event>. The wiki lists the data in order, not by member.
-The data members follow the order of the list: the references `R1` and `R2`, the locations `L1`,
-the forms `F1`, and the numbers `V1` and `V2`. The vanilla nodes and quests agree with this: the
-`KILL` quests read `V1` and the `KILL` nodes read `V2`, the `AIPL` nodes test the owner in
-`R2`, and the `CRFT` quests compare `O1` with item base forms. So the `KILL` mapping below is
-confirmed by the data, not only by the list order.
+Each event has a Creation Kit wiki page, such as <https://ck.uesp.net/wiki/Kill_Actor_Event>. The
+wiki lists the data in order, without the member names. The vanilla nodes show the members: the
+`KILL` nodes test the player in `R2`, and the `AIPL` nodes test a container base in `R2`.
 
 | Code | When | Data |
 | --- | --- | --- |
-| `KILL` | An actor dies | `R1` killer, `R2` victim, `L1` victim's location, `V1` crime status, `V2` victim's rank toward the killer |
+| `KILL` | An actor dies | `R1` victim, `R2` killer, `L1` victim's location, `V1` crime status, `V2` victim's rank toward the killer |
 | `CLOC` | The player's location changes | `R1` player, `L1` old location, `L2` new location |
 | `SCPT` | A script calls `Keyword.SendStoryEvent()` | `K1` the keyword, `L1`, `R1`, `R2`, `V1`, `V2` from the call |
 | `SKIL` | A player skill gains a level | `R1` player, `V1` the skill's actor-value index |
 | `LEVL` | The player gains a level | `R1` player, `V1` the new level |
 | `CRFT` | The player crafts an item | `R1` player, `R2` workbench, `O1` the created base object |
-| `ASSU` | An assault is reported | `R1` attacker, `R2` victim |
-| `ADCR` | A crime costs crime gold | `R1` criminal, `R2` victim, `F1` crime faction, `V1` gold, `V2` crime type |
-| `ARRT` | The player accepts an arrest | `R1` guard, `R2` player, `V1` crime type |
+| `ASSU` | An assault is reported | `R1` victim, `R2` attacker, `V1` crime |
+| `ADCR` | A crime costs crime gold | `R1` victim, `R2` criminal, `F1` crime faction, `V1` gold, `V2` crime type |
+| `ARRT` | A guard is about to confront a criminal ([below](#the-arrest-event)) | `R1` guard, `R2` the criminal, who can be an NPC, `V1` crime type |
 | `JAIL` | The arrest sends the player to jail | `R1` guard, `F1` crime faction, `V1` bounty |
 | `ESJA` | The player leaves the jail cell without serving | `R1` player, `F1` crime faction |
 | `STIJ` | The player serves a sentence | `F1` crime faction, `V1` bounty, `V2` days |
 | `CAST` | The player casts a spell | `R1` player, `R2` aimed target, `F1` spell |
-| `AIPL` | The player takes, steals, pickpockets, or buys an item | `R1` source container, `R2` owner, `F1` item, `V1` acquire type |
-| `REMP` | The player drops, stores, or sells an item | `R1` container, `R2` owner, `F1` item, `V1` remove type |
+| `AIPL` | The player takes, steals, pickpockets, or buys an item | `R1` owner, `R2` source container, `L1` player's location, `F1` base item, `V1` acquire type ([below](#items-the-player-gets-and-drops)) |
+| `REMP` | The player drops an item | `R1` player, `R2` the dropped reference, `F1` base item, `V1` 4 |
 | `CHRR` | A script changes a relationship rank | `R1`, `R2` the actors, `V1` old rank, `V2` new rank |
 | `ADIA` | Two actors start a conversation | `R1` the speaker, `R2` the listener |
 | `AHEL` | An actor says hello in passing | `R1` the walker, `R2` the actor greeted |
@@ -113,13 +111,12 @@ confirmed by the data, not only by the list order.
 | `TRES` | The player enters a cell they may not be in, or a witness reports a trespass | `R1` the witness or none, `R2` player, `V1` the crime gold, 0 on entry |
 | `QSTR` | A script starts a stopped quest with `Start()` or `SetStage()` | `Q1` the quest |
 
-`KILL` crime status is 0 (not murder), 1 (murder), or 2 (murder that cost crime gold). A death
-is murder when the player struck the victim first ([crime](../crime/bounty.md)). The rank is the
-victim's rank toward the killer, 0 when no relationship names the pair. The crime type is 0
-steal, 1 pickpocket, 2 trespass, 3 assault, 4 murder, 5 escape from jail, 6 werewolf. The
-acquire type is 1 steal, 2 buy, 3 pickpocket, 4 pick up, 5 container, 6 dead body. The remove type
-is 4
-dropped, 5 given (sold), 6 put in a container.
+`KILL` crime status is 0 (not murder), 1 (murder), or 2 (murder that cost crime gold). A death is
+murder when the player struck the victim first ([crime](../crime/bounty.md)). The rank is the
+victim's rank toward the killer, 0 when no relationship names the pair. The crime type is 0 steal, 1
+pickpocket, 2 trespass, 3 assault, 4 murder, 5 escape from jail, 6 werewolf. The acquire type is 1
+steal, 2 buy, 3 pickpocket, 4 pick up, 5 container, 6 dead body. The remove type is 4 dropped, 5
+given, 6 put in a container, and the game sends only 4.
 
 `ADIA`, `AHEL`, and `DEAD` come from the [social pass](../dialogue/random-conversations.md).
 `TRES` leaves `L1` unset, so it gets the location of the witness, or of the player on entry.
@@ -144,7 +141,7 @@ The game itself sends these events, each from the system named:
 | `SCPT` | `SendStoryEvent` and `SendStoryEventAndWait`, which fail with an error before the start-up quests are set up |
 | `ADIA` | Dialogue, including a conversation one NPC starts with another |
 | `AHEL` | A new head-tracking target ([hellos in passing](../dialogue/random-conversations.md#hellos-in-passing-ahel)) |
-| `AIPL`, `REMP` | An item added to or removed from the player |
+| `AIPL`, `REMP` | [An item the player gets or drops](#items-the-player-gets-and-drops) |
 | `CRFT` | Alchemy, enchanting, and smithing, both making and improving |
 | `INFC`, `CURE` | A disease added to or removed from any actor, the player or not. `INFC` only when the actor did not have it and did not resist it ([diseases](../magic/diseases.md)). Data: `R1` the actor, `F1` the disease |
 | `NVPE` | The player gets a shout it did not know, or any actor gets a voice power spell. Data: `R1` the actor, `F1` the shout or voice power |
@@ -155,7 +152,7 @@ The game itself sends these events, each from the system named:
 | `JAIL`, `STIJ`, `ESJA` | Going to jail, serving time, and escaping |
 | `TRES` | A trespass, in two ways below |
 | `ADCR` | A crime when it becomes final ([crime reports](../crime/reports.md)) |
-| `ARRT` | An arrest |
+| `ARRT` | The [arrest step](#the-arrest-event) of a guard |
 | `CAST` | A spell cast |
 | `QSTR` | A quest start that is not immediate, below. Data: `Q1` the quest |
 
@@ -180,7 +177,7 @@ These starts go through `QSTR`:
   quest refuses it with the error "attempting to start event scoped quest outside of story
   manager".
 - `SetStage()` on a quest that is stopped. The log says the quest "will be started first".
-- Showing an objective of a quest that is stopped.
+- The [next quest](flags.md#next-quest) of a log entry.
 
 Console starts, perk quest entries, the character creation quest at a new game, the restart of
 running quests after a load, and starts by the story manager walk itself start the quest directly
@@ -197,6 +194,84 @@ flowchart LR
     S --> Q[Start the quest of the first node that passes]
 ```
 
+### SendStoryEventAndWait
+
+`Keyword.SendStoryEventAndWait()` returns when the walk of its event is done. It gives `true` when
+at least one quest was picked, its aliases filled, and its start began. This is before the quest's
+`OnInit` and before `IsRunning()` is true. Before the start-game pass of a new game is done it gives
+`false` at once.
+
+### Items the player gets and drops
+
+Both events come once per action, for any stack size. "Take all" sends one per stack. Items in a
+quest alias follow the same rules.
+
+| How the player gets the item | `V1` | `R1` owner | `R2` container |
+| --- | --- | --- | --- |
+| Picks up an item without an owner, or one the player may take | 4 | None | None |
+| Picks up an item another actor or faction owns | 1 | The owner, by the rule below | None |
+| Takes from a container, owned or not, also by stealing | 5 | The owner, by the rule below | The container |
+| Trades with a living follower | 5 | The follower | The follower |
+| Takes from a corpse | 6 | An actor with the corpse's base | The corpse |
+| Pickpockets, only on success | 3 | An actor with the victim's base | The victim |
+| Buys | 2 | None | None |
+
+Harvesting, crafting, and `AddItem` from a script send no `AIPL`. An item in a container that has a
+reference of its own, such as some quest items, counts as a pick-up. "May take" covers an item that
+the player or a faction of the player owns, and a cheap item that a friend allows.
+
+`REMP` comes only when the player drops something. Selling, storing, eating, drinking, the use of
+ingredients or arrows, crafting, and `RemoveItem` from a script send nothing.
+
+**The owner.** The event needs an actor, but an owner is an actor base or a faction. The game
+searches the list of actors with full AI processing and takes the first match in the order of that
+list. It is not the closest one. Whether the player can be in that list is not known. For a
+container there is no test whether the player may take the item, so the search runs for any owner.
+
+- For an actor base, it is the first actor with that base. For a leveled actor, the base before the
+  roll counts too. A dead, disabled, or unconscious actor can match. An actor that is still being
+  set up is likely refused. Without a match the owner is `None`.
+- For a faction, it is the first actor that is in the faction by its base record, with rank 0 or
+  more, and that is not dead or unconscious. A disabled one can match, and faction changes by a
+  script do not count. Without a match the game walks all `NPC_` records in data order. It takes the
+  first unique actor in memory that is in the faction now, script changes included. A dead,
+  disabled, or unloaded one can match here. Else the owner is `None`.
+- For a container that is an actor, the search uses the base of that actor. So with several actors
+  of one base it can give another one than the one the player opened.
+
+An item without its own owner takes the first of these: the door at the other end for a teleport
+door, the owner of the encounter zone (of the reference, else the cell, else the worldspace), and
+the owner of the cell. Activators, doors, and furniture use only the first of these.
+
+The other story events do not use this search. `ADCR`, for example, carries the real actors of the
+crime. The crime rules use the same kind of search to choose the victim of a crime
+against a faction.
+
+### The arrest event
+
+`ARRT` comes before any answer of the player, so it does not mean that the player accepted. The
+arrest step of a guard sends it each time all of these hold:
+
+- the criminal is known, and the guard is within 500 units;
+- the guard is in its arrest behaviour;
+- the player is not marked as being arrested yet.
+
+The event comes before the test whether the criminal owes anything, and before the test whether the
+talk can open. So it repeats at every AI update of the guard while the talk cannot open, for example
+because another talk is open. When the arrest talk opens, the player gets the mark and the event
+stops.
+
+The conditions are tested again at every repeat. A repeat never starts a quest that is starting,
+running, or stopping. It can start another quest of the node when the conditions pass and the node's
+limit is not reached. After the quest has stopped, a repeat can start it again, unless "Run Once" or
+its reset wait blocks it. When a fill failed, the next repeat tries again.
+
+`V1` is the newest crime this guard took, and not the worst crime in the hold. Each guard keeps a
+list of the crimes it is chasing, with the newest in front. The save keeps the list, and a load
+turns its order round. So after a load, `V1` is the oldest crime, and another save and load turns it
+back. A guard that chases only for an old bounty has an empty list, and `V1` is 0, the same number
+as theft. `V1` is never 5, because an [escape](../crime/jail.md#escape) makes no crime.
+
 ## Papyrus events for a started quest
 
 When an event node starts a quest, the quest's scripts attach first. Then each script hears
@@ -205,17 +280,27 @@ Creation Kit wiki page for each event.
 
 | Code | Papyrus event | Arguments |
 | --- | --- | --- |
-| `KILL` | `OnStoryKillActor` | `R2` victim, `R1` killer, `L1`, `V1` crime status, `V2` relationship rank |
+| `KILL` | `OnStoryKillActor` | `R1` victim, `R2` killer, `L1`, `V1` crime status, `V2` relationship rank |
 | `CLOC` | `OnStoryChangeLocation` | `R1`, `L1` old, `L2` new |
-| `AIPL` | `OnStoryAddToPlayer` | `R2` owner, `R1` container, `L1`, `F1` item, `V1` acquire type |
-| `ASSU` | `OnStoryAssaultActor` | `R2` victim, `R1` attacker, `L1`, `V1` crime |
-| `ADCR` | `OnStoryCrimeGold` | `R2` victim, `R1` criminal, `F1` faction, `V1` gold, `V2` crime type |
+| `AIPL` | `OnStoryAddToPlayer` | `R1` owner, `R2` container, `L1`, `F1` item, `V1` acquire type |
+| `ASSU` | `OnStoryAssaultActor` | `R1` victim, `R2` attacker, `L1`, `V1` crime |
+| `ADCR` | `OnStoryCrimeGold` | `R1` victim, `R2` criminal, `F1` faction, `V1` gold, `V2` crime type |
 | `SKIL` | `OnStoryIncreaseSkill` | the skill name as a string |
 | `SCPT` | `OnStoryScript` | `K1`, `L1`, `R1`, `R2`, `V1`, `V2` |
 
 The skill name drops spaces and hyphens, as in `OneHanded`. Archery is sent as `Marksman`
 and Speech as `Speechcraft`, the names `Actor.GetActorValue` uses. The wiki does not
-confirm this spelling. Other codes send no event.
+confirm this spelling.
+
+Every one of the 30 event codes has such an event. The names after `OnStory` are:
+
+- `KillActor`, `AssaultActor`, `ChangeLocation`, `Script`, `Dialogue`, `Hello`, and `ActivateActor`
+  (`AFAV`);
+- `AddToPlayer`, `RemoveFromPlayer`, `CraftItem`, `PickLock`, `Infection`, `Cure`, `NewVoicePower`,
+  and `DiscoverDeadBody`;
+- `IncreaseSkill`, `IncreaseLevel`, `RelationshipChange`, `IntimidateNPC`, `BribeNPC`, `FlatterNPC`,
+  and `PlayerGetsFavor`;
+- `PayFine`, `Jail`, `ServedTime`, `EscapeJail`, `Trespass`, `CrimeGold`, `Arrest`, and `CastMagic`.
 
 ## Start-game pass
 
@@ -224,13 +309,14 @@ data loads, a quest with a story manager event (`ENAM`) loses that bit, so it ne
 Bit `0x0010` in the file is overwritten at load. The `.seq` files play no part: they only decide
 which topic responses load at once ([start-game quest lists](../formats/seq.md)).
 
-- **New game.** The pass runs once per game, on the first placement of the player, during the
-  first loading screen, after the start cell is set. It visits the quests in data order. Each
-  start-game quest fills its aliases with no time budget. When the fill succeeds, the quest is
-  marked as run and running, and it joins the quests whose start-up (script reset, `OnInit`,
-  start-up stages) runs later. When a required alias does not fill, the quest does not run, and
-  nothing tries again in that session. A "pass done" mark is then set, and the save keeps it,
-  so the pass never runs again in that game.
+- **New game.** The pass runs once per game, on the first placement of the player, during the first
+  loading screen, just before the player is placed in the cell ([new game
+  order](../scripting/script-lifetime.md#the-order-in-a-new-game)). It visits the quests in data
+  order. Each start-game quest fills its aliases with no time budget. When the fill succeeds, the
+  quest is marked as run and running, and it joins the quests whose start-up (script reset,
+  `OnInit`, start-up stages) runs later. When a required alias does not fill, the quest does not
+  run, and nothing tries again in that session. A "pass done" mark is then set, and the save keeps
+  it, so the pass never runs again in that game.
 - **After a load.** A second pass visits every start-game quest. It skips a quest that the save
   has a "quest flags changed" record for, and one that is in the story manager's start, run, or
   stop lists. Every other start-game quest fills once and starts. This starts the quests of a
@@ -241,5 +327,11 @@ The install has 443 such quests, 299 of them in `Skyrim.esm`. None has an `ENAM`
 
 ## State
 
-The game keeps the time of the last start per quest per node. The reset wait and "do all before
-repeating" read the time.
+Each node keeps the time of the last start for each of its quests, in `GameDaysPassed`. 0 means
+never, and the save keeps the value. It is written when the alias fill succeeds, not at the pick,
+and it does not wait until the quest runs. A failed fill writes nothing. A fill that waits for the
+[time budget](start-and-stop.md#the-time-budget) writes it when it succeeds later.
+
+The reset wait and "do all before repeating" read this time. For the walk, "Run Once" means that
+this node has a start time for the quest. The walk does not read the quest's own mark that it has
+run. That mark stops `Start()`, the console start, and the next-quest start.
