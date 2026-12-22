@@ -78,6 +78,23 @@ struct SocialEventCoreTests {
         #expect(events(pass(apart, now: 2, state: &stairs, interior: true)).isEmpty)
     }
 
+    /// A sandboxing speaker measures from the centre of its place, not from itself, and only
+    /// its own place counts.
+    @Test func aSandboxPlaceReplacesTheSocialRadius() {
+        var speaker = actor(first, x: 900)
+        speaker.talkPlace = SocialTalkPlace(center: .zero, radius: 1000)
+        var state = SocialState()
+        let across = [speaker, actor(second, x: -950)]
+        _ = pass(across, now: 0, state: &state)
+        #expect(events(pass(across, now: 2, state: &state)) == ["ADIA"])
+        var outside = SocialState()
+        let beside = [speaker, actor(second, x: 1050)]
+        _ = pass(beside, now: 0, state: &outside)
+        let commands = pass(beside, now: 1.5, state: &outside)
+        #expect(!outside.conversations.contains { $0.speaker == first })
+        #expect(events(commands) == ["ADIA"], "the other one still uses the social radius")
+    }
+
     /// The quest answers by putting the speaker in a scene; a far pair then walks.
     @Test func anAnsweredPairTooFarApartWalksTogetherThenTalks() {
         var state = SocialState()

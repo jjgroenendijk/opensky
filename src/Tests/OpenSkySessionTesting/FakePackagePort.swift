@@ -54,6 +54,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var trespassWarnings: [ReferenceKey: Int] = [:]
     public var sandboxAreaCalls: [ReferenceKey] = []
     public var sandboxAreaResult: IdleSearchArea?
+    public var sandboxPlaceCalls: [ReferenceKey] = []
+    public var sandboxPlaceResult: PackagePlace?
     public var allowsSandboxConversationCalls: [ReferenceKey] = []
     public var allowsSandboxConversationResult = false
     public var executions: [ReferenceKey: PackageOverrideExecution] = [:]
@@ -191,6 +193,11 @@ nonisolated extension FakePackagePort {
     public func sandboxArea(of actor: ReferenceKey) -> IdleSearchArea? {
         sandboxAreaCalls.append(actor)
         return sandboxAreaResult
+    }
+
+    public func sandboxPlace(of actor: ReferenceKey) -> PackagePlace? {
+        sandboxPlaceCalls.append(actor)
+        return sandboxPlaceResult
     }
 
     public func allowsSandboxConversation(_ actor: ReferenceKey) -> Bool {

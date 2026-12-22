@@ -88,6 +88,30 @@ struct PackageDataInputPlaceTests {
         #expect(full.near == 100)
     }
 
+    private static func sandboxEnergy(input: Float?, own: Float?) -> Float? {
+        var inputs = PackageProcedureInputs(
+            leaf: PackageProcedureLeaf(
+                node: 0, kind: .sandbox, inputIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+            ),
+            values: input.map { [8: .float($0)] } ?? [:],
+            objectLists: [:], start: .zero, seed: 1
+        )
+        inputs.ownEnergy = own
+        return inputs.build(resolver: InputResolver()).setup.sandbox?.energy
+    }
+
+    /// An Energy input of 0 is an input too.
+    @Test func theActorsOwnEnergyCountsOnlyWithoutAnInput() {
+        #expect(sandboxEnergyPair(own: 80) == [80, 0])
+        #expect(sandboxEnergyPair(own: 10) == [10, 0])
+        #expect(Self.sandboxEnergy(input: nil, own: nil) == 50)
+        #expect(Self.sandboxEnergy(input: 70, own: 10) == 70)
+    }
+
+    private func sandboxEnergyPair(own: Float) -> [Float?] {
+        [Self.sandboxEnergy(input: nil, own: own), Self.sandboxEnergy(input: 0, own: own)]
+    }
+
     @Test func aGuardOfACellHasNoCentre() {
         let cell = Package.Location(rawKind: 1, value: 0x800, radius: 0)
         #expect(Self.guardSetup(area: cell).areaCell == FormID(0x800))

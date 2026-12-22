@@ -65,6 +65,7 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
             seed: seed &+ UInt64(leaf.node)
         )
         inputs.sandboxSettings = sandboxSettings
+        inputs.ownEnergy = leaf.kind == .sandbox ? world.packageActorEnergy(actor) : nil
         var result = inputs.build(resolver: self)
         result.setup.guardWarnings = guardWarnings
         return result

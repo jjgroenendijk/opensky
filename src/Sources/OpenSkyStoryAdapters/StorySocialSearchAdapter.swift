@@ -129,6 +129,9 @@ extension StorySocialSearchAdapter {
             social.posture = Self.posture(of: seats[actor.key])
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
             social.isLargeCreature = sceneCast.isLargeCreature(actor.key)
+            social.talkPlace = game.packages.sandboxPlace(of: actor.key).map {
+                SocialTalkPlace(center: $0.point, radius: Float($0.radius))
+            }
             return social
         }
         var frame = SocialFrame(

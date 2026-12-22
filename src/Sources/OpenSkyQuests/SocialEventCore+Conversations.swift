@@ -55,9 +55,14 @@ nonisolated extension SocialEventCore {
         return simd_distance(actor.feet, player) <= SocialLimits.playerDistance
     }
 
+    /// A sandboxing speaker talks to someone inside its sandbox place; any other speaker to
+    /// someone inside the social radius.
     static func isNear(
         _ partner: SocialActor, _ speaker: SocialActor, frame: SocialFrame, settings: SocialSettings
     ) -> Bool {
+        if let place = speaker.talkPlace {
+            return place.contains(partner.feet)
+        }
         let radius = frame.isInterior ? settings.interiorRadius : settings.radius
         guard simd_distance(partner.feet, speaker.feet) <= radius else { return false }
         return !frame.isInterior || abs(partner.feet.z - speaker.feet.z) < SocialLimits

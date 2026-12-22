@@ -15,7 +15,13 @@ OpenSky reads Allow Eating
 (position 1), Allow Sleeping (2), Allow Conversation (3), Allow Idle Markers (4), Allow
 Sitting (5), Allow Wandering (6), Energy (8), and Allow Special Furniture (9). A missing Allow
 Conversation or Allow Wandering counts as on. A missing Allow Special Furniture takes the value of
-Allow Sitting.
+Allow Sitting. A missing Energy takes the actor's own Energy, read once when the procedure starts.
+
+## Talking
+
+An actor that runs a sandbox looks for a partner inside its sandbox place, and not inside the social
+radius. The partner must be at most the package radius from the centre, both flat and in height. A
+radius below 100 counts as 100.
 
 ## The choice
 

@@ -89,6 +89,8 @@ struct PackageProcedureInputs {
     let start: SIMD3<Float>
     let seed: UInt64
     var sandboxSettings = SandboxSettings.vanilla
+    /// The actor's own Energy, for a sandbox with no Energy input.
+    var ownEnergy: Float?
 
     /// The data inputs of `package` over those of `template`, by index.
     nonisolated static func values(

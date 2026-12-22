@@ -30,6 +30,8 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     public var fightsRanged = false
     /// Its race has the size Extra Large, so it looks at actors from further away.
     public var isLargeCreature = false
+    /// The place of the sandbox it runs. Nil: it runs no sandbox.
+    public var talkPlace: SocialTalkPlace?
 
     public init(
         key: ReferenceKey, feet: SIMD3<Float>, interruptFlags: UInt16?,

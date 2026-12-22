@@ -25,6 +25,8 @@ public protocol PackageWorld: AnyObject {
     func packageConditionContext(clock: GameClock) -> ConditionContext
     /// Where the actor stands now. Nil when it is not loaded.
     func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// The actor's current Energy, as a whole number. Nil when it is not known.
+    func packageActorEnergy(_ actor: ReferenceKey) -> Float?
     /// The interior or the worldspace the actor stands in. Nil when it is not known.
     func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace?
     /// How the actor moves now: sprint and sneak make a follower match it.
@@ -95,6 +97,10 @@ public protocol PackageWorld: AnyObject {
 }
 
 extension PackageWorld {
+    public func packageActorEnergy(_: ReferenceKey) -> Float? {
+        nil
+    }
+
     public func packageActorGait(_: ReferenceKey) -> LocomotionGait? {
         nil
     }

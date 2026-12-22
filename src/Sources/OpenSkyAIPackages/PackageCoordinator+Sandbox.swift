@@ -11,6 +11,14 @@ extension PackageCoordinator {
         return machine.idleArea(defaults: settings.sandbox)
     }
 
+    /// The place of the actor's running sandbox, where it looks for someone to talk to.
+    /// Nil when the actor runs no sandbox.
+    public func sandboxPlace(of actor: ReferenceKey) -> PackagePlace? {
+        executions[actor]?.sandboxMachine.map {
+            PackagePlace(point: $0.center, radius: Int32($0.radius))
+        }
+    }
+
     /// A sandbox with Allow Conversation sets, once when it starts, the running package's
     /// random conversation flag, 0x02
     /// (docs/skyrim/dialogue/random-conversations.md#package-interrupt-flags).
