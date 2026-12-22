@@ -71,6 +71,20 @@ struct EffectsCoordinatorImpactTests {
         #expect(effects.decals.decals.isEmpty)
     }
 
+    @Test func anActorKeepsOnlyItsLimitOfMarks() throws {
+        let world = FeetWorld()
+        let effects = EffectsCoordinator(world: world)
+        effects.skinDecalsPerActor = 2
+        #expect(effects.skinDecalsPerActor == 2)
+        for height: Float in [40, 50, 60] {
+            try effects.showImpact(
+                Self.impact(model: nil), decal: Self.decal, at: SIMD3(12, 22, height),
+                on: .actor(.player)
+            )
+        }
+        #expect(effects.skinDecals.decals.decals.count == 2)
+    }
+
     @Test func anActorHitShowsTheModelAndMarksTheGroundUnderIt() throws {
         let world = FeetWorld()
         let effects = EffectsCoordinator(world: world)

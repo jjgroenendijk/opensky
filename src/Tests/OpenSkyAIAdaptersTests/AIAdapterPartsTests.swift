@@ -227,6 +227,13 @@ struct AIAdapterPartsTests {
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [.player])
     }
 
+    @Test func thePlayerUsesOnlyTheFurnitureItSitsIn() {
+        #expect(!adapter.worlds.isPlayerUsing(Self.chair))
+        host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)
+        #expect(adapter.worlds.isPlayerUsing(Self.chair))
+        #expect(!adapter.worlds.isPlayerUsing(Self.actor))
+    }
+
     @Test func aSeatedPlayerIsPlacedOnThePose() {
         let session = FakeGameSessionPort()
         host.gameSession = session

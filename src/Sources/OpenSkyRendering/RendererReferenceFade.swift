@@ -120,11 +120,6 @@ extension Renderer {
         advanceViewTimers(seconds: deltaTime)
     }
 
-    /// The local map shows every static from an eye far above them, so nothing fades there.
-    var sceneReferenceFades: ReferenceFadeDistances {
-        frameInput.localMapLook == nil ? referenceFades : .off
-    }
-
     /// 0 whole, up to 1 dissolved; nil when `instance` has faded out.
     func distanceFade(of instance: DrawInstance) -> Float? {
         let fades = sceneReferenceFades

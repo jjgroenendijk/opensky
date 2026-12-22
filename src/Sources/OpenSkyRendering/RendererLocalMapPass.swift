@@ -73,8 +73,6 @@ final class LocalMapLookPass {
 }
 
 extension Renderer {
-    /// Ends the scene encoder, copies its colour, and opens a new encoder with the local
-    /// map's look drawn over the target. Nil when an encoder cannot be made.
     /// The scene's water; a perspective map of a small world leaves out the distant water.
     var drawnWater: [WaterDrawItem] {
         frameInput.hidesDistantWater ? scene.water.filter { !$0.isDistant } : scene.water
@@ -83,6 +81,13 @@ extension Renderer {
     /// The look reads the scene's depth, so the scene pass stores it.
     var drawsLocalMapLook: Bool { frameInput.localMapLook != nil }
 
+    /// The local map shows every static from an eye far above them, so nothing fades there.
+    var sceneReferenceFades: ReferenceFadeDistances {
+        frameInput.localMapLook == nil ? referenceFades : .off
+    }
+
+    /// Ends the scene encoder, copies its colour, and opens a new encoder with the local
+    /// map's look drawn over the target.
     /// Without a local map look it leaves `state` as it is. False when an encoder failed.
     func encodeLocalMapLook(
         descriptor: MTL4RenderPassDescriptor,

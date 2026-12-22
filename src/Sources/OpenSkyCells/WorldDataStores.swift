@@ -170,4 +170,9 @@ nonisolated extension WorldDataStores {
     public var lockpickItem: FormID? {
         NestedReads(owner: self).lockpickItem
     }
+
+    /// The encounter zones, whose location counts before a cell's own.
+    public var encounterZones: EncounterZoneStore? {
+        rules.encounterZoneStore
+    }
 }

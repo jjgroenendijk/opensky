@@ -5,6 +5,7 @@ import Foundation
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
+import OpenSkyWorldTesting
 import Testing
 
 struct DirectionalMaterialTests {
@@ -71,5 +72,31 @@ struct DirectionalMaterialTests {
         )
         #expect(single?.projected.diffuseTexture == Builder.projectedDiffusePath)
         #expect(single?.overlay == nil)
+    }
+
+    /// The second read of a material comes from the cache; a missing record has no look.
+    @Test(.enabled(if: CellSceneFixture.hasDevice))
+    func aBaseFindsItsMaterialInTheLoadOrder() throws {
+        let fixture = try CellSceneFixture()
+        var data = ESMFixture.f32([0.35, 0.4, 48, 256, 0, 0, -1, 0.75, 0.5, 0.5, 0.5])
+        data.appendUInt32(1)
+        data.appendUInt32(1)
+        let record = ESMFixture.record(
+            "MATO", formID: 0x500, data: ESMFixture.field("DATA", data)
+        )
+        let objects = try fixture.makeBuilder(
+            pluginData: fixture.plugin(modelBaseRecords: ["MATO": record]),
+            device: #require(CellSceneFixture.device)
+        ).objectBuilder
+        func look(_ material: FormID?) -> DirectionalLook? {
+            objects.directionalLook(for: StaticObject.DirectionalMaterial(
+                maxAngle: 60, material: material, consideredSnow: false
+            ))
+        }
+        let first = look(FormID(0x500))
+        #expect(first?.projected.singlePass == true)
+        #expect(look(FormID(0x500)) == first)
+        #expect(look(FormID(0x501)) == nil)
+        #expect(look(nil) == nil)
     }
 }

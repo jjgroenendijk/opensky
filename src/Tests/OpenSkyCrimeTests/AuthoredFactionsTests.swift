@@ -1,6 +1,7 @@
 // `doNotReportCrimesAgainstMembers` for an owner that `XOWN` names by its `NPC_`
 // base: the check reads the base's authored `SNAM` list.
 
+import Foundation
 @testable import OpenSkyCrime
 import OpenSkyCrimeFixtures
 @testable import OpenSkyCrimeInterface
@@ -53,10 +54,26 @@ struct AuthoredFactionsTests {
         #expect(authored.memberships(ofBase: .player, factions: runtime.factions).isEmpty)
     }
 
-    private static func authored(factions: [(UInt32, Int8)]) throws -> AuthoredFactions {
-        let base = try FactionFixture.actorBase(
-            formID: owner, editorID: "Owner", factions: factions.map { ($0.0, $0.1) }
+    @Test func aBaseNamesItsCrimeFaction() throws {
+        let factions = try CrimeFixture.runtime().factions
+        let base = CrimeFixture.key(Self.owner)
+        let hold = CrimeFixture.Factions.hold
+        let authored = try Self.authored(factions: [], crimeFaction: hold)
+        #expect(authored.crimeFaction(ofBase: base, factions: factions) == CrimeFixture.key(hold))
+        #expect(authored.crimeFaction(ofBase: .player, factions: factions) == nil)
+        let without = try Self.authored(factions: [])
+        #expect(without.crimeFaction(ofBase: base, factions: factions) == nil)
+    }
+
+    private static func authored(
+        factions: [(UInt32, Int8)], crimeFaction: UInt32? = nil
+    ) throws -> AuthoredFactions {
+        let link = crimeFaction.map { ESMFixture.field("CRIF", ESMFixture.u32($0)) }
+        let record = FactionFixture.actor(
+            formID: owner, editorID: "Owner", factions: factions.map { ($0.0, $0.1) },
+            aiData: link ?? Data()
         )
+        let base = try ActorBase(record: ESMFixture.parseRecord(record), localized: false)
         return AuthoredFactions(
             baselines: ActorFactionBaselineResolver(templates: ActorTemplateResolver(
                 actors: [base.formID.rawValue: base], leveledActors: [:]

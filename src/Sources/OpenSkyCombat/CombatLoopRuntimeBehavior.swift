@@ -52,7 +52,6 @@ extension CombatLoopRuntime {
     }
 }
 
-/// Whom one actor may fight this step.
 /// How the living actors stand toward the fight this step.
 private struct CombatStances {
     var hostility: [ReferenceKey: ActorHostility] = [:]
@@ -60,6 +59,7 @@ private struct CombatStances {
     var ignoring: Set<ReferenceKey> = []
 }
 
+/// Whom one actor may fight this step.
 private struct TargetChoices {
     /// The player's allies.
     let allies: [MeleeTarget]
@@ -69,7 +69,7 @@ private struct TargetChoices {
     var fightsPlayer = false
     /// The player is on the actor's target list. Hostility alone does not put it there.
     var listsPlayer = false
-    var influence = ActorMagicInfluence.none
+    let influence: ActorMagicInfluence
 }
 
 extension CombatLoopRuntime {

@@ -15,8 +15,4 @@ nonisolated public protocol SessionRecordsPort: WorldRecordsPort, AudioRecordsPo
     var weatherStore: WeatherStore? { get }
 }
 
-extension WorldDataStores: SessionRecordsPort {
-    public var encounterZones: EncounterZoneStore? {
-        rules.encounterZoneStore
-    }
-}
+extension WorldDataStores: SessionRecordsPort {}

@@ -69,6 +69,24 @@ struct ScriptCoordinatorTests {
         #expect(coordinator.bridge === bridge)
     }
 
+    @Test func aRestReachesTheRegisteredInstance() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make(events: [
+            ("OnSleepStart", PapyrusWorldFixture.probeBody(note: "start")),
+            ("OnSleepStop", PapyrusWorldFixture.probeBody(note: "stop"))
+        ])
+        let runtime = fixture.session.world
+        let coordinator = ScriptCoordinator(
+            world: world, runtime: runtime, bridge: fixture.session.bridge
+        )
+        runtime.sleepListeners.insert(
+            PapyrusInstanceKey(reference: fixture.key, scriptName: "Lever")
+        )
+        coordinator.reportSleepStart(start: 1, end: 1.25)
+        coordinator.reportSleepStop(interrupted: false)
+        PapyrusWorldFixture.drain(runtime)
+        #expect(fixture.session.dispatch.notes == ["start", "stop"])
+    }
+
     private func whole() throws -> (ScriptCoordinator, PapyrusWorldRuntime) {
         let runtime = try PapyrusWorldFixture.twoInstanceWorld(probe: PapyrusWorldProbeDispatch())
         return (ScriptCoordinator(world: world, runtime: runtime, bridge: nil), runtime)
