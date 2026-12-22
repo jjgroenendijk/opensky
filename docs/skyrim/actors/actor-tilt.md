@@ -39,7 +39,7 @@ in this way:
 
 The game never draws X and Y on an actor's body. An `ACHR` placed with a non-zero X or Y, or an
 actor after `SetAngle(x, y, z)`, is drawn upright. `SetAngle`, `MoveTo`, and `SetPosition` on an
-NPC set Z, set X to 0, and leave Y as it was.
+NPC set Z, set X to 0, and leave Y as it was. On the player, `MoveTo` sets both X and Y to 0.
 
 There are two exceptions:
 

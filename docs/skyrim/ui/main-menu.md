@@ -68,14 +68,18 @@ the logo. So only a small part of the smoke shows, mostly at the edges.
 
 ## New game
 
-The game starts the quests the load order's `.seq` files list ([story
-manager](../quests/story-manager.md)). The opening quest `MQ101` is started by its editor ID. Its
-record is not flagged to start with the game, and no `.seq` file or default object names it.
-[WARNING] How the game starts it is not confirmed; this is an observation of `Skyrim.esm`.
+The game itself starts the opening quest `MQ101` at the end of character start, at once and not
+through the quest queue. The record is not flagged to start with the game. The start-game quests
+start later, in the [start-game pass](../quests/story-manager.md#start-game-pass). The whole order
+is on [the order in a new game](../scripting/script-lifetime.md#the-order-in-a-new-game).
+
+The player has the spells of the player record from the start ([where spells come
+from](../magic/spellcasting.md#where-spells-come-from)).
 
 The quest's start-up stage has a fragment that moves the player to the reference in its
-`PlayerStartMarker` alias, on the cart near Helgen, with `ObjectReference.MoveTo`. The fragment
-reads each alias with `GetRef` ([quests](../scripting/papyrus-quests.md)).
+`PlayerStartMarker` alias, on the cart near Helgen, with `ObjectReference.MoveTo`. The
+[move](../scripting/papyrus-moveto.md) happens at the start of the next frame. The fragment reads
+each alias with `GetRef` ([quests](../scripting/papyrus-quests.md)).
 
 The same fragment then calls `Game.FadeOutGame` and `Game.ShowTitleSequenceMenu`, and
 `MQ101QuestScript` plays `Sequence1` to `Sequence4` with `Game.StartTitleSequence` before
@@ -230,10 +234,19 @@ The start-up stage of `MQ101`, stage 0, has five log entries. Each has one condi
 `MQQuickstart`: the entry for value 0 is the normal opening, and the entry for value 3 skips to the
 end of Helgen. That entry's fragment:
 
-1. Moves the player to `HelgenEndMarker` and opens the race menu.
+1. Calls `SetInChargen(false, false, false)`, moves the player to `HelgenEndMarker`, and fades in
+   over 1 s. It opens the race menu, with a wait of 1 s before and after it, and then calls
+   `AddRaceSpells`.
 2. Shows a message box that asks who the player left with. The first button sets stage 1 of
    `MQ102A`, Hadvar's quest; the other sets stage 1 of `MQ102B`, Ralof's quest.
-3. Sets stages 25, 26, and 1000 of `MQ101`, then stops the quest.
+   The chosen companion moves to `HelgenFriendMarker`.
+3. Sets stages 25, 26, and 1000 of `MQ101`, removes the music types `MUSDungeonChargen` and
+   `MUSCombatBossChargen`, disables the reference in the property `ExtHelgenAttackASREF`, then stops
+   the quest.
+
+`AddRaceSpells` of `MQ101QuestScript` first removes Conjure Familiar, Sparks, and Fury from the
+player. Then it gives Conjure Familiar to a Breton, Sparks to a Dark Elf, and Fury to a High Elf.
+Every other race gets nothing.
 
 The player record itself holds a test kit, such as an iron sword, iron armour, torches, and gold.
 Only the normal opening removes it.

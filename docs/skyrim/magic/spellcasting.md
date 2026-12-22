@@ -19,12 +19,17 @@ Books (<https://en.uesp.net/wiki/Skyrim:Books>), and Mod File Format/BOOK
 
 1. The two start spells. UESP: "You will always know the spells Flames and Healing by the time you
    start Unbound, regardless of your race." The `SPIT` "PC Start Spell" flag is not how this works:
-   in the whole vanilla load order it is set on exactly one record, `PCHealRateCombat`. Vanilla
-   grants Flames and Healing from the intro quest's script.
+   in the whole vanilla load order it is set on exactly one record, `PCHealRateCombat`. The
+   `SPLO` list of the player's own `NPC_` record names Flames, Healing, and `PCHealRateCombat`. So
+   the player knows them from the first moment, with no script.
 2. An actor's own `SPLO` list, on its `NPC_` and its `RACE`. A vanilla
    race's list is its racial ability and its greater power. `NordRace` has `RaceNord` and
    `PowerNordBattleCry`.
-3. Reading a spell tome.
+3. Reading a spell tome, and any other spell added in play.
+
+At a race change the player keeps the spells of the `NPC_` record and the added spells. The
+abilities of the old race end, and its spells and power are gone, because the list is read from the
+present race. The abilities of the new race are added.
 
 ## Reading a tome
 
