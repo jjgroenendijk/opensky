@@ -47,6 +47,10 @@ nonisolated public struct ScriptDataDecoder: Sendable {
         "INFO", "PACK", "PERK", "QUST", "SCEN"
     ]
 
+    /// Records whose load drops a property with flags 2; a base record keeps it.
+    private static let placedRecordTypes: Set<FourCC> = PlacedProjectile.recordTypes
+        .union(["ACHR", "REFR"])
+
     public var reader: BinaryReader
     public let ownerType: FourCC?
     public var version: Int16 = 0
@@ -105,7 +109,12 @@ nonisolated public struct ScriptDataDecoder: Sendable {
         var properties: [ScriptProperty] = []
         properties.reserveCapacity(propertyCount)
         for _ in 0 ..< propertyCount {
-            try properties.append(decodeProperty())
+            let property = try decodeProperty()
+            if property.flags == .removed, ownerType.map(Self.placedRecordTypes.contains) == true {
+                skipped.note(.removedProperty)
+            } else {
+                properties.append(property)
+            }
         }
         return AttachedScript(name: name, flags: flags, properties: properties)
     }
@@ -114,9 +123,6 @@ nonisolated public struct ScriptDataDecoder: Sendable {
         let name = try readString()
         let type = try reader.readUInt8()
         let flags = version >= 4 ? try ScriptProperty.Flags(rawValue: reader.readUInt8()) : .edited
-        if flags == .removed {
-            skipped.note(.removedProperty)
-        }
         return try ScriptProperty(
             name: name,
             type: type,

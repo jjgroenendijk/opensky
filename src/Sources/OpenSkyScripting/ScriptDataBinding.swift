@@ -14,7 +14,6 @@ nonisolated enum ScriptBindingError: Error, Equatable {
 }
 
 nonisolated enum ScriptBindingSkipReason: SkipTallyKind {
-    case removedProperty
     case missingProperty
     /// A full property with no `Set` function, so a VMAD value cannot reach it.
     case manualProperty
@@ -29,7 +28,6 @@ nonisolated enum ScriptBindingSkipReason: SkipTallyKind {
 
     var name: String {
         switch self {
-        case .removedProperty: "removed property"
         case .missingProperty: "property missing from PEX"
         case .manualProperty: "full property without a setter"
         case .missingBackingVariable: "automatic property without backing variable"
@@ -157,10 +155,6 @@ private struct ScriptBindingBuilder {
         chain: [PexObject],
         runtime: PapyrusRuntime
     ) {
-        guard !property.isDropped else {
-            skip(.removedProperty, property: property.name)
-            return
-        }
         guard let resolved = resolvedProperty(named: property.name, chain: chain) else {
             skip(.missingProperty, property: property.name)
             return

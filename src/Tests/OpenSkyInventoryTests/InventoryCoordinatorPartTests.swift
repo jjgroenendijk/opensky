@@ -32,6 +32,23 @@ extension InventoryCoordinatorTests {
         #expect(!scripts.scriptAddItem(Fixture.sword, count: 1, to: Self.stranger))
     }
 
+    /// Setting the same outfit again takes it off, gives it new, and puts it on.
+    @Test func theOldOutfitGoesWholeBeforeTheNewOneComes() throws {
+        let harness = try Self.harness()
+        let items = harness.coordinator.scriptItems
+        #expect(items.scriptSetOutfit(Fixture.guardOutfit, on: .player).value)
+        let store = try #require(harness.coordinator.equipment?.inventory.store)
+        let start = store.nextJournalSequence
+        #expect(items.scriptSetOutfit(Fixture.guardOutfit, on: .player).value)
+        let held = store.journalEntries(since: start).compactMap { entry in
+            entry.newValue.flatMap(ReferenceInventoryState.init(erased:))
+        }
+        let back = try #require(held.lastIndex { $0.count(of: Fixture.cuirass) == 0 })
+        let worn = try #require(held.lastIndex { $0.equipped.isEmpty })
+        #expect(back < worn)
+        #expect(items.scriptItemCount(Fixture.cuirass, in: .player) == 1)
+    }
+
     /// SetQuality changes only an apparatus; a weapon keeps no quality.
     @Test func setApparatusQualityRefusesAWeapon() throws {
         let scripts = try Self.harness().coordinator.scriptItems

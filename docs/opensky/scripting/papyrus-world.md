@@ -157,13 +157,17 @@ handles is remembered until it retires, so the frame does not resolve the script
 ## Item events
 
 Each frame reads the inventory writes in the world-state journal since the last frame. For each
-holder with scripts, the old and new inventory give a count change per item and the equip changes:
+holder, the old and new inventory give a count change per item and the equip changes. One write
+queues first what came off, then the count changes, then what went on.
 
 A transfer writes the source and then the destination, next to each other in the journal. When a
 neighbouring write moved the same count of the item the other way, its holder is the container
-argument. Otherwise the container is `None`. `akItemReference` is always `None`, because inventory
-items are counts, not references. A holder's first write has no old value in the journal, so the
-plugin inventory stands in for it.
+argument. That move also queues `OnContainerChanged` on the item's own scripts, before
+`OnItemRemoved`. Otherwise the container is `None`. `AddItem` and `SetOutfit` note the journal
+entries they write: an item that `AddItem` made gets `OnContainerChanged(holder, None)`, and a new
+outfit piece gets no `OnItemAdded`. `akItemReference` is always `None`, because
+inventory items are counts, not references. A holder's first write has no old value in the journal,
+so the plugin inventory stands in for it.
 
 `AddInventoryEventFilter` stores a filter in the holder's script state, one per script and form, so
 it survives a save. A load moves the journal cursor to the end, so
