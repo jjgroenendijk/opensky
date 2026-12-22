@@ -32,6 +32,7 @@ limits. Only what it carries and what it does on landing differ.
 | Launch speed | `PROJ` speed x the draw fraction | `PROJ` speed |
 | Aim ray | Camera forward, tilted up | Camera forward |
 | On an actor | Health damage, and `OnHit` with the `WEAP` as `akSource` | The effect list, scaled by resistance |
+| On a destructible object | The larger of the arrow's damage and its enchantment's health damage | The [health damage](../../skyrim/scripting/papyrus-destruction.md#spell-projectiles) of its effects |
 | After impact | Sticks in the surface, at most 15 at once | Nothing stays |
 | Provokes combat | Always | Only when the spell's effects are hostile |
 

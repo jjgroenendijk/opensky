@@ -28,7 +28,7 @@ nonisolated extension ItemEnchantmentProfile {
                 )
             })
         }
-        return ItemEnchantmentProfile(
+        var profile = ItemEnchantmentProfile(
             item: item,
             enchantment: ReferenceKey(resolved: first.id),
             parts: parts,
@@ -40,6 +40,11 @@ nonisolated extension ItemEnchantmentProfile {
             costPerUse: made.costPerUse,
             wornRestriction: nil
         )
+        profile.destructionDamage = zip(profile.entries, bases.flatMap(\.effects))
+            .reduce(0) {
+                $0 + ObjectHealthDamage.amount(magnitude: $1.0.magnitude, of: $1.1.effect)
+            }
+        return profile
     }
 }
 

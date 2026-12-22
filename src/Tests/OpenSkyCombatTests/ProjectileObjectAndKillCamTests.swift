@@ -1,4 +1,4 @@
-// An arrow damages the destructible object it strikes, and a shot that passes the kill
+// An arrow or a spell damages the destructible object it strikes, and a shot that passes the kill
 // cam's release check turns toward its target.
 
 @testable import OpenSkyCombat
@@ -6,6 +6,7 @@
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+@testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import simd
 import Testing
@@ -48,6 +49,57 @@ struct ProjectileObjectAndKillCamTests {
         runtime.fire(Self.shot(profile: Self.flatProfile()))
         Self.advance(runtime, seconds: 2)
         #expect(world.objectDamage[barrel] == 15)
+    }
+
+    /// An enchanted arrow deals the larger of its own damage and its enchantment's.
+    @Test(arguments: [(Float(8), Float(15)), (40, 40)])
+    func anEnchantedArrowDealsTheLargerDamage(enchantment: Float, expected: Float) {
+        var profile = ItemEnchantmentProfile(
+            item: FormID(0x0001_397E), enchantment: .plugin(name: "base.esm", objectID: 0x801),
+            parts: [], name: "Burning", castingType: .fireAndForget, delivery: .touch,
+            type: .enchantment, capacity: 10, costPerUse: 1, wornRestriction: nil
+        )
+        profile.destructionDamage = enchantment
+        var arrow = ArrowPayload(
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0)
+        )
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage == 15)
+        arrow.enchantment = profile
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage == expected)
+    }
+
+    /// A cone flies through the object it damages, and damages it once.
+    @Test func aConeDamagesTheFirstObjectOnItsMiddleLineOnce() {
+        let world = FakeProjectileWorld()
+        let barrel = FormID(0x0002_0000)
+        world.wall = FakeProjectileWorld.Wall(x: 800, reference: barrel)
+        let runtime = Self.runtime(world: world)
+        var profile = Self.flatProfile()
+        profile.isCone = true
+        runtime.fire(Self.shot(profile: profile))
+        Self.advance(runtime, seconds: 0.5)
+        #expect(world.objectDamage.isEmpty)
+        Self.advance(runtime, seconds: 1)
+        #expect(world.objectDamage == [barrel: 15])
+        #expect(runtime.live.first?.coneFront == nil)
+    }
+
+    /// A spell without an explosion deals its health damage.
+    @Test func aSpellDamagesTheObjectItsProjectileStrikes() {
+        let world = FakeProjectileWorld()
+        let barrel = FormID(0x0002_0000)
+        world.wall = FakeProjectileWorld.Wall(x: 800, reference: barrel)
+        var payload = SpellPayload(
+            spell: .plugin(name: "base.esm", objectID: 0x0230), sourcePlugin: "Base.esm",
+            caster: .player,
+            entries: [],
+            isHostile: true, ignoresResistance: false, projectile: FormID(0x0020), name: "Bolt"
+        )
+        payload.destructionDamage = 30
+        let runtime = Self.runtime(world: world)
+        runtime.fire(ProjectileShot(profile: Self.flatProfile(), payload: .spell(payload)))
+        Self.advance(runtime, seconds: 2)
+        #expect(world.objectDamage[barrel] == 30)
     }
 
     /// A shot that passes the kill cam's release check turns toward the target, by at

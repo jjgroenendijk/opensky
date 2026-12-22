@@ -30,7 +30,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var explosionTimer: Float = 0
     /// PROJ DATA impact force, in Havok units: how hard a hit pushes a loose body.
     public var impactForce: Float = 0
-    /// A flame or cone PROJ: a growing sphere that tests the ground below it on a timer.
+    /// A cone PROJ: a growing sphere that tests the ground below it on a timer.
     public var isCone = false
     /// PROJ cone spread, degrees: how fast a cone's sphere grows with the distance flown.
     public var coneSpread: Float = 0

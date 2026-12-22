@@ -246,13 +246,11 @@ struct ProjectilePayloadLanding {
         )
     }
 
-    /// An arrow that strikes a destructible object deals it the same damage as an actor.
     private func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
         guard
-            !impact.isActor, !projectile.hasBounced, let arrow = projectile.payload.arrow,
-            let reference = impact.reference
+            !impact.isActor, !projectile.hasBounced, let reference = impact.reference
         else { return }
-        world?.applyProjectileDestruction(arrow.damage.applied, to: reference)
+        world?.applyProjectileDestruction(projectile.payload.destructionDamage, to: reference)
     }
 }
 
