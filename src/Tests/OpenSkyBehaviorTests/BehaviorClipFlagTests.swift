@@ -83,6 +83,78 @@ struct BehaviorClipFlagTests {
         #expect(try times(flags: 0x10) == [0.3])
     }
 
+    /// The sync points of a graph whose one clip plays "walk" for 1 s.
+    private func syncPoints(
+        mode: Int = 1, speed: Float = 1, triggers: [BehaviorTriggerSpec] = [], flags: Int = 0
+    ) throws -> (points: BehaviorClipSyncPoints, cycle: Float?) {
+        let clip = try BehaviorFixture.splineClip(annotations: [(time: 0.5, text: "FootLeft")])
+        var table = BehaviorObjectTable()
+        let array = table.add(BehaviorFixture.clipTriggers(triggers), at: 0x80)
+        let root = table.add(
+            BehaviorFixture.clipGenerator(
+                "walk", animationName: "walk", mode: mode, playbackSpeed: speed, triggers: array,
+                flags: flags
+            ),
+            at: 0x100
+        )
+        let graph = BehaviorFixture.instance(
+            root: root, table: table,
+            data: BehaviorFixture.graphData(events: ["FootLeft"], eventFlags: [0x2]),
+            clips: BehaviorClipTable(byName: ["walk": clip])
+        )
+        return try (
+            #require(graph.clipPlayback.clipSyncPoints(under: root)),
+            graph.clipPlayback.clipCycleDuration(under: root)
+        )
+    }
+
+    /// The clip's own triggers come first, kept inside the clip, and then the annotations.
+    @Test func theListHoldsTriggersBeforeAnnotations() throws {
+        let points = try syncPoints(triggers: [
+            BehaviorTriggerSpec(localTime: 0.8, eventId: 0),
+            BehaviorTriggerSpec(localTime: 3, eventId: 0)
+        ]).points
+        #expect(points.points.map(\.time) == [0.8, points.length, 0.5])
+    }
+
+    @Test func aStillClipHasNoSyncPointsAndNoLoop() throws {
+        let still = try syncPoints(speed: 0)
+        #expect(still.points.points.isEmpty)
+        #expect(still.cycle == nil)
+        let backward = try syncPoints(speed: -2)
+        #expect(try abs(#require(backward.cycle) - backward.points.length / 2) < 0.0001)
+    }
+
+    @Test func aPingPongClipCountsTwiceUnlessItsFlagSaysNot() throws {
+        let twice = try syncPoints(mode: 3)
+        let once = try syncPoints(mode: 3, flags: 0x2)
+        #expect(twice.points.length == 2 * once.points.length)
+        #expect(twice.points.points.map(\.time) == [0.5])
+        #expect(try abs(#require(twice.cycle) - 2 * #require(once.cycle)) < 0.0001)
+    }
+
+    /// On its way back a ping-pong clip is past its end in its sync points' time.
+    @Test func aPingPongClipsPlaceGoesPastItsEnd() throws {
+        let clip = try BehaviorFixture.splineClip()
+        var table = BehaviorObjectTable()
+        let root = table.add(
+            BehaviorFixture.clipGenerator("walk", animationName: "walk", mode: 3), at: 0x100
+        )
+        let graph = BehaviorFixture.instance(
+            root: root, table: table, clips: BehaviorClipTable(byName: ["walk": clip])
+        )
+        graph.update(deltaTime: clip.duration + 0.25)
+        let place = try #require(graph.clipPlayback.clipLocalTime(under: root))
+        #expect(abs(place - clip.duration - 0.25) < 0.001)
+        let generator = try #require(graph.object(at: root, as: HKBClipGenerator.self))
+        let play = BehaviorClipPlay(
+            generator: generator, clip: clip,
+            window: BehaviorClipWindow(clip, generator: generator)
+        )
+        #expect(abs(play.localTime(atSyncTime: place) - clip.duration + 0.25) < 0.001)
+        #expect(play.localTime(atSyncTime: 0.1) == 0.1)
+    }
+
     // MARK: - Travel after the end
 
     /// The ramp clip played once: 30 units in 1 s.

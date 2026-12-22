@@ -38,7 +38,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
             let cropped = clip.duration - max(generator.cropStartAmountLocalTime, 0)
                 - max(generator.cropEndAmountLocalTime, 0)
             let length = generator.enforcedDuration > 0 ? generator.enforcedDuration : cropped
-            let seconds = generator.playbackSpeed > 0 ? length / generator.playbackSpeed : length
+            let turns: Float = generator.countsWayBack ? 2 : 1
+            let seconds = turns * length / abs(generator.playbackSpeed)
             return seconds > 0 && seconds.isFinite ? seconds : nil
         }
     }
@@ -59,33 +60,45 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
     }
 
-    /// The local time of the first clip below `target` that has run.
+    /// The place of the first clip below `target` that has run, in its sync points' time.
     func clipLocalTime(under target: HKXPointerTarget?) -> Float? {
-        firstClip(under: target) { clipTarget, _ in
-            graph.nodeStates[clipTarget].flatMap { $0.hasSeeded ? $0.localTime : nil }
+        firstClip(under: target) { clipTarget, generator in
+            guard let state = graph.nodeStates[clipTarget], state.hasSeeded else { return nil }
+            guard
+                state.playsBack, generator.countsWayBack,
+                let clip = graph.clip(
+                    named: generator.animationName, bindingIndex: generator.animationBindingIndex
+                )
+            else { return state.localTime }
+            return 2 * BehaviorClipWindow(clip, generator: generator).length - state.localTime
         }
     }
 
-    /// The clip's events, annotations and authored triggers, that the graph flags.
+    /// The clip's events that the graph flags: its authored triggers, then the annotations.
     func syncPoints(of play: BehaviorClipPlay) -> BehaviorClipSyncPoints {
         let window = play.window
         let flagged = graph.events.syncPointIDs
-        guard !flagged.isEmpty else {
-            return BehaviorClipSyncPoints(points: [], length: window.length)
-        }
-        let annotations = play.generator.skipsAnnotations ? [] : play.clip.annotations
-        var points = annotations.compactMap { annotation in
-            graph.events.index(of: annotation.text).map { id in
-                (id: id, time: annotation.time - window.start)
-            }
+        guard play.generator.playbackSpeed != 0, !flagged.isEmpty else {
+            return BehaviorClipSyncPoints(points: [], length: play.syncLength)
         }
         let triggers = play.generator.triggers.flatMap {
             graph.object(at: $0, as: HKBClipTriggerArray.self)
         }?.triggers ?? []
-        points += triggers.map { (id: $0.event.id, time: $0.time(in: window)) }
-        points = points.filter { flagged.contains($0.id) }
+        var points = triggers.map { trigger in
+            let time = trigger.time(in: window)
+            return (
+                id: trigger.event.id,
+                time: trigger.acyclic ? time : min(max(time, 0), window.length)
+            )
+        }
+        let annotations = play.generator.skipsAnnotations ? [] : play.clip.annotations
+        points += annotations.compactMap { annotation in
+            let time = annotation.time - window.start
+            guard time >= 0, time <= window.length else { return nil }
+            return graph.events.index(of: annotation.text).map { (id: $0, time: time) }
+        }
         return BehaviorClipSyncPoints(
-            points: points.filter { $0.time >= 0 && $0.time < window.length }, length: window.length
+            points: points.filter { flagged.contains($0.id) }, length: play.syncLength
         )
     }
 

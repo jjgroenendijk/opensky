@@ -12,7 +12,8 @@ nonisolated public struct BehaviorSyncAnchor: Equatable, Sendable {
     public let fraction: Float
 }
 
-/// One clip's sync points: event ID and local time in its window, at most 8.
+/// One clip's sync points: event ID and local time in its window, the first 8 in the clip's
+/// own order, which is not always the order in time.
 nonisolated struct BehaviorClipSyncPoints: Equatable {
     static let limit = 8
 
@@ -25,7 +26,7 @@ nonisolated struct BehaviorClipSyncPoints: Equatable {
     }
 
     init(points: [(id: Int, time: Float)], length: Float) {
-        self.points = Array(points.sorted { $0.time < $1.time }.prefix(Self.limit))
+        self.points = Array(points.prefix(Self.limit))
         self.length = length
     }
 
