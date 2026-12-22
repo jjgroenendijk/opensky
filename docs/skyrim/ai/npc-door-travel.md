@@ -28,11 +28,26 @@ match wins:
 5. the first reference whose base is a static;
 6. the last reference in the cell's list.
 
-In an exterior cell a candidate counts only if it lies inside the cell's 4096-unit grid square,
-and a point below the land, or below the water in a cell with water, is raised to that height.
-Interior cells have neither rule. An "in cell" location has no radius: its radius field is not
-read. Example: `RiftenMariseAravelsHouse` has no heading marker. Its one persistent `XMarker`
-stands at (2061.953, 2612.255, 176.0), and that is Marise's goal. Her house has one load door.
+In an exterior cell a candidate counts only if it lies inside the cell's 4096-unit grid square, and
+the point is raised as described below. Interior cells have neither rule. An "in cell" location has
+no radius: its radius field is not read. Example: `RiftenMariseAravelsHouse` has no heading marker.
+Its one persistent `XMarker` stands at (2061.953, 2612.255, 176.0), and that is Marise's goal. Her
+house has one load door.
+
+The height of a point in an exterior cell is the largest of three heights, so a point is never
+lowered:
+
+- its own height;
+- the land. In a cell that is not loaded the real land is not in memory, so the worldspace's default
+  land height (`WRLD` `DNAM`) is used, or the parent's when the worldspace uses its parent's land.
+  With no worldspace it is -2048. Tamriel's default is very low, so there no point is raised to the
+  land. In a worldspace with default 0, a point below 0 goes to 0;
+- the water, only in a cell with the water flag: the cell's own water height (`XCLW`), or else the
+  default of the worldspace, or of the parent that gives it its land.
+
+A cell with no references in memory gives the point 0, 0, 0, which is then raised the same way. The
+point stays as it is when the cell loads later, and it is saved with the package. Only a new start
+of the package step makes a new one.
 
 ## The route and the door
 
@@ -74,9 +89,9 @@ flowchart TD
     C --> M[Move to the arrival marker at the door]
     B -- no --> D{High process level?}
     D -- yes --> E[Play the activate action; use the door on its done event]
-    D -- no --> F[Use the door at once]
+    D -- no --> F[Use the door at once, with no fade]
     E --> G[Door open sound and door animation]
-    F --> H
+    F --> M
     G --> H[Fade out over 0.5 s, together with the sound and animation]
     H --> M
     M --> L{Far cell loaded?}
@@ -89,31 +104,75 @@ flowchart TD
 
 - The open sound is the door's `SNAM`, played in 3D at the door. It does not restart while it
   plays. If the activate action cannot start, the door is used at once.
+- An open door makes no difference to an NPC. Its use closes a load door that already stands open,
+  and it still fades and goes through. The player's use [moves
+  nobody](../world/doors.md#the-load-door-fade) then. An automatic door is passed whatever its
+  state.
+- A load door starts to close as soon as its opening ends, so it ends closed, also when it was open
+  before. A door in an unloaded cell opens and closes at once. At the end of the fade the actor uses
+  the door a second time, which does nothing while the animation runs. A door whose animation is
+  shorter than the 0.5 s fade most likely toggles once more.
+- When the opening ends, every other High actor within 250 units whose next path door is this one
+  uses it at once, without the action.
+- While an NPC's opening plays, a use by the player does nothing, and the player must use the door
+  again. When an NPC uses the door during the player's opening, both go through.
 - The move puts the actor on the door's teleport point, the arrival marker in front of the far
   door, and into the far cell and worldspace, the way a script's `MoveTo` does.
+- The fade needs nobody to see it. The actor only has to be at the High level. When it leaves that
+  level during the fade, because the player went away or the cell unloaded, the move does not
+  happen. The actor stays on its side, walks on as an unloaded actor, and uses the door there at
+  once.
 - An actor that left the loaded world walks the rest of its route as an unloaded actor ([moving
   while unloaded](../actors/unloaded-actors.md#moving-while-unloaded)). One with no valid place is
   put on the navmesh when its cell loads
   ([arriving](../actors/unloaded-actors.md#arriving-in-the-loaded-area)).
 - An actor that leads followers lands ahead of the marker along the marker's heading, by the sum
   over its followers of (2 x that follower's collision radius + 10), minus the first follower's
-  radius, plus its own radius. The point is kept on the navmesh. Where that fails, a walk along the
-  line limits it. At 0 or less, or with no followers, the actor lands on the marker.
+  radius, plus its own radius. At 0 or less, or with no followers, the actor lands on the marker.
+  [The landing place of a leader](#the-landing-place-of-a-leader) says how the point is kept on the
+  navmesh.
 - The followers are the actors registered as following the leader, and their followers in turn. Each
   counts once, and the leader never counts. Each must have running AI. Distance, cell, and a loaded
   body play no part. An actor is registered by its running package, not by the teammate mark: a
-  follow or accompany procedure, the game's own "follow my master" package of a summoned or commanded
-  creature, or the package that keeps an NPC with the player during a talk or a warning. It stays
-  registered while that package has the leader as its target.
+  follow or accompany procedure, the game's own "follow my master" package of a summoned or
+  commanded creature, or the package that keeps an NPC with the player during a talk or a warning.
+  It stays registered while that package has the leader as its target.
 - When the game places a leader directly, because it is not loaded or its path failed, the followers
   out of view are set in a line behind it: the first at the sum of the two radii, each next one
   farther by the two radii between them.
 - A summoned creature fades over 3 s instead of 0.5 s.
-- The "done" event is an animation event of the actor's own graph. No timer replaces it.
+- The activate action is the default object `ActionActivate` (`00013009`). For people it leads to
+  the idle `activateDoor` (`0005AD38`), below the root `ActivateRootChar` (`00013344`), which sends
+  `IdleActivateDoor` to the animation graph. The action is left out at an automatic door, at a door
+  that is not a load door, below the High level, and in a sleep or a wait.
+- The "done" event is `ActivationDone`. The file `meshes\responses\actorresponse.txt` links it to
+  the use of the door. The human clip `MT_activateDoor` sends it at 1.5 s, lasts 2.667 s, and sends
+  `IdleStop` at its end. No timer replaces the event, but the door is also used on the actor's next
+  update after the idle has ended, and when the actor leaves the High level.
+- The activate idles of creatures are for furniture and traps, so a creature uses the door at once.
+  A horse most likely does too: its root `HorseActionActivateRoot` (`00019947`) has only a quick
+  exit and an idle for furniture, and its graph has no `ActivationDone`. The Netch of Dragonborn has
+  an idle under its root too, and whether it fits a door is not known.
 - The 0.5 s fades and the 150 units are fixed in the program.
 
 Example: a leader of radius 20 has two followers of radius 20. It lands 50 + 50 - 20 + 20 = 100
 units ahead of the marker.
+
+### The landing place of a leader
+
+1. The game first goes the distance along the leader's own present path from the arrival point,
+   inside the same cell or worldspace. When that gives a point in another cell or worldspace, the
+   leader lands on the arrival point, and the steps below are left out.
+2. With no path, or one that is too short, a straight line on the navmesh is tested from the arrival
+   point along the marker's heading, over the full distance. A second line goes on from there for
+   one own radius.
+3. When both are clear, the leader lands at the full distance.
+4. When either is blocked, the 3D distance from the arrival point to the blocked point counts. Over
+   one own radius, the leader lands one own radius before the blocked point. Otherwise it lands on
+   the arrival point.
+
+Example: the leader of radius 20 should land 100 units ahead, and a wall stands at 110. The first
+line is clear, the second is blocked, and it lands at 90.
 
 The same steps serve every load door, so an actor in a loaded interior whose place is outdoors,
 or in another interior, leaves the same way. The player's distance, sight, and following play no
