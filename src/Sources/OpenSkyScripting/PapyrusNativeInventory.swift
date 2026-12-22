@@ -103,7 +103,6 @@ extension PapyrusNativeFunctions.InventoryNatives {
             guard bridge.equipItem(item, on: actor, preventRemoval: preventRemoval) else {
                 return failure(call, "EquipItem could not equip the item")
             }
-            world.inventoryEvents.noteScriptedEquip(on: actor)
             if !boolean(call, at: 2, default: false) {
                 world.itemNoticeLines.postItemNotice(item, to: actor, word: \.equipped)
             }
@@ -113,7 +112,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
             guard bridge.unequipItem(item, on: actor) else {
                 return failure(call, "UnequipItem needs an inventory")
             }
-            world.inventoryEvents.noteScriptedEquip(on: actor)
+            world.inventoryEvents.noteScriptedUnequip(on: actor)
             if !boolean(call, at: 2, default: false) {
                 world.itemNoticeLines.postItemNotice(item, to: actor, word: \.unequipped)
             }
@@ -146,7 +145,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
             guard bridge.unequipAll(on: actor) else {
                 return failure(call, "UnequipAll needs an inventory")
             }
-            world.inventoryEvents.noteScriptedEquip(on: actor)
+            world.inventoryEvents.noteScriptedUnequip(on: actor)
             return .returned(.none)
         }
         // `UnequipItemSlot(int aiSlot)`: a biped slot from 30 to 61.
@@ -154,7 +153,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
             guard let slot = integer(call, at: 0), bridge.unequipSlot(slot, on: actor) else {
                 return failure(call, "UnequipItemSlot needs an actor and a slot from 30 to 61")
             }
-            world.inventoryEvents.noteScriptedEquip(on: actor)
+            world.inventoryEvents.noteScriptedUnequip(on: actor)
             return .returned(.none)
         }
     }

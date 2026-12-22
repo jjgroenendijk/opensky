@@ -170,8 +170,9 @@ A leveled item is rolled with the same roll as a baseline, at the level of the r
 seed also takes the world state's next journal number, so two calls draw apart and a replay draws
 the same. `RemoveItem` of a leveled item reads what the container's own entry rolled.
 
-`SetOutfit` replaces an actor's outfit. The pieces of the actor's current outfit leave its
-inventory, then one of each new piece is given and worn. A leveled entry rolls for the actor's base,
+`SetOutfit` replaces an actor's outfit. All pieces of the actor's current outfit leave its
+inventory, also a piece the new outfit has too. Then one of each new piece is given, and then the
+pieces are put on one by one. A leveled entry rolls for the actor's base,
 as a default outfit does. The equip-slot rules unequip anything else the new pieces cover.
 
 The current outfit is the last one a script set, else the default outfit (`DOFT`). OpenSky keeps it

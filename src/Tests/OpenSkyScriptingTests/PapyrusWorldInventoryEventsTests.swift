@@ -90,7 +90,8 @@ struct PapyrusWorldInventoryEventsTests {
         #expect(fixture.session.dispatch.notes == ["combat", "combat"])
     }
 
-    @Test func onlyAnEquipNoScriptMadeReachesTheItemScripts() throws {
+    /// A script's own unequip is silent on the item; a scripted equip is not.
+    @Test func aScriptedUnequipDoesNotReachTheItemScripts() throws {
         let fixture = try Fixture.make(events: ["OnEquipped", "OnUnequipped"].map {
             ($0, PapyrusWorldFixture.probeBody(note: $0.lowercased()))
         })
@@ -103,12 +104,68 @@ struct PapyrusWorldInventoryEventsTests {
         Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
         #expect(Self.run(fixture) == ["onequipped"])
 
-        fixture.session.bridge.inventoryEvents.noteScriptedEquip(on: fixture.key)
+        fixture.session.bridge.inventoryEvents.noteScriptedUnequip(on: fixture.key)
         Self.write(fixture, [(Self.sword, 1)])
         #expect(Self.run(fixture).isEmpty)
 
         Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
         #expect(Self.run(fixture) == ["onequipped"])
+    }
+
+    /// A fur helmet gives way to an iron one: every unequip comes before every equip, the
+    /// actor's event before the item's.
+    @Test func aPushedOutItemHearsItsEventsBeforeTheNewOne() throws {
+        let fixture = try Self.scriptedItems()
+        Self.write(fixture, [(Self.ingot, 1), (Self.sword, 1)], equipped: [Self.ingot])
+        _ = Self.run(fixture)
+        Self.write(fixture, [(Self.ingot, 1), (Self.sword, 1)], equipped: [Self.sword])
+        #expect(Self.run(fixture) == [
+            "onobjectunequipped", "onunequipped", "onobjectequipped", "onequipped"
+        ])
+    }
+
+    /// A worn item that leaves comes off first.
+    @Test func aWornItemThatIsRemovedComesOffFirst() throws {
+        let fixture = try Self.scriptedItems()
+        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
+        _ = Self.run(fixture)
+        Self.write(fixture, [])
+        #expect(Self.run(fixture) == ["onobjectunequipped", "onunequipped", "onitemremoved"])
+        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
+        #expect(Self.run(fixture) == ["onitemadded", "onobjectequipped", "onequipped"])
+    }
+
+    /// The item hears of the move before both containers; a destroyed item hears nothing.
+    @Test func aMoveTellsTheItemThenTheOldAndTheNewHolder() throws {
+        let fixture = try Self.scriptedItems()
+        let chest = Fixture.key(Fixture.doorID)
+        let sword = ReferenceInventoryState(
+            stacks: [InventoryStack(item: FormID(Self.sword), count: 1)]
+        )
+        let state = fixture.session.worldState
+        state.set(sword, for: fixture.key, in: nil)
+        state.set(ReferenceInventoryState(), for: chest, in: nil)
+        _ = Self.run(fixture)
+        state.set(ReferenceInventoryState(), for: fixture.key, in: nil)
+        state.set(sword, for: chest, in: nil)
+        #expect(Self.run(fixture) == ["oncontainerchanged", "onitemremoved"])
+        state.set(ReferenceInventoryState(), for: chest, in: nil)
+        state.set(sword, for: fixture.key, in: nil)
+        #expect(Self.run(fixture) == ["oncontainerchanged", "onitemadded"])
+        state.set(ReferenceInventoryState(), for: fixture.key, in: nil)
+        #expect(Self.run(fixture) == ["onitemremoved"])
+    }
+
+    /// The holder and every item run one script that notes all the events.
+    private static func scriptedItems() throws -> Fixture {
+        let fixture = try Fixture.make(events: [
+            "OnItemAdded", "OnItemRemoved", "OnObjectEquipped", "OnObjectUnequipped",
+            "OnEquipped", "OnUnequipped", "OnContainerChanged"
+        ].map { ($0, PapyrusWorldFixture.probeBody(note: $0.lowercased())) })
+        fixture.session.bridge.natives.session.itemScripts = { _ in
+            [AttachedScript(name: "Lever", flags: [], properties: [])]
+        }
+        return fixture
     }
 
     @Test func readingAnItemReachesItsScripts() throws {

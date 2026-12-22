@@ -244,22 +244,20 @@ extension InventoryCoordinator.ScriptItems {
             )
         else { return InventoryResult(false) }
         let inventory = equipment.inventory
-        let kept = Set(pieces.map(\.item))
         let current = inventory.inventory(of: holder).outfit.flatMap {
             inventory.baselines.outfitStacks($0, roll: inventory.roll(of: holder))?.map(\.item)
         } ?? inventory.baseline(of: holder).equipped
-        for item in current where !kept.contains(item) {
+        // The whole old outfit goes, then the new one comes, then it goes on piece by piece.
+        for item in current {
             let held = inventory.count(of: item, in: holder)
             if held > 0 {
                 _ = move(item, count: held, from: holder, to: nil)
             }
         }
-        for piece in pieces {
-            if inventory.count(of: piece.item, in: holder) == 0 {
-                guard attempt({ try inventory.add(piece.item, count: 1, to: holder) }) != nil else {
-                    continue
-                }
-            }
+        for piece in pieces where inventory.count(of: piece.item, in: holder) == 0 {
+            _ = attempt { try inventory.add(piece.item, count: 1, to: holder) }
+        }
+        for piece in pieces where inventory.count(of: piece.item, in: holder) > 0 {
             _ = attempt { try equipment.equip(piece.item, on: holder) }
         }
         inventory.setOutfit(outfit, of: holder)

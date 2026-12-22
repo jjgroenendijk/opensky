@@ -10,14 +10,14 @@ tags: [format, plugin, papyrus, vmad, formid]
 
 The `VMAD` layout and the game's rules are on [the Skyrim page](../../skyrim/formats/vmad.md).
 
-OpenSky reads the scripts, turns object values into stable reference keys (see
-[FormID](../core/formid.md)), and binds the values to the backing variables named in the
-[PEX](pex.md) file.
+The decoder drops a property with flags 2 only on a placed reference. OpenSky reads the scripts,
+turns object values into stable reference keys (see [FormID](../core/formid.md)), and binds the
+values to the backing variables named in the [PEX](pex.md) file.
 
 Strings follow the [string decoding](../decisions/string-decoding.md) policy and cannot fail.
 
 OpenSky runs the base scripts of an inventory item on one instance per base form, shared by
-every copy of that item, for `OnEquipped`, `OnUnequipped`, and `OnRead`.
+every copy of that item, for `OnEquipped`, `OnUnequipped`, `OnContainerChanged`, and `OnRead`.
 
 Every array count is checked against the smallest possible element size before memory is
 allocated. A huge count in a short field is an error, not a huge allocation.

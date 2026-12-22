@@ -16,7 +16,7 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         let next = bridge.worldState.nextJournalSequence
         defer {
             bridge.runState.inventoryJournalCursor = next
-            bridge.runState.scriptedEquipHolders = []
+            bridge.runState.scriptedUnequipHolders = []
         }
         guard
             let cursor = bridge.runState.inventoryJournalCursor, cursor < next,
@@ -26,10 +26,9 @@ extension PapyrusWorldStateBridge.InventoryEvents {
             .compactMap(inventoryChange)
         var queued = 0
         for (index, change) in changes.enumerated() {
-            queued += queueItemEquipEvents(change, in: world)
-            guard !world.instanceKeys(on: change.holder).isEmpty else { continue }
             let before = index > 0 ? changes[index - 1] : nil
             let after = index + 1 < changes.count ? changes[index + 1] : nil
+            queued += queueUnequipEvents(change, in: world)
             queued += queueItemEvents(change, before: before, after: after, in: world)
             queued += queueEquipEvents(change, in: world)
         }
@@ -55,39 +54,16 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         )
     }
 
-    /// Marks `holder`'s next equip changes as a script's, so the items' own scripts hear
-    /// nothing of them. An item the script's equip pushes out of its slot counts too.
-    func noteScriptedEquip(on holder: ReferenceKey) {
-        bridge.runState.scriptedEquipHolders.insert(holder)
-    }
-
-    /// `OnEquipped(Actor akActor)` and `OnUnequipped(Actor akActor)` on the item's own
-    /// scripts, whoever wears it. The wiki says an equip by a script or the console sends
-    /// neither (<https://ck.uesp.net/wiki/OnEquipped_-_ObjectReference>).
-    private func queueItemEquipEvents(
-        _ change: InventoryChange, in world: PapyrusWorldRuntime
-    ) -> Int {
-        guard !bridge.runState.scriptedEquipHolders.contains(change.holder) else { return 0 }
-        let old = Set(change.old.equipped)
-        let new = Set(change.new.equipped)
-        let actor = PapyrusValue.object(world.objectHandle(for: change.holder))
-        var queued = 0
-        for (items, name) in [
-            (new.subtracting(old), PapyrusEngineEvents.onEquipped),
-            (old.subtracting(new), PapyrusEngineEvents.onUnequipped)
-        ] {
-            for item in items.sorted(by: { $0.rawValue < $1.rawValue }) {
-                guard let base = itemKey(item) else { continue }
-                queued += queueItemScriptEvent(name, base: base, arguments: [actor])
-            }
-        }
-        return queued
+    /// Marks `holder`'s next unequips as a script's own, so the items' scripts hear nothing of
+    /// them. An item that a scripted equip pushes out is not such an unequip.
+    func noteScriptedUnequip(on holder: ReferenceKey) {
+        bridge.runState.scriptedUnequipHolders.insert(holder)
     }
 
     /// Starts the next read at the journal's end, so a load is not read as item moves.
     public func skipInventoryJournal() {
         bridge.runState.inventoryJournalCursor = bridge.worldState.nextJournalSequence
-        bridge.runState.scriptedEquipHolders = []
+        bridge.runState.scriptedUnequipHolders = []
     }
 
     private func inventoryChange(_ entry: WorldStateJournalEntry) -> InventoryChange? {
@@ -101,16 +77,26 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         return InventoryChange(holder: entry.key, old: old, new: new)
     }
 
+    /// For one move: `OnContainerChanged` on the item, then `OnItemRemoved` on the old
+    /// container, then `OnItemAdded` on the new one, which is the next change.
     private func queueItemEvents(
         _ change: InventoryChange, before: InventoryChange?, after: InventoryChange?,
         in world: PapyrusWorldRuntime
     ) -> Int {
         var queued = 0
-        for (item, delta) in change.countDeltas {
+        for (item, delta) in change.countDeltas.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let added = delta > 0
             // The other side of a transfer moved the same count the other way.
             let other = [before, after].compactMap(\.self).first {
                 $0.holder != change.holder && $0.countDeltas[item] == -delta
+            }
+            if !added, let other, let base = itemKey(item) {
+                queued += queueItemScriptEvent(
+                    PapyrusEngineEvents.onContainerChanged, base: base, arguments: [
+                        .object(world.objectHandle(for: other.holder)),
+                        .object(world.objectHandle(for: change.holder))
+                    ]
+                )
             }
             let name = added ? PapyrusEngineEvents.onItemAdded : PapyrusEngineEvents.onItemRemoved
             queued += queueInventoryEvent(name, on: (change.holder, item), in: world, [
@@ -121,24 +107,43 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         return queued
     }
 
-    private func queueEquipEvents(_ change: InventoryChange, in world: PapyrusWorldRuntime) -> Int {
-        let old = Set(change.old.equipped)
-        let new = Set(change.new.equipped)
-        var queued = 0
-        for (items, name) in [
-            (new.subtracting(old), PapyrusEngineEvents.onObjectEquipped),
-            (old.subtracting(new), PapyrusEngineEvents.onObjectUnequipped)
-        ] {
-            for item in items.sorted(by: { $0.rawValue < $1.rawValue }) {
-                queued += queueInventoryEvent(
-                    name, on: (change.holder, nil), in: world, [
-                        formValue(item, in: world),
-                        .none
-                    ]
-                )
-            }
+    /// What came off, first the actor's event and then the item's, item by item.
+    private func queueUnequipEvents(
+        _ change: InventoryChange, in world: PapyrusWorldRuntime
+    ) -> Int {
+        let isScripted = bridge.runState.scriptedUnequipHolders.contains(change.holder)
+        return change.unequipped.reduce(0) { queued, item in
+            queued + queueEquipEvent(
+                PapyrusEngineEvents.onObjectUnequipped, change.holder, item, in: world
+            ) + (isScripted ? 0 : queueOwnEquipEvent(
+                PapyrusEngineEvents.onUnequipped, change.holder, item, in: world
+            ))
         }
-        return queued
+    }
+
+    private func queueEquipEvents(_ change: InventoryChange, in world: PapyrusWorldRuntime) -> Int {
+        change.newlyEquipped.reduce(0) { queued, item in
+            queued + queueEquipEvent(
+                PapyrusEngineEvents.onObjectEquipped, change.holder, item, in: world
+            ) + queueOwnEquipEvent(PapyrusEngineEvents.onEquipped, change.holder, item, in: world)
+        }
+    }
+
+    private func queueEquipEvent(
+        _ name: String, _ holder: ReferenceKey, _ item: FormID, in world: PapyrusWorldRuntime
+    ) -> Int {
+        queueInventoryEvent(name, on: (holder, nil), in: world, [formValue(item, in: world), .none])
+    }
+
+    /// `OnEquipped(Actor akActor)` or `OnUnequipped(Actor akActor)` on the item's own scripts.
+    private func queueOwnEquipEvent(
+        _ name: String, _ holder: ReferenceKey, _ item: FormID, in world: PapyrusWorldRuntime
+    ) -> Int {
+        itemKey(item).map {
+            queueItemScriptEvent(
+                name, base: $0, arguments: [.object(world.objectHandle(for: holder))]
+            )
+        } ?? 0
     }
 
     /// Queues on each instance on `holder` that handles `name`. An item event also needs
@@ -178,6 +183,14 @@ private struct InventoryChange {
     let holder: ReferenceKey
     let old: ReferenceInventoryState
     let new: ReferenceInventoryState
+
+    var unequipped: [FormID] {
+        Set(old.equipped).subtracting(new.equipped).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    var newlyEquipped: [FormID] {
+        Set(new.equipped).subtracting(old.equipped).sorted { $0.rawValue < $1.rawValue }
+    }
 
     /// Count change per item, honest and stolen copies together. Zero changes drop out.
     var countDeltas: [FormID: Int32] {
