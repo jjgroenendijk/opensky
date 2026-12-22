@@ -53,16 +53,7 @@ nonisolated extension ResolvedSpell {
         }
         payload.causesPain = spellType != .ability
             && flags.contains { $0.contains(.hostile) && !$0.contains(.painless) }
-        payload.objectHealthShares = effects
-            .map { Self.objectHealthShare(of: $0.effect?.effect.data) }
+        payload.destructionDamage = ObjectHealthDamage.total(of: effects)
         return payload
-    }
-
-    /// 1 for a detrimental effect on `Health`, plus the weight when `Health` is its second value.
-    private static func objectHealthShare(of data: MagicEffectData?) -> Float {
-        guard let data, data.flags.contains(.detrimental) else { return 0 }
-        let health = ActorValueIdentity.index(named: "Health")
-        return (data.relatedActorValue == health ? 1 : 0)
-            + (data.secondActorValue == health ? data.secondActorValueWeight : 0)
     }
 }

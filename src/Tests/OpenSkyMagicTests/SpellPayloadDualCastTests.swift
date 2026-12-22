@@ -75,12 +75,15 @@ struct SpellPayloadDualCastTests {
         #expect(payload.launchedImpactDataSet == FormID(0x960))
     }
 
-    @Test func aDualCastKeepsTheSharesAnObjectTakes() {
+    /// An object takes the record's magnitudes, which a dual cast does not change.
+    @Test func aDualCastScalesTheEntriesAndNotTheObjectDamage() {
         var payload = Self.payload()
-        payload.objectHealthShares = [1]
-        #expect(payload.destructionDamage == 10)
+        payload.destructionDamage = 10
+        payload.keywordForms = [.player]
         payload = payload.dualCast(payload.entries.map { $0.scalingMagnitude(by: 2) })
-        #expect(payload.destructionDamage == 20)
+        #expect(payload.entries.map(\.magnitude) == [20])
+        #expect(payload.destructionDamage == 10)
+        #expect(payload.keywordForms == [.player])
     }
 
     @Test func aChainExplosionSkipsTheAreaSearch() {

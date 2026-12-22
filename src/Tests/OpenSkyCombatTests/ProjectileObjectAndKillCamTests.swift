@@ -51,8 +51,40 @@ struct ProjectileObjectAndKillCamTests {
         #expect(world.objectDamage[barrel] == 15)
     }
 
-    /// docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles: a spell without an
-    /// explosion deals its health damage, 25 + 10 x 0.5.
+    /// An enchanted arrow deals the larger of its own damage and its enchantment's.
+    @Test(arguments: [(Float(8), Float(15)), (40, 40)])
+    func anEnchantedArrowDealsTheLargerDamage(enchantment: Float, expected: Float) {
+        var profile = ItemEnchantmentProfile(
+            item: FormID(0x0001_397E), enchantment: .plugin(name: "base.esm", objectID: 0x801),
+            parts: [], name: "Burning", castingType: .fireAndForget, delivery: .touch,
+            type: .enchantment, capacity: 10, costPerUse: 1, wornRestriction: nil
+        )
+        profile.destructionDamage = enchantment
+        var arrow = ArrowPayload(
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0)
+        )
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage == 15)
+        arrow.enchantment = profile
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage == expected)
+    }
+
+    /// A cone flies through the object it damages, and damages it once.
+    @Test func aConeDamagesTheFirstObjectOnItsMiddleLineOnce() {
+        let world = FakeProjectileWorld()
+        let barrel = FormID(0x0002_0000)
+        world.wall = FakeProjectileWorld.Wall(x: 800, reference: barrel)
+        let runtime = Self.runtime(world: world)
+        var profile = Self.flatProfile()
+        profile.isCone = true
+        runtime.fire(Self.shot(profile: profile))
+        Self.advance(runtime, seconds: 0.5)
+        #expect(world.objectDamage.isEmpty)
+        Self.advance(runtime, seconds: 1)
+        #expect(world.objectDamage == [barrel: 15])
+        #expect(runtime.live.first?.coneFront == nil)
+    }
+
+    /// A spell without an explosion deals its health damage.
     @Test func aSpellDamagesTheObjectItsProjectileStrikes() {
         let world = FakeProjectileWorld()
         let barrel = FormID(0x0002_0000)
@@ -60,14 +92,10 @@ struct ProjectileObjectAndKillCamTests {
         var payload = SpellPayload(
             spell: .plugin(name: "base.esm", objectID: 0x0230), sourcePlugin: "Base.esm",
             caster: .player,
-            entries: [
-                MagicItemEffect(effect: FormID(0x800), magnitude: 25, area: 0, duration: 0),
-                MagicItemEffect(effect: FormID(0x801), magnitude: 10, area: 0, duration: 0),
-                MagicItemEffect(effect: FormID(0x802), magnitude: 99, area: 0, duration: 0)
-            ],
+            entries: [],
             isHostile: true, ignoresResistance: false, projectile: FormID(0x0020), name: "Bolt"
         )
-        payload.objectHealthShares = [1, 0.5, 0]
+        payload.destructionDamage = 30
         let runtime = Self.runtime(world: world)
         runtime.fire(ProjectileShot(profile: Self.flatProfile(), payload: .spell(payload)))
         Self.advance(runtime, seconds: 2)

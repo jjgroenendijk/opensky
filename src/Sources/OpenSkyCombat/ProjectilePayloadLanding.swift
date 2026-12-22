@@ -235,17 +235,11 @@ struct ProjectilePayloadLanding {
         world?.noteProjectileSound(level: spec.soundLevel, at: position, by: projectile.shooter)
     }
 
-    /// An arrow that strikes a destructible object deals it the same damage as an actor, and
-    /// a spell its health damage.
     private func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
         guard
             !impact.isActor, !projectile.hasBounced, let reference = impact.reference
         else { return }
-        let damage = switch projectile.payload {
-        case let .arrow(arrow): arrow.damage.applied
-        case let .spell(spell): spell.destructionDamage
-        }
-        world?.applyProjectileDestruction(damage, to: reference)
+        world?.applyProjectileDestruction(projectile.payload.destructionDamage, to: reference)
     }
 }
 

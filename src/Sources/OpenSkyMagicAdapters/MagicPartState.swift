@@ -1,6 +1,7 @@
 // What the Magic adapter parts remember between calls. The owner keeps one and hands it to
 // each part that needs it, so no part holds the owner.
 
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyMagicInterface
 
@@ -11,6 +12,10 @@ public final class MagicPartState {
     var castingLights: [CastingLightSlot: ReferenceKey] = [:]
     /// How many beams each concentrating hand has launched (docs/skyrim/magic/lightning-beams.md).
     var beamLaunches: [CastingLightSlot: Int] = [:]
+    /// Seconds until each concentrating hand launches its flame again.
+    var flameTimers: [CastingLightSlot: Float] = [:]
+    /// Turns the ring of rays each flame launch casts.
+    var flameRandom = ConditionRandom()
     /// Race and base keywords never change in a session, and a lookup decodes the record.
     public var actorKeywordAnswers: [ActorKeywordQuery: Bool] = [:]
 
