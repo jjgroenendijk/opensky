@@ -28,6 +28,7 @@ nonisolated public final class FakeFactionPort: FactionPort {
     public var isHostileResult = false
     public var relationships: RelationshipRuntime?
     public var runtime: FactionRuntime?
+    public var resetReactionsCalls: [ReferenceKey] = []
     public var setCrimeHostilityCalls: [any CrimeHostilitySource] = []
     public var setHostilityCalls: [(hostility: ActorHostility, key: ReferenceKey)] = []
     public var setHostilityResult = false
@@ -102,6 +103,10 @@ nonisolated extension FakeFactionPort {
     public func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool {
         isHostileCalls.append((observer: observer, target: target))
         return isHostileResult
+    }
+
+    public func resetReactions(of actor: ReferenceKey) {
+        resetReactionsCalls.append(actor)
     }
 
     public func setCrimeHostility(_ source: any CrimeHostilitySource) {

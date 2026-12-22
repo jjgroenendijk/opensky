@@ -14,18 +14,21 @@ public import OpenSkyWorld
 import OpenSkyWorldInterface
 
 /// What the faction adapter reads. The streamer is a closure, because a reload
-/// replaces it; the coordinator is one, because it is built with this adapter.
+/// replaces it; the two coordinators are, because they are built after this adapter.
 public struct FactionWorldDependencies {
     public let factions: () -> FactionCoordinator
+    public let perception: () -> any PerceptionPort
     public let actors: any ActorWorldPort
     public let streamer: () -> CellStreamer?
 
     public init(
         factions: @escaping () -> FactionCoordinator,
+        perception: @escaping () -> any PerceptionPort,
         actors: any ActorWorldPort,
         streamer: @escaping () -> CellStreamer?
     ) {
         self.factions = factions
+        self.perception = perception
         self.actors = actors
         self.streamer = streamer
     }
@@ -99,6 +102,10 @@ extension FactionWorldAdapter: FactionWorld {
 
     public func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {
         dependencies.streamer()?.residents.cellLocation(of: key)
+    }
+
+    public func detectAgain(_ observer: ReferenceKey?) {
+        dependencies.perception().detectAgain(observer)
     }
 }
 

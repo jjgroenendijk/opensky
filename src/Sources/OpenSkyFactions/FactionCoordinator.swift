@@ -50,7 +50,7 @@ public final class FactionCoordinator {
     public init(store: WorldStateStore, world: any FactionWorld, data: FactionSessionData?) {
         self.store = store
         self.world = world
-        let pairs = HostilityPairCache()
+        let pairs = HostilityPairCache(detectAgain: { [weak world] in world?.detectAgain($0) })
         self.pairs = pairs
         guard let data else {
             relationships = nil
@@ -235,6 +235,11 @@ public final class FactionCoordinator {
             pairs.reset(actor: .player)
         }
         return changed
+    }
+
+    /// The full reset of one actor, for a cause outside the factions, such as a Disguise.
+    public func resetReactions(of actor: ReferenceKey) {
+        pairs.reset(actor: actor)
     }
 
     /// What the derivation reads about the player's bounties.

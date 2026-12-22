@@ -322,6 +322,7 @@ extension GameSessionScopeFactories {
     func makeFactionWorld() -> FactionWorldAdapter {
         FactionWorldAdapter(FactionWorldDependencies(
             factions: { [unowned scope] in scope.factions },
+            perception: { [unowned scope] in scope.perception },
             actors: scope.actorWorld,
             streamer: { [unowned scope] in scope.streamer }
         ))

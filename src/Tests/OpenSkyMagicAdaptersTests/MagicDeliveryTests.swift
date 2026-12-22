@@ -299,3 +299,13 @@ struct MagicDeliveryTests {
         #expect(host.fakeDialogue.npcLineCalls.map(\.speaker) == [Self.foe])
     }
 }
+
+@MainActor
+extension MagicDeliveryTests {
+    @Test func onlyADisguiseOfThePlayerClearsReactions() {
+        adapter.disguiseChanged(on: Self.foe)
+        #expect(host.fakeFactions.resetReactionsCalls.isEmpty)
+        adapter.disguiseChanged(on: .player)
+        #expect(host.fakeFactions.resetReactionsCalls == [.player])
+    }
+}

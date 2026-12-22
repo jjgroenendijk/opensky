@@ -16,7 +16,8 @@ nonisolated struct PerceptionBandedRoster {
     var waited: Float = 0
     /// The targets the last refresh read, for the runtime's target read right after it.
     var targets: [PerceptionTarget]?
-
+    /// The observers built again at the next refresh, whatever their band says.
+    var asked: Set<ReferenceKey> = []
     mutating func takeTargets() -> [PerceptionTarget]? {
         defer { targets = nil }
         return targets
@@ -28,7 +29,17 @@ nonisolated struct PerceptionBandedRoster {
         var clock = clocks[key] ?? UpdateBandClock(phase: UpdateBandClock.phase(of: key))
         let due = clock.tick(waited, band: Self.bands.band(atDistance: distance)) != nil
         clocks[key] = clock
-        return due || candidates[key] == nil
+        let isAsked = asked.remove(key) != nil
+        return due || isAsked || candidates[key] == nil
+    }
+
+    /// Builds `observer` again at the next refresh, or every observer with nil.
+    mutating func ask(_ observer: ReferenceKey?) {
+        if let observer {
+            asked.insert(observer)
+        } else {
+            asked.formUnion(candidates.keys)
+        }
     }
 
     /// Keeps the fresh candidates, drops the departed ones, and lists the roster in the
@@ -43,6 +54,7 @@ nonisolated struct PerceptionBandedRoster {
             let present = Set(refresh.present)
             candidates = candidates.filter { present.contains($0.key) }
             clocks = clocks.filter { present.contains($0.key) }
+            asked.formIntersection(present)
         }
         waited = 0
         return refresh.present.compactMap { candidates[$0] }
@@ -50,6 +62,11 @@ nonisolated struct PerceptionBandedRoster {
 }
 
 extension PerceptionCoordinator {
+    public func detectAgain(_ observer: ReferenceKey?) {
+        bandedRoster.ask(observer)
+        runtime?.detectAgain(observer)
+    }
+
     /// The band `observer` is built again in, or nil when it is not on the roster.
     public func perceptionBand(of observer: ReferenceKey) -> UpdateBand? {
         bandedRoster.clocks[observer]?.band

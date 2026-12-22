@@ -21,6 +21,7 @@ public protocol FactionPort: AnyObject {
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool
     var relationships: RelationshipRuntime? { get }
     var runtime: FactionRuntime? { get }
+    func resetReactions(of actor: ReferenceKey)
     func setCrimeHostility(_ source: any CrimeHostilitySource)
     @discardableResult func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool
 }

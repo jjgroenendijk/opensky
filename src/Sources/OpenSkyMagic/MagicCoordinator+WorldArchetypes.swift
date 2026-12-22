@@ -16,6 +16,7 @@ extension MagicCoordinator.WorldArchetypeActions {
         case (.commandSummoned, .began): takeCommand(of: action.target.key, by: action.caster)
         case (.changeRace, .began): changeRace(action)
         case (.werewolfFeed, .began): coordinator.world.markEaten(action.target.key)
+        case (.disguise, _): coordinator.world.disguiseChanged(on: action.target.key)
         case (.light, .began): startLight(action)
         case (.light, .ended):
             coordinator.magicLights.removeAll {

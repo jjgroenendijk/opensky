@@ -81,7 +81,7 @@ extension MagicCoordinator.ArchetypeActions {
              (.guide, .began):
             coordinator.holdEffects.performHold(action)
         case (.banish, _), (.commandSummoned, _), (.changeRace, _), (.werewolfFeed, _),
-             (.light, _):
+             (.light, _), (.disguise, _):
             coordinator.worldArchetypeActions.performWorldArchetype(action)
         case (.cloak, _), (.soulTrap, _), (.slowTime, _), (.stagger, .ended), (
             .spawnHazard,

@@ -39,6 +39,12 @@ struct FactionCoordinatorTests {
         func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
             nil
         }
+
+        /// Nil stands for every actor.
+        var detections: [ReferenceKey?] = []
+        func detectAgain(_ observer: ReferenceKey?) {
+            detections.append(observer)
+        }
     }
 
     private static let bandit = Fixture.key(Fixture.Actors.bandit)
@@ -197,6 +203,7 @@ struct FactionCoordinatorTests {
         let back = coordinator.reaction(of: Self.guardActor, toward: Self.bandit)
         _ = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
 
+        world.detections = []
         let relationships = try #require(coordinator.relationships)
         relationships.setRank(
             4, of: Self.bandit, toward: Self.guardActor, cells: (nil, nil)
@@ -204,6 +211,23 @@ struct FactionCoordinatorTests {
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .ally)
         #expect(coordinator.reaction(of: Self.guardActor, toward: Self.bandit) == back)
         #expect(back != .ally)
+        #expect(world.detections == [Self.bandit])
+    }
+
+    /// A Disguise asks for the full reset of the player: its records go, the others stay.
+    @Test func aFullResetClearsTheRecordsAboutTheActor() throws {
+        let world = FakeWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        let old = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: .player) != nil)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .nothing)
+        world.detections = []
+
+        coordinator.resetReactions(of: .player)
+        #expect(world.detections == [nil])
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == old)
+        coordinator.resetReactions(of: Self.guardActor)
+        #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .enemy)
     }
 }
 

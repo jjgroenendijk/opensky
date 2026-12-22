@@ -30,6 +30,7 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var inventoryWorld: any InventoryWorldPort { get }
     var combat: any CombatPort { get }
+    var factions: any FactionPort { get }
     var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
@@ -105,6 +106,12 @@ public final class MagicWorldAdapter {
 
     public func forgetPickpocketCatch(of key: ReferenceKey) {
         game.inventoryWorld.forgetPickpocketCatch(of: key)
+    }
+
+    /// Only a disguise of the player clears stored reactions.
+    public func disguiseChanged(on key: ReferenceKey) {
+        guard key == .player else { return }
+        game.factions.resetReactions(of: key)
     }
 }
 

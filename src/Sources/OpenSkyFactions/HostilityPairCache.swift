@@ -22,6 +22,12 @@ nonisolated struct HostilityPairAnswer: Equatable, Sendable {
 final class HostilityPairCache {
     private var restoreRevision: UInt64?
     private var answers: [HostilityPair: HostilityPairAnswer] = [:]
+    /// Runs the next detection pass of one actor at once, or of every actor with nil.
+    private let detectAgain: (ReferenceKey?) -> Void
+
+    init(detectAgain: @escaping (ReferenceKey?) -> Void = { _ in }) {
+        self.detectAgain = detectAgain
+    }
 
     subscript(pair: HostilityPair) -> HostilityPairAnswer? {
         get { answers[pair] }
@@ -43,10 +49,12 @@ final class HostilityPairCache {
     func reset(actor: ReferenceKey) {
         guard !answers.isEmpty else { return }
         answers = answers.filter { $0.key.observer != actor && $0.key.target != actor }
+        detectAgain(nil)
     }
 
     /// A relationship rank clears one record: the first actor's about the second.
     func reset(of observer: ReferenceKey, toward target: ReferenceKey) {
         answers[HostilityPair(observer: observer, target: target)] = nil
+        detectAgain(observer)
     }
 }

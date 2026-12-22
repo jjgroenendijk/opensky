@@ -19,6 +19,9 @@ limits keep it bounded, and each reports what it cut:
   would read as "nothing else was near".
 - At most 8 pairs evaluated per step, in turn, in a fixed order. A pair gets the time since
   its last evaluation. So slicing changes when a level is computed, not where it ends up.
+- An observer whose stored reactions were cleared goes first: the next step checks all its pairs,
+  before its usual 8 and on top of them. The session's facts about it are read again too, even when
+  its [update band](../core/update-bands.md) would wait.
 - An observer in combat checks a target that is neither the player nor its combat target at
   0.75 times the range. OpenSky divides the distance by 0.75, which gives the same result.
 

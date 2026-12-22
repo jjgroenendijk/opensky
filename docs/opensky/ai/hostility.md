@@ -62,6 +62,11 @@ is kept for every loaded pair, and given only while both actors are loaded. Thes
   nothing.
 - A change of the player's crime state, or of an actor's stored hostility: every pair of the player.
   When an alarm is about an NPC, every pair of that NPC too.
+- A Disguise effect that starts or ends on the player: every pair of the player.
 - A new game or a load: every pair.
+
+After `SetRelationshipRank` the first actor's detection pass runs in the next perception step. After
+a full reset of one actor, every observer's pass does ([detection
+schedule](detection-schedule.md#limits-and-repeatability)).
 
 The stored hostility of an actor is read at each question, over the kept reaction.
