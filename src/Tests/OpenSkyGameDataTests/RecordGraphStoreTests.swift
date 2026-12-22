@@ -54,10 +54,13 @@ struct RecordGraphStoreTests {
         let list = Fixture.recordBytes("FLST", formID: 0x40, fields: [
             ("LNAM", Fixture.u32(0x41)), ("LNAM", Fixture.u32(0x42)), ("LNAM", Fixture.u32(0x41))
         ])
-        let store = try IdleStore(plugins: Self.plugin([food, list]))
-        #expect(store.foods == [0x41, 0x42, 0x41].map { ReferenceKey(resolved: Self.id($0)) })
+        let apple = Fixture.recordBytes("ALCH", formID: 0x41, fields: [])
+        let store = try IdleStore(plugins: Self.plugin([food, list, apple]))
+        #expect(store.foods.map(\.key)
+            == [0x41, 0x42, 0x41].map { ReferenceKey(resolved: Self.id($0)) })
+        #expect(store.foods.map(\.recordType) == ["ALCH", nil, "ALCH"])
         #expect(try IdleStore(plugins: Self.plugin([food])).foods
-            == [ReferenceKey(resolved: Self.id(0x40))])
+            == [IdleFood(key: ReferenceKey(resolved: Self.id(0x40)), recordType: nil)])
         #expect(IdleStore(plugins: []).foods.isEmpty)
     }
 

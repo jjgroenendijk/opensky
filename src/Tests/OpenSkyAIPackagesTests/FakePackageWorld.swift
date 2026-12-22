@@ -153,12 +153,18 @@ final class FakePackageWorld: PackageWorld {
     /// The seat `packageSeat` offers, the seat the actor sits in, and each unseat asked for.
     var offeredSeat: PackageSeat?
     var occupiedSeat: PackageSeat?
-    var hasFood = true
+    var mealIdle = SandboxMealIdle.plays
     private(set) var meals: [ReferenceKey] = []
 
-    func packageActorEats(_ actor: ReferenceKey) -> Bool {
+    func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle {
         meals.append(actor)
-        return hasFood
+        return mealIdle
+    }
+
+    private(set) var endedActivities: [SandboxActivity] = []
+
+    func packageSandboxActivityEnded(_ activity: SandboxActivity, actor _: ReferenceKey) {
+        endedActivities.append(activity)
     }
 
     private(set) var sneakChanges: [Bool] = []

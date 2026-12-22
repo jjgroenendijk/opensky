@@ -65,6 +65,7 @@ nonisolated extension PackageProcedureMachine {
         request.eats = sandboxSetup.eats
         request.usesIdleMarkers = sandboxSetup.usesIdleMarkers
         request.markerStep = settings.interMarkerMinDistance
+        request.isRetest = sandbox.offersSecondsLeft > 0
         return request
     }
 
@@ -79,7 +80,9 @@ nonisolated extension PackageProcedureMachine {
     mutating func handleActivityOffers(_ offers: [SandboxOffer]) -> [PackageProcedureCommand] {
         guard kind == .sandbox, state == .ready else { return [] }
         let candidates = sandboxCandidates(listed(offers))
-        let weights = candidateWeights(candidates)
+        let weights = zip(candidates, candidateWeights(candidates)).map { candidate, weight in
+            sandbox.failedMeals.contains(candidate) ? 0 : weight
+        }
         sandbox.servedSlot = (mealSlot ?? nightSlot)?.start ?? sandbox.servedSlot
         guard let choice = pick(from: candidates, weights: weights) else {
             return beginSandboxActivity(.wandering)
@@ -98,11 +101,13 @@ nonisolated extension PackageProcedureMachine {
             ? beginSandboxActivity(.eatStanding) : move(to: nextWanderPoint())
     }
 
-    /// The last list while it lives, without what is not free now; else a new list.
+    /// The last list while it lives, without what is not free or not inside now, and with the
+    /// present place of the rest; else a new list.
     private mutating func listed(_ free: [SandboxOffer]) -> [SandboxOffer] {
         guard sandbox.offersSecondsLeft <= 0 else {
-            return sandbox.offers.filter(free.contains)
+            return sandbox.offers.compactMap { old in free.first { $0.isSameEntry(as: old) } }
         }
+        sandbox.failedMeals = []
         let life = Self.listSeconds
         sandbox.offersSecondsLeft = life.lowerBound
             + (life.upperBound - life.lowerBound) * randomUnit()

@@ -146,8 +146,11 @@ struct SandboxProcedureTests {
         machine.sandbox.seat = PackageSeat(furniture: Self.bed, index: 0, seat: Self.seat(2))
         machine.sandbox.seatActivity = .sleeping
         _ = machine.beginSandboxActivity(.sleeping)
+        #expect(machine.awaitsSeat)
+        #expect(machine.handle(.seated).isEmpty)
         #expect(machine.handle(.clock(hours: 30)).isEmpty, "a sleeper stays in bed at night")
         #expect(machine.state == .sandboxing(.sleeping))
+        #expect(!machine.awaitsSeat, "it lies in the bed already")
         #expect(machine.handle(.clock(hours: 32)).first == .endActivity(.sleeping))
     }
 
@@ -195,7 +198,9 @@ struct SandboxProcedureTests {
         #expect(machine.handle(.arrived) == [.sit])
         #expect(machine.state == .sandboxing(.sitting))
         _ = machine.handle(.clock(hours: 100))
-        let standing = machine.handle(.clock(hours: 200))
+        #expect(machine.handle(.clock(hours: 200)).isEmpty, "the time starts on the seat")
+        #expect(machine.handle(.seated).isEmpty)
+        let standing = machine.handle(.clock(hours: 300))
         #expect(standing == [.endActivity(.sitting), .seekActivities(machine.seatRequest)])
         #expect(machine.sandbox.seat == nil)
     }

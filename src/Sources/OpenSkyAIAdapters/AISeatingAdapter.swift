@@ -50,10 +50,12 @@ extension AISeatingAdapter {
     ) -> [SandboxOffer] {
         let seats = game.furniture.sandboxOffers(for: actor, in: request)
         guard request.usesIdleMarkers else { return seats }
-        return seats + game.idleWorld.idles.sandboxMarkers(for: actor, in: IdleSearchArea(
+        var area = IdleSearchArea(
             center: request.center, radius: request.radius, height: request.height,
             minimumStep: request.markerStep
-        ))
+        )
+        area.isRetest = request.isRetest
+        return seats + game.idleWorld.idles.sandboxMarkers(for: actor, in: area)
     }
 
     public func packageSandboxSeat(
@@ -150,13 +152,13 @@ extension AISeatingAdapter {
         return true
     }
 
-    /// The current Energy actor value, as a whole number.
+    /// The Energy of the actor record's AI data, which no spell or script changes.
     public func actorEnergy(_ actor: ReferenceKey) -> Float? {
         guard
             let holder = game.actorWorld.actorValueHolder(for: actor),
             let index = ActorValueIdentity.index(named: "Energy")
         else { return nil }
-        return game.actorValues.runtime?.value(at: index, on: holder)?.rounded(.towardZero)
+        return game.actorValues.runtime?.baseline(of: holder).general[index]
     }
 
     public func furnitureActorTraits(_ actor: ReferenceKey) -> FurnitureActorTraits {

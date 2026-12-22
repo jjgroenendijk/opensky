@@ -6,8 +6,22 @@ import Foundation
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// One entry of the food list and the type of its record, nil for a missing record.
+nonisolated public struct IdleFood: Equatable, Sendable {
+    public static let edibleTypes: Set<FourCC> = ["ALCH", "INGR"]
+
+    public let key: ReferenceKey
+    public let recordType: FourCC?
+
+    public init(key: ReferenceKey, recordType: FourCC?) {
+        self.key = key
+        self.recordType = recordType
+    }
+}
+
 nonisolated public struct IdleStore: Sendable {
-    public static let types: Set<FourCC> = ["IDLE", "IDLM", "ANIO", "AACT", "DOBJ", "FLST"]
+    public static let types = IdleFood.edibleTypes
+        .union(["IDLE", "IDLM", "ANIO", "AACT", "DOBJ", "FLST"])
 
     public let idles: TypedRecordStore<IdleAnimation>
     public let markers: TypedRecordStore<IdleMarker>
@@ -19,7 +33,7 @@ nonisolated public struct IdleStore: Sendable {
     /// AACT actions by lowercased editor ID, such as `actionactivate`.
     public let actionsByEditorID: [String: ResolvedFormID]
     /// `EPDF`: what an eating actor picks from (docs/skyrim/ai/sandbox.md).
-    public let foods: [ReferenceKey]
+    public let foods: [IdleFood]
 
     public init(index: RecordIndex) {
         idles = TypedRecordStore(
@@ -55,10 +69,16 @@ nonisolated public struct IdleStore: Sendable {
     }
 
     /// The entries of the default object's form list, or the object itself when it is no list.
-    private static func foods(in index: RecordIndex) -> [ReferenceKey] {
+    private static func foods(in index: RecordIndex) -> [IdleFood] {
         guard let object = DefaultObjectStore(index: index).object(tag: "EPDF") else { return [] }
         let list = FormListStore(index: index).flattened(object)?.entries ?? [object]
-        return list.compactMap { $0.map(ReferenceKey.init(resolved:)) }
+        return list.compactMap(\.self).map { id in
+            var type: FourCC?
+            if case let .record(indexed) = index.lookup(id) {
+                type = indexed.record.type
+            }
+            return IdleFood(key: ReferenceKey(resolved: id), recordType: type)
+        }
     }
 
     public init(plugins: [(name: String, file: ESMFile)]) {
