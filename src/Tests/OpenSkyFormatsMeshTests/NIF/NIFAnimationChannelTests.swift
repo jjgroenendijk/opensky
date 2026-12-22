@@ -10,7 +10,7 @@ import Testing
 
 @Suite(.tags(.parser))
 struct NIFAnimationChannelTests {
-    @Test(arguments: [(UInt16(0x10), SIMD3<Float>(1, 1, 0)), (UInt16(0), SIMD3<Float>(1, 0, 0))])
+    @Test(arguments: [(UInt16(0x10), SIMD3<Float>(1, 1, 0)), (UInt16(0), SIMD3<Float>(0.5, 0, 0))])
     func pathPositionFollowsTheVelocityFlag(flags: UInt16, expected: SIMD3<Float>) throws {
         let file = try NIFFile(data: NIFFixture.file(blocks: [
             .init("NiPathInterpolator", NIFBlockFixture.pathInterpolator(

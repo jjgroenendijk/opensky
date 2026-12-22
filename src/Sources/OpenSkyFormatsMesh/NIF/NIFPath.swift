@@ -8,11 +8,13 @@ import simd
 
 nonisolated public struct NIFPath: Equatable, Sendable {
     public let points: [NIFKey<SIMD3<Float>>]
-    /// Fraction of the path, 0 to 1, by time in seconds.
+    /// The percent by time in seconds.
     public let percent: [NIFKey<Float>]
-    /// Equal fractions cover equal distances, not equal spans of point time. The distance is
-    /// measured straight from point to point.
+    /// Equal fractions cover equal distances, and the times of the points play no part. Without
+    /// it, the percent is a time of the points.
     public let hasConstantVelocity: Bool
+    /// The lengths of the segments, for a path with constant velocity.
+    let lengths: NIFPathLengths?
     /// The flags, bank, smoothing, and follow axis.
     public let interpolator: NIFPathInterpolator
     /// The largest bend along the path, the scale a bank is measured against.
@@ -28,15 +30,40 @@ nonisolated public struct NIFPath: Equatable, Sendable {
         points = try Self.keys(path.pathDataRef, "NiPosData", file) { try $0.readVector3() }
         percent = try Self.keys(path.percentDataRef, "NiFloatData", file) { try $0.readFloat32() }
         hasConstantVelocity = path.hasConstantVelocity
+        lengths = path.hasConstantVelocity ? NIFPathLengths(points: points) : nil
         interpolator = path
         if path.banks {
             maximumCurvature = largestCurvature()
         }
     }
 
-    /// The fraction of the path, 0 to 1, at `time` seconds.
+    /// The percents from the start of the path to its end.
+    var range: ClosedRange<Float> {
+        guard !hasConstantVelocity, let first = points.first, let last = points.last else {
+            return 0 ... 1
+        }
+        return first.time ... max(first.time, last.time)
+    }
+
+    /// The percent at `time` seconds, brought into `range`
+    /// (docs/skyrim/formats/nif-controllers.md#the-place-on-a-path).
     public func fraction(at time: Float) -> Float {
-        simd_clamp(NIFKeySampler.float(percent, at: time) ?? 0, 0, 1)
+        let percent = NIFKeySampler.float(percent, at: time) ?? 0
+        return hasConstantVelocity ? Self.wrapped(percent) : clamped(percent)
+    }
+
+    /// Exactly 1 is the end, above it only the fraction stays, and a negative percent counts
+    /// back from the end.
+    static func wrapped(_ percent: Float) -> Float {
+        guard percent.isFinite else { return 0 }
+        if percent > 1 {
+            return percent - percent.rounded(.down)
+        }
+        return percent < 0 ? percent - percent.rounded(.towardZero) + 1 : percent
+    }
+
+    func clamped(_ fraction: Float) -> Float {
+        simd_clamp(fraction, range.lowerBound, range.upperBound)
     }
 
     /// The point on the path at `time` seconds; nil without points.
@@ -44,26 +71,12 @@ nonisolated public struct NIFPath: Equatable, Sendable {
         position(atFraction: fraction(at: time))
     }
 
-    /// The point a fraction of the way along the path; nil without points.
+    /// The point at a percent of `range`; nil without points.
     public func position(atFraction fraction: Float) -> SIMD3<Float>? {
-        guard let first = points.first, let last = points.last else { return nil }
-        let fraction = simd_clamp(fraction, 0, 1)
-        guard hasConstantVelocity, points.count > 1 else {
-            return NIFKeySampler.vector(
-                points,
-                at: first.time + (last.time - first.time) * fraction
-            )
-        }
-        let lengths = zip(points, points.dropFirst()).map { simd_distance($0.value, $1.value) }
-        var remaining = lengths.reduce(0, +) * fraction
-        for (index, length) in lengths.enumerated() {
-            guard remaining > length, index < lengths.count - 1 else {
-                let step = length > 0 ? remaining / length : 0
-                return NIFKeySampler.between(points[index], points[index + 1], step)
-            }
-            remaining -= length
-        }
-        return last.value
+        guard let segment = segment(atFraction: fraction) else { return points.first?.value }
+        return NIFKeySampler.between(
+            points[segment.index], points[segment.index + 1], segment.local
+        )
     }
 
     private static func keys<Value>(
