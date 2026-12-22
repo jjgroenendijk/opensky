@@ -25,6 +25,9 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
     func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool
     /// True for the player and for an actor whose AI runs at the High process level.
     func isAtFullAIDetail(_ actor: ReferenceKey) -> Bool
+    /// True for an actor no area stagger starts on, such as one that staggers already
+    /// (docs/skyrim/scripting/papyrus-session-natives.md).
+    func refusesAreaStagger(_ actor: ReferenceKey) -> Bool
     /// `strength` after the actor's "Mod Incoming Stagger" perk entry points.
     func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float
     /// A trap hit `victim` for `damage` while its cause, set by `SetActorCause`, was

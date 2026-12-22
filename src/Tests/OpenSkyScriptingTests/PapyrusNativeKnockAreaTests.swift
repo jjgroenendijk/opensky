@@ -77,6 +77,15 @@ struct PapyrusNativeKnockAreaTests {
         #expect(trapWorld.staggers.map(\.actor) == [.player])
     }
 
+    @Test func anActorThatStaggersAlreadyKeepsItsStagger() throws {
+        let session = try Self.session()
+        let trapWorld = FakeTrapWorld()
+        trapWorld.refusingActors = [Self.key(Self.actorID)]
+        session.bridge.ports.trapWorld = trapWorld
+        _ = Self.knock(session, from: Self.leverID, magnitude: 1, radius: 10)
+        #expect(trapWorld.staggers.isEmpty)
+    }
+
     @Test func theCallerAndAnActorWithNoStrengthLeftAreSkipped() throws {
         let session = try Self.session()
         let trapWorld = FakeTrapWorld()

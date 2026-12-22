@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkySessionTesting
@@ -95,6 +96,29 @@ struct EffectsTrapControlTests {
         #expect(adapter.isAtFullAIDetail(.player))
         #expect(!adapter.isAtFullAIDetail(Self.actor))
         #expect(host.fakeStreamer.residents.residentActorEntryCalls == [Self.actor])
+    }
+
+    @Test func anAreaStaggerSkipsAnActorThatCannotStagger() {
+        let loop = FakeCombatLoopRuntimePort()
+        host.fakeCombat.loop = loop
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence()
+        #expect(!adapter.refusesAreaStagger(Self.actor))
+
+        loop.actionFactsResult = ActorActionFacts(isStaggered: true)
+        #expect(adapter.refusesAreaStagger(Self.actor))
+        loop.actionFactsResult = nil
+
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isParalysed: true)
+        #expect(adapter.refusesAreaStagger(Self.actor))
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence()
+
+        host.fakeRagdoll.knockdowns.phases[Self.actor] = .down(remaining: 1)
+        #expect(adapter.refusesAreaStagger(Self.actor))
+        host.fakeRagdoll.knockdowns.phases[Self.actor] = .gettingUp(elapsed: 0, duration: 1)
+        #expect(!adapter.refusesAreaStagger(Self.actor))
+
+        host.fakeWorldState.componentResult = ActorDeathState.justDied
+        #expect(adapter.refusesAreaStagger(Self.actor))
     }
 
     @Test func anIncomingStaggerGoesThroughTheMagicWorld() {

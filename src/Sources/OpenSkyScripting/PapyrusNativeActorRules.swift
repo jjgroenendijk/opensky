@@ -189,7 +189,10 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
             )
             for (actor, distance) in actors.sorted(by: { $0.key < $1.key }) where actor != key {
                 let falloff = knockAreaStagger(magnitude, distance: distance, radius: radius)
-                guard let falloff, trapWorld.isAtFullAIDetail(actor) else { continue }
+                guard
+                    let falloff, trapWorld.isAtFullAIDetail(actor),
+                    !trapWorld.refusesAreaStagger(actor)
+                else { continue }
                 let strength = min(trapWorld.incomingStagger(falloff, on: actor), 1)
                 guard strength > 0 else { continue }
                 _ = trapWorld.staggerActor(actor, magnitude: strength)
