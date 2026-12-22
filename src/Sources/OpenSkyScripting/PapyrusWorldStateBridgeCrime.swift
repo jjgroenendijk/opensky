@@ -50,11 +50,14 @@ extension PapyrusWorldStateBridge.Crime {
     }
 
     /// The first actor that detects the player calls the werewolf crime
-    /// (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>).
-    /// - Returns: the bounty accrued, zero when nobody saw, or nil without a crime runtime.
+    /// (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>), while
+    /// `Game.SetBeastForm` is on.
+    /// - Returns: the bounty accrued, zero when nobody reports it, or nil without a crime runtime.
     @discardableResult
     func sendWerewolfTransformation() -> Int? {
         guard let reporter = bridge.natives.crime.crimeReporter?() else { return nil }
+        guard bridge.scriptedState(of: bridge.playerKey).flag(ScriptedStateName.beastForm) == true
+        else { return 0 }
         return Int(reporter.reportWerewolfTransformation(by: bridge.playerKey)?.gold ?? 0)
     }
 

@@ -13,6 +13,7 @@ import OpenSkyInventoryInterface
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
 import OpenSkyRendering
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -98,11 +99,14 @@ extension CrimeActorsAdapter {
             }
         }
         let placed = target.flatMap { game.streamer.referenceEntry(key: $0)?.placedReference }
-        return CrimeFavourTerms(
+        var terms = CrimeFavourTerms(
             witnessIsUnique: flags.contains(.unique),
             rank: bridge.relationshipRank(of: witness, toward: .player).flatMap(\.self) ?? 0,
             speech: speech ?? 0,
             targetFavourCost: placed?.details.favorCost ?? 0
         )
+        terms.witnessHasAI = bridge.scriptedState(of: witness)
+            .flag(ScriptedStateName.aiDisabled) != true
+        return terms
     }
 }

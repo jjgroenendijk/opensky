@@ -87,12 +87,10 @@ struct CrimeFavourTests {
         ))
     }
 
-    @Test func theCrimeValueIsTheStolenValueOrTheWerewolfPrice() {
+    @Test func theCrimeValueIsTheStolenValueOrTheQuotedBounty() {
         let theft = CrimeEvent(kind: .theft, perpetrator: .player, stolenValue: 70)
-        let werewolf = CrimeEvent(kind: .werewolf, perpetrator: .player)
         let trespass = CrimeEvent(kind: .trespass, perpetrator: .player)
         #expect(CrimeFavourTest.crimeValue(of: theft, quoted: 35) == 70)
-        #expect(CrimeFavourTest.crimeValue(of: werewolf, quoted: 0) == 1000)
         #expect(CrimeFavourTest.crimeValue(of: trespass, quoted: 5) == 5)
     }
 

@@ -191,21 +191,21 @@ public final class CrimeReporter: CrimeReporting {
     /// `Game.SendWereWolfTransformation`: "Has an actor in high who can detect the
     /// player call a werewolf crime against the player"
     /// (<https://ck.uesp.net/wiki/SendWereWolfTransformation_-_Game>). The first actor
-    /// that detects `actor` calls it, one kept off the stealth meter left out. Nil when
-    /// nobody does.
+    /// that detects `actor` and does not ignore the change calls it, one kept off the stealth
+    /// meter left out, and `CrimeWorld.beastChangeFaction(witness:)` says who charges it. Nil when nobody does.
     @discardableResult
     public func reportWerewolfTransformation(by actor: ReferenceKey = .player) -> CrimeOutcome? {
+        let change = CrimeEvent(kind: .werewolf, perpetrator: actor)
         let source = runtime.witnesses
-        let watching = source.witnesses(of: actor)
-        guard
-            let witness = watching.first(where: {
-                actor != .player || !source.isOffStealthMeter($0)
-            })
-        else { return nil }
-        let located = event(.werewolf, victim: witness, by: actor)
+        let caller = source.witnesses(of: actor).first {
+            (actor != .player || !source.isOffStealthMeter($0))
+                && world?.ignoresCrime(change, witness: $0) != true
+        }
+        guard let caller else { return nil }
+        let cell = world?.crimeCell(of: caller) ?? world?.crimeCell(of: actor)
         return recordAsIs(CrimeEvent(
-            kind: .werewolf, perpetrator: actor, victim: witness,
-            crimeFaction: located.crimeFaction, cell: located.cell, witnessed: true
+            kind: .werewolf, perpetrator: actor,
+            crimeFaction: world?.beastChangeFaction(witness: caller), cell: cell, witnessed: true
         ))
     }
 

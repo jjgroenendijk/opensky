@@ -272,6 +272,10 @@ final class FakeCrimeReferences: PapyrusWorldReferenceSource {
         entries.first { $0.key == key }
     }
 
+    func residentEntries() -> [RuntimeReferenceEntry] {
+        entries
+    }
+
     func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
         cell
     }
