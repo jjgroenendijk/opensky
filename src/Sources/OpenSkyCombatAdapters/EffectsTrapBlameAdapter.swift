@@ -26,11 +26,14 @@ struct EffectsTrapBlameAdapter {
     let game: any EffectsTrapBlameHost
 
     /// The damage keeps no attacker, so the cause never becomes the killer. The friend and
-    /// ally allowances count only for the player; the first hit of an NPC is an assault.
+    /// ally allowances count only for the player; the first hit of an NPC is an assault,
+    /// unless the victim is in a kill move.
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         guard cause != victim, reacts(victim), cause == .player || isActor(cause) else { return }
         let wasHostile = isHostile(victim, to: cause)
-        game.crime.reportAssault(on: victim, wasHostile: wasHostile, aggressor: cause)
+        if cause == .player || !game.combat.isInKillMove(victim) {
+            game.crime.reportAssault(on: victim, wasHostile: wasHostile, aggressor: cause)
+        }
         game.perception.runtime?.noteAttack(by: cause)
         game.scripts.bridge?.recordHit(
             ScriptHitEvent(target: victim, aggressor: cause, damage: damage),
