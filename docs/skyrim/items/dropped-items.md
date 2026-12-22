@@ -21,13 +21,13 @@ This holds for every carried type: `WEAP`, `ARMO`, `MISC`, `BOOK`, `ALCH`, `AMMO
 3. A ray checks d + 2r units. When it is free, the item's middle is at d + r along the line. When
    it hits something, the middle is r units before the hit. That place is good only when its
    horizontal distance minus r is more than the player's own collision radius.
-4. A sphere of radius r at that place must touch nothing.
+4. A sphere of radius r at that place must overlap nothing. No margin is added to r.
 
 ```mermaid
 flowchart TD
     A[Place along the look direction] --> B{Free?}
     B -- yes --> P[Place the item there]
-    B -- no --> C[Try 10 more directions, 36 degrees apart,<br/>all level at eye height]
+    B -- no --> C[Try 10 more directions to the right, at 0, 36, 72<br/>up to 324 degrees, all level at eye height]
     C --> D{One is free?}
     D -- yes --> P
     D -- no --> F["Place at the player's feet,<br/>raised by r, at most 64 units"]

@@ -248,6 +248,15 @@ idle chatter, a script's `Say`, or another scene. Two lines of one scene never c
 because an action ends only when its line and the padding after it have ended. A line that was
 not started when its phase ends is lost.
 
+These cases start the line without a turn:
+
+- the speaker and the listener both sit or lie, and neither is the player. One seated speaker alone
+  follows the normal rule;
+- the listener is past the head tracking distance;
+- both ride the same mount.
+
+While the line waits, the body is asked to turn. So a standing speaker turns first and then speaks.
+
 The line also waits while the speaker's body loads.
 
 A dialogue action with flag 0x10000 loops. The Creation Kit says "the actor will loop the dialogue
