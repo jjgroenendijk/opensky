@@ -85,16 +85,24 @@ nonisolated extension PlacedRecordLookup {
         }
     }
 
-    /// The encounter zone of a door: its own `XEZN`, or else that of the CELL that holds
-    /// its record, or else its worldspace's.
+    /// The encounter zone of a door: its own `XEZN`, or else that of the CELL it stands in,
+    /// or else its worldspace's. An exterior door stands in the grid cell at its position,
+    /// because the record of a persistent one is under the worldspace's persistent CELL.
     public func encounterZone(of door: TeleportDoorRecord) -> EncounterZone? {
         guard let formID = entry(for: door.key)?.formID else { return nil }
         let link = door.reference.details.links["XEZN"]
-            ?? cellFormID(holding: formID).flatMap(cellRecord)?.encounterZone
-            ?? worldFormID(holding: formID).flatMap(worldspaceRecord)?.encounterZone
+            ?? encounterZone(aroundRecord: formID, at: door.reference.placement.position)
         guard let link, let found = index.record(withFormID: link), found.record.type == "ECZN"
         else { return nil }
         return attempt { try found.decode(EncounterZone.init(record:)) }
+    }
+
+    private func encounterZone(aroundRecord formID: FormID, at position: SIMD3<Float>) -> FormID? {
+        guard let world = worldFormID(holding: formID) else {
+            return cellFormID(holding: formID).flatMap(cellRecord)?.encounterZone
+        }
+        let cell = index.gridCell(ofWorld: world, at: CellCoordinate(containing: position))
+        return cell?.encounterZone ?? worldspaceRecord(world)?.encounterZone
     }
 
     private func cellRecord(_ formID: FormID) -> Cell? {
