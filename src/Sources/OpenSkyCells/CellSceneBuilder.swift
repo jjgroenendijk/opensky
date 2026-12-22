@@ -180,8 +180,8 @@ nonisolated public final class CellSceneBuilder {
                 navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
                 actors: actors, world: world,
                 referenceEntries: resolved.entries + hazards.entries,
-                stateSequence: state.sequence,
-                vehicleFollowers: resolved.vehicleFollowers, waterVolumes: volumes
+                stateSequence: state.sequence, vehicleFollowers: resolved.vehicleFollowers,
+                waterVolumes: volumes, hiddenLand: environment.hiddenLand
             )
             geometry.exteriorLightFade = owner.interiorLighting.lightFade(of: world.worldspace)
             let scene = owner.assembler.makeScene(

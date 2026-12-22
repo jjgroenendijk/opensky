@@ -69,6 +69,37 @@ struct WalkControllerSlopeTests {
         #expect(!controller.hasUnresolvedPenetration)
     }
 
+    /// A floor 500 units under the land: only a "no landscape" world leaves the body there.
+    @Test(arguments: [
+        (TerrainVisibility.hiddenWorld, Float(0)), (.hiddenQuadrant, 500), (.shown, 500)
+    ])
+    func landOverABodyLiftsItUnlessTheWorldHidesIt(visibility: TerrainVisibility, height: Float) {
+        let land: WalkController.GroundSampler = { _ in
+            TerrainGroundSample(height: 500, normal: SIMD3(0, 0, 1), visibility: visibility)
+        }
+        let query = DynamicBodyScene.candidateQuery([DynamicBodyScene.floor(extent: 400)])
+        var camera = CapsuleCollisionTests.camera(feet: .zero)
+        var controller = WalkController(cameraPosition: camera.position)
+        Self.walk(&controller, camera: &camera, forward: 1, steps: 30, ground: land, query: query)
+        #expect(abs(controller.feetPosition.z - height) < 0.5)
+        #expect(controller.isGrounded)
+        var placed = WalkController(cameraPosition: SIMD3(0, 0, 100))
+        placed.standOnGround(sampleGround: land, query: query)
+        #expect(placed.feetPosition.z == 0)
+    }
+
+    @Test
+    func aBodyStandsOnHiddenLand() {
+        let land: WalkController.GroundSampler = { _ in
+            TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1), visibility: .hiddenWorld)
+        }
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(0, 0, 40))
+        var controller = WalkController(cameraPosition: camera.position)
+        Self.walk(&controller, camera: &camera, forward: 0, steps: 60, ground: land)
+        #expect(controller.feetPosition.z == 0)
+        #expect(controller.isGrounded)
+    }
+
     @Test
     func aMeshFloorOverSteepTerrainIsWalkedAsTheFloor() {
         // A dock 100 units up over a 60-degree bank that stays under it.

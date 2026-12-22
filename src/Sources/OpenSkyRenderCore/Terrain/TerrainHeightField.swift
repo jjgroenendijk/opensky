@@ -6,18 +6,51 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import simd
 
-/// One point on rendered terrain in world space.
+/// What hides the land from view. Hidden land still collides
+/// (docs/skyrim/physics/collision-world.md#land).
+nonisolated public enum TerrainVisibility: Equatable, Sendable {
+    case shown
+    case hiddenQuadrant
+    /// The worldspace has the "no landscape" flag.
+    case hiddenWorld
+}
+
+/// One point on the land in world space.
 nonisolated public struct TerrainGroundSample: Equatable, Sendable {
+    /// What a land height lookup answers in a "no landscape" world.
+    static let noLandscapeHeight: Float = -2048
+
     public let height: Float
     public let normal: SIMD3<Float>
     /// The MATT material of the ground here: the heaviest-painted texture at the nearest
     /// vertex. Nil without LAND or when the LTEX names no MATT.
     public let material: FormID?
+    public let visibility: TerrainVisibility
 
-    public init(height: Float, normal: SIMD3<Float>, material: FormID? = nil) {
+    public init(
+        height: Float, normal: SIMD3<Float>, material: FormID? = nil,
+        visibility: TerrainVisibility = .shown
+    ) {
         self.height = height
         self.normal = normal
         self.material = material
+        self.visibility = visibility
+    }
+
+    public var isHidden: Bool {
+        visibility != .shown
+    }
+
+    /// The land height for a rule that looks it up and does not collide with it.
+    public var lookupHeight: Float {
+        visibility == .hiddenWorld ? Self.noLandscapeHeight : height
+    }
+
+    /// Whether the land is above `height` in a "no landscape" world, where nothing is lifted
+    /// onto it. In any other world the land lifts what is below it, in a hidden quadrant too
+    /// (docs/skyrim/ai/navigation.md#the-height-of-the-ground).
+    public func isCeiling(over height: Float) -> Bool {
+        visibility == .hiddenWorld && self.height > height
     }
 }
 
@@ -38,18 +71,22 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
     public let hiddenQuadrants: UInt32
     /// Per-vertex ground material, or nil when the cell resolved none.
     public let surfaceMaterials: TerrainSurfaceMaterials?
+    /// False in a "no landscape" world, whose land only collides.
+    public let hasLandscape: Bool
 
     public init?(
         coordinate: CellCoordinate,
         heights: [Float],
         hiddenQuadrants: UInt32 = 0,
-        surfaceMaterials: TerrainSurfaceMaterials? = nil
+        surfaceMaterials: TerrainSurfaceMaterials? = nil,
+        hasLandscape: Bool = true
     ) {
         guard heights.count == Land.vertexCount else { return nil }
         self.coordinate = coordinate
         self.heights = heights
         self.hiddenQuadrants = hiddenQuadrants
         self.surfaceMaterials = surfaceMaterials
+        self.hasLandscape = hasLandscape
     }
 
     /// The box around the cell's land.
@@ -82,8 +119,7 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         let scaledY = local.y / TerrainMeshBuilder.quadSize
         let column = min(Int(scaledX.rounded(.down)), gridMaximum)
         let row = min(Int(scaledY.rounded(.down)), gridMaximum)
-        guard !isHidden(column: column, row: row) else { return nil }
-
+        let visibility = visibility(column: column, row: row)
         let fractionX = min(max(scaledX - Float(column), 0), 1)
         let fractionY = min(max(scaledY - Float(row), 0), 1)
         let southWest = height(column: column, row: row)
@@ -110,7 +146,7 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
                     northOrNorthEast: northEast,
                     secondAxisIsNorth: false
                 ),
-                material: material
+                material: material, visibility: visibility
             )
         }
         let height = southWest * (1 - fractionY)
@@ -124,11 +160,11 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
                 northOrNorthEast: northWest,
                 secondAxisIsNorth: true
             ),
-            material: material
+            material: material, visibility: visibility
         )
     }
 
-    /// The shown quads under a world XY box, edges included. A box partly outside the cell
+    /// The quads under a world XY box, edges included. A box partly outside the cell
     /// gets the quads inside it; a box wholly outside gets none.
     public func quads(from lower: SIMD2<Float>, to upper: SIMD2<Float>) -> [TerrainQuad] {
         let size = TerrainMeshBuilder.quadSize
@@ -144,7 +180,7 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         let end = simd_clamp(high.rounded(.down), .zero, SIMD2(repeating: last))
         var quads: [TerrainQuad] = []
         for row in Int(first.y) ... Int(end.y) {
-            for column in Int(first.x) ... Int(end.x) where !isHidden(column: column, row: row) {
+            for column in Int(first.x) ... Int(end.x) {
                 quads.append(quad(column: column, row: row, origin: origin))
             }
         }
@@ -171,11 +207,12 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         heights[row * TerrainMeshBuilder.gridDimension + column]
     }
 
-    private func isHidden(column: Int, row: Int) -> Bool {
+    private func visibility(column: Int, row: Int) -> TerrainVisibility {
+        guard hasLandscape else { return .hiddenWorld }
         let east = column >= (TerrainMeshBuilder.gridDimension - 1) / 2
         let north = row >= (TerrainMeshBuilder.gridDimension - 1) / 2
         let quadrant = (north ? 2 : 0) + (east ? 1 : 0)
-        return hiddenQuadrants & (1 << UInt32(quadrant)) != 0
+        return hiddenQuadrants & (1 << UInt32(quadrant)) != 0 ? .hiddenQuadrant : .shown
     }
 
     /// Normal from same CCW vertex order as rendered indices. Parameters are

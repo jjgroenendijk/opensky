@@ -74,6 +74,10 @@ struct AgentDebugTests {
         #expect(AgentTeleportJob.gridGround(at: .zero, in: collision) == -14112)
         collision.topCollisionSurfaceResult = [0, 0, -2704]
         #expect(AgentTeleportJob.gridGround(at: .zero, in: collision) == -2704)
+        collision.sampleTerrainResult = TerrainGroundSample(
+            height: 0, normal: [0, 0, 1], visibility: .hiddenWorld
+        )
+        #expect(AgentTeleportJob.gridGround(at: .zero, in: collision) == -2704)
     }
 
     @Test func aTeleportTakesThePlayerOffACartSeatOnly() {

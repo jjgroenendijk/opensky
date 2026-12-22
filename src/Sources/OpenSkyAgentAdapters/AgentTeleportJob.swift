@@ -299,12 +299,15 @@ extension AgentTeleportJob {
         place(at: SIMD3(center, height), gameSession: gameSession, streamer: streamer)
     }
 
-    /// A city world hides the terrain under its streets, so the higher of the two is the ground.
+    /// A city world hides the terrain under its streets, so the higher of the two is the
+    /// ground. In a "no landscape" world the land counts only where nothing else is.
     public static func gridGround(
         at center: SIMD2<Float>, in collision: any CellStreamerCollisionPort
     ) -> Float? {
-        [collision.sampleTerrain(at: center)?.height, collision.topCollisionSurface(at: center)?.z]
-            .compactMap(\.self).max()
+        let land = collision.sampleTerrain(at: center)
+        let lifting = land.flatMap { $0.visibility == .hiddenWorld ? nil : $0.height }
+        return [lifting, collision.topCollisionSurface(at: center)?.z].compactMap(\.self).max()
+            ?? land?.height
     }
 
     /// A position or a reference stays in the current cell, because interior

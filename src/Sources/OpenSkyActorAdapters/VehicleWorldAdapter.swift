@@ -427,7 +427,8 @@ struct VehicleBodyReads {
         excluding vehicles: Set<ReferenceKey>
     ) -> Float? {
         let streamer = game.streamer
-        let terrain = streamer.sampleTerrain(at: SIMD2(point.x, point.y))?.height
+        let terrain = streamer.sampleTerrain(at: SIMD2(point.x, point.y))
+            .flatMap { $0.isCeiling(over: point.z) ? nil : $0.height }
         let depth = point.z - (terrain ?? point.z - Self.groundSearchDepth) + 1
         guard depth > 0 else { return terrain }
         let query = ShapeSweepQuery.sphere(

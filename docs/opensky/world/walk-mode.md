@@ -25,6 +25,13 @@ from the same data as rendering ([terrain](terrain.md)):
 - A cell with no `LAND` otherwise gets a flat 33x33 field at the `WRLD` `DNAM` default land height,
   like the drawn fallback plane.
 - No `LAND` and no `DNAM` gives no terrain draw and no collision.
+- A cell that draws no land, in a "no landscape" world or with every quarter hidden, keeps the
+  heights of its `LAND`. The default height is not used there.
+
+Land that is hidden still collides ([collision world](../../skyrim/physics/collision-world.md#land)),
+and a sample says that it is hidden. In a "no landscape" world the walk step drops a sample above the
+body's head, so the land does not lift a body from below. In a hidden quarter the land lifts it, as
+shown land does.
 
 Each 128-unit quad uses the same triangles as the terrain mesh: a south triangle SW, SE, NE and a
 north triangle SW, NE, NW, sharing the SW to NE diagonal. A sample picks the triangle, interpolates
