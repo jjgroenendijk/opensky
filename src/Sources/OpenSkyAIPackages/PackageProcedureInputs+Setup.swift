@@ -125,6 +125,7 @@ extension PackageProcedureInputs {
     private var plainSandbox: PackageSandboxSetup {
         var sandbox = PackageSandboxSetup(settings: sandboxSettings, start: start)
         sandbox.energy = min(max(ownEnergy ?? sandbox.energy, 0), 100)
+        sandbox.ownEnergy = sandbox.energy
         return sandbox
     }
 

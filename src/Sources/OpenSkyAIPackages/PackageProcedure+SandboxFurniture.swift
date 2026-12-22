@@ -72,6 +72,7 @@ nonisolated extension PackageProcedureMachine {
     /// Asks the world what is free; `handleActivityOffers` gets the answer.
     mutating func seekActivities() -> [PackageProcedureCommand] {
         state = .ready
+        sandbox.wander = nil
         sandbox.returnsToCentre = false
         return [.seekActivities(seatRequest)]
     }
@@ -98,7 +99,7 @@ nonisolated extension PackageProcedureMachine {
             return move(to: position)
         }
         return choice.activity == .eatStanding
-            ? beginSandboxActivity(.eatStanding) : move(to: nextWanderPoint())
+            ? beginSandboxActivity(.eatStanding) : move(to: nextSandboxWanderPoint())
     }
 
     /// The last list while it lives, without what is not free or not inside now, and with the
@@ -202,7 +203,7 @@ nonisolated extension PackageProcedureMachine {
             sandbox.seatActivity = nil
             sandbox.offersSecondsLeft = 0
             return sandboxSetup.wanders
-                ? move(to: nextWanderPoint()) : beginSandboxActivity(.wandering)
+                ? move(to: nextSandboxWanderPoint()) : beginSandboxActivity(.wandering)
         }
         sandbox.seat = seat
         return move(to: seat.seat.root)

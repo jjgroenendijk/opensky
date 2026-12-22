@@ -136,9 +136,6 @@ extension MagicWorld {
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
 
-    /// A session with no factions keeps no reactions to clear.
-    public func playerDisguiseChanged(to _: ReferenceKey?) {}
-
     /// A session with no mounts has no rider in the air.
     public func isOnFlyingMount(_: ReferenceKey) -> Bool {
         false

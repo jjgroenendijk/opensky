@@ -101,18 +101,27 @@ extension AIPackageMovesAdapter {
             }
         }
 
-        /// A persistent reference stays in memory when its cell is not loaded, so a linked
-        /// one in the actor's own space still gives a place.
         private func persistentPoint(
             of key: ReferenceKey, in location: Package.Location, actor: ReferenceKey
         ) -> SIMD3<Float>? {
             guard
                 location.kind == .nearLinkedReference,
-                let plugin = game.streamer.pluginPlacement(of: key), plugin.entry.isPersistent,
-                let space = SceneSpace(location: plugin.home, worldspace: plugin.worldspace),
-                space == owner.packageActorSpace(actor)
+                let plugin = game.streamer.pluginPlacement(of: key)
             else { return nil }
-            return Self.placedPosition(plugin.entry)
+            return Self.persistentPoint(of: plugin, from: owner.packageActorSpace(actor))
+        }
+
+        /// A persistent reference stays in memory when its cell is not loaded, so a linked
+        /// one in the actor's own space still gives a place.
+        static func persistentPoint(
+            of plugin: PluginPlacement, from actorSpace: SceneSpace?
+        ) -> SIMD3<Float>? {
+            guard
+                plugin.entry.isPersistent,
+                let space = SceneSpace(location: plugin.home, worldspace: plugin.worldspace),
+                space == actorSpace
+            else { return nil }
+            return placedPosition(plugin.entry)
         }
 
         /// The reference a location is near, whose moves the place follows.
