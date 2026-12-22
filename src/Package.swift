@@ -1002,7 +1002,8 @@ targets += feature(
         "OpenSkyTerrain", "OpenSkyRuntimeState", "OpenSkyActorPresentation", "OpenSkyPlayer",
         "OpenSkyAIPackages", "OpenSkyCells", "OpenSkyRenderCore", "OpenSkyRenderResources",
         "OpenSkyWorldTesting", "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyAudio",
-        "OpenSkyConditions", "OpenSkyFeaturesTesting", "OpenSkyFormatsCore",
+        "OpenSkyConditions", "OpenSkyFeaturesTesting", "OpenSkyFormatsAnimation",
+        "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsSWF", "OpenSkyGameData",
         "OpenSkyActorsInterface", "OpenSkyInventoryInterface", "OpenSkyPhysics", "OpenSkyRendering",
         "OpenSkyShaderTypes", "OpenSkyWorldFixtures", "OpenSkyWorldInterface",
@@ -1491,7 +1492,8 @@ targets += composition(
         "OpenSkyPerceptionInterface", "OpenSkyProgressionInterface"
     ],
     tests: [
-        "OpenSkyActorsInterface", "OpenSkyAudio", "OpenSkyConditions", "OpenSkyCrimeInterface",
+        "OpenSkyActorsInterface", "OpenSkyAudio", "OpenSkyBehavior", "OpenSkyConditions",
+        "OpenSkyCrimeInterface",
         "OpenSkyDialogueInterface", "OpenSkyFactionsInterface", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting",
         "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagicInterface",

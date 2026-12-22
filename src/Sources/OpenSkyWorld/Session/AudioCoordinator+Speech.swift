@@ -54,6 +54,8 @@ struct SpeechChannel {
     var timerDue: Float?
     var playing: VoicePlayback?
     var lip: LipSyncPlayback?
+    /// The current file's lips when the speaker's graph moves its face.
+    var creatureLips: CreatureLipTrack?
     /// Render animation time the current file's lip track went on the face.
     var lipStart: Float?
     /// Seconds the current file's audio waits after its lips: the lead and `fSpeechDelay`.
@@ -102,7 +104,7 @@ extension AudioCoordinator {
 
     /// Cuts `speaker` off. Its finished callback does not run.
     public func stopSpeaking(_ speaker: ReferenceKey) {
-        guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        guard let channel = removeChannel(of: speaker) else { return }
         noteEnd("stopped", speaker: speaker, channel: channel)
         if let playing = channel.playing {
             engine?.stopSource(id: playing.sourceID)
@@ -230,6 +232,7 @@ extension AudioCoordinator {
                     standing(of: speaker, options: channel.options), ofSource: playing.sourceID
                 )
             }
+            advanceCreatureLips(speaker, now: now)
             if let due = channel.timerDue, now >= due {
                 endOnTimer(speaker)
             }
@@ -239,7 +242,7 @@ extension AudioCoordinator {
     /// The speech timer ran out: the line ends and the speaker stops talking, but the
     /// audio plays on to its end.
     private func endOnTimer(_ speaker: ReferenceKey) {
-        guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        guard let channel = removeChannel(of: speaker) else { return }
         noteEnd("timer", speaker: speaker, channel: channel)
         if let delayed = channel.delayed {
             startDetachedAudio(delayed, options: channel.options, speaker: speaker)
@@ -265,8 +268,9 @@ extension AudioCoordinator {
 
     /// Moves to the next file, or ends the line when none is left.
     private func advanceSpeech(_ speaker: ReferenceKey) {
+        restCreatureLips(speaker)
         guard speech.channels[speaker]?.queue.next() != nil else {
-            let finished = speech.channels.removeValue(forKey: speaker)?.finished
+            let finished = removeChannel(of: speaker)?.finished
             finished?()
             return
         }
@@ -300,6 +304,7 @@ extension AudioCoordinator {
             let lead = startSpeakerLipSync(speaker, lipData: lipData)
             let delay = Self.voiceDelay(speechDelay: channel.options.speechDelay, lead: lead)
             let lips = speech.channels[speaker]?.lip != nil
+                || speech.channels[speaker]?.creatureLips != nil
             speech.channels[speaker]?.lipStart = lips ? now : nil
             speech.channels[speaker]?.audioDelay = delay
             guard delay > 0 else {
@@ -380,7 +385,7 @@ extension AudioCoordinator {
     private func skip(_ speaker: ReferenceKey) {
         guard speech.channels[speaker]?.queue.pending.isEmpty == false else {
             // The line ended on a failure, so nothing played to its end.
-            if let channel = speech.channels.removeValue(forKey: speaker) {
+            if let channel = removeChannel(of: speaker) {
                 noteEnd("failed", speaker: speaker, channel: channel)
             }
             return
@@ -395,6 +400,14 @@ extension AudioCoordinator {
             voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false,
             let path = speech.channels[speaker]?.queue.current
         else { return nil }
+        if
+            let lipData, world?.lipVariableNames(of: speaker).isEmpty == false,
+            let track = attempt({ try LIPFile(data: lipData) }),
+            startCreatureLips(speaker, track: track)
+        {
+            speech.channels[speaker]?.lip = nil
+            return track.audioLead
+        }
         let started = startLipSync(
             lipData: lipData, path: path, on: world?.lipSyncTarget(for: speaker)
         )

@@ -14,4 +14,11 @@ extension ActorGraphWorldPort {
     public func graphInstance(of actor: ReferenceKey) -> BehaviorGraphInstance? {
         graphs.instance(of: actor)
     }
+
+    /// Sets number variables of the actor's graph. A name the graph lacks is left out.
+    public func setNumbers(_ values: [String: Float], of actor: ReferenceKey) {
+        for (name, value) in values.sorted(by: { $0.key < $1.key }) {
+            graphs.setVariable(.real(value), named: name, on: actor)
+        }
+    }
 }

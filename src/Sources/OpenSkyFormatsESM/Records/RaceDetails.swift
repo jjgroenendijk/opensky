@@ -127,8 +127,8 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     public internal(set) var equipSlots: [FormID] = []
     /// UNES, an EQUP.
     public internal(set) var unarmedEquipSlot: FormID?
-    /// PHTN.
-    var phonemeTargetNames: [String] = []
+    /// PHTN: what each lip slot drives, in slot order.
+    public internal(set) var phonemeTargetNames: [String] = []
     /// PHWT, one entry per phoneme, 8 or 16 floats each.
     var phonemeWeights: [[Float]] = []
     /// WKMV, RNMV, SWMV, FLMV, SNMV, SPMV: MOVT records.
