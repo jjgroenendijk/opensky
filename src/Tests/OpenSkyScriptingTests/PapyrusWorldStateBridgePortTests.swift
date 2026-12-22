@@ -2,6 +2,7 @@
 // feature runtimes: each answers its empty value instead of failing.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFeaturesTesting
@@ -50,6 +51,22 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(!bridge.castSpell(key, from: key, at: nil, blame: nil))
         _ = bridge.actorFlags(of: key, record: nil)
         #expect(bridge.silentDeath == nil)
+    }
+
+    @Test func onlyAFightWithThePlayerEndsTheRest() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let bridge = fixture.session.bridge
+        let combat = WillingCombat()
+        var stops = 0
+        bridge.natives.actor.stopPlayerRest = { stops += 1 }
+        bridge.natives.actor.combatRuntime = { combat }
+        #expect(bridge.startActorCombat(fixture.key, target: .generated(9)))
+        #expect(stops == 0)
+        #expect(bridge.startActorCombat(fixture.key, target: .player))
+        #expect(stops == 1)
+        combat.accepts = false
+        #expect(!bridge.startActorCombat(fixture.key, target: .player))
+        #expect(stops == 1)
     }
 
     @Test func stoppingAnActorsCombatEndsItsAlert() throws {
@@ -149,5 +166,21 @@ extension PapyrusWorldStateBridgePortTests {
         bridge.advanceFrame(by: 0.1)
         bridge.skipJournals()
         #expect(bridge.silentDeath == nil)
+    }
+}
+
+private final class WillingCombat: CombatControlling {
+    var accepts = true
+
+    func activity(of _: ReferenceKey) -> ActorCombatActivity {
+        .notFighting
+    }
+
+    func startCombat(_: ReferenceKey, with _: ReferenceKey) -> Bool {
+        accepts
+    }
+
+    func stopCombat(_: ReferenceKey) -> Bool {
+        false
     }
 }

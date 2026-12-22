@@ -122,6 +122,47 @@ struct SleepWaitMenuCoordinatorTests {
         #expect(menu.lastResult == "Waited 2 h")
     }
 
+    /// A fight a script starts during the third hour: one more step passes, and the hour
+    /// counts in full.
+    @Test func aStopEndsTheRestAtTheNextStep() {
+        let world = FakeSleepWaitWorld()
+        let menu = SleepWaitMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.stopRest()
+        menu.open(sleeping: true)
+        menu.tick(now: 0)
+        menu.handle(.wait(hours: 8))
+        for second in 1 ... 2 {
+            for _ in 0 ..< 4 {
+                menu.tick(now: Double(second))
+            }
+        }
+        #expect(world.steps == 8)
+        menu.stopRest()
+        menu.tick(now: 2.5)
+        #expect(menu.isOpen, "the step waits for its second")
+        menu.tick(now: 3)
+        #expect(!menu.isOpen)
+        #expect(world.steps == 9)
+        #expect(world.ends.map(\.hours) == [3])
+        #expect(world.ends.map(\.interrupted) == [true])
+    }
+
+    @Test func aCancelDoesNotCountTheStartedHour() {
+        let world = FakeSleepWaitWorld()
+        let menu = SleepWaitMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(sleeping: false)
+        menu.tick(now: 0)
+        menu.handle(.wait(hours: 3))
+        for _ in 0 ..< 4 {
+            menu.tick(now: 1)
+        }
+        menu.tick(now: 2)
+        menu.route(.button(.cancel))
+        #expect(world.steps == 5)
+        #expect(world.ends.map(\.hours) == [1])
+        #expect(world.ends.map(\.interrupted) == [true])
+    }
+
     @Test func theMovieCallsWaitAndCancel() throws {
         let runtime = try MenuMovieCallLog.emptyRuntime()
         let events = MenuMovieEventLog<SleepWaitMovieEvent>()
