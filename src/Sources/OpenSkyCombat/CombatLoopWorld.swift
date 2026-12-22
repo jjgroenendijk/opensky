@@ -97,6 +97,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike
     /// Lands the spell a perk applies when `blow` hits `target`.
     func applyCombatHitSpell(_ blow: CombatBlow, on target: ReferenceKey)
+    /// Whether the attacker's `Set Sweep Attack` perk makes `blow` hit every actor in its arc.
+    func combatSweeps(_ blow: CombatBlow) -> Bool
     /// Lands the spell `target`'s perk applies when an enemy starts `blow` at it.
     func applyCombatSwingSpell(_ blow: CombatBlow, at target: ReferenceKey)
     /// What the stagger magnitude reads of `attacker`'s attack on `target`.

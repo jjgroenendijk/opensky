@@ -59,13 +59,14 @@ nonisolated struct MeleeStrikeCone: Sendable {
         angle(to: target) < .pi / 2
     }
 
-    /// From centre to centre, less both radii.
+    /// From centre to centre, less both radii. Two swimmers are measured flat.
     private func gap(to target: MeleeTarget, isCombatTarget: Bool) -> Float {
         var offset = target.centre - attacker.centre
         let overlaps = target.feet.z <= attacker.feet.z + attacker.capsule.height
             && attacker.feet.z <= target.feet.z + target.capsule.height
         let feetDifference = abs(target.feet.z - attacker.feet.z)
-        if overlaps, isCombatTarget, feetDifference >= Self.flatFeetDifference {
+        let bothSwim = attacker.isSwimming && target.isSwimming
+        if overlaps, bothSwim || (isCombatTarget && feetDifference >= Self.flatFeetDifference) {
             offset.z = 0
         }
         return simd_length(offset) - attacker.radius - target.radius

@@ -18,6 +18,10 @@ public protocol NoCasterCombatWorld: StillCombatWorld {}
 public protocol StillCombatWorld: CombatLoopWorld {}
 
 extension StillCombatWorld {
+    public func combatSweeps(_: CombatBlow) -> Bool {
+        false
+    }
+
     /// An actor without actor values is unaggressive.
     public func combatAggression(of _: ReferenceKey) -> Float {
         0

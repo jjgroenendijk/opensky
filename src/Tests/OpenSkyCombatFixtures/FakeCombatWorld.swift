@@ -29,6 +29,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var playerMelee: CombatPlayerMelee?
     /// Each Bash line said, as speaker and target.
     public var bashLines: [[ReferenceKey]] = []
+    /// Actors with a sweep attack perk.
+    public var sweepers: Set<ReferenceKey> = []
     /// What every hit reads of its target, with the weapon's own stagger written in.
     public var hitFacts = HitReactionFacts()
     public var awareness: [ReferenceKey: CombatAwareness] = [:]
