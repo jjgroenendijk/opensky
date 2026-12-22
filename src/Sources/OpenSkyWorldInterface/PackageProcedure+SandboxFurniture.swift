@@ -19,6 +19,9 @@ nonisolated public struct SandboxSeatRequest: Equatable, Sendable {
     public var usesIdleMarkers = false
     /// The next idle marker is at least this far from the one the actor left.
     public var markerStep: Float = 0
+    /// Tests the entries of a list that still serves: with the distance in 3D and with no
+    /// height limit.
+    public var isRetest = false
 
     public init(
         center: SIMD3<Float>, radius: Float, height: ClosedRange<Float>,
@@ -36,9 +39,10 @@ nonisolated public struct SandboxSeatRequest: Equatable, Sendable {
     /// not on furniture that is Ignored By Sandbox.
     public func admits(_ seat: FurnitureSeat, isSpecial: Bool) -> Bool {
         let offset = seat.position - center
+        let isInside = isRetest ? simd_length(offset) <= radius
+            : simd_length(SIMD2(offset.x, offset.y)) <= radius && height.contains(offset.z)
         guard
-            simd_length(SIMD2(offset.x, offset.y)) <= radius,
-            height.contains(offset.z),
+            isInside,
             !seat.rules.ignoredBySandbox
         else { return false }
         guard !isSpecial else { return usesSpecialFurniture }
@@ -54,4 +58,27 @@ nonisolated public struct SandboxSeatRequest: Equatable, Sendable {
 nonisolated public enum SandboxOffer: Equatable, Sendable {
     case seat(furniture: ReferenceKey, index: Int, animation: UInt16, isSpecial: Bool)
     case idleMarker(ReferenceKey, position: SIMD3<Float>)
+
+    /// Whether the two are one entry of a list, wherever the object stands now. A bed and
+    /// special furniture are one entry with all their places.
+    public func isSameEntry(as other: SandboxOffer) -> Bool {
+        switch (self, other) {
+        case let (.idleMarker(marker, _), .idleMarker(old, _)):
+            marker == old
+        case let (.seat(furniture, index, animation, isSpecial), .seat(old, oldIndex, _, _)):
+            furniture == old
+                && (index == oldIndex || isSpecial || animation == FurnitureSeat.sleepAnimation)
+        default:
+            false
+        }
+    }
+}
+
+/// What came of asking a sandboxing actor to eat.
+nonisolated public enum SandboxMealIdle: Equatable, Sendable {
+    /// The game names no potion, food, or ingredient to eat.
+    case noFood
+    /// No idle plays yet, so the actor asks again at the next update.
+    case waits
+    case plays
 }

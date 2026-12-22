@@ -26,7 +26,7 @@ public protocol PackageWorld: AnyObject {
     func packageConditionContext(clock: GameClock) -> ConditionContext
     /// Where the actor stands now. Nil when it is not loaded.
     func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
-    /// The actor's current Energy, as a whole number. Nil when it is not known.
+    /// The Energy of the actor's record, a whole number. Nil when it is not known.
     func packageActorEnergy(_ actor: ReferenceKey) -> Float?
     /// The interior or the worldspace the actor stands in. Nil when it is not known.
     func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace?
@@ -75,8 +75,8 @@ public protocol PackageWorld: AnyObject {
     func packageActorSeat(_ actor: ReferenceKey) -> PackageSeat?
     /// True once the actor sits, after its entry clip.
     func packageActorIsSeated(_ actor: ReferenceKey) -> Bool
-    /// The actor eats a random food where it is. False when the game names no food.
-    func packageActorEats(_ actor: ReferenceKey) -> Bool
+    /// The actor asks to eat a random food where it is.
+    func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle
     /// A held package started, finished, or was left. Its fragments run here.
     func packageProcedure(_ event: PackageScriptEvent)
     /// Seats `rider` on its horse and returns the horse, or nil when it has none loaded.

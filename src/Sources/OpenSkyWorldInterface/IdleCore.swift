@@ -18,6 +18,8 @@ nonisolated public struct IdleSearchArea: Equatable, Sendable {
     public var allowsMarkers = true
     /// The one marker the sandbox picked. Nil leaves the choice to the idle runtime.
     public var wanted: ReferenceKey?
+    /// Tests a list that still serves: with the distance in 3D and with no height limit.
+    public var isRetest = false
 
     public init(
         center: SIMD3<Float>, radius: Float, height: ClosedRange<Float>, minimumStep: Float
@@ -32,6 +34,7 @@ nonisolated public struct IdleSearchArea: Equatable, Sendable {
     public func contains(_ point: SIMD3<Float>) -> Bool {
         let offset = point - center
         let tooClose = previous.map { simd_distance($0, point) < minimumStep } ?? false
+        guard !isRetest else { return simd_length(offset) <= radius && !tooClose }
         return simd_length(SIMD2(offset.x, offset.y)) <= radius
             && offset.z >= below && offset.z <= above && !tooClose
     }

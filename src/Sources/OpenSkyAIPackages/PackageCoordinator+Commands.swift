@@ -118,7 +118,7 @@ extension PackageCoordinator {
                     host.step(actor, with: .arrived, leaf: leaf)
                 }
                 if
-                    machine?.state == .sandboxing(.eatSitting),
+                    machine?.awaitsSeat == true,
                     world?.packageActorIsSeated(actor) == true
                 {
                     host.step(actor, with: .seated, leaf: leaf)
@@ -257,8 +257,12 @@ extension PackageCoordinator {
 
         private func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
             let world = host.world
-            if tagged.command == .eat, world?.packageActorEats(actor) == false {
-                host.step(actor, with: .noFood, leaf: tagged.leaf)
+            if tagged.command == .eat {
+                switch world?.packageActorEats(actor) {
+                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
+                case .plays?: host.step(actor, with: .eats, leaf: tagged.leaf)
+                case .waits?, nil: break
+                }
             }
             if case let .seekActivities(request) = tagged.command {
                 let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []

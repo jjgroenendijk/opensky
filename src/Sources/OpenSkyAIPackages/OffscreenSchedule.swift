@@ -172,6 +172,8 @@ public final class OffscreenSchedule {
     public private(set) var lastBudget: Double = 0
     /// True during a new game's or a rest's placement, when no actor steps out of a door.
     private var placesDirectly = false
+    /// The actors `place` moved since the last frame's trees ran.
+    var placed: Set<ReferenceKey> = []
     /// The packages each quest alias gives its actor; they go before the actor's own.
     public var aliasStacks: [ReferenceKey: PackageAliasStack] = [:]
 
@@ -316,6 +318,9 @@ public final class OffscreenSchedule {
         }
         if step.kind != .stays, let place = step.place {
             world.placeOffscreenActor(actor.key, at: place)
+            if placesDirectly {
+                placed.insert(actor.key)
+            }
         }
         steps[actor.key] = step
     }

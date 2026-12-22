@@ -41,6 +41,10 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     var hours: Double?
     /// Game hours until the current activity ends.
     var hoursLeft: Float = 0
+    /// The hours count: a seat's activity waits until the actor sits or lies.
+    var clockRuns = true
+    /// The idle of the meal has played.
+    var eats = false
     /// The meals of day `slotDay`, rolled once per day as the wiki describes.
     var meals: [SandboxSlot] = []
     /// Last night and tonight: last night's slot can still be on in the morning.
@@ -59,6 +63,8 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     /// The list of the last pick that built one, and the real seconds it may still serve.
     var offers: [SandboxOffer] = []
     var offersSecondsLeft: Float = 0
+    /// The meals of this list that failed for want of food.
+    var failedMeals: [SandboxCandidate] = []
     /// The seat of the last choice, which the next one leaves out.
     var lastSeat: SandboxSeatPlace?
     var lastActivity: SandboxActivity?
@@ -92,7 +98,6 @@ nonisolated extension PackageProcedureMachine {
     /// The idle runtime gave the actor a marker, at the end of a walk or while it wandered.
     mutating func handleArrivalAtIdleMarker() -> [PackageProcedureCommand] {
         if state == .sandboxing(.wandering) {
-            sandbox.offersSecondsLeft = 0
             return beginSandboxActivity(.idleMarker)
         }
         guard state == .moving else { return [] }
@@ -103,6 +108,8 @@ nonisolated extension PackageProcedureMachine {
     mutating func beginSandboxActivity(_ activity: SandboxActivity) -> [PackageProcedureCommand] {
         sandbox.lastActivity = activity
         sandbox.returnsToCentre = false
+        sandbox.clockRuns = !Self.isSeatActivity(activity)
+        sandbox.eats = false
         let sandboxSetup = sandboxSetup
         sandbox.hoursLeft = sandboxSetup.settings.duration(
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
@@ -111,19 +118,57 @@ nonisolated extension PackageProcedureMachine {
         return activity == .eatStanding ? [.eat] : []
     }
 
-    /// The actor sits, so its meal starts on this seat with a time of its own. The seat keeps
-    /// its activity, which gives it back.
+    /// The actor walks into its seat or bed, and the activity's time does not run yet.
+    var awaitsSeat: Bool {
+        if case .sandboxing = state {
+            return !sandbox.clockRuns
+        }
+        return false
+    }
+
+    /// The actor sits or lies, so the activity's time starts. A meal starts on this seat with
+    /// a time of its own. The seat keeps its activity, which gives it back.
     mutating func handleSeated() -> [PackageProcedureCommand] {
-        guard state == .sandboxing(.eatSitting) else { return [] }
+        guard awaitsSeat else { return [] }
+        guard state == .sandboxing(.eatSitting) else {
+            sandbox.clockRuns = true
+            return []
+        }
         let commands = beginSandboxActivity(.eatStanding)
         sandbox.lastActivity = .eatSitting
         return commands
     }
 
-    /// Without food the actor leaves its seat and wanders where it stands.
+    /// Without food the meal fails: its entry has no weight in this list, and the actor
+    /// picks another activity at once.
     mutating func handleNoFood() -> [PackageProcedureCommand] {
         guard state == .sandboxing(.eatStanding) else { return [] }
-        return leaveSandboxSeat() + beginSandboxActivity(.wandering)
+        let place = sandbox.seat.map {
+            SandboxSeatPlace(furniture: $0.furniture, index: $0.index)
+        }
+        sandbox.failedMeals.append(SandboxCandidate(
+            activity: place == nil ? .eatStanding : .eatSitting, seat: place
+        ))
+        return leaveSandboxSeat() + seekActivities()
+    }
+
+    mutating func handleMealIdle() -> [PackageProcedureCommand] {
+        sandbox.eats = true
+        return []
+    }
+
+    /// The game placed the actor, as during a wait: it picks from a new list.
+    mutating func handleForcedPick() -> [PackageProcedureCommand] {
+        guard kind == .sandbox else { return [] }
+        sandbox.offersSecondsLeft = 0
+        switch state {
+        case let .sandboxing(activity):
+            return endSandboxActivity(activity) + seekActivities()
+        case .moving:
+            return leaveSandboxPlace() + [.stop] + seekActivities()
+        default:
+            return []
+        }
     }
 
     /// Counts the activity down in game hours. A meal or a night that starts cuts it short.
@@ -133,11 +178,15 @@ nonisolated extension PackageProcedureMachine {
         sandbox.hours = hours
         rollSlots(day: Int(floor(hours / Self.hoursPerDay)))
         guard case let .sandboxing(activity) = state else { return [] }
-        sandbox.hoursLeft -= Float(elapsed)
+        if sandbox.clockRuns {
+            sandbox.hoursLeft -= Float(elapsed)
+        }
         let isCut = newSlotCuts(activity)
-        guard sandbox.hoursLeft <= 0 || isCut else { return [] }
+        guard sandbox.clockRuns && sandbox.hoursLeft <= 0 || isCut else { return [] }
         if activity == .sleeping, nightSlot != nil, !isCut {
-            return beginSandboxActivity(.sleeping)
+            let commands = beginSandboxActivity(.sleeping)
+            sandbox.clockRuns = true
+            return commands
         }
         return endSandboxActivity(activity) + moveAlongChain() + seekActivities()
     }

@@ -262,15 +262,46 @@ struct OffscreenScheduleTests {
                 Package.Target(rawKind: 3, value: 0x700, countOrDistance: 0)
             ))]
         )
+        let lounge = try PackageRuntimeFixture.package(
+            id: 0x105, editorID: "Lounge", procedureNames: ["Sandbox"],
+            dataInputs: [Package.DataInput(index: 0, type: "PLDT", value: .location(
+                Package.Location(rawKind: 0, value: 0x700, radius: 0)
+            ))]
+        )
         let actor = try PackageRuntimeFixture.actorBase(id: 0x600, packages: packages)
         let world = FakePackageWorld()
         let coordinator = PackageCoordinator(
             world: world,
             data: PackageSessionData(store: PackageStore(
-                packages: [fallback, walk, sit, post],
+                packages: [fallback, walk, sit, post, lounge],
                 actorTemplates: ActorTemplateResolver(actors: [0x600: actor], leveledActors: [:])
             ), conditionFunctions: .standard)
         )
         return (coordinator, world)
+    }
+}
+
+extension OffscreenScheduleTests {
+    /// A wait stops a standing eater's idle and makes the placed actor pick again.
+    @Test func aPlacementMakesASandboxingActorPickAgain() throws {
+        let (coordinator, world) = try Self.coordinator(packages: [0x105])
+        let loaded = PackageRuntimeFixture.key(0x501)
+        world.residents = try [PackageRuntimeFixture.residentActor(0x501, base: 0x600)]
+        world.feet = FakePackageWorld.place
+        coordinator.advance()
+        try coordinator.startStandingMeal(of: loaded)
+        let requests = world.sandboxRequests.count
+        coordinator.advance()
+        #expect(world.sandboxRequests.count == requests)
+        #expect(world.endedActivities.isEmpty)
+
+        world.offscreenActorList = [
+            OffscreenActor(key: loaded, base: FormID(0x600), place: Self.house)
+        ]
+        coordinator.placeActorsAtPackagePlaces()
+        coordinator.advance()
+        #expect(world.offscreenMoves.map(\.actor) == [loaded])
+        #expect(world.sandboxRequests.count == requests + 1)
+        #expect(world.endedActivities == [.eatStanding, .eatStanding])
     }
 }

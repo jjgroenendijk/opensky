@@ -102,6 +102,7 @@ extension PackageCoordinator.Placement {
             let offscreenWorld = world as? any OffscreenScheduleWorld
         else { return }
         owner.placementDue = false
+        owner.stopStandingMeals()
         owner.offscreen.aliasStacks = world.packageAliasStacks()
         owner.offscreen.place(
             offscreenWorld.offscreenActors().filter { !isBusy($0.key, world: world) },

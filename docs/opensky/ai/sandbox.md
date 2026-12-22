@@ -15,7 +15,8 @@ OpenSky reads Allow Eating
 (position 1), Allow Sleeping (2), Allow Conversation (3), Allow Idle Markers (4), Allow
 Sitting (5), Allow Wandering (6), Energy (8), and Allow Special Furniture (9). A missing Allow
 Conversation or Allow Wandering counts as on. A missing Allow Special Furniture takes the value of
-Allow Sitting. A missing Energy takes the actor's own Energy, read once when the procedure starts.
+Allow Sitting. A missing Energy takes the Energy of the actor's record
+(`ActorValueBaseline.general`), read once when the procedure starts.
 
 ## Talking
 
@@ -28,9 +29,21 @@ for furniture and at least 50 for a plain marker.
 
 `eatSitting` ends when `GetSitting` reads 3 for the actor. The coordinator then sends `seated`, and
 the machine starts `eatStanding` on the same seat with a new time. `IdleCoordinator.eat` picks one
-entry of `IdleStore.foods`, which comes from the default object `EPDF`. It runs the `ActionIdle` tree
-with that food as the target and as the used item that `GetIsUsedItemType` reads. Without a food the
-machine gets `noFood`: the actor leaves its seat and wanders where it stands.
+entry of `IdleStore.foods`, which comes from the default object `EPDF`. It runs the `ActionIdle`
+tree with that food as the target and as the used item that `GetIsUsedItemType` reads.
+
+The answer is a `SandboxMealIdle`:
+
+| Answer | What the machine does |
+| --- | --- |
+| `noFood` | It leaves its seat and picks again at once. |
+| `waits` | It returns `eat` again at each tick. `IdleCoordinator.meals` keeps the food meanwhile. |
+| `plays` | It gets `eats` and stops asking. |
+
+After `noFood`, `failedMeals` gives that entry no weight until the next list.
+
+`IdleCoordinator` stops the idle of a standing eater that starts to move. `stopStandingMeals` stops
+it when the player waits or rests.
 
 ## The choice
 
@@ -47,8 +60,12 @@ machine gets `noFood`: the actor leaves its seat and wanders where it stands.
 
 The machine asks for the offers at each pick. It keeps the offers of the pick that built the list,
 with a random life of 3 to 6 real seconds. A pick inside that life takes only the offers that are on
-the old list and still free. A taken seat, a new centre, and an idle marker the idle runtime gives a
-wandering actor end the life early.
+the old list, still free, and still inside the area, and takes the present place of each. For that
+question `SandboxSeatRequest.isRetest` is true: the distance counts in 3D, without the height limit.
+A taken seat and a new centre end the life early. So does `placedByGame`, which the coordinator
+sends to a sandboxing actor that a wait or a rest put somewhere else.
+
+The time of an activity on a seat or a bed starts at the event `seated` (`clockRuns`).
 
 A meal or a night has a start time. `servedSlot` holds the start of the last one that made the
 actor choose, so each slot cuts only one activity. A sleeper whose time runs out at night gets a new

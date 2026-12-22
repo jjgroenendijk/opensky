@@ -26,7 +26,7 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var enterFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
     public var enterFurnitureResult: IdleReport?
     public var eatCalls: [ReferenceKey] = []
-    public var eatResult = false
+    public var eatResult: SandboxMealIdle?
     public var stopEatingCalls: [ReferenceKey] = []
     public var enterFurnitureInstantlyCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
     public var enterFurnitureInstantlyResult = false
@@ -235,8 +235,11 @@ nonisolated extension FakeIdlePort {
         return enterFurnitureResult
     }
 
-    public func eat(_ actor: ReferenceKey) -> Bool {
+    public func eat(_ actor: ReferenceKey) -> SandboxMealIdle {
         eatCalls.append(actor)
+        guard let eatResult else {
+            preconditionFailure("FakeIdlePort.eat has no result")
+        }
         return eatResult
     }
 

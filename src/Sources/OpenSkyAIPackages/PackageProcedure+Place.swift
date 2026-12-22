@@ -118,10 +118,12 @@ nonisolated extension PackageProcedureMachine {
         return []
     }
 
-    /// Real time runs out for the list of the last pick and for the first centre.
-    mutating func advanceSandbox(by delta: Float) {
+    /// Real time runs out for the list of the last pick and for the first centre. A meal
+    /// asks for its idle until one plays.
+    mutating func advanceSandbox(by delta: Float) -> [PackageProcedureCommand] {
         sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
         place.secondsLeft = place.secondsLeft.map { max(0, $0 - delta) }
+        return state == .sandboxing(.eatStanding) && !sandbox.eats ? [.eat] : []
     }
 
     /// An activity ended: after the first centre's idle time each end moves the centre on

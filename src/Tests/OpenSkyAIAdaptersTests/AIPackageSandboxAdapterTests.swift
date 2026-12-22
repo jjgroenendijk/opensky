@@ -55,14 +55,30 @@ struct AIPackageSandboxAdapterTests {
         )])
     }
 
-    @Test func aPackageActorsEnergyIsItsCurrentValueAsAWholeNumber() {
+    /// A list that still serves tests its markers without the height.
+    @Test func aRetestReachesTheIdleMarkers() throws {
+        host.fakeFurniture.sandboxOffersResult = []
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        idles.sandboxMarkersResult = []
+        var request = Self.request(usesIdleMarkers: true)
+        request.isRetest = true
+        _ = adapter.worlds.packageSandboxOffers(for: Self.actor, in: request)
+        #expect(idles.sandboxMarkersCalls.map(\.area.isRetest) == [true])
+    }
+
+    @Test func aPackageActorsEnergyComesFromItsRecord() {
         #expect(adapter.worlds.packageActorEnergy(Self.actor) == nil)
         host.fakeActorWorld.actorValueHolderResult = .player
         let runtime = FakeActorValueRuntimePort()
-        runtime.valueResult = 72.9
+        runtime.valueResult = 12
+        runtime.baselineResult = ActorValueBaseline(
+            maximums: ActorValues(repeating: 0),
+            regenPercentPerSecond: ActorValues(repeating: 0),
+            general: [2: 72]
+        )
         host.fakeActorValues.runtime = runtime
         #expect(adapter.worlds.packageActorEnergy(Self.actor) == 72)
-        #expect(runtime.valueCalls.map(\.index) == [2])
+        #expect(runtime.valueCalls.isEmpty)
     }
 
     @Test func aPackageActorStandsInItsInterior() {
