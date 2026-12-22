@@ -9,9 +9,9 @@ tags: [engine, magic, enchantments, combat, inventory]
 # Item enchantments
 
 A weapon's enchantment fires on whatever it hits and spends charge. A worn item's enchantment grants
-its effects while it is worn. A fortify effect from either one moves a damage number. The records are
-on the [enchantment records](../formats/enchantments.md) page. An enchantment the player made at an
-enchanter acts the same way; [enchanting](../items/enchanting.md) says how it is made.
+its effects while it is worn. A fortify effect from either one moves a damage number. The records
+are on the [enchantment records](../formats/enchantments.md) page. An enchantment the player made at
+an enchanter acts the same way; [enchanting](../items/enchanting.md) says how it is made.
 
 ## Three shapes
 
@@ -123,6 +123,16 @@ inventory. Each piece's effects start when that piece is put on. So they work be
 sees the actor, with no hit, combat, or player action. Example: an outfit ring that fortifies
 health already raises the NPC's health when the player first meets the NPC.
 
+A load keeps the [saved effects](active-effects.md#active-effects-in-a-save) of worn items. Putting
+the items back on only attaches their models, and an item that is already worn is refused by the
+equip step. When the player wears anything, the load does not equip the
+player again at all. So the player always keeps the saved effects.
+
+A living NPC that comes into the loaded area in normal play is equipped again when its body model is
+built. The game ends the worn enchantment effects, takes everything off, and puts the best items on.
+So the old effect finishes and a new one starts, with `OnEffectStart`. Whether this also happens at
+a load, for an NPC near the player, is not known.
+
 ## The worn restriction
 
 `ENIT`'s worn restriction is a form list of keywords. The Creation Kit describes it as an authoring
@@ -135,9 +145,9 @@ three fragments, a Dragon Priest mask, and Cicero's hat.
 
 ## Fortify effects in damage
 
-UESP: "Many Fortify Skill enchantments actually affect the action directly instead of increasing your
-skill" (<https://en.uesp.net/wiki/Skyrim:Enchanting_Effects>). The records say which value each one
-moves. Every one is a Peak Value Modifier with Recover set:
+UESP: "Many Fortify Skill enchantments actually affect the action directly instead of increasing
+your skill" (<https://en.uesp.net/wiki/Skyrim:Enchanting_Effects>). The records say which value each
+one moves. Every one is a Peak Value Modifier with Recover set:
 
 | `MGEF` | Actor value | Index |
 | --- | --- | --- |
