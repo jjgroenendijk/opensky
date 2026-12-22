@@ -48,13 +48,13 @@ extension PapyrusNativeFunctions.InventoryNatives {
             return .returned(.integer(bridge.goldValue(of: item) ?? -1))
         })
         installApparatusQuality(into: &registry)
-        // `abSleepOutfit` stores the outfit without wearing it, as the game does.
         withItem("Actor", "SetOutfit", into: &registry) { call, world, bridge, actor, outfit in
-            if boolean(call, at: 1, default: false) {
-                return bridge.setSleepOutfit(outfit, on: actor)
-                    ? .returned(.none) : failure(call, "SetOutfit needs an outfit and an actor")
+            let isSleepOutfit = boolean(call, at: 1, default: false)
+            let isSet = world.inventoryEvents.dressing {
+                isSleepOutfit ? bridge.setSleepOutfit(outfit, on: actor)
+                    : bridge.setOutfit(outfit, on: actor)
             }
-            return world.inventoryEvents.dressing { bridge.setOutfit(outfit, on: actor) }
+            return isSet
                 ? .returned(.none) : failure(call, "SetOutfit needs an outfit and an actor")
         }
     }

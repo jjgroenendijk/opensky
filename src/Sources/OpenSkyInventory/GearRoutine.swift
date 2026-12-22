@@ -7,6 +7,8 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyWorldInterface
+import OpenSkyWorldState
 
 extension InventoryCoordinator {
     var gearRoutine: GearRoutine {
@@ -26,12 +28,7 @@ extension InventoryCoordinator.GearRoutine {
     func run(on actor: InventoryHolder, isTeammate: Bool) {
         guard let equipment = coordinator.equipment else { return }
         let inventory = equipment.inventory
-        let outfit = outfit(of: actor, in: inventory)
-        if outfit.allSatisfy({ inventory.count(of: $0, in: actor) == 0 }) {
-            for piece in outfit {
-                _ = attempt { try inventory.add(piece, count: 1, to: actor) }
-            }
-        }
+        let outfit = outfitPieces(for: actor, in: inventory)
         let locked = equipment.removalLocks(on: actor)
         let held = heldGear(of: actor, in: inventory)
         let catalog = inventory.baselines.equipment
@@ -46,6 +43,73 @@ extension InventoryCoordinator.GearRoutine {
         )
         guard !coordinator.world.isDead(actor.key) else { return }
         wearBestWeapon(on: actor, held: held, equipment: equipment)
+    }
+
+    /// The held pieces of the default outfit. A living actor that holds none gets the whole
+    /// outfit again.
+    private func outfitPieces(
+        for actor: InventoryHolder, in inventory: InventoryRuntime
+    ) -> [FormID] {
+        guard let outfit = inventory.outfit(.worn, of: actor) else { return [] }
+        if
+            !coordinator.world.isDead(actor.key),
+            inventory.outfitPieces(outfit, of: actor).isEmpty
+        {
+            inventory.makeOutfit(outfit, for: actor)
+        }
+        return pieces(of: outfit, on: actor, in: inventory)
+    }
+
+    private func pieces(
+        of outfit: FormID, on actor: InventoryHolder, in inventory: InventoryRuntime
+    ) -> [FormID] {
+        inventory.outfitPieces(outfit, of: actor).keys.sorted { $0.rawValue < $1.rawValue }
+    }
+
+    /// Changes one outfit of `holder`: the marked copies of the old one are destroyed, both
+    /// outfits are given anew where no piece is left, and an enabled holder dresses.
+    /// - Returns: false when it has that outfit already.
+    func changeOutfit(
+        _ slot: OutfitSlot, to outfit: FormID, of holder: InventoryHolder
+    ) -> Bool {
+        guard let equipment = coordinator.equipment else { return false }
+        let inventory = equipment.inventory
+        let old = inventory.outfit(slot, of: holder)
+        guard old != outfit else { return false }
+        if let old {
+            // An equip wears the best copy, so that copy says whether the outfit's one is worn.
+            for item in pieces(of: old, on: holder, in: inventory)
+                where inventory.copies(of: item, in: holder).first?.outfit == old
+            {
+                _ = equipment.unequip(item, on: holder, forced: true)
+            }
+            inventory.destroyOutfit(old, of: holder)
+        }
+        inventory.setOutfit(outfit, sleeping: slot == .sleep, of: holder)
+        for current in OutfitSlot.allCases.compactMap({ inventory.outfit($0, of: holder) })
+            where inventory.outfitPieces(current, of: holder).isEmpty
+        {
+            inventory.makeOutfit(current, for: holder)
+        }
+        guard isEnabled(holder) else { return true }
+        if slot == .worn, case .actor = holder.owner {
+            run(on: holder, isTeammate: coordinator.world.isPlayerTeammate(holder.key))
+        } else {
+            wear(pieces(of: outfit, on: holder, in: inventory), on: holder)
+        }
+        return true
+    }
+
+    /// Whether the reference of `holder` is enabled, its enable parent counted.
+    private func isEnabled(_ holder: InventoryHolder) -> Bool {
+        guard
+            holder.key != .player, let runtime = coordinator.runtime,
+            let entry = runtime.references?.referenceEntry(key: holder.key)
+        else { return true }
+        return EnableParentResolver(
+            delta: { runtime.store.delta(for: $0) },
+            parent: { runtime.references?.referenceEntry(formID: $0) }
+        ).isEnabled(entry)
     }
 
     /// The outfit pieces the actor still holds, or none when a locked item that is no part of
@@ -158,31 +222,6 @@ extension InventoryCoordinator.GearRoutine {
             else { continue }
             run(on: holder, isTeammate: coordinator.world.isPlayerTeammate(key))
         }
-    }
-
-    /// The pieces of the outfit a script set, else of the default outfit.
-    func outfit(of actor: InventoryHolder, in inventory: InventoryRuntime) -> [FormID] {
-        let roll = inventory.roll(of: actor)
-        if let set = inventory.inventory(of: actor).outfit {
-            return inventory.baselines.outfitStacks(set, roll: roll)?.map(\.item) ?? []
-        }
-        return defaultOutfit(of: actor, in: inventory)
-    }
-
-    func defaultOutfit(of actor: InventoryHolder, in inventory: InventoryRuntime) -> [FormID] {
-        let base: FormID
-        switch actor.owner {
-        case let .actor(own): base = own
-        case .player: base = InventoryBaselineResolver.playerBase
-        case .container, .generated: return []
-        }
-        let roll = inventory.roll(of: actor)
-        let baselines = inventory.baselines
-        // The starting inventory leaves out a weapon that is part of the actor's skeleton.
-        let starting = inventory.baseline(of: actor)
-        return baselines.defaultOutfit(ofActor: base, roll: roll)
-            .flatMap { baselines.outfitStacks($0, roll: roll) }?.map(\.item)
-            .filter { starting.count(of: $0) > 0 } ?? []
     }
 
     /// Armour, or a weapon that is not bound.

@@ -126,7 +126,7 @@ Other actors with the same base use the new outfit when they next choose one.
 
 With `abSleepOutfit` set, the outfit is stored as the sleep outfit, and the same steps put its pieces
 on at once. The Creation
-Kit wiki says the Ssleep Outfit field is "Not used" (<https://ck.uesp.net/wiki/Inventory_Tab>), and
+Kit wiki says the Sleep Outfit field is "Not used" (<https://ck.uesp.net/wiki/Inventory_Tab>), and
 that the package flag that wore it "was removed from the final game"
 (<https://ck.uesp.net/wiki/Package_Flags>). A save still stores it (`CHANGE_NPC_SLEEP_OUTFIT`).
 

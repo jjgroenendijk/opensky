@@ -23,7 +23,7 @@ nonisolated extension SaveTemperedItemEntry: SaveDeltaComponentEntry {
     }
 
     var deltaComponent: WorldStateComponentValue? {
-        state.isEmpty ? nil : state.erased
+        state.erased
     }
 }
 

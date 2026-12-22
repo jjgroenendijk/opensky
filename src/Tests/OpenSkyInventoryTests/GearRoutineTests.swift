@@ -16,7 +16,7 @@ struct GearRoutineTests {
     private typealias Fixture = InventoryBaselineFixture
 
     /// One placed NPC in the guard outfit, with a sword and a greatsword of its own.
-    @MainActor private struct Scene {
+    @MainActor struct Scene {
         let harness: InventoryCoordinatorTests.Harness
         let actor: ReferenceKey
 
@@ -30,11 +30,13 @@ struct GearRoutineTests {
         }
     }
 
-    private static func scene(isTeammate: Bool = false) throws -> Scene {
+    static func scene(
+        isTeammate: Bool = false, base actorBase: FormID = InventoryBaselineFixture.armedActor
+    ) throws -> Scene {
         let harness = try InventoryCoordinatorTests.harness()
         let formID = FormID(0x0000_0BAD)
         var base = Data()
-        base.appendUInt32(Fixture.armedActor.rawValue)
+        base.appendUInt32(actorBase.rawValue)
         let placed = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
             "ACHR", formID: formID.rawValue,
             data: ESMFixture.field("NAME", base) + ESMFixture.field("DATA", Data(count: 24))

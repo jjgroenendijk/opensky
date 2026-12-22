@@ -305,6 +305,8 @@ nonisolated extension OpenSkySaveFormat {
     static let temperedLevelSize = 4
     /// Smallest `ICPY` copy: the level, the soul, and the flags byte.
     static let minimumItemCopySize = 6
+    /// Bytes one `ICPY` outfit mark occupies: the owner, the item, the copy, and the outfit.
+    static let itemOutfitMarkSize = 16
     /// Smallest `CPOT` or `INGK` entry: the smallest key and cell (8) and a
     /// zero row count (4).
     static let minimumAlchemyEntrySize = 12

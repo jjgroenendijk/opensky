@@ -294,7 +294,8 @@ extension InventoryCoordinatorTests {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
         #expect(coordinator.scriptItems.scriptSetOutfit(Fixture.guardOutfit, on: .player).value)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 1)
+        // The outfit names the cuirass and a list that gives one more.
+        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 2)
         #expect(coordinator.equipment?.equipped(on: .player).contains(Fixture.cuirass) == true)
         #expect(coordinator.scriptItems.scriptSetOutfit(Fixture.cuirass, on: .player)
             .value == false)
@@ -308,12 +309,12 @@ extension InventoryCoordinatorTests {
         #expect(items.scriptItemCount(Fixture.cuirass, in: .player) == 0)
     }
 
-    @Test func aSleepOutfitIsStoredButNotWorn() throws {
+    @Test func aSleepOutfitIsStoredAndWornAtOnce() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
         #expect(coordinator.scriptItems.scriptSetSleepOutfit(Fixture.guardOutfit, on: .player)
             .value)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 0)
+        #expect(coordinator.equipment?.equipped(on: .player).contains(Fixture.cuirass) == true)
         let inventory = try #require(coordinator.equipment?.inventory)
         #expect(inventory.inventory(of: .player).sleepOutfit == Fixture.guardOutfit)
         #expect(coordinator.scriptItems.scriptSetSleepOutfit(Fixture.cuirass, on: .player)
@@ -341,7 +342,7 @@ extension InventoryCoordinatorTests {
         #expect(coordinator.scriptItems.scriptUnequipSlot(29, on: .player).value == false)
         #expect(coordinator.scriptItems.scriptUnequipSlot(32, on: .player).value)
         #expect(coordinator.equipment?.equipped(on: .player).contains(Fixture.cuirass) == false)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 1)
+        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 2)
     }
 
     @Test func anUnresidentContainerHasNoHolder() throws {

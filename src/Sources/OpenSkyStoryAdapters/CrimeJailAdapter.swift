@@ -79,15 +79,21 @@ extension CrimeJailAdapter {
         return streamer.requestDoorTransition(from: inside)
     }
 
+    /// One of each piece goes on the player, who keeps the outfit of its own record.
     public func wearJailOutfit(_ outfit: FormID) -> [FormID] {
         guard
             let inventory = game.inventory.runtime?.inventory,
             let pieces = inventory.baselines.outfitStacks(
                 outfit, roll: inventory.roll(of: .player)
-            ),
-            game.inventoryWorld.setOutfit(outfit, on: .player)
+            )
         else { return [] }
-        return pieces.map(\.item)
+        let given = pieces.map(\.item).filter { piece in
+            attempt { try inventory.add(piece, count: 1, to: .player) } != nil
+        }
+        for piece in given {
+            _ = game.inventoryWorld.equipItem(piece, on: .player, preventRemoval: false)
+        }
+        return given
     }
 
     public func loseJailProgress(days: Int, maximumDays: Int) -> Int {

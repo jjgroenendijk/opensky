@@ -170,12 +170,13 @@ A leveled item is rolled with the same roll as a baseline, at the level of the r
 seed also takes the world state's next journal number, so two calls draw apart and a replay draws
 the same. `RemoveItem` of a leveled item reads what the container's own entry rolled.
 
-`SetOutfit` replaces an actor's outfit. All pieces of the actor's current outfit leave its
-inventory, also a piece the new outfit has too. Then one of each new piece is given, and then the
-pieces are put on one by one. A leveled entry rolls for the actor's base,
-as a default outfit does. The equip-slot rules unequip anything else the new pieces cover.
+`SetOutfit` works by the [mark of the outfit](item-copies.md#outfit-marks)
+([rules](../../skyrim/items/inventory-state.md#outfits)). `GearRoutine.changeOutfit` does it for the
+default and the sleep outfit. A new outfit takes the seed of a leveled entry from the journal number,
+as `AddItem` does, so a second outfit can roll another item. An NPC then dresses by the gear
+routine. The player only puts the new pieces on.
 
-The current outfit is the last one a script set, else the default outfit (`DOFT`). OpenSky keeps it
-in the actor's inventory state, so the save stores it with the inventory. Example: a quest sets a
-prisoner's outfit to rags, then to guard armour. The second call takes the rags off, not the
-prisoner's default clothes.
+The current outfit is the last one a script set, else the `DOFT` or `SOFT` of the actor's base.
+OpenSky keeps it in the actor's inventory state, so the save stores it with the inventory. Example:
+a quest sets a prisoner's outfit to rags, then to guard armour. The second call destroys the rags.
+Rags that the prisoner bought stay.

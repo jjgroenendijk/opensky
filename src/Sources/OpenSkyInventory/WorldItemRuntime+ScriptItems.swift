@@ -66,10 +66,9 @@ extension WorldItemRuntime {
     func addLeveledItem(
         _ list: FormID, count: Int32, to holder: InventoryHolder
     ) throws -> [InventoryStack] {
-        let roll = inventory.roll(of: holder)
+        let roll = inventory.roll(of: holder).redrawn(at: store.nextJournalSequence)
         let owned = inventory.baselines.ownedStacks(
-            list, count: count, request: roll.request,
-            seed: roll.seed ^ (store.nextJournalSequence &* 0x9E37_79B9_7F4A_7C15)
+            list, count: count, request: roll.request, seed: roll.seed
         ).filter { isCarryable($0.stack.item) }
         return try inventory.add(owned, to: holder)
     }

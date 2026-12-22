@@ -1,9 +1,13 @@
 // The crime actors and jail parts move, stop, and read actors, and guard each jail step.
 
+import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyCrime
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
@@ -76,6 +80,40 @@ struct CrimeActorsJailTests {
         #expect(!adapter.leaveJail(to: Self.marker))
         #expect(host.fakeStreamer.requestDoorTransitionCalls.isEmpty)
         #expect(adapter.wearJailOutfit(FormID(0x70)).isEmpty)
+    }
+
+    /// Each stay gives the clothes again: they are no outfit of the player.
+    @Test func everyStayGivesTheJailClothes() throws {
+        let tunic: UInt32 = 0x71
+        let outfit = FormID(0x70)
+        let tunicData = ESMFixture.field("EDID", ESMFixture.zstring("PrisonerTunic"))
+            + ESMFixture.field("DATA", InventoryFixture.valueWeightData(value: 1, weight: 1))
+        var pieces = Data()
+        pieces.appendUInt32(tunic)
+        let plugin = ESMFixture.tes4()
+            + ESMFixture.topGroup("ARMO", contents: ESMFixture.record(
+                "ARMO", formID: tunic, data: tunicData
+            ))
+            + ESMFixture.topGroup("OTFT", contents: ESMFixture.record(
+                "OTFT", formID: outfit.rawValue, data: ESMFixture.field("INAM", pieces)
+            ))
+        let inventory = FakeInventoryRuntimePort()
+        inventory.baselinesValue = try InventoryBaselineResolver.build(
+            from: ESMFile(data: plugin)
+        )
+        inventory.rollResult = LeveledListRoller().roll(forActor: FormID(0x7))
+        inventory.addResult = .empty
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory = inventory
+        host.fakeInventory.runtime = runtime
+        for _ in 0 ..< 2 {
+            #expect(adapter.wearJailOutfit(outfit) == [FormID(tunic)])
+        }
+        #expect(inventory.addCalls.map(\.count) == [1, 1])
+        #expect(host.fakeInventoryWorld.equipItemCalls.map(\.item) == [
+            FormID(tunic), FormID(tunic)
+        ])
+        #expect(host.fakeInventoryWorld.setOutfitCalls.isEmpty)
     }
 
     @Test func jailProgressAndLockpicksComeFromTheirPorts() {

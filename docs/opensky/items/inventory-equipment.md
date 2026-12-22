@@ -116,7 +116,10 @@ inventory, so it gives that set again.
 
 A pickpocket or a gift from an actor that is no teammate does not run the routine. The actor then
 only takes its best remaining weapon when its weapon hand is empty. `RemoveAllItems` does the same.
-Any held item of the outfit counts as a held piece.
+
+A held piece is a copy with the [mark of the outfit](item-copies.md#outfit-marks). An item of the
+outfit that came another way is no piece. Example: a guard with a bought steel helmet and no marked
+piece gets the whole guard outfit again.
 
 For each run, `TeammateGearScorer` gives each held item its numbers for that actor: the armour
 rating with temper, skill, and perks, the skill factor of a weapon, and the gold value. The catalog

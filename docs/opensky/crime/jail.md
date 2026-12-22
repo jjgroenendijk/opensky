@@ -26,6 +26,9 @@ they are listed. Whether the stay is real is saved with it.
 
 The stay begins in the first cell the player stands in after the arrest. That is the jail cell.
 
+The jail clothes are given and put on piece by piece. They do not become the player's outfit, so a
+second stay gives them again.
+
 ## Skill loss
 
 No source gives the exact rule. OpenSky clears the progress of `ceil(18 x days / maximum days)`

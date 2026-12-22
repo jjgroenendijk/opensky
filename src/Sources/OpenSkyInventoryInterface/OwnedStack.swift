@@ -2,7 +2,8 @@
 // through `COED`.
 // See docs/skyrim/formats/leveled-lists.md#owner-data.
 
-import OpenSkyFormatsESM
+import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 
 /// The `COED` of one entry. A condition within 0.0001 of 1 is none.
@@ -16,13 +17,19 @@ nonisolated struct EntryData {
     }
 }
 
-/// One stack that plugin data gives, with the owner and the temper level of its entry.
+/// One stack that plugin data gives, with the owner and the temper level of its entry, and
+/// the outfit it is a piece of.
 nonisolated public struct OwnedStack: Equatable, Sendable {
     public let stack: InventoryStack
     public let owner: ItemOwner?
     public let level: Int32
+    public let outfit: FormID?
 
-    public init(_ stack: InventoryStack, owner: ItemOwner? = nil, level: Int32 = 0) {
+    public init(
+        _ stack: InventoryStack, owner: ItemOwner? = nil, level: Int32 = 0,
+        outfit: FormID? = nil
+    ) {
+        self.outfit = outfit
         self.stack = stack
         self.owner = owner
         self.level = level
@@ -48,12 +55,15 @@ nonisolated extension LeveledList.Entry {
 }
 
 nonisolated extension ItemCopyState {
-    /// The copies of `stacks` that have an owner or a temper level.
+    /// The copies of `stacks` that have an owner, a temper level, or an outfit.
     public init(owned stacks: [OwnedStack]) {
         var copies: [UInt32: [ItemCopy]] = [:]
-        for owned in stacks where owned.owner != nil || owned.level > 0 {
+        for owned in stacks
+            where owned.owner != nil || owned.level > 0 || owned.outfit != nil
+        {
             var copy = ItemCopy(level: owned.level)
             copy.owner = owned.owner
+            copy.outfit = owned.outfit
             copies[owned.stack.item.rawValue, default: []]
                 += Array(repeating: copy, count: Int(max(0, owned.stack.count)))
         }
@@ -63,7 +73,8 @@ nonisolated extension ItemCopyState {
 
 nonisolated extension InventoryBaselineResolver {
     /// The copies in the baseline of `holder` that differ from their record: what the `CNTO`
-    /// entries of a container or an actor give, rolled as `baseline(of:)` rolls them.
+    /// entries of a container or an actor and an actor's outfits give, rolled as `baseline(of:)`
+    /// rolls them.
     public func baselineCopies(of holder: InventoryHolder, frozenLevel: Int?) -> ItemCopyState {
         let roll = roll(of: holder, frozenLevel: frozenLevel)
         switch holder.owner {
@@ -72,13 +83,24 @@ nonisolated extension InventoryBaselineResolver {
                 owned: containerStacks(base, roll: roll ?? leveling.roll(forActor: base))
             )
         case let .actor(base):
-            return ItemCopyState(
-                owned: carriedStacks(base, templates: roll.map(actors.rolling) ?? actors)
-            )
+            return actorCopies(base, templates: roll.map(actors.rolling) ?? actors)
         case .player:
-            return ItemCopyState(owned: carriedStacks(Self.playerBase, templates: actors))
+            return actorCopies(Self.playerBase, templates: actors)
         case .generated:
             return ItemCopyState()
         }
+    }
+
+    /// The marked pieces of both outfits, and what the carried entries give.
+    private func actorCopies(_ base: FormID, templates: ActorTemplateResolver) -> ItemCopyState {
+        guard let resolved = attempt({ try templates.resolve(base: base) }) else {
+            return ItemCopyState()
+        }
+        let roll = templates.roll(for: base)
+        let outfits = [resolved.defaultOutfit.value, resolved.sleepOutfit].compactMap(\.self)
+        let pieces = outfits.flatMap { outfit in
+            (outfitStacks(outfit, roll: roll) ?? []).map { OwnedStack($0, outfit: outfit) }
+        }
+        return ItemCopyState(owned: pieces + carriedStacks(base, templates: templates))
     }
 }
