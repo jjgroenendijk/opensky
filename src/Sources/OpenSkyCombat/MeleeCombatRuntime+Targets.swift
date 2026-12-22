@@ -53,6 +53,7 @@ extension MeleeCombatRuntime {
         let attacker = world.meleeAttacker
         var body = MeleeTarget(key: attacker.key, feet: attacker.feet, capsule: attacker.capsule)
         body.bodyRadius = attacker.bodyRadius
+        body.isSwimming = attacker.isSwimming
         return MeleeStrikeCone(
             attacker: body,
             heading: attacker.facing,

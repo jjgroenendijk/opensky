@@ -24,6 +24,7 @@ nonisolated public struct MeleeAttacker: Equatable, Sendable {
     /// The radius from the attacker's bounds, or nil to use the capsule's.
     public var bodyRadius: Float?
     public var isMounted = false
+    public var isSwimming = false
     /// Sneaking, which no unarmed power attack starts from.
     public var isSneaking = false
 

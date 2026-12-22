@@ -67,6 +67,7 @@ struct NPCMovementBandTests {
         world.sampleWater = { _ in WaterReading(surface: 200) }
         runtime.advance(by: 0.05, world: world)
         #expect(runtime.swimmingActors() == [actor])
+        #expect(runtime.isSwimming(actor))
     }
 
     @Test func aStandingActorHasNoMovementBand() {

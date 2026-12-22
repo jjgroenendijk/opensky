@@ -6,6 +6,7 @@ import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 import OpenSkyConditions
 @testable import OpenSkyFormatsESM
+import OpenSkyMagicInterface
 import Testing
 
 @MainActor
@@ -49,6 +50,39 @@ struct NPCAttackLandingTests {
             to: .player, random: &random
         )
         #expect(world.knockdowns.count == 1)
+    }
+
+    /// The sweep hurts an enemy beside the player, but no ally, dead, or ethereal actor.
+    @Test(arguments: [false, true])
+    func aSweepAttackAlsoHitsTheOthersInItsArc(sweeps: Bool) {
+        let (runtime, world) = CombatLoopFixture.session()
+        let enemy = ReferenceKey.generated(501)
+        let dead = ReferenceKey.generated(502)
+        let ghost = ReferenceKey.generated(503)
+        let ally = ReferenceKey.generated(504)
+        for key in [enemy, dead, ghost, ally] {
+            world.actors.append(CombatActorObservation(
+                key: key, feet: world.player.feet, isDead: key == dead
+            ))
+        }
+        var ethereal = ActorMagicInfluence()
+        ethereal.isEthereal = true
+        world.influences[ghost] = ethereal
+        for key in [enemy, dead, ghost] {
+            world.hostilePairs.insert(
+                CombatFoePair(observer: CombatLoopFixture.opponent, target: key)
+            )
+        }
+        if sweeps {
+            world.sweepers = [CombatLoopFixture.opponent]
+        }
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: CombatLoopFixture.cycleSeconds * 2)
+        #expect(world.damage[.player] != nil)
+        #expect((world.damage[enemy] != nil) == sweeps)
+        #expect(world.damage[ally] == nil)
+        #expect(world.damage[dead] == nil)
+        #expect(world.damage[ghost] == nil)
     }
 
     @Test func anEngagedActorSwingsWithItsRaceAttack() {

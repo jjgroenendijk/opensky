@@ -68,6 +68,22 @@ struct MeleeStrikeConeTests {
         #expect(!Self.cone().contains(Self.body(1, SIMD3(119, 0, 40)), isCombatTarget: true))
     }
 
+    /// 119 along the ground and 40 up is 125.5 in 3D, past the reach of 120.
+    @Test func twoSwimmersAreMeasuredFlat() {
+        var swimmer = Self.body(0, .zero)
+        swimmer.isSwimming = true
+        let cone = MeleeStrikeCone(attacker: swimmer, heading: 0, attack: .init(), reach: 100)
+        var target = Self.body(1, SIMD3(119, 0, 40))
+        #expect(!cone.contains(target))
+        target.isSwimming = true
+        #expect(cone.contains(target))
+        #expect(!Self.cone().contains(target))
+        // The bodies must overlap in height.
+        var deep = Self.body(1, SIMD3(60, 0, -400))
+        deep.isSwimming = true
+        #expect(!cone.contains(deep))
+    }
+
     @Test func aSwingHitsTheSmallestAngleNotTheNearest() {
         let world = FakeMeleeWorld()
         world.targets = [
