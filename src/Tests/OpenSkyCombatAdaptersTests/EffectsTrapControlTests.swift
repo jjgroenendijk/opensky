@@ -126,6 +126,16 @@ struct EffectsTrapControlTests {
         #expect(perception.noteAttackCalls == [Self.other, Self.other, .player])
     }
 
+    @Test func anNPCsTrapMakesNoAssaultOnAVictimInAKillMove() {
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero
+        )
+        host.fakeCombat.isInKillMoveResult = true
+        adapter.noteTrapHit(on: Self.actor, by: Self.other, damage: 5)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+        #expect(host.fakeCombat.isInKillMoveCalls == [Self.actor])
+    }
+
     @Test func aDeadVictimOrOneWithoutAIDoesNotReact() {
         host.fakeActorWorld.combatActorResult = CombatActorObservation(
             key: Self.actor, feet: .zero, isDead: true
