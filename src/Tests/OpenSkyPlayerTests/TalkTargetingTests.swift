@@ -80,20 +80,22 @@ struct TalkTargetingTests {
     }
 
     @Test func theRaceAndTeammateDecideTalkOrPickpocket() {
-        func rule(sneaking: Bool, teammate: Bool = false, pockets: Bool = true, talk: Bool = true)
+        func rule(sneaking: Bool, follows: Bool = false, pockets: Bool = true, talk: Bool = true)
             -> TalkActivationRule
         {
             TalkActivationRule(
-                isPlayerSneaking: sneaking, isTeammate: teammate,
+                isPlayerSneaking: sneaking, followsPlayer: follows,
                 raceAllowsPickpocket: pockets, mayTalk: talk
             )
         }
         #expect(rule(sneaking: true).offersPrompt && rule(sneaking: true).opensPockets)
         // A sneaking player gets no prompt on a race without the flag, even one that talks.
         #expect(!rule(sneaking: true, pockets: false).offersPrompt)
-        // A teammate is talked to; a race that cannot talk shows nothing when not sneaking.
-        #expect(rule(sneaking: true, teammate: true).offersPrompt)
-        #expect(!rule(sneaking: true, teammate: true).opensPockets)
+        // A teammate talks to a sneaking player as to one on its feet.
+        #expect(rule(sneaking: true, follows: true).offersPrompt)
+        #expect(!rule(sneaking: true, follows: true, talk: false).offersPrompt)
+        #expect(rule(sneaking: false, follows: true).offersPrompt)
+        #expect(!rule(sneaking: true, follows: true).opensPockets)
         #expect(!rule(sneaking: false, talk: false).offersPrompt)
         // A race that cannot talk can still be pickpocketed.
         #expect(rule(sneaking: true, talk: false).offersPrompt)

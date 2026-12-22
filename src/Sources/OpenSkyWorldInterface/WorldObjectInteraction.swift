@@ -56,6 +56,7 @@ nonisolated extension PlacedInteraction {
         copy.isInaccessibleDoor = isInaccessibleDoor
         copy.isUnnamed = isUnnamed
         copy.hasLabelOverride = hasLabelOverride
+        copy.hidesPrompt = hidesPrompt
         return copy
     }
 }
