@@ -55,11 +55,12 @@ struct RenderProjectedMaterialTests {
     }
 
     @Test
-    func anOverlayWithoutItsTextureDrawsNothing() {
+    func anOverlayWithoutItsTextureDrawsTheFlatNormalColour() {
         let render = RenderProjectedMaterial(
             Self.material(singlePass: false, isSnow: true), diffuse: nil, noise: nil
         )
-        #expect(Self.mode(render) == 0)
+        #expect(Self.mode(render) == 39)
+        #expect(Self.mode(render, improvedSnow: false) == 35)
     }
 
     @Test

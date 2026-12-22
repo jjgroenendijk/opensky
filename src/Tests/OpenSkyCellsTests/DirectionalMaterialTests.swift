@@ -37,4 +37,39 @@ struct DirectionalMaterialTests {
         #expect(layer.diffuseTexture == "textures\\effects\\projecteddiffuse.dds")
         #expect(layer.singlePass)
     }
+
+    private static func object(
+        singlePass: Bool, saved: [Data]
+    ) throws -> MaterialObject {
+        var data = ESMFixture.f32([0.35, 0.4, 48, 256, 0, 0, -1, 0.75, 0.5, 0.5, 0.5])
+        data.appendUInt32(singlePass ? 1 : 0)
+        data.appendUInt32(1)
+        return try MaterialObject(record: ESMFixture.record(
+            "MATO", fields: saved.map { ("DNAM", $0) } + [("DATA", data)]
+        ))
+    }
+
+    /// The overlay's look is its saved lighting property; without one the static is bare.
+    @Test func anOverlayTakesItsLookFromItsSavedProperty() throws {
+        let saved = NIFFixture.file(blocks: [
+            .init(
+                "BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty(textureSetRef: 1)
+            ),
+            .init("BSShaderTextureSet", NIFFixture.bsShaderTextureSet(paths: ["textures\\ice.dds"]))
+        ])
+        typealias Builder = CellSceneBuilder.CellObjectBuilder
+        let look = try Builder.directionalLook(
+            Self.object(singlePass: false, saved: [saved]), maxAngle: 60
+        )
+        #expect(look?.projected.diffuseTexture == "textures/ice.dds")
+        #expect(look?.overlay?.diffuseTexture == "textures/ice.dds")
+        #expect(try Builder.directionalLook(
+            Self.object(singlePass: false, saved: []), maxAngle: 60
+        ) == nil)
+        let single = try Builder.directionalLook(
+            Self.object(singlePass: true, saved: [saved]), maxAngle: 60
+        )
+        #expect(single?.projected.diffuseTexture == Builder.projectedDiffusePath)
+        #expect(single?.overlay == nil)
+    }
 }

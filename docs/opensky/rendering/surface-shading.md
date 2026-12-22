@@ -60,7 +60,17 @@ with the single colour, and an inn is far too dark without it.
 
 ## Directional materials
 
-OpenSky draws the overlay inside the shape, with the same cut. It does the same as the game for the
+For an overlay OpenSky reads the saved lighting shader property as it reads the one of a shape. The
+texture set comes from the property's own stream, so no mesh is loaded. A stream it cannot read
+counts as no saved property, and the static draws as it is.
+
+When a model loads, each shape that takes the overlay gets a second mesh with the saved look and the
+shape's own normal map. It draws with the depth bias of a decal, so it wins over the shape at the
+same depth. The shader drops the pixels past the edge. The normal map is read at the mesh UV, and
+every other map across the overlay's direction. A second mesh casts no shadow, because the shape
+does.
+
+A single-pass layer is drawn inside the shape. OpenSky does the same as the game for the
 specular of a snow shape, by the snow mask: the sun's specular goes, and the point lights' specular
 stays, without the shape's specular colour and mask.
 
