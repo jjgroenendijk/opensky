@@ -86,7 +86,10 @@ struct GuardResponseTests {
         #expect(line == 2999)
         #expect(CrimeResponsePolicy.response(row(0), values: arresting) == .none)
         #expect(CrimeResponsePolicy.response(nil, values: arresting) == .none)
-        #expect(CrimeResponsePolicy.response(row(40), values: nil) == .none)
+        // A faction with no `CRVA` has both flags on.
+        #expect(CrimeResponsePolicy.response(row(40), values: nil) == .confront(bounty: 40))
+        #expect(CrimeResponsePolicy.response(row(0, violent: line + 1), values: nil)
+            == .attackOnSight(bounty: line + 1))
         // Without Arrest, any bounty is fought.
         #expect(CrimeResponsePolicy
             .response(row(40), values: lenient) == .attackOnSight(bounty: 40))

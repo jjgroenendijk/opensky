@@ -30,30 +30,25 @@ nonisolated public struct CrimePrices: Equatable, Sendable {
         self.werewolf = werewolf
     }
 
-    private static func price(_ value: (some BinaryInteger)?, or fallback: Int32) -> Int32 {
-        value.map { Int32(clamping: $0) } ?? fallback
-    }
-
-    /// The prices a faction's own `CRVA` sets. A short record has no escape or
-    /// werewolf price, so those fall back to the defaults.
-    public init(values: Faction.CrimeValues, defaults: CrimePrices) {
+    /// The prices a faction's own `CRVA` sets. Only the "Use Defaults" flag fills in a
+    /// price, so a short record charges 0 for an escape and a werewolf.
+    public init(values: Faction.CrimeValues) {
         self.init(
             murder: Int32(values.murder), assault: Int32(values.assault),
             trespass: Int32(values.trespass), pickpocket: Int32(values.pickpocket),
             stealMultiplier: values.stealMultiplier,
-            escape: Self.price(values.escape, or: defaults.escape),
-            werewolf: Self.price(values.werewolf, or: defaults.werewolf)
+            escape: Int32(values.escape ?? 0), werewolf: Int32(values.werewolf ?? 0)
         )
     }
 }
 
 nonisolated public struct CrimeSettings: Equatable, Sendable {
     /// `iCrimeGoldMurder`, `iCrimeGoldAttack`, `iCrimeGoldTrespass`,
-    /// `iCrimeGoldPickpocket`, `fCrimeGoldSteal`, `iCrimeGoldEscape`, and
-    /// `iCrimeGoldWerewolf`.
+    /// `iCrimeGoldPickpocket`, `fCrimeGoldSteal`, and `iCrimeGoldEscape`. A werewolf has
+    /// no default price.
     public var defaultPrices = CrimePrices(
         murder: 1000, assault: 40, trespass: 5, pickpocket: 25,
-        stealMultiplier: 0.5, escape: 100, werewolf: 1000
+        stealMultiplier: 0.5, escape: 100, werewolf: 0
     )
     /// `iCrimeDaysInPrisonMod`: gold of bounty per day of sentence.
     public var goldPerJailDay = 100
@@ -93,13 +88,14 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
 
     public init() {}
 
-    /// The prices one faction charges: the defaults when it sets "Use Defaults",
-    /// its own `CRVA` otherwise, and nil when it has neither.
+    /// The prices one faction charges: the defaults when it sets "Use Defaults", with the
+    /// werewolf price of its own `CRVA`, else that `CRVA`, and nil when it has neither.
     public func prices(for faction: Faction) -> CrimePrices? {
-        if faction.flags.contains(.crimeGoldUseDefaults) {
-            return defaultPrices
-        }
-        return faction.crimeValues.map { CrimePrices(values: $0, defaults: defaultPrices) }
+        let own = faction.crimeValues.map { CrimePrices(values: $0) }
+        guard faction.flags.contains(.crimeGoldUseDefaults) else { return own }
+        var prices = defaultPrices
+        prices.werewolf = own?.werewolf ?? 0
+        return prices
     }
 
     /// Whether an attack-on-sight faction's guards fight over this gold.
@@ -136,7 +132,7 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
             pickpocket: gold("iCrimeGoldPickpocket", defaults.pickpocket),
             stealMultiplier: store.number("fCrimeGoldSteal") ?? defaults.stealMultiplier,
             escape: gold("iCrimeGoldEscape", defaults.escape),
-            werewolf: gold("iCrimeGoldWerewolf", defaults.werewolf)
+            werewolf: defaults.werewolf
         )
         settings.attackOnSightViolent = gold("iAttackOnSightViolent", settings.attackOnSightViolent)
         settings.attackOnSightNonViolent = gold(

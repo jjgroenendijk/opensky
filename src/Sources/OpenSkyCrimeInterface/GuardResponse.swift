@@ -16,18 +16,19 @@ nonisolated public enum CrimeResponse: Equatable, Sendable {
 
 /// The `CRVA` flags turned into a response for one bounty.
 nonisolated public enum CrimeResponsePolicy: Sendable {
-    /// `entry` is the faction's ledger row; nil owes nothing.
+    /// `entry` is the faction's ledger row; nil owes nothing. A faction with no `CRVA`
+    /// has arrest and attack on sight on.
     public static func response(
         _ entry: CrimeLedgerEntry?,
         values: Faction.CrimeValues?,
         settings: CrimeSettings = .vanilla
     ) -> CrimeResponse {
-        guard let entry, entry.gold > 0, let values else { return .none }
+        guard let entry, entry.gold > 0 else { return .none }
         // CK wiki "Creating a Custom Crime Faction": without Arrest, guards "always try
         // to kill the player on sight if there is a bounty".
-        let pastLine = values.attackOnSight
+        let pastLine = (values?.attackOnSight ?? true)
             && settings.attacksOnSight(nonViolent: entry.nonViolentGold, violent: entry.violentGold)
-        guard values.arrest, !pastLine else { return .attackOnSight(bounty: entry.gold) }
+        guard values?.arrest ?? true, !pastLine else { return .attackOnSight(bounty: entry.gold) }
         return .confront(bounty: entry.gold)
     }
 }
