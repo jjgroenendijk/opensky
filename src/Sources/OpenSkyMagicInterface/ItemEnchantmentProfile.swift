@@ -57,6 +57,8 @@ nonisolated public struct ItemEnchantmentProfile: Equatable, Sendable {
     public let wornRestriction: FormID?
     /// `ENIT` flag Extend Duration on Recast: a second hit restarts the running effect.
     public var extendsOnRecast = false
+    /// What a destructible object takes from the enchantment of an arrow that strikes it.
+    public var destructionDamage: Float = 0
     /// The shares of an auto-calculated cost. Empty for a manual cost, which no skill
     /// lowers; a made enchantment has one.
     public var effectCosts: [ItemEnchantmentEffectCost] = []
@@ -148,6 +150,7 @@ nonisolated extension ItemEnchantmentProfile {
                 .compactMap { $0.data?.wornRestrictions }
                 .first
         )
+        profile.destructionDamage = ObjectHealthDamage.total(of: resolved.effects)
         profile.extendsOnRecast = resolved.data?.flags.contains(.extendDurationOnRecast) ?? false
         if !resolved.cost.isManual {
             profile.effectCosts = resolved.effects.filter(\.countsTowardCost).map { effect in

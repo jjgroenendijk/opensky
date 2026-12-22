@@ -25,7 +25,7 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// Who cast it, so an applied effect names its caster.
     public let caster: ReferenceKey
     /// The effect list as authored. Magnitudes here are pre-resistance.
-    public let entries: [MagicItemEffect]
+    public private(set) var entries: [MagicItemEffect]
     /// Whether any entry's MGEF carries the Hostile flag, resolved at cast time.
     /// What decides whether a landed spell provokes its target.
     public let isHostile: Bool
@@ -65,6 +65,9 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     public var causesPain = true
     /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
     public var keywordForms: [ReferenceKey] = []
+    /// The damage a destructible object takes when this spell's projectile strikes it. It
+    /// comes from the record, so a dual cast, a skill, or a perk does not change it.
+    public var destructionDamage: Float = 0
 
     public var source: ActiveEffectSource {
         ActiveEffectSource(kind: .spell, record: spell)
@@ -73,24 +76,9 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// This payload carrying a dual cast's `entries`, or itself for nil.
     public func dualCast(_ entries: [MagicItemEffect]?) -> SpellPayload {
         guard let entries else { return self }
-        var payload = SpellPayload(
-            spell: spell, sourcePlugin: sourcePlugin, caster: caster, entries: entries,
-            isHostile: isHostile, ignoresResistance: ignoresResistance,
-            projectile: projectile, name: name
-        )
+        var payload = self
+        payload.entries = entries
         payload.isDualCast = true
-        payload.isConcentration = isConcentration
-        payload.castingType = castingType
-        payload.delivery = delivery
-        payload.baseCost = baseCost
-        payload.disallowsAbsorb = disallowsAbsorb
-        payload.areaIgnoresLineOfSight = areaIgnoresLineOfSight
-        payload.impactDataSet = impactDataSet
-        payload.dualCastScale = dualCastScale
-        payload.dualCastArt = dualCastArt
-        payload.sendsHitEvent = sendsHitEvent
-        payload.skipsAreaSearch = skipsAreaSearch
-        payload.causesPain = causesPain
         return payload
     }
 

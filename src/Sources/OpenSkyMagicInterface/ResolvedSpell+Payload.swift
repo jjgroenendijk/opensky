@@ -53,6 +53,7 @@ nonisolated extension ResolvedSpell {
         }
         payload.causesPain = spellType != .ability
             && flags.contains { $0.contains(.hostile) && !$0.contains(.painless) }
+        payload.destructionDamage = ObjectHealthDamage.total(of: effects)
         return payload
     }
 }

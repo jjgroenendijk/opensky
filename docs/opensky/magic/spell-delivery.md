@@ -48,6 +48,11 @@ water ring whose strength is the size ÷ 100, at most 1.
 OpenSky pushes bodies, casts the spell on objects, sends `OnHit` to trigger objects, checks a keyed
 activator, and sets off runes by the cone rules on the Skyrim page.
 
+A held flame spell, such as Flames, has two parts. Its effects reach an actor through the aim ray,
+once per second. Objects take damage from the
+[launches of the flame](../../skyrim/scripting/papyrus-destruction.md#held-flames): each launch casts
+its rays from the casting hand along the aim. No `PROJ` flies.
+
 ## What a projectile shows
 
 The light fades and the use of the velocity for the model's facing are OpenSky's choices. A beam

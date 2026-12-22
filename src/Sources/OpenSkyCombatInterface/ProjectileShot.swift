@@ -70,6 +70,16 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
         return payload
     }
 
+    /// What a destructible object it strikes takes: the larger of the shot's own damage and
+    /// its spell's. See docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles.
+    public var destructionDamage: Float {
+        switch self {
+        case let .arrow(arrow):
+            max(arrow.damage.applied, arrow.enchantment?.destructionDamage ?? 0)
+        case let .spell(spell): spell.destructionDamage
+        }
+    }
+
     /// Whether a hit by this payload should make its target hostile. An arrow
     /// always; a spell only when its effects are hostile, so a healing spell
     /// cast at a follower does not start a fight.

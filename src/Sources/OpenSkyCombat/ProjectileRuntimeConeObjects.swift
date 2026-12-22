@@ -62,6 +62,23 @@ extension ProjectileAreaHits {
         }
     }
 
+    /// Damages the first object on the cone's middle line once the cone's front reaches it.
+    /// See docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles.
+    func damageFirstObject(of projectile: inout LiveProjectile) {
+        guard let world = owner.world, let looked = projectile.coneFront else { return }
+        let travelled = projectile.state.travelled
+        let front = travelled + projectile.profile.coneRadius(travelled: travelled)
+        guard front > looked else { return }
+        let direction = projectile.launchDirection
+        let hit = world.sweepProjectile(ShapeSweepQuery.sphere(
+            center: projectile.launchPosition + direction * looked, radius: 0,
+            direction: direction, maximumDistance: front - looked
+        ))
+        projectile.coneFront = hit == nil ? front : nil
+        guard let object = hit?.reference else { return }
+        world.applyProjectileDestruction(projectile.payload.destructionDamage, to: object)
+    }
+
     /// A keyed trigger the spell lacks the keyword for is handled like any other object.
     private func handling(
         of object: ConeObject, by projectile: LiveProjectile
