@@ -153,7 +153,7 @@ extension LoadingScreenPresentationAdapter {
 
 extension LoadingScreenPartState {
     /// The game shows the chosen screen's tip first; each later request from the
-    /// movie draws another random screen's tip.
+    /// movie draws another random screen's tip, until none is left.
     func requestTip() -> String {
         tipRequests += 1
         if tipRequests > 1, let next = nextTip?() {

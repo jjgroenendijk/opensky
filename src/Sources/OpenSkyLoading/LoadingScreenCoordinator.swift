@@ -70,7 +70,7 @@ public final class LoadingScreenCoordinator {
     private(set) var lastPassingCount = 0
     public private(set) var shownCount = 0
     private var text: String?
-    /// The screens a later tip is drawn from.
+    /// The screens that may show and gave no tip yet.
     private var tipScreens: [ResolvedRecord<LoadScreen>] = []
     private var fadeOut: FadeOut?
     private var loadInFlight = false
@@ -192,11 +192,17 @@ public final class LoadingScreenCoordinator {
         stick = simd_clamp(value, SIMD2(repeating: -1), SIMD2(repeating: 1))
     }
 
-    /// A later tip, from another random screen that may show. Nil without one.
+    /// A later tip, from a random screen that may show and gave no tip yet. Nil once every
+    /// screen gave its tip, so the last one stays.
     public func nextTip() -> String? {
-        guard !tipScreens.isEmpty else { return text }
-        let screen = tipScreens[Int(random.next() % UInt64(tipScreens.count))]
-        return world?.loadingText(of: screen) ?? text
+        takeTip(from: tipScreens)
+    }
+
+    private func takeTip(from screens: [ResolvedRecord<LoadScreen>]) -> String? {
+        guard let screen = LoadScreenSelector.pick(from: screens, random: &random)
+        else { return nil }
+        tipScreens.removeAll { $0.id == screen.id }
+        return world?.loadingText(of: screen)
     }
 
     // MARK: - Debug
@@ -302,7 +308,12 @@ public final class LoadingScreenCoordinator {
         lastTick = nil
         pendingDrag = .zero
         shownCount += 1
-        text = next.screen.flatMap { world?.loadingText(of: $0) }
+        if let screen = next.screen {
+            tipScreens.removeAll { $0.id == screen.id }
+            text = world?.loadingText(of: screen)
+        } else {
+            text = takeTip(from: LoadScreenSelector.specificFirst(tipScreens))
+        }
         pauseWorld()
         tick(time: next.startedAt)
     }
@@ -335,7 +346,7 @@ public final class LoadingScreenCoordinator {
         guard let selector = selector(location: location) else { return nil }
         let candidates = selector.candidates(state)
         lastPassingCount = candidates.count
-        tipScreens = candidates
+        tipScreens = selector.shown(state)
         return LoadScreenSelector.pick(from: candidates, random: &random)
     }
 
