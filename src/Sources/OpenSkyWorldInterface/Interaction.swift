@@ -77,11 +77,11 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var hasLabelOverride = false
     /// A talk target a sneaking player pickpockets instead.
     public var talkOpensPockets = false
-    /// A target without words: the crosshair stops at it, and the use key does nothing.
+    /// A target without words: the crosshair stops at it, and the use only sends `OnActivate`.
     public var hidesPrompt = false
     /// A dead actor: the use key opens the container menu on its inventory.
     public var isCorpse = false
-    /// `XAPD` Parent Activate Only: the use key shows `sRemoteActivation`; a script or the
+    /// `XAPD` Parent Activate Only: the use key does nothing; a script or the
     /// activate parent opens it.
     public var parentActivateOnly = false
     /// The game knows no name for it, so the use key does not find it. `name` then holds the
@@ -226,11 +226,24 @@ nonisolated public enum ActivationRefusal: Equatable, Sendable {
     case mounted
     /// The player is in a beast form, which cannot take items or start a conversation.
     case beastForm
-    /// A refusal the HUD shows as this notice, such as a fleeing actor's.
+    /// A refusal the HUD shows as this notice, such as that of a used chair.
     case notice(String)
+    /// The target's own use does nothing and shows nothing, such as a fleeing actor's.
+    case refusedUse
+    /// A script blocked the activation.
+    case blocked
     /// The use does nothing and shows nothing, such as on a stuck projectile that
     /// cannot be picked up.
     case inert
+
+    /// Whether the press got as far as `OnActivate`, which comes before the object's own use
+    /// (docs/skyrim/world/interaction.md#refused-activations).
+    public var sendsActivate: Bool {
+        switch self {
+        case .locked, .notice, .refusedUse, .blocked: true
+        case .filteredByPerk, .mounted, .beastForm, .inert: false
+        }
+    }
 }
 
 /// A use-key press the activation gate refused. No `InteractionEvent` follows it.

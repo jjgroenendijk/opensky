@@ -26,12 +26,13 @@ extension ActivationRefusalWorldAdapter {
 
     private func registerActivationRefusal(stage: SessionStage) {
         let streamer = stage.streamer
-        streamer.activationGate.register(.notice) { [weak self] target in
+        streamer.activationGate.register(.activation) { [weak self] target in
+            self?.refusalBeforeUse(of: target)
+        }
+        streamer.activationGate.register(.ownUse) { [weak self] target in
             guard let self else { return nil }
             let texts = game.mapWorld.settingTexts(ActivationRefusalText.self)
-            return ActivationRefusalRule.refusal(facts(for: target), texts: texts).map {
-                .notice($0)
-            }
+            return ActivationRefusalRule.refusal(facts(for: target), texts: texts)
         }
         streamer.activationGate.refusals.register(.notice) { [weak self] event in
             guard let self, case let .notice(text) = event.refusal else { return }

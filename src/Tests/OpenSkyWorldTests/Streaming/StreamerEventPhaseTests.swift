@@ -32,7 +32,9 @@ struct StreamerEventPhaseTests {
     }
 
     @Test func theRefusalStepsAndTheTriggerStepsKeepTheirOrder() {
-        #expect(ActivationRefusalStep.allCases == [.lockpicking, .mount, .notice, .agentEvents])
+        #expect(ActivationRefusalStep.allCases == [
+            .scripts, .lockpicking, .mount, .notice, .agentEvents
+        ])
         #expect(TriggerTransitionStep.allCases == [.readout, .scripts])
     }
 
@@ -41,6 +43,16 @@ struct StreamerEventPhaseTests {
         gate.register(.lock) { _ in .locked(level: 25, key: nil) }
         gate.register(.mount) { _ in .mounted }
         #expect(gate.refusal(for: Self.target) == .mounted)
+    }
+
+    /// `OnActivate` comes before the object's own use, and the lock is part of that use.
+    @Test func aBlockedActivationAnswersBeforeTheLock() {
+        let gate = ActivationGateSeam()
+        gate.register(.ownUse) { _ in .refusedUse }
+        gate.register(.lock) { _ in .locked(level: 25, key: nil) }
+        #expect(gate.refusal(for: Self.target) == .locked(level: 25, key: nil))
+        gate.register(.activation) { _ in .blocked }
+        #expect(gate.refusal(for: Self.target) == .blocked)
     }
 
     @Test func aNilAnswerPassesThePressToTheNextCheck() {

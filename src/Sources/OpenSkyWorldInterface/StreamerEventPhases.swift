@@ -39,6 +39,8 @@ public enum CellDetachStep: Int, FramePhase {
 
 /// A use-key press the gate refused.
 public enum ActivationRefusalStep: Int, FramePhase {
+    /// First, because `OnActivate` comes before the object's own use.
+    case scripts
     case lockpicking
     case mount
     case notice
@@ -51,9 +53,11 @@ public enum ActivationGateStep: Int, FramePhase {
     case mount
     /// A beast cannot take items or talk.
     case beastForm
+    /// "Parent Activate Only", then an activation a script blocked.
+    case activation
     case lock
-    /// Actor state, used furniture, parent activation, and combat (`ActivationRefusalRule`).
-    case notice
+    /// Actor state, used furniture, and combat (`ActivationRefusalRule`).
+    case ownUse
     /// Last, because the first use of a stuck projectile changes it.
     case projectile
 }

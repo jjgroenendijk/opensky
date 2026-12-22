@@ -8,7 +8,8 @@ import OpenSkyWorldInterface
 
 @MainActor
 final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryPickpocketHost,
-    InventoryDropsHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost, InventoryCommandsHost,
+    InventoryDropsHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
+    InventoryCommandsHost,
     LockWorldHost,
     ActivationRefusalWorldHost
 {
@@ -22,6 +23,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeFactions = FakeFactionPort()
     let fakeFurniture = FakeFurniturePort()
     let fakeHUD = FakeHUDPort()
+    let fakeIdles = FakeIdlePort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournal = FakeJournalPort()
@@ -31,6 +33,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuScreens = FakeMenuScreensPort()
     let fakeMessages = FakeMessageCoordinatorPort()
+    let fakeMountWorld = FakeMountWorldPort()
     let fakePackages = FakePackagePort()
     let fakePerception = FakePerceptionPort()
     let fakePerks = FakePerkPort()
@@ -85,6 +88,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
         fakeHUD
     }
 
+    var idles: any IdlePort {
+        fakeIdles
+    }
+
     var inventory: any InventoryPort {
         fakeInventory
     }
@@ -115,6 +122,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var menuScreens: any MenuScreensPort {
         fakeMenuScreens
+    }
+
+    var mountWorld: any MountWorldPort {
+        fakeMountWorld
     }
 
     var messages: any MessageCoordinatorPort {

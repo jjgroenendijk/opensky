@@ -5,6 +5,7 @@ import Foundation
 import OpenSkyAgentControl
 import OpenSkyAudio
 import OpenSkyCombatInterface
+import OpenSkyCrimeInterface
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -19,6 +20,7 @@ import OpenSkyRendering
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
@@ -158,6 +160,22 @@ struct MenuWorldScreensTests {
         #expect(screens.gameDateText == nil)
         screens.passTime(hours: 2, sleeping: true)
         #expect(host.fakeScripts.reportSleepCalls.isEmpty)
+    }
+
+    /// A bed another actor holds refuses with its own text.
+    @Test func aBedInUseRefusesTheRest() throws {
+        let screens = MenuScreensWorldAdapter(game: host)
+        host.fakeCombat.combatLoopSnapshotValue = .unavailable
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<RestText>.vanilla
+        host.fakeStreamer.referenceEntryFormIDResult = try PackageRuntimeFixture.residentActor(
+            0x31, base: 0x32
+        )
+        host.fakeCrime.ownershipVerdictResult = .unowned
+        let ledger = FakeFurnitureSeatLedgerPort()
+        ledger.holdersResult = [0: Self.actor]
+        host.fakeFurniture.ledger = ledger
+        #expect(screens.restRefusal(sleeping: true, bed: FormID(0x31))
+            == RestText.bedInUse.fallback)
     }
 
     @Test func restingCountsItsHoursOnTheJournal() {

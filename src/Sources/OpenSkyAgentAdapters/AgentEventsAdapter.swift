@@ -231,17 +231,23 @@ struct AgentStreamerEvents {
         }
         streamer.activationGate.refusals.register(.agentEvents) { [weak state = hub.state] event in
             var data = Self.interactionData(event.target.interaction)
+            data["reason"] = Self.reason(event.refusal).map { .string($0) }
             if case let .locked(level, _) = event.refusal {
-                data["reason"] = "locked"
                 data["lockLevel"] = .init(Int(level))
-            } else if event.refusal == .filteredByPerk {
-                data["reason"] = "perk"
-            } else if event.refusal == .mounted {
-                data["reason"] = "mounted"
-            } else if event.refusal == .inert {
-                data["reason"] = "inert"
             }
             state?.tap.append(AgentEventKind.activationRefused, data)
+        }
+    }
+
+    private static func reason(_ refusal: ActivationRefusal) -> String? {
+        switch refusal {
+        case .locked: "locked"
+        case .filteredByPerk: "perk"
+        case .mounted: "mounted"
+        case .inert: "inert"
+        case .blocked: "blocked"
+        case .refusedUse: "refusedUse"
+        case .beastForm, .notice: nil
         }
     }
 

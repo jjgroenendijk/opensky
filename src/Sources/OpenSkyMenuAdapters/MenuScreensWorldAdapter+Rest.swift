@@ -13,11 +13,12 @@ import OpenSkyWorldState
 
 extension MenuScreensWorldAdapter {
     var rest: Rest {
-        Rest(game: game)
+        Rest(game: game, furniture: hosts.furniture)
     }
 
     struct Rest {
         let game: any MenuScreensWorldHost
+        let furniture: any FurniturePort
 
         func restRefusal(sleeping: Bool, bed: FormID?) -> String? {
             var context = RestContext()
@@ -31,6 +32,8 @@ extension MenuScreensWorldAdapter {
             if let bed, let key = game.streamer.referenceEntry(formID: bed)?.key {
                 // The theft rule decides whose a bed is, as it does for an item.
                 context.bedOwnedByOther = game.crime.ownershipVerdict(on: key).isTheft
+                let seats = game.streamer.residents.residentInteraction(reference: bed)?.seats
+                context.bedInUse = furniture.isFull(key, seats: seats ?? [])
             }
             context.inAir = !(game.gameSession?.walkController.isGrounded ?? true)
             context.takingHealthDamage = game.magic.magicMenu.isPlayerTakingHealthDamage

@@ -7,6 +7,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -80,6 +81,65 @@ struct PapyrusActivateParentTests {
         #expect(session.bridge.runState.delayedActivations.isEmpty)
         PapyrusWorldFixture.drain(session.world)
         #expect(session.dispatch.notes == ["trap.onactivate"])
+    }
+
+    /// The lock and the object's own use come after `OnActivate`; "Parent Activate Only"
+    /// comes before it.
+    @Test func aRefusedPressStillSendsOnActivate() throws {
+        let note = PapyrusWorldFixture.probeBody(note: "trap.onactivate")
+        let trapScript = PapyrusWorldFixture.eventScript("Trap", events: [("OnActivate", note)])
+        let trap = try PapyrusWorldFixture.referenceEntry(
+            objectID: Self.trapID, scripts: [VMADFixture.Script("Trap", properties: [])]
+        )
+        let session = PapyrusWorldFixture.session(objects: [trapScript], entries: [trap])
+        PapyrusWorldFixture.drain(session.world)
+        let target = InteractionTarget(
+            interaction: PlacedInteraction(
+                reference: trap.formID, base: FormID(0x99), position: .zero, name: "Trap",
+                action: .open, actionLabel: "Open", sounds: nil, lock: nil
+            ),
+            hitPosition: .zero, distance: 0
+        )
+        func refuse(_ refusal: ActivationRefusal) -> PapyrusActivationOutcome {
+            session.bridge.activations.handleRefusal(
+                ActivationRefusalEvent(target: target, refusal: refusal)
+            )
+        }
+        #expect(refuse(.inert).queuedEvents == 0)
+        #expect(refuse(.locked(level: 25, key: nil)).queuedEvents == 1)
+        #expect(refuse(.blocked).queuedEvents == 1)
+        let state = session.worldState.component(
+            ReferenceActivationState.self, for: key(Self.trapID)
+        )
+        #expect(state?.activationCount == 2)
+        #expect(state?.isOpen == false)
+    }
+
+    /// The children come after the block and before the object's own use. The player's use of
+    /// furniture skips them.
+    @Test func aRefusedPressReachesTheChildrenUnlessBlockedOrFurniture() throws {
+        let plate = try PapyrusWorldFixture.referenceEntry(objectID: Self.plateID, scripts: [])
+        let trap = try PapyrusWorldFixture.referenceEntry(
+            objectID: Self.trapID, scripts: [], activateParents: [Self.plateID]
+        )
+        let session = PapyrusWorldFixture.session(objects: [], entries: [plate, trap])
+        func refuse(_ refusal: ActivationRefusal, _ action: InteractionAction) {
+            session.bridge.activations.handleRefusal(ActivationRefusalEvent(
+                target: InteractionTarget(
+                    interaction: PlacedInteraction(
+                        reference: plate.formID, base: FormID(0x99), position: .zero,
+                        name: "Plate", action: action, actionLabel: "", sounds: nil, lock: nil
+                    ),
+                    hitPosition: .zero, distance: 0
+                ),
+                refusal: refusal
+            ))
+        }
+        refuse(.blocked, .open)
+        refuse(.notice("In use"), .use)
+        #expect(trapActivations(session) == nil)
+        refuse(.locked(level: 25, key: nil), .open)
+        #expect(trapActivations(session) == 1)
     }
 
     private func trapActivations(_ session: PapyrusWorldFixture.Session) -> UInt32? {

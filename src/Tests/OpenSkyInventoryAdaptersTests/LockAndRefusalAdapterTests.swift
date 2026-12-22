@@ -1,5 +1,6 @@
 // The lock and refused-activation adapters gather their facts from the session ports.
 
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
@@ -49,45 +50,72 @@ struct LockAndRefusalAdapterTests {
         #expect(host.fakeLockpickingMenu.tickCallCount == 1)
     }
 
-    @Test func anUnplacedTargetHasOnlyItsOwnFacts() {
+    @Test func anUnplacedTargetHasNoFacts() {
         let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
-        let bed = InventoryAdapterFixture.interaction(.use)
         host.fakeActorWorld.isInCombatResult = true
-        let facts = refusal.facts(for: InventoryAdapterFixture.target(bed))
-        #expect(facts.action == .use)
-        #expect(!facts.isFurniture)
-        #expect(facts.actor == nil)
-        #expect(!facts.playerIsChild)
+        let bed = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.use))
+        #expect(refusal.facts(for: bed) == ActivationFacts())
+        #expect(refusal.refusalBeforeUse(of: bed) == nil)
     }
 
     @Test func aTalkTargetGathersTheActorState() throws {
         let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
         host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.actorEntry()
-        host.fakeRagdollWorld.holderResult = .player
-        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isCalmed: true)
-        host.fakeScenes.actorsInScenesResult = [Self.key]
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isParalysed: true)
+        host.fakeMagic.reanimatedActors = [Self.key]
+        host.fakeScenes.blocksActivationResult = true
+        host.fakeRagdoll.isDownedEssentialResult = true
+        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(uses: [
+            Self.key: FurnitureUse(
+                sitState: .readyToStand, animationType: 0, entry: 0, furniture: nil
+            )
+        ])
         let talk = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.talk))
         let actor = try #require(refusal.facts(for: talk).actor)
-        #expect(actor.name == "Thing")
-        #expect(actor.isCreature)
-        #expect(actor.isCalmed)
+        #expect(actor.sceneBlocks)
+        #expect(actor.isParalysed)
+        #expect(actor.isReanimated)
+        #expect(actor.isBleedingOut)
+        #expect(actor.isChangingSeat)
+        #expect(!actor.isInCombat)
         #expect(!actor.isFleeing)
         #expect(!actor.isUnconscious)
-        #expect(actor.isInScene)
     }
 
-    @Test func aChairHeldByAnotherActorIsReserved() throws {
+    @Test func aChairIsFullWhenOtherActorsHoldEveryPlace() throws {
         let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
         let ledger = FakeFurnitureSeatLedgerPort()
-        ledger.holdersResult = [0: .generated(9)]
         host.fakeFurniture.ledger = ledger
         host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.referenceEntry()
-        let chair = InventoryAdapterFixture.interaction(
+        let chair = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(
             .activate, seats: [InventoryAdapterFixture.seat()]
+        ))
+        #expect(refusal.facts(for: chair).furniture?.isFull == false)
+        ledger.holdersResult = [0: .generated(9)]
+        #expect(refusal.facts(for: chair).furniture?.isFull == true)
+        ledger.holdersResult = [0: .player]
+        #expect(refusal.facts(for: chair).furniture?.isFull == false)
+    }
+
+    @Test func aParentOnlyObjectRefusesBeforeItsOwnUse() {
+        let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
+        var gate = InventoryAdapterFixture.interaction(.open)
+        gate.parentActivateOnly = true
+        #expect(refusal.refusalBeforeUse(of: InventoryAdapterFixture.target(gate)) == .inert)
+    }
+
+    @Test func aSeatedPlayerGetsUpFromAnyFurniture() {
+        let interactions = InventoryInteractions(hosts: host)
+        let seat = InventoryAdapterFixture.seat()
+        let chair = InventoryAdapterFixture.interaction(.activate, seats: [seat])
+        let refusedWhileStanding = !interactions.leaveSeat(chair)
+        #expect(refusedWhileStanding)
+        host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(
+            seat: PackageSeat(furniture: .generated(9), index: 0, seat: seat), entry: 1
         )
-        let facts = refusal.facts(for: InventoryAdapterFixture.target(chair))
-        #expect(facts.isFurniture)
-        #expect(facts.furnitureReserved)
-        #expect(!facts.furnitureOccupied)
+        #expect(!interactions.leaveSeat(InventoryAdapterFixture.interaction(.take)))
+        #expect(host.fakeFurniture.standCalls.isEmpty)
+        #expect(interactions.leaveSeat(chair))
+        #expect(host.fakeFurniture.standCalls == [.player])
     }
 }
