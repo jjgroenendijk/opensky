@@ -151,8 +151,9 @@ extension SceneRuntime {
             let earlier = state.running.map(\.action)
             if isFirst {
                 stopPastActions()
-                seen.formUnion(startActions())
             }
+            // In a later frame this starts the actions whose actor talked to the player.
+            seen.formUnion(startActions())
             updateActions(earlier)
             guard let byConditions = phaseDone(seen: seen) else { return }
             note(.phaseCompleted(state.phase, byConditions: byConditions))

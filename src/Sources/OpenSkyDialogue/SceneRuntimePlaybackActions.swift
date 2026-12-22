@@ -186,7 +186,8 @@ extension SceneRuntime.Playback {
         runtime.host?.releaseScenePackages(actor: actor, owner: owner(index))
     }
 
-    /// Starts every action whose range covers the phase.
+    /// Starts every action whose range covers the phase and that has not started. One whose
+    /// actor talks to the player waits for a later frame of the phase.
     /// - Returns: the actions that ended at their start.
     mutating func startActions() -> Set<UInt32> {
         var ended: Set<UInt32> = []
@@ -194,7 +195,10 @@ extension SceneRuntime.Playback {
             where (action.startPhase ?? 0) <= state.phase && Self.endPhase(action) >= state.phase
         {
             let index = UInt32(offset)
-            guard !state.isRunning(index), !state.completed.contains(index) else { continue }
+            guard
+                !state.isRunning(index), !state.completed.contains(index),
+                !isTalkingToPlayer(action)
+            else { continue }
             start(index, action)
             if !state.isRunning(index) {
                 ended.insert(index)
@@ -231,8 +235,13 @@ extension SceneRuntime.Playback {
         for progress in state.running {
             let index = progress.action
             let action = scene.actions[Int(index)]
-            guard !isTalkingToPlayer(action) else { continue }
-            if progress.duration == nil {
+            guard !isTalkingToPlayer(action) else {
+                holdClock(progress)
+                continue
+            }
+            if earlier.contains(index), endsByDeath(progress) {
+                complete(index)
+            } else if progress.duration == nil {
                 checkWaiting(index, isNew: !earlier.contains(index))
             } else if case .timer = action.payload {
                 updateTimer(progress)
@@ -241,6 +250,33 @@ extension SceneRuntime.Playback {
                 repeatIfLooping(index)
             }
         }
+    }
+
+    /// A running package, or a line that is being said, is done once its actor is dead. A
+    /// line that has not started has no such test.
+    private func endsByDeath(_ progress: SceneActionProgress) -> Bool {
+        let action = scene.actions[Int(progress.action)]
+        switch action.payload {
+        case .package: break
+        case .dialogue where progress.duration != nil: break
+        case .dialogue, .timer, .unknown: return false
+        }
+        return actor(of: action).flatMap { runtime.host?.sceneActorStatus($0) }?
+            .contains(.dead) == true
+    }
+
+    /// The clock of a skipped action stands still for the frame. A line goes on, but not the
+    /// pause after a looping one.
+    private mutating func holdClock(_ progress: SceneActionProgress) {
+        var held = runtime.pendingLines.frameSeconds
+        if case .dialogue = scene.actions[Int(progress.action)].payload {
+            let loop = runtime.pendingLines.loopPauses[owner(progress.action)] ?? 0
+            guard let duration = progress.duration, loop > 0 else { return }
+            let lineEnd = progress.startedAt + Double(duration - loop)
+            held = min(held, max(runtime.now - lineEnd, 0))
+        }
+        guard progress.duration != nil, held > 0 else { return }
+        state.run(progress.shifted(by: held))
     }
 
     /// A timer whose time is up is done in the next frame.
