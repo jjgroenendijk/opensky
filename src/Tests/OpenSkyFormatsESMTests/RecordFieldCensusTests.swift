@@ -118,6 +118,7 @@ struct RecordFieldCensusTests {
         #expect(
             RecordDataUnused.reason(forField: "BodyPartNodeData.damageMultiplier") == .noEffect
         )
+        #expect(RecordDataUnused.reason(forField: "MaterialObject.model") == .droppedAtLoad)
         #expect(RecordDataUnused.reason(forField: "Quest.Alias.formID") == nil)
         #expect(RecordDataUnused.reason(forField: "Weapon.description") == nil)
     }

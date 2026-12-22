@@ -401,8 +401,18 @@ extension NIFFile.Flattener {
                     (shader, textures) = try owner.lightingShader(block)
                 }
             }
-            let alpha = try owner.alphaProperty(at: key.alphaPropertyBlock)
+            return try Self.material(
+                shader, textures: textures,
+                alpha: owner.alphaProperty(at: key.alphaPropertyBlock),
+                animation: owner.shaderAnimation(key)
+            )
+        }
 
+        /// The material of a lighting shader property; without one, the fallback's values.
+        static func material(
+            _ shader: NIFLightingShaderProperty?, textures: NIFShaderTextureSet?,
+            alpha: NIFAlphaProperty? = nil, animation: MaterialAnimation? = nil
+        ) -> Material {
             let fallback = Material.fallback
             // A refraction shape's slot 0 is the normal map that bends the scene.
             let refracts = shader?.isRefraction ?? false
@@ -426,8 +436,8 @@ extension NIFFile.Flattener {
                 tintsHair: shader?.shaderType == NIFLightingShaderType.hairTint,
                 isFaceGen: shader?.isFaceGen ?? false,
                 shading: shader?.surfaceShading(textures: textures) ?? .plain,
-                drawState: Self.drawState(shader?.drawState ?? .standard, alpha: alpha),
-                animation: owner.shaderAnimation(key)
+                drawState: drawState(shader?.drawState ?? .standard, alpha: alpha),
+                animation: animation
             )
         }
     }

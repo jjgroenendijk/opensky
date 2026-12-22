@@ -159,6 +159,7 @@ nonisolated public enum RecordDataUnused: Sendable {
             "LandTexture.havokFriction",
             "LandTexture.havokRestitution",
             "LeveledList.model",
+            "MaterialObject.model",
             "MaterialType.havokDisplayColor",
             "ModelBaseDetails.movableStaticFlags",
             "ModelBaseDetails.TreeData.backAmplitude",
