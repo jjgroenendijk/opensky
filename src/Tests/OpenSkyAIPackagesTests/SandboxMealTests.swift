@@ -1,6 +1,7 @@
 // The life of a sandbox's list of activities, and a meal on a seat.
 
 @testable import OpenSkyAIPackages
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
@@ -74,12 +75,86 @@ struct SandboxMealTests {
         #expect(machine.sandbox.seat == nil)
     }
 
-    @Test func withoutFoodTheActorLeavesItsSeatAndWanders() {
+    @Test func withoutFoodTheActorPicksAnotherActivityAtOnce() {
         var machine = Self.walkerToAMeal()
         _ = machine.handle(.arrived)
         _ = machine.handle(.seated)
-        #expect(machine.handle(.noFood) == [.endActivity(.eatSitting)])
-        #expect(machine.state == .sandboxing(.wandering))
+        let commands = machine.handle(.noFood)
+        #expect(commands == [.endActivity(.eatSitting), .seekActivities(machine.seatRequest)])
+        #expect(machine.state == .ready)
         #expect(machine.handle(.noFood).isEmpty)
+    }
+
+    /// The list holds a meal and a marker, so after a failed meal only the marker is left.
+    @Test func aFailedMealHasNoWeightUntilANewList() {
+        for seed in UInt64(1) ... 20 {
+            var machine = Self.machine(eats: true)
+            machine.random = ConditionRandom(seed: seed)
+            machine.sandbox.offers = [Self.markerOffer]
+            machine.sandbox.offersSecondsLeft = 3
+            _ = machine.beginSandboxActivity(.eatStanding)
+            _ = machine.handle(.noFood)
+            #expect(machine.handle(.activitiesOffered([Self.markerOffer]))
+                == [.move(to: [50, 0, 0])])
+            _ = machine.seekActivities()
+            _ = machine.handle(.tick(3.1))
+            _ = machine.handle(.activitiesOffered([Self.markerOffer]))
+            #expect(machine.sandbox.failedMeals.isEmpty)
+        }
+    }
+
+    @Test func anEaterAsksAtEachUpdateUntilAnIdlePlays() {
+        var machine = Self.machine(eats: true)
+        #expect(machine.beginSandboxActivity(.eatStanding) == [.eat])
+        #expect(machine.handle(.tick(0.1)) == [.eat])
+        #expect(machine.handle(.tick(0.1)) == [.eat])
+        #expect(machine.handle(.eats).isEmpty)
+        #expect(machine.handle(.tick(0.1)).isEmpty)
+    }
+
+    /// The old list finds its marker at its present place, and tests it in 3D without height.
+    @Test func aPickInsideTheLifeUsesThePresentPlace() {
+        var machine = Self.machine()
+        #expect(!machine.seatRequest.isRetest)
+        _ = machine.handle(.activitiesOffered([Self.markerOffer]))
+        #expect(machine.seatRequest.isRetest)
+        _ = machine.seekActivities()
+        let moved = SandboxOffer.idleMarker(Self.marker, position: [70, 0, 0])
+        #expect(machine.handle(.activitiesOffered([moved])) == [.move(to: [70, 0, 0])])
+    }
+
+    @Test func aRetestMeasuresIn3DAndIgnoresTheHeight() {
+        var request = SandboxSeatRequest(
+            center: .zero, radius: 500, height: -100 ... 150,
+            sits: true, sleeps: false, usesSpecialFurniture: false
+        )
+        let high = FurnitureSeat(
+            position: [0, 0, 300], heading: 0, animationType: 1, keyword: nil
+        )
+        let corner = FurnitureSeat(
+            position: [490, 0, 120], heading: 0, animationType: 1, keyword: nil
+        )
+        #expect(!request.admits(high, isSpecial: false))
+        #expect(request.admits(corner, isSpecial: false))
+        request.isRetest = true
+        #expect(request.admits(high, isSpecial: false))
+        #expect(!request.admits(corner, isSpecial: false))
+    }
+
+    @Test func aPlacementByTheGameForcesANewPickWithANewList() {
+        var machine = Self.machine()
+        _ = machine.handle(.activitiesOffered([Self.markerOffer]))
+        _ = machine.handle(.arrivedAtIdleMarker)
+        let commands = machine.handle(.placedByGame)
+        #expect(commands == [
+            .endActivity(.idleMarker), .seekActivities(machine.seatRequest)
+        ])
+        #expect(machine.handle(.activitiesOffered([Self.otherOffer]))
+            == [.move(to: [90, 0, 0])])
+        // A walk to a marker gives the marker back.
+        let onTheWay = machine.handle(.placedByGame)
+        #expect(onTheWay == [
+            .endActivity(.idleMarker), .stop, .seekActivities(machine.seatRequest)
+        ])
     }
 }

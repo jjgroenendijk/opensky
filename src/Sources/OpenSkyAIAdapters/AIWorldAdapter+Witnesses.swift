@@ -200,7 +200,7 @@ extension AIWorldAdapter {
             packageMoves.packageActorIsSeated(actor)
         }
 
-        public func packageActorEats(_ actor: ReferenceKey) -> Bool {
+        public func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle {
             packageMoves.packageActorEats(actor)
         }
 

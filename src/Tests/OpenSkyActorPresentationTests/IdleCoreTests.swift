@@ -99,6 +99,11 @@ struct IdleCoreTests {
         #expect(IdleCore.nearestFreeMarker(
             to: .zero, among: markers, claimed: [inside.reference], area: area
         ) == nil)
+        // A list that still serves tests the 3D distance and no height.
+        #expect(!area.contains(high.position))
+        area.isRetest = true
+        #expect(area.contains(high.position) && !area.contains(outside.position))
+        area.isRetest = false
         // The sandbox picked a farther marker, so the nearest one does not count.
         let near = try Self.marker(5, at: SIMD3(10, 0, 0))
         area.wanted = inside.reference

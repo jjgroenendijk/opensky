@@ -19,6 +19,7 @@ extension PackageCoordinator {
     /// ticks every running tree.
     func advanceTrees(by delta: Float) {
         let ridden = Set(mounts.values)
+        let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
             guard ridden.contains(actor) else {
                 syncExecution(actor)
@@ -29,6 +30,7 @@ extension PackageCoordinator {
                 settleKeptSeat(of: actor, next: nil)
             }
         }
+        pickAgain(placed)
         retryWaitingMoves()
         for actor in executions.keys.sorted() where !ridden.contains(actor) {
             tick(actor, by: delta)

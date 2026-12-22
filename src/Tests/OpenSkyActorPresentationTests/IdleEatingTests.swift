@@ -26,7 +26,7 @@ struct IdleEatingTests {
         )
     }
 
-    private func idles(food: Bool) throws -> IdleCoordinator {
+    private func idles(food: Bool, type: String? = "ALCH") throws -> IdleCoordinator {
         var records = [
             ESMFixture.recordBytes("AACT", formID: 0x08, fields: [
                 ("EDID", ESMFixture.zstring("ActionIdle"))
@@ -43,6 +43,9 @@ struct IdleEatingTests {
                 ("DNAM", Data("EPDF".utf8) + ESMFixture.u32(0x41))
             ]))
         }
+        if let type {
+            records.append(ESMFixture.recordBytes(type, formID: 0x41, fields: []))
+        }
         let store = try IdleStore(plugins: [("Base.esm", ESMFixture.plugin(records: records))])
         let data = IdleSessionData(
             store: store, files: InMemoryFileSource(),
@@ -56,20 +59,62 @@ struct IdleEatingTests {
 
     @Test func withoutAFoodTheActorDoesNotEat() throws {
         let idles = try idles(food: false)
-        #expect(!idles.eat(Self.actor))
+        #expect(idles.eat(Self.actor) == .noFood)
         #expect(idles.lastReport(of: Self.actor) == nil)
+    }
+
+    @Test func onlyAPotionAFoodOrAnIngredientIsEaten() throws {
+        let types: [(String?, Bool)] = [
+            ("ALCH", true), ("INGR", true), ("FLST", false), (nil, false)
+        ]
+        for (type, isFood) in types {
+            let idles = try idles(food: true, type: type)
+            #expect((idles.eat(Self.actor) != .noFood) == isFood)
+        }
+    }
+
+    /// The actor counts as eating only once its idle plays, and keeps its food until then.
+    @Test func aMealWaitsForItsIdle() throws {
+        let idles = try idles(food: true)
+        let clip = try Self.clip()
+        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10, hasProp: false)
+        playing.source = "marker"
+        idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
+        let first = idles.eat(Self.actor)
+        #expect((idles.meals[Self.actor] != nil) == (first == .waits))
+        playing.source = IdleCoordinator.eatingSource
+        idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
+        #expect(idles.eat(Self.actor) == .plays)
+        #expect(idles.meals[Self.actor] == nil)
+    }
+
+    @Test func aStandingEaterThatStartsToMoveStopsItsIdle() throws {
+        let idles = try idles(food: true)
+        let clip = try Self.clip()
+        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10, hasProp: false)
+        playing.source = IdleCoordinator.eatingSource
+        idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
+        var presence = IdleActorPresence(
+            key: Self.actor, feet: .zero, procedure: .sandbox, isDead: false
+        )
+        #expect(!idles.stopsEatingToMove(presence), "it still slows down from its walk")
+        presence.isStill = true
+        #expect(!idles.stopsEatingToMove(presence))
+        presence.isStill = false
+        #expect(idles.stopsEatingToMove(presence))
+        #expect(idles.sessions[Self.actor]?.playing == nil)
     }
 
     @Test func aFoodPlaysTheIdleOfActionIdle() throws {
         let idles = try idles(food: true)
-        #expect(idles.eat(Self.actor))
+        #expect(idles.eat(Self.actor) != .noFood)
         let standing = try #require(idles.lastReport(of: Self.actor))
         #expect(standing.chosen == "EatingRoot")
         #expect(standing.source == IdleCoordinator.eatingSource)
         idles.furnitureUses[Self.actor] = FurnitureUse(
             sitState: .sitting, animationType: 1, entry: 0, furniture: Self.chair
         )
-        #expect(idles.eat(Self.actor))
+        #expect(idles.eat(Self.actor) != .noFood)
         #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.seatedEatingSource)
     }
 

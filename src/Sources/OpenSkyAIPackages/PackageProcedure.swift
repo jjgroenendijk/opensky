@@ -44,7 +44,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     /// The gait the next moves use, over the package's own; nil gives it back.
     case pace(LocomotionGait?)
     case playLoop(PackageLoopClip)
-    /// Eat a random food where the actor stands or sits; the world may answer `noFood`.
+    /// Eat a random food where the actor stands or sits; the world answers with `noFood` or
+    /// `eats`, or with nothing while no idle plays.
     case eat
     /// Seat the actor in the furniture its package names.
     case sit
@@ -78,6 +79,10 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case seated
     /// The game has no food to eat.
     case noFood
+    /// The idle of the meal plays.
+    case eats
+    /// The game put the actor at its package's place, so a sandbox picks again.
+    case placedByGame
     case movementFailed
     case tick(Float)
     /// Where the reference of the procedure's place stands, and where the actor stands.
@@ -262,8 +267,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .tick(delta):
             let delta = max(0, delta)
             guard kind == .sandbox else { return handleTick(delta) }
-            advanceSandbox(by: delta)
-            return []
+            return advanceSandbox(by: delta)
         case let .acted(result):
             return handleResult(result)
         case let .sensed(senses):
@@ -271,7 +275,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .noFood:
+             .noFood, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
     }
@@ -287,6 +291,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case .placeLost: handlePlaceLost()
         case .seated: handleSeated()
         case .noFood: handleNoFood()
+        case .eats: handleMealIdle()
+        case .placedByGame: handleForcedPick()
         default: []
         }
     }

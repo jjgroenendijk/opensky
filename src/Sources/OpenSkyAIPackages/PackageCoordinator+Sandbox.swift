@@ -30,6 +30,41 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator {
+    /// The package of each sandboxing actor that the game placed since the last frame. One
+    /// whose tree starts now picks from a new list anyway.
+    func takePlacedSandboxes() -> [ReferenceKey: FormID] {
+        defer { offscreen.placed = [] }
+        return offscreen.placed.reduce(into: [:]) { result, actor in
+            if let execution = executions[actor], execution.sandboxMachine != nil {
+                result[actor] = execution.package
+            }
+        }
+    }
+
+    /// An actor the game placed picks its activity again when it keeps its package.
+    func pickAgain(_ placed: [ReferenceKey: FormID]) {
+        for actor in placed.keys.sorted() {
+            guard
+                let runner = executions[actor]?.runner,
+                executions[actor]?.package == placed[actor]
+            else { continue }
+            for leaf in runner.runningNodes where runner.running[leaf]?.machine.isSandbox == true {
+                step(actor, with: .placedByGame, leaf: leaf)
+            }
+        }
+    }
+
+    /// The player waits or rests, which stops the idle of every standing eater.
+    func stopStandingMeals() {
+        for actor in executions.keys.sorted() {
+            guard
+                let machine = executions[actor]?.sandboxMachine,
+                machine.state == .sandboxing(.eatStanding), machine.sandbox.seat == nil
+            else { continue }
+            world?.packageSandboxActivityEnded(.eatStanding, actor: actor)
+        }
+    }
+
     /// Decides when a sandboxing actor may talk.
     struct SandboxRules {
         let host: PackageCoordinator
@@ -45,8 +80,8 @@ extension PackageWorld {
         packageActorSeat(actor) != nil
     }
 
-    public func packageActorEats(_: ReferenceKey) -> Bool {
-        true
+    public func packageActorEats(_: ReferenceKey) -> SandboxMealIdle {
+        .plays
     }
 
     public func packageSandboxActivityEnded(_: SandboxActivity, actor _: ReferenceKey) {}

@@ -165,6 +165,8 @@ public final class IdleCoordinator {
         var graphEvent: String?
         /// Who played the idle, such as "furniture" for a seat's own clip.
         var source = ""
+        /// The actor stood while the idle played, so a later walk is a new move.
+        var stoodStill = false
     }
 
     /// One loaded clip of an idle's chain and the triggers its generator raises.
@@ -185,6 +187,9 @@ public final class IdleCoordinator {
     var furnitureUses: [ReferenceKey: FurnitureUse] = [:] {
         didSet { seatedCollision.note(from: oldValue, to: furnitureUses) }
     }
+
+    /// The food of each actor whose meal has not ended.
+    var meals: [ReferenceKey: UsedItemResolution] = [:]
 
     /// Furniture a sit step heads for before the actor sits, such as a dragon's perch.
     var furnitureRecords: [ReferenceKey: FurnitureUse] = [:]
@@ -305,7 +310,7 @@ public final class IdleCoordinator {
     // MARK: - Playing
 
     private func step(_ actor: IdleActorPresence, now: Float) {
-        guard var session = sessions[actor.key] else { return }
+        guard !stopsEatingToMove(actor), var session = sessions[actor.key] else { return }
         if var playing = session.playing {
             playing.repeatLoops(until: now)
             let due = playing.events.prefix { $0.time <= now }

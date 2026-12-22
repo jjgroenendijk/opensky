@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyConditions
 import OpenSkyFeaturesTesting
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyWorldConditions
@@ -70,11 +71,20 @@ struct ConditionActorSituationFunctionTests {
         }
     }
 
+    @Test func theUsedItemKindComesFromTheRecordType() {
+        let kinds: [(FourCC, UInt32?)] = [
+            ("ALCH", 17), ("INGR", 5), ("ACTI", 0), ("FURN", 22), ("SLGM", 97), ("QUST", nil)
+        ]
+        for (type, kind) in kinds {
+            #expect(UsedItemResolution(item: Self.subject, recordType: type)?.type == kind)
+        }
+    }
+
     /// `EatingRoot` runs `GetIsUsedItemType` on the food, which is no actor.
     @Test func aUsedFoodReadsItsItemType() throws {
         let uses = { (context: inout ConditionContext) in
             context[resolution: UsedItemResolution.self] = UsedItemResolution(
-                item: Self.subject, type: UsedItemResolution.food
+                item: Self.subject, recordType: "ALCH"
             )
         }
         #expect(try Self.evaluate(247, equals: 1, parameter1: 17, uses) == .true)

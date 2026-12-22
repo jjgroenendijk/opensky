@@ -113,7 +113,7 @@ extension AIPackageMovesAdapter {
         game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState == .sitting
     }
 
-    func packageActorEats(_ actor: ReferenceKey) -> Bool {
+    func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle {
         game.idleWorld.idles.eat(actor)
     }
 

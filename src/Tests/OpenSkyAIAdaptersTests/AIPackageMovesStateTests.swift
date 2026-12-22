@@ -98,8 +98,8 @@ struct AIPackageMovesStateTests {
     /// Only `GetSitting` 3 counts as seated, not the entry clip before it.
     @Test func aSeatedActorEatsThroughTheIdleRuntime() throws {
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
-        idles.eatResult = true
-        #expect(adapter.worlds.packageActorEats(Self.actor))
+        idles.eatResult = .waits
+        #expect(adapter.worlds.packageActorEats(Self.actor) == .waits)
         #expect(idles.eatCalls == [Self.actor])
         for (state, sits) in [(FurnitureUse.SitState.loading, false), (.sitting, true)] {
             let use = FurnitureUse(sitState: state, animationType: 1, entry: 0, furniture: nil)
