@@ -49,6 +49,31 @@ struct CombatAssistPartsTests {
         #expect(coordinator.assistReadout.autoAim == nil)
     }
 
+    /// The present speed decides for the player and an NPC alike: with walk 80 and run 370,
+    /// a target runs from 319.25.
+    @Test(arguments: [ReferenceKey.player, .generated(7)])
+    func aTargetRunsNearItsRunSpeed(target: ReferenceKey) {
+        let world = FakeCoordinatorWorld()
+        world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(5, 0, 0))]
+        let strikes = Self.coordinator(world).loopWorld.shared.strikes
+        let runs = {
+            strikes.hitFacts(
+                attacker: .generated(9), target: target, event: "bashStart", weaponStagger: 0
+            ).targetRuns
+        }
+        world.calls.presentSpeeds[target] = 400
+        #expect(!runs())
+        world.calls.walkRunSpeeds[target] = CombatWalkRunSpeeds(walk: 80, run: 370)
+        #expect(runs())
+        world.calls.presentSpeeds[target] = 319
+        #expect(!runs())
+        world.calls.presentSpeeds[target] = 320
+        #expect(runs())
+        world.calls.presentSpeeds[target] = 0
+        world.calls.walkRunSpeeds[target] = CombatWalkRunSpeeds(walk: 0, run: 0)
+        #expect(!runs())
+    }
+
     /// The attack pick's reads: the race attacks, the Stamina, and the knockdown push.
     @Test func theAttackPickReadsThroughTheLoopWorld() throws {
         let world = FakeCoordinatorWorld()

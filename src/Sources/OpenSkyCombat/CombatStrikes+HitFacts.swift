@@ -28,6 +28,7 @@ extension CombatShared.CombatStrikes {
         }
         facts.targetReacts = reactsToHits(target)
         noteState(of: target, in: &facts)
+        facts.targetRuns = isRunning(target)
         if let struck = place(target) {
             facts.direction = HitReactionFacts.direction(
                 targetFacing: struck.facing, target: struck.feet,
@@ -48,19 +49,26 @@ extension CombatShared.CombatStrikes {
             && !world.movement.isRagdolling(target)
     }
 
+    /// Reads the present speed: neither the gait an actor wants nor its approach counts.
+    private func isRunning(_ key: ReferenceKey) -> Bool {
+        let movement = shared.world.movement
+        let scale = key == .player ? 1 : shared.world.residentActor(key: key)?.scale ?? 1
+        return movement.walkRunSpeeds(of: key)?.scaled(by: scale).isRunning(
+            at: movement.presentSpeed(of: key), share: shared.staggers.runningShare
+        ) ?? false
+    }
+
     private func noteState(of target: ReferenceKey, in facts: inout HitReactionFacts) {
         guard target != .player else {
             let state = shared.melee?.state
             facts.targetAttacks = state?.attackPhase == .windup || state?.attackPhase == .swinging
             facts.targetStaggered = state?.isStaggering ?? false
-            facts.targetRuns = shared.world.playerRuns
             return
         }
         let phase = shared.loop?.behaviors[target]?.phase
         facts.targetRecoils = shared.loop?.isRecoiling(target) ?? false
         facts.targetStaggered = phase == .staggered && !facts.targetRecoils
         facts.targetAttacks = phase == .windup
-        facts.targetRuns = phase == .approaching
     }
 
     /// The kind of the weapon in `key`'s right hand, or nil while it is not drawn.

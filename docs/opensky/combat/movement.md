@@ -13,7 +13,8 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/movement.md).
 
 A melee NPC runs these parts of the close loop:
 
-- the in-range moves ([close-range movement](../../skyrim/formats/combat-style.md#close-range-movement));
+- the in-range moves ([close-range
+  movement](../../skyrim/formats/combat-style.md#close-range-movement));
 - the advance to a free place, and the reposition when it stands out of its place;
 - the surround and the distant circle once its advance path has failed for more than 1 s, then the
   0.25 s wait.
@@ -37,8 +38,9 @@ The game's rules are on
 - A refused advance asks again every 0.25 s. After 1 s it fails and marks the target. While the
   mark is set, the advance asks once and then waits for its next failure.
 - `CombatLoopRuntime` keeps one mark for each fighter: the target and the advance's inner radius
-  plus the weapon's reach. The weapon choice treats a weapon that does not strike past the mark as
-  out of reach, and the machine leaves out a spell that does not.
+  plus the weapon's reach. The game also adds the sizes of both bodies, but to both sides of each
+  test, so the code leaves them out. The weapon choice treats a weapon that is out of range past the
+  mark as out of reach, and the machine leaves out such a spell.
 - Every 3 s the runtime asks the mover where a path to the target would end. The mark goes away
   when that is within both actors' radii of the target.
 

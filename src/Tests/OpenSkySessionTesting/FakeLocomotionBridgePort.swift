@@ -16,6 +16,7 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var isSprintAllowed = false
     public var walksOnWater = false
     public var lookTargetOverride: SIMD3<Float>?
+    public var walkRunSpeedsValue: (walk: Float, run: Float)?
     public var drainMountEventsCallCount = 0
     public var drainMountEventsResult: [String] = []
     public var poseValue: SkinnedPoseBuffer?
@@ -32,6 +33,15 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
 }
 
 nonisolated extension FakeLocomotionBridgePort {
+    public var walkRunSpeeds: (walk: Float, run: Float) {
+        get {
+            guard let walkRunSpeedsValue
+            else { preconditionFailure("FakeLocomotionBridgePort.walkRunSpeeds is unset") }
+            return walkRunSpeedsValue
+        }
+        set { walkRunSpeedsValue = newValue }
+    }
+
     @discardableResult
     public func drainMountEvents() -> [String] {
         drainMountEventsCallCount += 1

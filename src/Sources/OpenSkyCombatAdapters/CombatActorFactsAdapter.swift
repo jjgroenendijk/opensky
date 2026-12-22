@@ -290,14 +290,10 @@ extension CombatActorFactsAdapter {
     var playerMount: ReferenceKey? {
         game.mountWorld.riddenMount
     }
-
-    var playerRuns: Bool {
-        SensesReads(owner: self).playerRuns
-    }
 }
 
 extension CombatActorFactsAdapter {
-    /// Reads an actor's aggro radius, awareness, and whether the player runs.
+    /// Reads an actor's aggro radius and awareness.
     struct SensesReads {
         let owner: CombatActorFactsAdapter
 
@@ -320,12 +316,6 @@ extension CombatActorFactsAdapter {
             guard let runtime = game.perception.runtime else { return .unaware }
             let pair = runtime.state(observer: observer, target: target)
             return CombatAwareness(state: pair.state, lastKnownPosition: pair.lastKnownPosition)
-        }
-
-        var playerRuns: Bool {
-            let game = owner.game
-            let gait = game.gameSession?.locomotion.status.gait
-            return gait == .run || gait == .sprint
         }
     }
 }

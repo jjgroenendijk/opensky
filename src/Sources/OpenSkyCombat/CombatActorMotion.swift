@@ -33,6 +33,8 @@ public protocol CombatActorMotion {
     func repaceActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
     /// The walk and run speed of `key` before its reference scale, or nil when unknown.
     func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds?
+    /// How fast `key` moves over the ground now, in units a second.
+    func presentSpeed(of key: ReferenceKey) -> Float
     /// Turns `key` in place to face `point`.
     func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
     /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:
@@ -106,6 +108,10 @@ extension CombatActorMotion {
         _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?, within _: Float
     ) -> Bool {
         moveActor(key, to: point, pace: pace)
+    }
+
+    public func presentSpeed(of _: ReferenceKey) -> Float {
+        0
     }
 
     public func pathPoint(of _: ReferenceKey) -> SIMD3<Float>? {
