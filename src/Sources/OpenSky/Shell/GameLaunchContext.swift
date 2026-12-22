@@ -220,6 +220,11 @@ extension GameLaunchContext.ViewBuilder {
                 candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
             ))
         } ?? FrameTimeSmoothing()
+        controller.skinDecalsPerActor = owner.gameDataRoot.map { root in
+            SkinDecalRuntime.perActorLimit(in: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? SkinDecalRuntime.defaultPerActorLimit
         controller.pathfindingSettings = owner.gameDataRoot.map { root in
             PathfindingSettings(ini: INISettings.load(
                 candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)

@@ -4,6 +4,7 @@
 // game runs. A save writes it into the store just before the snapshot, and a load
 // takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
 
+import OpenSkyActorsInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
@@ -61,6 +62,25 @@ public enum RuntimeStateRunningStateSave {
             saved: social, now: game.storyWorld.sceneSeconds
         ))
         rebaseScenes(to: game.storyWorld.sceneSeconds, in: store)
+        clearCriticalStages(in: store)
+    }
+
+    /// A living actor loses its critical stage on a load; a dead one keeps it
+    /// (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
+    static func clearCriticalStages(in store: any WorldStateStorePort) {
+        for key in store.sortedDirtyKeys() {
+            guard
+                var state = store.component(ScriptedReferenceState.self, for: key),
+                state.value(ScriptedStateName.criticalStage) != nil,
+                store.component(ActorDeathState.self, for: key)?.isDead != true
+            else { continue }
+            state.setValue(ScriptedStateName.criticalStage, nil)
+            if state.isEmpty {
+                store.reset(ScriptedReferenceState.componentKind, for: key)
+            } else {
+                store.set(state, for: key)
+            }
+        }
     }
 
     private static func scenes(

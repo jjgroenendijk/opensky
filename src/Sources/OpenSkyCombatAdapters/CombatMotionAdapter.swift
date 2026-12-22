@@ -215,6 +215,7 @@ extension CombatMotionAdapter {
         func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>, gain: Float) {
             let impactEffects = owner.impactEffects
             impactEffects.showImpact(impact, at: position)
+            guard impactEffects.isInReach(impact, at: position) else { return }
             playSound(impact.sound, at: position, gain: gain)
         }
 

@@ -182,6 +182,8 @@ public protocol CombatWorld: AnyObject {
 
     @discardableResult
     func playReaction(_ clip: CombatActorClip, on key: ReferenceKey) -> Bool
+    /// Whether a hit of `attacker` on `actor` shows blood at all.
+    func bleeds(_ actor: ReferenceKey, struckBy attacker: ReferenceKey?) -> Bool
     /// The MATT an actor's body counts as when struck: its race's `NAM4`.
     func impactMaterial(of actor: ReferenceKey) -> FormID?
     /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.

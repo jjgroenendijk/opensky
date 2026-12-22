@@ -67,6 +67,10 @@ extension CombatWorldAdapter {
         impactEffects.impactMaterial(of: actor)
     }
 
+    public func bleeds(_ actor: ReferenceKey, struckBy attacker: ReferenceKey?) -> Bool {
+        impactEffects.bleeds(actor, struckBy: attacker)
+    }
+
     public func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
         WitnessReads(owner: self).unarmedImpactDataSet(of: actor)
     }

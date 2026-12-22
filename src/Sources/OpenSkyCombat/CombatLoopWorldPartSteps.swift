@@ -22,7 +22,7 @@ extension CombatLoopWorldPart {
         func applyCombatBlow(_ amount: Float, to key: ReferenceKey, blow: CombatBlow) -> Bool {
             shared.damage.applyHealthDamage(
                 amount, to: key, attacker: blow.attacker, kind: .melee, weapon: blow.weapon,
-                hand: blow.hand
+                hand: blow.hand, isBash: blow.kind.isBash
             )
         }
 

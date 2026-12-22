@@ -78,7 +78,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
     private static let scriptedValues: [(setter: String, getter: String?)] = [
         ("SetAlpha", nil),
         ("SetVoiceRecoveryTime", "GetVoiceRecoveryTime"),
-        ("SetCriticalStage", nil)
+        (ScriptedStateName.criticalStage, nil)
     ]
 
     /// One `Actor` form link a setter stores; `None` clears it.

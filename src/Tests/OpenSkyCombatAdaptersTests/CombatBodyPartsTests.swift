@@ -2,10 +2,11 @@
 // a parent of it. Rules: docs/skyrim/formats/body-parts.md#in-the-game.
 
 import Foundation
+@testable import OpenSkyAudio
 import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyRenderCore
@@ -115,7 +116,7 @@ struct CombatBodyPartsTests {
         #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
     }
 
-    @Test func aMarkOfAProjectileShowsOnlyNearTheCamera() throws {
+    @Test func aMarkOfAProjectileKeepsItsModelFarFromTheCamera() throws {
         let combat = CombatWorldAdapter(game: host)
         let file = try ESMFixture.plugin(records: [
             ESMFixture.record("IPCT", formID: 0x300, data: Data())
@@ -127,14 +128,44 @@ struct CombatBodyPartsTests {
         impact.isProjectileMark = true
         host.fakeEffects.showsProjectileMarkResult = false
         combat.run([.playImpact(impact, at: .zero)])
-        combat.run([.showDefaultBlood(on: Self.actor, at: .zero, melee: false)])
-        #expect(host.fakeEffects.showImpactCalls.isEmpty)
-        #expect(host.fakeEffects.showDefaultBloodCalls.isEmpty)
+        #expect(host.fakeEffects.showImpactCalls.count == 1)
         host.fakeEffects.showsProjectileMarkResult = true
         combat.run([.playImpact(impact, at: .zero)])
-        combat.run([.showDefaultBlood(on: Self.actor, at: .zero, melee: false)])
-        #expect(host.fakeEffects.showImpactCalls.count == 1)
-        #expect(host.fakeEffects.showDefaultBloodCalls.count == 1)
+        #expect(host.fakeEffects.showImpactCalls.count == 2)
+    }
+
+    /// An arrow in an actor shows the blood of the hit: no distance holds the decal back, and
+    /// the player's own is forced.
+    @Test func anArrowInAnActorLeavesBloodInsteadOfAMark() throws {
+        let impact = try Impact(record: ESMFixture.record("IPCT", formID: 0x300, fields: [
+            ("DNAM", ESMFixture.u32(0x500))
+        ]))
+        records.footstepStore = FootstepStore(
+            sets: [], footsteps: [], impactDataSets: [], impacts: [impact],
+            textureSets: [TextureSet(
+                formID: FormID(0x500), diffusePath: "blood.dds",
+                decal: DecalData(width: 8 ... 8, height: 8 ... 8)
+            )]
+        )
+        host.combatRecords = records
+        var shot = ResolvedMeleeImpact(sound: FormID(0x10), impact: impact, target: Self.actor)
+        shot.isProjectileMark = true
+        shot.isWeaponShot = true
+        for attacker in [ReferenceKey.player, Self.actor] {
+            shot.attacker = attacker
+            CombatWorldAdapter(game: host).run([.playImpact(shot, at: .zero)])
+        }
+        #expect(host.fakeEffects.showImpactCalls.map { $0.decal?.isLeftOut } == [false, false])
+        #expect(host.fakeEffects.showImpactCalls.map { $0.decal?.isForced } == [true, false])
+        shot.isWeaponShot = false
+        CombatWorldAdapter(game: host).run([.playImpact(shot, at: .zero)])
+        #expect(host.fakeEffects.showImpactCalls.last?.decal?.isLeftOut == true)
+        host.fakeEffects.hidesGore = true
+        CombatWorldAdapter(game: host).run([.playImpact(shot, at: .zero)])
+        #expect(host.fakeEffects.showImpactCalls.count == 4, "a spell's mark is no blood")
+        shot.isWeaponShot = true
+        CombatWorldAdapter(game: host).run([.playImpact(shot, at: .zero)])
+        #expect(host.fakeEffects.showImpactCalls.count == 4)
     }
 
     @Test func withoutActorValuesALimbTakesNothingAndNoDecalNeedsAStore() throws {

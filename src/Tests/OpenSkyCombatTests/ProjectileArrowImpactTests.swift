@@ -36,7 +36,34 @@ struct ProjectileArrowImpactTests {
         #expect(world.impactHazards == [FormID(0x500)])
         let played = try #require(world.impacts.first)
         #expect(played.sound == FormID(0x501))
+        #expect(played.attacker == .player)
         #expect(simd_normalize(played.direction ?? .zero).x > 0.99)
+    }
+
+    /// An arrow without an impact set on a wall is silent, and on an actor it plays the blood
+    /// of the shooter's race when no weapon fired it.
+    @Test func anArrowOnAnActorPlaysTheBloodOfTheHit() throws {
+        let (runtime, world) = try ProjectileImpactFixture.runtime(impactFields: [
+            ("SNAM", ESMFixture.u32(0x501))
+        ])
+        let profile = ProjectileProfile(
+            speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
+        )
+        let damage = ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0)
+        func shoot() {
+            _ = runtime.fire(ProjectileShot.arrow(profile: profile, damage: damage))
+            for _ in 0 ..< 60 {
+                _ = runtime.advance(by: 1.0 / 60)
+            }
+        }
+        shoot()
+        #expect(world.impacts.isEmpty)
+        world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(100, 0, -60))]
+        world.unarmedSet = FormID(0x400)
+        shoot()
+        let played = try #require(world.impacts.first)
+        #expect(played.isWeaponShot)
+        #expect(played.target == .generated(1))
     }
 }
 

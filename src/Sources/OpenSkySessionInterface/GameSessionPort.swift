@@ -39,6 +39,8 @@ public protocol GameSessionPort: AnyObject {
     /// The player view a dialogue camera override stands in for, if one is held.
     var dialogueRestorePose: FreeFlyCamera? { get }
     var frameSteps: FrameSchedule<FrameStep, SIMD3<Float>> { get }
+    /// This frame's seconds, smoothed and then slowed as the world is.
+    var frameSeconds: Float { get }
     var freeFlyCamera: FreeFlyCamera { get set }
     var gameClock: GameClock { get set }
     var gameTime: RendererGameTime { get set }

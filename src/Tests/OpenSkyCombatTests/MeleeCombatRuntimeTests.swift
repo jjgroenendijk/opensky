@@ -4,11 +4,13 @@
 // names it would fire; `MeleeCombatRealDataTests` uses the vanilla graph.
 
 @testable import OpenSkyActorsInterface
+@testable import OpenSkyAudio
 @testable import OpenSkyBehavior
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import simd
@@ -351,6 +353,35 @@ struct MeleeCombatRuntimeTests {
 }
 
 extension MeleeCombatRuntimeTests {
+    @Test func anUnblockedHitWithoutImpactDataPlaysTheDefaultBloodSetOfAMod() throws {
+        let world = FakeMeleeWorld()
+        world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
+        world.blockGear = MeleeBlockGear(wearsShield: false, weaponMaterial: FormID(0x10))
+        let runtime = Self.runtime(world: world, damage: 20)
+        Self.drawAndSwing(runtime)
+        #expect(world.impacts.isEmpty, "no plugin of the game has the default set")
+        runtime.impacts = try Self.defaultBloodImpacts()
+        Self.swing(runtime)
+        #expect(world.impacts.map(\.sound) == [FormID(0x501)])
+        world.blocks = [.generated(1): .weapon]
+        Self.swing(runtime)
+        #expect(runtime.trace.last?.damage.wasBlocked == true)
+        #expect(world.impacts.count == 1)
+    }
+
+    private static func defaultBloodImpacts() throws -> MeleeImpactResolver {
+        let impact = try Impact(record: ESMFixture.record("IPCT", formID: 0x300, fields: [
+            ("SNAM", ESMFixture.u32(0x501))
+        ]))
+        let dataSet = ImpactDataSet(
+            formID: MeleeImpactResolver.defaultBloodSet, editorID: nil,
+            entries: [ImpactDataSet.Entry(material: FormID(1), impact: FormID(0x300))]
+        )
+        return MeleeImpactResolver(footsteps: FootstepStore(
+            sets: [], footsteps: [], impactDataSets: [dataSet], impacts: [impact]
+        ))
+    }
+
     /// A world that keeps no charges lets every enchanted hit land.
     @Test func aWorldWithoutChargesAlwaysPaysAnEnchantment() {
         let profile = ItemEnchantmentProfile(

@@ -187,7 +187,8 @@ struct ProjectilePayloadLanding {
         world.placeImpactHazard(hazard, at: position, launch: launch)
     }
 
-    /// The IPCT chain for a hit, played where the world can play it.
+    /// The IPCT chain for a hit, played where the world can play it. A weapon's shot on an
+    /// actor leaves blood, from the weapon's or the race's set, and no mark of its own.
     private func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
         guard let world, let impacts else { return }
         let payload = projectile.payload
@@ -195,16 +196,21 @@ struct ProjectilePayloadLanding {
         let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
         let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
         placeImpactHazard(of: projectile, dataSet: dataSet, at: impact.position, material: material)
-        guard
-            var resolved = dataSet.flatMap({ impacts.resolve(dataSet: $0, material: material) })
-            ?? impacts.resolve(weapon: .unarmed, material: material)
-        else {
-            if let target = impact.target {
-                world.showDefaultBlood(on: target, at: impact.position, melee: false)
-            }
-            return
+        let played = if let arrow = payload.arrow, impact.target != nil {
+            impacts.resolveHit(
+                dataSet: MeleeImpactChoice.dataSet(
+                    weapon: (arrow.weapon, arrow.impactDataSet),
+                    raceSet: world.unarmedImpactDataSet(of: projectile.shooter), blocked: false
+                ),
+                material: material
+            )
+        } else {
+            dataSet.flatMap { impacts.resolve(dataSet: $0, material: material) }
         }
+        guard var resolved = played else { return }
+        resolved.isWeaponShot = payload.arrow != nil
         resolved.target = impact.target
+        resolved.attacker = projectile.shooter
         resolved.surfaceNormal = impact.normal
         resolved.direction = projectile.state.velocity
         world.playProjectileImpact(resolved, at: impact.position)

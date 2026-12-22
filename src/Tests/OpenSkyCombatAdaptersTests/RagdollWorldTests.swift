@@ -193,7 +193,6 @@ struct RagdollWorldTests {
         adapter.removeCorpse(Self.actor)
         adapter.showDecapitation(of: Self.actor)
         #expect(host.fakeEffects.attachCalls.isEmpty)
-        #expect(host.fakeEffects.showDefaultBloodCalls.isEmpty)
     }
 
     @Test func aFallingActorLeavesItsFurnitureWithNoExitClip() {

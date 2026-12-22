@@ -63,7 +63,8 @@ values come from a fixed seed, so a run places the same decals each time.
 ## Values OpenSky chose
 
 - Picking the skin decal's bone by the nearest origin, the box depth, and the 16-unit size cap are
-  OpenSky's own. Past 25 on one actor, its oldest skin decal goes.
+  OpenSky's own. Past the `uMaxSkinDecalPerActor` of the INI files, an actor's oldest skin decal
+  goes.
 - Plain parallax moves the texture by (height × 0.08 − 0.04) along the view, as lit meshes do, and
   parallax occlusion reaches 0.04 × the `DODT` scale deep. Both numbers are OpenSky's own. A lit
   decal's specular follows the game's rule for when it is on and uses the shininess as the exponent.

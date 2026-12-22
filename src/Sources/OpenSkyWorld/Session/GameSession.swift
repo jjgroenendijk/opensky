@@ -117,6 +117,9 @@ public final class GameSession: RenderFrameDriver {
     public var worldSimClock = FrameSimClock(
         maxDelta: FrameSimClock.simulationFrameCap, smoothing: FrameTimeSmoothing()
     )
+    /// The time `worldSimClock` will count for this frame, slowed as the world is. It is known
+    /// before the frame steps run.
+    public internal(set) var frameSeconds: Float = 0
     /// Counts only the time the world spends paused by a menu, for `WaitMenuMode`.
     public var menuTimeClock = FrameSimClock(maxDelta: FrameSimClock.simulationFrameCap)
     /// Wall-clock delta source for camera movement, paused in menu mode.
@@ -341,6 +344,7 @@ extension GameSession {
             let profiler = owner.renderer.profiler
             let started = Stopwatch()
             profiler.measure("camera") { owner.movementSteps.advanceCamera() }
+            owner.clockSteps.measureFrameTime()
             // Streaming may setScene synchronously before this frame encodes.
             profiler.measure("frameSteps") { frameSteps(owner.freeFlyCamera.position) }
             profiler.measure("gameClock") { owner.clockSteps.advanceGameClockFromWallClock() }

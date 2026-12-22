@@ -2,12 +2,14 @@
 // their ports.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenusInterface
 import OpenSkySaveInterface
+import OpenSkyScriptingInterface
 @testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -66,7 +68,27 @@ struct SaveSessionFlowTests {
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)
         // No bridge runs here, so the moves stay in the store.
-        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor])
+        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor, actor])
+    }
+
+    /// Only a dead actor keeps the goo or ash stage a script gave it.
+    @Test func aLoadTakesTheCriticalStageOffALivingActor() {
+        let store = WorldStateStore()
+        let living = ReferenceKey.generated(1)
+        let flagged = ReferenceKey.generated(2)
+        let dead = ReferenceKey.generated(3)
+        let stage = [ScriptedStateName.criticalStage: Float(3)]
+        store.set(ScriptedReferenceState(values: stage), for: living)
+        store.set(ScriptedReferenceState(flags: ["ghost": true], values: stage), for: flagged)
+        store.set(ScriptedReferenceState(values: stage), for: dead)
+        store.set(ActorDeathState.justDied, for: dead)
+        RuntimeStateRunningStateSave.clearCriticalStages(in: store)
+        func state(_ key: ReferenceKey) -> ScriptedReferenceState? {
+            store.component(ScriptedReferenceState.self, for: key)
+        }
+        #expect(state(living) == nil)
+        #expect(state(flagged) == ScriptedReferenceState(flags: ["ghost": true]))
+        #expect(state(dead)?.value(ScriptedStateName.criticalStage) == 3)
     }
 
     /// A save notes the scene clock, and a load moves the start times to the new clock.

@@ -39,7 +39,14 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
     /// Each hit the runtime asked to carry the weapon's poison.
     public private(set) var poisonHits: [WeaponPoisonHit] = []
 
+    /// What each target blocks with.
+    public var blockGear = MeleeBlockGear(wearsShield: false)
+
     public init() {}
+
+    public func meleeBlockGear(of _: ReferenceKey) -> MeleeBlockGear {
+        blockGear
+    }
 
     public func applyWeaponPoison(_ hit: WeaponPoisonHit) {
         poisonHits.append(hit)

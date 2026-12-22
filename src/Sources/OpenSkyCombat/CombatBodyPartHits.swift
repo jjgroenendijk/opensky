@@ -5,6 +5,7 @@
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyRenderCore
 import simd
@@ -72,7 +73,9 @@ extension CombatShared {
         ) {
             let world = shared.world
             guard
-                let dataSet = part.bloodImpactDataSet,
+                !hit.wasBlocked, let dataSet = part.bloodImpactDataSet,
+                bodyBleeds(hit, target: target),
+                world.bleeds(target, struckBy: hit.attacker),
                 Float(shared.bloodRandom.percent()) < BodyPartHitRules.bloodSprayChance * 100,
                 let source = hit.attacker.flatMap(middle(of:)) ?? hit.origin
             else { return }
@@ -89,6 +92,22 @@ extension CombatShared {
             shared.pendingCommands.append(
                 .placeBloodDecal(impact, at: surface.position, normal: surface.normal)
             )
+        }
+
+        /// The hit's own impact on the body leaves a particle or a decal.
+        private func bodyBleeds(_ hit: CombatHitRecord, target: ReferenceKey) -> Bool {
+            let world = shared.world
+            let dataSet = MeleeImpactChoice.dataSet(
+                weapon: (
+                    hit.weapon,
+                    hit.weapon.flatMap { shared.items?.weapon($0)?.impactDataSet }
+                ),
+                raceSet: hit.attacker.flatMap { world.unarmedImpactDataSet(of: $0) },
+                blocked: false
+            )
+            return shared.melee?.impacts?.drawsBlood(
+                dataSet: dataSet, material: world.impactMaterial(of: target)
+            ) ?? false
         }
 
         /// The nearer of placed collision and the land along the spray, since the

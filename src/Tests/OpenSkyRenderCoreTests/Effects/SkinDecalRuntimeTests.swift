@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import OpenSkyFormatsESM
+@testable import OpenSkyGameData
 @testable import OpenSkyRenderCore
 import simd
 import Testing
@@ -67,14 +68,45 @@ struct SkinDecalRuntimeTests {
         runtime.decals.perFrameLimit = 0
         let other = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x15)
         runtime.place(look, on: other, at: SIMD3(0, 10, 60), ownerTransform: Self.at(0, 0))
-        for index in 0 ..< SkinDecalRuntime.perActorLimit + 3 {
+        for index in 0 ..< SkinDecalRuntime.defaultPerActorLimit + 3 {
             runtime.place(
                 look, on: Self.actor, at: SIMD3(0, 10, Float(index)), ownerTransform: Self.at(0, 0)
             )
         }
         let mine = runtime.decals.decals.filter { runtime.owners[$0.id] == Self.actor }
-        #expect(mine.count == SkinDecalRuntime.perActorLimit)
+        #expect(mine.count == SkinDecalRuntime.defaultPerActorLimit)
         #expect(runtime.decals.decals.contains { runtime.owners[$0.id] == other })
+    }
+
+    /// Blood of the player's own hit skips the frame and the live limit, not the actor's cap.
+    @Test func aForcedDecalStopsAtTheActorsCapAlone() throws {
+        let look = try #require(Self.look)
+        var runtime = SkinDecalRuntime()
+        runtime.decals.perFrameLimit = 1
+        runtime.decals.limit = 2
+        runtime.perActorLimit = 4
+        for index in 0 ..< 6 {
+            runtime.place(
+                look, on: Self.actor, at: SIMD3(0, 10, Float(index)),
+                ownerTransform: Self.at(0, 0), forced: true
+            )
+            #expect(runtime.decals.decals.count == min(index + 1, 4))
+        }
+        #expect(runtime.place(
+            look, on: Self.actor, at: SIMD3(0, 10, 0), ownerTransform: Self.at(0, 0)
+        ) == nil)
+    }
+
+    @Test func theINIFilesSetTheActorsCap() {
+        for (text, limit) in [
+            ("[Decals]\nuMaxSkinDecalPerActor=60\n", 60),
+            ("[Decals]\nuMaxSkinDecalPerActor=many\n", 25), ("", 25)
+        ] {
+            let ini = INISettings(sources: [INISettingsSource(
+                name: "Skyrim.ini", file: INIFile(data: Data(text.utf8))
+            )])
+            #expect(SkinDecalRuntime.perActorLimit(in: ini) == limit)
+        }
     }
 
     @Test func aDecalRidesTheNearestBodyBone() throws {

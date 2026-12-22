@@ -27,6 +27,10 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     /// The projectile's flight direction: its decal is square, and the impact model can
     /// follow it (docs/skyrim/rendering/decals.md#what-the-game-does). Nil for any other impact.
     public var direction: SIMD3<Float>?
+    /// Only the impact's model shows, turned by `direction`.
+    public var isLeftOut = false
+    /// Blood of the player's own hit: no limit but the one per actor holds it back.
+    public var isForced = false
     /// The texture set's `TX04` height map, which gives a lit decal parallax.
     public var heightPath: String?
     /// `IPCT` `DATA`: the angle threshold in degrees, and the blood spacing divisor.

@@ -277,6 +277,9 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         false
     }
 
+    var bloodless: Set<ReferenceKey> = []
+    var unarmedSet: FormID?
+
     func impactMaterial(of _: ReferenceKey) -> FormID? {
         nil
     }
@@ -418,5 +421,15 @@ extension FakeCoordinatorWorld {
     func payWeaponEnchantment(_: ItemEnchantmentProfile, by attacker: ReferenceKey) -> Bool {
         calls.enchantmentPayers.append(attacker)
         return false
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
+        unarmedSet
+    }
+
+    func bleeds(_ actor: ReferenceKey, struckBy _: ReferenceKey?) -> Bool {
+        !bloodless.contains(actor)
     }
 }
