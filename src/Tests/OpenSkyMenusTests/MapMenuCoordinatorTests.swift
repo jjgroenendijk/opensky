@@ -46,6 +46,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var playerSetMarker: PlayerSetMapMarker?
     let playerMarkerTexts = GameSettingTexts<PlayerMarkerText>.vanilla
     let clearedText = "Cleared"
+    var localMapTitle = LocalMapTitle(name: "Embershard Mine", isCleared: true)
     /// Each question asked, with the answer it waits for.
     var questions: [AskedQuestion] = []
     var compassPlayerMarker: SIMD3<Float>?

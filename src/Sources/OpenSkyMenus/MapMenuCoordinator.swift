@@ -12,6 +12,19 @@ public import OpenSkyScriptingInterface
 public import OpenSkyWorldInterface
 import simd
 
+/// The local map's title: the interior's name, or the name of the location outdoors.
+nonisolated public struct LocalMapTitle: Equatable, Sendable {
+    /// Empty when the place has no name.
+    public let name: String
+    /// The place's location is clearable and was cleared once.
+    public let isCleared: Bool
+
+    public init(name: String, isCleared: Bool) {
+        self.name = name
+        self.isCleared = isCleared
+    }
+}
+
 /// What the map reads from and does to the running game.
 public protocol MapMenuWorld: MenuFadeOverlay {
     var menuInputConsumer: (any MenuInputConsumer)? { get }
@@ -64,6 +77,8 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     var playerMarkerTexts: GameSettingTexts<PlayerMarkerText> { get }
     /// `sCleared`, the line under a cleared location's name.
     var clearedText: String { get }
+    /// The title of the local map where the player stands.
+    var localMapTitle: LocalMapTitle { get }
     /// Asks in a message box; `answer` gets the picked button's index.
     func ask(_ text: String, buttons: [String], answer: @escaping (Int) -> Void)
     /// Puts the custom marker on the HUD compass; nil takes it off.

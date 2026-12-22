@@ -6,7 +6,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenus
-import OpenSkyMenusInterface
+public import OpenSkyMenusInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyScriptingInterface
@@ -143,5 +143,23 @@ extension MapWorldAdapter.HostCalls {
         else { return place.position }
         let pivot = records?.mapPivot(of: place.worldspace) ?? .zero
         return offset.onParentMap(place.position, pivot: pivot)
+    }
+}
+
+/// Witnesses that forward to the narrow parts of `MapWorldAdapter`.
+extension MapWorldAdapter {
+    public var fastTravelContext: FastTravelContext {
+        var context = travel.fastTravelContext
+        context.ridingDragon = !game.mountWorld.flyingMounts.isEmpty
+        return context
+    }
+
+    /// A ridden dragon in the air flies to the marker in place of the teleport.
+    public func travel(to marker: MapMarkerSite) -> Bool {
+        game.mountWorld.flyToMarker(marker.position) || travel.travel(to: marker)
+    }
+
+    public var questTargets: [QuestTargetMarker] {
+        quests.questTargets(from: playerPosition)
     }
 }
