@@ -15,6 +15,8 @@ import simd
 public protocol CellStreamerResidentsPort {
     associatedtype CellScene: CellScenePort
     func activate(_ target: InteractionTarget, offeringPerkChoices: Bool)
+    /// The player's use of `target` from a script. False when it is blocked or refuses.
+    func scriptActivate(_ target: InteractionTarget, defaultProcessingOnly: Bool) -> Bool
     func appearanceSkipReasons(forActor formID: FormID) -> [String]
     func interactionName(reference: FormID) -> String?
     /// The voice type of a resident talking activator.

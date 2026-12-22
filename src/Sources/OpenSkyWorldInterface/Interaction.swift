@@ -210,9 +210,12 @@ nonisolated public struct InteractionTarget: Equatable, Sendable {
 /// One use-key activation. Papyrus `OnActivate` subscribes to this event.
 nonisolated public struct InteractionEvent: Equatable, Sendable {
     public let target: InteractionTarget
+    /// A script asked for the target's own action only: no `OnActivate`.
+    public let defaultProcessingOnly: Bool
 
-    public init(target: InteractionTarget) {
+    public init(target: InteractionTarget, defaultProcessingOnly: Bool = false) {
         self.target = target
+        self.defaultProcessingOnly = defaultProcessingOnly
     }
 }
 
@@ -220,6 +223,8 @@ nonisolated public struct InteractionEvent: Equatable, Sendable {
 nonisolated public enum ActivationRefusal: Equatable, Sendable {
     /// The target is locked and the player has no key. `level` is the XLOC byte.
     case locked(level: UInt8, key: FormID?)
+    /// The player's key has just opened the lock. A new, normal activation follows.
+    case unlocked
     /// A Filter Activation perk of the player blocks it.
     case filteredByPerk
     /// The player rides, and a rider cannot use a door.
@@ -240,7 +245,7 @@ nonisolated public enum ActivationRefusal: Equatable, Sendable {
     /// (docs/skyrim/world/interaction.md#refused-activations).
     public var sendsActivate: Bool {
         switch self {
-        case .locked, .notice, .refusedUse, .blocked: true
+        case .locked, .unlocked, .notice, .refusedUse, .blocked: true
         case .filteredByPerk, .mounted, .beastForm, .inert: false
         }
     }
@@ -250,10 +255,15 @@ nonisolated public enum ActivationRefusal: Equatable, Sendable {
 nonisolated public struct ActivationRefusalEvent: Equatable, Sendable {
     public let target: InteractionTarget
     public let refusal: ActivationRefusal
+    /// A script asked for the target's own action only: no `OnActivate`.
+    public let defaultProcessingOnly: Bool
 
-    public init(target: InteractionTarget, refusal: ActivationRefusal) {
+    public init(
+        target: InteractionTarget, refusal: ActivationRefusal, defaultProcessingOnly: Bool = false
+    ) {
         self.target = target
         self.refusal = refusal
+        self.defaultProcessingOnly = defaultProcessingOnly
     }
 }
 

@@ -223,6 +223,10 @@ extension AISeatingAdapter {
         game.furniture.isInUse(furniture, marker: marker, ignoringReserved: ignoringReserved)
     }
 
+    public func isPlayerUsing(_ furniture: ReferenceKey) -> Bool {
+        game.furniture.occupancies[.player]?.seat.furniture == furniture
+    }
+
     public func setSittingRotation(degrees: Float) {
         game.furniture.setSittingRotation(degrees: degrees)
         game.vehicleWorld.setSittingRotation(degrees: degrees)

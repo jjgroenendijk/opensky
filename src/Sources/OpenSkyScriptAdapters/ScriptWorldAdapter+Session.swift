@@ -49,6 +49,12 @@ extension ScriptWorldAdapter {
             bridge.activations.handleInteraction(event)
             searchAshPileOwner(of: event, bridge: bridge)
         }
+        streamer.activationGate.registerActivation { [weak self] target, defaultOnly in
+            guard let bridge = self?.state.bridge else {
+                return target.interaction.parentActivateOnly ? .inert : nil
+            }
+            return bridge.activations.refusal(of: target, defaultProcessingOnly: defaultOnly)
+        }
         streamer.activationGate.refusals.register(.scripts) { [weak self] event in
             self?.state.bridge?.activations.handleRefusal(event)
         }

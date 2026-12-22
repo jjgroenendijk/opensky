@@ -85,6 +85,13 @@ nonisolated public struct ModelBase: Sendable {
         recordType == "ACTI" && details.waterType != nil && (details.flags ?? 0) & 0x4 != 0
     }
 
+    /// The use of a base with an empty name is refused, except for a water type and a
+    /// talking activator (docs/skyrim/world/interaction.md#refused-activations).
+    public var refusesUseWithoutName: Bool {
+        guard recordType != "TACT", details.waterType == nil else { return false }
+        return name.map { $0 == .inline("") || $0.tableIDValue == 0 } ?? true
+    }
+
     public var isNavmeshObstacle: Bool {
         headerFlags & Self.navmeshObstacleFlag != 0
     }

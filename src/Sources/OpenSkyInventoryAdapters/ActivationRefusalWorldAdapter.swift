@@ -42,21 +42,6 @@ public final class ActivationRefusalWorldAdapter {
         self.game = game
     }
 
-    /// The checks before the object's own use, and so before its lock. "Parent Activate
-    /// Only" comes first; its press sends no `OnActivate`, a blocked one does.
-    func refusalBeforeUse(of target: InteractionTarget) -> ActivationRefusal? {
-        let interaction = target.interaction
-        if interaction.parentActivateOnly {
-            return .inert
-        }
-        guard
-            let key = game.streamer.referenceEntry(formID: interaction.reference)?.key,
-            game.scripts.bridge?.scriptedState(of: key)
-                .flag(ScriptedStateName.activationBlocked) == true
-        else { return nil }
-        return .blocked
-    }
-
     func facts(for target: InteractionTarget) -> ActivationFacts {
         let interaction = target.interaction
         guard let key = game.streamer.referenceEntry(formID: interaction.reference)?.key else {

@@ -230,6 +230,7 @@ struct AgentStreamerEvents {
             )
         }
         streamer.activationGate.refusals.register(.agentEvents) { [weak state = hub.state] event in
+            guard event.refusal != .unlocked else { return }
             var data = Self.interactionData(event.target.interaction)
             data["reason"] = Self.reason(event.refusal).map { .string($0) }
             if case let .locked(level, _) = event.refusal {
@@ -247,7 +248,7 @@ struct AgentStreamerEvents {
         case .inert: "inert"
         case .blocked: "blocked"
         case .refusedUse: "refusedUse"
-        case .beastForm, .notice: nil
+        case .beastForm, .notice, .unlocked: nil
         }
     }
 

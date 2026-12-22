@@ -68,10 +68,25 @@ nonisolated extension PlacedRecordLookup {
         modelBase(base, type: "TACT")?.voiceType
     }
 
-    private func modelBase(_ base: FormID, type: FourCC) -> ModelBase? {
-        guard let found = index.record(withFormID: base), found.record.type == type else {
-            return nil
+    /// The base record `base` names, when it is of a kind that can be used.
+    public func activationBase(_ base: FormID) -> ModelBase? {
+        recordType(ofBase: base).flatMap { modelBase(base, type: $0) }
+    }
+
+    /// A `LIGH` with the flag "Can be Carried".
+    public func isCarriedLight(_ base: FormID) -> Bool {
+        guard let found = index.record(withFormID: base), found.record.type == "LIGH" else {
+            return false
         }
+        return attempt { try found.decode { try LightRecord(record: $0) } }?.flags
+            .contains(.canBeCarried) == true
+    }
+
+    private func modelBase(_ base: FormID, type: FourCC) -> ModelBase? {
+        guard
+            let found = index.record(withFormID: base), found.record.type == type,
+            ModelBase.supportedTypes.contains(type)
+        else { return nil }
         return attempt {
             try found.decode { try ModelBase(record: $0, localized: found.localized) }
         }

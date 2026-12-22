@@ -27,6 +27,10 @@ private final class FakeFurniture: PapyrusFurnitureBridge {
         return marker != 1
     }
 
+    func isPlayerUsing(_: ReferenceKey) -> Bool {
+        false
+    }
+
     func setSittingRotation(degrees: Float) {
         rotation = degrees
     }

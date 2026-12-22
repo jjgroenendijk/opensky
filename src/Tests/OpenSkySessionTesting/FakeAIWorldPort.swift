@@ -39,6 +39,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var stopPackageActorCalls: [ReferenceKey] = []
     public var isFurnitureInUseCalls: [IsFurnitureInUseCall] = []
     public var isFurnitureInUseResult = false
+    public var isPlayerUsingCalls: [ReferenceKey] = []
+    public var isPlayerUsingResult = false
     public var setSittingRotationCalls: [Float] = []
 
     public init() {}
@@ -163,6 +165,11 @@ nonisolated extension FakeAIWorldPort {
             ignoringReserved: ignoringReserved
         ))
         return isFurnitureInUseResult
+    }
+
+    public func isPlayerUsing(_ furniture: ReferenceKey) -> Bool {
+        isPlayerUsingCalls.append(furniture)
+        return isPlayerUsingResult
     }
 
     public func setSittingRotation(degrees: Float) {

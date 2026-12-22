@@ -121,6 +121,12 @@ extension CellStreamerPort {
         residents.activate(target, offeringPerkChoices: offeringPerkChoices)
     }
 
+    public func scriptActivate(
+        _ target: InteractionTarget, defaultProcessingOnly: Bool
+    ) -> Bool {
+        residents.scriptActivate(target, defaultProcessingOnly: defaultProcessingOnly)
+    }
+
     public func appearanceSkipReasons(forActor formID: FormID) -> [String] {
         residents.appearanceSkipReasons(forActor: formID)
     }

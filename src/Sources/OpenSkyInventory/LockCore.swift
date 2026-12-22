@@ -10,7 +10,7 @@ public import OpenSkyWorldState
 nonisolated public enum LockGateDecision: Equatable, Sendable {
     /// Not locked: the activation goes through.
     case proceed
-    /// Locked, and the player carries the key: unlock, then go through.
+    /// Locked, and the player carries the key: unlock, then start the press again.
     case unlockWithKey(FormID)
     case refuse(ActivationRefusal)
 }

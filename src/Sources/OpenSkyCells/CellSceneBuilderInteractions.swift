@@ -75,7 +75,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             interaction.seats = seats
             interaction.isUnnamed = shownName == nil
             interaction.hasLabelOverride = override != nil
-            // XAPD: only an activate parent or a script may activate the reference.
+            // XAPD: only an activate parent may activate the reference.
             interaction.parentActivateOnly = ref.details.parentActivateOnly == true
             interaction.isInaccessibleDoor = action == .open && ref.isInaccessible
             if base.isAutomaticDoor {

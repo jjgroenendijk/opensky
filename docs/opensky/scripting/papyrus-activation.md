@@ -93,9 +93,16 @@ with `None` the first link with no tag. Every no-answer case returns `None`. `XL
 keyword as a load-order-relative form ID, so each tag is resolved through the session's resolver and
 compared as a key. A tag the session cannot name never matches.
 
-`Activate` records an activation and nothing else. It never casts the interaction ray. The activator
-is argument 0, or the player when the argument is missing, `None`, or a handle with no world
-identity. It returns false only when the recursion cap refused it.
+`Activate` takes one of two paths. For the player, the streamer runs the same activation as the use
+key, without casting the interaction ray and without the perk choices: the gate, the event, and then
+the door, item, or menu. For any other activator the bridge does the work. It toggles an ordinary
+door, puts an actor on the arrival marker of a load door, takes the key of a lock from the
+activator's inventory, and gives an item to an actor through the inventory bridge. The record type
+of the base object says which of these the target is. Past the recursion cap the call returns false.
+
+Both paths, the use key, and every activate child share one set of first tests, in the game's order:
+destroyed, no name, inaccessible door, "parent activate only", and then `BlockActivation`. A blocked
+target queues its `OnActivate`, and its activate children are left alone.
 
 `GlobalVariable` writes round short and long globals on every write
 ([global variables](global-variables.md)). `GetValueInt` truncates toward zero and saturates
@@ -103,7 +110,8 @@ at the `Int32` bounds. Reads fail for an unknown global, because zero is a value
 on. Writes do not fail, because with no global store the first write creates the override.
 
 `EnableNoWait` and `DisableNoWait` write the same state as `Enable` and `Disable`. Without a fade,
-neither form waits. `IsDeleted` reads the deletion state that `Delete` writes.
+neither form waits. All four fail for a reference whose record has an enable parent. `IsDeleted`
+reads the deletion state that `Delete` writes.
 
 `Game.GetPlayer` returns the player's handle, stable for the session, so the usual
 `akActionRef == Game.GetPlayer()` check works.

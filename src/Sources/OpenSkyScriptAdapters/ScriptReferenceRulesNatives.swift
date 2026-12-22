@@ -8,6 +8,7 @@ import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -26,6 +27,7 @@ import OpenSkyWorldState
 extension ScriptReferenceBindingsAdapter {
     /// Fills these natives as the bridge is built.
     public func fillReferenceRules(_ hooks: inout PapyrusGameNatives) {
+        fillActivation(&hooks)
         hooks.clearExtraArrows = { [weak game = self.game] actor in
             guard let game, let host = game.streamer.referenceEntry(key: actor)?.formID else {
                 return 0
@@ -51,6 +53,53 @@ extension ScriptReferenceBindingsAdapter {
             else { return false }
             reset.flagForReset(location)
             return true
+        }
+    }
+
+    private func fillActivation(_ hooks: inout PapyrusGameNatives) {
+        hooks.playerActivate = { [weak game = self.game] key, defaultOnly in
+            guard
+                let game, let reference = game.streamer.referenceEntry(key: key)?.formID,
+                let interaction = game.streamer.residentInteraction(reference: reference)
+            else { return nil }
+            let target = InteractionTarget(
+                interaction: interaction, hitPosition: interaction.position, distance: 0
+            )
+            return game.streamer.scriptActivate(target, defaultProcessingOnly: defaultOnly)
+        }
+        hooks.activationKind = { [weak game = self.game] key in
+            guard let game, let entry = game.streamer.referenceEntry(key: key) else { return nil }
+            return Self.activationKind(of: entry, records: game.streamer.placedRecords)
+        }
+        hooks.isNameless = { [weak game = self.game] key in
+            guard
+                let streamer = game?.streamer,
+                let base = streamer.referenceEntry(key: key)?.placedReference?.base
+            else { return false }
+            return streamer.placedRecords?.activationBase(base)?.refusesUseWithoutName == true
+        }
+    }
+
+    static func activationKind(
+        of entry: RuntimeReferenceEntry, records: PlacedRecordLookup?
+    ) -> PapyrusActivationKind {
+        guard
+            let reference = entry.placedReference,
+            let type = records?.recordType(ofBase: reference.base)
+        else { return .other }
+        switch type {
+        case "DOOR":
+            return reference.teleportDestination == nil ? .ordinaryDoor : .loadDoor
+        case "CONT":
+            return .container
+        case "FURN":
+            return .furniture
+        case "LIGH":
+            return records?.isCarriedLight(reference.base) == true ? .item : .fixedLight
+        case "STAT", "IDLM":
+            return .fixed
+        default:
+            return ModelBase.itemTypes.contains(type) ? .item : .other
         }
     }
 }
