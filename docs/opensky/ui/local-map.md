@@ -30,8 +30,8 @@ and no distance fog.
 
 The movie shows the [title](../../skyrim/ui/local-map.md#title) over the map. OpenSky reads it from
 the player's cell each frame and calls `LocalMapMenu.SetTitle(name, cleared)` and `Show(true)` when
-it changes. The location of the cell's encounter zone counts first. The clip's own panel and
-picture stay hidden, because the renderer draws the map under the movie.
+it changes. The location is the one that [conditions and music](../world/locations.md#cell-link) use.
+The clip's own panel and picture stay hidden, because the renderer draws the map under the movie.
 
 `openskycli game input scroll <steps>` zooms the open map, and `game state menu` shows the
 local view's `centre`, `width`, `zoom`, and `northDegrees`.

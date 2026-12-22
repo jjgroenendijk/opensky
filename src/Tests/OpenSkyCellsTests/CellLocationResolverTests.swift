@@ -45,6 +45,21 @@ struct CellLocationResolverTests {
         #expect(resolver.musicType(of: town.locationKey) == nil)
     }
 
+    /// The zone's location counts before the cell's own link and before the cell list.
+    @Test
+    func theEncounterZonesLocationAnswersFirst() throws {
+        let resolver = try Self.resolver()
+        let place = CellSceneLocation.exterior(CellCoordinate(x: 4, y: -20))
+        let zoned = Self.scene(place, link: 0x20, zone: 0x60)
+        #expect(resolver.location(of: zoned) == Self.fort)
+        #expect(resolver.musicType(of: zoned.locationKey) == FormID(0x50))
+        let town = ResolvedFormID(plugin: "Base.esm", objectID: 0x20)
+        #expect(resolver.location(of: Self.scene(place, zone: 0x61)) == town, "no location")
+        #expect(resolver.location(of: Self.scene(place, zone: 0x62)) == town, "no such zone")
+        let cave = Self.scene(.interior(FormID(0x40)), zone: 0x60)
+        #expect(resolver.location(of: cave) == Self.fort)
+    }
+
     // MARK: - Fixtures
 
     private static let world: UInt32 = 0x3C
@@ -63,14 +78,23 @@ struct CellLocationResolverTests {
             "WRLD", formID: city,
             fields: [("EDID", ESMFixture.zstring("City")), ("XLCN", ESMFixture.words([0x30]))]
         ))
-        let file = try ESMFile(data: data)
-        return CellLocationResolver(store: LocationStore(plugins: [("Base.esm", file)]))
+        data += ESMFixture.topGroup("ECZN", contents: [(0x60, 0x30), (0x61, 0)].map { id, place in
+            ESMFixture.record(
+                "ECZN", formID: id, data: ESMFixture.field("DATA", ESMFixture.u32(0, place, 0))
+            )
+        }.reduce(Data(), +))
+        let plugins = try [("Base.esm", ESMFile(data: data))]
+        return CellLocationResolver(
+            store: LocationStore(plugins: plugins),
+            encounterZones: EncounterZoneStore(plugins: plugins)
+        )
     }
 
     private static func scene(
-        _ location: CellSceneLocation, link: UInt32? = nil, worldspace: UInt32 = world
+        _ location: CellSceneLocation, link: UInt32? = nil, zone: UInt32? = nil,
+        worldspace: UInt32 = world
     ) -> CellScene {
-        CellScene(
+        var scene = CellScene(
             renderScene: RenderScene(instances: []),
             summary: CellLoadSummary(
                 cellName: "test", gridX: 0, gridY: 0,
@@ -85,5 +109,7 @@ struct CellLocationResolverTests {
             ownerPluginName: "Base.esm",
             worldspace: FormID(worldspace)
         )
+        scene.encounterZone = zone.map { FormID($0) }
+        return scene
     }
 }

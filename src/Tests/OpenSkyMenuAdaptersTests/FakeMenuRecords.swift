@@ -21,7 +21,6 @@ final class FakeMenuRecords: MenuRecordsPort {
     var speechCheckSettings = SpeechCheckSettings.fallback
     var miscStatSources = MiscStatSources()
     var menuRecords: MenuRecordData?
-    var encounterZones: EncounterZoneStore?
     var movementConfiguration = PlayerMovementConfiguration.synthetic
     var presentationRecords: PresentationRecordStore?
     var scriptFileSystem: (any GameFileSource)? = InMemoryFileSource()
