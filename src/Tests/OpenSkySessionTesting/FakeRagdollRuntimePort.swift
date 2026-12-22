@@ -29,6 +29,7 @@ nonisolated public final class FakeRagdollRuntimePort: RagdollRuntimePort {
     public var steerBodyResult = false
     public var noteZeroHealthCalls: [(key: ReferenceKey, killer: ReferenceKey?)] = []
     public var noteZeroHealthResult = false
+    public var removeRagdollCalls: [ReferenceKey] = []
 
     public init() {}
 }
@@ -121,5 +122,9 @@ nonisolated extension FakeRagdollRuntimePort {
     public func noteZeroHealth(of key: ReferenceKey, killer: ReferenceKey?) -> Bool {
         noteZeroHealthCalls.append((key: key, killer: killer))
         return noteZeroHealthResult
+    }
+
+    public func removeRagdoll(_ key: ReferenceKey) {
+        removeRagdollCalls.append(key)
     }
 }

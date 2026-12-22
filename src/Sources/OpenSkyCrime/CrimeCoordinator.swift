@@ -98,6 +98,8 @@ public final class CrimeCoordinator {
     public internal(set) var trespassWatch = TrespassWatch()
     /// Seen crimes whose window is still open. Session state, as `assaultedActors` is.
     public internal(set) var pendingReports: [PendingCrimeReport] = []
+    /// The player's seen crimes that nobody paid for yet. Session state too.
+    var heldCrimes: [HeldCrime] = []
     /// The player's bounty per faction at the last tick; nil before the first look.
     var lastBounties: [ReferenceKey: Int32]?
     /// `SendPlayerToJail(abRemoveInventory = false)`: the next stay takes nothing.

@@ -35,6 +35,8 @@ struct ScriptNativesTests {
         #expect(natives.combatRuntime?() == nil)
         natives.endAlert?(Self.actor)
         #expect(host.fakeCrime.endAlertCalls == [Self.actor])
+        natives.forgetCrimes?(Self.actor)
+        #expect(host.fakeCrime.forgetCrimesCalls == [Self.actor])
         #expect(natives.weaponDrawState?(Self.actor) == nil)
         #expect(natives.weaponDrawState?(.player) == nil)
         _ = bridge.natives.session.conditionData?()

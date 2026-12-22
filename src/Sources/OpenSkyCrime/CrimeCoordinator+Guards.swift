@@ -111,6 +111,7 @@ extension CrimeCoordinator {
             for faction in owner.guards.resisted where ledger.gold(for: faction) <= 0 {
                 owner.guards.forgive(faction)
             }
+            owner.heldCrimes.removeAll { ledger.gold(for: $0.faction) <= 0 }
             for faction in owner.guards.expiredResistance(now: now) {
                 owner.guards.forgive(faction)
             }

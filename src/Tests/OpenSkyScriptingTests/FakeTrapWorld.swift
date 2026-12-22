@@ -39,7 +39,7 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
     var motionTypes: [ReferenceKey: ReferenceMotionType] = [:]
     var resets: [(reference: ReferenceKey, target: ReferenceKey?)] = []
     var shots: [Shot] = []
-    /// False answers `Reset` as an actor would.
+    /// False refuses every `Reset`.
     var resetsReferences = true
 
     func placeAtMe(_ base: ReferenceKey, at anchor: ReferenceKey, count: Int) -> ReferenceKey? {

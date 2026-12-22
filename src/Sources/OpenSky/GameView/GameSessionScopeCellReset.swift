@@ -70,6 +70,7 @@ enum GameSessionScopeCellReset {
         streamer.events.onCellAttached.register(.resetEnqueue) { [weak scope] _ in
             scope?.scripts.runtime?.lifecycle.enqueueReset(of: resetKeys)
             for key in resetKeys {
+                scope?.scripts.bridge?.removeAshPile(of: key)
                 scope?.scripts.bridge?.checkLocation(afterRevivalOf: key)
             }
             resetKeys = []

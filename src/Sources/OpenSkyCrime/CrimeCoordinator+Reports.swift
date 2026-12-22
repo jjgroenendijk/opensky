@@ -30,6 +30,10 @@ nonisolated public struct PendingCrimeReport: Equatable, Sendable {
     static let firstCheck: Double = 1
     /// After this many seconds the crime is final.
     static let window: Double = 30
+
+    var held: HeldCrime {
+        HeldCrime(faction: faction, gold: gold, victim: victim)
+    }
 }
 
 extension CrimeCoordinator {
@@ -58,7 +62,12 @@ extension CrimeCoordinator {
         if let open = pendingReports.firstIndex(where: {
             $0.faction == faction && $0.gold == assault.gold && $0.violent
         }) {
-            pendingReports.remove(at: open)
+            let report = pendingReports.remove(at: open)
+            dropHeldCrime(report.held)
+        } else if let held = heldCrimes.first(where: {
+            $0.faction == faction && $0.gold == assault.gold
+        }) {
+            dropHeldCrime(held)
         }
     }
 
@@ -84,6 +93,35 @@ extension CrimeCoordinator {
     }
 }
 
+/// One seen crime of the player that its faction still holds against them.
+nonisolated struct HeldCrime: Equatable, Sendable {
+    var faction: ReferenceKey
+    let gold: Int32
+    let victim: ReferenceKey?
+}
+
+extension CrimeCoordinator {
+    /// A crime that was withdrawn, taken back, or lost with its witnesses.
+    func dropHeldCrime(_ crime: HeldCrime) {
+        if let index = heldCrimes.firstIndex(of: crime) {
+            heldCrimes.remove(at: index)
+        }
+    }
+
+    /// Drops the crimes against `victim`. A faction that holds no other crime stops counting
+    /// the player as an enemy; its bounty stays.
+    func dropHeldCrimes(against victim: ReferenceKey) {
+        let factions = Set(heldCrimes.filter { $0.victim == victim }.map(\.faction))
+        heldCrimes.removeAll { $0.victim == victim }
+        for faction in factions where !heldCrimes.contains(where: { $0.faction == faction }) {
+            guards.forgive(faction)
+        }
+        if !factions.isEmpty {
+            refreshGuardHostility()
+        }
+    }
+}
+
 extension CrimeCoordinator {
     /// Tracks reported crimes until they settle.
     struct ReportSteps {
@@ -94,6 +132,9 @@ extension CrimeCoordinator {
                 outcome.gold > 0, let faction = outcome.faction,
                 !witnesses.isEmpty else { return }
             if event.perpetrator == .player {
+                owner.heldCrimes.append(
+                    HeldCrime(faction: faction, gold: outcome.gold, victim: event.victim)
+                )
                 owner.pendingReports.append(PendingCrimeReport(
                     faction: faction, gold: outcome.gold, violent: event.kind.isViolent,
                     witnesses: witnesses, victim: event.victim, crime: event.kind.storyCrimeType
@@ -148,6 +189,7 @@ extension CrimeCoordinator {
         }
 
         func erase(_ report: PendingCrimeReport, reporter: CrimeReporter) {
+            owner.dropHeldCrime(report.held)
             let crimeTexts = owner.crimeTexts
             let removed = min(
                 report.gold,

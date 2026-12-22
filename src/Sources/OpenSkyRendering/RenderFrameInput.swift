@@ -121,6 +121,8 @@ public struct RenderInstancePoses {
     public var fades: [UInt32: Float] = [:]
     /// The same for the weather's sky statics, kept apart so neither writer clears the other.
     public var skyStaticFades: [UInt32: Float] = [:]
+    /// The same for dead bodies a script moves.
+    public var bodyFades: [UInt32: Float] = [:]
 
     private(set) var revision = PoseRevision.unchanged
 

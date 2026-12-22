@@ -2,6 +2,7 @@
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics
+import OpenSkyRendering
 @testable import OpenSkyScriptAdapters
 import OpenSkyScripting
 import OpenSkyScriptingInterface
@@ -69,6 +70,37 @@ struct ScriptGameNativesTests {
         host.fakeStreamer.referenceEntryKeyResult = try FakeRuntimeStateWorld
             .referenceEntry(objectID: 0x20)
         #expect(natives.clearExtraArrows?(Self.actor) == 0)
+    }
+
+    /// The fade shows on the drawn body, and the end runs once it is gone.
+    @Test func aResetBodyFadesOutOnlyWhileItIsLoaded() throws {
+        let session = FakeGameSessionPort()
+        session.instancePoses = RenderInstancePoses()
+        host.gameSession = session
+        let fades = ScriptWorldAdapter(game: host, stage: nil).bodyFades
+        fades.fill(bridge: bridge)
+        let fadeOut = try #require(bridge.natives.actor.fadeOutBody)
+        var ends = 0
+        let refused = fadeOut(Self.actor) { ends += 1 }
+        #expect(!refused)
+        let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        let taken = fadeOut(Self.actor) { ends += 1 }
+        #expect(taken)
+        fades.advance(by: 0.25)
+        #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 0.5])
+        bridge.natives.actor.fadeBodyBackIn?(Self.actor)
+        let again = fadeOut(Self.actor) { ends += 1 }
+        #expect(again)
+        fades.advance(by: 0.5)
+        #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 1])
+        #expect(ends == 0)
+        fades.advance(by: 0.25)
+        #expect(ends == 1)
+        fades.advance(by: 0.5)
+        fades.advance(by: 0.5)
+        #expect(session.instancePoses.bodyFades.isEmpty)
+        #expect(ends == 1)
     }
 
     @Test func soundsAndPathsNeedTheirSession() {

@@ -13,7 +13,7 @@ import OpenSkySessionTesting
 final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBindingsHost,
     ScriptSessionBindingsHost, ScriptPlayerBindingsHost, ScriptReferenceBindingsHost,
     ScriptSoundBindingsHost, ScriptPhysicsBindingsHost, ScriptNodeBindingsHost,
-    ScriptSkyBindingsHost,
+    ScriptSkyBindingsHost, ScriptBodyFadeHost,
     ScriptFeatureBindingsHost
 {
     let fakeActorGraphs = FakeActorGraphPort()

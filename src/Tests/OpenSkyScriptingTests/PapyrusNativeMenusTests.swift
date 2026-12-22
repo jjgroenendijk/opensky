@@ -19,6 +19,7 @@ final class FakeMenuBridge: PapyrusMenuBridge {
     var races: [ReferenceKey: FormID] = [:]
     var voiceTypes: [FormID: FormID] = [:]
     var giftFilters: [FormID: FormID] = [:]
+    var flags: ActorBase.Flags?
     var wordSlots: [ReferenceKey: [ReferenceKey?]] = [:]
 
     func shoutWordSlots() -> [ReferenceKey: [ReferenceKey?]] {
@@ -73,7 +74,7 @@ final class FakeMenuBridge: PapyrusMenuBridge {
     }
 
     func recordFlags(ofBase base: FormID) -> ActorBase.Flags? {
-        nil
+        flags
     }
 
     func voiceType(ofBase base: FormID) -> FormID? {

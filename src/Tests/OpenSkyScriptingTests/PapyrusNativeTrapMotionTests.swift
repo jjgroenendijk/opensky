@@ -28,7 +28,7 @@ struct PapyrusNativeTrapMotionTests {
         #expect(trapWorld.motionTypes[fixture.key] == .dynamic)
     }
 
-    @Test func resetPassesTheTargetAndStaysAStubForAnActor() throws {
+    @Test func resetPassesTheTargetAndIsAStubWhenRefused() throws {
         let fixture = try Fixture.make()
         let trapWorld = FakeTrapWorld()
         fixture.session.bridge.ports.trapWorld = trapWorld

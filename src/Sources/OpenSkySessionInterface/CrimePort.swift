@@ -8,6 +8,8 @@ public protocol CrimePort: CrimeArrestSession {
     func clearPrison()
     /// A script stopped the combat of `key`, which ends its anger at the player.
     func endAlert(of key: ReferenceKey)
+    /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
+    func forgetCrimes(against victim: ReferenceKey)
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?

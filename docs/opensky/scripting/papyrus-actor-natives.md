@@ -29,6 +29,7 @@ dirty counts, and the save by the same path as any other change.
 | `bool IsWeaponDrawn()` | The melee draw state | [IsWeaponDrawn - Actor](https://www.creationkit.com/index.php?title=IsWeaponDrawn_-_Actor) |
 | `Kill(Actor akKiller = None)` | Empties health, then kills | [Kill - Actor](https://www.creationkit.com/index.php?title=Kill_-_Actor) |
 | `KillSilent(Actor akKiller = None)` | The same death, but the story manager gets no `KILL` event. `OnDying` and `OnDeath` still fire, because the wiki names only the kill event | [KillSilent - Actor](https://ck.uesp.net/wiki/KillSilent_-_Actor) |
+| `Reset(ObjectReference akTarget = None)` | Gives the actor its first state and place back, see [Reset](#reset) | [Reset - ObjectReference](https://ck.uesp.net/wiki/Reset_-_ObjectReference) |
 | `Resurrect()` | Clears the death latch and refills every actor value. A ragdoll keeps its pose until the cell reloads | [Resurrect - Actor](https://ck.uesp.net/wiki/Resurrect_-_Actor) |
 | `int GetCombatState()` | 0 not fighting, 1 fighting, 2 searching; a dead actor is 0 | [GetCombatState - Actor](https://ck.uesp.net/wiki/GetCombatState_-_Actor) |
 | `Actor GetCombatTarget()` | The player while the actor fights, because the combat loop fights the player alone. For the player, the actor the loop targets | [GetCombatTarget - Actor](https://ck.uesp.net/wiki/GetCombatTarget_-_Actor) |
@@ -64,6 +65,28 @@ and sends `OnDying` and `OnDeath`, but no body falls until the cell loads.
 Actor values are named by the vanilla table ([actor value
 names](../progression/actor-value-names.md)). A name outside it is a tallied failure that names the
 value, never a zero.
+
+## Reset
+
+`Reset` on an actor does its work inside the call, except for a loaded dead body with a target. It
+does not read the respawn flags, the encounter zone, or quest items, so it is separate from the
+[cell reset](../world/cell-reset.md). The rules are on
+[the Skyrim page](../../skyrim/world/cell-reset.md#a-script-reset-of-one-actor).
+
+- Dropping the stored inventory, death, and hostility gives the actor its first state: the next read
+  builds the inventory and the outfit from the record. The stored level roll is dropped too, but not
+  when a dead actor goes to a target.
+- `CrimeCoordinator.forgetCrimes` drops the crimes against the actor. `heldCrimes` tells whether a
+  faction still holds another crime of the player. If not, the player is no longer its enemy.
+- `GetDeadCount` counts the actors that are dead now. `deadCountChange` in the actor's script state
+  holds the difference that a `Reset` makes. Example: a bandit dies and is reset. Its base is not
+  Unique, so the change is +1 and the count stays 1.
+- `BodyFades` runs the fade of a loaded body. It moves the body in the update after the one that hid
+  it, and then fades the new body in once it is loaded.
+- An ash pile keeps its link to the actor. A write of the actor's enable state also goes to the
+  pile. A [cell reset](../world/cell-reset.md) of the actor disables and deletes the pile.
+
+On another object, `Reset` drops its moves, or takes the target's position and keeps its rotation.
 
 ## OnHit
 

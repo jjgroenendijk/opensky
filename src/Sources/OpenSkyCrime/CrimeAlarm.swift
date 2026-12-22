@@ -21,6 +21,10 @@ nonisolated public struct AlarmCrime: Equatable, Sendable {
     public let stolenCount: Int32
     /// The guard that took the crime. Then no other guard hears it.
     public internal(set) var takenBy: ReferenceKey?
+
+    var held: HeldCrime {
+        HeldCrime(faction: faction, gold: gold, victim: victim)
+    }
 }
 
 /// What a witness does after the decide step.
