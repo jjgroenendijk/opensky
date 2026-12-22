@@ -48,8 +48,9 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     /// The loaded cells' bounds, which the local map shows; nil before anything loaded.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
-    /// Loads the cloud model of the map the player's exterior worldspace shows, in place of
-    /// the held one. False when the session cannot tell it yet.
+    /// Loads the cloud model of the map the player sees, in place of the held one. Indoors
+    /// that is the map of the last exterior worldspace. False when the session cannot tell it
+    /// yet.
     func loadMapClouds() -> Bool
     var localMapFog: LocalMapFogState { get set }
     /// The local map's turn, in radians clockwise: the interior's `NorthMarker` heading,
@@ -118,8 +119,13 @@ public final class MapMenuCoordinator {
     private var lastFogCheck: (cell: CellSceneLocation, square: SIMD2<Int32>)?
     /// The player's place on the last frame outside, kept once they are inside.
     private var lastOutside: LastExteriorPlace?
-    /// The exterior worldspace whose map clouds are held.
+    /// A loaded game puts the player inside; until then the player still stands in the place
+    /// of the game before.
+    private var awaitsLoadedInterior = false
+    /// The worldspace whose map clouds are held: `defaultCloudsWorldspace` for a player inside
+    /// who was never outside. Nil before the first load.
     private var cloudsWorldspace: String?
+    private static let defaultCloudsWorldspace = ""
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
     private var localShowedAtLastClose = false
     /// The map closes once the fade overlay is black; keys wait until then.
@@ -146,6 +152,7 @@ public final class MapMenuCoordinator {
     /// Discovers markers near the player and clears fog under them.
     public func tick() {
         recordExteriorPlace()
+        loadMapCloudsIfDue()
         refreshQuestMarkersIfDue()
         guard mode == nil, let world, let player = world.playerPosition else { return }
         exploreFog(at: player)
@@ -179,14 +186,32 @@ public final class MapMenuCoordinator {
     /// door, a script, or the console (docs/skyrim/ui/world-map.md#the-player-marker).
     private func recordExteriorPlace() {
         guard let world else { return }
+        if world.exteriorWorldspace == nil {
+            awaitsLoadedInterior = false
+        }
+        guard !awaitsLoadedInterior else { return }
         if let worldspace = world.exteriorWorldspace, let position = world.playerPosition {
             lastOutside = LastExteriorPlace(worldspace: worldspace, position: position)
-            if cloudsWorldspace != worldspace, world.loadMapClouds() {
-                cloudsWorldspace = worldspace
-            }
         } else if let outside = lastOutside {
             world.lastExteriorPlace = outside
             lastOutside = nil
+        }
+    }
+
+    /// A loaded game brings its own last place outside, so the one of the game before goes.
+    public func gameLoaded(indoors: Bool) {
+        lastOutside = nil
+        awaitsLoadedInterior = indoors
+    }
+
+    /// The clouds load when the player is put into any cell, and stay until another
+    /// worldspace takes over (docs/skyrim/ui/world-map.md#map-clouds).
+    private func loadMapCloudsIfDue() {
+        guard let world, world.playerCell != nil else { return }
+        let worldspace = world.exteriorWorldspace ?? world.lastExteriorPlace?.worldspace
+            ?? Self.defaultCloudsWorldspace
+        if cloudsWorldspace != worldspace, world.loadMapClouds() {
+            cloudsWorldspace = worldspace
         }
     }
 

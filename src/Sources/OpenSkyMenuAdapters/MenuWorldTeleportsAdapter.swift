@@ -31,6 +31,7 @@ public protocol MenuWorldTeleportsHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
     var loadingScreens: any LoadingScreenPort { get }
+    var mapMenu: any MapMenuPort { get }
     var raceMenu: any RaceMenuPort { get }
     var ragdoll: any RagdollPort { get }
     var renderer: (any RendererPort)? { get }
@@ -68,6 +69,11 @@ extension MenuWorldTeleportsAdapter {
 
     /// A load puts the player back where the save was made, behind the loading screen.
     public func restorePlayerPlace(_ place: SavePlayerPlace) {
+        var indoors = false
+        if case .interior = place.cell {
+            indoors = true
+        }
+        game.mapMenu.gameLoaded(indoors: indoors)
         state.coverNextTeleport = true
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
             try game.agentWorld.teleportJob(to: place)
