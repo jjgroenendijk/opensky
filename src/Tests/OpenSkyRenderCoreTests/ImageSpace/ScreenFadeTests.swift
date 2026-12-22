@@ -40,10 +40,21 @@ struct ScreenFadeTests {
         fade.start(fadingOut: true, black: true, delay: 0, duration: 2)
         fade.advance(1)
         fade.start(fadingOut: false, black: true, delay: 1.5, duration: 1)
+        #expect(fade.cover == 1, "covered while the wait is left")
         fade.advance(0.5)
         #expect(abs(fade.cover - 0.5) < 0.0001)
         fade.advance(0.5)
         #expect(abs(fade.cover - 0.25) < 0.0001)
+    }
+
+    @Test func aFadeDuringAWaitStartsAnew() {
+        var fade = ScreenFade()
+        fade.start(fadingOut: true, black: true, delay: 2, duration: 1)
+        fade.advance(1)
+        fade.start(fadingOut: false, black: true, delay: 0, duration: 1)
+        #expect(fade.cover == 1)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.5) < 0.0001)
     }
 
     @Test func aFadeInShowsTheColourDuringItsWait() {

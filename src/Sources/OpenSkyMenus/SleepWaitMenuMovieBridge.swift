@@ -51,4 +51,9 @@ nonisolated public enum SleepWaitMenuMovieBridge: Sendable {
         runtime.callMovie("SetSleeping", atPath: menuPath, arguments: [.boolean(sleeping)])
         runtime.callMovie("SetCurrentTime", atPath: menuPath, arguments: [.string(date)])
     }
+
+    /// The movie adds `hours` to its slider and writes the number beside it.
+    static func moveSlider(by hours: Int, runtime: SWFMovieRuntime) {
+        runtime.callMovie("modifySliderValue", atPath: menuPath, arguments: [.integer(hours)])
+    }
 }

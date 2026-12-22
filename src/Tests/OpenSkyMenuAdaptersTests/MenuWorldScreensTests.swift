@@ -157,7 +157,7 @@ struct MenuWorldScreensTests {
         #expect(screens.restRefusal(sleeping: false, bed: nil) == nil)
         #expect(screens.gameDateText == nil)
         screens.passTime(hours: 2, sleeping: true)
-        #expect(host.fakeScripts.reportSleepCalls.isEmpty)
+        #expect(host.fakeScripts.reportSleepStopCalls.isEmpty)
     }
 
     @Test func restingCountsItsHoursOnTheJournal() {
@@ -167,15 +167,40 @@ struct MenuWorldScreensTests {
         session.gameTimeValue = RendererGameTime()
         host.gameSession = session
         screens.passTime(hours: 3, sleeping: true)
-        #expect(session.fadeToBlackCalls.map(\.length) == [FadeOverlayTimes.sleep])
-        #expect(host.fakeWorldState.incrementMiscStatCalls.isEmpty, "the hours wait for black")
-        MenuScreensWorldAdapter.RestAndLevel(owner: screens).passTime(hours: 3, sleeping: true)
+        #expect(session.fadeToBlackCalls.isEmpty, "the agent's rest has no fade")
+        #expect(session.updateWeatherCalls.count == 3 * RestTimeSteps.perHour)
         screens.passTime(hours: 2, sleeping: false)
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.name) == [
             "Hours Slept", "Hours Waiting"
         ])
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.amount) == [3, 2])
         #expect(host.fakePackages.placeActorsAtPackagePlacesCallCount == 2)
+    }
+
+    /// Script updates wait for the end; only a sleep fades and reports itself.
+    @Test func aSleepFadesAndReportsItsWishedEnd() {
+        let screens = MenuScreensWorldAdapter(game: host)
+        let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock()
+        session.gameTimeValue = RendererGameTime()
+        host.gameSession = session
+        screens.beginRest(hours: 24, sleeping: true)
+        #expect(session.fadeToBlackCalls.map(\.length) == [FadeOverlayTimes.sleep])
+        let start = host.fakeScripts.reportSleepStartCalls.first
+        #expect(start.map { abs($0.end - $0.start - 1) < 1e-3 } == true)
+        #expect(host.fakeSaveGames.autosaveCalls == [.rest])
+        screens.passRestStep()
+        #expect(session.updateWeatherCalls == [0])
+        #expect(host.fakeScripts.advanceRestStepCallCount == 0)
+        screens.endRest(hoursPassed: 0, sleeping: true, interrupted: true)
+        #expect(host.fakeScripts.advanceRestStepCallCount == 1)
+        #expect(host.fakeScripts.reportSleepStopCalls == [true])
+        #expect(session.fadeFromBlackCalls.map(\.length) == [FadeOverlayTimes.sleep])
+        screens.beginRest(hours: 1, sleeping: false)
+        screens.endRest(hoursPassed: 1, sleeping: false, interrupted: false)
+        #expect(session.fadeToBlackCalls.count == 1)
+        #expect(host.fakeScripts.reportSleepStartCalls.count == 1)
+        #expect(host.fakeSaveGames.autosaveCalls == [.rest, .wait])
     }
 
     @Test func guidesReadMessagesAndTrainers() {

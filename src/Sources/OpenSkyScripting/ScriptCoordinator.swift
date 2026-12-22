@@ -121,8 +121,12 @@ public final class ScriptCoordinator {
     }
 
     /// The player slept from `start` to `end`, in game days passed; time has already passed.
-    public func reportSleep(start: Double, end: Double) {
-        bridge?.world?.scriptEvents.queueSleepEvents(start: start, end: end)
+    public func reportSleepStart(start: Double, end: Double) {
+        bridge?.world?.scriptEvents.queueSleepStart(start: start, end: end)
+    }
+
+    public func reportSleepStop(interrupted: Bool) {
+        bridge?.world?.scriptEvents.queueSleepStop(interrupted: interrupted)
     }
 
     /// The renderer gates `delta`, so a menu-paused frame advances nothing.
@@ -132,8 +136,8 @@ public final class ScriptCoordinator {
         _ = runtime?.scriptEvents.advance(delta: delta, gameClock: world?.gameClock)
     }
 
-    /// One script step after a rest moved the clock, so game-time timers and
-    /// `WaitGameTime` see the new hour. A zero delta alone runs no step.
+    /// One script step after a rest ended, so game-time timers and `WaitGameTime` see the
+    /// new hour. A zero delta alone runs no step.
     public func advanceRestStep() {
         advance(delta: 0)
         _ = runtime?.scriptEvents.stepFixed(gameClock: world?.gameClock)

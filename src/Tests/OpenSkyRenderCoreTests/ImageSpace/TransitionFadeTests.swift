@@ -56,10 +56,26 @@ struct TransitionFadeTests {
         fade.fadeOut(length: 1)
         fade.advance(0.5)
         fade.fadeIn(hold: hold, length: 1)
+        #expect(left == 0 || fade.cover == 1, "black while hold is left")
         fade.advance(left)
         #expect(abs(fade.cover - 0.5) < 0.001)
         fade.advance(0.5)
         #expect(abs(fade.cover - 0.25) < 0.001)
+    }
+
+    /// At exactly clear or black the overlay jumps to the new fade's start value.
+    @Test func aFadeAtItsOwnEndStartsAnew() {
+        var fade = TransitionFade()
+        fade.fadeOut(hold: 1, length: 1)
+        fade.advance(0.5)
+        fade.fadeIn(hold: 1, length: 1)
+        #expect(fade.cover == 1)
+        fade.advance(0.75)
+        #expect(fade.cover == 1, "the hold starts again")
+        fade.fadeOut(length: 1)
+        #expect(fade.cover == 0)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.5) < 0.001)
     }
 
     @Test func aFadeFromFullBlackHoldsItsWholeTime() {

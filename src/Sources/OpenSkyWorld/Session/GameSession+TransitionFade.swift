@@ -4,7 +4,7 @@
 import OpenSkyRenderCore
 
 extension GameSession {
-    /// Fades the overlay to black, then runs `action` once it is black. A later call replaces
+    /// Fades the overlay to black, then runs `action` once it is black. A later fade drops
     /// a waiting action.
     public func fadeToBlack(
         hold: Float = 0, length: Float, then action: (@MainActor () -> Void)? = nil
@@ -16,10 +16,13 @@ extension GameSession {
 
     /// Clears the overlay and closes it; a closed overlay stays closed.
     public func fadeFromBlack(hold: Float = 0, length: Float) {
+        guard imageSpace.transitionFade.isOpen else { return }
+        afterFadeToBlack = nil
         imageSpace.transitionFade.fadeIn(hold: hold, length: length)
     }
 
     public func cutToBlack() {
+        afterFadeToBlack = nil
         imageSpace.transitionFade.cutToBlack()
     }
 

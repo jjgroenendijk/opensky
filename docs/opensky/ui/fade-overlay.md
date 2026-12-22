@@ -16,6 +16,7 @@ OpenSky draws the door and load fades with the loading screen cover
 `openskycli game state frame` shows `screenFade.open` while any of them is open, and `holdsInput`
 while it drops the player's input. Wait opens no fade.
 
-A sleep and a fast travel wait under the black: the hours pass, or the travel starts, once the
-fade out ends. The map closes the same way after Cancel. The skills menu opens the same way: it
+A fast travel waits under the black: it starts once the fade out ends. The hours of a sleep start with
+the fade ([passing time](../world/sleep-wait.md#passing-time)). The map closes under the black after
+Cancel. The skills menu opens the same way: it
 joins the menu stack once the fade out ends.

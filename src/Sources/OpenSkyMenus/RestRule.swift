@@ -97,14 +97,46 @@ nonisolated public struct RestContext: Equatable, Sendable {
     public init() {}
 }
 
-/// The game hours at which a rest of `hours` stops to update the world.
+/// The game time one step of a rest passes.
 nonisolated public enum RestTimeSteps {
-    public static let stepHours = 0.25
+    public static let stepSeconds = 900.0
+    public static let perHour = 4
+}
 
-    /// Ends of each step since the start, the last one exactly `hours`.
-    public static func steps(hours: Int) -> [Double] {
-        let count = Int((Double(max(0, hours)) / stepHours).rounded(.up))
-        return (0 ..< count).map { Swift.min(Double($0 + 1) * stepHours, Double(hours)) }
+/// The hours a rest still has to pass. Each waits 1 s of frame time, then takes its steps
+/// one a frame (docs/skyrim/world/sleep-wait.md#passing-time).
+nonisolated struct RestCountdown: Equatable, Sendable {
+    enum Tick: Equatable, Sendable {
+        case waiting
+        /// One step of game time is due; `endsHour` on the last one of an hour.
+        case step(endsHour: Bool)
+    }
+
+    static let secondsPerHour = 1.0
+
+    let hours: Int
+    private(set) var hoursLeft: Int
+    private var counter = 0.0
+    private var stepsDone = 0
+
+    init(hours: Int) {
+        self.hours = hours
+        hoursLeft = hours
+    }
+
+    var hoursPassed: Int {
+        hours - hoursLeft
+    }
+
+    mutating func advance(_ seconds: Double) -> Tick {
+        counter += seconds
+        guard hoursLeft > 0, counter >= Self.secondsPerHour else { return .waiting }
+        stepsDone += 1
+        guard stepsDone == RestTimeSteps.perHour else { return .step(endsHour: false) }
+        stepsDone = 0
+        counter = 0
+        hoursLeft -= 1
+        return .step(endsHour: true)
     }
 }
 

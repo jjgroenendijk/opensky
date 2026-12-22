@@ -13,7 +13,10 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
     private var target: Float = 0
     private var delay: Float = 0
     private var duration: Float = 0
+    /// Seconds since the first of the fades that ran into each other.
     private var elapsed: Float = 0
+    /// Where `elapsed` stood when the wait ended.
+    private var rampStart: Float = 0
     /// A fade with no duration never runs, so its overlay stays open at its start until a
     /// later fade ends.
     private var holdsOpen = false
@@ -22,17 +25,19 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
 
     /// A fade in starts covered, so its wait shows the colour, as the wiki example says. A
     /// fade started while one is part way goes on from the current cover, and its wait counts
-    /// from the start of the earlier fade (docs/skyrim/ui/fade-overlay.md).
+    /// from the start of the earlier fade. At clear or covered it starts anew
+    /// (docs/skyrim/ui/fade-overlay.md).
     public mutating func start(fadingOut: Bool, black: Bool, delay: Float, duration: Float) {
-        let wasOpen = isOpen
         colour = black ? .zero : SIMD3(repeating: 1)
         let isPartWay = isRunning && cover > 0 && cover < 1
-        self.delay = max(0, Self.seconds(delay) - (isPartWay ? elapsed : 0))
+        self.delay = Self.seconds(delay)
         self.duration = Self.seconds(duration)
-        elapsed = 0
+        elapsed = isPartWay ? elapsed : 0
+        rampStart = max(elapsed, self.delay)
         holdsOpen = self.duration == 0
-        from = holdsOpen ? (fadingOut ? 0 : 1) : wasOpen || fadingOut ? cover : 1
-        target = holdsOpen ? from : fadingOut ? 1 : 0
+        let start: Float = fadingOut ? 0 : 1
+        from = isPartWay && !holdsOpen ? cover : start
+        target = holdsOpen ? start : 1 - start
         cover = from
         advance(0)
     }
@@ -40,12 +45,18 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
     public mutating func advance(_ deltaTime: Float) {
         guard !holdsOpen else { return }
         elapsed += Self.seconds(deltaTime)
-        cover = isOpen ? simd_mix(from, target, simd_clamp((elapsed - delay) / duration, 0, 1)) : 0
+        if !isOpen {
+            cover = 0
+        } else if elapsed < delay {
+            cover = 1 - target
+        } else {
+            cover = simd_mix(from, target, simd_clamp((elapsed - rampStart) / duration, 0, 1))
+        }
     }
 
     /// Whether the fade still changes the cover.
     public var isRunning: Bool {
-        !holdsOpen && elapsed < delay + duration
+        !holdsOpen && elapsed < rampStart + duration
     }
 
     /// Whether the fade overlay is open: from the start, the wait included, to the end of the
