@@ -12,6 +12,8 @@ nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItem
     public var hiddenItems: Set<FormID> = []
     public var scriptAddItemCalls: [ScriptAddItemCall] = []
     public var scriptAddItemResult = false
+    public var scriptDressAfterAddCalls: [ReferenceKey] = []
+    public var scriptDressAfterAddResult: InventoryResult<Bool>?
     public var scriptBaselineInventoryCalls: [ReferenceKey] = []
     public var scriptBaselineInventoryResult: ReferenceInventoryState?
     public var scriptDropObjectCalls: [ScriptDropObjectCall] = []
@@ -133,6 +135,14 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func scriptAddItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool {
         scriptAddItemCalls.append(ScriptAddItemCall(item: item, count: count, key: key))
         return scriptAddItemResult
+    }
+
+    public func scriptDressAfterAdd(on key: ReferenceKey) -> InventoryResult<Bool> {
+        scriptDressAfterAddCalls.append(key)
+        guard let scriptDressAfterAddResult else {
+            preconditionFailure("FakeInventoryScriptItemsPort.scriptDressAfterAdd has no result")
+        }
+        return scriptDressAfterAddResult
     }
 
     public func scriptBaselineInventory(of key: ReferenceKey) -> ReferenceInventoryState? {

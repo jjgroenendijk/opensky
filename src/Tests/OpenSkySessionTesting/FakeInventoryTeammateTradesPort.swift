@@ -14,6 +14,8 @@ nonisolated public final class FakeInventoryTeammateTradesPort: InventoryTeammat
     public var teammateRefusalResult: TeammateTradeText?
     public var redressCalls: [(teammate: InventoryHolder, item: FormID)] = []
     public var redressResult = false
+    public var giftMovedCalls: [GiftMovedCall] = []
+    public var dressBareActorsCalls: [[ReferenceKey]] = []
 
     public init() {}
 }
@@ -31,6 +33,22 @@ extension FakeInventoryTeammateTradesPort {
                 "item: " + String(describing: item),
                 "count: " + String(describing: count),
                 "teammate: " + String(describing: teammate)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct GiftMovedCall: CustomStringConvertible {
+        public let item: FormID
+        public let actor: InventoryHolder
+        public let giving: Bool
+        public let wornBefore: [FormID]
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "actor: " + String(describing: actor),
+                "giving: " + String(describing: giving),
+                "wornBefore: " + String(describing: wornBefore)
             ].joined(separator: ", ")
         }
     }
@@ -69,5 +87,20 @@ nonisolated extension FakeInventoryTeammateTradesPort {
     public func redress(_ teammate: InventoryHolder, after item: FormID) -> Bool {
         redressCalls.append((teammate: teammate, item: item))
         return redressResult
+    }
+
+    public func giftMoved(
+        _ item: FormID, with actor: InventoryHolder, giving: Bool, wornBefore: [FormID]
+    ) {
+        giftMovedCalls.append(GiftMovedCall(
+            item: item,
+            actor: actor,
+            giving: giving,
+            wornBefore: wornBefore
+        ))
+    }
+
+    public func dressBareActors(_ keys: [ReferenceKey]) {
+        dressBareActorsCalls.append(keys)
     }
 }

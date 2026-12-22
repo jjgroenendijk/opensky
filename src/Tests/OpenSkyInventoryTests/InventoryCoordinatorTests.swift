@@ -488,6 +488,9 @@ extension InventoryCoordinatorTests {
         var revealedTo: [ReferenceKey] = []
         var questItems: Set<FormID> = []
         var hidesQuestItems = false
+        var teammates: Set<ReferenceKey> = []
+        var deadActors: Set<ReferenceKey> = []
+        var fighters: Set<ReferenceKey> = []
 
         func questItemBases() -> Set<FormID> {
             questItems

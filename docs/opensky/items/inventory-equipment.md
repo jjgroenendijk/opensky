@@ -8,7 +8,8 @@ tags: [engine, inventory, equipment, app-ui]
 
 # Inventory and equipment
 
-The game's rules for what an NPC wears, hands, and carry weight are on [the Skyrim page](../../skyrim/items/inventory-equipment.md).
+The game's rules for what an NPC wears, hands, and carry weight are on [the Skyrim
+page](../../skyrim/items/inventory-equipment.md).
 
 This page covers how the item systems work together as one game loop: walk to an item, take it,
 open a container, move items, equip, buy, sell, drop, save, and load. The parts are on their own
@@ -101,12 +102,25 @@ map per actor would be a second structure to keep in step, for no gain.
 
 ## What an NPC wears
 
-OpenSky runs the routine after a trade with a follower, and builds every NPC's starting set from it:
-its outfit and its best carried weapon ([carried items](../actors/actor-resolution.md#carried-items)).
+`InventoryCoordinator.GearRoutine` dresses an NPC. The starting set of an untouched NPC comes from
+the same picks: its outfit and its best carried weapon
+([carried items](../actors/actor-resolution.md#carried-items)). A reset or respawn drops the stored
+inventory, so it gives that set again.
 
-After a trade, `TeammateGearScorer` gives each held item its numbers for that follower: the armour
+| Moment | Where |
+| --- | --- |
+| Armour or a weapon that is not bound moves between the player and a teammate | The trade menu, the gift menu, and the script item natives |
+| A script adds an item to a living NPC, or takes one it wore | The script item natives |
+| A script changes the outfit | `scriptSetOutfit` |
+| A cell loads with a living actor that wears nothing | `CellAttachStep.bareActors` |
+
+A pickpocket or a gift from an actor that is no teammate does not run the routine. The actor then
+only takes its best remaining weapon when its weapon hand is empty. `RemoveAllItems` does the same.
+Any held item of the outfit counts as a held piece.
+
+For each run, `TeammateGearScorer` gives each held item its numbers for that actor: the armour
 rating with temper, skill, and perks, the skill factor of a weapon, and the gold value. The catalog
-then only compares numbers. The items of the follower's own records come first; anything else counts
+then only compares numbers. The items of the actor's own records come first; anything else counts
 as given.
 
 ## Budgets

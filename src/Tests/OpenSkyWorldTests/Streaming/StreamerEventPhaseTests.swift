@@ -25,8 +25,8 @@ struct StreamerEventPhaseTests {
     /// read their references.
     @Test func cellResetPreparesBeforeTheScriptsAttachAndQueuesAfter() {
         #expect(CellAttachStep.allCases == [
-            .resetPrepare, .leveledRolls, .lockList, .scripts, .resetEnqueue, .audio,
-            .agentEvents
+            .resetPrepare, .leveledRolls, .bareActors, .lockList, .scripts, .resetEnqueue,
+            .audio, .agentEvents
         ])
         #expect(CellDetachStep.allCases == [.scripts, .reset, .audio, .agentEvents])
     }

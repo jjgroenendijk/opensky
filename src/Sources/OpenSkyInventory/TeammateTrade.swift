@@ -75,56 +75,35 @@ extension InventoryCoordinator.TeammateTrades {
 
     /// How many copies of each item the follower's default outfit gives it.
     public func teammateOutfit(of teammate: InventoryHolder) -> [FormID: Int32] {
-        let outfit = coordinator.runtime?.inventory.baseline(of: teammate).equipped ?? []
-        return outfit.reduce(into: [:]) { counts, item in counts[item, default: 0] += 1 }
+        let outfit = coordinator.runtime.map {
+            coordinator.gearRoutine.defaultOutfit(of: teammate, in: $0.inventory)
+        }
+        return (outfit ?? []).reduce(into: [:]) { counts, item in counts[item, default: 0] += 1 }
     }
 
-    /// The gear routine after `item` moved between the player and `teammate`. Armour or a
-    /// weapon makes the follower take off what no script locked on, put its outfit back on,
-    /// then wear the best armour per slot and its best weapon. False when nothing ran.
+    /// The gear routine after `item` moved between the player and `teammate`. Only armour or
+    /// a weapon that is not bound runs it. False when nothing ran.
     @discardableResult
     public func redress(_ teammate: InventoryHolder, after item: FormID) -> Bool {
-        guard
-            let equipment = coordinator.equipment,
-            let family = equipment.inventory.baselines.items.definition(item)?.family,
-            family == .armor || family == .weapon
-        else { return false }
-        let inventory = equipment.inventory
-        let outfit = inventory.inventory(of: teammate).outfit.flatMap {
-            inventory.baselines.outfitStacks($0, roll: inventory.roll(of: teammate))?.map(\.item)
-        } ?? inventory.baseline(of: teammate).equipped
-        for piece in outfit where inventory.count(of: piece, in: teammate) == 0 {
-            _ = attempt { try inventory.add(piece, count: 1, to: teammate) }
-        }
-        let locked = equipment.removalLocks(on: teammate)
-        let wear = gear(for: teammate, inventory: inventory, locked: locked)
-        equipment.unequipAll(on: teammate, keeping: locked)
-        for piece in wear {
-            _ = attempt { try equipment.equip(piece, on: teammate) }
-        }
+        guard coordinator.gearRoutine.isTradedGear(item) else { return false }
+        coordinator.gearRoutine.run(on: teammate, isTeammate: true)
         return true
     }
 
-    private func gear(
-        for teammate: InventoryHolder, inventory: InventoryRuntime, locked: [FormID]
-    ) -> [FormID] {
-        let held = InventoryCoordinator.TeammateGearScorer(
-            world: coordinator.world, inventory: inventory,
-            settings: coordinator.gearScore, teammate: teammate
-        ).heldGear()
-        let baselines = inventory.baselines
-        let catalog = baselines.equipment
-        let lockedSlots = locked.reduce(into: BodySlots()) {
-            $0.formUnion(catalog.occupancy(of: $1).slots)
-        }
-        let armour = catalog.teammateArmour(held, locked: lockedSlots)
-        var choice: (preference: WeaponPreference?, rule: RaceWeaponRule) = (nil, .any)
-        if case let .actor(base) = teammate.owner {
-            choice = baselines.weaponChoice(ofActor: base, roll: inventory.roll(of: teammate))
-        }
-        return armour + catalog.weaponPicks(
-            worn: locked + armour, held: held, preference: choice.preference, rule: choice.rule
+    /// The gear routine after a gift moved `item` between the player and `actor`, which wore
+    /// `wornBefore`. A teammate dresses again; another actor only takes its next best weapon.
+    public func giftMoved(
+        _ item: FormID, with actor: InventoryHolder, giving: Bool, wornBefore: [FormID]
+    ) {
+        coordinator.gearRoutine.itemsMoved(
+            [item], from: giving ? .player : actor, to: giving ? actor : .player,
+            wornBefore: giving ? [] : wornBefore
         )
+    }
+
+    /// Dresses each actor of `keys` that wears nothing, as its cell loads.
+    public func dressBareActors(_ keys: [ReferenceKey]) {
+        coordinator.gearRoutine.dressBare(keys)
     }
 
     private func outfitCount(of item: FormID, on teammate: InventoryHolder) -> Int32 {

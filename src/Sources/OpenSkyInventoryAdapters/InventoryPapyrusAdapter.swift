@@ -27,7 +27,10 @@ public struct InventoryPapyrusAdapter {
 
 extension InventoryPapyrusAdapter {
     public func addItem(_ item: FormID, count: Int32, to holder: ReferenceKey) -> Bool {
-        game.inventory.scriptItems.scriptAddItem(item, count: count, to: holder)
+        let items = game.inventory.scriptItems
+        guard items.scriptAddItem(item, count: count, to: holder) else { return false }
+        _ = InventoryCommandRunner(game: game).run(items.scriptDressAfterAdd(on: holder))
+        return true
     }
 
     public func removeItem(

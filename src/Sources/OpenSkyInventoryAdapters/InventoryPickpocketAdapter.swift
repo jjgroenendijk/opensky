@@ -1,3 +1,4 @@
+import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyConditions
@@ -73,6 +74,16 @@ extension InventoryPickpocketAdapter {
                 game.scripts.bridge?.updateScriptedState(of: key) { $0.setForm(name, nil) }
             }
         }
+    }
+
+    func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: key)
+            .flag(ScriptedStateName.playerTeammate) == true
+    }
+
+    /// The stored death, so it answers for an actor whose body is not built yet.
+    func isDead(_ key: ReferenceKey) -> Bool {
+        game.worldState.component(ActorDeathState.self, for: key)?.isDead == true
     }
 
     func pickpocketSkill(of key: ReferenceKey) -> Float? {
