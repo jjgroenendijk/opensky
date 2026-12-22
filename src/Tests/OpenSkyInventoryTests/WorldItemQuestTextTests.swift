@@ -66,13 +66,17 @@ struct WorldItemQuestTextTests {
             == [FormID(0x200)])
     }
 
-    @Test func aPlainReferenceBringsAPlainCopy() throws {
+    @Test func aPlainReferenceBringsACopyThatOnlyNamesIt() throws {
         let harness = try World.harness(entries: [
             World.entry(formID: World.looseItem, base: Self.item)
         ])
         try harness.runtime.take(
             World.interaction(reference: World.looseItem, base: Self.item, action: .take)
         )
-        #expect(harness.runtime.inventory.copies(of: Self.item, in: .player) == [.plain])
+        let copies = harness.runtime.inventory.copies(of: Self.item, in: .player)
+        #expect(copies.map(\.kind) == [.plain])
+        #expect(copies.first?.reference?.key == .plugin(
+            name: "skyrim.esm", objectID: World.looseItem.objectID
+        ))
     }
 }

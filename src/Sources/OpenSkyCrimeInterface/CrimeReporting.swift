@@ -2,6 +2,7 @@
 // OpenSkyCrime conforms, and the composition root hands it over as this protocol.
 
 public import OpenSkyFormatsESM
+public import OpenSkyInventoryInterface
 
 /// Judges ownership, reports crimes, and reads and writes the player's bounty.
 @MainActor
@@ -14,6 +15,14 @@ public protocol CrimeReporting: AnyObject {
     func verdict(
         on reference: ReferenceKey, item: FormID?, by actor: ReferenceKey
     ) -> OwnershipVerdict
+
+    /// Whether `actor` taking a copy of `item` that `owner` owns would be theft.
+    func copyVerdict(
+        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+    ) -> OwnershipVerdict
+
+    /// The owner on the reference itself, which stays on the item in an inventory.
+    func ownOwner(of reference: ReferenceKey) -> ItemOwner?
 
     /// Reports a theft, run past the witnesses.
     @discardableResult

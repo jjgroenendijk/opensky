@@ -26,18 +26,23 @@ public struct InventoryPapyrusAdapter {
 }
 
 extension InventoryPapyrusAdapter {
-    public func addItem(_ item: FormID, count: Int32, to holder: ReferenceKey) -> Bool {
+    public func addItem(
+        _ source: ScriptItemSource, count: Int32, to holder: ReferenceKey
+    ) -> [InventoryStack]? {
         let items = game.inventory.scriptItems
-        guard items.scriptAddItem(item, count: count, to: holder) else { return false }
-        _ = InventoryCommandRunner(game: game).run(items.scriptDressAfterAdd(on: holder))
-        return true
+        guard let added = items.scriptAdd(source, count: count, to: holder) else { return nil }
+        if !added.isEmpty {
+            _ = InventoryCommandRunner(game: game).run(items.scriptDressAfterAdd(on: holder))
+        }
+        return added
     }
 
     public func removeItem(
-        _ item: FormID, count: Int32, from holder: ReferenceKey, to other: ReferenceKey?
-    ) -> Bool {
-        InventoryCommandRunner(game: game).run(game.inventory.scriptItems.scriptRemoveItem(
-            item,
+        _ source: ScriptItemSource, count: Int32, from holder: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> [InventoryStack]? {
+        InventoryCommandRunner(game: game).run(game.inventory.scriptItems.scriptRemove(
+            source,
             count: count,
             from: holder,
             to: other

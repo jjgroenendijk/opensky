@@ -10,6 +10,7 @@ import Foundation
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyInventory
+import OpenSkyInventoryInterface
 import OpenSkyWorldState
 import Testing
 
@@ -30,6 +31,14 @@ struct CrimeTheftHookTests {
 
         func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
             owners[key]
+        }
+
+        func crimeOwner(of _: ItemOwner) -> ReferenceOwner? {
+            nil
+        }
+
+        func ownOwner(of _: ReferenceKey) -> ItemOwner? {
+            nil
         }
 
         func crimeFaction(in cell: CellSceneLocation?) -> ReferenceKey? {

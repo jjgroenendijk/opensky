@@ -5,11 +5,16 @@ public import OpenSkyInventoryInterface
 
 /// What the item natives reach. Items are load-order FormIDs.
 public protocol PapyrusInventoryBridge: AnyObject {
-    func addItem(_ item: FormID, count: Int32, to holder: ReferenceKey) -> Bool
-    /// Moves the items into `other` when it is not nil.
+    /// The stacks that went in; nil when the call cannot work.
+    func addItem(
+        _ source: ScriptItemSource, count: Int32, to holder: ReferenceKey
+    ) -> [InventoryStack]?
+    /// Moves the items into `other` when it is not nil. The stacks that left; nil when the
+    /// call cannot work.
     func removeItem(
-        _ item: FormID, count: Int32, from holder: ReferenceKey, to other: ReferenceKey?
-    ) -> Bool
+        _ source: ScriptItemSource, count: Int32, from holder: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> [InventoryStack]?
     func removeAllItems(
         from holder: ReferenceKey, to other: ReferenceKey?, removeQuestItems: Bool
     ) -> Bool
