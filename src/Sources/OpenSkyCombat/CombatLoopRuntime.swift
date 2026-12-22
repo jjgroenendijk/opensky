@@ -99,6 +99,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var musicState = CombatMusicState()
     /// Actors that fight for a commander, keyed by actor. See `CombatAllyRule`.
     public internal(set) var commanders: [ReferenceKey: ReferenceKey] = [:]
+    /// The living actors under Frenzy at the last step.
+    var frenzied: Set<ReferenceKey> = []
     /// Who each engaged actor fought at the last step.
     public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:]
     /// The hand of each actor's swing in progress, and how many swings it started.

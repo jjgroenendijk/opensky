@@ -123,6 +123,9 @@ unless it counts that target an Ally or a Friend.
 - An actor that fights the player picks the nearest of the player, the player's allies it has seen,
   and its NPC foe. While it has a foe, a player it has not detected does not pull it away.
 - The player is in combat only while an actor fights the player or the player's allies.
+- `settleFrenzy` ends an actor's fight as its Frenzy starts and as it ends, by [the game's
+  rule](../../skyrim/magic/archetypes.md#influence). At the end, an attacker of that actor with no
+  other foe leaves combat too.
 - `openskycli game state actors` shows each actor's combat `target`.
 
 The range is an OpenSky value.
