@@ -169,6 +169,20 @@ taper curve is always 0". The taper duration still makes it last longer. So a he
 its full modifier for the whole taper duration, then hands it back. A constant effect has no
 duration, so it has no taper.
 
+## Active effects in a save
+
+A save keeps every active effect on an actor, also the constant ones of abilities and worn items. It
+holds the elapsed time, the duration, the caster, the source item, the effect number, and a mark
+that the effect has started. So after a load:
+
+- The effect goes on, and it is not a new one. Its script keeps its variables, state, registrations,
+  and waiting calls. `OnInit` and `OnEffectStart` are not sent again.
+- An effect that cannot be built again is dropped with its script. This happens when its spell or
+  effect is gone, or when the effect has another archetype.
+- An actor that is not in the save gets new effects with their start events.
+
+What the load does to worn items is on [item enchantments](item-enchantments.md#a-worn-item).
+
 ## Hit notices
 
 When the player's spell lands on a named actor:

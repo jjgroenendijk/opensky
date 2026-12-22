@@ -83,6 +83,56 @@ opcode table; a call opcode adds a variadic count. A stack owner of type `QuestS
 `ScenePhaseResults`, `SceneActionResults`, or `SceneResults` has a fixed tail. The
 `QuestStage` tail is 6 bytes.
 
+The frame holds the instructions of its function. When the game's own script file has changed, the
+waiting call still runs the saved instructions to their end.
+
+The table also holds the state of each waiting call: the time left, the animation, the path, the
+quest start or stage, or the sound.
+
+## What a load restores
+
+The rules are the same for script variables and for the local variables of a waiting call.
+
+| Value | After the load |
+| --- | --- |
+| Int, Float, Bool, String | Kept |
+| Array | Kept. Two variables that shared one array still share it |
+| Placed reference, base form, quest | Found by its form ID |
+| Alias | Found by its quest and alias number |
+| Magic effect | Found by its actor and effect number |
+| Script of an inventory item | Found by its holder and item number |
+| Form made in play | Kept when the save holds the form |
+| Deleted reference | Kept while the save still has it, else `None` |
+| Number from `Sound.Play` | The Int is kept, but it names no sound any more |
+
+An object or array that is not found becomes `None`. The game logs it and goes on.
+
+- A saved instance does not get `OnInit` again. A script that is new in the load order gets a new
+  instance and `OnInit`.
+- An instance that was cut from its object, but that a variable or a running call still holds, is
+  saved too.
+- When a script file is gone, its instance is not made. The game logs it, and the load goes on.
+- Variables are matched by name. A saved variable that the script no longer has is skipped. A
+  variable that the save lacks keeps its default or its property value.
+- A script part that is marked as invalid is ignored as a whole. A script part with a version above
+  the known one is refused.
+
+### Waiting calls
+
+| Call | After the load |
+| --- | --- |
+| `Utility.Wait`, `Utility.WaitMenuMode` | Goes on for the time that was left. A saved time above 86,400 s becomes 1 s |
+| `Utility.WaitGameTime` | Goes on to the same game time |
+| Wait for an animation | Set up again when the reference has its 3D. Without 3D the call returns `false`, and registered events get `OnAnimationEventUnregistered` |
+| `TranslateTo` | [The move](../scripting/papyrus-translation.md) goes on from the same point |
+| Wait for a path to a reference | Goes on |
+| Wait for a quest start, a stage, or fragments | Goes on |
+| `Sound.PlayAndWait` | The wait is in the save |
+| `Message.Show` | The box is not saved, and nothing brings it back. Normally the player cannot save while it is open |
+
+Queued calls such as `MoveTo` and `Enable` are saved in their queue. A waiting call is thrown away
+when its script is gone or when a local variable has the wrong type. Its locks are freed then.
+
 ## Confirmed on real data
 
 22 saves ([ESS](ess.md#confirmed-on-real-data)) have header 6, a `uint32` string count, `uint32`
