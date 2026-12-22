@@ -262,6 +262,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// True while the actor plays either half of a kill move.
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool
 
+    /// True while the actor uses furniture, or sits down or stands up.
+    func combatUsesFurniture(_ actor: ReferenceKey) -> Bool
+
     /// The actors whose AI package holds the weapon drawn now.
     func combatPackageWeaponDrawnActors() -> Set<ReferenceKey>
 

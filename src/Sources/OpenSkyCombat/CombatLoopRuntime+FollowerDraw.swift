@@ -20,26 +20,26 @@ extension CombatLoopRuntime.WeaponReadiness {
         guard world.combatPlayerWeaponOut else { return [] }
         let player = world.combatPlayer.feet
         return Set(world.combatActors().filter { actor in
-            actor.key != .player && !actor.isDead && FollowerDrawRule.draws(
-                playerWeaponOut: true, isTeammate: world.combatIsTeammate(actor.key),
-                distance: simd_distance(actor.feet, player),
-                limit: owner.combatAI.teammateDrawDistance
-            )
+            actor.key != .player && !actor.isDead && !world.combatUsesFurniture(actor.key)
+                && FollowerDrawRule.draws(
+                    playerWeaponOut: true, isTeammate: world.combatIsTeammate(actor.key),
+                    distance: simd_distance(actor.feet, player),
+                    limit: owner.combatAI.teammateDrawDistance
+                )
         }.map(\.key))
     }
 
-    /// A follower with no weapon out takes its best one before it draws. The choice has no
-    /// target, so no distance term counts; the held weapon wins a tie.
+    /// A follower whose hands hold no weapon takes its best one before it draws. The choice
+    /// has no target, so no distance counts; the higher gold value wins a tie.
     func equipBestWeapon(of key: ReferenceKey, world: any CombatLoopWorld) {
-        let style = owner.styleTuning(of: key) ?? .neutral
         let carried = world.combatCarriedWeapons(of: key)
-        let held = carried.filter(\.isEquipped)
-            .map { CombatWeaponChoice.baseScore($0, style: style) }.max() ?? 0
+        guard !carried.contains(where: \.isEquipped) else { return }
+        let style = owner.styleTuning(of: key) ?? .neutral
         let best = carried
-            .map { (item: $0.item, score: CombatWeaponChoice.baseScore($0, style: style)) }
-            .max { $0.score < $1.score }
-        if let best, best.score > held {
-            _ = world.equipCombatWeapon(best.item, on: key)
+            .map { ($0, CombatWeaponChoice.baseScore($0, style: style)) }
+            .max { ($0.1, $0.0.value) < ($1.1, $1.0.value) }
+        if let (weapon, score) = best, score > 0 {
+            _ = world.equipCombatWeapon(weapon.item, on: key)
         }
     }
 }

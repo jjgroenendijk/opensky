@@ -119,6 +119,10 @@ extension NoCasterCombatWorld {
         false
     }
 
+    public func combatUsesFurniture(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
         []
     }

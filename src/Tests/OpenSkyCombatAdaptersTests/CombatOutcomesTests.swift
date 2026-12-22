@@ -4,6 +4,7 @@ import Foundation
 import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -94,6 +95,21 @@ struct CombatOutcomesTests {
         idles.startKillMoveResult = false
         #expect(!adapter.startKillMove(attempt))
         #expect(!adapter.isInKillMove(Self.foe))
+    }
+
+    /// The way into and out of a seat counts, a free seat does not.
+    @Test func anActorOnItsWayIntoASeatUsesFurniture() {
+        for (state, uses) in [
+            (FurnitureUse.SitState.readyToSit, true), (.sitting, true), (.notSitting, false)
+        ] {
+            idles.furnitureResolution = FurnitureConditionResolution(uses: [
+                Self.foe: FurnitureUse(
+                    sitState: state, animationType: 0, entry: 0, furniture: nil
+                )
+            ])
+            #expect(adapter.usesFurniture(Self.foe) == uses)
+        }
+        #expect(!adapter.usesFurniture(.player))
     }
 
     @Test func thePlayerAsVictimLeavesFirstPerson() {

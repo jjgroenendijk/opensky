@@ -4,6 +4,7 @@ import OpenSkyCamera
 import OpenSkyCells
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyEffects
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -155,5 +156,10 @@ extension CombatImpactEffectsAdapter {
 
     public func isInKillMove(_ key: ReferenceKey) -> Bool {
         game.idleWorld.idles.pairedAnimation(of: key)?.isKillMove == true
+    }
+
+    public func usesFurniture(_ key: ReferenceKey) -> Bool {
+        let state = game.idleWorld.idles.furnitureResolution.uses[key]?.sitState
+        return state != nil && state != .notSitting
     }
 }

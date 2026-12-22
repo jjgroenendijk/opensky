@@ -142,7 +142,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | 3D book lights | Falloff exponent 1, and no ambient or sun light in the book scene beside the two book lights | [books](../skyrim/ui/books.md#placement-and-lights) |
 | Equip icon of a two-handed weapon | `ES_RIGHT_EQUIPPED`, the right-hand icon | [inventory menu](ui/inventory-menu.md#list-data) |
 | Quest items in jail | They stay on the player in every stay; a real jail hides them from the inventory menu | [jail](../skyrim/crime/jail.md#the-two-parameters-in-the-game) |
-| Other drop directions | The first is 36 degrees to the right of the look, the last is the look's own heading, level | [dropped items](items/dropped-items.md#the-player) |
 | Free place for a drop | The sphere test uses the item's radius less 0.1 units | [dropped items](items/dropped-items.md#the-player) |
 | Lockpick widening per broken pick | Counts the picks broken on the open lock only | [locks](world/locks.md) |
 | Ingredient use settings | Not read: the install adds 0 uses, so no effect is ever taught | [alchemy](items/alchemy.md) |
@@ -235,7 +234,6 @@ The rendering values are on their own page: [unverified rendering values](render
 | Mouse button art | Mouse button `n` (0 the left) shows `Mouse<n+1>` | [control map](../skyrim/formats/controlmap.md#the-controls-list) |
 | Inventory menu callbacks | Two not confirmed | [inventory menu](ui/inventory-menu.md) |
 | Topic row prompt of a shared `INFO` | Own `RNAM`, else the shared target's | [dialogue](dialogue/runtime.md) |
-| Follower's best weapon before it draws with the player | The highest combat base score, with no distance term | [follower commands](ai/follower-commands.md#drawn-weapon) |
 | Follower place after a load door | 64 units apart beside the player | [follower commands](ai/follower-commands.md#load-doors) |
 | External alias and the dead and disabled flags | "Allow Dead" and "Allow Disabled" do not apply | [quest state](quests/state.md#what-does-not-fill-yet) |
 | Projectile model facing and lights | `PROJ` model +Y along the velocity; flight light at full colour; muzzle flash light fades linearly over the flash duration | [spell delivery](magic/spell-delivery.md#what-a-projectile-shows) |
