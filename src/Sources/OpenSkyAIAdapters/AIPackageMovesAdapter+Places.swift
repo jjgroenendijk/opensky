@@ -44,8 +44,9 @@ extension AIPackageMovesAdapter {
             entry.placedActor?.placement.position ?? entry.placedReference?.placement.position
         }
 
-        /// Places OpenSky can name: a reference, a reference alias, and the actor itself.
-        /// An empty reference alias falls back to the actor, as in the game.
+        /// Places OpenSky can name: a reference, a linked reference, a reference alias, and
+        /// the actor itself. An empty reference alias falls back to the actor, as in the
+        /// game.
         public func packagePlace(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
@@ -54,6 +55,9 @@ extension AIPackageMovesAdapter {
                 location.formID
                     .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }
                     .flatMap(Self.placedPosition)
+            case .nearLinkedReference:
+                linkedReference(of: actor, keyword: location.value)
+                    .flatMap(owner.packageActorPosition)
             case .inCell:
                 location.formID.flatMap { cellPoint(of: $0, actor: actor) }
             case .referenceAlias:
@@ -75,6 +79,20 @@ extension AIPackageMovesAdapter {
                 nil
             }
             return point.map { PackagePlace(point: $0, radius: Self.radius(of: location)) }
+        }
+
+        /// The reference `actor` links to with the `KYWD` `keyword`; 0 is the link without
+        /// one. Nil when the actor is not loaded or has no such link.
+        func linkedReference(of actor: ReferenceKey, keyword: UInt32) -> ReferenceKey? {
+            let entry = game.streamer.referenceEntry(key: actor)
+            let links = entry?.placedReference?.linkedReferences
+                ?? entry?.placedActor?.details.linkedReferences ?? []
+            let wanted = FormID(keyword).nonNull
+            guard
+                let link = links.first(where: { $0.keyword == wanted }),
+                let resolver = game.scripts.bridge?.formIDResolver
+            else { return nil }
+            return ReferenceKey.resolve(link.ref, using: resolver)?.namingPlayer
         }
 
         /// The cell's marker point. A walker outside an interior cell heads for it through
@@ -149,10 +167,13 @@ extension AIPackageMovesAdapter {
         }
 
         public func packagePatrolPath(
-            from start: Package.Target, actor _: ReferenceKey, aliasQuest: FormID?
+            from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
         ) -> [SIMD3<Float>]? {
+            let marker = start.kind == .linkedReference
+                ? linkedReference(of: actor, keyword: start.value)
+                : packageTargetKey(start, aliasQuest: aliasQuest)
             guard
-                let key = packageTargetKey(start, aliasQuest: aliasQuest),
+                let key = marker,
                 let lookup = game.streamer.placedRecords
             else { return nil }
             let path = lookup.linkedChain(from: key)
