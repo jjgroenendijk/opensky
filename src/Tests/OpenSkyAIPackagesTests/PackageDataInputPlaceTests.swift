@@ -59,4 +59,37 @@ struct PackageDataInputPlaceTests {
         let target = Package.Target(rawKind: 2, value: 0x29, countOrDistance: 0)
         #expect(Self.place(input: .target(target)) == nil)
     }
+
+    private static func guardSetup(
+        area: Package.Location, _ others: [Int8: Package.DataValue] = [:]
+    ) -> PackageProcedureSetup {
+        PackageProcedureInputs(
+            leaf: PackageProcedureLeaf(node: 0, kind: .guardArea, inputIndexes: [0, 1, 2, 3]),
+            values: [0: .location(area)].merging(others) { $1 },
+            objectLists: [:], start: .zero, seed: 1
+        ).build(resolver: InputResolver()).setup
+    }
+
+    /// A guard with no WarnOnlyRadius warns inside its area, and one with no
+    /// ImmediateAttackRadius never attacks at once.
+    @Test func aGuardsMissingRadiiComeFromItsArea() {
+        let area = Package.Location(rawKind: 11, value: 4, radius: 300)
+        let marker = Package.DataValue.target(
+            Package.Target(rawKind: 0, value: 0x960, countOrDistance: 0)
+        )
+        let plain = Self.guardSetup(area: area, [4: marker])
+        #expect(plain.center == SIMD3(5, 6, 7))
+        #expect(plain.far == 300)
+        #expect(plain.near == 0)
+        #expect(plain.watched == .player)
+        #expect(plain.areaCell == nil)
+        let full = Self.guardSetup(area: area, [4: marker, 2: .float(900), 3: .float(100)])
+        #expect(full.far == 900)
+        #expect(full.near == 100)
+    }
+
+    @Test func aGuardOfACellHasNoCentre() {
+        let cell = Package.Location(rawKind: 1, value: 0x800, radius: 0)
+        #expect(Self.guardSetup(area: cell).areaCell == FormID(0x800))
+    }
 }

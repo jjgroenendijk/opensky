@@ -61,8 +61,7 @@ extension PackageProcedureInputs {
             result.setup.sitsInTarget = result.seat != nil
         case .orbit: result.setup = orbit(result.setup)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
-        // SuspiciousOf is usually PlayerFaction, which names no one reference.
-        case .guardArea where result.setup.watched == nil: result.setup.watched = .player
+        case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
         // With the player as target the actor walks up before it talks.
         case .dialogueActivate where targets.first == .player: result.setup.watched = .player
         default: break
@@ -75,6 +74,20 @@ extension PackageProcedureInputs {
             result.setup.sandbox = sandbox()
         }
         return result
+    }
+
+    /// SuspiciousOf is usually PlayerFaction, which names no one reference. A missing
+    /// WarnOnlyRadius is the area's radius (docs/skyrim/ai/aggro-radius.md).
+    private func guardSetup(
+        _ base: PackageProcedureSetup, parameters: PackageProcedureParameters
+    ) -> PackageProcedureSetup {
+        var setup = base
+        setup.watched = base.watched ?? .player
+        setup.far = number(at: parameters.far) ?? base.radius
+        if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
+            setup.areaCell = area.formID
+        }
+        return setup
     }
 
     /// The vanilla `Sandbox` template's ten inputs by `BNAM` name, which differ from the

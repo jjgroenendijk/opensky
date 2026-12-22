@@ -85,14 +85,15 @@ nonisolated public enum AggroRadiusRule {
     /// One step of the watch. The actor attacks at once inside the attack distance. Each
     /// interval ends in a warning, which counts only inside the warn-or-attack distance.
     public static func advance(
-        _ watch: AggroWatch, zone: AggroZone, by seconds: Float
+        _ watch: AggroWatch, zone: AggroZone, by seconds: Float,
+        interval: Float = warnInterval
     ) -> (watch: AggroWatch, outcome: AggroStepOutcome) {
         guard zone != .outside else { return (AggroWatch(), .waits) }
         var next = watch
         next.zone = zone
         guard zone != .attack else { return (next, .attacks) }
         next.timer += max(0, seconds)
-        guard next.timer >= warnInterval else { return (next, .waits) }
+        guard next.timer >= interval else { return (next, .waits) }
         next.timer = 0
         if next.warnings > maximumWarnings {
             return (next, .attacks)

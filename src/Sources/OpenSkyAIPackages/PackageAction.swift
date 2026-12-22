@@ -42,11 +42,14 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case cast(Package.Target?, at: ReferenceKey?)
     /// Shout: the selected shout at the target.
     case shout(Package.Target?, at: ReferenceKey?, options: ShoutPackageOptions)
-    /// Guard: draw the weapon and say a trespass line to the intruder. `level` counts
-    /// the warnings, the first one 1.
-    case warn(ReferenceKey, level: Int)
-    /// Guard: the intruder left, so put the weapon away.
-    case standDown
+    /// Guard: a warning starts, so draw the weapon and hold the head on the intruder.
+    case threaten(ReferenceKey)
+    /// Guard: a warning interval ended. A guard that faces the intruder speaks a
+    /// trespass line.
+    case warn(ReferenceKey, speaks: Bool)
+    /// Guard: the warning is over. The weapon stays out when the guard attacks or takes
+    /// another package.
+    case endWarning(ReferenceKey, sheathes: Bool)
 }
 
 /// Where the actor and the reference its procedure watches stand this tick.
@@ -59,6 +62,10 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     /// keeps from them (`fFollowSpaceBetweenFollowers`).
     var fellows: [SIMD3<Float>] = []
     var followerSpacing: Float = 0
+    /// Whether the watched reference is in the cell a guard keeps.
+    var isInsideArea = false
+    /// Whether the actor faces the watched reference closely enough to speak to it.
+    var facesWatched = true
 
     init(
         actor: SIMD3<Float>, watched: SIMD3<Float>?, watchedGait: LocomotionGait? = nil

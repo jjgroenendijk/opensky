@@ -27,7 +27,9 @@ nonisolated public enum ConditionFunctionsCrimeSituation {
             })
         }
         registry.register(ConditionFunction(index: 144, name: "GetTrespassWarningLevel") { call in
-            situation(call) { situation, warner in Float(situation.trespassWarnings[warner] ?? 0) }
+            situation(call) { situation, warner in
+                Float(situation.trespassWarnings[warner] ?? CrimeSituation.noWarningLevel)
+            }
         })
         registry.register(ConditionFunction(index: 499, name: "GetDaysInJail") { call in
             situation(call) { situation, _ in Float(situation.lastSentenceDays) }

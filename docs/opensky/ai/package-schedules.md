@@ -22,7 +22,7 @@ The ranges of the situations are OpenSky's:
 | Combat | The actor is engaged, or runs its combat override package and is still hostile |
 | Spectator | Another actor fights within 2,048 units, and this one does not. It keeps watching for `fAISpectatorRememberThreatTimer` (5 s) after the fight ends |
 | Observe dead body | A dead actor lies within 1,024 units |
-| Guard warn | Its Guard procedure has warned, until the warn package's tree ends |
+| Guard warn | Its Guard procedure warns an intruder, until the warn package's tree ends |
 
 So the combat loop treats the actor as one whose package ignores combat. Only actors with an
 override list are checked, so the scan is cheap in a crowd.
@@ -69,7 +69,7 @@ input names of the vanilla templates.
 | UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
 | Wait | Stay in place; with a time input, finish after it |
 | HoldPosition, KeepAnEyeOn, FlightGrab | Move to the place, then stay there |
-| Guard | Hold the place; warn an intruder, then attack (see below) |
+| Guard | Hold the place; warn an intruder, then attack ([aggro radius](aggro-radius.md#the-guard-procedure)) |
 | LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
 | Find | Look for matching references in the place; look again every 2 seconds |
 | Acquire | Walk to the item, pick it up; try the next item of the list when one fails |
