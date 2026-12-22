@@ -9,6 +9,8 @@ public protocol ObjectBehaviorPort: AnyObject {
     func bone(of reference: UInt32, named name: String) -> PosedBone?
     func boneMatrices(of reference: UInt32) -> [simd_float4x4]?
     var rows: [ObjectAnimationRow] { get }
+    /// Off holds every graph still, so no event fires.
+    var isEnabled: Bool { get set }
 
     func awaitEvent(_ event: String, on reference: UInt32) -> UInt64?
     func contactPositions(of reference: UInt32) -> [SIMD3<Float>]?

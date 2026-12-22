@@ -194,7 +194,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | World sound roll interval | OpenSky's interval | [world sounds](audio/world-sfx.md) |
 | Music above a region | Not confirmed | [music](audio/music.md) |
 | Shortest time a loading screen shows | 1.5 s; the game shows it as long as the load takes, and OpenSky's loads are faster | [loading screens](ui/loading-screens.md#timeline) |
-| When a load door's fade starts | At the use key; the game waits for the door graph's "Open" event | [doors](../skyrim/world/doors.md#the-load-door-fade) |
+| Load door that never reports "Open" | Its fade starts 5 s after the use key | [doors](../skyrim/world/doors.md#the-load-door-fade) |
 | Loading screen light falloff | 1, as a `LIGH` record with none | [loading screens](ui/loading-screens.md) |
 | Loading screen arrow keys | The stick at full tilt while held | [loading screens](ui/loading-screens.md) |
 | Longest frame a loading screen turn counts | 0.1 s | [loading screens](ui/loading-screens.md) |

@@ -119,6 +119,23 @@ struct ActorAdapterPartsTests {
         #expect(ObjectTrapContactStep(game: host).keyed([], for: .player).isEmpty)
     }
 
+    /// A used load door raises `Open` on its graph, and the graph's own `Open` starts the fade.
+    @Test func aLoadDoorOpensItsGraphAndReportsIt() {
+        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
+        let graphs = host.fakeObjectBehaviors
+        graphs.sendResult = true
+        #expect(!objects.openLoadDoor(FormID(0x10)), "graphs that hold still report nothing")
+        graphs.isEnabled = true
+        #expect(objects.openLoadDoor(FormID(0x10)))
+        #expect(graphs.sendCalls.map(\.event) == ["Open"])
+        graphs.sendResult = false
+        #expect(!objects.openLoadDoor(FormID(0x10)), "a door with no graph")
+        #expect(host.fakeSequenceDoors.swingOpenCalls == [0x10, 0x10, 0x10])
+        objects.objectGraphFired("Close", from: 0x10)
+        objects.objectGraphFired("open", from: 0x10)
+        #expect(host.fakeStreamer.loadDoorOpenedCalls == [FormID(0x10)])
+    }
+
     @Test func anAttachedReferenceFollowsItsParentsPosedNode() throws {
         let session = FakeGameSessionPort()
         session.instancePosesValue = RenderInstancePoses()
