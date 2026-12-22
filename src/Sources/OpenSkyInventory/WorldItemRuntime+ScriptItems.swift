@@ -26,21 +26,16 @@ extension WorldItemRuntime {
             store.component(ReferenceDeletionState.self, for: reference)?.isDeleted != true,
             let placed = placedItem(reference), isCarryable(placed.item)
         else { return nil }
-        var owner = crime?.ownOwner(of: reference)
-        if owner?.isPlayer == true, holder == player {
-            owner = nil
-        }
+        let owner = crime?.ownOwner(of: reference)
         var copies = arrivingCopies(of: placed.item, count: placed.count, from: reference)
         for index in copies.indices {
-            copies[index].owner = owner
-            copies[index].charge = copies[index].charge ?? placed.charge
+            let own = copies[index].owner ?? owner
+            let isDropped = own == .nobody || (own?.isPlayer == true && holder == player)
+            copies[index].owner = isDropped ? nil : own
         }
-        let stolen = isStolen(placed.item, owner: owner, for: holder)
-        try inventory.add(
-            placed.item, count: placed.count, to: holder, stolen: stolen, copies: copies
-        )
+        try inventory.add(placed.item, count: placed.count, to: holder, copies: copies)
         removeFromWorld(reference, cell: references?.cellLocation(of: reference) ?? placed.cell)
-        return [InventoryStack(item: placed.item, count: placed.count, stolen: stolen)]
+        return [InventoryStack(item: placed.item, count: placed.count)]
     }
 
     /// Takes the stack that came from `reference` out of `source`, into `destination` when
@@ -53,12 +48,7 @@ extension WorldItemRuntime {
         guard count > 0 else { return [] }
         try inventory.moving(copy, of: item) {
             if let destination {
-                // Gold loses its owner on the way to the player.
-                let owner = item == inventory.goldFormID ? nil : copy.owner
-                try inventory.transfer(
-                    item, count: count, from: source, to: destination,
-                    markingStolen: isStolen(item, owner: owner, for: destination)
-                )
+                try inventory.transfer(item, count: count, from: source, to: destination)
             } else {
                 try inventory.remove(item, count: count, from: source)
             }
@@ -81,15 +71,7 @@ extension WorldItemRuntime {
             list, count: count, request: roll.request,
             seed: roll.seed ^ (store.nextJournalSequence &* 0x9E37_79B9_7F4A_7C15)
         ).filter { isCarryable($0.stack.item) }
-        let stacks = ReferenceInventoryState(stacks: owned.map(\.stack)).stacks
-        guard !stacks.isEmpty else { return [] }
-        let before = inventory.inventory(of: holder)
-        try inventory.apply(removing: [], adding: stacks, on: holder)
-        for (item, copies) in ItemCopyState(owned: owned).copies {
-            let item = FormID(item)
-            inventory.recopy(item, in: holder, before: before.count(of: item), arriving: copies)
-        }
-        return stacks
+        return try inventory.add(owned, to: holder)
     }
 
     /// Up to `count` items that the entry `list` of the container `holder` made, by item.
@@ -107,13 +89,6 @@ extension WorldItemRuntime {
             }
     }
 
-    private func isStolen(
-        _ item: FormID, owner: ItemOwner?, for holder: InventoryHolder
-    ) -> Bool {
-        guard let owner, holder == player else { return false }
-        return crime?.copyVerdict(ownedBy: owner, item: item, by: .player).isTheft ?? false
-    }
-
     /// The item a reference in the world stands for, loaded or not.
     private func placedItem(_ reference: ReferenceKey) -> PlacedItem? {
         if let spawn = store.component(ReferenceSpawnState.self, for: reference) {
@@ -124,7 +99,7 @@ extension WorldItemRuntime {
         guard let placed = (resident ?? plugin?.entry)?.placedReference else { return nil }
         return PlacedItem(
             item: placed.base, count: max(1, placed.itemCount ?? 1),
-            charge: placed.details.charge, cell: plugin?.home
+            cell: plugin?.home
         )
     }
 }
@@ -133,6 +108,5 @@ extension WorldItemRuntime {
 private struct PlacedItem {
     let item: FormID
     let count: Int32
-    var charge: Float?
     let cell: CellSceneLocation?
 }

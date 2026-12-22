@@ -16,13 +16,20 @@ public protocol CrimeReporting: AnyObject {
         on reference: ReferenceKey, item: FormID?, by actor: ReferenceKey
     ) -> OwnershipVerdict
 
-    /// Whether `actor` taking a copy of `item` that `owner` owns would be theft.
+    /// Whether `actor` taking a copy worth `value` that `owner` owns would be theft. The
+    /// same answer makes a copy in the player's inventory read as stolen.
     func copyVerdict(
-        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+        ownedBy owner: ItemOwner, value: Int32, by actor: ReferenceKey
     ) -> OwnershipVerdict
 
     /// The owner on the reference itself, which stays on the item in an inventory.
     func ownOwner(of reference: ReferenceKey) -> ItemOwner?
+
+    /// `owner` as the mark an item copy holds. Nil when no loaded plugin has the record.
+    func ownerMark(for owner: ReferenceOwner) -> ItemOwner?
+
+    /// Whether `actor` stands in an owned cell that it may not use.
+    func isTrespassing(_ actor: ReferenceKey) -> Bool
 
     /// Reports a theft, run past the witnesses.
     @discardableResult

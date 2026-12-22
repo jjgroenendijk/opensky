@@ -59,15 +59,6 @@ extension InventoryRuntime {
         return try body()
     }
 
-    /// The copies that reach `destination`. Gold that moves to the player loses its owner.
-    func movingCopies(
-        _ count: Int32, of item: FormID, from source: InventoryHolder,
-        to destination: InventoryHolder
-    ) -> [ItemCopy] {
-        let copies = leavingCopies(count, of: item, in: source)
-        return item == goldFormID && destination == .player ? copies.map(\.unowned) : copies
-    }
-
     /// Runs `body` with `copy` as the first copy of `item` a move takes.
     func moving<Result>(
         _ copy: ItemCopy, of item: FormID, _ body: () throws -> Result
@@ -112,21 +103,19 @@ extension InventoryRuntime {
     }
 
     /// Rewrites `holder`'s copy list after `item` changed from `before` held copies:
-    /// `taken` copies left, then `arriving` copies came in.
+    /// the `leaving` copies left, then `arriving` copies came in.
     func recopy(
         _ item: FormID,
         in holder: InventoryHolder,
         before: Int32,
-        taken: Int32 = 0,
+        leaving: [ItemCopy] = [],
         arriving: [ItemCopy] = []
     ) {
         let state = itemCopies(of: holder)
         guard state.copies[item.rawValue] != nil || arriving.contains(where: { !$0.isPlain })
         else { return }
-        let remaining = state.taking(
-            taken, of: item, held: before, preferring: actingCopy.preferred(for: item)
-        ).remaining
-        let updated = remaining.giving(arriving, of: item, held: max(0, before - taken))
+        let updated = state.removing(leaving, of: item, held: before)
+            .giving(arriving, of: item, held: max(0, before - Int32(leaving.count)))
         writeCopies(updated, for: holder)
     }
 

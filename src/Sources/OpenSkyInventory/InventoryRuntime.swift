@@ -30,6 +30,8 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     private let plannedCopies = BaselineMemo<PlacedBaselineKey, ItemCopyState>()
     /// The copy a menu row acts on, shared by every copy of this runtime value.
     let actingCopy = ActingCopy()
+    /// Which owned copies read as stolen, shared by every copy of this runtime value.
+    public let ownership = OwnershipJudge()
     /// The embedded weapons each `NPC_` base lost this session.
     public let embeddedWeaponPrunes = EmbeddedWeaponPrunes()
 
@@ -113,7 +115,10 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
         copies: [ItemCopy] = []
     ) throws -> ReferenceInventoryState {
         let before = inventory(of: holder)
-        let updated = try before.adding(item, count: count, owner: holder.key, stolen: stolen)
+        let foreign = stolen ? count : min(count, foreignCount(copies, of: item))
+        let updated = try before.adding(
+            item, split: StolenSplit(clean: count - foreign, stolen: foreign), owner: holder.key
+        )
         store.set(updated, for: holder.key, in: holder.cell)
         recopy(item, in: holder, before: before.count(of: item), arriving: copies)
         return updated
@@ -140,11 +145,19 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
         on holder: InventoryHolder,
         usingUp: Bool = false
     ) throws -> ReferenceInventoryState {
-        let before = inventory(of: holder)
+        let before = judgedInventory(of: holder)
         var updated = before
-        for stack in consumed {
+        let used = consumed.map { stack in
+            usingUp
+                ? stolenCopiesFirst(stack.count, of: stack.item, in: holder)
+                : leavingCopies(stack.count, of: stack.item, in: holder)
+        }
+        for (stack, copies) in zip(consumed, used) {
             updated = try updated.removing(
-                stack.item, count: stack.count, owner: holder.key, stolenFirst: usingUp
+                stack.item, count: stack.count, owner: holder.key,
+                split: usingUp
+                    ? before.split(taking: stack.count, of: stack.item, stolenFirst: true)
+                    : split(of: copies, stack.item, in: holder, state: before)
             )
         }
         for stack in produced {
@@ -153,9 +166,9 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
             )
         }
         store.set(updated, for: holder.key, in: holder.cell)
-        for stack in consumed {
+        for (stack, copies) in zip(consumed, used) {
             recopy(
-                stack.item, in: holder, before: before.count(of: stack.item), taken: stack.count
+                stack.item, in: holder, before: before.count(of: stack.item), leaving: copies
             )
         }
         return updated
@@ -169,157 +182,48 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     public func remove(_ item: FormID, count: Int32, from holder: InventoryHolder) throws
         -> ReferenceInventoryState
     {
-        let before = inventory(of: holder)
-        let updated = try before.removing(item, count: count, owner: holder.key)
+        let before = judgedInventory(of: holder)
+        let copies = leavingCopies(count, of: item, in: holder)
+        let updated = try before.removing(
+            item, count: count, owner: holder.key,
+            split: split(of: copies, item, in: holder, state: before)
+        )
         store.set(updated, for: holder.key, in: holder.cell)
-        recopy(item, in: holder, before: before.count(of: item), taken: count)
+        recopy(item, in: holder, before: before.count(of: item), leaving: copies)
         return updated
     }
 
     /// Moves `count` of `item` from one owner to another, all or nothing, with two
-    /// journal entries. The stolen split moves with the items; `markingStolen` marks
-    /// all of it stolen, as taking from someone else's container does.
+    /// journal entries. `owners` says what happens to the owner of each copy.
     /// - Throws: `InventoryError.sameHolder`, plus everything `add` and `remove` throw.
     public func transfer(
         _ item: FormID,
         count: Int32,
         from source: InventoryHolder,
         to destination: InventoryHolder,
-        markingStolen: Bool = false
+        owners: ItemMoveOwners = .kept
     ) throws {
         guard source.key != destination.key else {
             throw InventoryError.sameHolder(source.key)
         }
-        let sourceInventory = inventory(of: source)
-        let split = markingStolen
-            ? StolenSplit(clean: 0, stolen: count)
-            : sourceInventory.split(taking: count, of: item)
-        let taken = try sourceInventory.removing(item, count: count, owner: source.key)
+        let sourceInventory = judgedInventory(of: source)
+        let copies = leavingCopies(count, of: item, in: source)
+        let split = split(of: copies, item, in: source, state: sourceInventory)
+        let arriving = arriving((copies, split), of: item, to: destination, owners: owners)
+        let taken = try sourceInventory.removing(
+            item, count: count, owner: source.key, split: split
+        )
         let destinationInventory = inventory(of: destination)
-        let given = try destinationInventory.adding(item, split: split, owner: destination.key)
-        let moving = movingCopies(count, of: item, from: source, to: destination)
+        let given = try destinationInventory.adding(
+            item, split: arriving.split, owner: destination.key
+        )
         store.set(taken, for: source.key, in: source.cell)
         store.set(given, for: destination.key, in: destination.cell)
-        recopy(item, in: source, before: sourceInventory.count(of: item), taken: count)
+        recopy(item, in: source, before: sourceInventory.count(of: item), leaving: copies)
         recopy(
-            item, in: destination, before: destinationInventory.count(of: item), arriving: moving
+            item, in: destination, before: destinationInventory.count(of: item),
+            arriving: arriving.copies
         )
-    }
-
-    /// Moves items both ways at once: `first` gives `given` and receives `taken`, as
-    /// a barter does. Both results are computed before either write, so a sale the
-    /// merchant cannot pay for writes nothing. A zero leg is skipped. `laundering`
-    /// makes both legs arrive honest, as a fence or vendor does.
-    /// - Throws: `InventoryError.sameHolder`, plus the inventory arithmetic errors.
-    public func exchange(
-        giving given: (item: FormID, amount: Int32),
-        taking taken: (item: FormID, amount: Int32),
-        from first: InventoryHolder,
-        to second: InventoryHolder,
-        laundering: Bool = false
-    ) throws {
-        guard first.key != second.key else {
-            throw InventoryError.sameHolder(first.key)
-        }
-        let (giverBefore, receiverBefore) = (inventory(of: first), inventory(of: second))
-        var giver = giverBefore
-        var receiver = receiverBefore
-        // Each leg carries its own stolen split: hot goods stay hot, and the gold that
-        // comes back is honest.
-        if given.amount > 0 {
-            let split = laundering
-                ? StolenSplit(clean: given.amount, stolen: 0)
-                : giver.split(taking: given.amount, of: given.item)
-            giver = try giver.removing(given.item, count: given.amount, owner: first.key)
-            receiver = try receiver.adding(given.item, split: split, owner: second.key)
-        }
-        if taken.amount > 0 {
-            let split = laundering
-                ? StolenSplit(clean: taken.amount, stolen: 0)
-                : receiver.split(taking: taken.amount, of: taken.item)
-            receiver = try receiver.removing(taken.item, count: taken.amount, owner: second.key)
-            giver = try giver.adding(taken.item, split: split, owner: first.key)
-        }
-        var givenCopies = leavingCopies(max(0, given.amount), of: given.item, in: first)
-        var takenCopies = leavingCopies(max(0, taken.amount), of: taken.item, in: second)
-        if laundering {
-            givenCopies = givenCopies.map(\.unowned)
-            takenCopies = takenCopies.map(\.unowned)
-        }
-        store.set(giver, for: first.key, in: first.cell)
-        store.set(receiver, for: second.key, in: second.cell)
-        if given.amount > 0 {
-            moveCopies(
-                givenCopies, of: given.item,
-                from: (first, giverBefore), to: (second, receiverBefore)
-            )
-        }
-        if taken.amount > 0 {
-            moveCopies(
-                takenCopies, of: taken.item,
-                from: (second, receiverBefore), to: (first, giverBefore)
-            )
-        }
-    }
-
-    /// The quality half of one exchange leg, with each side's inventory before the leg.
-    private func moveCopies(
-        _ copies: [ItemCopy],
-        of item: FormID,
-        from source: (holder: InventoryHolder, before: ReferenceInventoryState),
-        to destination: (holder: InventoryHolder, before: ReferenceInventoryState)
-    ) {
-        recopy(
-            item, in: source.holder, before: source.before.count(of: item),
-            taken: Int32(copies.count)
-        )
-        recopy(
-            item, in: destination.holder, before: destination.before.count(of: item),
-            arriving: copies
-        )
-    }
-
-    @discardableResult
-    public func clearStolen(_ item: FormID, count: Int32, in holder: InventoryHolder) -> Int32 {
-        let before = inventory(of: holder)
-        let after = before.clearingStolen(item, count: count)
-        guard after != before else { return 0 }
-        store.set(after, for: holder.key, in: holder.cell)
-        return before.stolenCount(of: item) - after.stolenCount(of: item)
-    }
-
-    /// Moves every stolen copy `source` holds into `destination`, still stolen, as
-    /// an arrest does. All or nothing.
-    /// - Returns: the stacks that moved, empty when nothing was stolen.
-    /// - Throws: `InventoryError.sameHolder`, `InventoryError.countOverflow`.
-    @discardableResult
-    public func confiscateStolen(
-        from source: InventoryHolder,
-        to destination: InventoryHolder
-    ) throws -> [InventoryStack] {
-        guard source.key != destination.key else {
-            throw InventoryError.sameHolder(source.key)
-        }
-        let sourceBefore = inventory(of: source)
-        let (remaining, taken) = sourceBefore.removingStolen()
-        guard !taken.isEmpty else { return [] }
-        let receiverBefore = inventory(of: destination)
-        var receiver = receiverBefore
-        for stack in taken {
-            receiver = try receiver.adding(
-                stack.item, count: stack.count, owner: destination.key, stolen: true
-            )
-        }
-        let moving = taken.map { leavingCopies($0.count, of: $0.item, in: source) }
-        store.set(remaining, for: source.key, in: source.cell)
-        store.set(receiver, for: destination.key, in: destination.cell)
-        for (stack, moved) in zip(taken, moving) {
-            moveCopies(
-                moved, of: stack.item,
-                from: (source, sourceBefore), to: (destination, receiverBefore)
-            )
-        }
-        return taken
     }
 
     // MARK: - Equipped set
@@ -401,7 +305,7 @@ extension InventoryRuntime {
         }, of: holder)
     }
 
-    /// The copies in `baseline(of:)` that have an owner.
+    /// The copies in `baseline(of:)` that differ from their record.
     func baselineCopies(of holder: InventoryHolder) -> ItemCopyState {
         let key = PlacedBaselineKey(
             holder: holder.key, owner: holder.owner, roll: roll(of: holder)

@@ -106,16 +106,21 @@ nonisolated public struct InventoryMenuCopies {
     public var state: ItemCopyState
     /// One copy's gold value; nil keeps the row's item value.
     public var value: ((FormID, ItemCopy) -> Int32)?
+    /// Whether a copy's owner makes it read as stolen; nil for no owned copy.
+    public var isStolen: ((FormID, ItemCopy) -> Bool)?
 
     public init(
-        state: ItemCopyState = ItemCopyState(), value: ((FormID, ItemCopy) -> Int32)? = nil
+        state: ItemCopyState = ItemCopyState(), value: ((FormID, ItemCopy) -> Int32)? = nil,
+        isStolen: ((FormID, ItemCopy) -> Bool)? = nil
     ) {
         self.state = state
         self.value = value
+        self.isStolen = isStolen
     }
 
     /// One row per kind of copy, best first, when the copies differ; else `row` alone.
-    /// The best copy holds the equipped role, and stolen copies count from the plainest.
+    /// The best copy holds the equipped role. A copy's owner makes its row stolen; stolen
+    /// copies with no owner count from the plainest.
     func rows(splitting row: InventoryMenuEntry, held: [ItemCopy]) -> [InventoryMenuEntry] {
         var groups: [(copy: ItemCopy, count: Int32)] = []
         for copy in held.map(\.kind) {
@@ -127,11 +132,14 @@ nonisolated public struct InventoryMenuCopies {
         }
         guard groups.count > 1 || groups.first.map({ !$0.copy.isPlain }) == true
         else { return [row] }
-        var stolen = row.stolenCount
+        let foreign = groups.map { isStolen?(row.item, $0.copy) == true }
+        var stolen = row.stolenCount - zip(groups, foreign)
+            .reduce(0) { $0 + ($1.1 ? $1.0.count : 0) }
         var split: [InventoryMenuEntry] = []
         for (index, group) in groups.enumerated().reversed() {
-            let mine = min(stolen, group.count)
-            stolen -= mine
+            let unnamed = foreign[index] ? 0 : min(max(0, stolen), group.count)
+            stolen -= unnamed
+            let mine = foreign[index] ? group.count : unnamed
             var entry = InventoryMenuEntry(
                 item: row.item, name: group.copy.name ?? row.name, count: group.count,
                 weight: row.weight, value: value?(row.item, group.copy) ?? row.value,
@@ -160,7 +168,7 @@ extension InventoryMenuModel {
         favourites: FavouritesState = FavouritesState()
     ) -> InventoryMenuModel {
         build(
-            inventory: runtime.inventory(of: holder),
+            inventory: runtime.judgedInventory(of: holder),
             items: runtime.baselines.items,
             goldFormID: runtime.goldFormID,
             categories: categories,
@@ -177,6 +185,9 @@ extension InventoryMenuModel {
         let state = ItemCopyState(copies: Dictionary(uniqueKeysWithValues: items.map {
             ($0.rawValue, runtime.copies(of: $0, in: holder))
         }))
-        return InventoryMenuCopies(state: state) { runtime.value(of: $0, copy: $1) }
+        return InventoryMenuCopies(
+            state: state, value: { runtime.value(of: $0, copy: $1) },
+            isStolen: { runtime.isStolen($0, copy: $1) }
+        )
     }
 }

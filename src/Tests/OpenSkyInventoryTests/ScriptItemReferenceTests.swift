@@ -51,7 +51,7 @@ struct ScriptItemReferenceTests {
         #expect(copy.0 == Fixture.lockpick)
         #expect(copy.1.owner == Self.shopkeeper)
         #expect(copy.1.reference == ItemReference(key: Self.loose, count: 3))
-        #expect(crime.judged.isEmpty)
+        #expect(crime.thefts.isEmpty)
     }
 
     @Test func aSecondAddOfTheSameReferenceAddsNothing() throws {
@@ -82,7 +82,10 @@ struct ScriptItemReferenceTests {
             let crime = FakeCopyCrime(owners: [Self.loose: owner])
             let runtime = Self.runtime(harness, crime: crime)
             let added = try runtime.addReference(Self.loose, to: .player)
-            #expect(added?.first?.stolen == stolen)
+            #expect(added == [InventoryStack(item: Fixture.lockpick, count: 3)])
+            #expect(crime.thefts.isEmpty)
+            #expect(runtime.inventory.judgedInventory(of: .player)
+                .stolenCount(of: Fixture.lockpick) == (stolen ? 3 : 0))
             let copy = try #require(runtime.inventory.stack(from: Self.loose, in: .player)?.1)
             #expect(copy.owner == (stolen ? owner : nil))
         }
@@ -146,8 +149,8 @@ struct ScriptItemReferenceTests {
         #expect(runtime.inventory.stack(from: Self.loose, in: .player) == nil)
     }
 
-    /// Owned gold keeps its owner in a chest and loses it on the way to the player.
-    @Test func goldLosesItsOwnerWhenItMovesToThePlayer() throws {
+    /// Owned gold keeps its owner in a chest and on the way to the player.
+    @Test func goldKeepsItsOwnerInEveryMove() throws {
         let harness = try Items.harness(entries: [
             Items.entry(formID: Items.looseItem, base: Fixture.gold, count: 40),
             Items.entry(formID: Items.chestReference, base: Fixture.chest)
@@ -160,8 +163,9 @@ struct ScriptItemReferenceTests {
 
         let moved = try runtime.moveReference(Self.loose, from: Self.chest, to: .player)
         #expect(moved == [InventoryStack(item: Fixture.gold, count: 40)])
-        #expect(runtime.inventory.stack(from: Self.loose, in: .player)?.1.owner == nil)
-        #expect(runtime.inventory.stolenCount(of: Fixture.gold, in: .player) == 0)
+        #expect(runtime.inventory.stack(from: Self.loose, in: .player)?.1.owner
+            == Self.shopkeeper)
+        #expect(runtime.inventory.stolenCount(of: Fixture.gold, in: .player) == 40)
     }
 
     /// A trade through a fence takes the owner off.

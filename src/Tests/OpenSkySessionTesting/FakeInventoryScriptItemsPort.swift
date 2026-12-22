@@ -130,12 +130,14 @@ extension FakeInventoryScriptItemsPort {
     nonisolated public struct ScriptRemoveAllItemsCall: CustomStringConvertible {
         public let key: ReferenceKey
         public let other: ReferenceKey?
+        public let keepOwnership: Bool
         public let removeQuestItems: Bool
 
         public var description: String {
             [
                 "key: " + String(describing: key),
                 "other: " + String(describing: other),
+                "keepOwnership: " + String(describing: keepOwnership),
                 "removeQuestItems: " + String(describing: removeQuestItems)
             ].joined(separator: ", ")
         }
@@ -263,11 +265,13 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func scriptRemoveAllItems(
         from key: ReferenceKey,
         to other: ReferenceKey?,
+        keepOwnership: Bool,
         removeQuestItems: Bool
     ) -> InventoryResult<Bool> {
         scriptRemoveAllItemsCalls.append(ScriptRemoveAllItemsCall(
             key: key,
             other: other,
+            keepOwnership: keepOwnership,
             removeQuestItems: removeQuestItems
         ))
         guard let scriptRemoveAllItemsResult else {

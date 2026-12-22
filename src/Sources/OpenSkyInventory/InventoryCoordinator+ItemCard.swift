@@ -26,7 +26,8 @@ extension InventoryCoordinator.ItemCards {
             armourRating: items.armor[item.rawValue].map { Float($0.armorRating & 0xFFFF) / 100 },
             effects: effectLines(of: item, items: items),
             enchantment: coordinator.world.enchantmentLine(of: item, on: runtime.player.key),
-            isStolen: runtime.inventory.inventory(of: runtime.player).stolenCount(of: item) > 0,
+            isStolen: runtime.inventory.judgedInventory(of: runtime.player)
+                .stolenCount(of: item) > 0,
             hotkey: favourites.hotkey(of: item),
             isFavourite: favourites.contains(item)
         )

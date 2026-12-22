@@ -161,7 +161,8 @@ extension InventoryCoordinator.Pickpocketing {
         }
         do {
             try runtime.inventory.transfer(
-                item, count: count, from: target, to: runtime.player, markingStolen: true
+                item, count: count, from: target, to: runtime.player,
+                owners: .stolen(from: target.actorBase.map { ItemOwner(form: $0, rank: nil) })
             )
         } catch {
             return .failed(String(describing: error))

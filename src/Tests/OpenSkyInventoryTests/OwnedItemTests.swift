@@ -74,6 +74,7 @@ struct OwnedItemTests {
         return try InventoryBaselineResolver.build(from: ESMFile(data: plugin))
     }
 
+    @MainActor
     private struct Harness {
         let runtime: WorldItemRuntime
         let crime: FakeCopyCrime
@@ -119,31 +120,32 @@ struct OwnedItemTests {
         #expect(baselines.baselineCopies(of: made, frozenLevel: nil).isEmpty)
     }
 
-    @Test func onlyTheOwnedCopiesAreStolen() throws {
+    /// The player may use this chest, so nothing in it is a theft. The mark stays on the cup,
+    /// so it reads as stolen.
+    @Test func anOwnedCopyInAFreeContainerIsNoTheft() throws {
         let harness = try Self.harness()
         let session = ContainerSession(runtime: harness.runtime, container: Self.chest)
-        try session.take(Self.cup, count: 2)
+        try session.take(Self.cup, count: 3)
         #expect(session.stolenItems.isEmpty)
         #expect(harness.crime.thefts.isEmpty)
-
-        try session.take(Self.cup)
-        #expect(session.stolenItems == [Self.cup])
-        #expect(harness.crime.thefts == [InventoryStack(item: Self.cup, count: 1)])
         #expect(harness.inventory.stolenCount(of: Self.cup, in: .player) == 1)
         #expect(harness.inventory.copies(of: Self.cup, in: .player).compactMap(\.owner)
             == [Self.shopkeeper])
+        #expect(throws: InventoryError.self) { try session.take(Self.cup) }
     }
 
-    /// Two owners are two thefts, and the plain copies move with them.
-    @Test func takingAStackStealsFromEachOwner() throws {
+    /// Copies without an owner get the container's; the shopkeeper's cup keeps its own.
+    @Test func aTheftMarksTheCopiesThatHadNoOwner() throws {
         let harness = try Self.harness()
+        harness.crime.placeOwner = .actor(.plugin(name: "skyrim.esm", objectID: 0x777))
         let session = ContainerSession(runtime: harness.runtime, container: Self.chest)
-        try session.takeAll()
-        #expect(harness.crime.thefts.count == 3)
-        #expect(harness.inventory.count(of: Self.cup, in: .player) == 3)
-        #expect(harness.inventory.stolenCount(of: Self.cup, in: .player) == 1)
-        #expect(harness.inventory.stolenCount(of: Self.plate, in: .player) == 2)
-        #expect(throws: InventoryError.self) { try session.take(Self.cup) }
+        try session.take(Self.cup, count: 3)
+        #expect(session.stolenItems == [Self.cup])
+        #expect(harness.crime.thefts == [InventoryStack(item: Self.cup, count: 3)])
+        #expect(harness.inventory.stolenCount(of: Self.cup, in: .player) == 3)
+        let owners = harness.inventory.copies(of: Self.cup, in: .player).compactMap(\.owner?.form)
+        #expect(owners.sorted { $0.rawValue < $1.rawValue }
+            == [Self.shopkeeper.form, FormID(0x777), FormID(0x777)])
     }
 
     /// An emptied chest does not get its owned copies back when plain items go in.
@@ -179,7 +181,7 @@ struct OwnedItemTests {
     @Test func aSetApparatusQualityIsWorldState() throws {
         let harness = try Self.harness()
         let coordinator = InventoryCoordinator(
-            world: FakeWorld(), lockWorld: FakeLockWorld(),
+            world: InventoryCoordinatorTests.FakeWorld(), lockWorld: FakeLockWorld(),
             data: InventorySessionData(items: harness.runtime)
         )
         let scripts = coordinator.scriptItems

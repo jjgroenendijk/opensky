@@ -95,6 +95,7 @@ public final class WorldItemRuntime {
         self.inventory = inventory
         self.references = references
         self.crime = crime
+        judgeCopiesByCrime()
     }
 
     /// The same holder for an entry already in hand, so a caller that resolved
@@ -114,7 +115,7 @@ public final class WorldItemRuntime {
         guard let entry = references?.referenceEntry(formID: interaction.reference) else {
             return false
         }
-        return crime?.verdict(on: entry.key, item: interaction.base).isTheft ?? false
+        return verdict(on: entry.key, item: interaction.base).isTheft
     }
 
     /// Who owns a show-owner container.
@@ -151,10 +152,14 @@ public final class WorldItemRuntime {
         let count = Self.stackCount(of: entry)
         // Asked before the item moves, because once it is in the inventory the
         // reference is gone and there is nothing left to ask about.
-        let verdict = crime?.verdict(on: entry.key, item: interaction.base) ?? .unowned
-        let copies = arrivingCopies(of: interaction.base, count: count, from: entry.key)
+        let verdict = verdict(on: entry.key, item: interaction.base)
+        let copies = owned(
+            arrivingCopies(of: interaction.base, count: count, from: entry.key), after: verdict
+        )
+        // Without a record to name the owner by, the stack itself is marked.
+        let isUnnamed = verdict.isTheft && copies.allSatisfy { $0.owner == nil }
         try inventory.add(
-            interaction.base, count: count, to: player, stolen: verdict.isTheft, copies: copies
+            interaction.base, count: count, to: player, stolen: isUnnamed, copies: copies
         )
         inventory.countPickUp(of: interaction.base, count: count, by: player)
         // Reported before the reference leaves the world, for the reason the
@@ -203,10 +208,8 @@ public final class WorldItemRuntime {
 
     // MARK: - Drop
 
-    /// Removes `count` of `item` from the player and spawns it in the world at
-    /// `placement`. The spawned stack keeps the item's distinct copies.
-    ///
-    /// - Returns: the generated key the new reference is addressed by.
+    /// Removes `count` of `item` from the player and spawns it at `placement`, with its
+    /// distinct copies. A stack that was a persistent reference is that reference again.
     /// - Throws: `InventoryError.insufficientCount` when the player holds
     ///   fewer, in which case nothing is written and no key is allocated.
     @discardableResult
@@ -226,31 +229,22 @@ public final class WorldItemRuntime {
         from holder: InventoryHolder,
         at placement: DropPlacement
     ) throws -> ReferenceKey {
-        let copies = inventory.leavingCopies(count, of: item, in: holder).map { copy in
-            var copy = copy
-            copy.reference = nil
-            return copy
-        }
-        try inventory.remove(item, count: count, from: holder)
-        let key = store.allocateGeneratedKey()
-        store.set(
-            ReferenceSpawnState(
-                base: item,
-                location: placement.location,
-                worldspace: placement.worldspace,
-                placement: PlacedReference.Placement(
-                    position: placement.position, rotation: placement.rotation
-                ),
-                count: count
-            ),
-            for: key,
-            in: placement.location
+        let copies = dropped(
+            inventory.leavingCopies(count, of: item, in: holder), by: holder
         )
+        try inventory.remove(item, count: count, from: holder)
+        let key: ReferenceKey
+        if let old = returnedReference(item, count: count, from: copies, at: placement) {
+            key = old
+        } else {
+            key = store.allocateGeneratedKey()
+            spawn(item, count: count, as: key, at: placement)
+        }
         if holder == player, let kept = placement.keptTurn {
             keptDropTurn = kept
         }
         // A dropped Legendary sword is still Legendary when picked up again.
-        let distinct = ItemCopyState(copies: [item.rawValue: copies])
+        let distinct = ItemCopyState(copies: [item.rawValue: resting(copies, as: key)])
         if !distinct.isEmpty {
             store.set(distinct, for: key, in: placement.location)
         }
@@ -261,8 +255,9 @@ public final class WorldItemRuntime {
         return key
     }
 
-    /// The copies a pick-up of `reference` brings. The reference itself and its quest text
-    /// data go to its first copy, since the reference is one item with a count.
+    /// The copies a pick-up of `reference` brings, with the health and charge of its record
+    /// until play changed them. The reference itself and its quest text data go to its first
+    /// copy, since the reference is one item with a count.
     func arrivingCopies(
         of item: FormID, count: Int32, from reference: ReferenceKey
     ) -> [ItemCopy] {
@@ -270,11 +265,24 @@ public final class WorldItemRuntime {
         let name = store.component(QuestDisplayName.self, for: reference)
         var copies = (state ?? ItemCopyState()).copies(of: item, held: count)
         guard !copies.isEmpty else { return [] }
+        if state == nil, let details = placedReference(reference)?.details {
+            let recorded = ItemCopy(
+                level: Tempering.level(condition: details.health ?? 1), charge: details.charge
+            )
+            copies = Array(repeating: recorded, count: copies.count)
+        }
         copies[0].reference = ItemReference(key: reference, count: count)
         copies[0].questText = name.map {
             ItemQuestText(message: $0.message, quest: $0.quest, run: $0.run)
         }
         return copies
+    }
+
+    /// The record of a reference in the world, loaded or not.
+    func placedReference(_ reference: ReferenceKey) -> PlacedReference? {
+        let entry = references?.referenceEntry(key: reference)
+            ?? references?.pluginPlacement(of: reference)?.entry
+        return entry?.placedReference
     }
 
     /// The next drop goes straight ahead again.

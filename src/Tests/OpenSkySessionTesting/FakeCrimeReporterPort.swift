@@ -17,6 +17,10 @@ nonisolated public final class FakeCrimeReporterPort: CrimeReporterPort {
     public var copyVerdictResult: OwnershipVerdict?
     public var ownOwnerCalls: [ReferenceKey] = []
     public var ownOwnerResult: ItemOwner?
+    public var ownerMarkCalls: [ReferenceOwner] = []
+    public var ownerMarkResult: ItemOwner?
+    public var isTrespassingCalls: [ReferenceKey] = []
+    public var isTrespassingResult = false
     public var reportTheftCalls: [ReportTheftCall] = []
     public var reportTheftResult: CrimeOutcome?
     public var reportPickUpTheftCalls: [ReportPickUpTheftCall] = []
@@ -70,13 +74,13 @@ extension FakeCrimeReporterPort {
 
     nonisolated public struct CopyVerdictCall: CustomStringConvertible {
         public let owner: ItemOwner
-        public let item: FormID
+        public let value: Int32
         public let actor: ReferenceKey
 
         public var description: String {
             [
                 "owner: " + String(describing: owner),
-                "item: " + String(describing: item),
+                "value: " + String(describing: value),
                 "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
@@ -172,9 +176,9 @@ nonisolated extension FakeCrimeReporterPort {
     }
 
     public func copyVerdict(
-        ownedBy owner: ItemOwner, item: FormID, by actor: ReferenceKey
+        ownedBy owner: ItemOwner, value: Int32, by actor: ReferenceKey
     ) -> OwnershipVerdict {
-        copyVerdictCalls.append(CopyVerdictCall(owner: owner, item: item, actor: actor))
+        copyVerdictCalls.append(CopyVerdictCall(owner: owner, value: value, actor: actor))
         guard let copyVerdictResult else {
             preconditionFailure("FakeCrimeReporterPort.copyVerdict has no result")
         }
@@ -184,6 +188,16 @@ nonisolated extension FakeCrimeReporterPort {
     public func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
         ownOwnerCalls.append(reference)
         return ownOwnerResult
+    }
+
+    public func ownerMark(for owner: ReferenceOwner) -> ItemOwner? {
+        ownerMarkCalls.append(owner)
+        return ownerMarkResult
+    }
+
+    public func isTrespassing(_ actor: ReferenceKey) -> Bool {
+        isTrespassingCalls.append(actor)
+        return isTrespassingResult
     }
 
     @discardableResult

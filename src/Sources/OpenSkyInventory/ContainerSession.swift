@@ -79,68 +79,25 @@ public final class ContainerSession {
         runtime.crime?.verdict(on: container.key, item: item) ?? .unowned
     }
 
-    /// Moves `count` of `item` to the player. Taking from an owned container marks
-    /// the goods stolen and reports the crime (<https://en.uesp.net/wiki/Skyrim:Crime>).
-    /// So does taking an item that has an owner of its own.
+    /// Moves `count` of `item` to the player. Taking from an owned container is a theft: the
+    /// copies get its owner as their mark, and the crime is reported. In a container the
+    /// player may use, or a dead body, nothing is a theft, an owned item included.
     /// Returns the bounty; throws `InventoryError.insufficientCount`, writing nothing.
     @discardableResult
     public func take(_ item: FormID, count: Int32 = 1) throws -> Int32 {
         let verdict = ownership(of: item)
-        guard !verdict.isTheft else {
-            return try steal(item, count: count, from: verdict.owner)
-        }
-        var bounty: Int32 = 0
-        var honest = count
-        for stolen in ownedCopies(count, of: item) {
-            bounty += try inventory.moving(stolen.copy, of: item) {
-                try steal(item, count: stolen.count, from: stolen.owner)
-            }
-            honest -= stolen.count
-        }
-        guard honest != 0 || count == 0 else { return bounty }
-        try inventory.transfer(item, count: honest, from: container, to: player)
-        inventory.countPickUp(of: item, count: honest, by: player)
-        return bounty
-    }
-
-    private func steal(
-        _ item: FormID, count: Int32, from owner: ReferenceOwner?
-    ) throws -> Int32 {
         try inventory.transfer(
-            item, count: count, from: container, to: player, markingStolen: true
+            item, count: count, from: container, to: player,
+            owners: verdict.isTheft
+                ? .stolen(from: verdict.owner.flatMap { runtime.crime?.ownerMark(for: $0) })
+                : .kept
         )
         inventory.countPickUp(of: item, count: count, by: player)
+        guard verdict.isTheft else { return 0 }
         stolenItems.insert(item)
         return runtime.crime?.reportTheft(
-            of: item, count: count, from: container.key, owner: owner
+            of: item, count: count, from: container.key, owner: verdict.owner
         ).gold ?? 0
-    }
-
-    private struct OwnedCopies {
-        let copy: ItemCopy
-        var count: Int32
-        let owner: ReferenceOwner?
-    }
-
-    /// The copies among the next `count` of `item` that would be stolen from their own owner.
-    private func ownedCopies(_ count: Int32, of item: FormID) -> [OwnedCopies] {
-        guard
-            case .container = container.owner, let crime = runtime.crime,
-            inventory.count(of: item, in: container) >= count
-        else { return [] }
-        var result: [OwnedCopies] = []
-        for copy in inventory.leavingCopies(count, of: item, in: container) {
-            guard let owner = copy.owner else { continue }
-            if let index = result.firstIndex(where: { $0.copy.kind == copy.kind }) {
-                result[index].count += 1
-                continue
-            }
-            let verdict = crime.copyVerdict(ownedBy: owner, item: item, by: .player)
-            if verdict.isTheft {
-                result.append(OwnedCopies(copy: copy, count: 1, owner: verdict.owner))
-            }
-        }
-        return result
     }
 
     /// Moves every stack to the player. Not atomic across stacks: only a count

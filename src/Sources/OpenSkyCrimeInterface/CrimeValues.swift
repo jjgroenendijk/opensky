@@ -117,6 +117,15 @@ public protocol CrimeWorld: AnyObject {
     /// reference need not be loaded.
     func ownOwner(of key: ReferenceKey) -> ItemOwner?
 
+    /// `owner` as the mark an item copy holds. Nil when no loaded plugin has the record.
+    func ownerMark(for owner: ReferenceOwner) -> ItemOwner?
+
+    /// Whether `owner` is a friend of the player, or its faction has one.
+    func isPlayerFriend(of owner: ReferenceOwner) -> Bool
+
+    /// Whether `key` stands in an owned cell that is not open and that it may not use.
+    func isTrespassing(_ key: ReferenceKey) -> Bool
+
     /// The crime faction answering for `cell`, walking the location parent
     /// chain (`CrimeFactionResolver`). Nil where the place belongs to nobody.
     func crimeFaction(in cell: CellSceneLocation?) -> ReferenceKey?
@@ -151,6 +160,18 @@ public protocol CrimeWorld: AnyObject {
 }
 
 extension CrimeWorld {
+    public func ownerMark(for _: ReferenceOwner) -> ItemOwner? {
+        nil
+    }
+
+    public func isPlayerFriend(of _: ReferenceOwner) -> Bool {
+        false
+    }
+
+    public func isTrespassing(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func favourAllowance(in _: ReferenceKey) -> Int32? {
         nil
     }

@@ -177,7 +177,7 @@ nonisolated public struct InventoryBaselineResolver {
         for entry in items.container(base)?.entries ?? [] {
             expand(
                 entry.item, count: entry.count, roll: Roll(roll), into: &stacks,
-                holderEntry: entry.itemOwner
+                holderEntry: entry.itemData
             )
         }
         return stacks
@@ -189,7 +189,7 @@ nonisolated public struct InventoryBaselineResolver {
         for entry in attempt({ try templates.resolveCarriedItems(base: base).value }) ?? [] {
             expand(
                 entry.item, count: entry.count, roll: Roll(roll), into: &stacks,
-                holderEntry: entry.itemOwner
+                holderEntry: entry.itemData
             )
         }
         return stacks
@@ -250,17 +250,6 @@ nonisolated public struct InventoryBaselineResolver {
         return Self.merged(stacks)
     }
 
-    /// The death item an actor gets when it dies, its template chain walked by `roll`
-    /// and its list rolled at the actor's own `level` (CK "LeveledItem").
-    public func deathItemStacks(
-        for base: FormID, roll: LeveledRoll, level: Int
-    ) -> [InventoryStack] {
-        let templates = actors.rolling(roll)
-        guard let item = attempt({ try templates.resolveDeathItem(base: base) })?.value
-        else { return [] }
-        return expanded(item, count: 1, request: leveling.request(atLevel: level), seed: roll.seed)
-    }
-
     // MARK: - Leveled expansion
 
     /// One owner's leveled request and the seed its lists roll by.
@@ -301,15 +290,15 @@ nonisolated public struct InventoryBaselineResolver {
     /// Appends `id` to `stacks`, expanding it first when it names a leveled
     /// list. `ReferenceInventoryState.init` merges the duplicates this can
     /// produce, so an entry reached twice through different lists stacks
-    /// instead of appearing twice. The owner on the holder's own entry goes to every item;
-    /// without one, an item takes the owner of the leveled entry that gave it.
+    /// instead of appearing twice. The data on the holder's own entry goes to every item;
+    /// without it, an item takes the data of the leveled entry that gave it.
     private func expand(
         _ id: FormID,
         count: Int32,
         roll: Roll,
         into stacks: inout [OwnedStack],
-        holderEntry: ItemOwner? = nil,
-        leveledEntry: ItemOwner? = nil,
+        holderEntry: EntryData = EntryData(),
+        leveledEntry: EntryData = EntryData(),
         depth: Int = 0,
         visiting: Set<UInt32> = []
     ) {
@@ -318,8 +307,14 @@ nonisolated public struct InventoryBaselineResolver {
             let list = leveledItems[id.rawValue],
             !visiting.contains(id.rawValue)
         else {
+            // The holder's own entry for an item does not apply its condition.
+            let condition = depth == 0 ? nil : holderEntry.condition ?? leveledEntry.condition
+            let family = condition == nil ? nil : items.definition(id)?.family
             stacks.append(OwnedStack(
-                InventoryStack(item: id, count: count), owner: holderEntry ?? leveledEntry
+                InventoryStack(item: id, count: count),
+                owner: holderEntry.owner ?? leveledEntry.owner,
+                level: family == .weapon || family == .armor
+                    ? Tempering.level(condition: condition ?? 1) : 0
             ))
             return
         }
@@ -333,11 +328,26 @@ nonisolated public struct InventoryBaselineResolver {
                 roll: roll,
                 into: &stacks,
                 holderEntry: holderEntry,
-                leveledEntry: pick.entry.itemOwner,
+                leveledEntry: pick.entry.itemData,
                 depth: depth + 1,
                 visiting: visited
             )
         }
+    }
+}
+
+nonisolated extension InventoryBaselineResolver {
+    /// The death item an actor gets when it dies, its template chain walked by `roll`
+    /// and its list rolled at the actor's own `level` (CK "LeveledItem").
+    public func deathItemStacks(
+        for base: FormID, roll: LeveledRoll, level: Int
+    ) -> [OwnedStack] {
+        let templates = actors.rolling(roll)
+        guard let item = attempt({ try templates.resolveDeathItem(base: base) })?.value
+        else { return [] }
+        return ownedStacks(
+            item, count: 1, request: leveling.request(atLevel: level), seed: roll.seed
+        )
     }
 }
 

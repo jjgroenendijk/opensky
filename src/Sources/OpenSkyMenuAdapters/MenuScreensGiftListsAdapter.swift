@@ -99,7 +99,7 @@ extension MenuScreensGiftListsAdapter {
             let giver = request.giving ? .player : game.streamer.residents
                 .inventoryHolder(of: actor)
         else { return [] }
-        let rows = runtime.inventory(of: giver).stacks
+        let rows = runtime.judgedInventory(of: giver).stacks
             .filter { $0.item != runtime.goldFormID }
             .filter { request.shows(stolen: $0.stolen, identities: giftIdentities(of: $0.item)) }
             .map { stack in

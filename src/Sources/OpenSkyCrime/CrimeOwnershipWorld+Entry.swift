@@ -55,7 +55,7 @@ extension CrimeOwnershipWorld {
 
     /// An `NPC_` owner by the relationship itself; a faction owner by the friends that
     /// scripts made there.
-    private func isPlayerFriend(of owner: ReferenceOwner) -> Bool {
+    func isPlayerFriend(of owner: ReferenceOwner) -> Bool {
         switch owner {
         case let .actor(base): playerRank(withBase: base) >= Self.friendRank
         case let .faction(faction, _): favourAllowance(in: faction) != nil

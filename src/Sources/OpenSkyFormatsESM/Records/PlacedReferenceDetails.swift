@@ -144,8 +144,8 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     public var opensByDefault = false
     /// XLOD: three floats xEdit leaves unnamed.
     var distantLOD: SIMD3<Float>?
-    /// XHLP.
-    var health: Float?
+    /// XHLP: the quality of an item, 1 when plain.
+    public var health: Float?
     /// XCLP: link start and end colors.
     var linkColors: SIMD8<UInt8>?
     /// FormID links, keyed by their signature: XTNM, XMBR, XSPC, XLIB, XLCN, XEZN, XLRL,

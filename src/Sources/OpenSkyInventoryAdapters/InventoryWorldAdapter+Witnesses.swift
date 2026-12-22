@@ -202,14 +202,17 @@ extension InventoryWorldAdapter {
         vendor.playerVendorBypass
     }
 
-    public func addItem(_ item: FormID, count: Int32, to holder: ReferenceKey) -> Bool {
-        papyrus.addItem(item, count: count, to: holder)
+    public func addItem(
+        _ source: ScriptItemSource, count: Int32, to holder: ReferenceKey
+    ) -> [InventoryStack]? {
+        papyrus.addItem(source, count: count, to: holder)
     }
 
     public func removeItem(
-        _ item: FormID, count: Int32, from holder: ReferenceKey, to other: ReferenceKey?
-    ) -> Bool {
-        papyrus.removeItem(item, count: count, from: holder, to: other)
+        _ source: ScriptItemSource, count: Int32, from holder: ReferenceKey,
+        to other: ReferenceKey?
+    ) -> [InventoryStack]? {
+        papyrus.removeItem(source, count: count, from: holder, to: other)
     }
 
     public func unequipSlot(_ slot: Int32, on actor: ReferenceKey) -> Bool {
@@ -221,9 +224,13 @@ extension InventoryWorldAdapter {
     }
 
     public func removeAllItems(
-        from holder: ReferenceKey, to other: ReferenceKey?, removeQuestItems: Bool
+        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool,
+        removeQuestItems: Bool
     ) -> Bool {
-        papyrus.removeAllItems(from: holder, to: other, removeQuestItems: removeQuestItems)
+        papyrus.removeAllItems(
+            from: holder, to: other, keepOwnership: keepOwnership,
+            removeQuestItems: removeQuestItems
+        )
     }
 
     public func baselineInventory(of holder: ReferenceKey) -> ReferenceInventoryState? {

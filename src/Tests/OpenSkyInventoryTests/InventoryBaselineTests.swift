@@ -98,9 +98,9 @@ struct InventoryBaselineTests {
         resolver.leveling.playerLevel.set(50)
         let roll = resolver.leveling.roll(forActor: Fixture.lootedActor)
         let low = resolver.deathItemStacks(for: Fixture.lootedActor, roll: roll, level: 1)
-        #expect(low == [InventoryStack(item: Fixture.sword, count: 1)])
+        #expect(low == [OwnedStack(InventoryStack(item: Fixture.sword, count: 1))])
         let high = resolver.deathItemStacks(for: Fixture.lootedActor, roll: roll, level: 5)
-        #expect(high == [InventoryStack(item: Fixture.cuirass, count: 1)])
+        #expect(high == [OwnedStack(InventoryStack(item: Fixture.cuirass, count: 1))])
         #expect(resolver.deathItemStacks(for: Fixture.guardActor, roll: roll, level: 5).isEmpty)
     }
 
