@@ -4,28 +4,24 @@
 import Foundation
 public import simd
 
-/// nif.xml `hkMotionType`. Decides whether physics integrates a body at all.
+/// The motion byte by the game's own numbers, which are not the names of nif.xml
+/// `hkMotionType` (docs/skyrim/formats/nif-rigid-body.md). The game holds a body with any
+/// other number fixed.
 nonisolated public enum NIFMotionSystem: UInt8, CaseIterable, Sendable {
-    case invalid = 0
     case dynamic = 1
     case sphereInertia = 2
-    case sphereStabilized = 3
-    case boxInertia = 4
-    case boxStabilized = 5
-    case keyframed = 6
-    case fixed = 7
-    case thinBox = 8
-    case character = 9
+    case boxInertia = 3
+    case keyframed = 4
+    case fixed = 5
+    case thinBox = 6
+    case character = 7
 
     /// True where the body is integrated from forces rather than driven by
     /// animation or nailed to the world.
     var isSimulated: Bool {
         switch self {
-        case .dynamic, .sphereInertia, .sphereStabilized,
-             .boxInertia, .boxStabilized, .thinBox:
-            true
-        case .invalid, .keyframed, .fixed, .character:
-            false
+        case .dynamic, .sphereInertia, .boxInertia, .thinBox, .character: true
+        case .keyframed, .fixed: false
         }
     }
 }
@@ -121,9 +117,14 @@ nonisolated public struct NIFRigidBodyDynamics: Sendable, BitwiseCopyable {
         (motionSystem?.isSimulated ?? false) && hasMass
     }
 
-    /// A body `SetMotionType` can make simulate, whatever motion system it was authored with.
     public var hasMass: Bool {
         mass > 0 && mass.isFinite
+    }
+
+    /// A body `SetMotionType` can make simulate. The game keeps no mass for a body whose
+    /// motion number it does not know.
+    public var canBecomeDynamic: Bool {
+        motionSystem != nil && hasMass
     }
 
     /// A phantom has no mass and a fixed motion: physics never moves it.

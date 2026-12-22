@@ -25,8 +25,8 @@ Source for the rules below: the UESP page <https://en.uesp.net/wiki/Skyrim:Stati
 | Locations Discovered | A location with a map marker is discovered |
 | Dungeons Cleared | A dungeon is cleared, usually when its boss dies; a respawned dungeon can count again |
 | Days Passed | A day passes from the start date |
-| Hours Slept | An hour passes while the player sleeps |
-| Hours Waiting | An hour passes while the player waits |
+| Hours Slept | An hour passes while the player sleeps. A stopped hour can count in full ([sleep and wait](../world/sleep-wait.md#what-stops-it-early)) |
+| Hours Waiting | An hour passes while the player waits, by the same rule |
 | Standing Stones Found | The player activates a standing stone; a stone found before counts again. All-Maker stones do not count |
 | Gold Found | The player picks up gold: the stat rises by the amount |
 | Most Gold Carried | The player's gold is higher than the stat: the stat takes the new amount |

@@ -43,6 +43,9 @@ without bit `0x1` has no heights. The game replaces bits `0x8` and `0x400` with 
 tests no other bit. In the five masters the bits match the fields present, except 408 records
 that set `0x4` without texture fields. Common values are `0x19`, `0x1D`, and `0x1F`.
 
+A `LAND` with heights has collision in every worldspace, one with the "no landscape" flag included
+([land collision](../physics/collision-world.md#land)).
+
 The grid of a cell overlaps its neighbors. Row 32 of cell (x, y) equals row 0 of cell
 (x, y+1). Column 32 of (x, y) equals column 0 of (x+1, y). In vanilla Whiterun cells, the
 shared edges match exactly.

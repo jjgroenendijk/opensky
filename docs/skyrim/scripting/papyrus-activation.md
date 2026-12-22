@@ -119,7 +119,10 @@ A perk's choice menu belongs to the use key. A script's `Activate` never opens i
   already in.
 - The call is an error, and does nothing, for an object with an enable parent, an explosion, or a
   temporary object.
-- The opposite call cancels a running fade.
+- The opposite call cancels a running fade and goes on from the share that is shown, at the speed of
+  its own fade. Example: `Enable(true)` on an object that is 40 % shown takes 0.6 × 1.2 = 0.72 s.
+- An actor's fade also goes on from the present amount. A fade-out that starts at 0 first jumps to 1,
+  and a fade-in that starts at 1 or more first jumps to 0.
 
 Example: a script calls `Disable(true)` on a barrier in view. For 2 s the barrier fades and still
 blocks the way. Then it is disabled, the way is free, and the call returns.

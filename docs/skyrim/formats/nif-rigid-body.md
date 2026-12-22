@@ -58,6 +58,11 @@ it:
 | 4 | Keyframed | `MO_SYS_BOX_INERTIA` |
 | 5 | Fixed | `MO_SYS_BOX_STABILIZED` |
 | 6 | Thin box, moves | `MO_SYS_KEYFRAMED` |
+| 7 | Character: moves with its mass | `MO_SYS_FIXED` |
+| 0, 8, 9, any other | Fixed, with no movable mass. A script cannot make it dynamic later | |
+
+The game's own "does this body move" test counts only 1, 2, 3, and 6, so it does not count 7. Number
+1 picks sphere inertia when the smallest inertia is more than 0.8 of the largest, else box inertia.
 
 Only numbers 2 to 5 appear in vanilla. Every exterior body and about 1,000 clutter bodies say 5 with
 `MO_QUAL_INVALID` and mass 0, so they say "fixed".
@@ -73,7 +78,9 @@ decides this in steps.
 1. The number in the file, as in the table above.
 2. A body with mass 0 is corrected by its layer. On layer 2 (animated static) and 28 (small transparent
    animated) the number stays. On layer 14 (trap) and 29 (ward) it becomes keyframed. On every other
-   layer it becomes fixed. A body with a mass keeps its number.
+   layer it becomes fixed. A body with a mass keeps its number: 4 stays keyframed and 5 stays fixed.
+   A keyframed body keeps its mass, so a script can make it dynamic later. A body with a mass and an
+   invalid quality gets the quality "moving".
 3. The base object of the reference, when its 3D is attached. For a `STAT` or `SCOL` whose mesh
    root has the Havok bit (`BSXFlags` 0x2), all bodies become fixed, whatever their mass or number.
    Other bases keep the result of step 2.
