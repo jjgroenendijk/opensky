@@ -152,9 +152,25 @@ extension CellStreamer.ResidentSteps {
 
     private func activeInteraction(reference: FormID) -> PlacedInteraction? {
         if let interiorScene = streamer.interiorScene {
-            return interiorScene.interactions[reference]
+            return interiorScene.interactions[reference].map { namedByLoadedPlace($0) }
         }
         return streamer.composition.interaction(reference: reference)
+            .map { namedByLoadedPlace($0) }
+    }
+
+    /// A load door into a cell that is loaded shows that cell's place name
+    /// (docs/skyrim/formats/weather.md#regn).
+    func namedByLoadedPlace(_ interaction: PlacedInteraction) -> PlacedInteraction {
+        guard
+            let arrival = interaction.arrival,
+            let scene = streamer.composition.cells[arrival.cell],
+            scene.worldspace == arrival.worldspace
+        else { return interaction }
+        var named = interaction
+        named.name = RegionPlaceName.name(
+            of: .loadedCell(regions: [], name: scene.placeName), worldName: arrival.worldName
+        )
+        return named
     }
 
     /// Full decoded record behind a reference the player is looking at or

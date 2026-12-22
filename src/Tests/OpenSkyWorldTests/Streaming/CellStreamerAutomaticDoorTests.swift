@@ -76,6 +76,52 @@ extension CellStreamerTests {
         #expect(runner.enqueuedDoorTransitions.isEmpty)
         #expect(streamer.doorState.shownAutomaticDoor == nil)
     }
+
+    @Test
+    func aDoorIntoALoadedCellShowsThatCellsPlace() {
+        #expect(Self.shownDoorName(placeName: "Whiterun Hold", worldName: "Skyrim")
+            == "Whiterun Hold")
+        #expect(Self.shownDoorName(placeName: nil, worldName: "Skyrim") == "Skyrim")
+        #expect(Self.shownDoorName(placeName: nil, worldName: nil) == "Wilderness")
+    }
+
+    @Test
+    func aDoorIntoACellThatIsNotLoadedKeepsItsBuiltName() {
+        #expect(Self.shownDoorName(
+            placeName: "Whiterun Hold", worldName: "Skyrim", arrivalWorld: 0x99
+        ) == "Test Door")
+        #expect(Self.shownDoorName(
+            placeName: "Whiterun Hold", worldName: "Skyrim", arrivalCell: (5, 5)
+        ) == "Test Door")
+    }
+
+    /// The To line's name for a door that leads into `arrivalCell`, while cell (0, 0) of
+    /// world 0x3C is loaded.
+    private static func shownDoorName(
+        placeName: String?, worldName: String?, arrivalWorld: UInt32 = 0x3C,
+        arrivalCell: (Int32, Int32) = (0, 0)
+    ) -> String? {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        var interaction = Fixture.interaction(reference: 0x10, position: Fixture.center)
+        interaction.isAutomaticDoor = true
+        interaction.arrival = LoadDoorArrival(
+            worldspace: FormID(arrivalWorld),
+            cell: Fixture.coordinate(arrivalCell.0, arrivalCell.1), worldName: worldName
+        )
+        var scene = Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: [interaction.reference: interaction], worldspace: FormID(0x3C)
+        )
+        scene.placeName = placeName
+        runner.complete(Fixture.coordinate(0, 0), with: .success(scene))
+        streamer.update(cameraPosition: Fixture.center)
+        streamer.doorState.shownAutomaticDoor = interaction.reference
+        let shown = streamer.transitions.shownAutomaticDoor()?.interaction.name
+        #expect(streamer.residents.interactionName(reference: interaction.reference) == shown)
+        return shown
+    }
 }
 
 /// A streamer with one automatic door at the fixture's centre.

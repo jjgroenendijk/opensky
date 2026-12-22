@@ -156,6 +156,9 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         _ found: FoundCell, geometry: CellGeometryBuild, to scene: inout CellScene
     ) {
         Self.applyCellRecord(found, geometry: geometry, to: &scene)
+        if !found.cell.isInterior {
+            scene.placeName = interactions.placeName(of: found.cell)
+        }
         scene.skyStatics = owner.interiorLighting.skyStatics(in: scene.references)
         owner.recordLockZones(in: scene.references)
     }

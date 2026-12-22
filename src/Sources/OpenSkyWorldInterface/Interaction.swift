@@ -44,12 +44,25 @@ nonisolated public enum InteractionAction: Equatable, Sendable {
     }
 }
 
+/// Where the arrival door of a load door into an exterior stands.
+nonisolated public struct LoadDoorArrival: Equatable, Sendable {
+    public let worldspace: FormID
+    public let cell: CellCoordinate
+    public let worldName: String?
+
+    public init(worldspace: FormID, cell: CellCoordinate, worldName: String?) {
+        self.worldspace = worldspace
+        self.cell = cell
+        self.worldName = worldName
+    }
+}
+
 /// Immutable record metadata retained beside a streamed cell.
 nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public let reference: FormID
     public let base: FormID
     public let position: SIMD3<Float>
-    public let name: String
+    public var name: String
     public let action: InteractionAction
     public let actionLabel: String
     /// Sound links resolved off the base record (DOOR/ACTI/CONT) at cell-build
@@ -68,6 +81,8 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public let lock: LockData?
     /// FURN markers in world space, in marker order. Empty for every other base.
     public var seats: [FurnitureSeat] = []
+    /// Set for a load door into an exterior, which takes a loaded cell's place name.
+    public var arrival: LoadDoorArrival?
     /// A DOOR with the Automatic flag: walking near it uses it (AutomaticDoorCrossing).
     public var isAutomaticDoor = false
     /// A door reference with the Inaccessible flag: it hides what is behind it, shows no

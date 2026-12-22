@@ -260,6 +260,7 @@ extension CellSceneBuilderFixture {
         worldFlags: UInt8 = 0,
         parentWorld: UInt32? = nil,
         parentFlags: UInt16 = 0,
+        cellExtraFields: Data = Data(),
         extraWorldRecords: Data = Data(),
         extraWorldChildren: Data = Data(),
         waterRecords: Data = Data(),
@@ -276,7 +277,7 @@ extension CellSceneBuilderFixture {
                 flags: cellFlags,
                 waterHeightBits: cellWaterHeightBits,
                 waterType: cellWaterType
-            )
+            ) + cellExtraFields
         )
         let children = ESMFixture.childGroup(
             parent: cellFormID, groupType: 8, contents: persistentRefs
