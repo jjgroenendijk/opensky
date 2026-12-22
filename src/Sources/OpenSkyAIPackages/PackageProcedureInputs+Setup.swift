@@ -155,7 +155,8 @@ extension PackageProcedureInputs {
     ) -> PackageLeafSetup {
         var result = base
         let flags = flags.count == 4 ? flags : [false, false, false, false]
-        let walk = flags[1]
+        // A static path always uses the whole list from the first marker.
+        let walk = flags[1] && !flags[3]
             ? Self.startingAtNearest(path, to: start, loops: flags[0])
             : path
         result.isDirect = flags[3]

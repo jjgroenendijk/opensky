@@ -57,6 +57,17 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
     /// triangle SW/NE/NW. Barycentric interpolation stays on those planes;
     /// it is intentionally not bilinear.
     public func sample(at worldPosition: SIMD2<Float>) -> TerrainGroundSample? {
+        sample(at: worldPosition, showsHidden: false)
+    }
+
+    /// The land height at a world XY point, also in a quad the cell hides.
+    public func landHeight(at worldPosition: SIMD2<Float>) -> Float? {
+        sample(at: worldPosition, showsHidden: true)?.height
+    }
+
+    private func sample(
+        at worldPosition: SIMD2<Float>, showsHidden: Bool
+    ) -> TerrainGroundSample? {
         let origin = SIMD2<Float>(
             Float(coordinate.x) * TerrainMeshBuilder.cellSize,
             Float(coordinate.y) * TerrainMeshBuilder.cellSize
@@ -73,7 +84,7 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         let scaledY = local.y / TerrainMeshBuilder.quadSize
         let column = min(Int(scaledX.rounded(.down)), gridMaximum)
         let row = min(Int(scaledY.rounded(.down)), gridMaximum)
-        guard !isHidden(column: column, row: row) else { return nil }
+        guard showsHidden || !isHidden(column: column, row: row) else { return nil }
 
         let fractionX = min(max(scaledX - Float(column), 0), 1)
         let fractionY = min(max(scaledY - Float(row), 0), 1)

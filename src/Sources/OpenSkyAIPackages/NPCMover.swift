@@ -83,6 +83,10 @@ public struct NPCMover {
     var curve: StaticCurveFollower?
     /// This step's direction from `curve`.
     var curveDirection: SIMD2<Float>?
+    /// A static walker crossed its end line and brakes until it has stopped.
+    var brakesAtEnd = false
+    /// Where a navmesh walker is along its path.
+    var pathPlace: NavmeshPathPlace
     /// A static walker turns in place at its start until it faces its way.
     var startTurn: NPCStartTurn = .done
     var startMove: NPCStartMovePhase?
@@ -104,6 +108,9 @@ public struct NPCMover {
         )
         configuration = start.configuration
         path = start.path
+        pathPlace = NavmeshPathPlace(
+            start: start.placement.position, waypoints: start.path.waypoints
+        )
         followsStaticPath = start.followsStaticPath
         opensDoors = start.opensDoors
         avoidsRoads = start.avoidsRoads
@@ -126,7 +133,7 @@ public struct NPCMover {
         )
         if followsStaticPath {
             curve = StaticCurveFollower(
-                points: path.waypoints.map { SIMD2($0.x, $0.y) },
+                points: path.waypoints,
                 radius: longBody?.endRadius ?? capsule.radius
             )
         }
@@ -157,6 +164,9 @@ public struct NPCMover {
         let water = movementSpeeds.walksOnWater ? nil : swimSurface(sample)
         isSwimming = water != nil
         followCurve()
+        if hop == nil {
+            pathPlace.follow(feet, countsHeight: isSwimming)
+        }
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
         if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
             startTurn = .done
@@ -182,6 +192,8 @@ public struct NPCMover {
         advancePastReachedWaypoints(emissions: &emissions)
         if waypointIndex >= path.waypoints.count {
             finish(.arrived, reason: .arrival, emissions: &emissions)
+        } else if hop == nil, !followsStaticPath, isOffPath {
+            leavePath(world: world, emissions: &emissions)
         } else if hop == nil {
             // A horse that tows a cart and a static path have no avoidance and no stuck
             // rule: they push on into a body until the way is free.
@@ -220,6 +232,10 @@ public struct NPCMover {
         while waypointIndex < path.waypoints.count, hop == nil {
             let waypoint = path.waypoints[waypointIndex]
             guard isReached(waypoint) else { break }
+            if mustBrake() {
+                brakesAtEnd = true
+                break
+            }
             startHopIfLedge()
             if
                 let crossing = path.doorCrossings.first(where: {
@@ -417,6 +433,8 @@ extension NPCMover {
                 )
                 return plan
             }
+            let feet = controller.feetPosition
+            controller.raiseToLand(world.landHeight(SIMD2(feet.x, feet.y)))
             asked.hold = controller.lastHold
             return asked.moving(by: controller.feetPosition - before)
         }
@@ -427,12 +445,15 @@ extension NPCMover {
             guard owner.followsStaticPath, let last = owner.path.waypoints.last else {
                 return simd_length(remaining)
             }
+            // A walker with ramps slows before the end and may cross it.
+            guard owner.currentRamp == nil else { return .greatestFiniteMagnitude }
             return simd_distance(SIMD2(last.x, last.y), SIMD2(feet.x, feet.y))
         }
 
         /// A static walker moves only along its facing, so a horse cannot step sideways.
         private func facing(or heading: SIMD2<Float>) -> SIMD2<Float> {
-            guard owner.followsStaticPath, simd_length(heading) > 0 else { return heading }
+            guard owner.followsStaticPath, simd_length(heading) > 0 || owner.brakesAtEnd
+            else { return heading }
             return SIMD2(cosf(owner.yaw), sinf(owner.yaw))
         }
 

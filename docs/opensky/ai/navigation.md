@@ -73,6 +73,11 @@ long frame is clamped to 100 ms, so it cannot jump.
 - An NPC's weapon counts as drawn while it fights.
 - A waypoint counts as reached within 12 units. A static path's end follows its own rule
   ([when the patrol ends](../../skyrim/ai/static-pathing-patrols.md#when-the-patrol-ends)).
+- A walker that is [off its path](../../skyrim/ai/navigation.md#off-the-path) searches again at
+  once, from where it is to the same target, and a failed search gives up.
+- A walker whose race has ramps
+  [slows before the end](../../skyrim/ai/static-pathing-patrols.md#slowing-at-the-end), and before
+  each door and ledge crossing on its path.
 - At a door, the mover reaches the door point, reports the door, and moves its capsule to the
   paired door.
 - At a ledge crossing, the mover leaves its walk controller and follows an arc to the landing

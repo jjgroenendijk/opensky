@@ -59,7 +59,7 @@ extension NPCMover {
         let feet = controller.feetPosition
         let leg = path.waypoints[waypointIndex] - feet
         var probe = curve
-        let direction = probe?.steer(from: SIMD2(feet.x, feet.y)).direction
+        let direction = probe?.steer(from: feet).direction
         facts.pathTarget = path.waypoints[waypointIndex]
         facts.velocity = .zero
         facts.pathingCheck = PathingCheckValues(

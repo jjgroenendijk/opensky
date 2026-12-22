@@ -62,6 +62,9 @@ extension NPCMover {
             )
         else { return false }
         path = replacement
+        pathPlace = NavmeshPathPlace(
+            start: controller.feetPosition, waypoints: path.waypoints
+        )
         waypointIndex = 0
         startTurn = .unchecked
         state = .moving

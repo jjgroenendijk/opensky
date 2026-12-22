@@ -70,7 +70,7 @@ nonisolated public struct WalkController: Sendable {
     /// less often also runs fewer steps.
     public var stepTime = PhysicsStep.fixedTimeStep
     /// The feet one fixed step before `feetPosition`; drawing blends from here.
-    private var previousFeetPosition: SIMD3<Float>
+    var previousFeetPosition: SIMD3<Float>
     public var activeStepSupport: CapsuleStepSupport?
     /// The highest feet height of the current fall; nil on the ground and in water.
     var fallPeakZ: Float?

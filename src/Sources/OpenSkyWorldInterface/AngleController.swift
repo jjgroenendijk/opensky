@@ -3,6 +3,7 @@
 // (docs/skyrim/formats/movement-types.md#acceleration).
 
 import Foundation
+import OpenSkyGameData
 
 nonisolated public struct AngleController: Equatable, Sendable {
     /// Below this heading error and this turn rate, in radians, the turn stops.
@@ -18,8 +19,7 @@ nonisolated public struct AngleController: Equatable, Sendable {
     /// The angular acceleration from the race's angular acceleration time `time` and the
     /// movement type's turn rate `turnRate`. A time near 0 counts as 1.
     public static func acceleration(rate: Float, turnRate: Float, time: Float) -> Float {
-        let seconds = abs(time) < 0.0001 ? 1 : time
-        return max(abs(rate), turnRate) / seconds
+        max(abs(rate), turnRate) / MovementRamp.seconds(time)
     }
 
     /// Steps the rate toward `error`, the signed angle from the heading to the target, and

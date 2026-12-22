@@ -86,7 +86,8 @@ extension NPCMover {
                 remaining: distance, slowingDistance: NPCMover.runDistance
             )
         }
-        var targetYaw = distance > 0 ? atan2f(delta.y, delta.x) : yaw
+        speed = speedAtPathEnd(speed)
+        var targetYaw = distance > 0 && !brakesAtEnd ? atan2f(delta.y, delta.x) : yaw
         if let curveDirection, simd_length(curveDirection) > 0 {
             targetYaw = atan2f(curveDirection.y, curveDirection.x)
         }
@@ -96,8 +97,7 @@ extension NPCMover {
         if startTurn.holds(yaw: yaw, toward: targetYaw, startAngle: gate) {
             speed = 0
         }
-        let combatBrakes = brakesHard ? movementSpeeds.brakingRamp : nil
-        guard let ramp = combatBrakes ?? movementSpeeds.ramp, !isSwimming else {
+        guard let ramp = currentRamp, !isSwimming else {
             raceRamp.speed = speed
             let turnedYaw = NPCYawMath.turn(
                 from: yaw,
@@ -115,7 +115,8 @@ extension NPCMover {
     /// Steers a static walker along its curve. The points before its segment's end count
     /// as reached.
     mutating func followCurve() {
-        guard let step = WalkReads(owner: self).curveStep() else { return }
+        // Past the end line the walker keeps its last direction.
+        guard !brakesAtEnd, let step = WalkReads(owner: self).curveStep() else { return }
         curveDirection = step.direction
         curve = step.follower
         waypointIndex = max(waypointIndex, min(step.follower.segment + 1, path.waypoints.count - 1))
@@ -199,7 +200,7 @@ extension NPCMover {
         func curveStep() -> (direction: SIMD2<Float>, follower: StaticCurveFollower)? {
             guard var follower = owner.curve else { return nil }
             let feet = owner.controller.feetPosition
-            let direction = follower.steer(from: SIMD2(feet.x, feet.y)).direction
+            let direction = follower.steer(from: feet).direction
             return (direction, follower)
         }
 
@@ -242,6 +243,8 @@ extension NPCMover {
             else { return false }
             if let line = staticEndLine(at: waypoint) {
                 return simd_dot(flatFeet - flatWaypoint, line) >= 0
+                    || owner.raceRamp.speed < NPCPathEnd.endSpeed
+                    && simd_distance(flatFeet, flatWaypoint) < NPCPathEnd.endDistance
             }
             return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
                 || NPCAvoidance.isTaken(
@@ -257,10 +260,9 @@ extension NPCMover {
         func staticEndLine(at waypoint: SIMD3<Float>) -> SIMD2<Float>? {
             let points = owner.path.waypoints
             guard
-                owner.followsStaticPath, points.count > 1, waypoint == points[points.count - 1]
+                owner.followsStaticPath, let last = points.last, waypoint == last
             else { return nil }
-            let last = points[points.count - 1]
-            let before = points[points.count - 2]
+            let before = points.count > 1 ? points[points.count - 2] : owner.pathPlace.points[0]
             let stretch = SIMD2(last.x - before.x, last.y - before.y)
             return simd_length(stretch) > 1e-4 ? simd_normalize(stretch) : nil
         }

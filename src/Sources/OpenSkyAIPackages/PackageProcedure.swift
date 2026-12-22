@@ -310,7 +310,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
 
     /// A sandbox never completes, so it waits where it stands and then tries a new point.
     /// A patrol keeps its point: a blocked walk does not end it
-    /// (docs/skyrim/ai/navigation.md#blocked-walks).
+    /// (docs/skyrim/ai/navigation.md#blocked-walks). A static-pathing patrol does not ask
+    /// again: it stays idle until the package starts again.
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
         if kind == .sandbox {
             return walksWhileWandering
@@ -318,7 +319,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)
         }
         if kind == .patrol {
-            state = .rewalking(setup.staticPathing ? goal : patrolGoal)
+            state = setup.staticPathing ? .waiting : .rewalking(patrolGoal)
             return []
         }
         state = .failed
@@ -351,7 +352,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             }
             return activateTarget()
         case let .rewalking(point):
-            return setup.staticPathing ? walkStaticPatrol() : move(to: point)
+            return move(to: point)
         case .waiting:
             guard let left = timer else { return [] }
             timer = left - delta
