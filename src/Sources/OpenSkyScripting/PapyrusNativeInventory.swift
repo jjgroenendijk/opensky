@@ -49,12 +49,12 @@ extension PapyrusNativeFunctions.InventoryNatives {
         })
         installApparatusQuality(into: &registry)
         // `abSleepOutfit` stores the outfit without wearing it, as the game does.
-        withItem("Actor", "SetOutfit", into: &registry) { call, _, bridge, actor, outfit in
+        withItem("Actor", "SetOutfit", into: &registry) { call, world, bridge, actor, outfit in
             if boolean(call, at: 1, default: false) {
                 return bridge.setSleepOutfit(outfit, on: actor)
                     ? .returned(.none) : failure(call, "SetOutfit needs an outfit and an actor")
             }
-            return bridge.setOutfit(outfit, on: actor)
+            return world.inventoryEvents.dressing { bridge.setOutfit(outfit, on: actor) }
                 ? .returned(.none) : failure(call, "SetOutfit needs an outfit and an actor")
         }
     }
@@ -112,7 +112,6 @@ extension PapyrusNativeFunctions.InventoryNatives {
             guard bridge.unequipItem(item, on: actor) else {
                 return failure(call, "UnequipItem needs an inventory")
             }
-            world.inventoryEvents.noteScriptedUnequip(on: actor)
             if !boolean(call, at: 2, default: false) {
                 world.itemNoticeLines.postItemNotice(item, to: actor, word: \.unequipped)
             }
@@ -141,19 +140,17 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 return .returned(item.map { formHandle($0, in: world) } ?? .none)
             }
         }
-        withHolder("Actor", "UnequipAll", into: &registry) { call, world, bridge, actor in
+        withHolder("Actor", "UnequipAll", into: &registry) { call, _, bridge, actor in
             guard bridge.unequipAll(on: actor) else {
                 return failure(call, "UnequipAll needs an inventory")
             }
-            world.inventoryEvents.noteScriptedUnequip(on: actor)
             return .returned(.none)
         }
         // `UnequipItemSlot(int aiSlot)`: a biped slot from 30 to 61.
-        withHolder("Actor", "UnequipItemSlot", into: &registry) { call, world, bridge, actor in
+        withHolder("Actor", "UnequipItemSlot", into: &registry) { call, _, bridge, actor in
             guard let slot = integer(call, at: 0), bridge.unequipSlot(slot, on: actor) else {
                 return failure(call, "UnequipItemSlot needs an actor and a slot from 30 to 61")
             }
-            world.inventoryEvents.noteScriptedUnequip(on: actor)
             return .returned(.none)
         }
     }

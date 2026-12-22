@@ -163,7 +163,9 @@ queues first what came off, then the count changes, then what went on.
 A transfer writes the source and then the destination, next to each other in the journal. When a
 neighbouring write moved the same count of the item the other way, its holder is the container
 argument. That move also queues `OnContainerChanged` on the item's own scripts, before
-`OnItemRemoved`. Otherwise the container is `None`. `akItemReference` is always `None`, because
+`OnItemRemoved`. Otherwise the container is `None`. `AddItem` and `SetOutfit` note the journal
+entries they write: an item that `AddItem` made gets `OnContainerChanged(holder, None)`, and a new
+outfit piece gets no `OnItemAdded`. `akItemReference` is always `None`, because
 inventory items are counts, not references. A holder's first write has no old value in the journal,
 so the plugin inventory stands in for it.
 

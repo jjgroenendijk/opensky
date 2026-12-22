@@ -90,26 +90,39 @@ struct PapyrusWorldInventoryEventsTests {
         #expect(fixture.session.dispatch.notes == ["combat", "combat"])
     }
 
-    /// A script's own unequip is silent on the item; a scripted equip is not.
-    @Test func aScriptedUnequipDoesNotReachTheItemScripts() throws {
-        let fixture = try Fixture.make(events: ["OnEquipped", "OnUnequipped"].map {
-            ($0, PapyrusWorldFixture.probeBody(note: $0.lowercased()))
-        })
-        fixture.session.bridge.natives.session.itemScripts = { _ in
-            [AttachedScript(name: "Lever", flags: [], properties: [])]
-        }
-        Self.write(fixture, [(Self.sword, 1)])
+    /// `UnequipItem` writes the same journal entry as any other unequip.
+    @Test func anUnequipReachesTheActorAndThenTheItem() throws {
+        let fixture = try Self.scriptedItems()
+        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
         _ = Self.run(fixture)
-
-        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
-        #expect(Self.run(fixture) == ["onequipped"])
-
-        fixture.session.bridge.inventoryEvents.noteScriptedUnequip(on: fixture.key)
         Self.write(fixture, [(Self.sword, 1)])
-        #expect(Self.run(fixture).isEmpty)
+        #expect(Self.run(fixture) == ["onobjectunequipped", "onunequipped"])
+    }
 
-        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
-        #expect(Self.run(fixture) == ["onequipped"])
+    /// `AddItem` makes a sword: the sword hears of its container, and then the container.
+    /// First contents and later writes send only `OnItemAdded`.
+    @Test func aMadeItemHearsOfItsFirstContainer() throws {
+        let fixture = try Self.scriptedItems()
+        Self.write(fixture, [])
+        _ = Self.run(fixture)
+        let events = fixture.session.bridge.inventoryEvents
+        events.makingItems { Self.write(fixture, [(Self.sword, 1)]) }
+        #expect(Self.run(fixture) == ["oncontainerchanged", "onitemadded"])
+        Self.write(fixture, [(Self.sword, 2)])
+        #expect(Self.run(fixture) == ["onitemadded"])
+    }
+
+    @Test func anOutfitsNewPiecesArriveSilently() throws {
+        let fixture = try Self.scriptedItems()
+        Self.write(fixture, [(Self.ingot, 1)], equipped: [Self.ingot])
+        _ = Self.run(fixture)
+        fixture.session.bridge.inventoryEvents.dressing {
+            Self.write(fixture, [])
+            Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
+        }
+        #expect(Self.run(fixture) == [
+            "onobjectunequipped", "onunequipped", "onitemremoved", "onobjectequipped", "onequipped"
+        ])
     }
 
     /// A fur helmet gives way to an iron one: every unequip comes before every equip, the

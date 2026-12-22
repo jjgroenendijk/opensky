@@ -16,7 +16,7 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         let next = bridge.worldState.nextJournalSequence
         defer {
             bridge.runState.inventoryJournalCursor = next
-            bridge.runState.scriptedUnequipHolders = []
+            forgetNotedEntries()
         }
         guard
             let cursor = bridge.runState.inventoryJournalCursor, cursor < next,
@@ -54,16 +54,33 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         )
     }
 
-    /// Marks `holder`'s next unequips as a script's own, so the items' scripts hear nothing of
-    /// them. An item that a scripted equip pushes out is not such an unequip.
-    func noteScriptedUnequip(on holder: ReferenceKey) {
-        bridge.runState.scriptedUnequipHolders.insert(holder)
+    /// Runs an `AddItem` that makes new items, so their scripts hear of their container.
+    func makingItems<Result>(_ body: () -> Result) -> Result {
+        let start = bridge.worldState.nextJournalSequence
+        defer {
+            bridge.runState.madeItemEntries.append(start ..< bridge.worldState.nextJournalSequence)
+        }
+        return body()
+    }
+
+    /// Runs a `SetOutfit`, whose new pieces arrive with no `OnItemAdded`.
+    func dressing<Result>(_ body: () -> Result) -> Result {
+        let start = bridge.worldState.nextJournalSequence
+        defer {
+            bridge.runState.outfitEntries.append(start ..< bridge.worldState.nextJournalSequence)
+        }
+        return body()
+    }
+
+    private func forgetNotedEntries() {
+        bridge.runState.madeItemEntries = []
+        bridge.runState.outfitEntries = []
     }
 
     /// Starts the next read at the journal's end, so a load is not read as item moves.
     public func skipInventoryJournal() {
         bridge.runState.inventoryJournalCursor = bridge.worldState.nextJournalSequence
-        bridge.runState.scriptedUnequipHolders = []
+        forgetNotedEntries()
     }
 
     private func inventoryChange(_ entry: WorldStateJournalEntry) -> InventoryChange? {
@@ -74,11 +91,17 @@ extension PapyrusWorldStateBridge.InventoryEvents {
             let old = entry.oldValue.flatMap(ReferenceInventoryState.init(erased:)) ?? baseline(),
             let new = entry.newValue.flatMap(ReferenceInventoryState.init(erased:)) ?? baseline()
         else { return nil }
-        return InventoryChange(holder: entry.key, old: old, new: new)
+        let holds = { (range: Range<UInt64>) in range.contains(entry.sequence) }
+        return InventoryChange(
+            holder: entry.key, old: old, new: new,
+            makesItems: bridge.runState.madeItemEntries.contains(where: holds),
+            dresses: bridge.runState.outfitEntries.contains(where: holds)
+        )
     }
 
     /// For one move: `OnContainerChanged` on the item, then `OnItemRemoved` on the old
-    /// container, then `OnItemAdded` on the new one, which is the next change.
+    /// container, then `OnItemAdded` on the new one, which is the next change. An item that
+    /// `AddItem` made hears of its first container, with no old one.
     private func queueItemEvents(
         _ change: InventoryChange, before: InventoryChange?, after: InventoryChange?,
         in world: PapyrusWorldRuntime
@@ -90,11 +113,14 @@ extension PapyrusWorldStateBridge.InventoryEvents {
             let other = [before, after].compactMap(\.self).first {
                 $0.holder != change.holder && $0.countDeltas[item] == -delta
             }
-            if !added, let other, let base = itemKey(item) {
+            if added, other == nil, change.dresses {
+                continue
+            }
+            if let base = itemKey(item), let holders = movedBetween(change, other, added: added) {
                 queued += queueItemScriptEvent(
                     PapyrusEngineEvents.onContainerChanged, base: base, arguments: [
-                        .object(world.objectHandle(for: other.holder)),
-                        .object(world.objectHandle(for: change.holder))
+                        .object(world.objectHandle(for: holders.new)),
+                        holders.old.map { .object(world.objectHandle(for: $0)) } ?? .none
                     ]
                 )
             }
@@ -107,17 +133,27 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         return queued
     }
 
+    /// The containers of an `OnContainerChanged`. Nil when the item gets none, such as a
+    /// destroyed one, or when the other side of the move sends it.
+    private func movedBetween(
+        _ change: InventoryChange, _ other: InventoryChange?, added: Bool
+    ) -> (new: ReferenceKey, old: ReferenceKey?)? {
+        if added {
+            return other == nil && change.makesItems ? (change.holder, nil) : nil
+        }
+        return other.map { ($0.holder, change.holder) }
+    }
+
     /// What came off, first the actor's event and then the item's, item by item.
     private func queueUnequipEvents(
         _ change: InventoryChange, in world: PapyrusWorldRuntime
     ) -> Int {
-        let isScripted = bridge.runState.scriptedUnequipHolders.contains(change.holder)
-        return change.unequipped.reduce(0) { queued, item in
+        change.unequipped.reduce(0) { queued, item in
             queued + queueEquipEvent(
                 PapyrusEngineEvents.onObjectUnequipped, change.holder, item, in: world
-            ) + (isScripted ? 0 : queueOwnEquipEvent(
+            ) + queueOwnEquipEvent(
                 PapyrusEngineEvents.onUnequipped, change.holder, item, in: world
-            ))
+            )
         }
     }
 
@@ -183,6 +219,10 @@ private struct InventoryChange {
     let holder: ReferenceKey
     let old: ReferenceInventoryState
     let new: ReferenceInventoryState
+    /// `AddItem` made what arrived.
+    let makesItems: Bool
+    /// `SetOutfit` wrote it.
+    let dresses: Bool
 
     var unequipped: [FormID] {
         Set(old.equipped).subtracting(new.equipped).sorted { $0.rawValue < $1.rawValue }
