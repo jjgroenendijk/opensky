@@ -87,7 +87,8 @@ The order of gold, words, and faction in the HUD notice is OpenSky's reading.
 Rounding down makes a one-gold item free. Nothing adds a minimum. A `CRVA` too short to hold a
 steal multiplier (the field came in a later record version) uses a multiplier of 1, so the full
 value is charged. Zero would make every theft from that faction free, which is the worse error.
-A faction with no `CRVA` charges nothing, but the crime is still counted.
+A faction with no `CRVA` charges nothing, but the crime is still counted, and its guards arrest and
+attack on sight.
 
 A theft from something `XOWN` gives to an `NPC_` has a base record as its victim, not a placed
 actor. The faction check then reads the factions of the actors placed from that record, with the
