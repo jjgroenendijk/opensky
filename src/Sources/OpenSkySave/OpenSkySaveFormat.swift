@@ -166,6 +166,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let doorLinks = "RDLK"
         /// The worn items scripts locked on with prevent removal.
         static let removalLocks = "EQLK"
+        /// The qualities scripts gave apparatus records.
+        static let apparatusQualities = "APQL"
         /// The player level each placed actor and container froze for its leveled lists.
         static let leveledRolls = "LVRL"
         static let questDisplayNames = "QDNM"

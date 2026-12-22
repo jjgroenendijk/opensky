@@ -167,15 +167,32 @@ nonisolated public struct InventoryBaselineResolver {
     /// A container's CNTO list, leveled entries expanded. Nothing is equipped:
     /// a chest wears nothing.
     private func containerBaseline(_ base: FormID, roll: LeveledRoll) -> ReferenceInventoryState {
-        guard let container = items.container(base) else { return .empty }
-        var stacks: [InventoryStack] = []
-        for entry in container.entries {
-            // A CNTO count of zero or less is left to
-            // `ReferenceInventoryState.init` to drop, which it does for every
-            // non-positive stack however it was produced.
-            expand(entry.item, count: entry.count, roll: Roll(roll), into: &stacks)
+        ReferenceInventoryState(stacks: containerStacks(base, roll: roll).map(\.stack))
+    }
+
+    /// A CNTO count of zero or less is left to `ReferenceInventoryState.init` to drop, which
+    /// it does for every non-positive stack however it was produced.
+    func containerStacks(_ base: FormID, roll: LeveledRoll) -> [OwnedStack] {
+        var stacks: [OwnedStack] = []
+        for entry in items.container(base)?.entries ?? [] {
+            expand(
+                entry.item, count: entry.count, roll: Roll(roll), into: &stacks,
+                holderEntry: entry.itemOwner
+            )
         }
-        return ReferenceInventoryState(stacks: stacks)
+        return stacks
+    }
+
+    func carriedStacks(_ base: FormID, templates: ActorTemplateResolver) -> [OwnedStack] {
+        let roll = templates.roll(for: base)
+        var stacks: [OwnedStack] = []
+        for entry in attempt({ try templates.resolveCarriedItems(base: base).value }) ?? [] {
+            expand(
+                entry.item, count: entry.count, roll: Roll(roll), into: &stacks,
+                holderEntry: entry.itemOwner
+            )
+        }
+        return stacks
     }
 
     /// An actor's carried `CNTO` items plus its default and sleep outfits. The baseline
@@ -189,20 +206,16 @@ nonisolated public struct InventoryBaselineResolver {
         let roll = templates.roll(for: base)
         let worn = resolved.defaultOutfit.value.flatMap { outfitStacks($0, roll: roll) } ?? []
         let sleepwear = resolved.sleepOutfit.flatMap { outfitStacks($0, roll: roll) } ?? []
-        var carriedStacks: [InventoryStack] = []
-        let carried = attempt { try templates.resolveCarriedItems(base: base).value } ?? []
-        for entry in carried {
-            expand(entry.item, count: entry.count, roll: Roll(roll), into: &carriedStacks)
-        }
+        let carried = carriedStacks(base, templates: templates).map(\.stack)
         let outfit = worn.map(\.item)
         let choice = weaponChoice(ofActor: base, templates: templates)
         let picks = equipment.weaponPicks(
             worn: outfit,
-            held: carriedStacks.filter { $0.count >= 1 }.map { HeldGear($0.item) },
+            held: carried.filter { $0.count >= 1 }.map { HeldGear($0.item) },
             preference: choice.preference, rule: choice.rule
         )
         return ReferenceInventoryState(
-            stacks: worn + sleepwear + carriedStacks, equipped: outfit + picks
+            stacks: worn + sleepwear + carried, equipped: outfit + picks
         )
     }
 
@@ -235,11 +248,11 @@ nonisolated public struct InventoryBaselineResolver {
     /// `ActorVisualResolver` rolls them. Nil when no outfit has the ID.
     public func outfitStacks(_ outfitID: FormID, roll: LeveledRoll) -> [InventoryStack]? {
         guard let outfit = outfits[outfitID.rawValue] else { return nil }
-        var stacks: [InventoryStack] = []
+        var stacks: [OwnedStack] = []
         for item in outfit.items {
             expand(item, count: 1, roll: Roll(roll), into: &stacks)
         }
-        return ReferenceInventoryState(stacks: stacks).stacks
+        return Self.merged(stacks)
     }
 
     /// The death item an actor gets when it dies, its template chain walked by `roll`
@@ -274,20 +287,34 @@ nonisolated public struct InventoryBaselineResolver {
     public func expanded(
         _ id: FormID, count: Int32, request: LeveledRequest, seed: UInt64
     ) -> [InventoryStack] {
-        var stacks: [InventoryStack] = []
+        Self.merged(ownedStacks(id, count: count, request: request, seed: seed))
+    }
+
+    /// `expanded` with the owner that each leveled entry gives, not merged.
+    public func ownedStacks(
+        _ id: FormID, count: Int32, request: LeveledRequest, seed: UInt64
+    ) -> [OwnedStack] {
+        var stacks: [OwnedStack] = []
         expand(id, count: count, roll: Roll(request: request, seed: seed), into: &stacks)
-        return ReferenceInventoryState(stacks: stacks).stacks
+        return stacks
+    }
+
+    private static func merged(_ stacks: [OwnedStack]) -> [InventoryStack] {
+        ReferenceInventoryState(stacks: stacks.map(\.stack)).stacks
     }
 
     /// Appends `id` to `stacks`, expanding it first when it names a leveled
     /// list. `ReferenceInventoryState.init` merges the duplicates this can
     /// produce, so an entry reached twice through different lists stacks
-    /// instead of appearing twice.
+    /// instead of appearing twice. The owner on the holder's own entry goes to every item;
+    /// without one, an item takes the owner of the leveled entry that gave it.
     private func expand(
         _ id: FormID,
         count: Int32,
         roll: Roll,
-        into stacks: inout [InventoryStack],
+        into stacks: inout [OwnedStack],
+        holderEntry: ItemOwner? = nil,
+        leveledEntry: ItemOwner? = nil,
         depth: Int = 0,
         visiting: Set<UInt32> = []
     ) {
@@ -296,7 +323,9 @@ nonisolated public struct InventoryBaselineResolver {
             let list = leveledItems[id.rawValue],
             !visiting.contains(id.rawValue)
         else {
-            stacks.append(InventoryStack(item: id, count: count))
+            stacks.append(OwnedStack(
+                InventoryStack(item: id, count: count), owner: holderEntry ?? leveledEntry
+            ))
             return
         }
         var visited = visiting
@@ -308,6 +337,8 @@ nonisolated public struct InventoryBaselineResolver {
                 count: pick.count,
                 roll: roll,
                 into: &stacks,
+                holderEntry: holderEntry,
+                leveledEntry: pick.entry.itemOwner,
                 depth: depth + 1,
                 visiting: visited
             )
@@ -352,19 +383,19 @@ nonisolated extension InventoryBaselineResolver {
             of: holder,
             frozenLevel: frozenLevel
         ) else { return [] }
-        var stacks: [InventoryStack] = []
+        var stacks: [OwnedStack] = []
         for entry in items.container(base)?.entries ?? []
             where entry.item == list && isLeveled(list)
         {
             expand(entry.item, count: entry.count, roll: Roll(roll), into: &stacks)
         }
-        return ReferenceInventoryState(stacks: stacks).stacks
+        return Self.merged(stacks)
     }
 
     /// The part of `holder`'s baseline that its leveled lists rolled.
     private func leveledStacks(of holder: InventoryHolder, frozenLevel: Int?) -> [InventoryStack] {
         guard let roll = roll(of: holder, frozenLevel: frozenLevel) else { return [] }
-        var stacks: [InventoryStack] = []
+        var stacks: [OwnedStack] = []
         switch holder.owner {
         case let .container(base):
             for entry in items.container(base)?.entries ?? [] where isLeveled(entry.item) {
@@ -386,6 +417,6 @@ nonisolated extension InventoryBaselineResolver {
         case .player, .generated:
             break
         }
-        return ReferenceInventoryState(stacks: stacks).stacks
+        return Self.merged(stacks)
     }
 }

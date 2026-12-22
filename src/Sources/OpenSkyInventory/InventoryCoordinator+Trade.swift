@@ -151,7 +151,7 @@ extension InventoryCoordinator.ContainerTrade {
     func reportTaken(_ stacks: [InventoryStack], from session: ContainerSession) {
         for stack in stacks {
             let how: StoryAcquireType = switch (
-                session.ownership(of: stack.item).isTheft, session.container.owner
+                session.stolenItems.contains(stack.item), session.container.owner
             ) {
             case (true, _): .steal
             case (false, .actor): .deadBody

@@ -21,7 +21,7 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 | Custom name | The enchanter's name field | The inventory rows and the item card |
 | Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
 | Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book |
-| Owner | `AddItem` of an owned reference | The stolen mark when the stack reaches the player |
+| Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference | The theft check and the stolen mark when the stack reaches the player |
 | Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it |
 | Chosen mark | A menu row action | The order below |
 
@@ -29,6 +29,14 @@ OpenSky keeps them per owner in one
 component, apart from the counts: per item, a list of the copies that differ from the record.
 Every copy past that list is plain. A reader takes only as many copies as the owner holds, so
 a take or a drop needs no change to the list.
+
+The owners from `COED` are derived with the baseline. The first change to a holder's copies stores
+the whole list, and from then on the list is kept even when it is empty. Otherwise the owned copies
+of an emptied chest would come back.
+
+Taking a copy that has an owner out of a container is a theft from that owner, also when the
+container itself is free to use. Example: a chest holds two free cups and one of a shopkeeper. The
+first two cups are free to take, and the third is stolen.
 
 ## Order
 

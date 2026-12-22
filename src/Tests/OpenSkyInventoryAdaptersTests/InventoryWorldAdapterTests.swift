@@ -3,7 +3,9 @@
 import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyInventoryAdapters
 import OpenSkyInventoryInterface
@@ -83,6 +85,40 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.enchantmentLine(of: Self.item, on: Self.key) == "Fire Damage")
         #expect(host.fakeActorWorld.actorValueHolderCalls == [Self.key])
         #expect(host.fakeMagic.weaponEnchantments.enchantmentLineCalls.map(\.item) == [Self.item])
+    }
+
+    /// A faction gives its name, the player the character's own, and a faction without a
+    /// name an empty one.
+    @Test func aShowOwnerContainerNamesItsOwner() throws {
+        let faction = ESMFixture.record(
+            "FACT", formID: 0x600,
+            data: ESMFixture.field("FULL", ESMFixture.zstring("Companions"))
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4() + ESMFixture.topGroup("FACT", contents: faction)
+        )
+        let records = FakeWorldRecords()
+        records.factionStore = FactionStore(plugins: [("Skyrim.esm", file)])
+        host.worldRecords = records
+        let runtime = FakeWorldItemRuntimePort()
+        host.fakeInventory.runtime = runtime
+        let chest = InventoryAdapterFixture.interaction(.search)
+        #expect(adapter.shownOwner(of: chest) == nil)
+
+        let key = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x600)
+        runtime.shownOwnerResult = .faction(key, requiredRank: 0)
+        #expect(adapter.shownOwner(of: chest)?.isEmpty == true)
+        host.fakeMapWorld.textValueKindResult = "Companions"
+        #expect(adapter.shownOwner(of: chest) == "Companions")
+        #expect(host.fakeMapWorld.textValueKindCalls.last?.value == .inline("Companions"))
+
+        runtime.shownOwnerResult = .actor(.plugin(name: "skyrim.esm", objectID: 7))
+        host.fakeActorWorld.displayNameResult = "Prisoner"
+        #expect(adapter.shownOwner(of: chest) == "Prisoner")
+        host.fakeWorldState.componentResult = PlayerIdentityState(
+            race: FormID(0x13746), isFemale: false, name: "Hrolf"
+        )
+        #expect(adapter.shownOwner(of: chest) == "Hrolf")
     }
 
     @Test func theCrosshairAndBooksComeFromTheHUDAndTheBookMenu() throws {

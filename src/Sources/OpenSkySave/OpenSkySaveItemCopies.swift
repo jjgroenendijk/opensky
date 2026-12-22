@@ -22,7 +22,8 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
     /// copy an int32 level, a soul byte, a flags byte, then the charge, the enchantment
     /// FormID, the name, the poison, the quest text data, the owner, and the reference the
     /// flags name. Items ascend, so equal state gives equal bytes.
-    /// Only owners with a copy `TMPR` cannot hold are written.
+    /// Only owners with a copy `TMPR` cannot hold are written, and owners with no copy left,
+    /// whose plugin copies would come back.
     static func write(
         _ entries: [WorldStateSnapshotEntry],
         into writer: inout BinaryWriter
@@ -30,7 +31,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         let saved = entries.compactMap { entry -> (WorldStateSnapshotEntry, ItemCopyState)? in
             guard
                 let state = entry.delta.component(ItemCopyState.self),
-                state.copies.values.joined().contains(where: needsThisChunk)
+                state.isEmpty || state.copies.values.joined().contains(where: needsThisChunk)
             else { return nil }
             return (entry, state)
         }
