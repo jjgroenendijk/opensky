@@ -74,8 +74,9 @@ public protocol InventoryWorld: AnyObject {
     func shownOwner(of interaction: PlacedInteraction) -> String?
     /// The name a quest alias gave the target, or nil to show its own name.
     func questDisplayName(of interaction: PlacedInteraction) -> String?
-    /// Bases of the items a running quest holds in a Quest Object alias.
-    func questItemBases() -> Set<FormID>
+    /// Bases of the items a running quest holds in a Quest Object alias. A quest that holds
+    /// `target` in such an alias is left out.
+    func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID>
     /// True during a real jail stay, which hides the player's quest items.
     var hidesQuestItems: Bool { get }
     var isPlayerSneaking: Bool { get }
@@ -155,7 +156,7 @@ extension InventoryWorld {
         nil
     }
 
-    public func questItemBases() -> Set<FormID> {
+    public func questItemBases(exceptOfQuestsHolding _: ReferenceKey?) -> Set<FormID> {
         []
     }
 

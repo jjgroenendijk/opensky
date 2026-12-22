@@ -91,37 +91,49 @@ extension InventoryCoordinator.ScriptItems {
         return InventoryResult(spawned, commands: [.equipmentChanged(holder)])
     }
 
-    /// `ObjectReference.RemoveAllItems`: empties the holder, worn items too,
-    /// into `other` when one is named. The items lose their owners unless `keepOwnership`,
-    /// and quest items stay unless `removeQuestItems`.
+    /// `ObjectReference.RemoveAllItems`: empties the holder, worn outfit pieces too, into
+    /// `other` when one is named. With `keepOwnership`, an item without an owner gets the
+    /// holder as its owner. Nobody dresses again.
     public func scriptRemoveAllItems(
-        from key: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool = false,
-        removeQuestItems: Bool = false
+        from key: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool = false
     ) -> InventoryResult<Bool> {
         guard
             let runtime = coordinator.runtime,
             let holder = scriptHolder(key) else { return InventoryResult(false) }
         let destination = other.flatMap(scriptHolder)
-        let kept = removeQuestItems ? [] : coordinator.world.questItemBases()
-        let worn = runtime.inventory.inventory(of: holder).equipped
-        var moved: [FormID] = []
-        for stack in runtime.inventory.inventory(of: holder).stacks
-            where !kept.contains(stack.item)
-        {
-            if
-                move(
-                    stack.item, count: stack.count, from: holder, to: destination,
-                    owners: keepOwnership ? .kept : .cleared
-                )
-            {
-                moved.append(stack.item)
-            }
-        }
-        let dressed = coordinator.gearRoutine.itemsMoved(
-            moved, from: holder, to: destination, wornBefore: worn
+        let owners = ItemMoveOwners.emptied(
+            owner: keepOwnership ? runtime.ownerOfContents(of: holder) : nil
         )
+        var hasMoved = false
+        for stack in leavingStacks(of: holder, for: other, in: runtime.inventory)
+            where move(
+                stack.item, count: stack.count, from: holder, to: destination, owners: owners
+            )
+        {
+            hasMoved = true
+        }
         scriptNote("Script emptied \(holderName(holder)).")
-        return InventoryResult(!moved.isEmpty, commands: equipmentChanges(holder, dressed))
+        return InventoryResult(hasMoved, commands: [.equipmentChanged(holder)])
+    }
+
+    /// What `RemoveAllItems` takes. The player's quest items, an item that is not playable, a
+    /// bound weapon, and a worn item that a script locked on stay.
+    private func leavingStacks(
+        of holder: InventoryHolder, for target: ReferenceKey?, in inventory: InventoryRuntime
+    ) -> [InventoryStack] {
+        let questItems = holder.key == .player
+            ? coordinator.world.questItemBases(exceptOfQuestsHolding: target) : []
+        let locked = coordinator.equipment?.removalLocks(on: holder) ?? []
+        let items = Set(inventory.inventory(of: holder).stacks.map(\.item))
+        return items.sorted { $0.rawValue < $1.rawValue }.compactMap { item in
+            guard
+                !questItems.contains(item),
+                inventory.baselines.items.definition(item)?.isPlayable != false,
+                coordinator.equipment?.isBound(item) != true
+            else { return nil }
+            let count = inventory.count(of: item, in: holder) - (locked.contains(item) ? 1 : 0)
+            return count > 0 ? InventoryStack(item: item, count: count) : nil
+        }
     }
 
     /// Whether a running quest holds `item` in a Quest Object alias.
@@ -130,7 +142,7 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     public var questItems: Set<FormID> {
-        coordinator.world.questItemBases()
+        coordinator.world.questItemBases(exceptOfQuestsHolding: nil)
     }
 
     /// The items the inventory menu leaves out: the quest items in a real jail.

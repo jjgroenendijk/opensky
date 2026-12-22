@@ -147,8 +147,7 @@ final class FakeScriptInventory: PapyrusInventoryBridge {
     }
 
     func removeAllItems(
-        from _: ReferenceKey, to _: ReferenceKey?, keepOwnership _: Bool,
-        removeQuestItems _: Bool
+        from _: ReferenceKey, to _: ReferenceKey?, keepOwnership _: Bool
     ) -> Bool {
         false
     }

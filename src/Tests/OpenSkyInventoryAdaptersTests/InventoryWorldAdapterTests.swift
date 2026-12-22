@@ -29,7 +29,7 @@ struct InventoryWorldAdapterTests {
     private static let key = InventoryAdapterFixture.key
 
     @Test func withoutRuntimesTheReadoutsAnswerNothing() {
-        #expect(adapter.questItemBases().isEmpty)
+        #expect(adapter.questItemBases(exceptOfQuestsHolding: nil).isEmpty)
         #expect(!adapter.hidesQuestItems)
         #expect(adapter.dropPlacement(of: nil) == nil)
         #expect(adapter.nearestActorEntry() == nil)

@@ -48,8 +48,11 @@ extension InventoryReadoutsAdapter {
         game.crime.jailStay?.hidesQuestItems == true
     }
 
-    public func questItemBases() -> Set<FormID> {
-        guard let references = game.journal.runtime?.questObjectReferences() else { return [] }
+    public func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID> {
+        guard
+            let references = game.journal.runtime?
+                .questObjectReferences(exceptOfQuestsHolding: target)
+        else { return [] }
         return Set(references.compactMap { key in
             if let spawn = game.worldState.component(ReferenceSpawnState.self, for: key) {
                 return spawn.base

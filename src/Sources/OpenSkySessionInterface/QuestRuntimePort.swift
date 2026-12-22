@@ -5,7 +5,9 @@ public import OpenSkyQuestsInterface
 /// What the world adapters use of `QuestRuntime`.
 public protocol QuestRuntimePort: QuestAccess {
     func aliasReference(alias aliasID: UInt32, in id: FormID) -> ReferenceKey?
-    func questObjectReferences() -> Set<ReferenceKey>
+    func questObjectReferences(
+        exceptOfQuestsHolding target: ReferenceKey?
+    ) -> Set<ReferenceKey>
     var quests: QuestStore { get }
     func runtimeQuests() -> [(quest: Quest, state: QuestRuntimeState)]
     @discardableResult func setStage(_ index: UInt16, on id: FormID, items: [Int]?) throws

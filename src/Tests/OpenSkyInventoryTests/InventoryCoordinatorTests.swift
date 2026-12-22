@@ -273,23 +273,6 @@ extension InventoryCoordinatorTests {
         #expect(harness.coordinator.scriptItems.hiddenItems == [Fixture.sword])
     }
 
-    @Test func removeAllItemsKeepsQuestItemsUnlessAsked() throws {
-        let harness = try Self.harness()
-        let coordinator = harness.coordinator
-        harness.world.questItems = [Fixture.sword]
-        #expect(coordinator.scriptItems.scriptAddItem(Fixture.sword, count: 1, to: .player))
-        #expect(coordinator.scriptItems.scriptAddItem(Fixture.cuirass, count: 1, to: .player))
-        _ = coordinator.scriptItems.scriptRemoveAllItems(from: .player, to: nil)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.sword, in: .player) == 1)
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 0)
-        _ = coordinator.scriptItems.scriptRemoveAllItems(
-            from: .player,
-            to: nil,
-            removeQuestItems: true
-        )
-        #expect(coordinator.scriptItems.scriptItemCount(Fixture.sword, in: .player) == 0)
-    }
-
     @Test func setOutfitGivesAndWearsTheOutfit() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
@@ -493,8 +476,14 @@ extension InventoryCoordinatorTests {
         var deadActors: Set<ReferenceKey> = []
         var fighters: Set<ReferenceKey> = []
 
-        func questItemBases() -> Set<FormID> {
-            questItems
+        /// Holding this key frees the quest items for it.
+        var questTarget: ReferenceKey?
+
+        func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID> {
+            if let target, target == questTarget {
+                return []
+            }
+            return questItems
         }
 
         func pickpocketCaughtDay(of key: ReferenceKey) -> Float? {

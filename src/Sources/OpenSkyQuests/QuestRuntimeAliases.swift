@@ -55,9 +55,12 @@ extension QuestRuntime {
     }
 
     /// References in a filled alias with the Quest Object flag. Only a running
-    /// quest has an alias table, so a stopped quest frees its items.
-    public func questObjectReferences() -> Set<ReferenceKey> {
-        AliasFill(owner: self).questObjectReferences()
+    /// quest has an alias table, so a stopped quest frees its items. A quest that holds
+    /// `target` in such an alias is left out.
+    public func questObjectReferences(
+        exceptOfQuestsHolding target: ReferenceKey? = nil
+    ) -> Set<ReferenceKey> {
+        AliasFill(owner: self).questObjectReferences(exceptOfQuestsHolding: target)
     }
 
     /// The alias tables of the quests that run now.
@@ -180,16 +183,20 @@ extension QuestRuntime {
     struct AliasFill {
         let owner: QuestRuntime
 
-        func questObjectReferences() -> Set<ReferenceKey> {
+        func questObjectReferences(
+            exceptOfQuestsHolding target: ReferenceKey?
+        ) -> Set<ReferenceKey> {
             let quests = owner.quests
             var references: Set<ReferenceKey> = []
             for (key, table) in owner.aliasTables() {
                 guard let quest = quests.quest(key: key) else { continue }
-                for fill in table.fills
-                    where quest.alias(id: fill.aliasID)?.flags.contains(.questObject) == true
-                {
-                    references.insert(fill.reference)
+                let held = table.fills
+                    .filter { quest.alias(id: $0.aliasID)?.flags.contains(.questObject) == true }
+                    .map(\.reference)
+                if let target, held.contains(target) {
+                    continue
                 }
+                references.formUnion(held)
             }
             return references
         }

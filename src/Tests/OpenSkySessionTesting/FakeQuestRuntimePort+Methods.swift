@@ -10,8 +10,10 @@ nonisolated extension FakeQuestRuntimePort {
         return aliasReferenceResult
     }
 
-    public func questObjectReferences() -> Set<ReferenceKey> {
-        questObjectReferencesCallCount += 1
+    public func questObjectReferences(
+        exceptOfQuestsHolding target: ReferenceKey?
+    ) -> Set<ReferenceKey> {
+        questObjectReferencesCalls.append(target)
         return questObjectReferencesResult
     }
 

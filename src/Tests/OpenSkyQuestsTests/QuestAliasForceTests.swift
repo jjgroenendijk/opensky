@@ -56,6 +56,9 @@ struct QuestAliasForceTests {
         let quests = try runtime(WorldStateStore())
         try quests.startQuest(quest)
         #expect(quests.questObjectReferences() == [key(0x0501)])
+        #expect(quests.questObjectReferences(exceptOfQuestsHolding: key(0x0501)).isEmpty)
+        #expect(quests.questObjectReferences(exceptOfQuestsHolding: key(0x0999))
+            == [key(0x0501)])
         try quests.stopQuest(quest)
         #expect(quests.questObjectReferences().isEmpty)
     }

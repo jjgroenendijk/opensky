@@ -23,8 +23,8 @@ import simd
 
 /// Witnesses that forward to the narrow parts of `InventoryWorldAdapter`.
 extension InventoryWorldAdapter {
-    public func questItemBases() -> Set<FormID> {
-        readouts.questItemBases()
+    public func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID> {
+        readouts.questItemBases(exceptOfQuestsHolding: target)
     }
 
     public var hidesQuestItems: Bool {
@@ -224,12 +224,10 @@ extension InventoryWorldAdapter {
     }
 
     public func removeAllItems(
-        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool,
-        removeQuestItems: Bool
+        from holder: ReferenceKey, to other: ReferenceKey?, keepOwnership: Bool
     ) -> Bool {
         papyrus.removeAllItems(
-            from: holder, to: other, keepOwnership: keepOwnership,
-            removeQuestItems: removeQuestItems
+            from: holder, to: other, keepOwnership: keepOwnership
         )
     }
 

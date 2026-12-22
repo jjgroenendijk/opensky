@@ -133,14 +133,12 @@ extension FakeInventoryScriptItemsPort {
         public let key: ReferenceKey
         public let other: ReferenceKey?
         public let keepOwnership: Bool
-        public let removeQuestItems: Bool
 
         public var description: String {
             [
                 "key: " + String(describing: key),
                 "other: " + String(describing: other),
-                "keepOwnership: " + String(describing: keepOwnership),
-                "removeQuestItems: " + String(describing: removeQuestItems)
+                "keepOwnership: " + String(describing: keepOwnership)
             ].joined(separator: ", ")
         }
     }
@@ -275,14 +273,12 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func scriptRemoveAllItems(
         from key: ReferenceKey,
         to other: ReferenceKey?,
-        keepOwnership: Bool,
-        removeQuestItems: Bool
+        keepOwnership: Bool
     ) -> InventoryResult<Bool> {
         scriptRemoveAllItemsCalls.append(ScriptRemoveAllItemsCall(
             key: key,
             other: other,
-            keepOwnership: keepOwnership,
-            removeQuestItems: removeQuestItems
+            keepOwnership: keepOwnership
         ))
         guard let scriptRemoveAllItemsResult else {
             preconditionFailure("FakeInventoryScriptItemsPort.scriptRemoveAllItems has no result")

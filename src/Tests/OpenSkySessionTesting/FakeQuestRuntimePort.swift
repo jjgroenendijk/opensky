@@ -9,7 +9,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeQuestRuntimePort: QuestRuntimePort {
     public var aliasReferenceCalls: [(aliasID: UInt32, id: FormID)] = []
     public var aliasReferenceResult: ReferenceKey?
-    public var questObjectReferencesCallCount = 0
+    public var questObjectReferencesCalls: [ReferenceKey?] = []
     public var questObjectReferencesResult: Set<ReferenceKey> = []
     public var questsValue: QuestStore?
     public var runtimeQuestsCallCount = 0
