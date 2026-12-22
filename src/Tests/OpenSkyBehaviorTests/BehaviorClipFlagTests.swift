@@ -82,4 +82,50 @@ struct BehaviorClipFlagTests {
         #expect(try times(flags: 0) == [0.3, 0.5])
         #expect(try times(flags: 0x10) == [0.3])
     }
+
+    // MARK: - Travel after the end
+
+    /// The ramp clip played once: 30 units in 1 s.
+    private func travellingGraph(
+        flags: Int, playbackSpeed: Float = 1, startTime: Float = 0
+    ) throws -> BehaviorGraphInstance {
+        let clip = try BehaviorFixture.splineClip(boneIndex: 0, carriesExtractedMotion: true)
+        var table = BehaviorObjectTable()
+        let root = table.add(
+            BehaviorFixture.clipGenerator(
+                "flee", animationName: "flee", mode: 0, playbackSpeed: playbackSpeed,
+                startTime: startTime, flags: flags
+            ),
+            at: 0x100
+        )
+        return BehaviorFixture.instance(
+            root: root, table: table, clips: BehaviorClipTable(byName: ["flee": clip])
+        )
+    }
+
+    /// The update that reaches the end stops there. Each later one goes on at the clip's own
+    /// speed, not at the playback speed.
+    @Test func aPlayOnceClipKeepsItsLastSpeedAfterItsEnd() throws {
+        let graph = try travellingGraph(flags: 0x1, playbackSpeed: 2)
+        #expect(abs(graph.update(deltaTime: 0.4).rootMotion.translation.x - 24) < 0.01)
+        #expect(abs(graph.update(deltaTime: 0.4).rootMotion.translation.x - 6) < 0.01)
+        for _ in 0 ..< 3 {
+            #expect(abs(graph.update(deltaTime: 0.1).rootMotion.translation.x - 3) < 0.01)
+        }
+        #expect(graph.update(deltaTime: 0).rootMotion.translation.x == 0)
+    }
+
+    @Test func aBackwardClipRepeatsItsFirstPiece() throws {
+        let graph = try travellingGraph(flags: 0x1, playbackSpeed: -1, startTime: 0.5)
+        #expect(abs(graph.update(deltaTime: 0.6).rootMotion.translation.x + 15) < 0.01)
+        #expect(abs(graph.update(deltaTime: 0.1).rootMotion.translation.x + 3) < 0.01)
+    }
+
+    @Test(arguments: [0, 0x20, 0x21]) func otherFlagsGiveNoTravelAfterTheEnd(
+        flags: Int
+    ) throws {
+        let graph = try travellingGraph(flags: flags)
+        graph.update(deltaTime: 1.5)
+        #expect(graph.update(deltaTime: 0.1).rootMotion.translation.x == 0)
+    }
 }
