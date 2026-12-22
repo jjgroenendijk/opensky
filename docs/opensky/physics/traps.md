@@ -128,7 +128,8 @@ of its cell:
 
 - Dynamic: every body in the model with a positive mass and a known motion number simulates, also a
   keyframed one.
-- Keyframed: no body simulates. A body that was moving keeps the pose it has now.
+- Keyframed and fixed: no body simulates. A body that was moving keeps the pose it has now. The
+  [local map](../../skyrim/ui/local-map.md) measures a fixed one only.
 
 The rebuild of a shipped trap's objects takes a few frames, so the impulse can reach
 the object before its body exists; the body falls under gravity anyway.

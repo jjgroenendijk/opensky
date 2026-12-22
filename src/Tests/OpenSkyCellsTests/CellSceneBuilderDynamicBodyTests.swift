@@ -243,6 +243,8 @@ extension CellSceneBuilderTests {
         #expect(held.dynamicBodies.isEmpty)
         #expect(held.collision.stats.shapeCount == 1)
         #expect(held.collision.fixedBodyBounds == nil, "the body has mass, so it is not fixed")
+        let fixed = build("clutter\\barrel.nif", .fixed)
+        #expect(fixed.dynamicBodies.isEmpty)
         #expect(build("clutter\\rock.nif", nil).collision.fixedBodyBounds == nil)
     }
 
@@ -276,6 +278,11 @@ extension CellSceneBuilderTests {
             placements: [placement], location: location
         )
         #expect(scripted.collision.fixedBodyBounds == nil)
+        placement.motionType = .fixed
+        let scriptedFixed = builder.collisionBuilder.buildCollisionProducts(
+            placements: [placement], location: location
+        )
+        #expect(scriptedFixed.collision.fixedBodyBounds != nil)
         placement.motionType = .dynamic
         let moving = builder.collisionBuilder.buildCollisionProducts(
             placements: [placement], location: location
