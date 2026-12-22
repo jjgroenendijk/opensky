@@ -28,6 +28,23 @@ nonisolated public struct FaceMoodInput: Equatable, Sendable {
     public static let calm = Self()
 }
 
+/// An emotion of a line or a scene, on its way to the face.
+nonisolated public struct FaceEmotion: Equatable, Sendable {
+    public var emotion: TopicInfo.ResponseEmotion
+    /// Out of 100.
+    public var value: UInt32
+    /// No line is being said: the emotion shows on the mood shape.
+    public var isAfterLine: Bool
+
+    public init(
+        _ emotion: TopicInfo.ResponseEmotion, value: UInt32, isAfterLine: Bool = false
+    ) {
+        self.emotion = emotion
+        self.value = value
+        self.isAfterLine = isAfterLine
+    }
+}
+
 nonisolated public enum FacialMoodRules {
     /// `Mood*` targets in `Mood` actor value order. The head TRI has no `MoodNeutral`
     /// shape, so a neutral mood shows nothing.
@@ -37,11 +54,10 @@ nonisolated public enum FacialMoodRules {
     ]
     public static let restingMoodWeight: Float = 0.5
 
-    /// The one target the face moves toward. `speaking` is the emotion of the line the
-    /// actor says now, if any.
+    /// The one target the face moves toward. `speaking` is the emotion of the actor's last
+    /// line or of its scene, if any.
     public static func goal(
-        _ input: FaceMoodInput,
-        speaking: (emotion: TopicInfo.ResponseEmotion, value: UInt32)?
+        _ input: FaceMoodInput, speaking: FaceEmotion?
     ) -> [String: Float] {
         if input.isFleeing {
             return ["DialogueFear": 1]
@@ -50,7 +66,9 @@ nonisolated public enum FacialMoodRules {
             return speaking == nil ? ["CombatAnger": 1] : ["DialogueAnger": 1]
         }
         if let speaking {
-            return FacialExpressionCore.emotionWeights(speaking.emotion, value: speaking.value)
+            return speaking.isAfterLine
+                ? FacialExpressionCore.moodWeights(speaking.emotion, value: speaking.value)
+                : FacialExpressionCore.emotionWeights(speaking.emotion, value: speaking.value)
         }
         guard input.mood > 0, moodTargets.indices.contains(input.mood) else { return [:] }
         return [moodTargets[input.mood]: restingMoodWeight]

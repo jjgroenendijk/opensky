@@ -11,18 +11,31 @@ nonisolated public enum FacialExpressionCore {
     public static func emotionWeights(
         _ emotion: TopicInfo.ResponseEmotion, value: UInt32
     ) -> [String: Float] {
+        weights("Dialogue", emotion, value: value)
+    }
+
+    /// The `Mood*` target the same emotion shows once its line is over.
+    public static func moodWeights(
+        _ emotion: TopicInfo.ResponseEmotion, value: UInt32
+    ) -> [String: Float] {
+        weights("Mood", emotion, value: value)
+    }
+
+    private static func weights(
+        _ group: String, _ emotion: TopicInfo.ResponseEmotion, value: UInt32
+    ) -> [String: Float] {
         let name: String? = switch emotion {
-        case .anger: "DialogueAnger"
-        case .disgust: "DialogueDisgusted"
-        case .fear: "DialogueFear"
-        case .sad: "DialogueSad"
-        case .happy: "DialogueHappy"
-        case .surprise: "DialogueSurprise"
-        case .puzzled: "DialoguePuzzled"
+        case .anger: "Anger"
+        case .disgust: "Disgusted"
+        case .fear: "Fear"
+        case .sad: "Sad"
+        case .happy: "Happy"
+        case .surprise: "Surprise"
+        case .puzzled: "Puzzled"
         case .neutral, .unknown: nil
         }
         guard let name else { return [:] }
-        return [name: Float(min(value, 100)) / 100]
+        return [group + name: Float(min(value, 100)) / 100]
     }
 
     /// How closed both eyes are `elapsed` seconds into a blink, 0 to 1: closing over the
