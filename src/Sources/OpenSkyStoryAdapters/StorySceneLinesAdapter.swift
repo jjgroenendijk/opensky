@@ -90,10 +90,20 @@ extension StorySceneLinesAdapter {
         let waits = waitsForHead(speaker, listener, isPartner: isPartner)
         if waits {
             state.turningSpeakers.insert(speaker)
-        } else if state.turningSpeakers.remove(speaker) != nil {
-            _ = game.streamer.releaseActorFacing(speaker)
         }
         return !waits
+    }
+
+    /// Runs the scenes for one frame, then lets go of each speaker whose line no longer
+    /// waits for its turn, as when its scene was stopped.
+    func runTurning(_ scenes: () -> [SceneCommand]) -> [SceneCommand] {
+        let before = state.turningSpeakers
+        state.turningSpeakers = []
+        let commands = scenes()
+        for speaker in before.subtracting(state.turningSpeakers).sorted() {
+            _ = game.streamer.releaseActorFacing(speaker)
+        }
+        return commands
     }
 
     private func waitsForHead(
