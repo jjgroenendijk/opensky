@@ -52,7 +52,10 @@ nonisolated extension BehaviorGraphInstance.Clips {
                 ),
                 clip.duration > 0
             else { return nil }
-            return syncPoints(of: clip, window: BehaviorClipWindow(clip, generator: generator))
+            return syncPoints(of: BehaviorClipPlay(
+                generator: generator, clip: clip,
+                window: BehaviorClipWindow(clip, generator: generator)
+            ))
         }
     }
 
@@ -63,16 +66,24 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
     }
 
-    func syncPoints(
-        of clip: any BehaviorClip,
-        window: BehaviorClipWindow
-    ) -> BehaviorClipSyncPoints {
+    /// The clip's events, annotations and authored triggers, that the graph flags.
+    func syncPoints(of play: BehaviorClipPlay) -> BehaviorClipSyncPoints {
+        let window = play.window
         let flagged = graph.events.syncPointIDs
-        let points = flagged.isEmpty ? [] : clip.annotations.compactMap { annotation in
-            graph.events.index(of: annotation.text).flatMap { id in
-                flagged.contains(id) ? (id: id, time: annotation.time - window.start) : nil
+        guard !flagged.isEmpty else {
+            return BehaviorClipSyncPoints(points: [], length: window.length)
+        }
+        let annotations = play.generator.skipsAnnotations ? [] : play.clip.annotations
+        var points = annotations.compactMap { annotation in
+            graph.events.index(of: annotation.text).map { id in
+                (id: id, time: annotation.time - window.start)
             }
         }
+        let triggers = play.generator.triggers.flatMap {
+            graph.object(at: $0, as: HKBClipTriggerArray.self)
+        }?.triggers ?? []
+        points += triggers.map { (id: $0.event.id, time: $0.time(in: window)) }
+        points = points.filter { flagged.contains($0.id) }
         return BehaviorClipSyncPoints(
             points: points.filter { $0.time >= 0 && $0.time < window.length }, length: window.length
         )
