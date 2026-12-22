@@ -21,7 +21,8 @@ rows is OpenSky's reading.
 
 `SleepWaitMenuCoordinator` counts the hours down with `RestCountdown` while its menu stays open. It
 moves the movie's slider with the movie's own `modifySliderValue`. Cancel during the count closes the
-menu early.
+menu early. `StartCombat` against the player calls `stopRest()`, and the next step that is due closes
+the menu.
 
 Each step moves the clock, ages the [weather](../sky/weather.md), and ages the player's active effects.
 At the end one script step runs with the new clock, for `OnUpdateGameTime` and `WaitGameTime`, and

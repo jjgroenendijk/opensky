@@ -25,6 +25,8 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
     let fakeCombatWorld = FakeCombatWorldPort()
     let fakeContainerMenu = FakeContainerMenuPort()
     let fakeCrime = FakeCrimePort()
+    let fakeMenuScreens = FakeMenuScreensPort()
+    let fakeSleepWait = FakeSleepWaitMenuPort()
     let fakeEffects = FakeEffectsPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactionWorld = FakeFactionWorldPort()
@@ -86,6 +88,11 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
 
     var containerMenu: any ContainerMenuPort {
         fakeContainerMenu
+    }
+
+    var menuScreens: any MenuScreensPort {
+        fakeMenuScreens.sleepWait = fakeSleepWait
+        return fakeMenuScreens
     }
 
     var crime: any CrimePort {

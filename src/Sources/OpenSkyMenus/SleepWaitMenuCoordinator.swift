@@ -17,7 +17,7 @@ public protocol SleepWaitWorld: MenuScreenWorld {
     func beginRest(hours: Int, sleeping: Bool)
     /// Moves the game on by one step of `RestTimeSteps`.
     func passRestStep()
-    /// The menu closed after `hoursPassed` whole hours.
+    /// The menu closed after `hoursPassed` counted hours.
     func endRest(hoursPassed: Int, sleeping: Bool, interrupted: Bool)
 }
 
@@ -76,6 +76,11 @@ public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
         return true
     }
 
+    /// An actor turned on the player, which ends a running rest.
+    public func stopRest() {
+        countdown?.stop()
+    }
+
     override public func tick(now: Double) {
         let elapsed = lastTick.map { max(0, now - $0) } ?? 0
         lastTick = now
@@ -101,7 +106,7 @@ public final class SleepWaitMenuCoordinator: MenuScreen<SleepWaitMovieEvent> {
         guard let countdown else { return }
         self.countdown = nil
         let passed = countdown.hoursPassed
-        let interrupted = countdown.hoursLeft > 0
+        let interrupted = countdown.isStopped || countdown.hoursLeft > 0
         world?.endRest(hoursPassed: passed, sleeping: isSleeping, interrupted: interrupted)
         lastResult = "\(isSleeping ? "Rested" : "Waited") \(passed) h"
             + (interrupted ? ", interrupted" : "")

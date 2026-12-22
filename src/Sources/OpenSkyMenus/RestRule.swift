@@ -121,28 +121,33 @@ nonisolated struct RestCountdown: Equatable, Sendable {
 
     static let secondsPerHour = 1.0
 
-    let hours: Int
     private(set) var hoursLeft: Int
+    private(set) var hoursPassed = 0
+    private(set) var isStopped = false
     private var counter = 0.0
     private var stepsDone = 0
 
     init(hours: Int) {
-        self.hours = hours
         hoursLeft = hours
     }
 
-    var hoursPassed: Int {
-        hours - hoursLeft
+    /// Something in the game ended the rest. The next step that is due is the last one, and
+    /// its hour counts in full (docs/skyrim/world/sleep-wait.md#what-stops-it-early).
+    mutating func stop() {
+        isStopped = true
     }
 
     mutating func advance(_ seconds: Double) -> Tick {
         counter += seconds
         guard hoursLeft > 0, counter >= Self.secondsPerHour else { return .waiting }
         stepsDone += 1
-        guard stepsDone == RestTimeSteps.perHour else { return .step(endsHour: false) }
+        guard isStopped || stepsDone == RestTimeSteps.perHour else {
+            return .step(endsHour: false)
+        }
         stepsDone = 0
         counter = 0
-        hoursLeft -= 1
+        hoursPassed += 1
+        hoursLeft = isStopped ? 0 : hoursLeft - 1
         return .step(endsHour: true)
     }
 }

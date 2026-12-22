@@ -18,6 +18,8 @@ public struct PapyrusActorNatives {
     public var ragdollRuntime: (() -> (any DeathReporting)?)?
     /// The combat loop behind `StartCombat`, `StopCombat` and `IsInCombat`.
     public var combatRuntime: (() -> (any CombatControlling)?)?
+    /// A `StartCombat` against the player ends a running sleep or wait.
+    public var stopPlayerRest: (() -> Void)?
     /// `StopCombat` and `StopCombatAlarm` end the anger a caught pickpocket left.
     public var endAlert: ((ReferenceKey) -> Void)?
     /// `Reset` removes the crimes against the actor.

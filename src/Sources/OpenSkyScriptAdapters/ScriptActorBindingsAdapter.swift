@@ -33,6 +33,7 @@ public protocol ScriptActorBindingsHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var menuScreens: any MenuScreensPort { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }
     var ragdoll: any RagdollPort { get }
