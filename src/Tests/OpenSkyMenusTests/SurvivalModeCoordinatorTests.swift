@@ -5,7 +5,7 @@
 @testable import OpenSkyMenus
 import Testing
 
-private final class FakeSurvivalWorld: SurvivalModeWorld {
+final class FakeSurvivalWorld: SurvivalModeWorld {
     var values: [String: Float] = [
         SurvivalModeCore.promptedEditorID: 0, SurvivalModeCore.toggleEditorID: 0,
         SurvivalModeCore.enabledEditorID: 0, SurvivalModeCore.canBeEnabledEditorID: 0

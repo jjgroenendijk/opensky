@@ -47,7 +47,7 @@ public final class SurvivalModeCoordinator {
         return SurvivalModeGlobals(
             prompted: prompted != 0, toggle: toggle != 0,
             enabled: world.survivalGlobal(SurvivalModeCore.enabledEditorID) ?? 0 != 0,
-            canBeEnabled: world.survivalGlobal(SurvivalModeCore.canBeEnabledEditorID) ?? 0 != 0
+            canBeEnabled: SurvivalModeCore.canBeEnabled(world)
         )
     }
 

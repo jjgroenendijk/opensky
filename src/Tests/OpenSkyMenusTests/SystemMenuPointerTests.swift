@@ -10,12 +10,14 @@ import Testing
 
 struct SystemMenuPointerTests {
     @MainActor
-    private static func makeMenu() -> (SystemMenuCoordinator, PlayerSettingsCoordinator) {
+    private static func makeMenu(
+        survival: FakeSurvivalWorld? = nil
+    ) -> (SystemMenuCoordinator, PlayerSettingsCoordinator) {
         let movies = SWFMovieSource()
         let settings = PlayerSettingsCoordinator(store: PlayerSettingsStore(persistence: nil))
         let menu = SystemMenuCoordinator(
             menuMode: MenuModeController(), movies: movies, hud: HUDCoordinator(movies: movies),
-            settings: settings, saves: nil
+            settings: settings, saves: nil, survival: survival
         )
         return (menu, settings)
     }
@@ -29,29 +31,39 @@ struct SystemMenuPointerTests {
     }
 
     @Test @MainActor
-    func aRowTheMovieChangedWritesTheSetting() throws {
+    func aRowTheMovieChangedWritesTheSetting() {
         let (menu, settings) = Self.makeMenu()
         menu.open()
         menu.model.select(.settings)
         menu.route(.button(.accept))
         menu.openSettingsCategory(.gameplay)
-        let row = try #require(menu.settingsPage.rows.firstIndex(of: .invertLook))
-        menu.changeSetting(id: SettingsMovieBridge.movieID(.gameplay, index: row), to: 1)
+        menu.changeSetting(id: 0, to: 1)
         #expect(settings.store.bool(.invertLook))
         #expect(menu.settingsPage.selectedRow == .invertLook)
         menu.changeSetting(id: 999, to: 1)
-        menu.changeSetting(id: SettingsMovieBridge.movieID(.audio, index: row), to: 0)
+        menu.changeSetting(id: SettingsMovieBridge.masterVolumeID, to: 0)
         #expect(settings.store.bool(.invertLook), "another category's ID changes nothing")
+        menu.openSettingsCategory(.audio)
+        menu.changeSetting(id: 0x071E64, to: 0.25)
+        #expect(settings.store.value(.categoryVolume("AudioCategoryMUS")) == 0.25)
+    }
+
+    @Test @MainActor
+    func theSurvivalModeRowNeedsTheGlobalToEqualOne() {
+        let world = FakeSurvivalWorld()
+        let (menu, _) = Self.makeMenu(survival: world)
+        let place = SettingsMovieBridge.survivalModePlace
+        for (value, id) in [(Float(0), Int?.none), (1, place), (2, nil)] {
+            world.values[SurvivalModeCore.canBeEnabledEditorID] = value
+            let row = menu.openSettingsCategory(.gameplay)[place]
+            #expect(row.definition.id == .survivalMode)
+            #expect(row.id == id)
+        }
     }
 
     @Test @MainActor
     func aCategoryRequestFillsTheMovieRows() throws {
         let (menu, _) = Self.makeMenu()
-        let gameplayRows = menu.openSettingsCategory(.gameplay)
-        let gameplay = gameplayRows.map(\.definition.title)
-        let audioIDs = Set(menu.openSettingsCategory(.audio).map(\.id))
-        #expect(audioIDs.isDisjoint(with: gameplayRows.map(\.id)), "IDs differ across pages")
-        #expect(!gameplay.contains("$Use Kinect Commands"))
         let rows = menu.openSettingsCategory(.audio)
         let runtime = AS2Runtime()
         let master = runtime.makeObject()
@@ -59,15 +71,14 @@ struct SystemMenuPointerTests {
         let unknown = runtime.makeObject()
         unknown.assign(.string("$Kinect"), for: "text")
         let list = runtime.makeArray([.object(master), .object(unknown)])
-        SettingsMovieBridge.fill(list, with: rows, runtime: runtime)
-        let audioID = { SettingsMovieBridge.movieID(.audio, index: $0) }
-        #expect(master.lookup("ID")?.property.value == .integer(audioID(0)))
+        SettingsMovieBridge.fill(list, with: rows, addsRows: true, runtime: runtime)
+        #expect(master.lookup("ID")?.property.value == .integer(27))
         #expect(master.lookup("value")?.property.value == .number(1))
         #expect(unknown.lookup("ID") == nil, "the movie drops a row without an ID")
         #expect(list.arrayLength == 2 + rows.count - 1, "the category volumes are added")
         let added = try #require(list.element(at: 2).objectValue)
         #expect(added.lookup("movieType")?.property.value == .integer(0))
-        #expect(added.lookup("ID")?.property.value == .integer(audioID(1)))
+        #expect(added.lookup("ID")?.property.value == .integer(0x0172A1))
     }
 
     @Test func anOptionChangeCarriesTheRowAndTheValue() {

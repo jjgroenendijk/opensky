@@ -19,35 +19,59 @@ nonisolated public enum SettingsMovieBridge: Sendable {
         "RequestAudioOptions": .audio
     ]
 
-    /// Rows the game leaves without an `ID` on a computer, so the movie drops them.
-    static let hiddenRows: Set<PlayerSettingID> = [PlayerSettingID("gameplay.useKinect")]
-
     /// `OptionChange([ID, value])`: a row's own stepper, slider, or check box changed,
     /// as a click, an arrow key, or the Defaults button does.
     static let optionChangeName = "OptionChange"
 
-    /// Row IDs of one category start at its index in `SettingsPageModel.categories` times
-    /// this. The movie rewrites a reused row clip only when its `ID` changes, so two
-    /// categories must not share an `ID`.
-    static let categoryIDStride = 100
+    static let survivalModePlace = 5
+    static let masterVolumeID = 27
 
-    /// The movie `ID` of row `index` of `group`.
-    static func movieID(_ group: PlayerSettingGroup, index: Int) -> Int {
-        (SettingsPageModel.categories.firstIndex(of: group) ?? 0) * categoryIDStride + index
-    }
-
-    /// The row index in `group` of a movie `ID`, or nil when the `ID` is another category's.
-    static func rowIndex(movieID: Int, in group: PlayerSettingGroup) -> Int? {
-        let index = movieID - Self.movieID(group, index: 0)
-        return (0 ..< categoryIDStride).contains(index) ? index : nil
+    /// The game's `ID` of the row at `place` of `group`, or nil for a row it gives none
+    /// (docs/skyrim/ui/system-menu.md). An audio row after the first is `category`.
+    static func movieID(
+        _ group: PlayerSettingGroup, place: Int, category: AudioMenuCategory?,
+        survivalModeCanBeEnabled: Bool
+    ) -> Int? {
+        switch (group, place) {
+        case (.gameplay, survivalModePlace):
+            survivalModeCanBeEnabled ? place : nil
+        case (.gameplay, 0 ... 11):
+            place
+        case (.display, 0 ... 5), (.display, 10 ... 13):
+            place + 13
+        case (.audio, 0):
+            masterVolumeID
+        case (.audio, _):
+            category.map { Int($0.formID) }
+        default:
+            nil
+        }
     }
 
     /// One engine row of a category. `id` is its movie `ID`, which the movie hands back
-    /// in `OptionChange`.
+    /// in `OptionChange`; nil makes the movie drop the row.
     struct Row: Sendable {
-        let id: Int
+        let id: Int?
         let definition: PlayerSettingDefinition
         let value: Double
+    }
+
+    /// The rows of `group`, each at its place on the page.
+    @MainActor static func rows(
+        of group: PlayerSettingGroup, store: PlayerSettingsStore, survivalModeCanBeEnabled: Bool
+    ) -> [Row] {
+        let categories = store.catalog.audioCategories
+        return store.catalog.definitions(in: group).enumerated().map { place, definition in
+            let slider = place - 1
+            return Row(
+                id: movieID(
+                    group, place: place,
+                    category: categories.indices.contains(slider) ? categories[slider] : nil,
+                    survivalModeCanBeEnabled: survivalModeCanBeEnabled
+                ),
+                definition: definition, value: store.value(definition.id)
+            )
+        }
     }
 
     /// The movie builds a category's rows and passes them in its request. The engine
@@ -62,7 +86,9 @@ nonisolated public enum SettingsMovieBridge: Sendable {
             runtime.registerHostFunction(name) { call in
                 let rows = MainActor.assumeIsolated { onRequest(group) }
                 if let list = call.arguments.lazy.compactMap(\.objectValue).first {
-                    fill(list, with: rows, runtime: call.movie.runtime)
+                    fill(
+                        list, with: rows, addsRows: group == .audio, runtime: call.movie.runtime
+                    )
                 }
                 return .undefined
             }
@@ -77,39 +103,28 @@ nonisolated public enum SettingsMovieBridge: Sendable {
     }
 
     /// The CLI's way in: each category gets the default values, and changes are dropped.
+    /// No game runs, so no global lets the player choose Survival Mode.
     @MainActor public static func registerDefaults(runtime: SWFMovieRuntime) {
         let store = PlayerSettingsStore(persistence: nil)
-        let page = SettingsPageModel(catalog: store.catalog)
-        var rows: [PlayerSettingGroup: [Row]] = [:]
-        for group in SettingsPageModel.categories {
-            for (index, id) in (page.catalog[group] ?? []).enumerated()
-                where !hiddenRows.contains(id)
-            {
-                guard let definition = store.catalog.definition(id) else { continue }
-                rows[group, default: []].append(
-                    Row(
-                        id: movieID(group, index: index), definition: definition,
-                        value: store.value(id)
-                    )
-                )
-            }
-        }
-        register(runtime: runtime, onRequest: { rows[$0] ?? [] }, onChange: { _, _ in })
+        register(
+            runtime: runtime,
+            onRequest: { rows(of: $0, store: store, survivalModeCanBeEnabled: false) },
+            onChange: { _, _ in }
+        )
     }
 
-    /// Gives each movie row whose `text` names an engine row its `ID`, `value`, and
-    /// `defaultVal`. Engine rows the movie lacks, such as the sound category volumes,
-    /// are added at the end.
-    static func fill(_ list: AS2Object, with rows: [Row], runtime: AS2Runtime) {
-        var unmatched = rows
-        for entry in list.elements.compactMap(\.objectValue) {
-            guard
-                case let .string(text) = entry.lookup("text")?.property.value,
-                let index = unmatched.firstIndex(where: { $0.definition.title == text })
-            else { continue }
-            assign(unmatched.remove(at: index), to: entry)
+    /// Gives the movie row at each place its `ID`, `value`, and `defaultVal`. With
+    /// `addsRows`, only the first row is the movie's, and the others are added after it.
+    static func fill(
+        _ list: AS2Object, with rows: [Row], addsRows: Bool, runtime: AS2Runtime
+    ) {
+        let own = addsRows ? rows.prefix(1) : rows[...]
+        for (entry, row) in zip(list.elements, own) {
+            guard let entry = entry.objectValue, let id = row.id else { continue }
+            assign(row, id: id, to: entry)
         }
-        for row in unmatched {
+        for row in rows[own.endIndex...] {
+            guard let id = row.id else { continue }
             let entry = runtime.makeObject()
             entry.assign(.string(row.definition.title), for: "text")
             entry.assign(.integer(row.definition.kind.movieType), for: "movieType")
@@ -118,13 +133,13 @@ nonisolated public enum SettingsMovieBridge: Sendable {
                     .object(runtime.makeArray(options.map(AS2Value.string))), for: "options"
                 )
             }
-            assign(row, to: entry)
+            assign(row, id: id, to: entry)
             list.setElement(.object(entry), at: list.arrayLength ?? 0)
         }
     }
 
-    private static func assign(_ row: Row, to entry: AS2Object) {
-        entry.assign(.integer(row.id), for: "ID")
+    private static func assign(_ row: Row, id: Int, to entry: AS2Object) {
+        entry.assign(.integer(id), for: "ID")
         entry.assign(.number(movieValue(row.value, for: row.definition)), for: "value")
         entry.assign(.number(row.definition.defaultValue), for: "defaultVal")
     }

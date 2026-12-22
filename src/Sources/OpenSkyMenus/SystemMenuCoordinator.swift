@@ -44,6 +44,8 @@ public final class SystemMenuCoordinator {
     private let movies: any MenuMovieLoading
     let hud: HUDCoordinator
     weak let world: any SystemMenuWorld?
+    /// The Survival Mode plugin's globals, which decide whether its row shows.
+    weak let survival: any SurvivalModeWorld?
     /// The date and level the bottom bar shows.
     public weak var bottomBar: (any JournalBottomBarSource)?
     let saving: SystemMenuSaveWork
@@ -54,6 +56,7 @@ public final class SystemMenuCoordinator {
         hud: HUDCoordinator,
         settings: PlayerSettingsCoordinator,
         saves: any SaveGameService?,
+        survival: any SurvivalModeWorld?,
         world: any SystemMenuWorld? = nil
     ) {
         self.menuMode = menuMode
@@ -62,6 +65,7 @@ public final class SystemMenuCoordinator {
         self.settings = settings
         self.saves = saves
         self.world = world
+        self.survival = survival
         settingsPage = SettingsPageModel(catalog: settings.store.catalog)
         saving = SystemMenuSaveWork(saves: saves, hud: hud)
     }

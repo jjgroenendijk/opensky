@@ -8,12 +8,16 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
     public let definitions: [PlayerSettingDefinition]
     /// The install's `[AudioMenu]` slots, which give the category rows their start.
     public let audioMenuSlots: AudioMenuSlots
+    /// The sound categories behind the category rows, in menu order.
+    public let audioCategories: [AudioMenuCategory]
     private let index: [PlayerSettingID: Int]
 
     public init(
-        definitions: [PlayerSettingDefinition], audioMenuSlots: AudioMenuSlots = AudioMenuSlots()
+        definitions: [PlayerSettingDefinition], audioCategories: [AudioMenuCategory],
+        audioMenuSlots: AudioMenuSlots = AudioMenuSlots()
     ) {
         self.definitions = definitions
+        self.audioCategories = audioCategories
         self.audioMenuSlots = audioMenuSlots
         var index: [PlayerSettingID: Int] = [:]
         for (position, definition) in definitions.enumerated() where index[definition.id] == nil {
@@ -42,6 +46,7 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
         return PlayerSettingsCatalog(
             definitions: Array(others[..<master]) + categories.map(Self.categoryRow)
                 + Array(others[master...]),
+            audioCategories: categories,
             audioMenuSlots: audioMenuSlots
         )
     }
@@ -72,7 +77,8 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
     public static let vanilla = PlayerSettingsCatalog(
         definitions: gameplay + display + audio + opensky + SurfaceShadingSetting.definitions
             + LoadingOptimisationSetting.definitions
-            + GraphicsOptions.definitions
+            + GraphicsOptions.definitions,
+        audioCategories: AudioMenuCategory.vanilla
     )
 
     static let unit = PlayerSettingKind.slider(range: 0 ... 1, step: 0.05)

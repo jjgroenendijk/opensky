@@ -61,6 +61,7 @@ extension GameSessionScopeFactories {
             hud: scope.hud,
             settings: scope.playerSettings,
             saves: scope.saveGames,
+            survival: scope.survivalModeWorld,
             world: scope.ports
         )
         menu.topicSource = scope.messageWorld
