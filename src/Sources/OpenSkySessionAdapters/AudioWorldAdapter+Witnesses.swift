@@ -49,6 +49,14 @@ extension AudioWorldAdapter {
         listener.lipSyncTarget(for: speaker)
     }
 
+    public func lipVariableNames(of speaker: ReferenceKey) -> [String] {
+        listener.lipVariableNames(of: speaker)
+    }
+
+    public func setLipVariables(_ values: [String: Float], of speaker: ReferenceKey) {
+        listener.setLipVariables(values, of: speaker)
+    }
+
     public func speakerHeadPosition(of speaker: ReferenceKey) -> SIMD3<Float>? {
         listener.speakerHeadPosition(of: speaker)
     }

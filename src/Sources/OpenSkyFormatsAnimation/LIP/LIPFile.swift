@@ -40,6 +40,7 @@ nonisolated public struct LIPFile: Equatable, Sendable {
     public static let framesPerSecond = 30.0
     /// 16 speech targets, 14 face modifiers, and 3 head angles.
     public static let humanoidSlotsPerFrame = 33
+    public static let creatureSlotsPerFrame = 8
 
     public let header: LIPHeader
     /// `frameCount * slotsPerFrame` values, frame by frame.

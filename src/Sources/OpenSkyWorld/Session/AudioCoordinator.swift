@@ -39,6 +39,10 @@ public protocol AudioWorld: AnyObject {
     )
     /// The lip-sync driver of one actor, or nil when it has no TRI bindings loaded.
     func lipSyncTarget(for speaker: ReferenceKey) -> LipSyncPlayback?
+    /// The behaviour graph variables the lips of `speaker`'s race set, in slot order.
+    func lipVariableNames(of speaker: ReferenceKey) -> [String]
+    /// Sets number variables of `speaker`'s behaviour graph by name.
+    func setLipVariables(_ values: [String: Float], of speaker: ReferenceKey)
     /// Where `speaker`'s voice comes from, in native units; nil when it is not loaded.
     func speakerHeadPosition(of speaker: ReferenceKey) -> SIMD3<Float>?
     /// Whether `speaker` is the actor the player is in conversation with.

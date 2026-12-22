@@ -6,7 +6,9 @@ import Foundation
 @testable import OpenSkyAudio
 @testable import OpenSkyCells
 import OpenSkyEngineTesting
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
 @testable import OpenSkyWorld
@@ -22,6 +24,8 @@ private final class FakeAudioWorld: AudioWorld {
     var playerGait: LocomotionGait?
     var playerFeetPosition: SIMD3<Float>?
     var audioAnimationTime: Float = 0
+    var lipVariables: [String] = []
+    private(set) var lipValues: [[String: Float]] = []
 
     func lipSyncTarget() -> LipSyncPlayback? {
         nil
@@ -29,6 +33,14 @@ private final class FakeAudioWorld: AudioWorld {
 
     func lipSyncTarget(for _: ReferenceKey) -> LipSyncPlayback? {
         nil
+    }
+
+    func lipVariableNames(of _: ReferenceKey) -> [String] {
+        lipVariables
+    }
+
+    func setLipVariables(_ values: [String: Float], of _: ReferenceKey) {
+        lipValues.append(values)
     }
 
     func speakerHeadPosition(of _: ReferenceKey) -> SIMD3<Float>? {
@@ -286,5 +298,69 @@ extension AudioCoordinatorTests {
         audio.speech.channels[talker] = Self.playingChannel("f.fuz", played: 0, audioDelay: 0)
         #expect(audio.startSpeakerLipSync(talker, lipData: Data([1])) == 0)
         #expect(audio.speech.channels[talker]?.lip == nil)
+    }
+}
+
+extension AudioCoordinatorTests {
+    private static let dragon = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
+
+    /// Two frames of an 8-slot grid: slot 0 then slot 7. The audio waits one frame.
+    private static var creatureLips: Data {
+        LIPFixture.file(body: LIPFixture.body(
+            frameCount: 2, firstFrame: -1, targetCount: 8, slotsPerFrame: 8,
+            cells: [
+                LIPFixture.Cell(frame: 0, slot: 0, value: 0.25),
+                LIPFixture.Cell(frame: 1, slot: 7, value: 0.5)
+            ]
+        ))
+    }
+
+    private static let dragonSlots = [
+        "LipBigAah", "LipDST", "LipEee", "LipFV", "LipK", "LipL", "LipR", "LipTh"
+    ]
+
+    /// Each slot sets the variable its race names, a row each thirtieth of a second, and
+    /// every variable goes to 0 when the line ends.
+    @Test
+    func aCreaturesLipGridSetsItsGraphVariables() {
+        let (audio, world) = Self.makeCoordinator()
+        world.lipVariables = Self.dragonSlots
+        var channel = Self.playingChannel("d.fuz", played: 0, audioDelay: 0)
+        channel.playing = nil
+        audio.speech.channels[Self.dragon] = channel
+        let lead = audio.startSpeakerLipSync(Self.dragon, lipData: Self.creatureLips)
+        #expect(abs(lead - 1.0 / 30) < 1e-9)
+        #expect(world.lipValues.last?.count == 8)
+        #expect(world.lipValues.last?["LipBigAah"] == 0.25)
+        #expect(world.lipValues.last?["LipTh"] == 0)
+
+        world.audioAnimationTime = 0.05
+        audio.drainSpeech()
+        #expect(world.lipValues.last?["LipBigAah"] == 0)
+        #expect(world.lipValues.last?["LipTh"] == 0.5)
+
+        audio.stopSpeaking(Self.dragon)
+        #expect(world.lipValues.last == Dictionary(
+            uniqueKeysWithValues: Self.dragonSlots.map { ($0, Float(0)) }
+        ))
+        let count = world.lipValues.count
+        audio.drainSpeech()
+        #expect(world.lipValues.count == count)
+    }
+
+    /// A race that names no targets, and a humanoid grid, set nothing.
+    @Test
+    func onlyACreatureGridOfANamedRaceSetsVariables() throws {
+        let (audio, world) = Self.makeCoordinator()
+        audio.speech.channels[Self.dragon] = Self.playingChannel(
+            "d.fuz", played: 0, audioDelay: 0
+        )
+        let creature = try LIPFile(data: Self.creatureLips)
+        #expect(!audio.startCreatureLips(Self.dragon, track: creature))
+        world.lipVariables = Self.dragonSlots
+        #expect(try !audio.startCreatureLips(
+            Self.dragon, track: LIPFile(data: LIPFixture.file())
+        ))
+        #expect(world.lipValues.isEmpty)
     }
 }
