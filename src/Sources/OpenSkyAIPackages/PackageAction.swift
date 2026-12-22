@@ -21,8 +21,9 @@ nonisolated public struct ShoutPackageOptions: Equatable, Sendable {
 
 /// One act of a procedure. The world answers each with a `PackageActionResult`.
 nonisolated public enum PackageAction: Equatable, Sendable {
-    /// LockDoors and UnlockDoors: the doors the actor owns in the place. No walk.
-    case setDoorsLocked(Bool, center: SIMD3<Float>, radius: Float)
+    /// LockDoors and UnlockDoors: the doors the actor owns in the place. No walk. With
+    /// `warns`, a stranger in the cell is sent out before the doors lock.
+    case setDoorsLocked(Bool, warns: Bool = true, center: SIMD3<Float>, radius: Float)
     /// Find: the references in the place that match the selector.
     case find(Package.Target, center: SIMD3<Float>, radius: Float)
     case activate(ReferenceKey)

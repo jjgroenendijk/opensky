@@ -109,6 +109,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var height: Float = 0
     /// Lock rather than unlock; repeat fire; flee from a reference rather than to a place.
     var flag = false
+    /// LockDoors with "Warn Before Locking?" off. A procedure without the input warns.
+    var skipsWarning = false
     /// UseWeapon's "Allow Combat Start" input.
     var startsCombat = false
     /// Shout's "Just Headtrack" input.
