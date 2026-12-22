@@ -165,6 +165,7 @@ public enum BehaviorFixture {
     public static func graphData(
         variables: [BehaviorVariableSpec] = [],
         events: [String] = [],
+        eventFlags: [UInt32]? = nil,
         characterProperties: [String] = []
     ) -> HKBBehaviorGraphData {
         HKBBehaviorGraphData(
@@ -173,7 +174,7 @@ public enum BehaviorFixture {
                 HKBVariableInfo(rawType: $0.type.rawValue, type: $0.type)
             },
             characterPropertyInfos: [],
-            eventFlags: [UInt32](repeating: 0, count: events.count),
+            eventFlags: eventFlags ?? [UInt32](repeating: 0, count: events.count),
             wordMinVariableValues: [],
             wordMaxVariableValues: [],
             variableInitialValues: HKBVariableValueSet(
