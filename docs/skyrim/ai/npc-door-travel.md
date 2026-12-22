@@ -48,6 +48,19 @@ door wins. When the forward search ends in a navmesh that is not the goal's, a s
 back from the goal, and the two are joined. Each door on the route needs its near-side point and
 its far-side point. Without either, the whole route fails, and the actor gets no path.
 
+A goal near a reference keeps its place when that reference is disabled. What an actor does with no
+route depends on its [process level](ai-process-levels.md):
+
+| Level | With no route |
+| --- | --- |
+| High | The failed path is dropped, and the actor asks again on a later update. There is no time-out, no failure, and no jump |
+| Middle-high | A Travel step ends with success, unless one package flag is set. Which flag is not certain; it may be Must Complete |
+| Middle-low, Low | The actor asks again, or is moved |
+
+At Middle-low and Low the actor is moved straight to its goal only when all of these are true: it is
+not at the goal, no path runs, its own position has no navmesh, it does not fly, and it is not in an
+interior. Swimming and riding may prevent the move too, but that is not certain.
+
 ## At the door
 
 Each door on the route becomes an activate step for the path follower. When the actor reaches the
