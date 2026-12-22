@@ -33,14 +33,33 @@ struct LoadDoorPlaceTests {
     }
 
     @Test(.enabled(if: CellSceneFixture.hasDevice))
-    func aDoorWithATransitionNameTakesNoPlaceName() throws {
-        var message = Data()
-        message.appendUInt32(0x900)
-        let door = try #require(try interior(
-            regionName: "Whiterun Hold", doorFields: ESMFixture.field("XTNM", message)
-        ).interactions[Self.insideDoor])
-        #expect(door.name == "Gate")
-        #expect(door.arrival == nil)
+    func aDoorWithATransitionNameShowsTheMessagesTitle() throws {
+        var link = Data()
+        link.appendUInt32(0x900)
+        let door = { (title: String) in
+            try #require(try interior(
+                regionName: "Whiterun Hold", doorFields: ESMFixture.field("XTNM", link),
+                messageTitle: title
+            ).interactions[Self.insideDoor])
+        }
+        #expect(try door("Dragonsreach Jarl's Quarters").name == "Dragonsreach Jarl's Quarters")
+        #expect(try door("Dragonsreach Jarl's Quarters").arrival == nil)
+        #expect(try door("").name == "Whiterun Hold", "an empty title names nothing")
+    }
+
+    @Test(.enabled(if: CellSceneFixture.hasDevice))
+    func aDoorWithoutItsFarDoorShowsNoName() throws {
+        let fixture = try CellSceneFixture()
+        let scene = try fixture.build(pluginData: fixture.plugin(
+            temporaryRefs: fixture.refrRecord(
+                formID: Self.outsideDoor.rawValue, base: 0x100,
+                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
+            ),
+            modelBaseRecords: ["DOOR": fixture.modelBaseRecord(
+                type: "DOOR", formID: 0x100, modelPath: nil, displayName: "Gate"
+            )]
+        ))
+        #expect(scene.interactions[Self.outsideDoor]?.name.isEmpty == true)
     }
 
     @Test(.enabled(if: CellSceneFixture.hasDevice))
@@ -63,12 +82,14 @@ struct LoadDoorPlaceTests {
     }
 
     private func interior(
-        regionName: String?, doorFields: Data = Data()
+        regionName: String?, doorFields: Data = Data(), messageTitle: String = ""
     ) throws -> CellScene {
         let fixture = try CellSceneFixture()
         let device = try #require(CellSceneFixture.device)
         let builder = try fixture.makeBuilder(
-            pluginData: plugin(fixture, regionName: regionName, doorFields: doorFields),
+            pluginData: plugin(
+                fixture, regionName: regionName, doorFields: doorFields, messageTitle: messageTitle
+            ),
             device: device
         )
         return try builder.interiorBuilder.buildInteriorScene(cellFormID: FormID(Self.house))
@@ -76,7 +97,8 @@ struct LoadDoorPlaceTests {
 
     /// A house and cell (6, -2), "Riverwood" in region 0x800, joined by a door pair.
     private func plugin(
-        _ fixture: CellSceneFixture, regionName: String?, doorFields: Data = Data()
+        _ fixture: CellSceneFixture, regionName: String?, doorFields: Data = Data(),
+        messageTitle: String = ""
     ) -> Data {
         let outside = SIMD3<Float>(26000, -6000, 100)
         var regions = Data()
@@ -91,6 +113,11 @@ struct LoadDoorPlaceTests {
             modelBaseRecords: [
                 "DOOR": fixture.modelBaseRecord(
                     type: "DOOR", formID: 0x100, modelPath: nil, displayName: "Gate"
+                ),
+                "MESG": ESMFixture.record(
+                    "MESG", formID: 0x900,
+                    data: ESMFixture.field("DESC", ESMFixture.zstring("Body"))
+                        + ESMFixture.field("FULL", ESMFixture.zstring(messageTitle))
                 ),
                 "REGN": region(mapName: regionName)
             ],

@@ -97,11 +97,11 @@ How load doors are named, how they fade before the move, and how automatic doors
 [doors](../../skyrim/world/doors.md) page. The [region rules](../../skyrim/formats/weather.md#regn)
 give the place name.
 
-`CellSceneBuilder` names a load door when it builds the cell. For an exterior it uses the regions
-at the arrival door, because it does not know which cells are loaded. It also stores the arrival
-cell in `PlacedInteraction.arrival`. When the streamer reads the door and that cell is loaded, it
-shows the loaded cell's `CellScene.placeName` instead. The use prompt and the "To" line of an
-automatic door read the same name.
+`CellSceneBuilder` names a load door when it builds the cell, through `LoadDoorName`. For an
+exterior it uses the regions at the arrival door, because it does not know which cells are loaded.
+It also stores the arrival cell in `PlacedInteraction.arrival`. When the streamer reads the
+door and that cell is loaded, it shows the loaded cell's `CellScene.placeName` instead. The use
+prompt and the "To" line of an automatic door read the same name.
 
 ## Refused activations
 

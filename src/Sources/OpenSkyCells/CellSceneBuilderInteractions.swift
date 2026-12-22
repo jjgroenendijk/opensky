@@ -142,26 +142,41 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
         let far = index.record(withFormID: door).flatMap { found in
             attempt { try found.decode(PlacedReference.init(record:)) }
         }
+        let title = transitionTitle(of: ref)
         guard
-            cell?.isInterior != true, ref.details.links["XTNM"] == nil,
-            let worldID, let position = far?.placement.position
+            cell?.isInterior != true, title == nil, let worldID,
+            let position = far?.placement.position
         else {
-            let name = LoadDoorName.resolve(
-                cellName: cell.flatMap { resolvedText($0.name) },
-                isInterior: cell?.isInterior == true, worldspaceName: worldName
-            )
-            return (name, nil)
+            let farDoor: LoadDoorName.FarDoor = if let cell, cell.isInterior {
+                .interior(name: resolvedText(cell.name))
+            } else {
+                .missing
+            }
+            return (LoadDoorName.resolve(transitionTitle: title, farDoor: farDoor), nil)
         }
         let names = regionMapNamesBuildingIfNeeded()
         let regions = names.regions(at: SIMD2(position.x, position.y), worldspace: worldID)
-        let name = RegionPlaceName.name(
+        let place = RegionPlaceName.name(
             of: .point(regions: names.candidates(regions, text: resolvedText)),
             worldName: worldName
         )
+        let name = LoadDoorName.resolve(transitionTitle: nil, farDoor: .exterior(place: place))
         return (name, LoadDoorArrival(
             worldspace: worldID, cell: CellGridManager.cellCoordinate(for: position),
             worldName: worldName
         ))
+    }
+
+    /// The title of the `XTNM` message, or nil without one or with an empty one.
+    nonisolated private func transitionTitle(of ref: PlacedReference) -> String? {
+        let index = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
+        return ref.details.links["XTNM"]
+            .flatMap { index.record(withFormID: $0) }
+            .flatMap { found in
+                attempt { try GameMessage(record: found.record, localized: found.localized) }
+            }
+            .flatMap { resolvedText($0.name) }
+            .flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// What a loaded exterior cell answers before its world's name.
