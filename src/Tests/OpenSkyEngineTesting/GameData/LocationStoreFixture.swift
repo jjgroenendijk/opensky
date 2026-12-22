@@ -21,7 +21,8 @@ public enum LocationStoreFixture {
     /// The store, with `keywords` and the `MNAM` world marker on the location itself.
     public static func store(
         keywords: [UInt32],
-        worldMarker: UInt32? = nil
+        worldMarker: UInt32? = nil,
+        name: String? = nil
     ) throws -> LocationStore {
         var dobj = Data()
         for (tag, object) in [("LRTB", bossType), ("KWDO", clearable)] {
@@ -31,6 +32,9 @@ public enum LocationStoreFixture {
         let special = ESMFixture.words([bossType, 0x700, 0x3C, 0, bossType, 0x701, 0x3C, 0])
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("Barrow"))
             + ESMFixture.field("LCSR", special)
+        if let name {
+            fields += ESMFixture.field("FULL", ESMFixture.zstring(name))
+        }
         if !keywords.isEmpty {
             fields += ESMFixture.field("KSIZ", ESMFixture.words([UInt32(keywords.count)]))
                 + ESMFixture.field("KWDA", ESMFixture.words(keywords))

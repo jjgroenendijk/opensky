@@ -11,6 +11,7 @@ public import OpenSkyRenderCore
 /// The loaded records and tuning a menu adapter reads.
 nonisolated public protocol MenuRecordsPort: WorldRecordsPort {
     var menuRecords: MenuRecordData? { get }
+    var encounterZones: EncounterZoneStore? { get }
     var movementConfiguration: PlayerMovementConfiguration { get }
     var presentationRecords: PresentationRecordStore? { get }
     var scriptFileSystem: (any GameFileSource)? { get }
@@ -20,7 +21,11 @@ nonisolated public protocol MenuRecordsPort: WorldRecordsPort {
     var soundStore: SoundRecordStore? { get }
 }
 
-extension WorldDataStores: MenuRecordsPort {}
+nonisolated extension WorldDataStores: MenuRecordsPort {
+    public var encounterZones: EncounterZoneStore? {
+        rules.encounterZoneStore
+    }
+}
 
 nonisolated extension MenuRecordsPort {
     /// The image space the main menu and loading screen scenes draw through.
