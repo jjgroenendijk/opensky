@@ -27,9 +27,12 @@ player's teammate:
 - An NPC target that the actor attacks becomes its foe, so the two fight. The actor stays
   neutral to the player.
 - At each interval it says a Trespass line (`TRES`) when it faces the target within 20 degrees
-  and detects it. An actor with no such line, such as a skeever, stays silent.
+  and detects it. If not, nothing is said or counted, and it tries again at each step. The game's
+  80 degrees for a moving actor never apply, because a warning actor stands. An actor with no such
+  line, such as a skeever, stays silent, and its warning counts.
 - `GetActorAggroRadiusViolated` returns 1 while the actor warns. `GetTrespassWarningLevel`
-  returns the larger of a guard's count and this count, and -1 for an actor that does not warn.
+  returns the largest of a guard's count, this count, and the trespass lines a home owner spoke in
+  the player's present stay. It returns -1 for an actor that does not warn.
 - The target is chosen again each step, so a nearer actor takes over at once.
 - `state actors` shows each actor's zone as `aggro`.
 
@@ -46,12 +49,12 @@ with its own distances:
 
 - The distances run from the area's reference, as it stands now, or from the guard when the area has
   none. An area that is a cell has no limit, so every warning counts.
-- At an area that is a point, the guard first looks for an intruder round that point, flat, as far as
-  the larger of the first two distances. The same distance, or 100 units when it is smaller, limits
-  the height. While it warns, the point's cell counts as inside too.
+- At an area that is a point, the guard first looks for an intruder round that point, as far flat as
+  up and down: the largest of the three distances, and at least 100 units. The guard must be in the
+  point's cell or worldspace. While it warns, the point's cell counts as inside too.
 - The guard must notice the intruder first, by the detection rules above. Detection tracks the pair
   when the intruder is an NPC.
 - The time between two warnings is `fWarningTimer`. It runs on while the guard speaks.
-- When the warning starts, the guard draws and turns to the intruder. It speaks only when it faces
-  and detects the intruder, but a silent warning counts too.
+- When the warning starts, the guard draws and turns to the intruder. A warning needs the guard to
+  face and detect the intruder, as above.
 - The weapon stays out when the guard attacks, or when another package takes over.

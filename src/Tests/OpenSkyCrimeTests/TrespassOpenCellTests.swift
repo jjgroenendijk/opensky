@@ -76,6 +76,38 @@ struct TrespassOpenCellTests {
         #expect(!coordinator.isPlayerTrespassing)
     }
 
+    /// `GetTrespassWarningLevel` of a home owner is the number of trespass lines it spoke.
+    @Test func aHomeOwnerCountsTheTrespassLinesItSpoke() throws {
+        let world = FakeCrimeSessionWorld()
+        world.cellOwners[Self.shop] = RecordOwnership(owner: FormID(Self.ownerBase))
+        let owner = try Self.actor(Self.ownerActor, base: Self.ownerBase)
+        let coordinator = try CrimeCoordinator(
+            world: world,
+            data: CrimeSessionData(
+                runtime: CrimeFixture.runtime(), locations: nil,
+                pluginName: CrimeFixture.pluginName
+            ),
+            witnesses: FixedCrimeWitnesses(watching: .player, by: [owner.key]),
+            storyEvents: nil
+        )
+        world.currentCellLocation = Self.shop
+        let references = FakeCrimeReferences(cell: Self.shop)
+        references.entries = [owner]
+        world.references = references
+        var levels: [Int?] = []
+        for seconds in [0.0, 15] {
+            coordinator.advanceTrespass(by: seconds)
+            levels.append(
+                coordinator.conditionResolution().situation?.trespassWarnings[owner.key]
+            )
+        }
+        #expect(levels == [1, 2])
+
+        world.currentCellLocation = .interior(FormID(0x901))
+        coordinator.advanceTrespass(by: 1)
+        #expect(coordinator.conditionResolution().situation?.trespassWarnings.isEmpty == true)
+    }
+
     @Test func theOwnerOfAnInteriorIsWhoMayStayInIt() throws {
         let store = WorldStateStore()
         let world = FakeCrimeSessionWorld()

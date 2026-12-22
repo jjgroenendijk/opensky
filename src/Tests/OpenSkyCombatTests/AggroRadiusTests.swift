@@ -54,6 +54,27 @@ struct AggroRadiusTests {
         #expect(AggroRadiusRule.advance(watch, zone: .outside, by: 1).watch == AggroWatch())
     }
 
+    /// A warning that the actor cannot give is tried again at each step, with no count.
+    @Test func aWarningWaitsUntilTheActorFacesAndDetectsItsTarget() {
+        var watch = AggroRadiusRule.advance(
+            AggroWatch(), zone: .warnOrAttack, by: 5, faces: false
+        ).watch
+        #expect(watch.warnings == 0)
+        #expect(AggroRadiusRule.advance(
+            watch, zone: .warnOrAttack, by: 0.1, awareness: .noticed
+        ).outcome == .waits)
+        let step = AggroRadiusRule.advance(watch, zone: .warnOrAttack, by: 0.1)
+        #expect(step.outcome == .warns)
+        #expect(step.watch.warnings == 1)
+        #expect(step.watch.timer == 0)
+        // The attack needs no facing, but the target may not be in the outer ring alone.
+        watch.warnings = 3
+        #expect(AggroRadiusRule.advance(
+            watch, zone: .warnOrAttack, by: 0.1, faces: false
+        ).outcome == .attacks)
+        #expect(AggroRadiusRule.advance(watch, zone: .warn, by: 0.1).outcome == .warns)
+    }
+
     @Test func theLineNeedsTheActorToFaceItsTargetWithinTwentyDegrees() {
         let target = SIMD3<Float>(100, 0, 0)
         #expect(AggroRadiusRule.faces(target, from: .zero, yaw: 0))
@@ -108,14 +129,14 @@ struct AggroRadiusTests {
         #expect(world.raised.contains(AggroRadiusRule.sheatheEvent))
     }
 
-    @Test func anActorThatFacesAwayOrOnlySuspectsGivesItsWarningInSilence() {
+    @Test func anActorThatFacesAwayGivesAndCountsNoWarning() {
         let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
         world.turnsActors = false
         world.aggroRadii[Fixture.opponent] = radius
         world.awareness[Fixture.opponent] = .detected(at: .zero)
         Fixture.run(runtime, seconds: AggroRadiusRule.warnInterval + 0.5)
         #expect(world.warningLines.isEmpty)
-        #expect(runtime.aggroWatches[Fixture.opponent]?.warnings == 1)
+        #expect(runtime.aggroWatches[Fixture.opponent]?.warnings == 0)
     }
 
     /// Only Aggression 0 with Confidence 0 flees at once.

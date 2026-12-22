@@ -81,7 +81,7 @@ struct PackageProcedureGuardTests {
         for count in 1 ... 3 {
             #expect(
                 senseAfterInterval(&machine, at: 300)
-                    == [.act(.warn(Self.intruder, speaks: true))]
+                    == [.act(.warn(Self.intruder))]
             )
             #expect(machine.guardWatch.warnings == count)
         }
@@ -100,7 +100,7 @@ struct PackageProcedureGuardTests {
         for _ in 0 ..< 6 {
             #expect(
                 senseAfterInterval(&machine, at: 700)
-                    == [.act(.warn(Self.intruder, speaks: true))]
+                    == [.act(.warn(Self.intruder))]
             )
         }
         #expect(machine.guardWatch.warnings == 0)
@@ -114,7 +114,7 @@ struct PackageProcedureGuardTests {
         _ = machine.handle(.tick(1))
         #expect(sense(&machine, at: 300).isEmpty)
         _ = machine.handle(.tick(1))
-        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder, speaks: true))])
+        #expect(sense(&machine, at: 300) == [.act(.warn(Self.intruder))])
     }
 
     @Test func aGuardAttacksAtOnceInsideTheImmediateRadius() {
@@ -136,19 +136,40 @@ struct PackageProcedureGuardTests {
         }
     }
 
-    /// A guard that looks away, or that has no trespass line, still counts the warning.
-    @Test func aSilentGuardStillCountsTheWarning() {
+    /// A guard that looks away gives no warning and tries again at the next look. One that
+    /// has no trespass line still counts its warning.
+    @Test func aGuardThatLooksAwayWarnsOnceItFacesTheIntruder() {
         var machine = guardMachine()
         _ = sense(&machine, at: 300)
         _ = machine.handle(.tick(AggroWarningSettings.vanilla.warningSeconds))
-        var away = PackageSenses(actor: .zero, watched: [300, 0, 0])
-        away.facesWatched = false
-        #expect(
-            sense(&machine, away, answer: .failed)
-                == [.act(.warn(Self.intruder, speaks: false))]
-        )
+        var senses = PackageSenses(actor: .zero, watched: [300, 0, 0])
+        senses.facesWatched = false
+        #expect(sense(&machine, senses).isEmpty)
+        #expect(machine.guardWatch.warnings == 0)
+        senses.facesWatched = true
+        #expect(sense(&machine, senses, answer: .failed) == [.act(.warn(Self.intruder))])
         #expect(machine.state == .waiting)
         #expect(machine.guardWatch.warnings == 1)
+    }
+
+    /// The first search at a point reaches as far as the largest of the three distances,
+    /// the edge included, flat and in height.
+    @Test(arguments: [
+        (SIMD3<Float>(900, 0, 900), true), ([901, 0, 0], false), ([0, 0, -901], false)
+    ])
+    func theFirstSearchRunsRoundThePoint(intruder: SIMD3<Float>, isFound: Bool) {
+        var machine = guardMachine()
+        let senses = PackageSenses(actor: intruder, watched: intruder)
+        #expect(sense(&machine, senses).isEmpty == !isFound)
+    }
+
+    @Test func aGuardInAnotherSpaceThanItsPointFindsNobody() {
+        var machine = guardMachine()
+        var senses = PackageSenses(actor: .zero, watched: [300, 0, 0])
+        senses.isInPlaceSpace = false
+        #expect(sense(&machine, senses).isEmpty)
+        senses.isInPlaceSpace = true
+        #expect(sense(&machine, senses) == [.act(.threaten(Self.intruder))])
     }
 
     /// A whole cell has no limit, so every warning counts. The attack distance runs from
@@ -182,7 +203,7 @@ struct PackageProcedureGuardTests {
         #expect(machine.guardWatch.zone == .warnOrAttack)
     }
 
-    /// The guard must notice the intruder first, and speaks only while it detects it.
+    /// The guard must notice the intruder first, and warns only while it detects it.
     @Test func aGuardWarnsOnlyWhomItKnowsOf() {
         var machine = guardMachine()
         var senses = PackageSenses(actor: .zero, watched: [300, 0, 0])
@@ -191,7 +212,8 @@ struct PackageProcedureGuardTests {
         senses.awareness = .noticed
         #expect(sense(&machine, senses) == [.act(.threaten(Self.intruder))])
         _ = machine.handle(.tick(AggroRadiusRule.forgetSeconds))
-        #expect(sense(&machine, senses) == [.act(.warn(Self.intruder, speaks: false))])
+        #expect(sense(&machine, senses).isEmpty)
+        #expect(machine.guardWatch.warnings == 0)
         _ = machine.handle(.tick(0.1))
         #expect(sense(&machine, senses) == [.act(.endWarning(Self.intruder, sheathes: true))])
     }

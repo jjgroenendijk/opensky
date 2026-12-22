@@ -72,7 +72,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Random conversation answer wait | 2 s for the scene of a started quest to take the speaker | [random conversations](dialogue/random-conversations.md) |
 | Social look and reaction timing | A look lasts 10 s; a walker moves 5 units a second; watchers and finders are searched once a second | [random conversations](dialogue/random-conversations.md) |
 | Body finder walk limit | A finder gives up its walk after 30 s | [random conversations](dialogue/random-conversations.md) |
-| Guard search round a point | The larger of WarnOnlyRadius and the area radius; the height limit is the same, at least 100 | [aggro radius](ai/aggro-radius.md#the-guard-procedure) |
 | Sandbox chain time | The patrol idle time (`XPRD`) counts as real seconds | [sandbox](ai/sandbox.md#the-centre) |
 | Sandbox Allow Conversation default | On when the package sets no value | [sandbox](ai/sandbox.md) |
 | Idle line search miss | The NPC waits the idle-line window before it searches again | [dialogue](dialogue/runtime.md) |

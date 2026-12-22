@@ -96,6 +96,11 @@ public final class CrimeCoordinator {
     var lastPlayerCell: CellSceneLocation?
     /// The warning and grace period of the current stay.
     public internal(set) var trespassWatch = TrespassWatch()
+    /// The trespass lines each owner of the player's cell spoke in the current stay.
+    var ownerWarnings: [ReferenceKey: Int] = [:] {
+        didSet { conditionRevision &+= 1 }
+    }
+
     /// Seen crimes whose window is still open. Session state, as `assaultedActors` is.
     public internal(set) var pendingReports: [PendingCrimeReport] = []
     /// The player's bounty per faction at the last tick; nil before the first look.
@@ -374,6 +379,7 @@ extension CrimeCoordinator {
             if entered || (trespassing && !owner.isPlayerTrespassing) {
                 owner.lastPlayerCell = location
                 owner.trespassWatch.enterNewCell()
+                owner.ownerWarnings = [:]
                 if trespassing {
                     storyEvents?.reportStoryEvent(.trespass(
                         witness: nil,
@@ -397,10 +403,22 @@ extension CrimeCoordinator {
                 owner.pendingCommands.append(.showNotice(crimeTexts.trespassWarning))
                 if let witness = reporter.witnesses.witnesses(of: .player).first {
                     owner.pendingCommands.append(.sayTopic("TRES", by: witness))
+                    countOwnerWarning(by: witness, in: location)
                 }
             } else if step.charges {
                 owner.reportTrespass(in: location)
             }
+        }
+
+        /// A home owner's trespass package counts the lines it spoke.
+        private func countOwnerWarning(
+            by witness: ReferenceKey, in location: CellSceneLocation?
+        ) {
+            guard
+                let cellOwner = owner.owners.cellOwner(at: location),
+                owner.owners.mayEnter(witness, ownedBy: cellOwner)
+            else { return }
+            owner.ownerWarnings[witness, default: 0] += 1
         }
 
         func note(_ outcome: CrimeOutcome, as label: String) {

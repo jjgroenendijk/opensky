@@ -58,7 +58,7 @@ extension CrimeConditionResolution {
         for key in references {
             owners[key] = crime.crimeOwner(of: key)
         }
-        return CrimeSituation(
+        var situation = CrimeSituation(
             guardFaction: crime.reporter?.runtime.factions.guardFactionKey,
             victims: crime.assaultedActors.union(crime.murders.keys),
             trespassers: crime.isPlayerTrespassing ? [.player] : [],
@@ -68,6 +68,8 @@ extension CrimeConditionResolution {
             lastSentenceDays: crime.lastSentenceDays,
             owners: owners
         )
+        situation.trespassWarnings = crime.isPlayerTrespassing ? crime.ownerWarnings : [:]
+        return situation
     }
 }
 

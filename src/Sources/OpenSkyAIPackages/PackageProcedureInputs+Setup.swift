@@ -31,6 +31,7 @@ extension PackageProcedureInputs {
         )
         setup.seed = seed
         setup.placeReference = place?.reference
+        setup.placeSpace = place?.space
         setup.targets = targets
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
