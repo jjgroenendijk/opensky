@@ -1,7 +1,10 @@
 // The world map's player marker: the worldspace outside, the last place outside kept in
 // the world state, and a child worldspace's place on its parent's map.
 
+import Foundation
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
 @testable import OpenSkyMenuAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -36,6 +39,28 @@ struct MapPlayerMarkerTests {
         #expect(map.mapPlayerPosition == nil)
         let place = LastExteriorPlace(worldspace: "Tamriel", position: SIMD3(1, 2, 3))
         #expect(map.onMap(place, map: "Tamriel") == SIMD3(1, 2, 3))
+    }
+
+    @Test func theCloudModelOfTheMapGoesToTheSession() throws {
+        let map = MapWorldAdapter(game: host)
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        #expect(!map.loadMapClouds(), "no records yet")
+        let fields = ESMFixture.field("EDID", ESMFixture.zstring("Tamriel"))
+            + ESMFixture.field("DATA", Data([0]))
+            + ESMFixture.field("MODL", ESMFixture.zstring("Sky\\Isle.nif"))
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("WRLD", formID: 0x3C, data: fields)
+        ])
+        let records = FakeMenuRecords()
+        records.menuRecords = MenuRecordData(
+            loadOrder: LoadOrderPlugins([("Base.esm", file)]),
+            settings: GameSettingStore(plugins: [])
+        )
+        host.menuRecords = records
+        host.fakeStreamer.worldspaceEditorID = "Tamriel"
+        #expect(map.loadMapClouds())
+        #expect(session.worldMapCloudModel == "Sky\\Isle.nif")
     }
 
     /// `(p - pivot) × scale + pivot + offset`: Blackreach's 2.5, Sovngarde's mirror, and a

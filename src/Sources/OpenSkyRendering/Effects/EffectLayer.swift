@@ -134,6 +134,9 @@ public final class EffectLayer {
     /// Decals the last frame drew, for the readout.
     var lastDecalDraws = 0
 
+    /// See `Renderer.worldMapClouds`.
+    var worldMapClouds: WorldMapClouds?
+    var worldMapCloudClock = WorldMapCloudClock()
     /// The unlit scene a menu draws in place of the world, such as the perk sky.
     public let menuScene: MenuSceneResources
     /// The book menu's 3D book (`BookModelLayer.swift`).

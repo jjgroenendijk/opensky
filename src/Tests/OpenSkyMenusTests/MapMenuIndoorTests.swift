@@ -96,6 +96,30 @@ struct MapMenuIndoorTests {
         #expect(!world.sites[0].state.isDiscovered)
     }
 
+    /// Entering an exterior worldspace loads its map clouds once; an interior keeps them.
+    @Test @MainActor
+    func theCloudsLoadOnceForEachExteriorWorldspace() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        #expect(world.cloudLoads.isEmpty)
+        world.exteriorWorldspace = "Tamriel"
+        world.canLoadClouds = false
+        menu.tick()
+        world.canLoadClouds = true
+        menu.tick()
+        menu.tick()
+        #expect(world.cloudLoads == ["Tamriel"])
+        world.exteriorWorldspace = nil
+        menu.tick()
+        world.exteriorWorldspace = "Tamriel"
+        menu.tick()
+        world.exteriorWorldspace = "DLC2SolstheimWorld"
+        menu.tick()
+        #expect(world.cloudLoads == ["Tamriel", "DLC2SolstheimWorld"])
+    }
+
     /// The `LocalMap` key flips the view both ways, and does nothing with the map closed.
     @Test @MainActor
     func theLocalMapKeyFlipsTheView() {

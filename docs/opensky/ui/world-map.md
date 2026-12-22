@@ -36,6 +36,12 @@ When the map camera ends, the saved weather state comes back, with its running t
 While the map is drawn, OpenSky turns distant (LOD) water off for the streamed worldspace while
 the world map camera is in use, and `game state menu` shows it as `map.hidesDistantWater`.
 
+The map clouds load when the player is first in a cell, also indoors. The renderer keeps the model
+until a worldspace with another cloud model replaces it, and adds it to its draw lists only while
+the world map camera is in use. The renderer owns the clouds' clock. It reads real time, because the
+world's animation time stops while the map pauses the game. `game state menu` shows
+`map.cloudModel`, `map.cloudsLoaded`, and `map.cloudSeconds`.
+
 The map selects the visible marker nearest its center, like the game's cursor.
 
 ### Zoom

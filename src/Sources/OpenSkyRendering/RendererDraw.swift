@@ -26,6 +26,7 @@ extension Renderer: MTKViewDelegate {
             updateParticles(deltaTime: particleDelta)
             advanceReferenceFades(deltaTime: particleDelta)
             advanceLoadingCoverParticlesFromWallClock()
+            advanceWorldMapCloudClock()
             updatePrecipitation(deltaTime: particleDelta)
         }
         profiler.measure("audio") { frameDriver?.finishLiveFrame() }

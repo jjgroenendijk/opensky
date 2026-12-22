@@ -34,6 +34,9 @@ extension GameSession.WeatherSteps {
             session.renderer.recordTextures = try RecordTextures(
                 fileSystem: files, device: session.renderer.device
             )
+            session.renderer.worldMapClouds = WorldMapClouds(
+                fileSystem: files, device: session.renderer.device
+            )
         }
     }
 
@@ -55,6 +58,9 @@ extension GameSession.WeatherSteps {
             fileSystem: fileSystem, device: device, immediate: true
         )
         session.renderer.recordTextures = try RecordTextures(
+            fileSystem: fileSystem, device: device, immediate: true
+        )
+        session.renderer.worldMapClouds = WorldMapClouds(
             fileSystem: fileSystem, device: device, immediate: true
         )
     }

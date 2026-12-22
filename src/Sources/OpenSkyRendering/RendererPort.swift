@@ -10,6 +10,8 @@ public import simd
 public protocol RendererPort: AnyObject {
     var skyCelestial: SkyCelestial? { get }
     var skyClouds: SkyClouds? { get }
+    var worldMapClouds: WorldMapClouds? { get }
+    var worldMapCloudSeconds: Double { get }
     func advanceSWFRuntime() throws
     @discardableResult func sendSWFInput(_ event: SWFInputEvent) throws -> Bool
     func startMenuMovie(

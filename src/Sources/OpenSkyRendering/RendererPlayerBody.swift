@@ -9,19 +9,23 @@ import simd
 
 extension Renderer {
     /// The lists the opaque groups join: the scene, the player's body, the effect
-    /// models, and the loading cover. Order is for stable grouping only; depth decides
+    /// models, the loading cover, and the world map's clouds. Order is for stable grouping only;
+    /// depth decides
     /// visibility. The first-person arms are drawn separately
     /// (`RendererFirstPersonArms.swift`).
     private var opaqueSources: [[DrawGroup]] {
         let body = isPlayerBodyVisible ? frameInput.rigs.body?.render.opaque : nil
-        return [scene.opaque, body ?? [], effects.scene.opaque, effects.loadingCover?.opaque ?? []]
+        return [
+            scene.opaque, body ?? [], effects.scene.opaque, effects.loadingCover?.opaque ?? [],
+            drawnWorldMapClouds?.opaque ?? []
+        ]
     }
 
     private var alphaTestedSources: [[DrawGroup]] {
         let body = isPlayerBodyVisible ? frameInput.rigs.body?.render.alphaTested : nil
         return [
             scene.alphaTested, body ?? [], effects.scene.alphaTested,
-            effects.loadingCover?.alphaTested ?? []
+            effects.loadingCover?.alphaTested ?? [], drawnWorldMapClouds?.alphaTested ?? []
         ]
     }
 

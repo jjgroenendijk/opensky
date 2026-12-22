@@ -191,6 +191,7 @@ extension Renderer {
         live.insertIdentifiers(of: effects.membraneTextures.values.map { $0 as any MTLAllocation })
         live.insertIdentifiers(of: effects.particleAllocations)
         live.insertIdentifiers(of: effects.loadingCover?.residencyAllocations ?? [])
+        live.insertIdentifiers(of: worldMapClouds?.scene?.residencyAllocations ?? [])
         live.formUnion(effects.menuScene.resident.keys)
         live.insertIdentifiers(of: effects.bookModel.allocations)
         live.insert(ObjectIdentifier(frameUniformBuffer))
