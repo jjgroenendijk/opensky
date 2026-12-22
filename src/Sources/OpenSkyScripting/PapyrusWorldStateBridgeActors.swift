@@ -160,6 +160,8 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         else {
             return false
         }
+        let death = bridge.worldState.component(ActorDeathState.self, for: key)
+        bridge.countResurrection(of: key, wasDead: death?.isDead == true)
         _ = bridge.worldState.reset(ActorDeathState.componentKind, for: key)
         _ = values.restoreAll(on: holder)
         if let transform = bridge.referenceState(for: key)?.transform {

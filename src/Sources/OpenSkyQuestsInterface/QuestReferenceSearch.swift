@@ -22,7 +22,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var persistent: RuntimeReferenceIndex?
     /// Every actor the saved state marks dead, loaded or not.
     public var savedDead: Set<ReferenceKey> = []
-    /// The NPC bases, as the plugin spells them, with a dead placed actor.
+    /// The NPC bases, as the plugin spells them, whose dead count is not 0.
     public var deadBases: Set<FormID> = []
     /// The saved and plugin enable state of a reference outside the loaded area.
     public var isDisabledOutside: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
@@ -78,7 +78,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     }
 
     /// Dead for an alias fill. Outside the loaded area, a reference that a location
-    /// stores also counts as dead once any actor of its base has died.
+    /// stores also counts as dead while the dead count of its base is not 0.
     public func countsAsDead(_ key: ReferenceKey) -> Bool {
         if dead.contains(key) {
             return true
