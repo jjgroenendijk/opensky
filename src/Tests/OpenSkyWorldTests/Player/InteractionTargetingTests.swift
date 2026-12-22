@@ -199,4 +199,41 @@ extension CellStreamerTests {
         streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
         #expect(streamer.interactionTarget == nil)
     }
+
+    /// The crosshair stops at an actor with nothing to offer, and at one whose furniture
+    /// refuses use, so the lever behind them stays out of reach.
+    @Test
+    func anActorBlocksWhatIsBehindIt() {
+        let behind = Fixture.center + SIMD3<Float>(150, 0, 0)
+        let lever = Fixture.interaction(reference: 0x33, position: behind, action: .activate)
+        let streamer = pickStreamer(
+            shapes: [Fixture.collisionShape(reference: 0x33, position: behind)],
+            interactions: [lever]
+        )
+        var used: [FormID] = []
+        streamer.events.onInteraction.register(.scripts) { event in
+            used.append(event.target.interaction.reference)
+        }
+        var talks = 0
+        streamer.talk.activations.register(.dialogue) { _ in talks += 1 }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
+        #expect(streamer.interactionTarget?.interaction.reference == FormID(0x33))
+
+        var beast = TalkCandidate(
+            key: .generated(4), reference: FormID(0x44), base: FormID(0x45),
+            feet: Fixture.center + SIMD3(80, 0, -64), name: "Beast"
+        )
+        beast.hidesPrompt = true
+        streamer.talk.candidateSource = { _ in [beast] }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead(), activate: true)
+        #expect(streamer.interactionTarget?.interaction.reference == FormID(0x44))
+        #expect(streamer.interactionTarget?.interaction.hidesPrompt == true)
+        #expect(used == [FormID(0x44)], "scripts hear the use of an actor that cannot talk")
+        #expect(talks == 0)
+
+        beast.isRefused = true
+        streamer.talk.candidateSource = { _ in [beast] }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
+        #expect(streamer.interactionTarget == nil)
+    }
 }

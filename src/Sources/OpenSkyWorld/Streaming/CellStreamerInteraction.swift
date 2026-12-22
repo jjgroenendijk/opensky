@@ -65,7 +65,7 @@ extension CellStreamer.ResidentSteps {
         at hit: InteractionRayHit, actors: [TalkCandidate]
     ) -> InteractionTarget? {
         if let actor = actors.first(where: { $0.reference == hit.reference }) {
-            return Self.talkTarget(actor, at: hit)
+            return actor.isRefused ? nil : Self.talkTarget(actor, at: hit)
         }
         guard
             let interaction = activeInteraction(reference: hit.reference),
@@ -95,6 +95,7 @@ extension CellStreamer.ResidentSteps {
         interaction.hasLabelOverride = actor.actionLabel != nil
         interaction.talkOpensPockets = actor.opensPockets
         interaction.isCorpse = actor.isDead
+        interaction.hidesPrompt = actor.hidesPrompt
         return InteractionTarget(
             interaction: interaction,
             hitPosition: hit.position,
@@ -308,7 +309,8 @@ extension CellStreamer: PapyrusWorldReferenceSource {
 extension CellStreamer.Activation {
     /// One activation of `target`: the gate first, then the perk choices, the event,
     /// talk, and door. The lockpicking menu calls this again after a lock opens, and
-    /// the perk choice menu with `offeringPerkChoices` false.
+    /// the perk choice menu with `offeringPerkChoices` false. An actor without a prompt
+    /// gets the event and opens nothing.
     func activate(_ target: InteractionTarget, offeringPerkChoices: Bool = true) {
         if let refusal = streamer.activationGate.refusal(for: target) {
             streamer.activationGate.refusals(ActivationRefusalEvent(
@@ -325,6 +327,7 @@ extension CellStreamer.Activation {
         // Papyrus subscribers in the same order an activated door does before
         // anything opens a menu on top of the world.
         if
+            !target.interaction.hidesPrompt,
             let event = TalkActivationEvent(
                 interaction: target.interaction,
                 pickedSpeaker: streamer.talk.speaker,

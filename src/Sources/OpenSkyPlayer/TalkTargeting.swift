@@ -71,6 +71,11 @@ nonisolated public struct TalkCandidate: Sendable {
     public var isOffItsController = false
     /// An extra large race, which may be used from farther away.
     public var isExtraLarge = false
+    /// The pick stops at it, but the HUD shows no words, and the use only sends
+    /// `OnActivate`.
+    public var hidesPrompt = false
+    /// Its furniture disables activation: the pick stops at it, and it is no target.
+    public var isRefused = false
 
     public init(
         key: ReferenceKey,
@@ -174,7 +179,8 @@ nonisolated public enum TalkTargetPicker: Sendable {
 /// pickpocketed".
 nonisolated public struct TalkActivationRule: Equatable, Sendable {
     public var isPlayerSneaking: Bool
-    public var isTeammate: Bool
+    /// A teammate, or an actor the player commands. Sneaking changes nothing for it.
+    public var followsPlayer: Bool
     /// The race's `DATA` flag `0x800000`.
     public var raceAllowsPickpocket: Bool
     /// The race's `DATA` flag `0x200000`, or a script's override.
@@ -182,23 +188,23 @@ nonisolated public struct TalkActivationRule: Equatable, Sendable {
 
     public init(
         isPlayerSneaking: Bool,
-        isTeammate: Bool,
+        followsPlayer: Bool,
         raceAllowsPickpocket: Bool,
         mayTalk: Bool
     ) {
         self.isPlayerSneaking = isPlayerSneaking
-        self.isTeammate = isTeammate
+        self.followsPlayer = followsPlayer
         self.raceAllowsPickpocket = raceAllowsPickpocket
         self.mayTalk = mayTalk
     }
 
     /// A sneaking player's use of this actor opens its pockets.
     public var opensPockets: Bool {
-        raceAllowsPickpocket && !isTeammate
+        raceAllowsPickpocket && !followsPlayer
     }
 
     /// Whether the actor shows a prompt at all.
     public var offersPrompt: Bool {
-        isPlayerSneaking && !isTeammate ? raceAllowsPickpocket : mayTalk
+        isPlayerSneaking && !followsPlayer ? opensPockets : mayTalk
     }
 }

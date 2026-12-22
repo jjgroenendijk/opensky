@@ -155,9 +155,11 @@ public final class FollowerCommandWorldAdapter {
             let picked = key.flatMap(commandTarget),
             let verb = FollowerCommandPrompt.verb(for: picked, follower: follower)
         else { return (target, nil) }
+        var interaction = target.interaction.relabelled(texts[verb])
+        interaction.hidesPrompt = false
         return (
             InteractionTarget(
-                interaction: target.interaction.relabelled(texts[verb]),
+                interaction: interaction,
                 hitPosition: target.hitPosition, distance: target.distance
             ),
             nil
