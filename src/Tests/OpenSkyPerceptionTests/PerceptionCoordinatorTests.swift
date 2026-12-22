@@ -91,6 +91,29 @@ struct PerceptionCoordinatorTests {
         #expect(coordinator.perceptionBand(of: .player) == nil)
     }
 
+    /// A far observer is built again only 5 times a second, but at once when it is asked.
+    @Test func anAskedFarObserverIsBuiltAgainInTheNextStep() {
+        let world = FakePerceptionSessionWorld()
+        world.targets = [PerceptionFixture.target(feet: .zero)]
+        let coordinator = PerceptionCoordinator(world: world, settings: .synthetic)
+        func stepsThatSawTheMove(isAsked: Bool) -> Int {
+            (1 ... 10).count { step in
+                let feet = SIMD3<Float>(9000 + Float(step), 0, 0)
+                world.candidates = [PerceptionCandidate(
+                    observer: PerceptionFixture.observer(feet: feet),
+                    isDead: false, isHostile: true, isEngaged: false, hasPackage: false
+                )]
+                if isAsked {
+                    coordinator.detectAgain(PerceptionFixture.guardKey)
+                }
+                _ = coordinator.advance(by: PerceptionRuntime.fixedStepSeconds)
+                return coordinator.runtime?.observers.first?.feet == feet
+            }
+        }
+        #expect(stepsThatSawTheMove(isAsked: false) < 10)
+        #expect(stepsThatSawTheMove(isAsked: true) == 10)
+    }
+
     /// One second crouched behind a near guard: `fSkillUsageSneakPerSecond` uses.
     @Test(arguments: [
         (SIMD3<Float>(-300, 0, 0), true, Float(0.625)),

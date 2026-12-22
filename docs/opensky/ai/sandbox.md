@@ -67,6 +67,11 @@ sends to a sandboxing actor that a wait or a rest put somewhere else.
 
 The time of an activity on a seat or a bed starts at the event `seated` (`clockRuns`).
 
+`SandboxProgress.wander` lasts over all the walks of one Wandering activity. It holds the activity's
+length and the seconds the actor still stands. `clock` brings the actor's position, from which the
+next wander point is taken. After a walk back to the centre, `arriveBackAtCentre` goes on with
+`wander` when there is one, and asks for offers otherwise.
+
 A meal or a night has a start time. `servedSlot` holds the start of the last one that made the
 actor choose, so each slot cuts only one activity. A sleeper whose time runs out at night gets a new
 duration and stays in bed.

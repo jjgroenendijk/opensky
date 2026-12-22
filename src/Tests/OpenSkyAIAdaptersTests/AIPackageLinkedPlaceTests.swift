@@ -36,8 +36,67 @@ struct AIPackageLinkedPlaceTests {
         )
     }
 
+    /// The player has no position without a session, and no plugin places it either.
+    @Test func aLinkedReferenceWithoutAPositionGivesNoPlace() throws {
+        host.fakeStreamer.referenceEntryKeyResult = try Self.linkedActor(post: 0x14)
+        let location = Package.Location(rawKind: 6, value: Self.keyword, radius: 256)
+        #expect(adapter.packageMoves.places
+            .packagePlace(of: location, actor: Self.actor, aliasQuest: nil) == nil)
+    }
+
+    /// Only a persistent reference is in memory without its cell, and only one in the
+    /// actor's own space counts.
+    @Test func aPersistentReferenceInTheActorsSpaceGivesAPointWithoutItsCell() throws {
+        typealias Places = AIPackageMovesAdapter.Places
+        func plugin(isPersistent: Bool) throws -> PluginPlacement {
+            try PluginPlacement(
+                entry: Self.marker(base: 0x34, isPersistent: isPersistent),
+                home: .exterior(CellCoordinate(x: 9, y: 9)), worldspace: "Tamriel"
+            )
+        }
+        let kept = try plugin(isPersistent: true)
+        #expect(Places.persistentPoint(of: kept, from: .worldspace("tamriel")) == Self.spot)
+        #expect(Places.persistentPoint(of: kept, from: .interior(FormID(0x800))) == nil)
+        #expect(Places.persistentPoint(of: kept, from: nil) == nil)
+        let temporary = try plugin(isPersistent: false)
+        #expect(Places.persistentPoint(of: temporary, from: .worldspace("tamriel")) == nil)
+    }
+
+    @Test func aReferencesKindComesFromItsRecord() throws {
+        let worlds = adapter.worlds
+        #expect(worlds.packageReferenceKind(.player) == .actor)
+        #expect(worlds.packageReferenceKind(Self.actor) == .actor)
+        host.fakeStreamer.referenceEntryKeyResult = try Self.marker(base: 0x34)
+        #expect(worlds.packageReferenceKind(Self.actor) == .marker)
+        host.fakeStreamer.referenceEntryKeyResult = try Self.marker(base: 0x100)
+        #expect(worlds.packageReferenceKind(Self.actor) == .other)
+        host.fakeStreamer.referenceEntryKeyResult = nil
+        #expect(worlds.packageReferenceKind(Self.actor) == .other)
+    }
+
+    private static let spot = SIMD3<Float>(5, 6, 7)
+
+    /// A REFR of `base` at `spot`.
+    private static func marker(
+        base: UInt32, isPersistent: Bool = true
+    ) throws -> RuntimeReferenceEntry {
+        var placement = Data()
+        for value in [spot.x, spot.y, spot.z, 0, 0, 0] {
+            placement.appendFloat32(value)
+        }
+        let record = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+            "REFR", formID: 0x31,
+            data: PackageRuntimeFixture.formIDField("NAME", base)
+                + ESMFixture.field("DATA", placement)
+        )))
+        return RuntimeReferenceEntry(
+            key: PackageRuntimeFixture.key(shop), formID: FormID(shop),
+            isPersistent: isPersistent, record: .reference(record)
+        )
+    }
+
     /// An ACHR with one link by keyword and one without.
-    private static func linkedActor() throws -> RuntimeReferenceEntry {
+    private static func linkedActor(post: UInt32 = post) throws -> RuntimeReferenceEntry {
         let links = ESMFixture.field(
             "XLKR",
             PackageRuntimeFixture.formIDData(keyword) + PackageRuntimeFixture.formIDData(post)

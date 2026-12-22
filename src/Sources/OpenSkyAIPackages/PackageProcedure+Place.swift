@@ -70,7 +70,7 @@ nonisolated extension PackageProcedureMachine {
         }
     }
 
-    private mutating func returnToCentre() -> [PackageProcedureCommand] {
+    mutating func returnToCentre() -> [PackageProcedureCommand] {
         sandbox.returnsToCentre = true
         return move(to: center)
     }
@@ -123,7 +123,8 @@ nonisolated extension PackageProcedureMachine {
     mutating func advanceSandbox(by delta: Float) -> [PackageProcedureCommand] {
         sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
         place.secondsLeft = place.secondsLeft.map { max(0, $0 - delta) }
-        return state == .sandboxing(.eatStanding) && !sandbox.eats ? [.eat] : []
+        guard state == .sandboxing(.eatStanding) else { return advanceWandering(by: delta) }
+        return sandbox.eats ? [] : [.eat]
     }
 
     /// An activity ended: after the first centre's idle time each end moves the centre on

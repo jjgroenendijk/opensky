@@ -124,12 +124,14 @@ struct PackagePlaceFollowTests {
         #expect(machine.handle(.nextPlaceFound(step)).isEmpty)
         _ = machine.handle(.activitiesOffered([]))
         _ = machine.handle(.arrived)
+        machine.sandbox.wander?.secondsLeft = 100
         _ = machine.handle(.clock(hours: 100))
         #expect(machine.handle(.tick(3)).isEmpty)
         #expect(!machine.handle(.clock(hours: 110))
             .contains(.seekNextPlace(after: Self.second.key)))
         _ = machine.handle(.activitiesOffered([]))
         _ = machine.handle(.arrived)
+        machine.sandbox.wander?.secondsLeft = 100
         #expect(machine.handle(.tick(1)).isEmpty)
         #expect(machine.center == .zero, "the activity still runs")
         let moved = machine.handle(.clock(hours: 120))

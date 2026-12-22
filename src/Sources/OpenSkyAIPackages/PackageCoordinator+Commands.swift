@@ -124,7 +124,8 @@ extension PackageCoordinator {
                     host.step(actor, with: .seated, leaf: leaf)
                 }
                 if machine?.isSandbox == true, let hours {
-                    host.step(actor, with: .clock(hours: hours), leaf: leaf)
+                    let feet = world?.packageActorPosition(actor)
+                    host.step(actor, with: .clock(hours: hours, feet: feet), leaf: leaf)
                 }
                 // The idle runtime can give a marker after the walk ended.
                 if

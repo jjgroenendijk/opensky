@@ -135,12 +135,7 @@ nonisolated extension PackageProcedureMachine {
             state = .waiting
             return []
         case .sandbox:
-            if let seat = sandbox.seat {
-                return sitInSandboxSeat(seat)
-            }
-            let stop: [PackageProcedureCommand] = sandbox.returnsToCentre ? [.stop] : []
-            return stop
-                + beginSandboxActivity(sandbox.marker == nil ? .wandering : .idleMarker)
+            return arriveInSandbox()
         case .act where kind == .activate:
             return arriveToActivate()
         case .act:

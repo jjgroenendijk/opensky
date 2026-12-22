@@ -76,13 +76,5 @@ extension PackageCoordinator {
 }
 
 extension PackageWorld {
-    public func packageActorIsSeated(_ actor: ReferenceKey) -> Bool {
-        packageActorSeat(actor) != nil
-    }
-
-    public func packageActorEats(_: ReferenceKey) -> SandboxMealIdle {
-        .plays
-    }
-
     public func packageSandboxActivityEnded(_: SandboxActivity, actor _: ReferenceKey) {}
 }

@@ -2,6 +2,7 @@
 // fragments, and answers every question with a setting the test controls.
 
 @testable import OpenSkyAIPackages
+import OpenSkyCombatInterface
 @testable import OpenSkyConditions
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -62,6 +63,25 @@ final class FakePackageWorld: PackageWorld {
     func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
         guard !missing.contains(key) else { return nil }
         return positions[key] ?? feet
+    }
+
+    /// What each reference is, the space each actor stands in, and what a guard knows.
+    var referenceKinds: [ReferenceKey: PackagePlaceReference.Kind] = [:]
+    var spaces: [ReferenceKey: SceneSpace] = [:]
+    var awareness = AggroAwareness.detected
+
+    func packageReferenceKind(_ reference: ReferenceKey) -> PackagePlaceReference.Kind {
+        referenceKinds[reference] ?? .other
+    }
+
+    func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
+        spaces[actor]
+    }
+
+    func packageActorAwareness(
+        of _: ReferenceKey, toward _: ReferenceKey
+    ) -> AggroAwareness {
+        awareness
     }
 
     func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
@@ -186,6 +206,10 @@ final class FakePackageWorld: PackageWorld {
 
     func packageActorSeat(_: ReferenceKey) -> PackageSeat? {
         occupiedSeat
+    }
+
+    func packageActorIsSeated(_: ReferenceKey) -> Bool {
+        occupiedSeat != nil
     }
 
     func unseatPackageActor(_: ReferenceKey, from seat: PackageSeat?) {

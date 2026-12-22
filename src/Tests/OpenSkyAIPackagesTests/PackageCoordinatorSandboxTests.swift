@@ -62,6 +62,45 @@ struct PackageCoordinatorSandboxTests {
         #expect(world.meals == [Self.actor])
     }
 
+    /// A sandbox near an input's reference looks for company round that reference.
+    @Test func theSandboxPlaceNamesTheKindOfItsReference() throws {
+        var package = try PackageRuntimeFixture.package(
+            id: 0x130, editorID: "Lounge", procedureNames: ["Sandbox"],
+            dataInputs: [
+                Package.DataInput(index: 0, type: "PLDT", value: .location(
+                    Package.Location(rawKind: 11, value: 11, radius: 300)
+                )),
+                Package.DataInput(index: 11, type: "PTDA", value: .target(
+                    Package.Target(rawKind: 0, value: 0x900, countOrDistance: 0)
+                ))
+            ]
+        )
+        package.details.branches = try [
+            PackageProcedureTreeTests.procedure("Sandbox", inputs: [0])
+        ]
+        let actors: [UInt32: ActorBase] = try [
+            0x610: PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x130])
+        ]
+        let world = FakePackageWorld()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
+        world.targetReference = Self.chair
+        world.referenceKinds[Self.chair] = .furniture
+        world.positions[Self.chair] = SIMD3(700, 0, 0)
+        let coordinator = PackageCoordinator(
+            world: world,
+            data: PackageSessionData(store: PackageStore(
+                packages: [package],
+                actorTemplates: ActorTemplateResolver(actors: actors, leveledActors: [:])
+            ), conditionFunctions: .standard)
+        )
+        #expect(coordinator.sandboxPlace(of: Self.actor) == nil)
+        coordinator.advance()
+        #expect(coordinator.sandboxPlace(of: Self.actor) == PackagePlace(
+            point: SIMD3(700, 0, 0), radius: 300,
+            reference: PackagePlaceReference(key: Self.chair, kind: .furniture)
+        ))
+    }
+
     @Test func anEaterAsksUntilItsIdlePlays() throws {
         let packages = try [
             PackageRuntimeFixture.package(
