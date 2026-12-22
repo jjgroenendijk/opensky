@@ -119,8 +119,9 @@ nonisolated public struct MaterialObject: Equatable, Sendable {
 
     public let formID: FormID
     public let editorID: String?
+    /// The game never loads it.
     public let model: ModelData?
-    /// DNAM property blocks. xEdit does not decode them, so they stay raw.
+    /// Each DNAM is a NIF stream with one saved shading property; `NIFSavedLighting` reads them.
     public let propertyData: [Data]
     public let properties: Properties?
     public let skipped: FieldTally

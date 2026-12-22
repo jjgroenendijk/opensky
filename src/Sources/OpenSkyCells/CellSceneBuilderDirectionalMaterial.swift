@@ -1,36 +1,44 @@
-// A static's directional material (STAT DNAM): its MATO record, and the textures of the
-// MATO's own model, as a surface override (docs/skyrim/rendering/surface-shading.md).
+// A static's directional material (STAT DNAM): its MATO record, and the look saved in the
+// MATO's DNAM, as a surface override (docs/skyrim/rendering/surface-shading.md).
 
 import Foundation
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
-import OpenSkyRendering
+
+/// Where a directional material lies, and the saved look of an overlay; a single-pass
+/// material has none.
+nonisolated struct DirectionalLook: Equatable {
+    var projected: ProjectedMaterial
+    var overlay: Material?
+}
 
 /// The `MATO` records, and each directional material once resolved.
 nonisolated struct DirectionalMaterialCache {
     var index: [UInt32: MaterialObject]?
-    var resolved: [String: ProjectedMaterial?] = [:]
+    var resolved: [String: DirectionalLook?] = [:]
 }
 
 nonisolated extension CellSceneBuilder.CellObjectBuilder {
     /// The base's MODS textures, with its directional material laid over them.
     nonisolated public func surface(for base: ResolvedBase) -> ModelSurfaceOverride {
         let alternates = owner.modelIndex.surface(for: base.alternateTextures)
-        guard let projected = base.directionalMaterial.flatMap(projectedMaterial(for:)) else {
+        guard let look = base.directionalMaterial.flatMap(directionalLook(for:)) else {
             return alternates
         }
-        return ModelSurfaceOverride(
+        var surface = ModelSurfaceOverride(
             diffuseTexture: nil, normalTexture: nil, tint: nil, shapes: alternates.shapes,
-            projected: projected
+            projected: look.projected
         )
+        surface.overlay = look.overlay
+        return surface
     }
 
     /// Nil when the `MATO` is missing or has no `DATA`.
-    nonisolated func projectedMaterial(
+    nonisolated func directionalLook(
         for directional: StaticObject.DirectionalMaterial
-    ) -> ProjectedMaterial? {
+    ) -> DirectionalLook? {
         guard let id = directional.material else { return nil }
         let key = "\(id.rawValue):\(directional.maxAngle)"
         if let known = owner.caches.directionalMaterials.resolved[key] {
@@ -41,20 +49,36 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
                 try MaterialObject(record: record)
             }
         owner.caches.directionalMaterials.index = index
-        var projected: ProjectedMaterial?
-        if let object = index[id.rawValue], let properties = object.properties {
-            let overlayTexture = properties.isSinglePass == true
-                ? nil : modelTextures(path: object.model?.path)?.diffuseTexture
-            projected = Self.projectedMaterial(
-                properties, maxAngle: directional.maxAngle, overlayTexture: overlayTexture
+        let look = index[id.rawValue].flatMap {
+            Self.directionalLook($0, maxAngle: directional.maxAngle)
+        }
+        owner.caches.directionalMaterials.resolved[key] = .some(look)
+        return look
+    }
+
+    /// Nil without `DATA`, and for an overlay that saved no lighting shader property: the
+    /// static then draws as it is.
+    nonisolated static func directionalLook(
+        _ object: MaterialObject, maxAngle: Float
+    ) -> DirectionalLook? {
+        guard let properties = object.properties else { return nil }
+        guard properties.isSinglePass != true else {
+            return DirectionalLook(
+                projected: projectedMaterial(properties, maxAngle: maxAngle, overlayTexture: nil)
             )
         }
-        owner.caches.directionalMaterials.resolved[key] = .some(projected)
-        return projected
+        guard let saved = attempt({ try NIFSavedLighting.last(in: object.propertyData) })
+        else { return nil }
+        return DirectionalLook(
+            projected: projectedMaterial(
+                properties, maxAngle: maxAngle, overlayTexture: saved.material.diffuseTexture
+            ),
+            overlay: saved.material
+        )
     }
 
     /// A single-pass material lies on faces that point up; an overlay on faces that point
-    /// against its projection vector, with its model's texture.
+    /// against its projection vector, with its saved texture.
     nonisolated static func projectedMaterial(
         _ properties: MaterialObject.Properties,
         maxAngle: Float,
@@ -77,19 +101,8 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
         )
     }
 
-    /// A single-pass material draws these shared maps, projected straight down; its
-    /// model is a placeholder (docs/skyrim/rendering/surface-shading.md).
+    /// A single-pass material draws these shared maps, projected straight down
+    /// (docs/skyrim/rendering/surface-shading.md).
     nonisolated static let projectedDiffusePath = "textures\\effects\\projecteddiffuse.dds"
     nonisolated static let projectedNoisePath = "textures\\effects\\projectednoise.dds"
-
-    /// The first textured material of a model, read straight from its NIF.
-    func modelTextures(path: String?) -> Material? {
-        guard
-            let path, let fileSystem = owner.fileSystem,
-            let key = attempt({ try owner.meshes.meshKey(for: path) }),
-            let data = attempt({ try fileSystem.contents(forPath: key) }),
-            let model = attempt({ try NIFFile(data: data).model() })
-        else { return nil }
-        return model.materials.first { $0.diffuseTexture != nil }
-    }
 }

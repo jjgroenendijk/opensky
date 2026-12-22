@@ -34,8 +34,9 @@ nonisolated public struct RenderProjectedMaterial: Sendable {
     }
 
     /// The `w` of `DrawUniforms.projectedParameters`, a sum of bits. The kind: 0 none,
-    /// 1 the colour, 2 the single-pass texture, 3 the overlay texture. Under improved
-    /// snow, 4 marks a snow material, 8 a snow mesh, 16 a mesh that is snow under the layer.
+    /// 1 the colour, 2 the single-pass texture, 3 the overlay pass. 32 marks an overlay
+    /// without a texture, which draws the flat normal colour. Under improved snow, 4 marks a snow
+    /// material, 8 a snow mesh, 16 a mesh that is snow under the layer.
     public static func mode(
         _ projected: Self?,
         mesh: (isSnow: Bool, isSnowBase: Bool),
@@ -43,6 +44,7 @@ nonisolated public struct RenderProjectedMaterial: Sendable {
         improvedSnow: Bool
     ) -> Float {
         var bits: UInt32 = projected?.kind(texturesEnabled: texturesEnabled) ?? 0
+        bits |= bits == 3 && projected?.diffuse == nil ? 32 : 0
         if improvedSnow {
             bits |= (projected?.isSnow == true && bits != 0) ? 4 : 0
             bits |= mesh.isSnow ? 8 : 0
@@ -51,10 +53,9 @@ nonisolated public struct RenderProjectedMaterial: Sendable {
         return Float(bits)
     }
 
-    /// An overlay without its model's texture has nothing to draw, as in the game.
     private func kind(texturesEnabled: Bool) -> UInt32 {
         if !singlePass {
-            return diffuse != nil ? 3 : 0
+            return 3
         }
         return texturesEnabled && diffuse != nil ? 2 : 1
     }

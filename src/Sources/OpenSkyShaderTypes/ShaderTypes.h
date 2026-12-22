@@ -495,7 +495,8 @@ typedef struct
     /// Directional material: xyz the world direction, w the cosine of its max angle.
     vector_float4 projectedDirection;
     /// x falloff scale, y falloff bias, z texture tile in units, w the mode bits of
-    /// RenderProjectedMaterial.mode: the kind in bits 0-1, then the snow bits 4, 8, 16.
+    /// RenderProjectedMaterial.mode: the kind in bits 0-1, the snow bits 4, 8, 16, and 32
+    /// for an overlay without a texture.
     vector_float4 projectedParameters;
     /// rgb single-pass colour, or x the overlay's normal dampener; a noise tile in units.
     vector_float4 projectedColor;

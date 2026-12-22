@@ -446,6 +446,23 @@ fragment float4 staticMeshFragment(
     // A reference fading out, such as a dismissed summon, drops whole pixels.
     screenDoorHidden = screenDoorHidden ||
                        (in.fadeOut > 0.0 && 1.0 - in.fadeOut < screenDoorThreshold(in.position.xy));
+    // An overlay directional material is a pass of its own: it keeps the shape's normal map
+    // and reads every other map across its direction
+    // (docs/skyrim/rendering/surface-shading.md#directional-materials).
+    uint projected = uint(draw.projectedParameters.w);
+    bool overlayPass = (projected & 3u) == 3u;
+    ProjectedLayer layer = {float3(0.0), 0.0};
+    SurfaceNormal normal = {tangentFrame[2], float3(0, 0, 1), 1.0};
+    if (overlayPass) {
+        normal = surfaceNormal(in, tangentFrame, uv, terms, maps, trilinear);
+        layer = projectedLayer(
+            in.worldPosition, normal.world, in.color.a, draw, projectedDiffuse, projectedNoise,
+            trilinear);
+        screenDoorHidden = screenDoorHidden || layer.blend == 0.0;
+        normal = dampenedNormal(normal, tangentFrame, draw.projectedColor.x, terms);
+        uv = overlayUV(in.worldPosition, draw);
+        diffuse = float4(layer.albedo, diffuseMap.sample(trilinear, uv).a);
+    }
     if (debugViewActive) {
         DebugSurface surface = {
             in.worldPosition, in.normal, in.texcoord,
@@ -473,7 +490,9 @@ fragment float4 staticMeshFragment(
         float4 effectColour = blendOutput(lit, alpha * strength, in.worldPosition, frame, draw);
         return shownPixel(effectColour, screenDoorHidden, behind, draw.additiveBlend);
     }
-    SurfaceNormal normal = surfaceNormal(in, tangentFrame, uv, terms, maps, trilinear);
+    if (!overlayPass) {
+        normal = surfaceNormal(in, tangentFrame, uv, terms, maps, trilinear);
+    }
     float shadow =
         draw.receivesShadows != 0
             ? sunShadowFactor(in.worldPosition, frame, shadowMap, auxiliary, shadowSampler)
@@ -492,19 +511,14 @@ fragment float4 staticMeshFragment(
     float3 vertexColour = linearVertexColour(in.color.rgb, frame);
     float3 albedo = diffuse.rgb * vertexColour;
     float snowMask = 0.0;
-    uint projected = uint(draw.projectedParameters.w);
     if (projected != 0) {
-        ProjectedLayer layer = {albedo, 0.0};
-        if ((projected & 3u) != 0) {
+        if ((projected & 3u) != 0 && !overlayPass) {
             layer = projectedLayer(
                 in.worldPosition, normal.world, in.color.a, draw, projectedDiffuse, projectedNoise,
                 trilinear);
             albedo = mix(albedo, layer.albedo, layer.blend);
         }
         snowMask = projectedSnowMask(projected, layer.blend, diffuse.a);
-        if ((projected & 3u) == 3u && layer.blend > 0.0) {
-            normal = dampenedNormal(normal, tangentFrame, draw.projectedColor.x, terms);
-        }
     }
     if (hasTerm(terms, ShadingTermLandscapeNoise)) {
         float noise = detailMap.sample(trilinear, uv * 3.0).r;

@@ -21,6 +21,13 @@ static float2 projectedUV(float3 world, float3 direction)
     return float2(dot(world, across), dot(world, cross(direction, across)));
 }
 
+// The coordinate every map of an overlay pass but the normal map is read at.
+static float2 overlayUV(float3 world, constant DrawUniforms &draw)
+{
+    return projectedUV(world, draw.projectedDirection.xyz) /
+           max(draw.projectedParameters.z, 1.0e-3);
+}
+
 static ProjectedLayer projectedLayer(
     float3 world,
     float3 normal,
@@ -42,6 +49,8 @@ static ProjectedLayer projectedLayer(
     if (kind >= 2u) {
         float3 texel =
             diffuseMap.sample(trilinear, uv / max(draw.projectedParameters.z, 1.0e-3)).rgb;
+        bool flatColour = (uint(draw.projectedParameters.w) & 32u) != 0;
+        texel = flatColour ? toLinear(float3(128.0, 128.0, 255.0) / 255.0) : texel;
         // The single-pass map is tinted by the material colour; an overlay is not.
         layer.albedo = kind == 2u ? texel * draw.projectedColor.rgb : texel;
         layer.blend = kind == 2u ? smoothstep(-0.1, 0.1, edge) : (edge >= 0.0 ? 1.0 : 0.0);

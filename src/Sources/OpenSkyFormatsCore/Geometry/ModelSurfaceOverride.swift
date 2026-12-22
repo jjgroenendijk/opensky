@@ -29,6 +29,9 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     public var hairTint: SIMD3<Float>?
     /// A head part's solid tint flag: its FaceGen shapes draw as skin-tint shapes.
     public var solidTint = false
+    /// The saved look of an overlay directional material, drawn as a second pass of each shape
+    /// that takes it. `projected` then says where it lies.
+    public var overlay: Material?
     /// Projected materials for the shapes with these names; the first match wins.
     public var shapeProjections: [ShapeProjection] = []
 
@@ -103,6 +106,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         )
         skinned.hairTint = surface?.hairTint
         skinned.solidTint = surface?.solidTint ?? false
+        skinned.overlay = surface?.overlay
         return skinned
     }
 
@@ -117,6 +121,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         )
         cut.hairTint = hairTint
         cut.solidTint = solidTint
+        cut.overlay = overlay
         return cut
     }
 
@@ -135,6 +140,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             + (faceTintTexture.map { "|facetint:" + $0 } ?? "")
             + (skinTextures.map { "|skintex:" + $0.cacheKey } ?? "")
             + (projected.map { "|" + $0.cacheKey } ?? "")
+            + (overlay.map { "|overlay:\($0)" } ?? "")
             + (alphaCutoff.map { "|cutoff:\($0)" } ?? "")
             + (hairTint.map { "|hair:" + Self.colorKey($0) } ?? "")
             + (solidTint ? "|solid" : "")
@@ -154,6 +160,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     /// shapes may share the material it had.
     public func applied(to model: Model) -> Model {
         var meshes = model.meshes.map { tinted($0, by: tint) }
+        // An overlay is a pass of its own, so the shape below keeps its own look.
+        let shapeLayer = overlay == nil ? projected : nil
         var materials = model.materials.map { original in
             let material = solidTint && original.isFaceGen ? Self.skin(original) : original
             let skin = material.tintsSkin ? skinTextures : nil
@@ -167,7 +175,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                     replacesTint: tint != nil, skinTone: material.tintsSkin ? skinTone : nil,
                     hairTint: material.tintsHair ? hairTint : nil
                 ),
-                projected: projected, alphaCutoff: alphaCutoff
+                projected: shapeLayer, alphaCutoff: alphaCutoff
             )
         }
         for index in meshes.indices {
@@ -199,10 +207,11 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                     diffuse: swap.diffuseTexture, normal: swap.normalTexture, detail: nil,
                     faceTint: nil, lightMask: nil, specular: nil
                 ),
-                projected: projected, alphaCutoff: alphaCutoff
+                projected: shapeLayer, alphaCutoff: alphaCutoff
             ))
             meshes[index] = Self.mesh(mesh, colors: mesh.colors, materialSlot: materials.count - 1)
         }
+        layOverlay(over: &meshes, materials: &materials)
         return Model(
             meshes: meshes,
             materials: materials,
@@ -293,7 +302,7 @@ nonisolated extension ModelSurfaceOverride {
         return Self.mesh(mesh, colors: colors, materialSlot: mesh.materialSlot)
     }
 
-    private static func mesh(_ mesh: Mesh, colors: [SIMD4<Float>], materialSlot: Int) -> Mesh {
+    static func mesh(_ mesh: Mesh, colors: [SIMD4<Float>], materialSlot: Int) -> Mesh {
         Mesh(
             name: mesh.name,
             transform: mesh.transform,

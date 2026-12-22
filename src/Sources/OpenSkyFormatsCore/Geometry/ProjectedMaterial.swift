@@ -6,8 +6,9 @@ import Foundation
 import simd
 
 nonisolated public struct ProjectedMaterial: Hashable, Sendable {
-    /// The game's shared projected map for a single-pass material, else the `MATO`
-    /// model's first shape; nil draws the single-pass colour.
+    /// The game's shared projected map for a single-pass material, else the texture
+    /// the `MATO` saved in its `DNAM`; nil draws the single-pass colour, or an overlay's
+    /// flat normal colour.
     public var diffuseTexture: String?
     /// Breaks up the layer's edge.
     public var noiseTexture: String?
