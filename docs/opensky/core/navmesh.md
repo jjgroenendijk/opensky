@@ -26,8 +26,9 @@ triangle when decoding; path finding checks it against the named navmesh.
 
 In OpenSky an obstacle reference's fixed bodies cut when its cell loads. The bodies of an animated
 part, and the loose bodies the physics moves, are cut again as they move, by the 5 units, 5 degrees,
-and 1 s rule on the Skyrim page, in batches at most every 0.5 s. A path through a cut triangle
-passes the [obstacle check](../ai/navigation.md#search).
+and 1 s rule on the Skyrim page, in batches at most every 0.5 s. `NavigationObstacleLedger` keeps
+the clock of each piece. A path through a cut triangle passes the
+[obstacle check](../ai/navigation.md#search).
 
 ## The parent cell rule
 

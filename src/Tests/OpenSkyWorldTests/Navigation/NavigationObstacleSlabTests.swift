@@ -19,6 +19,29 @@ struct NavigationObstacleSlabTests {
         #expect(NavigationDoorSlab.isObstacle(size: SIMD3(10, 10, 60)))
     }
 
+    /// Only the side of a cell border away from 0 is pushed, on each axis alone.
+    @Test func aCornerJustPastACellBorderIsPushed() {
+        let pushed = NavigationDoorSlab.pushedOffBorder(SIMD3(4100, 4090, 4100))
+        #expect(pushed == SIMD3(4130, 4090, 4100))
+        #expect(NavigationDoorSlab.pushedOffBorder(SIMD3(-4100, -4090, 0))
+            == SIMD3(-4070, -4090, 0))
+        #expect(NavigationDoorSlab.pushedOffBorder(SIMD3(14, -14, 0)) == SIMD3(44, 16, 0))
+        #expect(NavigationDoorSlab.pushedOffBorder(SIMD3(15, 2048, 0)) == SIMD3(15, 2048, 0))
+    }
+
+    /// The push comes before the box is measured, and only outdoors.
+    @Test func thePushedCornersMoveTheBoxOutdoors() throws {
+        let piece = NavigationObstaclePiece(
+            reference: FormID(0xB00),
+            bounds: ModelBounds(min: SIMD3(-50, 5, 0), max: SIMD3(50, 105, 100)),
+            transform: matrix_identity_float4x4
+        )
+        let indoors = try #require(NavigationDoorSlab(piece: piece, isExterior: false))
+        let outdoors = try #require(NavigationDoorSlab(piece: piece, isExterior: true))
+        #expect(indoors.center == SIMD3(0, 55, 50))
+        #expect(outdoors.center == SIMD3(0, 70, 50))
+    }
+
     /// The cut frame faces along the body axis after its most vertical one, laid flat.
     @Test func theCutFrameTurnsWithTheBodyAboutZOnly() {
         #expect(NavigationDoorSlab.facing(of: matrix_identity_float4x4) == SIMD3(1, 0, 0))
