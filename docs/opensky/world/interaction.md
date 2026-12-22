@@ -105,13 +105,16 @@ How load doors are named, how they fade before the move, and how automatic doors
 
 ## Refused activations
 
-The gate asks its checks in the order of `ActivationGateStep`. `activation` holds "Parent Activate
-Only" and a blocked activation. After it come `lock` and `ownUse`, where `ActivationRefusalRule`
-runs the actor and furniture tables of [the Skyrim
-page](../../skyrim/world/interaction.md#refused-activations). `RestRule` checks the places of a bed.
+The gate asks its checks in the order of `ActivationGateStep`. The script bridge answers
+`activation`: a destroyed or nameless target, "Parent Activate Only", and a blocked activation.
+After it come `lock` and `ownUse`, where `ActivationRefusalRule` runs the actor and furniture tables
+of [the Skyrim page](../../skyrim/world/interaction.md#refused-activations). `RestRule` checks the
+places of a bed.
 
 `ActivationRefusal.sendsActivate` tells whether the press got as far as the `OnActivate` event. The
-scripts then hear it from the refusal, because no `InteractionEvent` follows a refused press.
+scripts then hear it from the refusal, because no `InteractionEvent` follows a refused press. A
+carried key answers `unlocked`: the scripts hear that press, and `CellStreamer.Activation` starts it
+again as a normal one.
 
 An actor that cannot talk has no prompt (`hidesPrompt`). A press on it sends the `InteractionEvent`
 and no talk event, so scripts hear `OnActivate` and nothing opens. Mounting runs from the talk

@@ -55,7 +55,6 @@ struct LockAndRefusalAdapterTests {
         host.fakeActorWorld.isInCombatResult = true
         let bed = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.use))
         #expect(refusal.facts(for: bed) == ActivationFacts())
-        #expect(refusal.refusalBeforeUse(of: bed) == nil)
     }
 
     @Test func aTalkTargetGathersTheActorState() throws {
@@ -95,13 +94,6 @@ struct LockAndRefusalAdapterTests {
         #expect(refusal.facts(for: chair).furniture?.isFull == true)
         ledger.holdersResult = [0: .player]
         #expect(refusal.facts(for: chair).furniture?.isFull == false)
-    }
-
-    @Test func aParentOnlyObjectRefusesBeforeItsOwnUse() {
-        let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
-        var gate = InventoryAdapterFixture.interaction(.open)
-        gate.parentActivateOnly = true
-        #expect(refusal.refusalBeforeUse(of: InventoryAdapterFixture.target(gate)) == .inert)
     }
 
     @Test func aSeatedPlayerGetsUpFromAnyFurniture() {

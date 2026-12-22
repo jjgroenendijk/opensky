@@ -81,7 +81,7 @@ struct ActivationRefusalRuleTests {
 
     @Test func aPressRefusedByTheOwnUseStillSendsOnActivate() {
         let sending: [ActivationRefusal] = [
-            .locked(level: 25, key: nil), .notice(""), .refusedUse, .blocked
+            .locked(level: 25, key: nil), .unlocked, .notice(""), .refusedUse, .blocked
         ]
         for refusal in sending {
             #expect(refusal.sendsActivate)

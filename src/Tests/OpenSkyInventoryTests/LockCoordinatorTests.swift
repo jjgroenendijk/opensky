@@ -130,7 +130,7 @@ struct LockCoordinatorTests {
         let harness = rig.harness
         _ = try harness.runtime.inventory.add(Self.key, count: 1, to: .player)
         let target = Self.door(level: .requiresKey)
-        #expect(locks.gate(target) == InventoryResult(nil, commands: [
+        #expect(locks.gate(target) == InventoryResult(.unlocked, commands: [
             .refreshInteractionTarget, .showNotice("Unlocked with Key \(Self.key).")
         ]))
         let state = locks.lock(of: target.interaction)?.state

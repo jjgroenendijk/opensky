@@ -11,6 +11,8 @@ public import OpenSkyWorldState
 nonisolated public final class FakeCellStreamerResidentsPort: CellStreamerResidentsPort {
     public typealias CellScene = FakeCellScenePort
     public var activateCalls: [(target: InteractionTarget, offeringPerkChoices: Bool)] = []
+    public var scriptActivateCalls: [(target: InteractionTarget, defaultProcessingOnly: Bool)] = []
+    public var scriptActivateResult = false
     public var appearanceSkipReasonsCalls: [FormID] = []
     public var appearanceSkipReasonsResult: [String] = []
     public var interactionNameCalls: [FormID] = []
@@ -41,6 +43,11 @@ nonisolated public final class FakeCellStreamerResidentsPort: CellStreamerReside
 nonisolated extension FakeCellStreamerResidentsPort {
     public func activate(_ target: InteractionTarget, offeringPerkChoices: Bool) {
         activateCalls.append((target: target, offeringPerkChoices: offeringPerkChoices))
+    }
+
+    public func scriptActivate(_ target: InteractionTarget, defaultProcessingOnly: Bool) -> Bool {
+        scriptActivateCalls.append((target: target, defaultProcessingOnly: defaultProcessingOnly))
+        return scriptActivateResult
     }
 
     public func appearanceSkipReasons(forActor formID: FormID) -> [String] {

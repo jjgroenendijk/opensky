@@ -49,7 +49,7 @@ struct LockControlTests {
         let target = Locks.door(level: .requiresKey)
         #expect(locks.gate(target).value != nil)
         #expect(locks.setPlayerCarriesEveryKey(true) == [.refreshInteractionTarget])
-        #expect(locks.gate(target).value == nil)
+        #expect(locks.gate(target).value == .unlocked)
         withExtendedLifetime(rig) {}
     }
 

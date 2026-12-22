@@ -124,7 +124,7 @@ public final class LockCoordinator {
     }
 
     /// The use-key gate. A Filter Activation perk blocks the press first, as a
-    /// werewolf cannot open doors. A carried key unlocks the target and lets it through.
+    /// werewolf cannot open doors. A carried key unlocks the target, and the press starts again.
     public func gate(_ target: InteractionTarget) -> InventoryResult<ActivationRefusal?> {
         if reads.filtersActivation(of: target.interaction) {
             lastAction = .blockedByPerk(name: target.interaction.name)
@@ -140,7 +140,7 @@ public final class LockCoordinator {
             let notice = texts.keyNotice(
                 key: world.itemName(key), isContainer: target.interaction.action == .search
             )
-            return InventoryResult(nil, commands: unlocked + [.showNotice(notice)])
+            return InventoryResult(.unlocked, commands: unlocked + [.showNotice(notice)])
         case let .refuse(refusal):
             lastAction = .refused(
                 name: target.interaction.name, difficulty: difficulty(of: lock.shown)

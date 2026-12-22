@@ -295,6 +295,15 @@ extension CellStreamer.ResidentSteps {
         CellStreamer.Activation(streamer: streamer)
             .activate(target, offeringPerkChoices: offeringPerkChoices)
     }
+
+    public func scriptActivate(
+        _ target: InteractionTarget, defaultProcessingOnly: Bool
+    ) -> Bool {
+        CellStreamer.Activation(streamer: streamer)
+            .activate(
+                target, offeringPerkChoices: false, defaultProcessingOnly: defaultProcessingOnly
+            )
+    }
 }
 
 /// The streamer is the app's answer to "what does this reference decode to,
@@ -310,19 +319,34 @@ extension CellStreamer.Activation {
     /// One activation of `target`: the gate first, then the perk choices, the event,
     /// talk, and door. The lockpicking menu calls this again after a lock opens, and
     /// the perk choice menu with `offeringPerkChoices` false. An actor without a prompt
-    /// gets the event and opens nothing.
-    func activate(_ target: InteractionTarget, offeringPerkChoices: Bool = true) {
-        if let refusal = streamer.activationGate.refusal(for: target) {
-            streamer.activationGate.refusals(ActivationRefusalEvent(
-                target: target,
-                refusal: refusal
+    /// gets the event and opens nothing. False when the target is blocked or refuses.
+    @discardableResult
+    func activate(
+        _ target: InteractionTarget, offeringPerkChoices: Bool = true,
+        defaultProcessingOnly: Bool = false
+    ) -> Bool {
+        let gate = streamer.activationGate
+        if let refusal = gate.refusal(for: target, defaultProcessingOnly: defaultProcessingOnly) {
+            gate.refusals(ActivationRefusalEvent(
+                target: target, refusal: refusal, defaultProcessingOnly: defaultProcessingOnly
             ))
-            return
+            switch refusal {
+            case .unlocked:
+                // The opened lock starts a new, normal activation.
+                return activate(target, offeringPerkChoices: offeringPerkChoices)
+            case .notice:
+                // Furniture that turns the player away with a message still answers true.
+                return target.interaction.action == .use
+            default:
+                return false
+            }
         }
-        if offeringPerkChoices, streamer.activationGate.perkChoices?(target) == true {
-            return
+        if offeringPerkChoices, gate.perkChoices?(target) == true {
+            return true
         }
-        streamer.events.onInteraction(InteractionEvent(target: target))
+        streamer.events.onInteraction(InteractionEvent(
+            target: target, defaultProcessingOnly: defaultProcessingOnly
+        ))
         // After the plain event, so an activated actor reaches the audio and
         // Papyrus subscribers in the same order an activated door does before
         // anything opens a menu on top of the world.
@@ -347,12 +371,13 @@ extension CellStreamer.Activation {
             streamer.transitions.requestDoorTransition(
                 activeDoor(reference: target.interaction.reference), fade: fade, startsFade: false
             )
-        else { return }
+        else { return true }
         streamer.doorState.doorMotionInteraction = target.interaction
         // A random door moves only once its search found a target.
         if streamer.doorState.randomDoorFade == nil {
             streamer.transitions.startDoorMotion(target.interaction, fade: fade)
         }
+        return true
     }
 
     private func activeDoor(reference: FormID) -> PlacedDoor? {

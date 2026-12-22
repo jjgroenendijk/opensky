@@ -3,6 +3,8 @@
 // `PapyrusNativeObjectReferenceLinkTests`.
 
 import Foundation
+import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
@@ -30,15 +32,40 @@ struct PapyrusNativeObjectReferenceTests {
         #expect(fixture.call("IsEnabled", returnType: .boolean) == .returned(.boolean(true)))
     }
 
-    /// `Enable(abFadeIn)` and `Disable(abFadeOut)` take the fade flag and
-    /// ignore it: M11 has no fade, and the state written is the same either
-    /// way.
+    /// The state written is the same with and without the fade argument.
     @Test func enableAndDisableAcceptAndIgnoreTheFadeArgument() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         #expect(fixture.call("Disable", arguments: [.boolean(true)]) == .returned(.none))
         #expect(fixture.session.worldState.component(
             ReferenceEnableState.self, for: fixture.key
         ) == .disabled)
+    }
+
+    /// The enable parent decides, so a script cannot.
+    @Test func enableAndDisableRefuseAReferenceWithAnEnableParent() throws {
+        var parent = Data()
+        parent.appendUInt32(0x901)
+        let fixture = try PapyrusNativeReferenceFixture.make(
+            extraFields: ESMFixture.field("XESP", parent + Data(count: 4))
+        )
+        for name in ["Enable", "EnableNoWait", "Disable", "DisableNoWait"] {
+            #expect(PapyrusWorldFixture.isInvalidArguments(fixture.call(name)))
+        }
+        #expect(fixture.session.worldState.component(
+            ReferenceEnableState.self, for: fixture.key
+        ) == nil)
+    }
+
+    @Test func thePlayerCannotBeDeleted() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let result = fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+            "ObjectReference", "Delete",
+            receiver: fixture.session.world.objectHandle(for: .player)
+        ))
+        #expect(PapyrusWorldFixture.isInvalidArguments(result))
+        #expect(fixture.session.worldState.component(
+            ReferenceDeletionState.self, for: .player
+        ) == nil)
     }
 
     @Test func deleteWritesRuntimeDeletionState() throws {
