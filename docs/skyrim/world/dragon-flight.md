@@ -289,7 +289,8 @@ The clips set the phase with these events:
 `FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
 
 The names come from the [actor response file](../formats/actor-responses.md), which has no line for
-`FlightLand`. `FlightAction` sets 6, the state of a grab. The game also sets the phase itself: 2
+`FlightLand`. `FlightAction` sets 6, the state of a [grab](dragon-grab.md), and the game also sets 6
+itself when the dragon reaches the grab's start point. The game sets other phases itself too: 2
 when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when `ActionHoverStart` is
 refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its perch,
 such as on an Enable, or when a low-process Sit step is within `fAIMarkerDestinationRadius` of it.
