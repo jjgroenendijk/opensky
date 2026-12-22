@@ -191,6 +191,22 @@ struct StoryConversationSceneTests {
         #expect(StoryWorldAdapter.savedDead(in: store) == [Self.speaker])
     }
 
+    /// A base counts as dead while its dead count is not 0, so also at -1.
+    @Test func theDeadBasesAreTheOnesWithACountOtherThanZero() {
+        let store = WorldStateStore()
+        let change = ScriptedStateName.deadCountChange
+        let bases: [ReferenceKey: FormID] = [
+            .generated(1): FormID(0x50), .generated(2): FormID(0x51), .generated(3): FormID(0x52)
+        ]
+        store.set(ActorDeathState(isDead: true), for: .generated(1))
+        store.set(ScriptedReferenceState(values: [change: -1]), for: .generated(2))
+        store.set(ActorDeathState(isDead: true), for: .generated(3))
+        store.set(ScriptedReferenceState(values: [change: -1]), for: .generated(3))
+        store.set(ActorDeathState(isDead: true), for: .generated(4))
+        let dead = StoryWorldAdapter.SceneAndDeathReads.deadBases(in: store) { bases[$0] }
+        #expect(dead == [FormID(0x50), FormID(0x51)])
+    }
+
     /// An actor whose race is not known is no large creature.
     @Test func anActorWithoutARaceIsNoLargeCreature() {
         #expect(!adapter.sceneCast.isLargeCreature(Self.speaker))

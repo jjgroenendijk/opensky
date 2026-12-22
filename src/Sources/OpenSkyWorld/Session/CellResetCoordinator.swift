@@ -14,6 +14,12 @@ nonisolated public struct CellResetRecord: Equatable, Sendable {
     public let resetReferences: [ReferenceKey]
 }
 
+/// An actor a cell reset resurrected. A living one goes through the same step.
+nonisolated public struct ResurrectedActor: Equatable, Sendable {
+    public let key: ReferenceKey
+    public let wasDead: Bool
+}
+
 /// The record questions a reset asks, answered from the load-order stores.
 public struct CellResetQueries {
     /// Whether the reference may return to its plugin state, such as a respawning
@@ -46,6 +52,7 @@ public final class CellResetCoordinator {
     public let queries: CellResetQueries
     public let clock: () -> GameClock?
     public private(set) var lastReset: CellResetRecord?
+    private var resurrected: [ResurrectedActor] = []
 
     public init(
         store: WorldStateStore, settings: CellResetSettings = .vanilla,
@@ -107,10 +114,29 @@ public final class CellResetCoordinator {
             guard forced || !(queries.ownZoneNeverResets(entry) ?? cellNeverResets) else {
                 return false
             }
+            noteResurrection(of: entry)
             return reset(entry)
         }
         lastReset = CellResetRecord(location: location, resetReferences: reset.map(\.key))
         return reset.map(\.key)
+    }
+
+    /// The actors the resets since the last call resurrected.
+    public func takeResurrected() -> [ResurrectedActor] {
+        defer { resurrected = [] }
+        return resurrected
+    }
+
+    /// Also an actor with no changes counts, as docs/skyrim/world/cell-reset.md says.
+    private func noteResurrection(of entry: RuntimeReferenceEntry) {
+        guard
+            let actor = entry.placedActor, !actor.startsDead, !actor.isNoRespawn,
+            store.delta(for: entry.key)?[.spawn] == nil, queries.respawns(entry)
+        else { return }
+        resurrected.append(ResurrectedActor(
+            key: entry.key,
+            wasDead: store.component(ActorDeathState.self, for: entry.key)?.isDead == true
+        ))
     }
 
     /// Moves every departure back far enough that each cell resets on the next visit.

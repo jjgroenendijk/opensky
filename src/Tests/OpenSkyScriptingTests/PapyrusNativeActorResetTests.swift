@@ -267,6 +267,32 @@ extension PapyrusNativeActorResetTests {
             .value(ScriptedStateName.deadCountChange)
     }
 
+    /// `Resurrect` and a cell reset change the count as `Reset` does, with no lower limit.
+    @Test func everyResurrectionCountsTheSameWay() throws {
+        let actor = try Actor()
+        let menus = FakeMenuBridge()
+        menus.flags = .unique
+        let bridge = actor.session.bridge
+        bridge.ports.menus = menus
+        let values = FixedActorValues(store: actor.session.worldState)
+        bridge.natives.actor.actorValueRuntime = { values }
+        func change() -> Float? {
+            bridge.scriptedState(of: actor.key).value(ScriptedStateName.deadCountChange)
+        }
+        actor.kill()
+        #expect(bridge.resurrectActor(actor.key))
+        #expect(change() == nil)
+        #expect(bridge.resurrectActor(actor.key))
+        #expect(change() == -1)
+        bridge.countResurrection(of: actor.key, wasDead: false)
+        #expect(change() == -2)
+        bridge.countResurrection(of: actor.key, wasDead: true)
+        #expect(change() == -2)
+        menus.flags = []
+        bridge.countResurrection(of: actor.key, wasDead: true)
+        #expect(change() == -1)
+    }
+
     @Test func aStartsDeadActorChangesNoDeathCount() throws {
         let actor = try Actor(startsDead: true)
         let menus = FakeMenuBridge()
