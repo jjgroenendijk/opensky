@@ -58,6 +58,42 @@ extension CellStreamerTests {
         #expect(events.count == 1)
     }
 
+    /// docs/skyrim/world/interaction.md: an inaccessible door and an object with no name refuse,
+    /// while a flagged piece of furniture stays usable.
+    @Test
+    func anInaccessibleDoorIsNoTargetAndFlaggedFurnitureIs() {
+        #expect(Self.targetReference { $0.isInaccessibleDoor = true } == nil)
+        #expect(Self.targetReference { $0.isUnnamed = true } == nil)
+        let chair = Self.targetReference { chair in
+            var seat = FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+            seat.rules.disablesActivation = true
+            chair.seats = [seat]
+        }
+        #expect(chair == FormID(0x21))
+    }
+
+    /// What the crosshair targets on one object that `edit` changes.
+    private static func targetReference(_ edit: (inout PlacedInteraction) -> Void) -> FormID? {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let position = Fixture.center + SIMD3<Float>(10, 0, 0)
+        var object = Fixture.interaction(
+            reference: 0x21, position: position, action: .open, name: "Thing", actionLabel: "Open"
+        )
+        edit(&object)
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: [object.reference: object],
+            staticCollision: Fixture.collision(reference: 0x21, position: position)
+        )))
+        streamer.update(
+            cameraPosition: Fixture.center,
+            interactionRay: Fixture.interactionRay(from: Fixture.center, to: position)
+        )
+        return streamer.interactionTarget?.interaction.reference
+    }
+
     @Test
     func nonInteractiveCollisionOccludesTargetBehindIt() {
         let runner = ManualCellBuildRunner()

@@ -44,13 +44,14 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
         for ref in refs {
             guard
                 let base = modelBaseIndex[ref.base.rawValue],
-                base.allowsManualInteraction || base.isAutomaticDoor,
                 let action = interactionAction(for: base.recordType)
             else { continue }
             let override = resolvedText(base.activateTextOverride)
                 .flatMap { $0.isEmpty ? nil : $0 }
             let name = resolvedText(base.name)
                 .flatMap { $0.isEmpty ? nil : $0 }
+            let shownName = ref.teleportDestination.flatMap { destinationName(door: $0.door) }
+                ?? name
             let seats = base.recordType == "FURN" ? owner.objectBuilder
                 .seats(of: base, at: ref) : []
             // The game's verbs are string settings; `ActivationPrompt` lays them on at run time.
@@ -60,8 +61,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 reference: ref.formID,
                 base: ref.base,
                 position: ref.placement.position,
-                name: ref.teleportDestination.flatMap { destinationName(door: $0.door) }
-                    ?? name ?? base.editorID ?? base.formID.description,
+                name: shownName ?? base.editorID ?? base.formID.description,
                 action: action,
                 actionLabel: override ?? furnitureLabel,
                 sounds: playsOwnSounds(base) ? base.sounds : nil,
@@ -73,13 +73,14 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                 lock: action == .open || action == .search ? ref.lock : nil
             )
             interaction.seats = seats
+            interaction.isUnnamed = shownName == nil
             interaction.hasLabelOverride = override != nil
             // XAPD: only an activate parent or a script may activate the reference.
             interaction.parentActivateOnly = ref.details.parentActivateOnly == true
+            interaction.isInaccessibleDoor = action == .open && ref.isInaccessible
             if base.isAutomaticDoor {
                 guard !interaction.parentActivateOnly else { continue }
                 interaction.isAutomaticDoor = true
-                interaction.isInaccessibleDoor = ref.isInaccessible
             }
             interactions[ref.formID] = interaction
         }

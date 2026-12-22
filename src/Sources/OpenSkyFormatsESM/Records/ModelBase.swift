@@ -48,8 +48,6 @@ nonisolated public struct ModelBase: Sendable {
     public let name: LString?
     /// ACTI and FLOR RNAM — custom activation verb such as "Mine" or "Place".
     public let activateTextOverride: LString?
-    /// Record-specific flags can suppress manual use-key activation.
-    public let allowsManualInteraction: Bool
     /// DOOR FNAM bit 1: the door opens when the player walks into its area.
     public let isAutomaticDoor: Bool
     /// DOOR FNAM bit 3: a quest route through the door costs `fMinimalUsePathingCost` more.
@@ -138,16 +136,10 @@ nonisolated public struct ModelBase: Sendable {
         editorID = fields.editorID
         name = fields.name
         activateTextOverride = fields.activateTextOverride
-        // xEdit dev-4.1.6: ACTI header bit 20 is Ignore Object
-        // Interaction; DOOR FNAM bit 1 is Automatic; FURN MNAM bit 25
-        // disables activation.
+        // xEdit dev-4.1.6: DOOR FNAM bit 1 is Automatic.
         isAutomaticDoor = record.type == "DOOR" && fields.doorFlags & 0x02 != 0
         isMinimalUseDoor = record.type == "DOOR" && fields.doorFlags & 0x08 != 0
         isClosedInCombat = record.type == "DOOR" && fields.doorFlags & 0x20 != 0
-        allowsManualInteraction = !(record.type == "ACTI"
-            && record.flags.rawValue & (1 << 20) != 0)
-            && !(record.type == "DOOR" && fields.doorFlags & 0x02 != 0)
-            && !(record.type == "FURN" && (fields.furnitureMarkers ?? 0) & 0x0200_0000 != 0)
         modelPath = details.model?.path
         femaleModelPath = details.femaleModel?.path
         sounds = Self.buildSounds(

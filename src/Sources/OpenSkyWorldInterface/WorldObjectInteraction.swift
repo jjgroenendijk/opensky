@@ -54,6 +54,7 @@ nonisolated extension PlacedInteraction {
         copy.seats = seats
         copy.isAutomaticDoor = isAutomaticDoor
         copy.isInaccessibleDoor = isInaccessibleDoor
+        copy.isUnnamed = isUnnamed
         copy.hasLabelOverride = hasLabelOverride
         return copy
     }

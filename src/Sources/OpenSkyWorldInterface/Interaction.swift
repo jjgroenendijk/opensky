@@ -70,7 +70,8 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var seats: [FurnitureSeat] = []
     /// A DOOR with the Automatic flag: walking near it uses it (AutomaticDoorCrossing).
     public var isAutomaticDoor = false
-    /// A door reference with the Inaccessible flag, which an automatic door ignores.
+    /// A door reference with the Inaccessible flag: it hides what is behind it, shows no
+    /// prompt, and nobody uses it (docs/skyrim/world/interaction.md).
     public var isInaccessibleDoor = false
     /// The base authors its own verb (`ACTI` `RNAM`), which the game's verbs never replace.
     public var hasLabelOverride = false
@@ -81,6 +82,9 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     /// `XAPD` Parent Activate Only: the use key shows `sRemoteActivation`; a script or the
     /// activate parent opens it.
     public var parentActivateOnly = false
+    /// The game knows no name for it, so the use key does not find it. `name` then holds the
+    /// editor ID, for readouts.
+    public var isUnnamed = false
 
     /// A FURN with a sleep marker. Using it opens the rest menu.
     public var isBed: Bool {
