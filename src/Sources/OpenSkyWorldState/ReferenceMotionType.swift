@@ -9,17 +9,20 @@ nonisolated public enum ReferenceMotionType: UInt8, WorldStateComponent, Hashabl
     case dynamic = 1
     /// Held in place: moved only by a script or an animation.
     case keyframed = 4
+    /// Never moved, so the local map measures it.
+    case fixed = 5
 
     public static var componentKind: WorldStateComponentKind {
         .motionType
     }
 
-    /// The Papyrus `Motion_*` value. The inertia variants simulate and fixed holds;
+    /// The Papyrus `Motion_*` value. The inertia variants simulate;
     /// `Motion_Character` (7) belongs to actors and is not a reference's.
     public init?(papyrusValue: Int32) {
         switch papyrusValue {
         case 1, 2, 3, 6: self = .dynamic
-        case 4, 5: self = .keyframed
+        case 4: self = .keyframed
+        case 5: self = .fixed
         default: return nil
         }
     }

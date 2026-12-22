@@ -82,15 +82,16 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     /// Whether `body` is fixed on this reference. A script can change a body without mass
-    /// only to keyframed.
+    /// only to keyframed or fixed.
     nonisolated private static func isFixed(
         _ body: NIFCollisionBody, of model: NIFCollisionModel, placement: CellCollisionPlacement
     ) -> Bool {
+        guard body.carrier != .shapePhantom else { return false }
         if placement.hasScriptedMotion {
+            if placement.motionType == .fixed { return true }
             guard placement.motionType == .dynamic, !body.dynamics.canBecomeDynamic
             else { return false }
         }
-        guard body.carrier != .shapePhantom else { return false }
         return body.isFixed || (placement.isStatic && model.hasHavokFlag)
     }
 
@@ -156,14 +157,14 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     /// Which bodies simulate: the model's own choice, every body with a movable mass after
-    /// `SetMotionType(Motion_Dynamic)`, or none after `Motion_Keyframed`.
+    /// `SetMotionType(Motion_Dynamic)`, or none after the two that hold.
     nonisolated private static func simulates(
         under motionType: ReferenceMotionType?
     ) -> (NIFCollisionBody) -> Bool {
         switch motionType {
         case nil: { $0.dynamics.isSimulated }
         case .dynamic: { $0.dynamics.canBecomeDynamic }
-        case .keyframed: { _ in false }
+        case .keyframed, .fixed: { _ in false }
         }
     }
 

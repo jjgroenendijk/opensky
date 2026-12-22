@@ -192,8 +192,8 @@ moved back to its plugin cell writes no entry. See
 [reference identity](../core/reference-identity.md).
 
 `RMOT` is a uint32 entry count, then per reference: the key, the cell, and a motion byte, 1
-for dynamic or 4 for keyframed. Any other byte fails the load. A reference no script set a
-motion type on writes no entry. See [traps](../physics/traps.md#motion-type).
+for dynamic, 4 for keyframed, or 5 for fixed. Any other byte fails the load. A reference no
+script set a motion type on writes no entry. See [traps](../physics/traps.md#motion-type).
 
 `RDMG` is a uint32 entry count, then per reference: the key, the cell, the model path as a
 string, and the damage stage as a uint32. An empty path keeps the base's model. The stage is

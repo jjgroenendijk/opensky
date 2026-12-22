@@ -20,6 +20,8 @@ struct PapyrusNativeTrapMotionTests {
         #expect(fixture.call("SetMotionType", arguments: [.integer(4), .boolean(true)])
             == .returned(.none))
         #expect(trapWorld.motionTypes[fixture.key] == .keyframed)
+        _ = fixture.call("SetMotionType", arguments: [.integer(5), .boolean(true)])
+        #expect(trapWorld.motionTypes[fixture.key] == .fixed)
         _ = fixture.call("SetMotionType", arguments: [.integer(3), .boolean(true)])
         #expect(trapWorld.motionTypes[fixture.key] == .dynamic)
         #expect(PapyrusWorldFixture.isInvalidArguments(
