@@ -20,8 +20,8 @@ The records are in [visual effect records](visual-effects-records.md),
 
 | Source | What attaches | How long |
 | --- | --- | --- |
-| A spell hit | The `MGEF` hit shader and hit effect art, on each target | The effect duration; for an instant spell, the shader's settle time or 2 s for art |
-| A race ability | The same links of each `RACE SPLO` ability, on each resident actor of the race | While the actor is resident |
+| A spell hit | The `MGEF` hit shader and hit effect art, on each target | With Effects Persist, until the effect ends; otherwise the shader's settle time, or 2 s for art |
+| A race ability | The same links of each `RACE SPLO` ability, on each resident actor of the race | With Effects Persist, while the actor is resident; otherwise once |
 | An explosion | The `EXPL` model at the blast point | 2 s |
 | A projectile | The `PROJ` model along its flight, and its muzzle flash at the launch ([spell delivery](../magic/spell-delivery.md#what-a-projectile-shows)) | The flight; the muzzle flash duration |
 | An impact | The `IPCT` model at the contact point ([impacts and decals](decals.md)) | 2 s |

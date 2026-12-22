@@ -159,6 +159,10 @@ struct EffectsCoordinatorShellTests {
         #expect(EffectsCoordinator.membraneTarget(of: .point(.zero), world: world) == nil)
     }
 
+    @Test func aWorldByDefaultHasNoActiveEffect() {
+        #expect(!PointWorld().hasActiveEffect(Self.target, on: .player))
+    }
+
     @Test func aWorldByDefaultReplacesMembranes() {
         #expect(!PointWorld().stacksMembranes(on: Self.target))
     }

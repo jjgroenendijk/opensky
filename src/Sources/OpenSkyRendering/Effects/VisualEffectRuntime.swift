@@ -70,6 +70,8 @@ nonisolated public struct VisualEffectInstance: Equatable, Sendable {
     public let cause: VisualEffectCause
     /// Seconds it lives, or nil for one that stays until it is detached.
     public let duration: Float?
+    /// The magic effect it shows, and ends with; nil for one that runs on its own time.
+    public var magicEffect: ReferenceKey?
     /// What a face-target effect turns toward; nil keeps the anchor's facing.
     public var facing: ReferenceKey?
     /// The last turn toward `facing`, kept when `facing` is gone.
@@ -122,7 +124,8 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         cause: VisualEffectCause,
         duration: Float?,
         facing: ReferenceKey? = nil,
-        replacesMembrane: Bool = false
+        replacesMembrane: Bool = false,
+        magicEffect: ReferenceKey? = nil
     ) -> Int? {
         guard spec.isVisible else { return nil }
         if replacesMembrane, let membrane = spec.membrane {
@@ -135,6 +138,7 @@ nonisolated public struct VisualEffectRuntime: Sendable {
             duration == nil,
             let existing = instances.first(where: {
                 $0.duration == nil && $0.anchor == anchor && $0.spec == spec
+                    && $0.magicEffect == magicEffect
             })
         {
             return existing.id
@@ -144,7 +148,8 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         attachedTotal += 1
         let clamped = duration.map { $0.isFinite ? max($0, 0) : 0 }
         instances.append(VisualEffectInstance(
-            id: id, spec: spec, anchor: anchor, cause: cause, duration: clamped, facing: facing
+            id: id, spec: spec, anchor: anchor, cause: cause, duration: clamped,
+            magicEffect: magicEffect, facing: facing
         ))
         if let look = spec.particles {
             particleEmitters[id] = EffectShaderParticleEmitter(look: look, seed: UInt64(id))
@@ -176,6 +181,15 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         let before = instances.count
         instances.removeAll { $0.spec == spec && $0.anchor == anchor }
         return before - instances.count
+    }
+
+    /// Removes the looks whose magic effect no longer acts on their owner.
+    public mutating func removeEnded(isActive: (ReferenceKey, ReferenceKey) -> Bool) {
+        instances.removeAll { instance in
+            guard let effect = instance.magicEffect, let owner = instance.anchor.owner
+            else { return false }
+            return !isActive(effect, owner)
+        }
     }
 
     public mutating func removeAll(cause: VisualEffectCause? = nil) {
