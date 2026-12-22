@@ -64,24 +64,21 @@ struct CrimeRuntimeTests {
     }
 
     /// "Half of the stolen item's value, rounded down" — the 0.5 comes from the
-    /// record's steal multiplier, and the rounding is what makes a one-gold
-    /// trinket free.
+    /// record's steal multiplier. The price is at least 1.
     @Test
     func theftIsTheStolenValueTimesTheStealMultiplierRoundedDown() throws {
         let runtime = try CrimeFixture.runtime()
 
         #expect(runtime.report(CrimeFixture.event(.theft, stolenValue: 100)).gold == 50)
         #expect(runtime.report(CrimeFixture.event(.theft, stolenValue: 7)).gold == 3)
-        #expect(runtime.report(CrimeFixture.event(.theft, stolenValue: 1)).gold == 0)
-        #expect(runtime.crimeGold(of: hold) == 53)
+        #expect(runtime.report(CrimeFixture.event(.theft, stolenValue: 1)).gold == 1)
+        #expect(runtime.crimeGold(of: hold) == 54)
         #expect(runtime.crimeCounts(of: hold).theft == 3)
     }
 
-    /// A `CRVA` too short to carry a steal multiplier means the neutral
-    /// multiplier of 1 rather than a free theft, which is the decision
-    /// `Faction.swift` left to this issue.
+    /// A `CRVA` too short to carry a steal multiplier leaves it at 0.
     @Test
-    func anAbsentStealMultiplierChargesTheFullValue() {
+    func anAbsentStealMultiplierMakesATheftFree() {
         let short = Faction.CrimeValues(
             arrest: true,
             attackOnSight: false,
@@ -96,8 +93,8 @@ struct CrimeRuntimeTests {
         )
         let table = CrimeGoldTable(values: short)
 
-        #expect(table.bounty(for: CrimeFixture.event(.theft, stolenValue: 100)) == 100)
-        #expect(CrimeGoldTable.stealBounty(of: 100, multiplier: nil) == 100)
+        #expect(table.bounty(for: CrimeFixture.event(.theft, stolenValue: 100)) == 0)
+        #expect(CrimeGoldTable.stealBounty(of: 100, multiplier: 0) == 0)
     }
 
     /// A caught pickpocket costs the flat `CRVA` pickpocket price, not the value.
