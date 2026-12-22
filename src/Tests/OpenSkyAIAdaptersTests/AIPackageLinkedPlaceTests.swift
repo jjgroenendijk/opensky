@@ -4,6 +4,7 @@
 import Foundation
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData

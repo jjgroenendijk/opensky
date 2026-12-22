@@ -53,6 +53,12 @@ struct SocialEventCoordinatorTests {
         #expect(social.state.conversations.count == 1)
     }
 
+    @Test func aLargeCreatureLooksFarther() {
+        let social = SocialEventCoordinator(world: World())
+        #expect(social.headTrackReach(isLargeCreature: false) == 400)
+        #expect(social.headTrackReach(isLargeCreature: true) == 12000)
+    }
+
     @Test func theWalkersAndWatchersAreReadFromTheState() {
         let social = SocialEventCoordinator(world: World())
         var saved = SocialState()

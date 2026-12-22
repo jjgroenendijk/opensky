@@ -7,6 +7,7 @@ import OpenSkyAgentAdapters
 import OpenSkyAgentControl
 import OpenSkyCombatInterface
 import OpenSkyDialogueInterface
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
@@ -122,9 +123,9 @@ struct AgentSweepTests {
 @MainActor
 struct AgentEventTapTests {
     private let host = AgentHost()
+    private let seam = FakeActivationGateSeamPort()
 
-    @Test func theFirstPollTapsTheStreamersEvents() {
-        let seam = FakeActivationGateSeamPort()
+    init() {
         seam.refusals = FrameSchedule()
         host.fakeStreamer.activationGate = seam
         host.fakeStreamer.events.onCellAttached = FrameSchedule()
@@ -132,8 +133,43 @@ struct AgentEventTapTests {
         host.fakeStreamer.events.onInteraction = FrameSchedule()
         host.fakeScripts.scriptsSnapshot = .empty
         host.fakeCombat.meleeCombatSnapshot = .unavailable
+    }
+
+    @Test func theFirstPollTapsTheStreamersEvents() {
         let world = AgentWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         world.pollEvents { _, _ in }
         #expect(host.fakeStreamer.events.onCellAttached.registeredPhases == [.agentEvents])
+    }
+
+    /// Each refusal of the use key is one event with its reason, and a lock adds its level.
+    @Test func aRefusedUseNamesItsReason() {
+        let world = AgentWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
+        world.pollEvents { _, _ in }
+        let target = InteractionTarget(
+            interaction: PlacedInteraction(
+                reference: FormID(0x41), base: FormID(0x40), position: .zero, name: "Chest",
+                action: .open, actionLabel: "Open", sounds: nil
+            ),
+            hitPosition: .zero, distance: 10
+        )
+        let refusals: [ActivationRefusal] = [
+            .locked(level: 25, key: nil), .filteredByPerk, .mounted, .inert, .blocked, .refusedUse,
+            .beastForm, .notice("Someone else is using this.")
+        ]
+        for refusal in refusals {
+            seam.refusals(ActivationRefusalEvent(target: target, refusal: refusal))
+        }
+        var events: [[String: AgentJSON]] = []
+        world.pollEvents { kind, data in
+            if kind == AgentEventKind.activationRefused {
+                events.append(data)
+            }
+        }
+        #expect(events.map { $0["reason"] } == [
+            .string("locked"), .string("perk"), .string("mounted"), .string("inert"),
+            .string("blocked"), .string("refusedUse"), nil, nil
+        ])
+        #expect(events.first?["lockLevel"] == .number(25))
+        #expect(events.allSatisfy { $0["name"] == .string("Chest") })
     }
 }

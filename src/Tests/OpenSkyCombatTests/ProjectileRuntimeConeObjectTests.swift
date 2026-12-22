@@ -147,6 +147,21 @@ struct ProjectileWorldDefaultsTests {
         #expect(!FakeExplosionWorld().formsHaveKeyword([.player], keyword: .generated(1)))
     }
 
+    /// A blast with a copied cause does its damage in a world that keeps no blame.
+    @Test func aWorldWithoutBlameStillTakesTheBlast() throws {
+        let world = FakeExplosionWorld()
+        world.targets = [MeleeTarget(key: ExplosionOriginTests.npc, feet: .zero)]
+        let runtime = try ExplosionRuntime(
+            records: ExplosionRuntimeTests.records(), itemPlugin: ExplosionRuntimeTests.plugin,
+            world: world
+        )
+        runtime.detonate(
+            ExplosionSpec(name: "Blast", damage: 40, radius: 200), at: .zero, cause: .script,
+            origin: ExplosionOrigin(cause: .player)
+        )
+        #expect(world.damage[ExplosionOriginTests.npc] != nil)
+    }
+
     /// A spell that lands on stone places the hazard its stone impact's `NAM2` names.
     @Test func aSpellLandingPlacesItsImpactHazard() throws {
         let (runtime, world) = try ProjectileImpactFixture.runtime(impactFields: [
