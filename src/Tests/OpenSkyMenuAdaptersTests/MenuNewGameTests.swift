@@ -3,10 +3,13 @@
 
 import Foundation
 import OpenSkyAgentControl
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyLaunch
 import OpenSkyMenuAdapters
 import OpenSkyMenusInterface
+import OpenSkySaveInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import Testing
@@ -110,6 +113,21 @@ struct MenuNewGameTests {
         #expect(steps.first == .weather("SkyrimClear"))
         #expect(steps.count == 1 + LaunchItemPreset.mage.items.count)
         #expect(MenuWorldNewGameAdapter.arrivalSteps(of: LaunchNewGame(start: .cell("X"))).isEmpty)
+    }
+
+    /// The map keeps the last place outside of the loaded game, so it is told of an indoor one.
+    @Test func aLoadedPlaceTellsTheMapWhetherThePlayerIsIndoors() {
+        host.fakeAgentWorld.teleportJobToSavePlayerPlaceError = AgentFailure(
+            .invalidArgument, "no cell"
+        )
+        let cells: [CellSceneLocation] = [
+            .interior(FormID(0x900)), .exterior(CellCoordinate(x: 1, y: 2))
+        ]
+        for cell in cells {
+            menus.restorePlayerPlace(SavePlayerPlace(cell: cell, feet: .zero, yaw: 0))
+        }
+        #expect(host.fakeMapMenu.gameLoadedCalls == [true, false])
+        #expect(host.fakeAgentWorld.teleportJobToSavePlayerPlaceCalls.map(\.cell) == cells)
     }
 
     @Test func aCoveredMoveKeepsItsCoverUntilTheAreaAroundTheArrivalIsIn() {

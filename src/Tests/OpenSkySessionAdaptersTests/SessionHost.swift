@@ -55,6 +55,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     }()
 
     let fakeStoryWorld = FakeStoryWorldPort()
+    let fakeMapMenu = FakeMapMenuPort()
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuMode: FakeMenuModePort = {
         let fake = FakeMenuModePort()
@@ -187,6 +188,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var magic: any MagicPort {
         fakeMagic
+    }
+
+    var mapMenu: any MapMenuPort {
+        fakeMapMenu
     }
 
     var mapWorld: any MapWorldPort {

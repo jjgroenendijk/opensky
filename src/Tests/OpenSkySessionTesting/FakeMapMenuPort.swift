@@ -13,6 +13,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var canTravelResult = false
     public var closeCallCount = 0
     public var fastTravelEnabled = false
+    public var gameLoadedCalls: [Bool] = []
     public var isVisibleCalls: [ReferenceKey] = []
     public var isVisibleResult = false
     public var mode: MapMenuMode?
@@ -62,6 +63,10 @@ nonisolated extension FakeMapMenuPort {
 
     public func close() {
         closeCallCount += 1
+    }
+
+    public func gameLoaded(indoors: Bool) {
+        gameLoadedCalls.append(indoors)
     }
 
     public func isVisible(_ key: ReferenceKey) -> Bool {

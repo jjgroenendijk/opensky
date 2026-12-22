@@ -9,6 +9,8 @@ public protocol MapMenuPort: AnyObject {
     func canTravel(to key: ReferenceKey) -> Bool
     func close()
     var fastTravelEnabled: Bool { get set }
+    /// The saved state of another game is in place; `indoors` when it puts the player inside.
+    func gameLoaded(indoors: Bool)
     func isVisible(_ key: ReferenceKey) -> Bool
     var mode: MapMenuMode? { get }
     @discardableResult func open(_ requested: MapMenuMode?, focus: SIMD3<Float>?) -> Bool
