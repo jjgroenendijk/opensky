@@ -243,7 +243,8 @@ public enum BehaviorFixture {
         playbackSpeed: Float = 1,
         startTime: Float = 0,
         triggers: HKXPointerTarget? = nil,
-        bindingSet: HKXPointerTarget? = nil
+        bindingSet: HKXPointerTarget? = nil,
+        flags: Int = 0
     ) -> HKBClipGenerator {
         HKBClipGenerator(
             node: nodeHeader(name, bindingSet: bindingSet),
@@ -257,7 +258,7 @@ public enum BehaviorFixture {
             userControlledTimeFraction: 0,
             animationBindingIndex: -1,
             mode: mode,
-            flags: 0,
+            flags: flags,
             unresolved: []
         )
     }

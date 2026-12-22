@@ -244,6 +244,14 @@ struct BehaviorClipTests {
         #expect(result.bones[0] == BehaviorFixture.skeleton().referencePose[0])
     }
 
+    /// The flag takes the travel away and leaves the clip time and the pose.
+    @Test func aClipThatIgnoresMotionGivesNoTravel() throws {
+        let graph = try rootMotionGraph(carriesExtractedMotion: true, flags: 0x20)
+        let result = graph.update(deltaTime: 0.5)
+        #expect(result.rootMotion == .identity)
+        #expect(result.bones[0] == BehaviorFixture.skeleton().referencePose[0])
+    }
+
     @Test func eachExtraLoopInOneUpdateTravelsTheWholeClip() throws {
         let graph = try rootMotionGraph(carriesExtractedMotion: true)
         graph.update(deltaTime: 0.5)
@@ -254,14 +262,14 @@ struct BehaviorClipTests {
 
     /// One clip generator over the ramp clip, bound to the root bone.
     private func rootMotionGraph(
-        carriesExtractedMotion: Bool
+        carriesExtractedMotion: Bool, flags: Int = 0
     ) throws -> BehaviorGraphInstance {
         let clip = try BehaviorFixture.splineClip(
             boneIndex: 0, carriesExtractedMotion: carriesExtractedMotion
         )
         var table = BehaviorObjectTable()
         let root = table.add(
-            BehaviorFixture.clipGenerator("walk", animationName: "walk"), at: 0x100
+            BehaviorFixture.clipGenerator("walk", animationName: "walk", flags: flags), at: 0x100
         )
         return BehaviorFixture.instance(
             root: root, table: table, clips: BehaviorClipTable(byName: ["walk": clip])
