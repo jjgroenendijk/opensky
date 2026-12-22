@@ -26,7 +26,11 @@ reference's cell there, so it does not use these lists.
 
 ## Cell link
 
-OpenSky reads `XLCN` first, then the cell lists. When two locations list one cell, the one
+The location of the cell's encounter zone counts first
+([the title rule](../../skyrim/ui/local-map.md#title)). A cell without its own `XEZN` takes the
+worldspace's. `CellLocationResolver` holds the order for the map title, conditions, and music.
+
+Then OpenSky reads `XLCN`, and then the cell lists. When two locations list one cell, the one
 deeper in the `PNAM` chain wins, so a town wins over its hold. [WARNING] That tie rule is
 inferred, not taken from an open spec.
 

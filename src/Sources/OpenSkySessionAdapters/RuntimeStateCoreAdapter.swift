@@ -206,8 +206,10 @@ extension RuntimeStateCoreAdapter {
         if let cellLocations = state.cellLocations {
             return cellLocations
         }
-        let store = game.sessionRecords?.locationStore
-        state.cellLocations = store.map { CellLocationResolver(store: $0) }
+        let records = game.sessionRecords
+        state.cellLocations = records?.locationStore.map {
+            CellLocationResolver(store: $0, encounterZones: records?.encounterZones)
+        }
         return state.cellLocations
     }
 

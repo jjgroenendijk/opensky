@@ -24,22 +24,11 @@ extension MapWorldAdapter {
         )
     }
 
-    /// The location of the player's cell: its encounter zone's, else its own, else the world's.
+    /// The location of the player's cell.
     private var playerLocation: ResolvedFormID? {
-        guard
-            let current = game.streamer.currentCellLocation,
-            let scene = game.streamer.residentScene(at: current)
-        else { return nil }
-        return zoneLocation(of: scene) ?? game.runtimeStateWorld.location(of: scene.locationKey)
-    }
-
-    private func zoneLocation(of scene: any CellScenePort) -> ResolvedFormID? {
-        guard
-            let records = game.menuRecords, let link = scene.encounterZone,
-            let plugin = scene.ownerPluginName,
-            let zone = records.encounterZones?.resolve(link, fromPlugin: plugin),
-            let location = zone.zone.location
-        else { return nil }
-        return records.locationStore?.resolvedID(location, fromPlugin: zone.sourcePlugin)
+        let streamer = game.streamer
+        return streamer.currentCellLocation
+            .flatMap { streamer.residentScene(at: $0) }
+            .flatMap { game.runtimeStateWorld.location(of: $0.locationKey) }
     }
 }

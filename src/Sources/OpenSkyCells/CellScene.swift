@@ -366,6 +366,7 @@ nonisolated extension CellScene {
         CellLocationKey(
             location: location,
             locationLink: locationLink,
+            encounterZone: encounterZone,
             ownerPluginName: ownerPluginName,
             worldspace: worldspace
         )
