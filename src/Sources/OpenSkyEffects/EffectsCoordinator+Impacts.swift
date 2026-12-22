@@ -43,14 +43,14 @@ extension EffectsCoordinator {
                 duration: impact.modelSeconds ?? Self.instantArtDuration
             )
         }
-        guard let look = decal?.look else { return }
+        guard decal?.isLeftOut != true, let look = decal?.look else { return }
         if
             case let .actor(key) = surface, skinDecals.decals.enabled,
             let frame = world?.effectTransform(of: key)
         {
             skinDecals.place(
                 look, on: key, at: position, ownerTransform: frame,
-                bones: world?.effectBones(of: key) ?? [:]
+                bones: world?.effectBones(of: key) ?? [:], forced: decal?.isForced == true
             )
             return
         }
@@ -66,10 +66,15 @@ extension EffectsCoordinator {
         }
     }
 
-    /// Past `fGunParticleCameraDistance` from the camera a projectile leaves no effect at all.
-    public func showsProjectileMark(at position: SIMD3<Float>) -> Bool {
-        guard let eye = world?.effectCamera?.eye else { return true }
-        return simd_distance(eye, position) <= bloodSettings.projectileMarkDistance
+    /// Past `fGunParticleCameraDistance` over `limitDivisor` from the camera, a projectile
+    /// leaves no decal and makes no sound.
+    public func showsProjectileMark(at position: SIMD3<Float>, limitDivisor: Float) -> Bool {
+        guard let distance = cameraDistance(to: position) else { return true }
+        return distance <= bloodSettings.projectileMarkDistance / limitDivisor
+    }
+
+    public func cameraDistance(to position: SIMD3<Float>) -> Float? {
+        (world?.effectCamera?.eye).map { simd_distance($0, position) }
     }
 
     /// `decal` alone on a world surface, as blood sprayed around a hit leaves it. Blood
@@ -122,6 +127,12 @@ extension EffectsCoordinator {
         decals.removeAll()
         skinDecals.removeAll()
         decalsChanged = true
+    }
+
+    /// The game's `uMaxSkinDecalPerActor`.
+    public var skinDecalsPerActor: Int {
+        get { skinDecals.perActorLimit }
+        set { skinDecals.perActorLimit = newValue }
     }
 
     /// The game's `bSkinnedDecals`; off clears the marks on actors.

@@ -4,6 +4,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 public import simd
 
 nonisolated public struct SkinDecalRuntime: Sendable {
@@ -11,10 +12,13 @@ nonisolated public struct SkinDecalRuntime: Sendable {
     public static let defaultLimit = 100
     /// The game's `[Display] iMaxSkinDecalsPerFrame` when the settings give none.
     public static let defaultPerFrameLimit = 25
-    /// The game's per-actor skin decal limit, a `[Decals]` setting.
-    public static let perActorLimit = 25
+    /// The game's `[Decals] uMaxSkinDecalPerActor` when the INI files give none.
+    public static let defaultPerActorLimit = 25
     /// A body is small, so a mark is at most this wide; unverified.
     public static let maximumSize: Float = 16
+
+    /// The oldest decal of an actor goes when a new one would pass this.
+    public var perActorLimit = Self.defaultPerActorLimit
 
     /// The decals in their actors' frames. Its limits are the skin decal limits.
     public var decals = DecalRuntime()
@@ -29,6 +33,12 @@ nonisolated public struct SkinDecalRuntime: Sendable {
         decals.spacesDecals = false
     }
 
+    /// The per-actor limit of the game's INI files.
+    public static func perActorLimit(in ini: INISettings) -> Int {
+        ini.string(section: "Decals", key: "uMaxSkinDecalPerActor")
+            .flatMap { Int($0.value) }.flatMap { $0 >= 0 ? $0 : nil } ?? defaultPerActorLimit
+    }
+
     /// Places `look` where a hit struck `owner`, on the nearest of `bones` (world matrices
     /// by name), facing out from that bone. Without a bone it faces out from the actor's
     /// middle and rides `ownerTransform`. Nil when off, past the frame limit, or flat.
@@ -38,7 +48,8 @@ nonisolated public struct SkinDecalRuntime: Sendable {
         on owner: ReferenceKey,
         at position: SIMD3<Float>,
         ownerTransform: float4x4,
-        bones: [String: float4x4] = [:]
+        bones: [String: float4x4] = [:],
+        forced: Bool = false
     ) -> Int? {
         let bone = Self.anchorBone(in: bones, near: position)
         let frame = bone?.transform ?? ownerTransform
@@ -56,13 +67,14 @@ nonisolated public struct SkinDecalRuntime: Sendable {
             let id = decals.place(
                 look.capped(at: Self.maximumSize),
                 at: SIMD3(localPosition.x, localPosition.y, localPosition.z),
-                normal: SIMD3(localNormal.x, localNormal.y, localNormal.z)
+                normal: SIMD3(localNormal.x, localNormal.y, localNormal.z),
+                forced: forced
             )
         else { return nil }
         owners[id] = owner
         self.bones[id] = bone?.name
         let mine = decals.decals.filter { owners[$0.id] == owner }
-        for old in mine.prefix(max(mine.count - Self.perActorLimit, 0)) {
+        for old in mine.prefix(max(mine.count - perActorLimit, 0)) {
             decals.remove(id: old.id)
         }
         let live = Set(decals.decals.map(\.id))

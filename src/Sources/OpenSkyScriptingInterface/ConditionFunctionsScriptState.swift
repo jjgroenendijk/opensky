@@ -94,6 +94,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let noBleedoutRecovery = "noBleedoutRecovery"
     /// `Actor.StartDeferredKill` holds the actor's death until `EndDeferredKill`.
     public static let deferredKill = "deferredKill"
+    /// The value `Actor.SetCriticalStage` stores: goo or ash, started or ended; 0 is none.
+    public static let criticalStage = "SetCriticalStage"
     /// Who killed an actor, set on the victim as it dies.
     public static let killer = "killer"
     /// The whole game hour of an actor's death, counted from the clock's start.

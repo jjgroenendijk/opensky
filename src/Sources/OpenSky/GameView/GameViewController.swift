@@ -8,6 +8,7 @@ import OpenSkyActorPresentation
 import OpenSkyAudio
 import OpenSkyCells
 import OpenSkyCombatInterface
+import OpenSkyEffects
 import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyLaunch
@@ -49,6 +50,8 @@ final class GameViewController: NSViewController, GameWindowContent {
     /// The game's frame time rules from its INI files, for every clock that steps the world.
     var frameTimeSmoothing = FrameTimeSmoothing()
     var pathfindingSettings = PathfindingSettings()
+    /// The INI `uMaxSkinDecalPerActor`.
+    var skinDecalsPerActor = SkinDecalRuntime.defaultPerActorLimit
     /// The INI `fInitialPowerAttackDelay`, in seconds.
     var powerAttackHoldDelay = PowerAttackSettings.vanilla.holdDelay
 
@@ -201,6 +204,7 @@ final class GameViewController: NSViewController, GameWindowContent {
         sessionStart.measure(.systems) {
             session.start()
         }
+        session.effects.skinDecalsPerActor = skinDecalsPerActor
         onSessionStart?(session)
         if playerSettingsStore.bool(.frameProfiler) {
             FrameProfileSwitch.apply(true, to: session)

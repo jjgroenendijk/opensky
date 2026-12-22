@@ -31,6 +31,12 @@ final class FakeProjectileWorld: ProjectileWorld {
         location: .exterior(CellCoordinate(x: 0, y: 0))
     )
     var targets: [MeleeTarget] = []
+    var unarmedSet: FormID?
+
+    func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
+        unarmedSet
+    }
+
     var wall: Wall?
     /// The height of a flat ground that only a downward ray meets.
     var floor: Float?

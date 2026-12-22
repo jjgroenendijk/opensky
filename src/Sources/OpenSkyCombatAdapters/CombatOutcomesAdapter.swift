@@ -73,7 +73,7 @@ extension CombatOutcomesAdapter {
             case let .setCombatMusic(active): game.audio.musicDirector?.setCombatActive(active)
             case let .playerAttackedOutsideCombat(use):
                 game.storyWorld.commentOnPlayer(.playerAction(use == .swing ? "SWMW" : "FIWE"))
-            case .drewBlood, .showDefaultBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched:
+            case .drewBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched:
                 showImpact(command)
             case .incrementStat, .playerUsedWeapon: countStat(command)
             case .weaponFired, .rangedKillCam, .playerBowShot: runShot(command)
@@ -130,8 +130,6 @@ extension CombatOutcomesAdapter {
     private func showImpact(_ command: CombatCommand) {
         switch command {
         case let .drewBlood(hit, target): impactEffects.drewBlood(hit, target: target)
-        case let .showDefaultBlood(target, position, melee):
-            impactEffects.showDefaultBlood(on: target, at: position, melee: melee)
         case let .placeBloodDecal(impact, position, normal):
             impactEffects.placeBloodDecal(impact, at: position, normal: normal)
         case let .muzzleFlash(visuals, position, direction):

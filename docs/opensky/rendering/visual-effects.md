@@ -88,7 +88,7 @@ draws no membrane.
 The blood game settings name textures and numbers but not the rules
 (<https://ck.uesp.net/wiki/Category:Settings>), so each use is OpenSky's reading.
 
-Screen blood: a melee or ranged hit on the player places splatters.
+Screen blood: a melee or ranged hit on the player that draws blood places splatters.
 
 - Count: `fBloodSplatterCountBase` plus `fBloodSplatterCountDamageMult` per point of damage
   above `fBloodSplatterCountDamageBase`, varied by up to `fBloodSplatterCountRandomMargin`.
@@ -104,14 +104,10 @@ Screen blood: a melee or ranged hit on the player places splatters.
   `fBloodSplatterFlareOffsetScale` splatter sizes, at `fBloodSplatterFlareMult` opacity.
 - The quads draw after the world and before the SWF menus and the UI.
 
-Weapon blood: a melee hit on an actor whose race lacks the no-weapon-blood flag makes the
-attacker's weapon bloody. A weapon model holds blood shapes, whose effect shader sets the
+Weapon blood: a melee hit that passes the game's
+[weapon rule](../../skyrim/formats/body-parts.md#blood-around-a-hit) makes the attacker's weapon
+bloody. A weapon model holds blood shapes, whose effect shader sets the
 `Weapon_Blood` flag ([effect shapes](nif-materials.md#effect-shapes)). They stay
 hidden on a clean weapon. On a bloody one they draw blended, with their alpha times the blood's
 strength: full for `fWeaponBloodLifetime`, fading over `fWeaponBloodFadeDuration`, and gone
 below `fWeaponBloodFalloffThreshold`. The first-person weapon draws its blood in the arms pass.
-
-Default blood: a hit on an actor that its impact data shows nothing for plays
-`sBloodParticleMeleeDefault` or `sBloodParticleDefault` and places the `sBloodTextureDefault`
-decal on the ground. `Skyrim.esm` leaves both models empty. The decal is 24 to 48 units wide,
-OpenSky's numbers.

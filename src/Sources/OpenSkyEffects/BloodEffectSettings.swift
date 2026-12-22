@@ -1,5 +1,5 @@
-// The game settings of blood: the splatters a hit puts on the screen, the blood a
-// weapon keeps after a hit, and the default blood models and decal. The wiki gives
+// The game settings of blood: the splatters a hit puts on the screen and the blood a
+// weapon keeps after a hit. The wiki gives
 // values but no rules, so each use is OpenSky's reading
 // (docs/opensky/rendering/visual-effects.md#blood).
 
@@ -44,18 +44,12 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
     public var weaponBloodFadeDuration: Float = 60
     /// `fWeaponBloodFalloffThreshold`: below this strength the blood is gone.
     public var weaponBloodFalloffThreshold: Float = 0.07
-    /// `fGunParticleCameraDistance`: past this from the camera a projectile leaves no mark.
+    /// `fGunParticleCameraDistance`: past this from the camera a projectile leaves no decal.
     public var projectileMarkDistance: Float = 2048
     /// `sBloodSplatterColor01OPTFilename`, `...Alpha01OPT...`, `sBloodSplatterFlare01Filename`.
     public var splatterColorTexture = "Textures\\Blood\\ScreenBloodColor01OPT.dds"
     public var splatterAlphaTexture = "Textures\\Blood\\ScreenBloodAlpha01OPT.dds"
     public var flareTexture = "Textures\\Blood\\FXBloodFlare.dds"
-    /// `sBloodParticleDefault` and `sBloodParticleMeleeDefault`: empty in `Skyrim.esm`.
-    public var particleModel = ""
-    public var meleeParticleModel = ""
-    /// `sBloodTextureDefault`: the decal under a hit with no impact data.
-    public var decalTexture = "Blood\\DecalsBloodSplatterBlend01.dds"
-
     public static let vanilla = Self()
 
     public init() {}
@@ -93,10 +87,7 @@ nonisolated public struct BloodEffectSettings: Equatable, Sendable {
         let strings: [(String, WritableKeyPath<Self, String>)] = [
             ("sBloodSplatterColor01OPTFilename", \.splatterColorTexture),
             ("sBloodSplatterAlpha01OPTFilename", \.splatterAlphaTexture),
-            ("sBloodSplatterFlare01Filename", \.flareTexture),
-            ("sBloodParticleDefault", \.particleModel),
-            ("sBloodParticleMeleeDefault", \.meleeParticleModel),
-            ("sBloodTextureDefault", \.decalTexture)
+            ("sBloodSplatterFlare01Filename", \.flareTexture)
         ]
         for (editorID, keyPath) in strings {
             store.read(editorID, into: &settings, keyPath, text: text)

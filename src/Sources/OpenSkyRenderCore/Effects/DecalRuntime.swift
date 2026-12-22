@@ -156,7 +156,8 @@ nonisolated public struct DecalRuntime: Sendable {
     /// random angle around it. Nil when decals are off, the normal has no direction, the
     /// hit is beyond `maximumDistance` of `viewer`, or an old decal is too close by the
     /// `spacing` divisor; nil or 0 or less skips that rule. A projectile's decal is
-    /// `square`. An impact's `angle`, in degrees, sets the cosine every world decal shares.
+    /// `square`. A `forced` one skips the distance, the spacing, and both count limits.
+    /// An impact's `angle`, in degrees, sets the cosine every world decal shares.
     @discardableResult
     public mutating func place(
         _ look: DecalLook,
@@ -165,13 +166,17 @@ nonisolated public struct DecalRuntime: Sendable {
         square: Bool = false,
         angle: Float? = nil,
         viewer: SIMD3<Float>? = nil,
-        spacing: Float? = Self.spacingDensity
+        spacing: Float? = Self.spacingDensity,
+        forced: Bool = false
     ) -> Int? {
         guard
-            enabled, limit > 0, simd_length_squared(normal) > 1e-8,
-            perFrameLimit <= 0 || placedThisFrame < perFrameLimit
+            enabled, simd_length_squared(normal) > 1e-8,
+            forced || hasRoomThisFrame
         else { return nil }
-        if let viewer, let maximumDistance, simd_distance(viewer, position) > maximumDistance {
+        if
+            !forced, let viewer, let maximumDistance,
+            simd_distance(viewer, position) > maximumDistance
+        {
             return nil
         }
         let up = simd_normalize(normal)
@@ -179,7 +184,7 @@ nonisolated public struct DecalRuntime: Sendable {
         let width = Self.pick(look.width, random.unit())
         let height = square ? width : Self.pick(look.height, random.unit())
         if
-            spacesDecals, let spacing, spacing > 0,
+            !forced, spacesDecals, let spacing, spacing > 0,
             isCrowded(at: position, size: max(width, height), divisor: spacing)
         {
             return nil
@@ -203,8 +208,14 @@ nonisolated public struct DecalRuntime: Sendable {
         nextID += 1
         placedTotal += 1
         decals.append(decal)
-        trim()
+        if !forced {
+            trim()
+        }
         return decal.id
+    }
+
+    private var hasRoomThisFrame: Bool {
+        limit > 0 && (perFrameLimit <= 0 || placedThisFrame < perFrameLimit)
     }
 
     /// Starts a new frame's count for `perFrameLimit`.

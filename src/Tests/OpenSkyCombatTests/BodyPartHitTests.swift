@@ -18,25 +18,34 @@ import Testing
 struct BodyPartHitTests {
     private static let target = ReferenceKey.generated(1)
     private static let bloodSet = FormID(0x200)
+    private static let fistSet = FormID(0x201)
 
     private static func coordinator() throws -> (CombatCoordinator, FakeCoordinatorWorld) {
         let world = FakeCoordinatorWorld()
         world.healths[target] = (100, 100)
+        world.unarmedSet = fistSet
         var data = CombatSessionData(combat: .synthetic, archery: .synthetic)
         data.impacts = try impacts()
         return (CombatCoordinator(world: world, data: data), world)
     }
 
-    /// One blood set whose only impact leaves a decal. Like the vanilla blood spray
-    /// impact, it has no sound.
+    /// The spray set, whose impact has no sound, as in the game, and the attackers' fists,
+    /// whose impact has a decal.
     private static func impacts() throws -> MeleeImpactResolver {
         let impact = try Impact(record: ESMFixture.record("IPCT", formID: 0x300, fields: []))
         let dataSet = ImpactDataSet(
             formID: bloodSet, editorID: nil,
             entries: [ImpactDataSet.Entry(material: FormID(1), impact: FormID(0x300))]
         )
+        let fist = try Impact(record: ESMFixture.record("IPCT", formID: 0x301, fields: [
+            ("DNAM", ESMFixture.u32(0x500))
+        ]))
+        let fists = ImpactDataSet(
+            formID: fistSet, editorID: nil,
+            entries: [ImpactDataSet.Entry(material: FormID(1), impact: FormID(0x301))]
+        )
         return MeleeImpactResolver(footsteps: FootstepStore(
-            sets: [], footsteps: [], impactDataSets: [dataSet], impacts: [impact]
+            sets: [], footsteps: [], impactDataSets: [dataSet, fists], impacts: [impact, fist]
         ))
     }
 
@@ -178,6 +187,65 @@ struct BodyPartHitTests {
         #expect(world.sweeps.count == decals.count, "each ray that runs meets the floor")
         #expect(world.sweeps.allSatisfy { $0.maximumDistance == 512 })
         #expect(world.sweeps.allSatisfy { $0.direction.x > 0 })
+    }
+
+    /// The ground takes blood only when the hit leaves a particle or a decal on the body.
+    @Test func aHitWithoutAnImpactOfItsOwnSpraysNothing() throws {
+        let (coordinator, world) = try Self.coordinator()
+        world.struckParts[Self.target] = StruckBodyPart(
+            partType: 0, node: "NPC Spine", position: SIMD3(100, 0, 60),
+            bloodImpactDataSet: Self.bloodSet
+        )
+        for set in [Self.bloodSet, nil] {
+            world.unarmedSet = set
+            for _ in 0 ..< 8 {
+                coordinator.shared.damage.applyHealthDamage(
+                    1, to: Self.target, attacker: .player, kind: .melee
+                )
+            }
+        }
+        #expect(world.sweeps.isEmpty)
+    }
+
+    @Test func aBodyThatDoesNotBleedSpraysNothing() throws {
+        let (coordinator, world) = try Self.coordinator()
+        world.bloodless = [Self.target]
+        world.struckParts[Self.target] = StruckBodyPart(
+            partType: 0, node: "NPC Spine", position: SIMD3(100, 0, 60),
+            bloodImpactDataSet: Self.bloodSet
+        )
+        for _ in 0 ..< 8 {
+            coordinator.shared.damage.applyHealthDamage(
+                1, to: Self.target, attacker: .player, kind: .melee
+            )
+        }
+        #expect(world.sweeps.isEmpty)
+    }
+
+    /// A blocked blow draws no blood, and a bash keeps the weapon clean, so both are noted.
+    @Test func aBlockedBlowSpraysNothingAndTheHitSaysHowItLanded() throws {
+        let (coordinator, world) = try Self.coordinator()
+        let attacker = ReferenceKey.generated(2)
+        world.actors = [CombatActorObservation(key: attacker, feet: SIMD3(100, 0, 0))]
+        world.struckParts[.player] = StruckBodyPart(
+            partType: 0, node: "NPC Spine", bloodImpactDataSet: Self.bloodSet
+        )
+        let melee = try #require(coordinator.melee)
+        melee.handleGraphEvents([CombatGraphNames.blockStart])
+        var blow = CombatBlow(attacker: attacker, handType: .sword, baseDamage: 5)
+        for _ in 0 ..< 8 {
+            coordinator.loopWorld.applyCombatBlow(5, to: .player, blow: blow)
+        }
+        #expect(world.sweeps.isEmpty)
+        melee.handleGraphEvents([CombatGraphNames.blockStop])
+        blow.kind = .bash
+        coordinator.loopWorld.applyCombatBlow(5, to: .player, blow: blow)
+        let hits = coordinator.takeCommands().compactMap { command -> CombatHitRecord? in
+            guard case let .drewBlood(hit, target: .player) = command else { return nil }
+            return hit
+        }
+        #expect(hits.map(\.wasBlocked) == Array(repeating: true, count: 8) + [false])
+        #expect(hits.map(\.isBash) == Array(repeating: false, count: 8) + [true])
     }
 
     @Test func theNearerOfTheLandAndAPlacedSurfaceTakesTheBlood() throws {

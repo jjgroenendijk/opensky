@@ -8,7 +8,9 @@ import OpenSkyConditions
 import OpenSkyEffects
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyRenderCore
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import simd
@@ -16,6 +18,7 @@ import simd
 /// What `CombatImpactEffectsAdapter` reads from the session.
 @MainActor
 public protocol CombatImpactEffectsHost: AnyObject, SendableMetatype {
+    var actorWorld: any ActorWorldPort { get }
     var cinematicCamera: any CinematicCameraPort { get }
     var effects: any EffectsPort { get }
     var effectsWorld: any EffectsWorldPort { get }
@@ -23,6 +26,7 @@ public protocol CombatImpactEffectsHost: AnyObject, SendableMetatype {
     var menuWorld: any MenuWorldPort { get }
     var ragdoll: any RagdollPort { get }
     var ragdollWorld: any RagdollWorldPort { get }
+    var scripts: any ScriptPort { get }
     var combatRecords: (any CombatRecordsPort)? { get }
     var gameSession: (any GameSessionPort)? { get }
 }
@@ -36,9 +40,10 @@ extension CombatImpactEffectsAdapter {
     public func showImpact(_ resolved: ResolvedMeleeImpact, at position: SIMD3<Float>) {
         guard
             let impact = resolved.impact,
-            !resolved.isProjectileMark || game.effects.showsProjectileMark(at: position)
+            showsEffects(of: resolved)
         else { return }
         let store = game.combatRecords?.footstepStore
+        var decal = store?.decal(of: impact)
         let surface: ImpactSurface = if let target = resolved.target {
             .actor(target)
         } else if let normal = resolved.surfaceNormal {
@@ -46,9 +51,31 @@ extension CombatImpactEffectsAdapter {
         } else {
             .ground
         }
-        var decal = store?.decal(of: impact)
         decal?.direction = resolved.direction
+        decal?.isLeftOut = !resolved.isBlood && !isInReach(resolved, at: position)
+        decal?.isForced = resolved.isBlood && resolved.attacker == .player
         game.effects.showImpact(impact, decal: decal, at: position, on: surface)
+    }
+
+    /// Blood follows the struck actor, and a projectile's own mark the slow frame rule.
+    private func showsEffects(of resolved: ResolvedMeleeImpact) -> Bool {
+        if resolved.isBlood, let target = resolved.target {
+            return bleeds(target, struckBy: resolved.attacker)
+        }
+        return !resolved.isProjectileMark || !slowFrame.skipsEffects(of: resolved.attacker)
+    }
+
+    /// Whether the impact's decal and sound play: a projectile's stop at a distance from the
+    /// camera, which a slow frame shortens.
+    func isInReach(_ resolved: ResolvedMeleeImpact, at position: SIMD3<Float>) -> Bool {
+        !resolved.isProjectileMark || game.effects.showsProjectileMark(
+            at: position,
+            limitDivisor: slowFrame.markLimitDivisor(firedBy: resolved.attacker)
+        )
+    }
+
+    private var slowFrame: SlowFrameRules {
+        SlowFrameRules(seconds: game.gameSession?.frameSeconds ?? 0)
     }
 
     public func attacks(of actor: ReferenceKey) -> [RaceAttack] {
@@ -83,15 +110,18 @@ extension CombatImpactEffectsAdapter {
         return races[race.rawValue]?.flags
     }
 
-    /// A landed hit that bled: screen blood when the player was struck, and blood on
-    /// a melee attacker's weapon unless the target's race keeps weapons clean.
+    /// A landed hit: screen blood when the player was struck and bleeds, and blood on a melee
+    /// attacker's weapon. The weapon's blood has its own rule and does not ask `bleeds`
+    /// (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
     public func drewBlood(_ hit: CombatHitRecord, target: ReferenceKey) {
-        guard bleeds(target) else { return }
-        if target == .player {
+        guard !hit.wasBlocked else { return }
+        if target == .player, bleeds(target, struckBy: hit.attacker) {
             game.effects.splatterScreen(damage: hit.damage)
         }
         guard
-            hit.kind == .melee, let attacker = hit.attacker,
+            hit.kind == .melee, !hit.isBash, hit.damage > 1, let attacker = hit.attacker,
+            !game.effects.hidesGore,
+            !frameSkipsBlood(of: target, struckBy: attacker),
             raceFlags(of: target)?.contains(.noWeaponBlood) != true
         else { return }
         game.effects.bloodyWeapon(of: attacker)
@@ -103,18 +133,44 @@ extension CombatImpactEffectsAdapter {
         game.effects.placeImpactDecal(decal, at: position, normal: normal)
     }
 
-    /// The race flags keep a bloodless body, such as a skeleton's, clean.
-    public func showDefaultBlood(on target: ReferenceKey, at position: SIMD3<Float>, melee: Bool) {
+    /// Whether a hit of `attacker` on `actor` runs the blood step. A race needs both blood flags to
+    /// skip it;
+    /// one alone changes nothing (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
+    public func bleeds(_ actor: ReferenceKey, struckBy attacker: ReferenceKey?) -> Bool {
         guard
-            bleeds(target), raceFlags(of: target)?.contains(.noBloodDecal) != true,
-            melee || game.effects.showsProjectileMark(at: position)
-        else { return }
-        game.effects.showDefaultBlood(on: target, at: position, melee: melee)
+            !frameSkipsBlood(of: actor, struckBy: attacker), !game.effects.hidesGore,
+            !isMarkedBloodless(actor),
+            !hasCriticalStage(actor)
+        else { return false }
+        let race = raceFlags(of: actor) ?? []
+        return !race.contains(.child) && !race.contains(.flies)
+            && !race.isSuperset(of: [.noBloodSpray, .noBloodDecal])
     }
 
-    /// `ACBS` flag `0x10000` keeps every hit on the actor bloodless.
-    func bleeds(_ actor: ReferenceKey) -> Bool {
-        game.menuWorld.recordFlags(of: actor)?.contains(.doesNotBleed) != true
+    private func frameSkipsBlood(
+        of actor: ReferenceKey, struckBy attacker: ReferenceKey?
+    ) -> Bool {
+        var target = SlowFrameRules.Target()
+        if actor != .player {
+            guard let observed = game.actorWorld.combatActor(key: actor) else { return false }
+            // The bound is a sphere around the middle of the capsule.
+            let radius = observed.capsule.centreHeight * observed.scale
+            target.cameraDistance = game.effects
+                .cameraDistance(to: observed.feet + SIMD3(0, 0, radius)).map { $0 - radius }
+            target.isDead = observed.isDead
+        }
+        return slowFrame.skipsBlood(of: target, struckBy: attacker)
+    }
+
+    /// `ACBS` flag `0x10000`.
+    private func isMarkedBloodless(_ actor: ReferenceKey) -> Bool {
+        game.menuWorld.recordFlags(of: actor)?.contains(.doesNotBleed) == true
+    }
+
+    /// The body turns, or has turned, to goo or ash.
+    private func hasCriticalStage(_ actor: ReferenceKey) -> Bool {
+        let state = game.scripts.bridge?.scriptedState(of: actor)
+        return (state?.value(ScriptedStateName.criticalStage) ?? 0) != 0
     }
 
     public func actorFlies(_ actor: ReferenceKey) -> Bool {

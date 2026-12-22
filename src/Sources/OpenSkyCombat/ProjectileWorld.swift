@@ -139,8 +139,6 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// A projectile of `shooter` made a sound at `position` by its impact or its
     /// explosion. `level` is the record's sound level.
     func noteProjectileSound(level: UInt32?, at position: SIMD3<Float>, by shooter: ReferenceKey)
-    /// The default blood of a hit on an actor whose impact data resolved nothing.
-    func showDefaultBlood(on target: ReferenceKey, at position: SIMD3<Float>, melee: Bool)
 
     /// Removes one arrow of `ammunition` from the player's inventory.
     /// - Returns: true when one was removed. False stops the shot: an empty quiver must
@@ -200,8 +198,6 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
-
-    public func showDefaultBlood(on _: ReferenceKey, at _: SIMD3<Float>, melee _: Bool) {}
 
     /// Puts one arrow into `target`'s inventory. False where nothing holds items.
     @discardableResult

@@ -362,14 +362,4 @@ struct CombatSharedPartTests {
         world.inKillMove = [Self.foe]
         #expect(part.combatIsInKillMove(Self.foe))
     }
-
-    @Test func defaultBloodIsQueued() {
-        let coordinator = CombatCoordinator(world: FakeCoordinatorWorld(), data: nil)
-        coordinator.meleeWorld.showDefaultBlood(on: Self.foe, at: .zero, melee: true)
-        #expect(coordinator.takeCommands() == [.showDefaultBlood(
-            on: Self.foe,
-            at: .zero,
-            melee: true
-        )])
-    }
 }

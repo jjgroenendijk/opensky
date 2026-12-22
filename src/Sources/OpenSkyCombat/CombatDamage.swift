@@ -28,7 +28,8 @@ extension CombatShared {
             kind: CombatHitKind = .other,
             weapon: FormID? = nil,
             at point: SIMD3<Float>? = nil,
-            hand: MeleeStrikeHand = .right
+            hand: MeleeStrikeHand = .right,
+            isBash: Bool = false
         ) -> Bool {
             // Read first: the swing that ends the attacker's Etherealize deals no damage.
             let attackerIsEthereal = attacker.map(isEthereal) ?? false
@@ -55,6 +56,8 @@ extension CombatShared {
             if landed {
                 var hit = CombatHitRecord(damage: scaled, kind: kind, attacker: attacker)
                 hit.weapon = weapon
+                hit.isBash = isBash
+                hit.wasBlocked = kind == .melee && shared.strikes.meleeBlock(of: target) != nil
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
                     parts.land(hit, on: part, target: target, at: point)
@@ -69,8 +72,7 @@ extension CombatShared {
                     ))
                 }
                 if kind == .melee, attacker == .player, target != .player {
-                    let blocked = shared.strikes.meleeBlock(of: target) != nil
-                    shared.pendingCommands.append(.playerStruck(blocked: blocked))
+                    shared.pendingCommands.append(.playerStruck(blocked: hit.wasBlocked))
                 }
                 if kind == .melee, let attacker {
                     reflectMeleeDamage(amount, from: target, to: attacker)

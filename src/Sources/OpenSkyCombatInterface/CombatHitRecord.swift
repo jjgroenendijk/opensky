@@ -18,6 +18,10 @@ nonisolated public struct CombatHitRecord: Equatable, Sendable {
     public var origin: SIMD3<Float>?
     /// The weapon that struck; nil for a fist, a spell, or a hit without a weapon.
     public var weapon: FormID?
+    /// A block took away part of the damage.
+    public var wasBlocked = false
+    /// The blow was a bash with a shield or a weapon.
+    public var isBash = false
 
     public init(
         damage: Float,

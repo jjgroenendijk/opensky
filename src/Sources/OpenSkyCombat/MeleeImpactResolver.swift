@@ -50,6 +50,23 @@ nonisolated public struct MeleeImpactResolver: Sendable {
         return ResolvedMeleeImpact(sound: sound, impact: impact)
     }
 
+    /// The set the blood of a hit falls back to. No plugin of the game has it, so there it
+    /// shows nothing (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
+    static let defaultBloodSet = FormID(0x276)
+
+    /// The impact a hit on an actor plays: the attacker's set, else the default blood set.
+    func resolveHit(dataSet: FormID?, material: FormID?) -> ResolvedMeleeImpact? {
+        dataSet.flatMap { resolve(dataSet: $0, material: material) }
+            ?? resolve(dataSet: Self.defaultBloodSet, material: material)
+    }
+
+    /// Whether that impact leaves a particle or a decal, which the blood on the ground needs.
+    func drawsBlood(dataSet: FormID?, material: FormID?) -> Bool {
+        let found = dataSet.flatMap { impact(dataSet: $0, material: material) }
+            ?? impact(dataSet: Self.defaultBloodSet, material: material)
+        return found.map { $0.textureSet != nil || $0.model?.path.isEmpty == false } ?? false
+    }
+
     /// The impact one IPDS gives `material`, with or without a sound. The blood spray
     /// impact has none and still leaves its decal.
     public func impact(dataSet dataSetID: FormID, material: FormID?) -> Impact? {

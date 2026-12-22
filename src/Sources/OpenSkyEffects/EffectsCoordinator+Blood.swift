@@ -1,5 +1,5 @@
-// Blood beyond the impact: the splatters on the screen when the player is hit, the
-// blood a weapon keeps, and the default blood of a hit with no impact data
+// Blood beyond the impact: the splatters on the screen when the player is hit, and the
+// blood a weapon keeps
 // (docs/opensky/rendering/visual-effects.md#blood).
 
 import Metal
@@ -12,9 +12,6 @@ import OpenSkyRenderResources
 import simd
 
 extension EffectsCoordinator {
-    /// The default blood decal's size range, in game units. OpenSky's numbers: the
-    /// game names the texture but not a size.
-    static let defaultBloodDecalSize: ClosedRange<Float> = 24 ... 48
     /// The box depth of blood sprayed around a hit and of blood on the ground.
     nonisolated static let bloodDecalDepth: Float = 48
 
@@ -59,20 +56,9 @@ extension EffectsCoordinator {
         }
     }
 
-    /// A hit on `actor` that its impact data shows nothing for: the default blood
-    /// model, and the default blood decal on the ground under it.
-    public func showDefaultBlood(on actor: ReferenceKey, at position: SIMD3<Float>, melee: Bool) {
-        let model = melee && !bloodSettings.meleeParticleModel.isEmpty
-            ? bloodSettings.meleeParticleModel : bloodSettings.particleModel
-        if impactModelsEnabled, !model.isEmpty {
-            showModel(model, at: .point(position), cause: .impact)
-        }
-        guard let look = bloodSettings.decalLook(size: Self.defaultBloodDecalSize) else { return }
-        let feet = world?.effectTransform(of: actor)?.columns.3
-        let ground = SIMD3(position.x, position.y, feet?.z ?? position.z)
-        if decals.place(look, at: ground, normal: SIMD3(0, 0, 1)) != nil {
-            decalsChanged = true
-        }
+    /// The gore setting is off.
+    public var hidesGore: Bool {
+        !goreEnabled
     }
 
     /// Ages the blood and hands the renderer the splatters.
@@ -93,17 +79,5 @@ extension EffectsCoordinator {
         let loaded = ScreenBloodTextures.load(from: textures, settings: bloodSettings)
         screenBloodTextures = loaded
         return loaded
-    }
-}
-
-nonisolated extension BloodEffectSettings {
-    /// The default blood decal, blended by its texture's alpha; nil without a texture.
-    func decalLook(size: ClosedRange<Float>) -> DecalLook? {
-        var look = NIFShaderTextureSet.vfsKey(for: decalTexture).flatMap {
-            DecalLook(texture: $0, decal: DecalData(width: size, height: size))
-        }
-        look?.blends = true
-        look?.depth = EffectsCoordinator.bloodDecalDepth
-        return look
     }
 }

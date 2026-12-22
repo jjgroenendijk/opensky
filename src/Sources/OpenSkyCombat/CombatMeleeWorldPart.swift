@@ -171,7 +171,8 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.damage.applyHealthDamage(
             amount, to: target, attacker: meleeAttacker.key, kind: .melee,
             weapon: shared.melee?.landingWeapon, at: point,
-            hand: shared.melee?.landingHand ?? .right
+            hand: shared.melee?.landingHand ?? .right,
+            isBash: shared.melee?.strikeKind.isBash ?? false
         )
     }
 

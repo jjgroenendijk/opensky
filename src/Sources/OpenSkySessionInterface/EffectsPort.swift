@@ -22,7 +22,8 @@ public protocol EffectsPort: AnyObject {
     var healthCues: PlayerHealthCues { get set }
     func heartbeatSound(_ heartbeat: Heartbeat) -> FormID?
     var records: EffectRecordStore { get }
-    func showDefaultBlood(on actor: ReferenceKey, at position: SIMD3<Float>, melee: Bool)
+    /// The gore switch is off, so no hit shows blood.
+    var hidesGore: Bool { get }
     func showImpact(
         _ impact: Impact,
         decal: ImpactDecal?,
@@ -33,7 +34,9 @@ public protocol EffectsPort: AnyObject {
         _ decal: ImpactDecal, at position: SIMD3<Float>, normal: SIMD3<Float>
     ) -> Bool
     /// Whether the mark a projectile leaves at `position` is near enough to the camera to show.
-    func showsProjectileMark(at position: SIMD3<Float>) -> Bool
+    func showsProjectileMark(at position: SIMD3<Float>, limitDivisor: Float) -> Bool
+    /// From the camera to `position`; nil without a camera.
+    func cameraDistance(to position: SIMD3<Float>) -> Float?
     var skinDecals: SkinDecalRuntime { get }
     /// The decals placed in the world, such as blood on the ground.
     var decals: DecalRuntime { get }

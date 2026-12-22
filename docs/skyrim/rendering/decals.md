@@ -75,7 +75,10 @@ are dropped. A decal lives 30 s by default, a `[Display]` setting.
   render geometry under that node, no decal is made. Skinned geometry gets skin decals.
 - Limits: decals are made only while decals are on, within the decal distance of the player's
   position, under a per-frame and a total cap. The distance is a `[Display]` setting, 800 by
-  default; a decal at exactly that distance is made. A forced decal skips the distance test.
+  default; a decal at exactly that distance is made. Blood and projectile marks share these limits.
+  A forced decal skips the distance test. On an actor it also skips the per-frame limit and the
+  live total, but not the cap per actor. The blood on a body that the player hits is a forced
+  decal; blood on the ground and on walls is not.
 - Spacing: a new decal is refused when its squared distance to an old one is at most
   (max(new width, new height) + old width)² / divisor. The divisor is 16 for projectile and script
   decals. Blood spray and blood on the ground or a wall pass their `IPCT` placement radius
@@ -108,5 +111,6 @@ the ground:
 
 - `[Decals] uMaxSkinDecals` limits the live skin decals, 100 by default. `[Display]
   iMaxSkinDecalsPerFrame` limits those placed in one frame, 25 by default, and a `[Decals]`
-  setting limits them to 25 per actor. `bDecals` off also turns them off.
+  setting, `uMaxSkinDecalPerActor`, limits them per actor: 25 in the program, and 60 in the
+  installed `Skyrim_Default.ini`. `bDecals` off also turns them off.
 Vanilla footstep `IPCT` records have a dust model and no decal, so steps leave no marks.
