@@ -35,6 +35,10 @@ private final class FakeAudioWorld: AudioWorld {
         nil
     }
 
+    func isActorSpeaker(_: ReferenceKey) -> Bool {
+        true
+    }
+
     func speakerFeetPosition(of _: ReferenceKey) -> SIMD3<Float>? {
         nil
     }

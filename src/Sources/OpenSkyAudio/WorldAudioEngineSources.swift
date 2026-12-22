@@ -74,6 +74,8 @@ public final class ActiveAudioSource {
     public var voiceClock: VoicePlaybackClock?
     /// The whole length of a voice line; nil when its file does not tell.
     var voiceSeconds: Double?
+    /// A voice with no sound category: only the master level changes it.
+    var hasNoCategory = false
     /// The voice of the actor the player talks with.
     var isDialoguePartner = false
 

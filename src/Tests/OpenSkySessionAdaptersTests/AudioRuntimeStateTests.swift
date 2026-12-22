@@ -58,6 +58,9 @@ struct AudioRuntimeStateTests {
         #expect(audio.listener.audioAnimationTime == 0)
         #expect(audio.listener.lipSyncTarget() == nil)
         #expect(audio.listener.speakerHeadPosition(of: Self.speaker) == .one)
+        #expect(audio.listener.isActorSpeaker(.player))
+        #expect(!audio.listener.isActorSpeaker(Self.speaker), "nothing is loaded")
+        #expect(!audio.isActorSpeaker(Self.speaker))
         #expect(audio.audioWorldData == nil)
         #expect(audio.audioFileSystem == nil)
     }

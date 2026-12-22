@@ -49,7 +49,8 @@ extension WorldAudioEngine {
     }
 
     private func voice(_ source: ActiveAudioSource) -> VoiceMix.Voice {
-        let hasPlace = source.isPositional || source.attenuation != nil
+        let hasPlace = !source.hasNoCategory
+            && (source.isPositional || source.attenuation != nil)
         let played = playbackClockSeconds - source.startClockSeconds
         return VoiceMix.Voice(
             id: source.id,
@@ -60,10 +61,12 @@ extension WorldAudioEngine {
     }
 
     /// The dialogue partner's voice is in one category, every other voice in the other. A
-    /// voice that moves between them sounds from both.
+    /// voice that moves between them sounds from both. A line in the player's head and a
+    /// talking object are in none (docs/skyrim/audio/sound-mix.md#voices-with-no-category).
     private func voiceLevel(
         of source: ActiveAudioSource, in mix: SoundCategoryMix
     ) -> SoundCategoryLevel {
+        guard !source.hasNoCategory else { return SoundCategoryLevel(gain: 1, paused: false) }
         let voice = voiceMix.level(of: source.id)
         let partner = mix.level(of: mix.roles[.dialogueVoice])
         let other = mix.level(of: mix.roles[.nonDialogueVoice])

@@ -72,4 +72,22 @@ struct WorldAudioEngineVoiceMixTests {
         let down = Self.otherVolume * VoiceMix.turnedDownGain
         #expect(abs(engine.mixLevel(of: far).gain - down) < 1e-4)
     }
+
+    /// Near, in a paused menu, and as the dialogue partner: nothing but the master level counts.
+    @Test func aVoiceWithNoCategoryKeepsItsLevelAndTurnsNothingDown() throws {
+        let engine = try Self.engine()
+        let far = try Self.play(engine, at: SIMD3(900, 0, 0))
+        let playback = try engine.playVoice(
+            fuzData: FUZFixture.file(
+                audio: XWMFixture.file(packetCount: 4, blockAlign: 1487, channelCount: 1)
+            ),
+            name: "thing", worldPosition: SIMD3(100, 0, 0), isDialoguePartner: true,
+            hasNoCategory: true
+        )
+        let thing = try #require(engine.sources.first { $0.id == playback.sourceID })
+        thing.voiceSeconds = 10
+        engine.advanceSoundMix(SoundMixInputs(menuMode: true, dialogue: true), seconds: 1)
+        #expect(engine.mixLevel(of: thing) == SoundCategoryLevel(gain: 1, paused: false))
+        #expect(abs(engine.mixLevel(of: far).gain - Self.otherVolume) < 1e-4)
+    }
 }

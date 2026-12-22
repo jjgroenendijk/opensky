@@ -32,7 +32,10 @@ Both are in the [unverified values](../unverified-values.md).
 ## A sound with no descriptor
 
 Music tracks and the dialogue voice files have no `SNDR`. They take the category their kind maps
-to: music takes `MDSC`, the conversation's speaker `DDSC`, and any other voice `NDSC`.
+to: music takes `MDSC`, the conversation's speaker `DDSC`, and any other voice `NDSC`. A line in the
+player's head and a line of a speaker that is no actor have [no
+category](../../skyrim/audio/sound-mix.md#voices-with-no-category), so only the master volume changes
+them.
 
 ## Voices
 
@@ -44,9 +47,6 @@ level to the end. A voice that starts while a near one plays starts turned down,
 When a talking actor becomes the dialogue partner, `VoiceMix` moves its share from `NDSC` to `DDSC`.
 In between, the voice sounds with a part of each category's level. A line the partner starts later is
 in `DDSC` from its first moment.
-
-[WARNING] A voice without a place, such as the player's own, neither turns voices down nor is turned
-down. That is OpenSky's reading ([unverified values](../unverified-values.md)).
 
 ## Rumble
 

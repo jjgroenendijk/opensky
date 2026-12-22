@@ -24,6 +24,7 @@ private final class FakeSpeakerWorld: AudioWorld {
     var head: SIMD3<Float>?
     var feet: SIMD3<Float>?
     var partner: ReferenceKey?
+    var isThing = false
 
     func lipSyncTarget() -> LipSyncPlayback? {
         nil
@@ -35,6 +36,10 @@ private final class FakeSpeakerWorld: AudioWorld {
 
     func speakerHeadPosition(of _: ReferenceKey) -> SIMD3<Float>? {
         head
+    }
+
+    func isActorSpeaker(_: ReferenceKey) -> Bool {
+        !isThing
     }
 
     func speakerFeetPosition(of _: ReferenceKey) -> SIMD3<Float>? {
@@ -124,6 +129,17 @@ struct AudioVoiceRangeTests {
         world.feet = SIMD3(1, 2, 3)
         let audio = AudioCoordinator(world: world)
         #expect(audio.voicePosition(of: Self.speaker, options: .standard) == SIMD3(1, 2, 3))
+    }
+
+    @MainActor
+    @Test func aThingAndALineInThePlayersHeadHaveNoSoundCategory() {
+        let world = FakeSpeakerWorld()
+        let audio = AudioCoordinator(world: world)
+        #expect(!audio.hasNoSoundCategory(Self.speaker, options: .standard))
+        let inHead = SpokenLineOptions.standard.inPlayersHead()
+        #expect(audio.hasNoSoundCategory(Self.speaker, options: inHead))
+        world.isThing = true
+        #expect(audio.hasNoSoundCategory(Self.speaker, options: .standard))
     }
 
     private static func records() throws -> EffectRecordStore {

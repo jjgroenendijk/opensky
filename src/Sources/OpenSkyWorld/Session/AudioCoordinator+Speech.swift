@@ -163,6 +163,11 @@ extension AudioCoordinator {
             ?? triggerPosition()
     }
 
+    /// A line in the player's head and a line of a speaker that is no actor.
+    func hasNoSoundCategory(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
+        options.isInPlayersHead || world?.isActorSpeaker(speaker) == false
+    }
+
     /// One row per speaking actor, for the Voice section.
     var speechDescription: String {
         let rows = speech.channels.keys.sorted().compactMap { speaker -> String? in
@@ -347,6 +352,7 @@ extension AudioCoordinator {
             name: path,
             worldPosition: voicePosition(of: speaker, options: options),
             isDialoguePartner: world?.isConversationSpeaker(speaker) == true,
+            hasNoCategory: hasNoSoundCategory(speaker, options: options),
             outputModel: voiceModel(of: speaker, options: options)
         )
     }
