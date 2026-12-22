@@ -254,6 +254,7 @@ nonisolated public enum RecordDataUnused: Sendable {
         .noEffect: [
             "BodyPart.goreTargetBone",
             "BodyPart.ikStartNode",
+            "BodyPartNodeData.damageMultiplier",
             "BodyPartNodeData.explodableDebrisScale",
             "BodyPartNodeData.explodableDecalCount",
             "BodyPartNodeData.explodableImpactDataSet",
