@@ -14,10 +14,12 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
     private static let hasName: UInt8 = 4
     private static let hasPoison: UInt8 = 8
     private static let isChosen: UInt8 = 16
+    private static let hasQuestText: UInt8 = 32
 
     /// Per owner: key, cell, item count, then per item the FormID, a copy count, and per
     /// copy an int32 level, a soul byte, a flags byte, then the charge, the enchantment
-    /// FormID, the name, and the poison the flags name. Items ascend, so equal state gives equal
+    /// FormID, the name, the poison, and the quest text data the flags name. Items ascend, so equal
+    /// state gives equal
     /// bytes.
     /// Only owners with a copy `TMPR` cannot hold are written.
     static func write(
@@ -66,7 +68,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
 
     private static func needsThisChunk(_ copy: ItemCopy) -> Bool {
         copy.soul != 0 || copy.charge != nil || copy.enchantment != nil || copy.name != nil
-            || copy.poison != nil || copy.isChosen
+            || copy.poison != nil || copy.isChosen || copy.questText != nil
     }
 
     private static func write(_ copy: ItemCopy, into payload: inout BinaryWriter) {
@@ -77,6 +79,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
             | (copy.name == nil ? 0 : hasName)
             | (copy.poison == nil ? 0 : hasPoison)
             | (copy.isChosen ? isChosen : 0)
+            | (copy.questText == nil ? 0 : hasQuestText)
         payload.writeUInt8(flags)
         if let charge = copy.charge {
             payload.writeFloat32(charge)
@@ -90,6 +93,11 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         if let poison = copy.poison {
             payload.writeUInt32(poison.poison.rawValue)
             payload.writeUInt32(UInt32(bitPattern: poison.doses))
+        }
+        if let text = copy.questText {
+            payload.writeUInt32(text.message?.rawValue ?? 0)
+            payload.writeUInt32(text.quest.rawValue)
+            payload.writeUInt32(text.run)
         }
     }
 
@@ -128,6 +136,14 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
             copy.poison = try WeaponPoison(
                 poison: FormID(reader.uint32("ICPY poison")),
                 doses: Int32(bitPattern: reader.uint32("ICPY doses"))
+            )
+        }
+        if flags & hasQuestText != 0 {
+            let message = try reader.uint32("ICPY quest text message")
+            copy.questText = try ItemQuestText(
+                message: message == 0 ? nil : FormID(message),
+                quest: FormID(reader.uint32("ICPY quest text quest")),
+                run: reader.uint32("ICPY quest text run")
             )
         }
         copy.isChosen = flags & isChosen != 0

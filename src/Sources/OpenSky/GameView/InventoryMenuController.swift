@@ -270,7 +270,7 @@ final class InventoryMenuController {
         let books = game.menuScreens.book
         if let entry = model.selectedEntry, books.isBook(entry.item) {
             close()
-            books.open(item: entry.item)
+            books.open(item: entry.item, takeOffer: nil, copy: entry.copy)
             return
         }
         if let entry = model.selectedEntry, askBeforePoison(entry) {

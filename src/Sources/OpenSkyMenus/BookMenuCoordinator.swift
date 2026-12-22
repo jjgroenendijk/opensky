@@ -4,6 +4,7 @@
 import Foundation
 public import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
+public import OpenSkyInventoryInterface
 public import OpenSkyMenusInterface
 
 /// One book's text, ready for the movie.
@@ -60,9 +61,8 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
     public let bookModel: (any BookModelPresenting)?
     /// Loads the pictures a book's text names; nil leaves them out.
     private let pictures: BookPictures?
-    /// Fills in the quest text tokens of a book's text: the text, the item, and the
-    /// reference read where it lies. Nil keeps the text as written.
-    private let questText: ((String, FormID, FormID?) -> String)?
+    /// Fills in the quest text tokens of a book's text. Nil keeps the text as written.
+    private let questText: ((String, BookTextSource) -> String)?
     /// The text whose movie waits for its pictures.
     private var waitingText: BookText?
     /// Cancel started the close glide; the menu closes once the book is gone.
@@ -77,7 +77,7 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         world: (any BookMenuWorld)? = nil,
         bookModel: (any BookModelPresenting)? = nil,
         pictures: BookPictures? = nil,
-        questText: ((String, FormID, FormID?) -> String)? = nil
+        questText: ((String, BookTextSource) -> String)? = nil
     ) {
         self.world = world
         self.bookModel = bookModel
@@ -91,7 +91,9 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
     }
 
     @discardableResult
-    public func open(item: FormID, takeOffer: BookTakeOffer? = nil) -> Bool {
+    public func open(
+        item: FormID, takeOffer: BookTakeOffer? = nil, copy: ItemCopy? = nil
+    ) -> Bool {
         guard !isOpen else { return false }
         guard let content = world?.bookContent(item) else {
             lastResult = "Not opened: \(item) is not a book"
@@ -109,9 +111,8 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
             model.open(modelPath: path)
         }
         openScreen()
-        waitingText = BookText(
-            questText?(content.text, item, takeOffer?.reference) ?? content.text
-        )
+        let source = BookTextSource(item: item, reference: takeOffer?.reference, copy: copy)
+        waitingText = BookText(questText?(content.text, source) ?? content.text)
         startMovieOnceThePicturesAreIn()
         let button = takeButton
         bar.start(

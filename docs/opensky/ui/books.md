@@ -30,9 +30,9 @@ bar. Once it is in:
   has loaded the movie waits; a model that fails, or a book without one, takes the record's
   `DATA` type.
 - When the book has quest text data, its tokens are filled in before the rest of the engine's
-  pass. OpenSky keeps the quest text data as a quest display name on the reference. A placed
-  book takes its own; a book from the inventory takes the data of a reference with the same
-  base, because OpenSky does not move the data onto the inventory entry.
+  pass. OpenSky keeps the quest text data as a quest display name on the reference. A pick-up
+  copies it onto the [item copy](../items/item-copies.md), and a book from the inventory takes the
+  data of the copy its row stands for.
 - The text gets the engine's pass before `SetBookText`. The `img://` pictures load off the main
   thread first, and the movie starts once each has loaded or failed. Each picture goes into the
   movie as a bitmap exported under its `img://` name, which the `<img>` tag draws.

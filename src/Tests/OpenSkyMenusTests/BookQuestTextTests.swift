@@ -1,33 +1,40 @@
-// Which quest fills in a book's text tokens: the quest of the alias that holds the placed
-// book, or for a carried book, of an alias reference with the same base.
+// Which quest fills in a book's text tokens: the quest bound to the placed reference, or the
+// one the carried copy keeps.
 
 import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
 import OpenSkyMenus
-import OpenSkyWorldState
 import Testing
 
 struct BookQuestTextTests {
-    private let placed = ReferenceKey.plugin(name: "test.esm", objectID: 0x900)
-    private let other = ReferenceKey.plugin(name: "test.esm", objectID: 0x901)
-    private let quest = FormID(0x100)
+    private static let book = FormID(0x50)
 
-    @Test func aPlacedBookTakesTheQuestOfItsOwnAlias() {
-        let owners = [placed: quest]
-        #expect(BookQuestText.ownerQuest(
-            reference: placed, item: FormID(0x50), owners: owners, base: { _ in nil }
-        ) == quest)
-        #expect(BookQuestText.ownerQuest(
-            reference: other, item: FormID(0x50), owners: owners, base: { _ in FormID(0x50) }
-        ) == nil)
+    private static func copy(quest: UInt32) -> ItemCopy {
+        var copy = ItemCopy()
+        copy.questText = ItemQuestText(message: nil, quest: FormID(quest), run: 1)
+        return copy
     }
 
-    @Test func aCarriedBookMatchesAnAliasReferenceByBase() {
-        let owners = [placed: quest]
-        #expect(BookQuestText.ownerQuest(
-            reference: nil, item: FormID(0x50), owners: owners, base: { _ in FormID(0x50) }
-        ) == quest)
-        #expect(BookQuestText.ownerQuest(
-            reference: nil, item: FormID(0x51), owners: owners, base: { _ in FormID(0x50) }
-        ) == nil)
+    private static func owner(reference: FormID? = nil, copy: ItemCopy? = nil) -> FormID? {
+        BookTextSource(item: book, reference: reference, copy: copy).ownerQuest(
+            placed: { $0 == FormID(0x900) ? FormID(0x100) : nil },
+            held: { $0 == book ? Self.copy(quest: 0x300) : nil }
+        )
+    }
+
+    @Test func aPlacedBookTakesTheQuestOfItsOwnReference() {
+        #expect(Self.owner(reference: FormID(0x900)) == FormID(0x100))
+        #expect(Self.owner(reference: FormID(0x901)) == nil)
+    }
+
+    /// Two copies of one book, bound to two quests, and a plain one.
+    @Test func eachCopyOfABookKeepsItsOwnQuest() {
+        #expect(Self.owner(copy: Self.copy(quest: 0x100)) == FormID(0x100))
+        #expect(Self.owner(copy: Self.copy(quest: 0x200)) == FormID(0x200))
+        #expect(Self.owner(copy: .plain) == nil)
+    }
+
+    @Test func anItemWithNoRowTakesTheFirstHeldCopy() {
+        #expect(Self.owner() == FormID(0x300))
     }
 }

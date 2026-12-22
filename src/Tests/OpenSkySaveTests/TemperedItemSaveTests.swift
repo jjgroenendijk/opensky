@@ -67,6 +67,26 @@ struct TemperedItemSaveTests {
         #expect(!encode(ItemCopyState(levels: [sword.rawValue: [2]])).contains(Data("ICPY".utf8)))
     }
 
+    /// Two books bound to two quests, one of them with a display name.
+    @Test func questTextDataSurvivesARoundTrip() throws {
+        let book = FormID(0x0001_ACFE)
+        let texts = [
+            ItemQuestText(message: FormID(0x500), quest: FormID(0x100), run: 2),
+            ItemQuestText(message: nil, quest: FormID(0x200), run: 1)
+        ]
+        let copies = texts.map { text in
+            var copy = ItemCopy()
+            copy.questText = text
+            return copy
+        }
+        let file = try OpenSkySaveDecoder.decode(
+            encode(ItemCopyState(copies: [book.rawValue: copies]))
+        )
+        let restored = file.snapshot.entries.first { $0.key == owner }?
+            .delta.component(ItemCopyState.self)
+        #expect(restored?.copies(of: book, held: 3).map(\.questText) == texts + [nil])
+    }
+
     @Test func noQualityWritesNoChunk() {
         #expect(!encode(ItemCopyState()).contains(Data("TMPR".utf8)))
         #expect(encode(ItemCopyState(levels: [sword.rawValue: [2]]))
