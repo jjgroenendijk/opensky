@@ -31,4 +31,22 @@ struct DynamicBodyNavigationTests {
         let origin = posed[0].transform.columns.3
         #expect(simd_distance(SIMD3(origin.x, origin.y, origin.z), SIMD3(100, 10, 0)) < 1e-4)
     }
+
+    /// The solid primitives of a cell join its set after the models did.
+    @Test func moreShapesKeepTheNavmeshCuts() {
+        let bounds = ModelBounds(min: .zero, max: SIMD3(1, 1, 1))
+        var models = StaticCollisionSet(
+            location: nil, shapes: [], stats: StaticCollisionStats()
+        )
+        models.navigationObstacles = [NavigationObstaclePiece(
+            reference: FormID(0xB00), bounds: bounds, transform: matrix_identity_float4x4
+        )]
+        models.fixedBodyBounds = bounds
+        let all = models.adding([
+            DynamicBodyScene.box(center: .zero, half: SIMD3(repeating: 1))
+        ])
+        #expect(all.shapes.count == 1)
+        #expect(all.navigationObstacles.map(\.reference) == [FormID(0xB00)])
+        #expect(all.fixedBodyBounds?.max == bounds.max)
+    }
 }
