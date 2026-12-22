@@ -43,14 +43,14 @@ extension InventoryCoordinator.ScriptItems {
 
     /// `ObjectReference.DropObject`: up to `count` land in front of the holder as one
     /// stack. An unloaded holder drops at its stored place.
-    /// - Returns: the dropped reference, or nil when nothing was dropped, as for an item
-    ///   without a model.
+    /// An item without a model leaves the holder too: its reference has no body.
+    /// - Returns: the dropped reference, or nil when nothing was dropped.
     public func scriptDropObject(
         _ item: FormID, count: Int32, from key: ReferenceKey
     ) -> InventoryResult<ReferenceKey?> {
         guard
             let runtime = coordinator.runtime, let holder = droppingHolder(key),
-            runtime.inventory.baselines.items.definition(item)?.modelPath != nil,
+            runtime.inventory.baselines.items.definition(item) != nil,
             let placement = key == .player
             ? coordinator.world.dropPlacement(of: item)
             : coordinator.world.holderDropPlacement(of: key)

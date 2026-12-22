@@ -6,18 +6,31 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
 public import OpenSkyInventoryInterface
+import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyScriptingInterface
-import OpenSkySessionInterface
+public import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-extension InventoryReadoutsAdapter {
-    /// The sphere of the free-space test is this much smaller than the item, so that an item
-    /// which stops against a wall does not count as inside it.
-    static let touchMargin: Float = 0.1
+/// What `InventoryDropsAdapter` reads from the session.
+@MainActor
+public protocol InventoryDropsHost: AnyObject, SendableMetatype {
+    var actorWorld: any ActorWorldPort { get }
+    var gameSession: (any GameSessionPort)? { get }
+    var inventory: any InventoryPort { get }
+    var ragdollWorld: any RagdollWorldPort { get }
+    var scripts: any ScriptPort { get }
+    var streamer: any CellStreamerPort { get }
+}
 
+/// Part of `InventoryWorldAdapter`, over its own narrow host.
+public struct InventoryDropsAdapter {
+    let game: any InventoryDropsHost
+}
+
+extension InventoryDropsAdapter {
     /// The player's next place on the drop fan, or nil without a session or a resident cell.
     public func dropPlacement(of item: FormID?) -> DropPlacement? {
         guard let gameSession = game.gameSession, let location = game.streamer.currentCellLocation
@@ -61,25 +74,31 @@ extension InventoryReadoutsAdapter {
     }
 
     private func space(for drop: PlayerDrop) -> DropSpace {
-        DropSpace(
-            hit: { direction, reach in hit(from: drop.eye, along: direction, within: reach) },
-            isClear: { middle in
-                game.streamer.collision.isClear(
-                    middle, radius: drop.radius - Self.touchMargin
-                )
-            }
+        let obstacles = DropObstacles(
+            collision: game.streamer.collision, actors: game.actorWorld.combatActors(),
+            hitBodies: game.ragdollWorld.hitBodies
+        )
+        return DropSpace(
+            hit: { direction, reach in
+                hit(from: drop.eye, along: direction, within: reach, in: obstacles)
+            },
+            isClear: { obstacles.isClear($0, radius: drop.radius) }
         )
     }
 
-    /// The nearer of the placed collision and the land.
+    /// The nearer of the obstacles and the land.
     private func hit(
-        from eye: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
+        from eye: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float,
+        in obstacles: DropObstacles
     ) -> Float? {
-        let collision = game.streamer.collision
         let wall = InteractionRay(origin: eye, direction: direction, maximumDistance: reach)
-            .flatMap { collision.nearestCollisionHit(ray: $0)?.distance }
+            .flatMap { ray in
+                InteractionRaycaster.nearestHit(
+                    ray: ray, shapes: obstacles.shapes(overlapping: ray.bounds)
+                )?.distance
+            }
         let land = TerrainRayMarch.firstHit(from: eye, along: direction, within: reach) {
-            collision.sampleTerrain(at: $0)
+            game.streamer.collision.sampleTerrain(at: $0)
         }?.distance
         return [wall, land].compactMap(\.self).min()
     }

@@ -44,7 +44,7 @@ public protocol InventoryWorldHost: AnyObject, SendableMetatype {
 /// Answers `InventoryWorld` and `VendorWorld` from the session systems `game` owns.
 /// Every host an `InventoryWorldAdapter` part reads, all one object.
 public typealias InventoryWorldHosts =
-    InventoryCommandsHost & InventoryPerksHost &
+    InventoryCommandsHost & InventoryDropsHost & InventoryPerksHost &
     InventoryPickpocketHost & InventoryReadoutsHost & InventoryRecipesHost & InventoryVendorHost &
     InventoryWorldHost
 
@@ -52,6 +52,10 @@ public final class InventoryWorldAdapter {
     public let game: any InventoryWorldHost
 
     let hosts: any InventoryWorldHosts
+
+    var drops: InventoryDropsAdapter {
+        InventoryDropsAdapter(game: hosts)
+    }
 
     public var readouts: InventoryReadoutsAdapter {
         InventoryReadoutsAdapter(

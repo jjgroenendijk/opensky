@@ -29,12 +29,10 @@ public protocol InventoryReadoutsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var crime: any CrimePort { get }
-    var inventory: any InventoryPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var journal: any JournalPort { get }
     var magic: any MagicPort { get }
     var player: any PlayerPort { get }
-    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
 }
