@@ -234,6 +234,10 @@ extension AIWorldAdapter {
             packageMoves.packageActorPosition(actor)
         }
 
+        public func packageActorEnergy(_ actor: ReferenceKey) -> Float? {
+            seating.actorEnergy(actor)
+        }
+
         public func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
             packageMoves.packageActorSpace(actor)
         }
