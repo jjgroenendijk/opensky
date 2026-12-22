@@ -3,8 +3,10 @@
 
 import Foundation
 @testable import OpenSkyAIAdapters
+import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
+import OpenSkyGameData
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -40,10 +42,13 @@ struct AIPackageLinkedPlaceTests {
             "XLKR",
             PackageRuntimeFixture.formIDData(keyword) + PackageRuntimeFixture.formIDData(post)
         ) + ESMFixture.field("XLKR", PackageRuntimeFixture.formIDData(shop))
+        var idleTime = Data()
+        idleTime.appendFloat32(4)
         let record = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
             "ACHR", formID: 0x20,
             data: PackageRuntimeFixture.formIDField("NAME", 0x600)
-                + ESMFixture.field("DATA", Data(count: 24)) + links
+                + ESMFixture.field("DATA", Data(count: 24))
+                + ESMFixture.field("XPRD", idleTime) + links
         )))
         return RuntimeReferenceEntry(
             key: actor, formID: FormID(0x20), isPersistent: true, record: .actor(record)
@@ -58,6 +63,9 @@ struct AIPackageLinkedPlaceTests {
         ))
         #expect(place.point == SIMD3(100, 0, 0))
         #expect(place.radius == 256)
+        #expect(place.reference == PackagePlaceReference(
+            key: PackageRuntimeFixture.key(Self.post), kind: .actor
+        ))
         #expect(host.fakeStreamer.actors
             .npcTransformCalls == [PackageRuntimeFixture.key(Self.post)])
     }
@@ -69,6 +77,20 @@ struct AIPackageLinkedPlaceTests {
         #expect(places.linkedReference(of: Self.actor, keyword: 0)
             == PackageRuntimeFixture.key(Self.shop))
         #expect(places.linkedReference(of: Self.actor, keyword: 0x51) == nil)
+    }
+
+    /// The chain follows the link without a keyword after the idle time (`XPRD`).
+    @Test func theNextPlaceOfAChainIsTheReferenceLinkedWithoutAKeyword() {
+        #expect(adapter.worlds.packageNextPlace(after: Self.actor) == nil)
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [])
+        )
+        #expect(adapter.worlds.packageNextPlace(after: Self.actor) == PackagePlaceStep(
+            reference: PackagePlaceReference(
+                key: PackageRuntimeFixture.key(Self.shop), kind: .actor
+            ),
+            point: SIMD3(100, 0, 0), seconds: 4
+        ))
     }
 
     @Test func withoutTheLinkThereIsNoPlace() {

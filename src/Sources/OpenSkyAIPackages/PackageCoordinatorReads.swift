@@ -95,7 +95,8 @@ extension PackageOverrideExecution {
     /// The running procedure's destination or centre.
     var runningPlace: SIMD3<Float>? {
         guard let leaf = runner.running.min(by: { $0.key < $1.key })?.value else { return nil }
-        return leaf.setup.setup.destination ?? leaf.setup.setup.center
+        return leaf.machine.place.center ?? leaf.setup.setup.destination
+            ?? leaf.setup.setup.center
     }
 
     /// The first running sandbox machine, if any.

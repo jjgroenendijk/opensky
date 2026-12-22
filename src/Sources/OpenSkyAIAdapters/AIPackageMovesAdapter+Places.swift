@@ -50,25 +50,24 @@ extension AIPackageMovesAdapter {
         public func packagePlace(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
+            let radius = Self.radius(of: location)
+            if
+                let key = placeReference(of: location, actor: actor, aliasQuest: aliasQuest),
+                let point = owner.packageActorPosition(key)
+            {
+                return PackagePlace(
+                    point: point, radius: radius,
+                    reference: PackagePlaceReference(key: key, kind: referenceKind(key))
+                )
+            }
             let point: SIMD3<Float>? = switch location.kind {
             case .nearReference:
                 location.formID
                     .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }
                     .flatMap(Self.placedPosition)
-            case .nearLinkedReference:
-                linkedReference(of: actor, keyword: location.value)
-                    .flatMap(owner.packageActorPosition)
             case .inCell:
                 location.formID.flatMap { cellPoint(of: $0, actor: actor) }
-            case .referenceAlias:
-                aliasQuest
-                    .flatMap {
-                        game.scripts.bridge?.questRuntime?.aliasResolution()
-                            .reference(alias: location.value, in: $0)
-                    }
-                    .flatMap(owner.packageActorPosition)
-                    ?? owner.packageActorPosition(actor)
-            case .nearSelf:
+            case .referenceAlias, .nearSelf:
                 owner.packageActorPosition(actor)
             case .nearPackageStart:
                 game.packages.packageStart(of: actor)?.position
@@ -78,15 +77,74 @@ extension AIPackageMovesAdapter {
             default:
                 nil
             }
-            return point.map { PackagePlace(point: $0, radius: Self.radius(of: location)) }
+            return point.map { PackagePlace(point: $0, radius: radius) }
+        }
+
+        /// The reference a location is near, whose moves the place follows.
+        private func placeReference(
+            of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
+        ) -> ReferenceKey? {
+            switch location.kind {
+            case .nearReference:
+                location.formID
+                    .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }?.key
+            case .nearLinkedReference:
+                linkedReference(of: actor, keyword: location.value)
+            case .referenceAlias:
+                aliasQuest.flatMap {
+                    game.scripts.bridge?.questRuntime?.aliasResolution()
+                        .reference(alias: location.value, in: $0)
+                }
+            default:
+                nil
+            }
+        }
+
+        func referenceKind(_ key: ReferenceKey) -> PackagePlaceReference.Kind {
+            guard key != .player else { return .actor }
+            guard let entry = game.streamer.referenceEntry(key: key) else { return .other }
+            guard let base = entry.placedReference?.base else { return .actor }
+            if PackagePlaceReference.isPlainMarker(base: base) {
+                return .marker
+            }
+            return game.streamer.placedRecords?.recordType(ofBase: base) == "FURN"
+                ? .furniture : .other
+        }
+
+        /// The next reference of a sandbox centre's chain, from the records: a chain may
+        /// leave the loaded cells.
+        func nextPlace(after key: ReferenceKey) -> PackagePlaceStep? {
+            let streamer = game.streamer
+            guard
+                let lookup = streamer.placedRecords,
+                let entry = streamer.referenceEntry(key: key) ?? lookup.entry(for: key),
+                let seconds = Self.details(of: entry)?.patrols.first?.idleTime,
+                let next = linkedReference(from: entry, keyword: 0),
+                let point = owner.packageActorPosition(next)
+                ?? lookup.entry(for: next).flatMap(Self.placedPosition)
+            else { return nil }
+            let reference = PackagePlaceReference(key: next, kind: referenceKind(next))
+            return PackagePlaceStep(reference: reference, point: point, seconds: seconds)
+        }
+
+        private static func details(
+            of entry: RuntimeReferenceEntry
+        ) -> PlacedReferenceDetails? {
+            entry.placedReference?.details ?? entry.placedActor?.details
         }
 
         /// The reference `actor` links to with the `KYWD` `keyword`; 0 is the link without
         /// one. Nil when the actor is not loaded or has no such link.
         func linkedReference(of actor: ReferenceKey, keyword: UInt32) -> ReferenceKey? {
-            let entry = game.streamer.referenceEntry(key: actor)
-            let links = entry?.placedReference?.linkedReferences
-                ?? entry?.placedActor?.details.linkedReferences ?? []
+            game.streamer.referenceEntry(key: actor)
+                .flatMap { linkedReference(from: $0, keyword: keyword) }
+        }
+
+        private func linkedReference(
+            from entry: RuntimeReferenceEntry, keyword: UInt32
+        ) -> ReferenceKey? {
+            let links = entry.placedReference?.linkedReferences
+                ?? entry.placedActor?.details.linkedReferences ?? []
             let wanted = FormID(keyword).nonNull
             guard
                 let link = links.first(where: { $0.keyword == wanted }),
@@ -203,6 +261,14 @@ extension AIPackageMovesAdapter {
 }
 
 extension AIPackageMovesAdapter {
+    func packageReferenceKind(_ reference: ReferenceKey) -> PackagePlaceReference.Kind {
+        places.referenceKind(reference)
+    }
+
+    func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
+        places.nextPlace(after: reference)
+    }
+
     func packagePlace(
         of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
     ) -> PackagePlace? {

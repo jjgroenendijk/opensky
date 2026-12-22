@@ -56,9 +56,13 @@ for example <https://ck.uesp.net/wiki/Find_(Procedure)>. It was checked against 
 input names of the vanilla templates.
 
 A "near linked reference" location, and a target or a patrol start marker that is a linked reference,
-use the link of the actor's own placed record with the right keyword. The place is where the linked
-reference stands now. An actor without that link, or whose linked reference is not loaded, gets no
-place.
+use the link of the actor's own placed record with the right keyword. An actor without that link, or
+whose linked reference is not loaded, gets no place.
+
+The place of a running procedure follows its reference. `PackageCoordinator` reads the position on
+each tick and sends it to the machine as `placed` when it changed. A Travel then asks for a new path
+by the game's two distances, and a [sandbox](sandbox.md) moves its centre. A reference that is
+unloaded leaves the place where it was last.
 
 | Procedure | Behavior |
 | --- | --- |
