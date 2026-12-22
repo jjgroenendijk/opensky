@@ -33,7 +33,7 @@ Playing a file checks the RIFF form type at byte 8:
 
 An effect lasts a fraction of a second. A footstep file is about 26 KB. Streaming it would add a
 queue hop and three buffers of lookahead for nothing. A buffer source removes itself through its
-completion handler, so it is cleaned up in the frame it ends, not left for the source limit.
+completion handler, so it is cleaned up in the frame it ends.
 
 ## Voice
 
@@ -75,9 +75,9 @@ heard. Subtitles and lip sync want time into the line, so this is the right numb
 ## Line finished
 
 The engine reports a source's ID once the source has played to its end and been removed. It is
-reported from one place only, so it means "played out". A source stopped by hand, evicted by the
-source limit, or purged with its cell does not report. That is the point: a subtitle must clear
-when the line ends, not when it is cut off.
+reported from one place only, so it means "played out". A source stopped by hand or purged with its
+cell does not report. That is the point: a subtitle must clear when the line ends, not when it is
+cut off.
 
 ## Dialogue speech
 

@@ -110,6 +110,7 @@ extension GameSession.AudioSteps {
         guard let worldAudio = session.audio.worldAudio else { return }
         var inputs = session.audio.soundMixInputs?() ?? SoundMixInputs()
         inputs.submerged = session.motion.breath.isSubmerged
+        inputs.timeScale = session.effectiveWorldTimeScale
         worldAudio.advanceSoundMix(inputs, seconds: seconds)
         let levels = session.worldSimPaused ? .silent : session.audio.soundDirector?.playback
             .rumbleLevels() ?? .silent

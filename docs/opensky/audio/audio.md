@@ -2,7 +2,7 @@
 type: Subsystem
 title: World audio playback
 description: The AVAudioEngine graph with positional sources and category submixes, how gain,
-  mute, and solo combine, world to listener coordinates, threading, the source budget, gain
+  mute, and solo combine, world to listener coordinates, threading, source cleanup, gain
   ramps, and the per-frame cost.
 tags: [engine, audio, playback, spatial]
 ---
@@ -104,14 +104,11 @@ Three places run code, with one crossing each:
 Main to queue is a start or stop request, with no waiting. Queue to main is one locked "finished"
 flag the tick checks. The main actor never waits for the decode queue.
 
-## Budget and cleanup
+## Cleanup
 
-- At most 8 positional sources play at once. The limit is provisional.
-- Starting a positional source at the limit stops the oldest one first. It is predictable and fits
-  how short effects end anyway. A priority scheme waits for game data.
-- Non-positional sources are outside the limit and the cell purge. A burst of effects never stops
-  the music, and streaming never stops it either: it has no cell. Only an explicit stop, a finished
-  fade-out, a stream that cannot be used, or engine shutdown ends one.
+- A new source never stops another one, and there is no limit on their number, as in the game.
+- Streaming never stops a non-positional source, because it has no cell. Only an explicit stop, a
+  finished fade-out, a stream that cannot be used, or engine shutdown ends one.
 - A source that played its last buffer sets its finished flag, and the next tick removes it.
 - A looping source, such as an ambience bed, rewinds to its first packet at the end of the file
   and keeps going. It never sets the finished flag. A pass that decoded no audio ends the source
@@ -147,12 +144,12 @@ Distance fading is provisional: the inverse model, reference distance 2 m, maxim
 
 The only per-frame audio work on the main thread is one update: push the camera pose, run the tick
 (ramps, retirement, purge), and tick the music director. Decoding never runs there, and the render
-thread runs no OpenSky code. The work is bounded by the 8-source limit: a few scalar updates per
+thread runs no OpenSky code. The work is a few scalar updates per
 source, with no allocation, no file reads, and no decoding.
 
 The budget is 0.5 ms for both the mean and the p95 of this update, about 1.5% of a 33.33 ms frame.
-The fly-path and walk-path gates (`FlyPathGateRealDataTests`, `WalkPathGateRealDataTests`) attach an
-audio engine so the tick really runs, and check this budget. The measured floor, with no live
-sources, is about 35 times under the p95 limit. The rest grows with live sources, which the limit
-caps at 8. So the budget is reasoned headroom over a measured floor. A frame that does no audio work
-records zero.
+The fly-path and walk-path gates (`FlyPathGateRealDataTests`, `WalkPathGateRealDataTests`) attach
+an audio engine so the tick really runs, and check this budget. The measured floor, with no live
+sources, is about 35 times under the p95 limit. The rest grows with live sources, and their number
+has no limit. So the budget is reasoned headroom over a measured floor. A frame that does no audio
+work records zero.

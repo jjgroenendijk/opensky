@@ -226,13 +226,15 @@ extension CombatMotionAdapter {
                 let assets = game.audio.assets,
                 let sounds = game.combatRecords?.soundStore,
                 let sound = attempt({ try sounds.resolveAny(id) }),
-                let path = engine.filePicker.path(for: sound)
+                let play = engine.nextPlay(of: sound)
             else { return }
-            let request = AudioPlayRequest(
-                name: path, category: sound.audioCategory ?? .footsteps, worldPosition: position,
+            var request = AudioPlayRequest(
+                name: play.path, category: sound.audioCategory ?? .footsteps,
+                worldPosition: position,
                 gain: gain, soundCategory: sound.descriptor.category
             )
-            assets.request(path) { result in
+            request.apply(play)
+            assets.request(play.path, rank: play.loadRank) { [request] result in
                 _ = attempt { try engine.playPositional(asset: result.get(), request: request) }
             }
         }

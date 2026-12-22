@@ -157,39 +157,6 @@ struct AgentRenderStateReads {
         EffectReads(owner: self).soundMixState()
     }
 
-    func soundsState() -> AgentJSON {
-        guard let audio = game.gameSession?.worldAudio else { return .null }
-        func place(_ position: SIMD3<Float>?) -> AgentJSON {
-            position.map(AgentJSON.init) ?? .null
-        }
-        let now = audio.playbackClockSeconds
-        return [
-            "running": .bool(audio.isRunning),
-            "playing": .array(audio.sources.map { source in
-                [
-                    "id": .init(source.id),
-                    "file": .string(source.name),
-                    "category": .string(source.category.rawValue),
-                    "position": place(source.placedPosition),
-                    "loops": .bool(source.loops),
-                    "released": .bool(source.released),
-                    "paused": .bool(source.mixPaused),
-                    "seconds": .init(Float(max(now - source.startClockSeconds, 0)))
-                ]
-            }),
-            "started": .array(audio.recentStarts.reversed().map { start in
-                [
-                    "id": .init(start.id),
-                    "file": .string(start.name),
-                    "category": .string(start.category.rawValue),
-                    "position": place(start.worldPosition),
-                    "loops": .bool(start.loops),
-                    "secondsAgo": .init(Float(max(now - start.clockSeconds, 0)))
-                ]
-            })
-        ]
-    }
-
     /// The bone each skin decal on `actor` rides, or `feet` for one without a bone.
     func skinDecalBones(of actor: ReferenceKey) -> [String] {
         let skin = game.effects.skinDecals
@@ -354,12 +321,52 @@ extension AgentRenderStateReads.EffectReads {
             "menuLevel": .init(mix.menuLevel),
             "dialogueLevel": .init(mix.dialogueLevel),
             "musicLevel": .init(mix.musicLevel),
+            "timePitch": .init(mix.timePitch),
             "otherVoicesLevel": .init(engine.voiceMix.othersGain),
             "roles": .object(roles),
             "menuValues": .object(Dictionary(uniqueKeysWithValues: mix.menuValues.map { id, value in
                 let category = mix.categories[id]
                 return (category.map(SoundCategoryMix.menuKey) ?? "\(id)", AgentJSON(value))
             }))
+        ]
+    }
+}
+
+extension AgentRenderStateReads {
+    func soundsState() -> AgentJSON {
+        guard let audio = game.gameSession?.worldAudio else { return .null }
+        func place(_ position: SIMD3<Float>?) -> AgentJSON {
+            position.map(AgentJSON.init) ?? .null
+        }
+        let now = audio.playbackClockSeconds
+        return [
+            "running": .bool(audio.isRunning),
+            "playing": .array(audio.sources.map { source in
+                [
+                    "id": .init(source.id),
+                    "file": .string(source.name),
+                    "category": .string(source.category.rawValue),
+                    "position": place(source.placedPosition),
+                    "loops": .bool(source.loops),
+                    "rate": .init(source.rate),
+                    "gain": .init(source.gain),
+                    "released": .bool(source.released),
+                    "paused": .bool(source.mixPaused),
+                    "seconds": .init(Float(max(now - source.startClockSeconds, 0)))
+                ]
+            }),
+            "started": .array(audio.recentStarts.reversed().map { start in
+                [
+                    "id": .init(start.id),
+                    "file": .string(start.name),
+                    "category": .string(start.category.rawValue),
+                    "position": place(start.worldPosition),
+                    "loops": .bool(start.loops),
+                    "rate": .init(start.rate),
+                    "gain": .init(start.gain),
+                    "secondsAgo": .init(Float(max(now - start.clockSeconds, 0)))
+                ]
+            })
         ]
     }
 }

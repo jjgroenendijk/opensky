@@ -57,4 +57,27 @@ enum OfflineAudioFixture {
         }
         return sums.map { sqrtf($0 / Float(max(frames, 1))) }
     }
+
+    /// Renders `seconds` and returns the time from the first to the last audible sample.
+    static func audibleSeconds(
+        _ engine: WorldAudioEngine, rendering seconds: Double
+    ) throws -> Double {
+        let format = engine.engine.manualRenderingFormat
+        let chunk = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096))
+        var audible: [Int] = []
+        var frames = 0
+        while Double(frames) < seconds * format.sampleRate {
+            let status = try engine.engine.renderOffline(4096, to: chunk)
+            try #require(status == .success)
+            let channel = unsafe try #require(chunk.floatChannelData?[0])
+            for frame in 0 ..< Int(chunk.frameLength) {
+                let sample = unsafe channel[frame]
+                if abs(sample) > 0.005 { audible.append(frames + frame) }
+            }
+            frames += Int(chunk.frameLength)
+        }
+        let first = try #require(audible.first)
+        let last = try #require(audible.last)
+        return Double(last - first) / format.sampleRate
+    }
 }

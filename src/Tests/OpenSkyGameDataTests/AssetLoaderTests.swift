@@ -1,5 +1,6 @@
 // The shared off-main asset loader over an immediate worker and a serial one.
 
+import Foundation
 @testable import OpenSkyGameData
 import Synchronization
 import Testing
@@ -70,6 +71,20 @@ struct AssetLoaderTests {
         loader.evict { _ in true }
         #expect(loader.readyCount == 0)
         #expect(loader.failureCount == 1)
+    }
+
+    /// The queue holds still until every load is posted, so only the priority sets the order.
+    @Test func theSerialWorkerTakesTheMostUrgentLoadFirst() {
+        let counter = LoadCounter()
+        let queue = DispatchQueue(label: "asset-loader-test")
+        queue.suspend()
+        let worker = SerialAssetLoadWorker(queue: queue, load: counter.load)
+        worker.submit("last", priority: .prefetch)
+        worker.submit("later", priority: .background)
+        worker.submit("now", priority: .needed)
+        queue.resume()
+        queue.sync {}
+        #expect(counter.loads.withLock { $0 } == ["now", "later", "last"])
     }
 
     @Test func theSerialWorkerHandsResultsToALaterDrain() async {

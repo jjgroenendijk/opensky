@@ -2,7 +2,7 @@
 // See docs/skyrim/audio/sound-mix.md.
 
 import AVFoundation
-import OpenSkyAudio
+@testable import OpenSkyAudio
 import OpenSkyFormatsESM
 import Testing
 
@@ -75,6 +75,24 @@ struct SoundCategoryMixTests {
         #expect(abs(gain - 0.315) < 0.0001)
         engine.setMenuValue(.nan, categoryKey: "music")
         #expect(abs((engine.soundMix?.level(of: Self.music).gain ?? 0) - 0.63) < 0.0001)
+    }
+
+    /// Slow time changes the pitch of one category and what lies below it, in steps of more
+    /// than 0.05.
+    @Test func slowTimePitchesOnlyTheTimeSensitiveCategory() {
+        let base = Self.mix()
+        var mix = SoundCategoryMix(
+            categories: base.categories, roles: [.timeSensitive: Self.dialogueFade]
+        )
+        var inputs = SoundMixInputs()
+        inputs.timeScale = 0.96
+        mix.advance(inputs, seconds: 0)
+        #expect(mix.pitchMultiplier(of: Self.dialogueFade) == 1)
+        inputs.timeScale = 0.3
+        mix.advance(inputs, seconds: 0)
+        #expect(mix.pitchMultiplier(of: Self.submerged) == 0.3)
+        #expect(mix.pitchMultiplier(of: Self.music) == 1)
+        #expect(mix.pitchMultiplier(of: nil) == 1)
     }
 
     @Test func aMenuFadesThenPausesTheFadeCategory() {

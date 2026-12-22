@@ -10,6 +10,8 @@ nonisolated public struct StartedAudioSource: Equatable, Sendable {
     /// Nil for a sound with no place in the world, such as music.
     public let worldPosition: SIMD3<Float>?
     public let loops: Bool
+    public let rate: Float
+    public let gain: Float
     /// The engine's playback clock when it started.
     public let clockSeconds: Double
 }
@@ -27,7 +29,8 @@ extension WorldAudioEngine {
     func recordStart(of source: ActiveAudioSource) {
         recentStarts.append(StartedAudioSource(
             id: source.id, name: source.name, category: source.category,
-            worldPosition: source.placedPosition, loops: source.loops,
+            worldPosition: source.placedPosition, loops: source.loops, rate: source.rate,
+            gain: source.gain,
             clockSeconds: source.startClockSeconds
         ))
         if recentStarts.count > Self.recentStartLimit {

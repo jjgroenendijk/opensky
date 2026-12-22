@@ -30,6 +30,5 @@ nonisolated struct AudioStatsSnapshot: Equatable, Sendable {
     let enabled: Bool
     let engineRunning: Bool
     let sources: [AudioSourceStatsSnapshot]
-    let sourceCap: Int
     var reverb = ReverbRamp()
 }
