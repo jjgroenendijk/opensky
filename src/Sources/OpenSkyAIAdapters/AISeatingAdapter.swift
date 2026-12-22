@@ -150,6 +150,15 @@ extension AISeatingAdapter {
         return true
     }
 
+    /// The current Energy actor value, as a whole number.
+    public func actorEnergy(_ actor: ReferenceKey) -> Float? {
+        guard
+            let holder = game.actorWorld.actorValueHolder(for: actor),
+            let index = ActorValueIdentity.index(named: "Energy")
+        else { return nil }
+        return game.actorValues.runtime?.value(at: index, on: holder)?.rounded(.towardZero)
+    }
+
     public func furnitureActorTraits(_ actor: ReferenceKey) -> FurnitureActorTraits {
         guard
             let holder = game.actorWorld.actorValueHolder(for: actor),

@@ -55,6 +55,16 @@ struct AIPackageSandboxAdapterTests {
         )])
     }
 
+    @Test func aPackageActorsEnergyIsItsCurrentValueAsAWholeNumber() {
+        #expect(adapter.worlds.packageActorEnergy(Self.actor) == nil)
+        host.fakeActorWorld.actorValueHolderResult = .player
+        let runtime = FakeActorValueRuntimePort()
+        runtime.valueResult = 72.9
+        host.fakeActorValues.runtime = runtime
+        #expect(adapter.worlds.packageActorEnergy(Self.actor) == 72)
+        #expect(runtime.valueCalls.map(\.index) == [2])
+    }
+
     @Test func aPackageActorStandsInItsInterior() {
         #expect(adapter.worlds.packageActorSpace(Self.actor) == nil)
         host.fakeStreamer.cellLocationResult = .interior(FormID(0x40))

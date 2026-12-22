@@ -1,6 +1,7 @@
 // The story world fires story events, drives scenes, and fills the story natives.
 
 import Foundation
+import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsCore
@@ -192,7 +193,9 @@ struct StoryWorldTests {
             CombatActorObservation(key: Self.actor, feet: .zero),
             CombatActorObservation(key: Self.killer, feet: .zero, isDead: true)
         ]
+        host.fakePackages.sandboxPlaceResult = PackagePlace(point: SIMD3(1, 2, 3), radius: 512)
         let frame = try #require(adapter.socialWorlds.socialFrame(partners: []))
+        #expect(frame.actors.first?.talkPlace == SocialTalkPlace(center: [1, 2, 3], radius: 512))
         #expect(frame.actors.map(\.isInScene) == [true, false])
         #expect(frame.actors.map(\.isDead) == [false, true])
         #expect(!frame.isInterior)

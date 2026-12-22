@@ -95,7 +95,7 @@ extension PackageProcedureInputs {
     /// Markers 4, Allow Sitting 5, Allow Wandering 6, Energy 8, Allow Special Furniture 9
     /// (docs/skyrim/ai/sandbox.md).
     private func sandbox() -> PackageSandboxSetup {
-        var sandbox = PackageSandboxSetup(settings: sandboxSettings, start: start)
+        var sandbox = plainSandbox
         sandbox.eats = (number(at: 1) ?? 0) != 0
         sandbox.usesIdleMarkers = (number(at: 4) ?? 1) != 0
         sandbox.sleeps = (number(at: 2) ?? 0) != 0
@@ -104,6 +104,13 @@ extension PackageProcedureInputs {
         sandbox.wanders = (number(at: 6) ?? 1) != 0
         sandbox.usesSpecialFurniture = number(at: 9).map { $0 != 0 } ?? sandbox.sits
         sandbox.energy = min(max(number(at: 8) ?? sandbox.energy, 0), 100)
+        return sandbox
+    }
+
+    /// A sandbox before its inputs are read.
+    private var plainSandbox: PackageSandboxSetup {
+        var sandbox = PackageSandboxSetup(settings: sandboxSettings, start: start)
+        sandbox.energy = min(max(ownEnergy ?? sandbox.energy, 0), 100)
         return sandbox
     }
 
@@ -187,7 +194,7 @@ extension PackageProcedureInputs {
         )
         setup.seed = seed
         if leaf.kind == .sandbox {
-            setup.sandbox = PackageSandboxSetup(settings: sandboxSettings, start: start)
+            setup.sandbox = plainSandbox
         }
         var result = PackageLeafSetup(setup: setup, seat: seat)
         if leaf.kind == .patrol {
