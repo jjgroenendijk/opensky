@@ -5,8 +5,9 @@
 import simd
 
 nonisolated struct StaticCurveFollower: Equatable, Sendable {
-    /// The curve as points placed along it, on the ground plane.
-    let points: [SIMD2<Float>]
+    /// The curve as points placed along it. Height counts in the closest
+    /// point and in lengths along the curve; the walker's own distance and heading are flat.
+    let points: [SIMD3<Float>]
     /// The walker's radius, R in the blend weight d / (2R).
     let radius: Float
     /// The segment, from `points[segment]` to the next point, that holds the closest point.
@@ -21,7 +22,7 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
     /// How far along the curve the fallback chord reaches.
     static let chordLength: Float = 10
 
-    init(points: [SIMD2<Float>], radius: Float) {
+    init(points: [SIMD3<Float>], radius: Float) {
         self.points = points
         self.radius = max(radius, 1)
     }
@@ -33,10 +34,10 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
         let distance: Float
     }
 
-    mutating func steer(from feet: SIMD2<Float>) -> Steer {
+    mutating func steer(from feet: SIMD3<Float>) -> Steer {
         guard points.count >= 2 else {
             let toEnd = (points.last ?? feet) - feet
-            return Steer(direction: Self.unit(toEnd), distance: simd_length(toEnd))
+            return Steer(direction: Self.unit(toEnd), distance: Self.flatLength(toEnd))
         }
         var closest = Self.closest(on: segment, from: along, of: points, to: feet)
         while closest.along >= 1, segment + 2 < points.count {
@@ -53,7 +54,7 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
             }
         }
         along = closest.along
-        let distance = closest.distance
+        let distance = Self.flatLength(feet - closest.point)
         let tangent = Self.unit(points[segment + 1] - points[segment])
         let last = points[points.count - 1]
         let target = point(along: distance, from: (segment, closest.along))
@@ -71,17 +72,17 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
         }
         let weight = min(max(distance / (2 * radius), 0), 1)
         let blended = toTarget * weight + curveDirection * (1 - weight)
-        return Steer(direction: Self.unit(blended), distance: distance)
+        return Steer(direction: Self.unit(SIMD3(blended, 0)), distance: distance)
     }
 
     /// The point `length` further along the curve from `start`, and whether it lies
     /// before the last point.
     private func point(
         along length: Float, from start: (segment: Int, along: Float)
-    ) -> (point: SIMD2<Float>, beforeEnd: Bool) {
+    ) -> (point: SIMD3<Float>, beforeEnd: Bool) {
         var index = start.segment
         var remaining = length
-        var from = simd_mix(points[index], points[index + 1], SIMD2(repeating: start.along))
+        var from = simd_mix(points[index], points[index + 1], SIMD3(repeating: start.along))
         while index + 1 < points.count {
             let end = points[index + 1]
             let left = simd_distance(from, end)
@@ -99,13 +100,13 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
     /// A point on one segment: where it is, its fraction along the segment, and its
     /// distance from the walker.
     private struct CurvePoint {
-        let point: SIMD2<Float>
+        let point: SIMD3<Float>
         let along: Float
         let distance: Float
     }
 
     private static func closest(
-        on segment: Int, from first: Float, of points: [SIMD2<Float>], to feet: SIMD2<Float>
+        on segment: Int, from first: Float, of points: [SIMD3<Float>], to feet: SIMD3<Float>
     ) -> CurvePoint {
         let start = points[segment]
         let span = points[segment + 1] - start
@@ -116,8 +117,23 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
         return CurvePoint(point: point, along: along, distance: simd_distance(point, feet))
     }
 
-    private static func unit(_ vector: SIMD2<Float>) -> SIMD2<Float> {
-        let length = simd_length(vector)
-        return length > 0 ? vector / length : .zero
+    /// The length of the curve from the closest point to the end.
+    var remaining: Float {
+        guard points.indices.contains(segment + 1) else { return 0 }
+        let here = simd_mix(points[segment], points[segment + 1], SIMD3(repeating: along))
+        let later = zip(points[(segment + 1)...], points[(segment + 2)...])
+        return later.reduce(simd_distance(here, points[segment + 1])) {
+            $0 + simd_distance($1.0, $1.1)
+        }
+    }
+
+    private static func flatLength(_ vector: SIMD3<Float>) -> Float {
+        simd_length(SIMD2(vector.x, vector.y))
+    }
+
+    /// The flat unit direction of `vector`.
+    private static func unit(_ vector: SIMD3<Float>) -> SIMD2<Float> {
+        let length = flatLength(vector)
+        return length > 0 ? SIMD2(vector.x, vector.y) / length : .zero
     }
 }

@@ -62,6 +62,7 @@ extension NPCMover {
             )
         else { return false }
         path = replacement
+        pathStart = controller.feetPosition
         waypointIndex = 0
         startTurn = .unchecked
         state = .moving
