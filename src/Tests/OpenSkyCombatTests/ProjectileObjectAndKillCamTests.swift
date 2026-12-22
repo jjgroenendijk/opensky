@@ -1,4 +1,4 @@
-// An arrow damages the destructible object it strikes, and a shot that passes the kill
+// An arrow or a spell damages the destructible object it strikes, and a shot that passes the kill
 // cam's release check turns toward its target.
 
 @testable import OpenSkyCombat
@@ -6,6 +6,7 @@
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+@testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import simd
 import Testing
@@ -48,6 +49,29 @@ struct ProjectileObjectAndKillCamTests {
         runtime.fire(Self.shot(profile: Self.flatProfile()))
         Self.advance(runtime, seconds: 2)
         #expect(world.objectDamage[barrel] == 15)
+    }
+
+    /// docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles: a spell without an
+    /// explosion deals its health damage, 25 + 10 x 0.5.
+    @Test func aSpellDamagesTheObjectItsProjectileStrikes() {
+        let world = FakeProjectileWorld()
+        let barrel = FormID(0x0002_0000)
+        world.wall = FakeProjectileWorld.Wall(x: 800, reference: barrel)
+        var payload = SpellPayload(
+            spell: .plugin(name: "base.esm", objectID: 0x0230), sourcePlugin: "Base.esm",
+            caster: .player,
+            entries: [
+                MagicItemEffect(effect: FormID(0x800), magnitude: 25, area: 0, duration: 0),
+                MagicItemEffect(effect: FormID(0x801), magnitude: 10, area: 0, duration: 0),
+                MagicItemEffect(effect: FormID(0x802), magnitude: 99, area: 0, duration: 0)
+            ],
+            isHostile: true, ignoresResistance: false, projectile: FormID(0x0020), name: "Bolt"
+        )
+        payload.objectHealthShares = [1, 0.5, 0]
+        let runtime = Self.runtime(world: world)
+        runtime.fire(ProjectileShot(profile: Self.flatProfile(), payload: .spell(payload)))
+        Self.advance(runtime, seconds: 2)
+        #expect(world.objectDamage[barrel] == 30)
     }
 
     /// A shot that passes the kill cam's release check turns toward the target, by at

@@ -65,6 +65,14 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     public var causesPain = true
     /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
     public var keywordForms: [ReferenceKey] = []
+    /// Per entry, the part of its magnitude that a struck destructible object takes.
+    public var objectHealthShares: [Float] = []
+
+    /// The damage a destructible object takes when this spell's projectile strikes it. See
+    /// docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles.
+    public var destructionDamage: Float {
+        zip(entries, objectHealthShares).reduce(0) { $0 + $1.0.magnitude * $1.1 }
+    }
 
     public var source: ActiveEffectSource {
         ActiveEffectSource(kind: .spell, record: spell)
@@ -91,6 +99,7 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
         payload.sendsHitEvent = sendsHitEvent
         payload.skipsAreaSearch = skipsAreaSearch
         payload.causesPain = causesPain
+        payload.objectHealthShares = objectHealthShares
         return payload
     }
 

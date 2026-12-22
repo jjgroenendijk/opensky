@@ -75,6 +75,14 @@ struct SpellPayloadDualCastTests {
         #expect(payload.launchedImpactDataSet == FormID(0x960))
     }
 
+    @Test func aDualCastKeepsTheSharesAnObjectTakes() {
+        var payload = Self.payload()
+        payload.objectHealthShares = [1]
+        #expect(payload.destructionDamage == 10)
+        payload = payload.dualCast(payload.entries.map { $0.scalingMagnitude(by: 2) })
+        #expect(payload.destructionDamage == 20)
+    }
+
     @Test func aChainExplosionSkipsTheAreaSearch() {
         var payload = Self.payload()
         let bystander = MeleeTarget(
