@@ -256,11 +256,17 @@ extension AudioCoordinatorTests {
         #expect(inHead.isInPlayersHead && !inHead.lipSync && !inHead.checksRange)
         #expect(audio.voicePosition(of: talker, options: inHead) == nil)
 
-        #expect(!audio.isLoadingLine(talker))
+        #expect(!audio.isSpeaking(talker))
         var loading = Self.playingChannel("g.fuz", played: 0, audioDelay: 0)
         loading.isWaiting = true
         audio.speech.channels[talker] = loading
-        #expect(audio.isLoadingLine(talker))
+        #expect(audio.isSpeaking(talker), "a line that loads counts")
+
+        var finishes = 0
+        audio.speech.channels[talker]?.finished = { finishes += 1 }
+        audio.speak(["h.fuz"], speaker: talker, options: inHead)
+        #expect(audio.speechReadout.ended.map(\.reason) == ["overlapped"])
+        #expect(finishes == 0, "the end fragment of the old line does not run")
     }
 
     /// With no engine the audio cannot start, so the line waits and nothing breaks.
