@@ -18,8 +18,8 @@ public final class ScriptPartState {
     public var pathWaits = ScriptPathWaits()
     /// `PathToReference` answers the scheduler has not taken yet.
     var pathWaitAnswers: [UInt64: Bool] = [:]
-    /// The bodies a `Reset` fades out.
-    public var bodyFades = BodyFadeOuts()
+    /// The bodies a `Reset` fades out, and the new ones that fade in.
+    public var bodyFades = BodyFades()
     /// The session's weather. The composition root sets it, so the host stays port-only.
     public var weather: () -> WeatherSystem? = { nil }
     /// The bridge `makeBridge` built; the script port shows it only as a port.

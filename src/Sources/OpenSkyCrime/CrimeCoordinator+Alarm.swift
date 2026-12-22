@@ -70,6 +70,7 @@ extension CrimeCoordinator {
         actorFirstStrikes = actorFirstStrikes.filter { $0.target != victim }
         alarm.crimes = alarm.crimes.filter { $0.value.victim != victim }
         endAlert(of: victim)
+        dropHeldCrimes(against: victim)
     }
 }
 
@@ -246,6 +247,12 @@ extension CrimeCoordinator {
             }) {
                 owner.pendingReports[index].faction = faction
             }
+            if
+                crime.criminal == .player,
+                let index = owner.heldCrimes.firstIndex(of: crime.held)
+            {
+                owner.heldCrimes[index].faction = faction
+            }
         }
 
         /// An NPC criminal that is not fighting runs from the guard.
@@ -382,6 +389,9 @@ extension CrimeCoordinator.AlarmSteps {
             owner.pendingReports.removeAll {
                 $0.faction == crime.faction && $0.gold == crime.gold && $0.victim == crime
                     .victim
+            }
+            if crime.criminal == .player {
+                owner.dropHeldCrime(crime.held)
             }
             owner.alarm.crimes[id] = nil
         }

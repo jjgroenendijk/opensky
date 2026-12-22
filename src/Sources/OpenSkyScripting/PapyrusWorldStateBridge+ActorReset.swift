@@ -36,6 +36,9 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
                 return
             }
         }
+        if target == nil {
+            bridge.natives.actor.fadeBodyBackIn?(key)
+        }
         resetNow(key, to: target)
     }
 
@@ -57,6 +60,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         if staysDead {
             liftBody(of: key, death: death)
         } else {
+            countDeathsAfterReset(key, wasCounted: death?.isDead == true)
             reviveForReset(key)
         }
         if let target {
@@ -75,14 +79,33 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         bridge.write(death.erased, for: key)
     }
 
+    /// `GetDeadCount` counts the dead, so the revival itself takes one death away. Only a
+    /// Unique base loses one death, also when the actor lived; any other base loses none.
+    private func countDeathsAfterReset(_ key: ReferenceKey, wasCounted: Bool) {
+        guard
+            let base = bridge.baseObject(of: key),
+            let flags = bridge.menus?.recordFlags(ofBase: base)
+        else { return }
+        let change: Float = (wasCounted ? 1 : 0) - (flags.contains(.unique) ? 1 : 0)
+        guard change != 0 else { return }
+        let name = ScriptedStateName.deadCountChange
+        bridge.updateScriptedState(of: key) { state in
+            let total = (state.value(name) ?? 0) + change
+            state.setValue(name, total == 0 ? nil : total)
+        }
+    }
+
     /// Heals only Health, and builds the inventory again from the record. A living actor
-    /// goes through it too. The enable state stays.
+    /// goes through it too, and its fight goes on. The enable state stays.
     private func reviveForReset(_ key: ReferenceKey) {
         let store = bridge.worldState
-        stopActorCombat(key)
         bridge.natives.actor.forgetCrimes?(key)
         bridge.natives.actor.ragdollRuntime?()?.removeRagdoll(key)
         dispelForReset(key)
+        if var level = bridge.referenceState(for: key)?.transform, level.tilt != .zero {
+            level.tilt = .zero
+            bridge.write(level.erased, for: key)
+        }
         for kind in [WorldStateComponentKind.death, .deletion, .combat, .inventory, .itemCopies] {
             store.reset(kind, for: key)
         }

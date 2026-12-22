@@ -25,6 +25,8 @@ public struct PapyrusActorNatives {
     /// Fades a loaded body out and then runs the closure. False for an actor that is not
     /// loaded; the closure does not run then.
     public var fadeOutBody: ((ReferenceKey, @escaping () -> Void) -> Bool)?
+    /// Drops the closure of a body that fades out, and fades the actor in again.
+    public var fadeBodyBackIn: ((ReferenceKey) -> Void)?
     /// Whether a boss reference is enabled, with its enable parents, for the boss check
     /// of a location. Nil counts every boss as enabled.
     public var isBossEnabled: ((ReferenceKey) -> Bool)?

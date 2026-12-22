@@ -97,22 +97,14 @@ extension RuntimeStateReferenceMotionAdapter {
             store: ObjectIdentifier(worldState),
             streamer: ObjectIdentifier(game.streamer),
             cells: game.streamer.residentCellLocations,
-            deaths: worldState.revision(of: [.death])
+            deaths: worldState.revision(of: [.death, .scriptedState])
         )
         return state.conditionCaches.deaths.value(for: key) {
-            var view = DeathView()
-            for key in worldState.sortedDirtyKeys() {
-                guard worldState.component(ActorDeathState.self, for: key)?.isDead == true else {
-                    continue
-                }
-                view.dead.insert(key)
+            DeathView(worldState: worldState) { key in
                 let entry = game.streamer.referenceEntry(key: key)
                     ?? game.streamer.pluginPlacement(of: key)?.entry
-                if let base = entry?.placedActor?.base {
-                    view.counts[base, default: 0] += 1
-                }
+                return entry?.placedActor?.base
             }
-            return view
         }
     }
 

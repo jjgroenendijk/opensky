@@ -1,4 +1,4 @@
-// Fades a dead body out before a script's `Reset` moves it.
+// Fades a dead body out before a script's `Reset` moves it, and its new body in.
 
 import OpenSkyFormatsESM
 import OpenSkyRendering
@@ -19,13 +19,17 @@ struct ScriptBodyFadeAdapter {
 
     func fill(bridge: PapyrusWorldStateBridge) {
         bridge.natives.actor.fadeOutBody = { [weak game = self.game, state] body, finish in
-            guard game?.streamer.referenceEntry(key: body) != nil else { return false }
-            state.bodyFades.start(body, finish: finish)
+            guard
+                let game,
+                let entry = game.streamer.referenceEntry(key: body) else { return false }
+            let faded = game.gameSession?.instancePoses.fades[entry.formID.rawValue] ?? 0
+            state.bodyFades.fadeOut(body, opacity: 1 - faded, finish: finish)
             return true
         }
+        bridge.natives.actor.fadeBodyBackIn = { [state] in state.bodyFades.fadeBackIn($0) }
     }
 
-    /// The ends run last, so the new place shows without a fade.
+    /// The ends run last, so a body moves only after the frame that hides it.
     func advance(by delta: Float) {
         guard !state.bodyFades.isEmpty else { return }
         let streamer = game.streamer

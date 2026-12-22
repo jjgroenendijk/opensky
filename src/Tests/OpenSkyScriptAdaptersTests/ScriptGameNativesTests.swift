@@ -89,7 +89,16 @@ struct ScriptGameNativesTests {
         #expect(taken)
         fades.advance(by: 0.25)
         #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 0.5])
+        bridge.natives.actor.fadeBodyBackIn?(Self.actor)
+        let again = fadeOut(Self.actor) { ends += 1 }
+        #expect(again)
+        fades.advance(by: 0.5)
+        #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 1])
+        #expect(ends == 0)
         fades.advance(by: 0.25)
+        #expect(ends == 1)
+        fades.advance(by: 0.5)
+        fades.advance(by: 0.5)
         #expect(session.instancePoses.bodyFades.isEmpty)
         #expect(ends == 1)
     }

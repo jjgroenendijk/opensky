@@ -68,24 +68,23 @@ value, never a zero.
 
 ## Reset
 
-`Reset` on an actor does its work inside the call, except for a loaded dead body with a target. It does not read the respawn flags, the
-encounter zone, or quest items, so it is separate from the [cell reset](../world/cell-reset.md).
+`Reset` on an actor does its work inside the call, except for a loaded dead body with a target. It
+does not read the respawn flags, the encounter zone, or quest items, so it is separate from the
+[cell reset](../world/cell-reset.md). The rules are on
+[the Skyrim page](../../skyrim/world/cell-reset.md#a-script-reset-of-one-actor).
 
-- The actor lives again with full Health. Its other actor values keep their damage.
-- Its stored inventory is dropped, so the next read builds the inventory and the outfit from the
-  record. Its stored level roll is dropped too, but not when a dead actor goes to a target.
-- The fight ends, the stored hostility goes, and the crimes against it are forgotten. The player's
-  bounty stays.
-- Timed effects of spells, potions, and enchantments are dispelled. Abilities, diseases, addictions,
-  and worn enchantments stay.
-- Without a target it goes to its editor position, rotation, and cell. An actor that is not
-  persistent does so only when its editor cell is loaded.
-- With a target it takes the target's position and keeps its rotation. A dead actor also goes to the
-  target's cell. A loaded body first fades out for 0.5 seconds. The script goes
-  on at once. A body that leaves the loaded cells moves at that moment.
-- An ash pile stays and keeps its link to the actor. A [cell reset](../world/cell-reset.md) of the
-  actor disables and deletes the pile.
-- An actor with the "Starts Dead" flag stays dead, keeps its inventory, and only moves.
+- Dropping the stored inventory, death, and hostility gives the actor its first state: the next read
+  builds the inventory and the outfit from the record. The stored level roll is dropped too, but not
+  when a dead actor goes to a target.
+- `CrimeCoordinator.forgetCrimes` drops the crimes against the actor. `heldCrimes` tells whether a
+  faction still holds another crime of the player. If not, the player is no longer its enemy.
+- `GetDeadCount` counts the actors that are dead now. `deadCountChange` in the actor's script state
+  holds the difference that a `Reset` makes. Example: a bandit dies and is reset. Its base is not
+  Unique, so the change is +1 and the count stays 1.
+- `BodyFades` runs the fade of a loaded body. It moves the body in the update after the one that hid
+  it, and then fades the new body in once it is loaded.
+- An ash pile keeps its link to the actor. A write of the actor's enable state also goes to the
+  pile. A [cell reset](../world/cell-reset.md) of the actor disables and deletes the pile.
 
 On another object, `Reset` drops its moves, or takes the target's position and keeps its rotation.
 

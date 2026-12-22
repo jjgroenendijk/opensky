@@ -228,22 +228,137 @@ extension PapyrusNativeActorResetTests {
         #expect(actor.transform?.position == Self.goal)
     }
 
-    @Test func aFadeEndsAfterItsTimeOrWhenTheBodyUnloads() {
-        let bodies = [ReferenceKey.generated(1), .generated(2)]
-        var ended: [ReferenceKey] = []
-        var fades = BodyFadeOuts()
-        for body in bodies {
-            fades.start(body) { ended.append(body) }
+    /// Without a target a second `Reset` works at once, and the fade turns round.
+    @Test func aResetWithoutATargetTurnsTheFadeRound() throws {
+        let actor = try Actor()
+        var turned: [ReferenceKey] = []
+        actor.session.bridge.natives.actor.fadeOutBody = { _, _ in true }
+        actor.session.bridge.natives.actor.fadeBodyBackIn = { turned.append($0) }
+        actor.kill()
+        _ = actor.reset(to: actor.target)
+        #expect(turned.isEmpty)
+        _ = actor.reset()
+        #expect(turned == [actor.key])
+        #expect(actor.component(ActorDeathState.self) == nil)
+        #expect(actor.transform?.position == .zero)
+    }
+
+    /// The count of the dead loses the actor, so only a Unique base really loses a death.
+    @Test func onlyAUniqueBaseLosesADeath() throws {
+        let unique: [(isDead: Bool, change: Float?)] = [(true, nil), (false, -1)]
+        for (isDead, change) in unique {
+            #expect(try Self.deathCountChange(flags: .unique, isDead: isDead) == change)
         }
-        for end in fades.advance(by: 0.25, isLoaded: { $0 == bodies[0] }) {
+        #expect(try Self.deathCountChange(flags: [], isDead: true) == 1)
+        #expect(try Self.deathCountChange(flags: [], isDead: false) == nil)
+    }
+
+    private static func deathCountChange(flags: ActorBase.Flags, isDead: Bool) throws -> Float? {
+        let actor = try Actor()
+        let menus = FakeMenuBridge()
+        menus.flags = flags
+        actor.session.bridge.ports.menus = menus
+        if isDead {
+            actor.kill()
+        }
+        _ = actor.reset()
+        return actor.session.bridge.scriptedState(of: actor.key)
+            .value(ScriptedStateName.deadCountChange)
+    }
+
+    @Test func aStartsDeadActorChangesNoDeathCount() throws {
+        let actor = try Actor(startsDead: true)
+        let menus = FakeMenuBridge()
+        menus.flags = .unique
+        actor.session.bridge.ports.menus = menus
+        actor.kill()
+        _ = actor.reset()
+        let state = actor.session.bridge.scriptedState(of: actor.key)
+        #expect(state.value(ScriptedStateName.deadCountChange) == nil)
+    }
+
+    @Test func anAshPileIsDisabledAndEnabledWithItsActor() throws {
+        let actor = try Actor()
+        let store = actor.session.worldState
+        let pile = ReferenceKey.generated(7)
+        actor.session.bridge.updateScriptedState(of: actor.key) { $0.setForm("ashPile", pile) }
+        for (function, state) in [
+            ("Disable", ReferenceEnableState.disabled), ("Enable", .enabled)
+        ] {
+            _ = actor.registry.invoke(PapyrusWorldFixture.methodCall(
+                "ObjectReference", function,
+                receiver: actor.session.world.objectHandle(for: actor.key),
+                arguments: [.boolean(false)]
+            ))
+            #expect(store.component(ReferenceEnableState.self, for: actor.key) == state)
+            #expect(store.component(ReferenceEnableState.self, for: pile) == state)
+        }
+    }
+}
+
+@MainActor
+struct BodyFadesTests {
+    private static let body = ReferenceKey.generated(1)
+    private static let other = ReferenceKey.generated(2)
+
+    private static func run(
+        _ fades: inout BodyFades, by delta: Float, loaded: Set<ReferenceKey> = [body, other]
+    ) {
+        for end in fades.advance(by: delta, isLoaded: { loaded.contains($0) }) {
             end()
         }
-        #expect(ended == [bodies[1]])
-        #expect(fades.amounts == [bodies[0]: 0.5])
-        for end in fades.advance(by: 0.25, isLoaded: { _ in true }) {
-            end()
-        }
-        #expect(ended == [bodies[1], bodies[0]])
+    }
+
+    @Test func aBodyMovesInTheUpdateAfterItIsGoneAndFadesIn() {
+        var ends = 0
+        var fades = BodyFades()
+        fades.fadeOut(Self.body, opacity: 1) { ends += 1 }
+        Self.run(&fades, by: 0.25)
+        #expect(fades.amounts == [Self.body: 0.5])
+        Self.run(&fades, by: 0.25)
+        #expect(fades.amounts == [Self.body: 1])
+        #expect(ends == 0)
+        Self.run(&fades, by: 0.25)
+        #expect(ends == 1)
+        #expect(fades.amounts == [Self.body: 1])
+        // The new body is not built yet.
+        Self.run(&fades, by: 0.25, loaded: [])
+        #expect(fades.amounts == [Self.body: 1])
+        Self.run(&fades, by: 0.25)
+        #expect(fades.amounts == [Self.body: 0.5])
+        Self.run(&fades, by: 0.25)
+        Self.run(&fades, by: 0.25)
         #expect(fades.isEmpty)
+        #expect(ends == 1)
+    }
+
+    @Test func aBodyThatUnloadsEndsAtOnce() {
+        var ended: [ReferenceKey] = []
+        var fades = BodyFades()
+        for body in [Self.body, Self.other] {
+            fades.fadeOut(body, opacity: 1) { ended.append(body) }
+        }
+        Self.run(&fades, by: 0.25, loaded: [Self.body])
+        #expect(ended == [Self.other])
+        #expect(fades.amounts == [Self.body: 0.5])
+    }
+
+    @Test func aFadeStartsAtThePresentOpacityAndCanTurnRound() {
+        var ends: [Int] = []
+        var fades = BodyFades()
+        fades.fadeOut(Self.body, opacity: 0.5) { ends.append(1) }
+        #expect(fades.amounts == [Self.body: 0.5])
+        Self.run(&fades, by: 0.25)
+        #expect(fades.amounts == [Self.body: 0.75])
+        // A second target changes only the end.
+        fades.fadeOut(Self.body, opacity: 1) { ends.append(2) }
+        #expect(fades.amounts == [Self.body: 0.75])
+        fades.fadeBackIn(Self.body)
+        #expect(fades.amounts == [Self.body: 0.75])
+        Self.run(&fades, by: 0.5)
+        #expect(fades.amounts == [Self.body: 0])
+        #expect(ends.isEmpty)
+        fades.fadeBackIn(Self.other)
+        #expect(fades.amounts[Self.other] == nil)
     }
 }
