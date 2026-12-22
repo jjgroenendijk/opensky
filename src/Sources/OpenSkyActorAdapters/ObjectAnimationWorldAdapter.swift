@@ -66,6 +66,7 @@ public final class ObjectAnimationWorldAdapter {
     public var sequenceDoors: () -> [CellSequenceDoor] = { [] }
     public var nodeAnimations: () -> [CellNodeAnimation] = { [] }
     public var attachedReferences: () -> [CellAttachedReference] = { [] }
+    private var follower = AttachedReferenceFollower()
     public private(set) var attachedMoves: [UInt32: AttachedReferenceMove] = [:]
 
     public init(game: any ObjectAnimationWorldHosts) {
@@ -75,13 +76,16 @@ public final class ObjectAnimationWorldAdapter {
     func advance(_ delta: Float) {
         objects.sync()
         objects.tick(deltaTime: delta)
-        game.streamer.poseMovingCollision { [objects] in objects.boneMatrices(of: $0) }
         run(doors.sync())
         run(doors.tick(deltaTime: delta))
         flagOpenDoors()
         game.nodeControllers.sync()
         game.nodeControllers.tick(deltaTime: delta)
         moveAttachedReferences()
+        game.streamer.poseMovingCollision(
+            bones: { [objects] in objects.boneMatrices(of: $0) },
+            childMove: { [attachedMoves] in attachedMoves[$0]?.delta }
+        )
         trapContact.advanceTrapContact(delta)
         guard let scheduler = game.scripts.runtime?.scheduler else { return }
         for (token, fired) in pendingAnswers
@@ -95,7 +99,7 @@ public final class ObjectAnimationWorldAdapter {
     /// parent's graph or its node controllers.
     private func moveAttachedReferences() {
         guard let session = game.gameSession else { return }
-        let moves = AttachedReferenceFollower.moves(attachedReferences()) { [objects, game] in
+        let moves = follower.moves(attachedReferences()) { [objects, game] in
             objects.bone(of: $0, named: $1)?.model
                 ?? game.nodeControllers.posedNode(of: $0, named: $1)
         }

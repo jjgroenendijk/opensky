@@ -25,7 +25,7 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
             guard
                 let parentID = child.details.links["XATR"], let parent = byID[parentID],
                 let path = bases[parent.base.rawValue]?.modelPath,
-                let rest = attachNodeRest(modelPath: path, name: node)
+                hasAttachNode(modelPath: path, name: node)
             else { return nil }
             return CellAttachedReference(
                 child: child.formID.rawValue,
@@ -34,8 +34,7 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                 parentPlacement: MatrixMath.placement(
                     position: parent.placement.position, rotation: parent.placement.rotation,
                     scale: parent.scale
-                ),
-                nodeRest: rest
+                )
             )
         }
     }
@@ -52,38 +51,34 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
         return settings.nodeName
     }
 
-    /// The first node named `name` (any case) in the mesh, in the model frame at rest.
-    func attachNodeRest(modelPath: String, name: String) -> float4x4? {
+    /// Whether the mesh has a node named `name` (any case).
+    func hasAttachNode(modelPath: String, name: String) -> Bool {
         guard
             let fileSystem = owner.fileSystem,
-            let key = attempt({ try owner.meshes.meshKey(for: modelPath) }) else { return nil }
+            let key = attempt({ try owner.meshes.meshKey(for: modelPath) }) else { return false }
         let cacheKey = key + "|" + name.lowercased()
-        if let known = owner.caches.attachNodeRests[cacheKey] {
+        if let known = owner.caches.attachNodeMeshes[cacheKey] {
             return known
         }
         let hierarchy = attempt { try NIFFile(data: fileSystem.contents(forPath: key)) }
             .flatMap { file in attempt { try file.nodeHierarchy() } }
-        let rest = hierarchy.flatMap { hierarchy in
-            hierarchy.names.keys.sorted()
-                .first { hierarchy.names[$0]?.caseInsensitiveCompare(name) == .orderedSame }
-                .flatMap { hierarchy.worldTransforms[$0] }
-        }
-        owner.caches.attachNodeRests[cacheKey] = .some(rest)
-        return rest
+        let isFound = hierarchy?.names.values
+            .contains { $0.caseInsensitiveCompare(name) == .orderedSame } ?? false
+        owner.caches.attachNodeMeshes[cacheKey] = isFound
+        return isFound
     }
 
     /// The attached children whose collision moves with their parent's attach node: the
-    /// parent is a graph object whose rig moves that node. Keyed by child, with the
-    /// parent and the rig part.
+    /// parent is a graph object whose rig moves that node. Child to parent.
     func attachedCollision(
         refs: [PlacedReference], sources: [FormID: MovingCollisionSource]
-    ) -> [FormID: (parent: FormID, part: Int)] {
+    ) -> [FormID: FormID] {
         attachedReferences(in: refs).reduce(into: [:]) { result, attachment in
             let parent = FormID(attachment.parent)
-            guard let part = sources[parent]?.movingParts?.part(named: attachment.node) else {
+            guard sources[parent]?.movingParts?.part(named: attachment.node) != nil else {
                 return
             }
-            result[FormID(attachment.child)] = (parent, part)
+            result[FormID(attachment.child)] = parent
         }
     }
 }

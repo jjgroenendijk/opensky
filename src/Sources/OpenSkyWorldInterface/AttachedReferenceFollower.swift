@@ -11,24 +11,18 @@ nonisolated public struct CellAttachedReference: Equatable, Sendable {
     public let node: String
     /// The parent's placement, which the node's model-frame transforms are relative to.
     public let parentPlacement: float4x4
-    /// The node in the parent's model frame at rest, where the child was placed.
-    public let nodeRest: float4x4
 
-    public init(
-        child: UInt32, parent: UInt32, node: String,
-        parentPlacement: float4x4, nodeRest: float4x4
-    ) {
+    public init(child: UInt32, parent: UInt32, node: String, parentPlacement: float4x4) {
         self.child = child
         self.parent = parent
         self.node = node
         self.parentPlacement = parentPlacement
-        self.nodeRest = nodeRest
     }
 
-    /// The world move of the child when the node stands at `posedNode` in the model frame.
-    /// The child keeps its place relative to the node, as when it attached at rest.
-    public func childDelta(posedNode: float4x4) -> float4x4 {
-        parentPlacement * posedNode * nodeRest.inverse * parentPlacement.inverse
+    /// The world move of the child when the node goes from `attachedNode`, its pose when the
+    /// child attached, to `posedNode`, both in the model frame.
+    public func childDelta(attachedNode: float4x4, posedNode: float4x4) -> float4x4 {
+        parentPlacement * posedNode * attachedNode.inverse * parentPlacement.inverse
     }
 }
 
@@ -44,20 +38,40 @@ nonisolated public struct AttachedReferenceMove: Equatable, Sendable {
     }
 }
 
-nonisolated public enum AttachedReferenceFollower {
+/// Remembers each child's node pose from the first frame both sides are loaded, so the child
+/// keeps its placed position then, whatever pose the parent's animation is in.
+nonisolated public struct AttachedReferenceFollower: Sendable {
+    private struct Attached {
+        let reference: CellAttachedReference
+        let node: float4x4
+    }
+
+    private var attached: [UInt32: Attached] = [:]
+
+    public init() {}
+
     /// Each child whose parent's node is posed now. A parent that poses no such node,
-    /// such as one that is not animated, leaves its children where they were placed.
-    public static func moves(
+    /// such as one that is not animated, leaves its children where they were placed. A
+    /// child missing from `attachments` lets go, and attaches anew when it is back.
+    public mutating func moves(
         _ attachments: [CellAttachedReference],
         posedNode: (_ parent: UInt32, _ node: String) -> float4x4?
     ) -> [UInt32: AttachedReferenceMove] {
         var moves: [UInt32: AttachedReferenceMove] = [:]
+        var held: [UInt32: Attached] = [:]
         for attachment in attachments {
             guard let posed = posedNode(attachment.parent, attachment.node) else { continue }
+            var hold = Attached(reference: attachment, node: posed)
+            if let known = attached[attachment.child], known.reference == attachment {
+                hold = known
+            }
+            held[attachment.child] = hold
             moves[attachment.child] = AttachedReferenceMove(
-                parent: attachment.parent, delta: attachment.childDelta(posedNode: posed)
+                parent: attachment.parent,
+                delta: attachment.childDelta(attachedNode: hold.node, posedNode: posed)
             )
         }
+        attached = held
         return moves
     }
 }

@@ -130,13 +130,19 @@ struct ActorAdapterPartsTests {
         objects.attachedReferences = {
             [CellAttachedReference(
                 child: 0x21, parent: 0x10, node: "REF_ATTACH_NODE",
-                parentPlacement: matrix_identity_float4x4, nodeRest: matrix_identity_float4x4
+                parentPlacement: matrix_identity_float4x4
             )]
         }
+        // The node is off its rest pose when the child attaches, so the child stays put.
+        objects.advance(0.1)
+        let attached = try #require(session.instancePoses.attachedMoves[0x21])
+        #expect(attached.parent == 0x10)
+        #expect(attached.delta.columns.3.z == 0)
+        node.columns.3.z = 12
+        host.fakeNodeControllers.posedNodeResult = node
         objects.advance(0.1)
         let move = try #require(session.instancePoses.attachedMoves[0x21])
-        #expect(move.parent == 0x10)
-        #expect(move.delta.columns.3.z == 5)
+        #expect(move.delta.columns.3.z == 7)
     }
 
     @Test func withoutASessionNoMetersArePublished() {
