@@ -45,6 +45,16 @@ struct StoryConversationSceneTests {
         #expect(social.meetForSceneCalls.map(\.partner) == [Self.partner])
     }
 
+    /// A speaker whose AI is off cannot walk, so the partner comes to it.
+    @Test func thePartnerWalksToASpeakerWithoutAI() {
+        let social = host.fakeStoryManager.social
+        host.fakeAiWorld.isAIDisabledResult = true
+        #expect(!adapter.conversationPartnersMeet(Self.speaker, Self.partner))
+        #expect(social.meetForSceneCalls.map(\.speaker) == [Self.partner])
+        #expect(social.meetForSceneCalls.map(\.partner) == [Self.speaker])
+        #expect(host.fakeAiWorld.isAIDisabledCalls == [Self.speaker])
+    }
+
     /// The player is never turned, and a speaker without a head has nothing to face.
     @Test func aSpeakerWithoutAHeadCountsAsFacing() {
         #expect(adapter.sceneSpeakerFaces(.player, Self.partner, isPartner: true))
