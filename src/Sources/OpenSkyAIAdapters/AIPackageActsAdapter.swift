@@ -54,8 +54,8 @@ extension AIPackageActsAdapter {
 
     public func packageAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult {
         switch action {
-        case let .setDoorsLocked(locked, _, _):
-            doorLocks.setDoorsLocked(locked, owner: actor)
+        case let .setDoorsLocked(locked, warns, _, _):
+            doorLocks.setDoorsLocked(locked, warns: warns, owner: actor)
         case let .find(selector, center, radius):
             .found(references.find(selector, around: center, radius: radius))
         case let .activate(target):

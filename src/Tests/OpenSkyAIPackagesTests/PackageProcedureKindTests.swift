@@ -57,6 +57,13 @@ struct PackageProcedureKindTests {
         #expect(machine.state == .complete)
     }
 
+    @Test func lockDoorsCarriesItsWarningOption() {
+        var machine = Self.machine(.lockDoors) { $0.skipsWarning = true }
+        #expect(machine.start() == [
+            .act(.setDoorsLocked(true, warns: false, center: Self.place, radius: 300))
+        ])
+    }
+
     @Test func aFindThatFoundNothingLooksAgain() {
         let selector = Package.Target(rawKind: 2, value: 26, countOrDistance: 0)
         var machine = Self.machine(.find) { $0.selector = selector }

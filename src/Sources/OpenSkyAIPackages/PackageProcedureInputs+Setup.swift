@@ -39,6 +39,7 @@ extension PackageProcedureInputs {
         setup.far = number(at: parameters.far) ?? 0
         setup.height = number(at: parameters.height) ?? 0
         setup.flag = (number(at: parameters.flag) ?? 0) != 0
+        setup.skipsWarning = number(at: parameters.warning) == 0
         setup.startsCombat = (number(at: parameters.combat) ?? 0) != 0
         setup.justHeadtracks = (number(at: parameters.headtrack) ?? 0) != 0
         setup.walks = setup.destination != nil && !setup.justHeadtracks

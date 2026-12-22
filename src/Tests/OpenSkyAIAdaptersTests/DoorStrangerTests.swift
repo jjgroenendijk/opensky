@@ -1,5 +1,6 @@
 // An owner that locks up looks for a stranger first: it warns the stranger, unlocks the
-// doors, and locks them at the next try (docs/skyrim/crime/bounty.md#owners-lock-and-unlock).
+// doors, and locks them once the stranger is gone
+// (docs/skyrim/crime/bounty.md#owners-lock-and-unlock).
 
 import Foundation
 import OpenSkyActorsInterface
@@ -52,18 +53,24 @@ struct DoorStrangerTests {
         host.fakePerception.runtime = sight
     }
 
-    private func lockUp() -> PackageActionResult {
+    private func lockUp(warns: Bool = true) -> PackageActionResult {
         adapter.worlds.packageAction(
-            .setDoorsLocked(true, center: .zero, radius: 0), actor: Self.owner
+            .setDoorsLocked(true, warns: warns, center: .zero, radius: 0), actor: Self.owner
         )
+    }
+
+    @Test func aPackageWithoutTheWarningLocksAtOnce() {
+        #expect(lockUp(warns: false) == .done)
+        #expect(host.fakeStoryWorld.sayTopicCalls.isEmpty)
     }
 
     private func locksAtOnce() -> Bool {
         lockUp() == .done && host.fakeStoryWorld.sayTopicCalls.isEmpty
     }
 
-    @Test func aSeenStrangerIsWarnedAndTheOwnerTriesAgain() {
-        #expect(lockUp() == .retry(afterSeconds: OwnerDoorLocksAdapter.leaveSeconds))
+    @Test func aSeenStrangerIsWarnedOnceAndTheOwnerWaitsUntilItLeft() {
+        let wait = PackageActionResult.retry(afterSeconds: OwnerDoorLocksAdapter.leaveCheckSeconds)
+        #expect(lockUp() == wait)
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.speaker) == [Self.owner])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [.player])
         #expect(bridge.updateScriptedStateCalls == [Self.cellKey])
@@ -71,9 +78,33 @@ struct DoorStrangerTests {
         bridge.scriptedStateResult = ScriptedReferenceState(
             flags: [ScriptedStateName.warnedToLeave: true]
         )
+        #expect(lockUp() == wait, "the stranger is still there")
+        host.fakeStreamer.currentCellLocation = nil
         #expect(lockUp() == .done)
         #expect(host.fakeStoryWorld.sayTopicCalls.count == 1, "warned once")
-        #expect(bridge.updateScriptedStateCalls == [Self.cellKey, Self.cellKey])
+        #expect(Set(bridge.updateScriptedStateCalls) == [Self.cellKey])
+    }
+
+    /// The mark is saved and the owner's wait is not, so the owner clears an old mark.
+    @Test func anOldMarkIsClearedBeforeTheScan() {
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.warnedToLeave: true]
+        )
+        _ = lockUp()
+        #expect(bridge.updateScriptedStateCalls.first == Self.cellKey)
+    }
+
+    @Test func oneOwnerForgetsWithoutTheOther() {
+        let warned = WarnedStrangers()
+        let other = PackageRuntimeFixture.key(0x712)
+        warned.note(.player, owner: Self.owner, cell: Self.cellKey)
+        warned.note(.player, owner: other, cell: Self.cellKey)
+        #expect(warned.stranger(of: other, in: Self.owner) == nil, "another cell")
+        warned.forget(Self.owner)
+        #expect(warned.stranger(of: Self.owner, in: Self.cellKey) == nil)
+        #expect(warned.hasOwner(in: Self.cellKey))
+        warned.forget(other)
+        #expect(!warned.hasOwner(in: Self.cellKey))
     }
 
     @Test func aStrangerLostAMomentAgoStillCounts() {

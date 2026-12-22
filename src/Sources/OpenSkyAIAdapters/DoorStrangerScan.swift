@@ -29,6 +29,12 @@ struct DoorStrangerScan {
         }
     }
 
+    /// The warned stranger is still alive in the owner's cell.
+    func stays(_ stranger: ReferenceKey, in place: CellSceneLocation) -> Bool {
+        candidates(in: place).contains(stranger)
+            && game.worldState.component(ActorDeathState.self, for: stranger)?.isDead != true
+    }
+
     func isWarned(_ key: ReferenceKey) -> Bool {
         flag(ScriptedStateName.warnedToLeave, of: key)
     }
