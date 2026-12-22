@@ -122,6 +122,12 @@ public final class SceneCoordinator {
         return runtime.actorsInPlayingScenes()
     }
 
+    /// Whether a playing scene keeps the player from using the actor.
+    public func blocksActivation(of actor: ReferenceKey) -> Bool {
+        guard !playing.isEmpty, let runtime else { return false }
+        return runtime.blocksActivation(of: actor)
+    }
+
     /// The emotion each held actor's scene gives it. Empty while no scene plays.
     public func sceneEmotions() -> [ReferenceKey: SceneEmotion] {
         guard !playing.isEmpty, let runtime else { return [:] }

@@ -135,7 +135,8 @@ does; angles are in degrees. `MoveToMyEditorLocation()` drops the script's moves
 placement shows again. `SetOpen(bool abOpen = true)` writes the open flag of the activation state,
 and `GetOpenState()` reads it as 1 (open) or 3 (closed). A door that its mesh sequences move also
 reads 2 (opening) and 4 (closing). `BlockActivation(bool abBlocked = true)`
-keeps `OnActivate` but stops an activation from opening or closing the reference.
+keeps `OnActivate` but stops the reference's own use
+([refused activations](../world/interaction.md#refused-activations)).
 
 ## Constant globals
 

@@ -18,7 +18,7 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
         installOpenState(into: &registry)
         installTransformWrites(into: &registry)
         // `BlockActivation(bool abBlocked = true)`: `OnActivate` still runs, but the
-        // activation no longer opens or closes the reference.
+        // reference's own use does not.
         scriptState("ObjectReference", "BlockActivation", into: &registry) { call, bridge, key in
             let blocked = boolean(call, at: 0, default: true)
             bridge.updateScriptedState(of: key) {

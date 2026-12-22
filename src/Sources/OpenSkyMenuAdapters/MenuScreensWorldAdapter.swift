@@ -38,9 +38,11 @@ public protocol MenuScreensWorldHost: MenuInputConsumer, SendableMetatype {
     var streamer: any CellStreamerPort { get }
 }
 
-/// What resting writes beside the clock: the journal's rest stats and the actors' places.
+/// What resting needs beside the clock: the use of the bed, the journal's rest stats, and
+/// the actors' places.
 @MainActor
 public protocol MenuScreensRestHost: AnyObject, SendableMetatype {
+    var furniture: any FurniturePort { get }
     var packages: any PackagePort { get }
     var worldState: any WorldStateStorePort { get }
 }

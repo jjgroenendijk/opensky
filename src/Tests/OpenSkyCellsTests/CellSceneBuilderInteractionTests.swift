@@ -102,7 +102,7 @@ extension CellSceneBuilderTests {
     }
 
     /// An automatic door is marked as one; a parent-only reference stays a target, flagged
-    /// so the gate refuses it with `sRemoteActivation`.
+    /// so the gate refuses it.
     @Test(.enabled(if: Self.hasDevice))
     func automaticDoorsAreMarkedAndParentOnlyReferencesTheirFlag() throws {
         var bounds = Data()

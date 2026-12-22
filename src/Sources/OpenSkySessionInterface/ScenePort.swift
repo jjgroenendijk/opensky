@@ -5,6 +5,7 @@ public import OpenSkyQuestsInterface
 /// What the world adapters use of `SceneCoordinator`.
 public protocol ScenePort: AnyObject {
     func actorsInScenes() -> Set<ReferenceKey>
+    func blocksActivation(of actor: ReferenceKey) -> Bool
     func conditionResolution(aliases: QuestAliasResolution) -> SceneConditionResolution
     func sceneEmotions() -> [ReferenceKey: SceneEmotion]
     var sceneSnapshot: SceneControlSnapshot { get }

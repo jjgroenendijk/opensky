@@ -146,6 +146,11 @@ struct RestStepTests {
         context.bedOwnedByOther = true
         #expect(RestRule.refusal(context) == .ownedBed)
         #expect(RestRefusal.ownedBed.settingEditorID(sleeping: true) == "sNoSleepInOwnedBed")
+        context.bedInUse = true
+        #expect(RestRule.refusal(context) == .bedInUse)
+        #expect(RestRefusal.bedInUse.settingEditorID(sleeping: true) == "sObjectInUse")
+        context.takingHealthDamage = true
+        #expect(RestRule.refusal(context) == .takingHealthDamage)
         context.trespassing = true
         #expect(RestRule.refusal(context) == .trespass)
         #expect(RestRefusal.trespass.settingEditorID(sleeping: false) == "sNoWaitTrespass")

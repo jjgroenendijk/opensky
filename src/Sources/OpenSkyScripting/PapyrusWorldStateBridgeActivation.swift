@@ -147,4 +147,19 @@ extension PapyrusWorldStateBridge.Activations {
             togglesOpen: interaction.action == .open
         )
     }
+
+    /// `CellStreamer.activationGate.refusals` subscriber: a press that the lock or the
+    /// object's own use refuses still sends `OnActivate` and reaches the activate children.
+    /// A blocked activation and a press on furniture skip the children.
+    @discardableResult
+    public func handleRefusal(_ event: ActivationRefusalEvent) -> PapyrusActivationOutcome {
+        let reference = event.target.interaction.reference
+        guard
+            event.refusal.sendsActivate,
+            let entry = bridge.ports.references?.referenceEntry(formID: reference)
+        else { return .none }
+        return event.refusal == .blocked || event.target.interaction.action == .use
+            ? activateOne(entry.key, by: bridge.playerKey, togglesOpen: false)
+            : activate(entry.key, by: bridge.playerKey, togglesOpen: false)
+    }
 }

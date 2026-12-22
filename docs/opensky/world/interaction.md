@@ -105,14 +105,22 @@ How load doors are named, how they fade before the move, and how automatic doors
 
 ## Refused activations
 
-`ActivationRefusalRule` runs the checks of [the Skyrim
-page](../../skyrim/world/interaction.md#refused-activations) in that order. The order, and which
-targets refuse use in combat, are OpenSky's reading of the settings' words.
+The gate asks its checks in the order of `ActivationGateStep`. `activation` holds "Parent Activate
+Only" and a blocked activation. After it come `lock` and `ownUse`, where `ActivationRefusalRule`
+runs the actor and furniture tables of [the Skyrim
+page](../../skyrim/world/interaction.md#refused-activations). `RestRule` checks the places of a bed.
+
+`ActivationRefusal.sendsActivate` tells whether the press got as far as the `OnActivate` event. The
+scripts then hear it from the refusal, because no `InteractionEvent` follows a refused press.
+
+An actor that cannot talk has no prompt (`hidesPrompt`). A press on it sends the `InteractionEvent`
+and no talk event, so scripts hear `OnActivate` and nothing opens. Mounting runs from the talk
+event, so it comes after the gate.
 
 ## Locks
 
-A door or container with `XLOC` lock data passes through the lock gate before any listener
-hears the press.
+A door or container with `XLOC` lock data passes through the lock step of the gate, so
+sound and the inventory hear only a press the lock let through.
 
 ## Taking and dropping
 

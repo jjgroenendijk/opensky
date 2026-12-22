@@ -33,6 +33,7 @@ final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, Map
     let fakeCrime = FakeCrimePort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactions = FakeFactionPort()
+    let fakeFurniture = FakeFurniturePort()
     let fakeHud = FakeHUDPort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
@@ -215,6 +216,10 @@ final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, Map
 
     var factions: any FactionPort {
         fakeFactions
+    }
+
+    var furniture: any FurniturePort {
+        fakeFurniture
     }
 
     var progressionWorld: any ProgressionWorldPort {

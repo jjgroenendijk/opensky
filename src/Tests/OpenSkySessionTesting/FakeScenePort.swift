@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeScenePort: ScenePort {
     public var actorsInScenesCallCount = 0
     public var actorsInScenesResult: Set<ReferenceKey> = []
+    public var blocksActivationCalls: [ReferenceKey] = []
+    public var blocksActivationResult = false
     public var conditionResolutionCalls: [QuestAliasResolution] = []
     public var conditionResolutionResult: SceneConditionResolution?
     public var sceneEmotionsCallCount = 0
@@ -31,6 +33,11 @@ nonisolated extension FakeScenePort {
     public func actorsInScenes() -> Set<ReferenceKey> {
         actorsInScenesCallCount += 1
         return actorsInScenesResult
+    }
+
+    public func blocksActivation(of actor: ReferenceKey) -> Bool {
+        blocksActivationCalls.append(actor)
+        return blocksActivationResult
     }
 
     public func conditionResolution(aliases: QuestAliasResolution) -> SceneConditionResolution {
