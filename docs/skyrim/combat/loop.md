@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Combat loop
-description: What the records and the wiki say about a fight - the Ignore Combat flag, summons under their caster's control, the detection interval, the help check for an assisting actor, and the cap on stuck arrows.
+description: What the records and the wiki say about a fight - the Ignore Combat flag, summons under their caster's control, the detection interval, the target list and how a target is chosen, the help check for an assisting actor, and the cap on stuck arrows.
 tags: [engine, combat, hostility, combat-ai, npc, music, persistence]
 ---
 
@@ -22,6 +22,90 @@ The CK wiki puts a summoned or reanimated actor "under the caster's control".
 The game checks detection every 1 to 2 seconds per
 actor ([detection](../ai/detection-schedule.md#who-runs-detection-in-the-game)). Each High-level actor
 runs its own detection pass. The game waits 2.5 to 5 seconds when the scene counts as complex.
+
+An NPC and the player get on a target list, and are chosen from it, by the same rules.
+
+## Who is on the target list
+
+An actor and its allies in a fight form a combat group, and the group shares one target list. An
+actor gets on the list in four ways:
+
+1. Detection: a member's own [detection](../ai/detection.md) result for a hostile actor is 0 or
+   more, so it was at least noticed. A negative result never adds anyone.
+2. Attack: the actor hits a member with a weapon, a projectile, or a hostile magic effect. The
+   member does not need to detect it.
+3. Joining: an actor that joins an ally's fight shares the group's whole list, with targets it
+   never noticed.
+4. A direct start of combat, by a script, a crime, an alarm, or a warning that turns into an attack.
+
+Being hostile alone puts nobody on the list. For example, a bandit is hostile to the player but has
+not noticed the player. A guard attacks the bandit. The bandit fights the guard, and the player is
+no target. Every member must be able to be hostile to a new target, or the target is refused.
+
+A new record starts unseen, with 99 stealth points. The game asks the group's High-level members
+for a detection check of it at once.
+
+A hit adds the attacker while the hit is processed, and starts combat for a victim that was not
+fighting. The attacker is not added when the victim is dead or is the attacker itself, when the
+weapon has the Non-hostile flag, or when the attacker is a friend or an ally of the victim and is
+not Frenzied. The player's blows on friends and allies go through the
+[friendly fire](../ai/hostility.md#friendly-fire) count first.
+
+An actor that starts combat with another one, without a hit, puts only that one on its own list. The
+other is not alerted, and adds the attacker by one of the four ways.
+
+A target leaves the list by the rules of
+[keeping a combat target](../ai/detection.md#keeping-a-combat-target).
+
+## Which target an actor chooses
+
+An actor chooses again more than 1 second after a choice that kept its target, and more than 3
+seconds after one that changed it. Every choice starts the time again. It chooses at once when it
+has no target, or when its target is dead, unconscious, disabled, deleted, or off the list. A hit, a
+new target on the list, losing sight of the target, and a target that starts to flee do not make it
+choose. When no target can be chosen, combat ends, after a running swing or bash has finished.
+
+Two kinds of targets are not allowed:
+
+- a target in another encounter zone, unless the actor's zone has the "Disable Combat Boundary"
+  flag. All places without a zone count as one zone. An INI setting turns this rule off;
+- a child, when the actor is commanded, such as a summon.
+
+A target counts as detected when the group's best value for it is above 0, its stealth points are 0,
+and it is not lost. The current target also counts while it is still noticed. When any allowed
+target is detected, only detected ones compete. When none is, the actor takes the one whose last
+known position is the most recent, and never-seen targets come last. The order between two targets
+that were never seen is not known.
+
+A single target needs no score. With more, the highest sum wins, and the first in the list wins a
+tie:
+
+| Condition | Points |
+| --- | --- |
+| The actor has line of sight | +1000 |
+| Current target, out of sight now, but in sight during the last 2 s | +1000 |
+| In the actor's view cone, with line of sight | +100 |
+| It is the current target | +100 |
+| Both fight in melee, or both do not | +100 |
+| Distance `d` in 3D | +1000 × (1 - min(d, 2048) / 2048) |
+| Outside the actor's combat area | -2000 |
+| In another place that is not loaded, for an actor that is not persistent | -2500 more |
+| Dead | -500 |
+| Fleeing | -500 |
+
+- Sight and the view cone come from the actor's own detection record. One older than 2 s gives
+  nothing.
+- In another cell or worldspace, the current target counts as distance 0 and any other as 2048.
+- The combat area is tested only when the actor's longest combat range is under 1024 units, or when
+  the target is in another place.
+- Melee means a one-handed or two-handed melee weapon or hand-to-hand in the right hand, or two
+  empty hands. Bows, crossbows, staves, and spells are not melee.
+- Being the player, damage, health, level, and strength give no points.
+- A target that a dragon's rider orders beats the score until it leaves the list.
+
+For example, the current target stands at 1024 units and has 1000 + 100 + 100 + 100 + 500 = 1800
+points. A new one of the same kind at 256 units has 1000 + 100 + 100 + 875 = 2075. Both are in sight.
+The actor changes its target at the next choice.
 
 ## Who an assisting actor fights
 

@@ -132,6 +132,37 @@ struct CombatNPCFoeTests {
         #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
     }
 
+    /// Being hostile alone puts nobody on the target list, so the bandit turns on the guard
+    /// at once, and its fight ends with the guard's.
+    @Test func anUnseenHostilePlayerIsNoTarget() {
+        let (runtime, world) = Self.session()
+        runtime.setHostility(.hostile, on: Self.bandit)
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.targetPicks[Self.bandit] == nil)
+        world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
+        // The guard's own detection pass comes within 2 seconds.
+        Fixture.run(runtime, seconds: 2.1)
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
+
+        world.actors.removeAll { $0.key == Self.guardKey }
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        #expect(runtime.combatTarget(of: Self.bandit) == nil)
+        #expect(!runtime.isPlayerInCombat)
+    }
+
+    /// A player the bandit has seen stays on its list, so it turns on the player later.
+    @Test func aSeenPlayerStaysATargetWhenTheOtherFoeGoes() {
+        let (runtime, world) = Self.session()
+        runtime.setHostility(.hostile, on: Self.bandit)
+        world.awareness[Self.bandit] = .detected(at: world.player.feet)
+        world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
+        world.actors.removeAll { $0.key == Self.guardKey }
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.combatTarget(of: Self.bandit) == .player)
+    }
+
     @Test func thePlayersAllyIsNoNPCFoe() {
         let (runtime, world) = Self.session()
         world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))

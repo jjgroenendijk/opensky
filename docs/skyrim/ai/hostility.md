@@ -100,7 +100,8 @@ In the game, hostility by aggression has more cases than this table:
 - An Aggressive actor is hostile to an Enemy only. A Very Aggressive one is hostile to an Enemy
   or a Neutral. A Frenzied one is always hostile.
 - A target that fights the observer is hostile, unless the observer counts it as an Ally or a
-  Friend. That exception does not hold when the target is Frenzied.
+  Friend. That exception does not hold when the target is Frenzied. The rule does not hold while
+  the target flees. It does not apply to the player, who uses the "angry with the player" mark.
 
 An aggression value the spec does not name attacks nobody. An actor with no readable `AIDT` is
 unaggressive. Guessing upward, into a drawn weapon, is the harmful direction.
@@ -174,7 +175,7 @@ the player's blows and attacks only when the count passes what it allows
 
 | Reaction to the player | In combat | Out of combat |
 | --- | --- | --- |
-| Friend | `iFriendHitCombatAllowed`, 3 | `iFriendHitNonCombatAllowed`, 0 |
+| Friend | `iFriendHitCombatAllowed`, 4 | `iFriendHitNonCombatAllowed`, 0 |
 | Ally | `iAllyHitCombatAllowed`, 1000 | `iAllyHitNonCombatAllowed`, 3 |
 | Neutral or enemy | attacks at once | attacks at once |
 
@@ -184,7 +185,7 @@ the player's blows and attacks only when the count passes what it allows
 - "In combat" means the struck actor is fighting at that moment.
 
 For example, the player's arrow hits a friendly guard who fights a dragon. The guard counts one
-blow and keeps fighting the dragon. The fourth blow, each more than half a second apart and within
+blow and keeps fighting the dragon. The fifth blow, each more than half a second apart and within
 10 seconds, turns the guard on the player.
 
 The player's followers are left out: a blow on an actor the player commands never provokes it.

@@ -70,8 +70,10 @@ The AI Data tab gives each actor a Confidence and an Assistance
 
 Confidence decides when an actor breaks off. Cowardly "will always flee" and foolhardy "will
 never flee". For the levels between, the wiki gives only words. The game compares a strength
-ratio, the actor's own group against its target, with a threshold. The actor flees when the ratio
-is below the threshold.
+ratio, the actor's own group against all targets on its
+[list](loop.md#who-is-on-the-target-list), with a threshold. The actor flees when the ratio is below
+the threshold. Members and targets that flee do not count, but the actor always counts itself. A
+child and an actor in bleedout flee at any ratio.
 
 | Confidence | Threshold |
 | --- | --- |
@@ -87,8 +89,8 @@ is below the threshold.
   `fCombatConfidenceModifierMax` is added to the level. It is rolled once per fight. The
   threshold is then read between the levels. For example, Average with a number of 0.5 reads a
   threshold between the Average and Brave values. Levels 0 and 4 get no random number.
-- The ratio is not updated for a Frenzied actor. It is also not updated later than 120 s after
-  the last combat event.
+- The ratio is worked out every 5 s (`fCombatThreatRatioUpdateTime`). For a Frenzied actor, and
+  120 s after the last combat event, it is 100. Then everyone but a Cowardly actor stops fleeing.
 - An actor that cannot flee raises its Confidence by one step and fights. A Cowardly actor is
   never raised.
 

@@ -10,7 +10,7 @@ nonisolated public struct FriendlyFireSettings: Equatable, Sendable {
     /// `fFriendMinimumLastHitTime`: a blow this soon after the last one does not count.
     public var minimumLastHitTime: Float = 0.5
     /// `iFriendHitCombatAllowed`: blows a friend in combat takes before it attacks.
-    public var friendCombatAllowed = 3
+    public var friendCombatAllowed = 4
     /// `iFriendHitNonCombatAllowed`: the same for a friend out of combat.
     public var friendNonCombatAllowed = 0
     /// `iAllyHitCombatAllowed`: the same for an ally in combat.

@@ -73,7 +73,7 @@ struct CombatFrenzyTests {
         let (runtime, world) = Self.frenziedFight()
         runtime.setHostility(.hostile, on: Self.bandit)
         world.influences[Self.bandit] = ActorMagicInfluence(isFrightened: true)
-        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        Fixture.run(runtime, seconds: 0.5)
         #expect(runtime.phase(of: Self.bandit) == .fleeing)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
 
