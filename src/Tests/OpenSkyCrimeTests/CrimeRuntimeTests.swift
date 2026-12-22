@@ -109,7 +109,7 @@ struct CrimeRuntimeTests {
         )
         let table = CrimeGoldTable(values: values)
         #expect(table.bounty(for: CrimeFixture.event(.pickpocket, stolenValue: 400)) == 25)
-        #expect(table.bounty(for: CrimeFixture.event(.escape)) == 100)
+        #expect(table.bounty(for: CrimeFixture.event(.escape)) == 0, "a short record sets none")
     }
 
     /// A faction with no `CRVA` prices nothing, and the crime is still counted.

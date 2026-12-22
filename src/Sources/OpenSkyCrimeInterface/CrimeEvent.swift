@@ -138,9 +138,7 @@ nonisolated public struct CrimeGoldTable: Equatable, Sendable {
     }
 
     init(values: Faction.CrimeValues?) {
-        self.init(prices: values.map {
-            CrimePrices(values: $0, defaults: CrimeSettings.vanilla.defaultPrices)
-        })
+        self.init(prices: values.map { CrimePrices(values: $0) })
     }
 
     public init(faction: Faction, settings: CrimeSettings = .vanilla) {
