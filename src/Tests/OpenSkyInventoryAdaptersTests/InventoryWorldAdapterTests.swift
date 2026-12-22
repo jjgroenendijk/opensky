@@ -66,6 +66,12 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.isDead(Self.key))
     }
 
+    @Test func aFightAnswersForAnActor() {
+        #expect(!adapter.isFighting(Self.key))
+        host.fakeActorWorld.isInCombatResult = true
+        #expect(adapter.isFighting(Self.key))
+    }
+
     @Test func readoutsForwardToTheirPorts() {
         host.fakePlayer.isSneaking = true
         host.fakeStreamer.residents.appearanceSkipReasonsResult = ["no skeleton"]

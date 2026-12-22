@@ -53,6 +53,12 @@ struct StoryConversationSceneTests {
         #expect(host.fakeAiWorld.isAIDisabledCalls == [Self.speaker])
     }
 
+    /// A line between NPCs does not wait for the speaker to face the player.
+    @Test func aSpeakerThatDoesNotTalkWithThePlayerCountsAsFacing() {
+        #expect(adapter.sceneSpeakerFacesPlayer(Self.speaker))
+        #expect(host.fakeStreamer.actors.turnActorCalls.isEmpty)
+    }
+
     /// Every head is at one place here, so no actor is far; without heads none is.
     @Test func aSpeakerNearThePlayerIsNotFar() {
         #expect(!adapter.sceneActorStatus(Self.speaker).contains(.farFromPlayer))

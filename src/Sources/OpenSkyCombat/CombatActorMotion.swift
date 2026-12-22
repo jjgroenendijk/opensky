@@ -110,10 +110,6 @@ extension CombatActorMotion {
         moveActor(key, to: point, pace: pace)
     }
 
-    public func presentSpeed(of _: ReferenceKey) -> Float {
-        0
-    }
-
     public func pathPoint(of _: ReferenceKey) -> SIMD3<Float>? {
         nil
     }

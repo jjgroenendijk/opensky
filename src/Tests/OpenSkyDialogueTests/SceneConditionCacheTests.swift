@@ -61,4 +61,29 @@ struct SceneConditionCacheTests {
         store.set(SceneRuntimeState(phase: 1), for: scene.key)
         #expect(!empty.conditionResolution(aliases: filled).isPlaying(scene.formID))
     }
+
+    /// The coordinator asks its runtime only while a scene plays.
+    @Test func aPlayingSceneBlocksTheUseOfItsFlaggedActor() throws {
+        let store = WorldStateStore()
+        var context = try DialogueRuntimeFixture.context()
+        context.aliases = try aliases(filled: true)
+        let world = try FakeDialogueWorld(
+            quests: QuestResolution(defaults: DialogueRuntimeFixture.questStore()),
+            context: context
+        )
+        let dialogue = try DialogueCoordinator(
+            store: store, world: world, index: DialogueRuntimeFixture.dialogueStore()
+        )
+        let scene = try SceneFixture.timerScene(
+            0x4100, actors: [TimerSceneActor(alias: 0, flags: 0x01)]
+        )
+        let coordinator = SceneCoordinator(
+            dialogue: dialogue, world: FakeSceneHost(), catalog: SceneCatalog(scenes: [scene])
+        )
+        #expect(!coordinator.blocksActivation(of: speaker))
+        store.set(SceneRuntimeState(stage: .running), for: scene.key)
+        coordinator.rescan()
+        #expect(coordinator.blocksActivation(of: speaker))
+        #expect(!coordinator.blocksActivation(of: .player))
+    }
 }

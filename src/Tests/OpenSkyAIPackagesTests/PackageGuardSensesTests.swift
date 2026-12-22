@@ -16,8 +16,8 @@ import Testing
 struct PackageGuardSensesTests {
     private static let actor = PackageRuntimeFixture.key(0x500)
     private static let intruder = PackageRuntimeFixture.key(0x501)
-    private static let house = SceneSpace.interior(FormID(0x800))
-    private static let tamriel = SceneSpace.worldspace("tamriel")
+    nonisolated private static let house = SceneSpace.interior(FormID(0x800))
+    nonisolated private static let tamriel = SceneSpace.worldspace("tamriel")
 
     private let world = FakePackageWorld()
     private let coordinator: PackageCoordinator

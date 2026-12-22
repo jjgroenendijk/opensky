@@ -284,6 +284,17 @@ struct AlchemyCoordinatorTests {
 }
 
 @MainActor
+struct InventoryWorldDefaultsTests {
+    /// A world that keeps no actors knows no follower, no dead actor, and no fight.
+    @Test func aWorldWithoutActorsKnowsNoneOfTheirStates() {
+        let world: any InventoryWorld = FakeAlchemyWorld()
+        #expect(!world.isPlayerTeammate(.generated(1)))
+        #expect(!world.isDead(.generated(1)))
+        #expect(!world.isFighting(.generated(1)))
+    }
+}
+
+@MainActor
 final class FakeAlchemyWorld: InventoryWorld {
     func playItemSound(_: FormID, at _: SIMD3<Float>) {}
 

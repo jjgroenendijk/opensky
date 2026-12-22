@@ -2,8 +2,10 @@
 // the host's ports, and the skills menu writes its UI scene to the session.
 
 import Foundation
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyMenuAdapters
+import OpenSkyMenusInterface
 import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
@@ -43,5 +45,25 @@ struct MapHostCallsTests {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         menus.skillsRace.uiScene = .empty
         #expect(session.uiSceneValue != nil)
+    }
+
+    @Test func aFlyingMountTakesTheTripToTheMarker() {
+        host.fakeCombat.combatLoopSnapshotValue = .unavailable
+        let map = MapWorldAdapter(game: host)
+        let site = MapMarkerSite(
+            key: Self.marker,
+            name: "Tower",
+            position: SIMD3(100, 200, 300),
+            state: MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
+        )
+        #expect(!map.fastTravelContext.ridingDragon)
+        // Without a flying mount the walk decides, and it needs a session.
+        #expect(!map.travel(to: site))
+
+        host.fakeMountWorld.flyingMounts = [Self.marker]
+        host.fakeMountWorld.flyToMarkerResult = true
+        #expect(map.fastTravelContext.ridingDragon)
+        #expect(map.travel(to: site))
+        #expect(host.fakeMountWorld.flyToMarkerCalls == [site.position, site.position])
     }
 }

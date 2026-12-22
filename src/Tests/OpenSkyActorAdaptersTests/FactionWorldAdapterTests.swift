@@ -1,8 +1,8 @@
 // The faction adapter hands a reset of an actor's stored reactions to detection.
 
 import OpenSkyActorAdapters
+import OpenSkyFormatsESM
 import OpenSkySessionTesting
-import OpenSkyWorldState
 import Testing
 
 @MainActor
