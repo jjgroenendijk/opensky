@@ -64,6 +64,17 @@ struct StoryScriptedSayTests {
         #expect(!say.maySpeak(Self.speaker, kind: away))
     }
 
+    /// A `Say` in the middle of a line is lost, and the line plays on.
+    @Test func aNearActorThatStillTalksDropsTheNewLine() {
+        let say = adapter.frames.scriptedSay
+        host.fakeAudio.isSpeakingResult = true
+        #expect(!say.say(
+            topic: FormID(0x92), speaker: .player, speakAs: nil, inPlayersHead: false
+        ))
+        #expect(host.fakeAudio.isSpeakingCalls == [.player])
+        #expect(host.fakeAudio.stopSpeakingCalls.isEmpty)
+    }
+
     /// The flag counts only for a thing and for an actor far away.
     @Test func onlyAThingAndAFarActorSpeakInThePlayersHead() throws {
         let info = try DialogueFixture.info(Data())

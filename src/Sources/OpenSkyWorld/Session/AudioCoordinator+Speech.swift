@@ -173,9 +173,19 @@ extension AudioCoordinator {
             ?? triggerPosition()
     }
 
-    /// A line in the player's head and a line of a speaker that is no actor.
-    func hasNoSoundCategory(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
-        options.isInPlayersHead || world?.isActorSpeaker(speaker) == false
+    /// An actor counts by its feet, whatever its output model. The player's own flat voice
+    /// goes to the dialogue category, as the dialogue partner's does. A line in the player's
+    /// head and a line of a speaker that is no actor have no category and no feet.
+    func standing(of speaker: ReferenceKey, options: SpokenLineOptions) -> VoiceStanding {
+        guard let world else { return VoiceStanding() }
+        guard !options.isInPlayersHead, world.isActorSpeaker(speaker)
+        else { return VoiceStanding(hasNoCategory: true) }
+        let isPlayersFlatVoice = speaker == .player
+            && voiceModel(of: speaker, options: options)?.routing == .nonPositional
+        return VoiceStanding(
+            feet: world.speakerFeetPosition(of: speaker),
+            isDialoguePartner: isPlayersFlatVoice || world.isConversationSpeaker(speaker)
+        )
     }
 
     /// One row per speaking actor, for the Voice section.
@@ -216,8 +226,8 @@ extension AudioCoordinator {
             }
             followVoiceClock(speaker, now: now)
             if let playing = channel.playing {
-                engine?.setDialoguePartner(
-                    world?.isConversationSpeaker(speaker) == true, ofSource: playing.sourceID
+                engine?.setStanding(
+                    standing(of: speaker, options: channel.options), ofSource: playing.sourceID
                 )
             }
             if let due = channel.timerDue, now >= due {
@@ -361,8 +371,7 @@ extension AudioCoordinator {
             fuzData: data,
             name: path,
             worldPosition: voicePosition(of: speaker, options: options),
-            isDialoguePartner: world?.isConversationSpeaker(speaker) == true,
-            hasNoCategory: hasNoSoundCategory(speaker, options: options),
+            standing: standing(of: speaker, options: options),
             outputModel: voiceModel(of: speaker, options: options)
         )
     }

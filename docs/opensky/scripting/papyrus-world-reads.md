@@ -37,11 +37,11 @@ speaker of the player's conversation always answers the player.
 ## Say
 
 `Say` first finds out how near the speaker is. An actor with a loaded body speaks with its own
-mouth, whatever the flag says, and the line is dropped while it still talks. An actor without one is
-silent, or plays its line without a place when the flag is set. The stored death of an actor counts
-too, so a dead one that is not loaded stays silent. A line without a place skips the speaker's
-position, its output model, and the wait for the lips. It lets an older line of the same speaker
-play on.
+mouth, whatever the flag says. While it still talks, a new `Say` is dropped ([the
+rule](../../skyrim/animation/lip-sync.md#what-stops-a-line)). An actor without one is silent, or
+plays its line without a place when the flag is set. The stored death of an actor counts too, so a
+dead one that is not loaded stays silent. A line without a place skips the speaker's position, its
+output model, and the wait for the lips. It lets an older line of the same speaker play on.
 
 ## Radius searches
 
