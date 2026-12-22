@@ -99,7 +99,7 @@ Each bed sound connects straight to the submix of its resolved category. It has 
 position, panning, or distance fade. So moving away from where the context started cannot fade
 the bed. The submix applies the category volume, mute, and solo once for the whole bed.
 
-Beds are outside the positional source budget and are not purged with cells. The director alone
+Beds are not purged with cells. The director alone
 stops them: on a context change or through the toggle.
 
 ## Threading

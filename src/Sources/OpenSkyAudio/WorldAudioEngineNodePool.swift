@@ -56,26 +56,26 @@ struct AudioBufferNodePool {
 extension WorldAudioEngine {
     /// A playing node for a one-shot buffer: an idle pooled one, or a new one that
     /// joins the pool when its source ends. Interrupting cuts a buffer still sounding
-    /// on a node that was evicted.
+    /// on a node whose source was stopped.
     func startPooledBuffer(
         _ buffer: AVAudioPCMBuffer,
+        rate: PlaybackRate,
         request: AudioPlayRequest,
         finished: @escaping @Sendable () -> Void
     ) -> AVAudioPlayerNode {
-        makeRoomForNewSource()
         if let node = bufferNodePool.take(format: buffer.format) {
-            configure(node, for: request)
+            configure(node, for: request, rate: rate)
             node.scheduleBuffer(buffer, at: nil, options: .interrupts) { finished() }
             return node
         }
-        let node = makePositionalNode(request: request, format: buffer.format)
+        let node = makePositionalNode(request: request, rate: rate, format: buffer.format)
         node.scheduleBuffer(buffer, at: nil, options: []) { finished() }
         node.play()
         return node
     }
 
-    /// Hands a pooled source's node back without stopping it. Silenced, because an
-    /// evicted buffer plays on until the node's next buffer interrupts it.
+    /// Hands a pooled source's node back without stopping it. Silenced, because a
+    /// stopped buffer plays on until the node's next buffer interrupts it.
     func recycle(_ source: ActiveAudioSource) {
         source.node.volume = 0
         let format = source.node.outputFormat(forBus: 0)

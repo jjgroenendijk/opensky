@@ -51,9 +51,6 @@ nonisolated enum ProvisionalAttenuation: Sendable {
 
 @MainActor
 public final class WorldAudioEngine {
-    /// Concurrent-source budget. Provisional; the eviction rule is FIFO — see
-    /// `makeRoomForNewSource()` in WorldAudioEngineSources.swift.
-    static let maxConcurrentSources = 8
     /// Sources bound to a cell farther than this (Chebyshev rings) from the
     /// listener's cell are stopped on the audio tick — cleanup when the world
     /// streams away. One ring beyond the streamer's default 5x5 residency.
@@ -73,12 +70,13 @@ public final class WorldAudioEngine {
         qos: .userInitiated
     )
 
-    /// Playing sources, oldest first (append order = start order, which is what
-    /// the FIFO eviction walks). Written only by WorldAudioEngineSources.swift;
+    /// Playing sources, oldest first. Written only by WorldAudioEngineSources.swift;
     /// internal rather than private(set) because that file is a satellite.
     public var sources: [ActiveAudioSource] = []
     /// Shared by every caller, so a descriptor never plays the same file twice in a row.
     public var filePicker = SoundFilePicker()
+    /// Draws the random pitch and level of each play.
+    var playRandom = SplitMix64(seed: 1)
     /// The newest sources started, oldest first, so a short sound is still seen after it ends.
     public internal(set) var recentStarts: [StartedAudioSource] = []
     /// The sound category mix; nil plays every category at full level.
@@ -112,7 +110,7 @@ public final class WorldAudioEngine {
     /// Called with a source's id once that source has played to its end and
     /// been retired. Set by whoever needs to know a line finished — the
     /// dialogue subtitle lifecycle and the menu's auto-advance. Never fires
-    /// for a source that was stopped, evicted or purged.
+    /// for a source that was stopped or purged.
     public var onSourceFinished: ((Int) -> Void)?
     /// Why the graph is not running, for the readout. nil while healthy.
     public private(set) var unavailableReason: String?

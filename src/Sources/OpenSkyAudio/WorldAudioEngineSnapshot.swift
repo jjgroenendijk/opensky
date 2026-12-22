@@ -23,7 +23,6 @@ extension WorldAudioEngine {
                     positionSeconds: playbackPosition(ofSource: source.id)
                 )
             },
-            sourceCap: Self.maxConcurrentSources,
             reverb: reverb
         )
     }

@@ -9,7 +9,7 @@ import OpenSkyWorldInterface
 import simd
 
 private struct ResolvedSoundFile {
-    let path: String
+    let play: SoundPlayback
     let category: AudioCategory
     let outputModel: FormID?
     let soundCategory: FormID?
@@ -50,10 +50,11 @@ extension WorldAudioPlayback {
             resolved: resolved, position: position, kind: kind, loops: loops, adopt: adopt,
             failed: failed
         )
-        director.assets.request(resolved.path) { [weak director] result in
-            guard let director else { return }
-            WorldAudioPlayback(director: director).start(result, pending)
-        }
+        director.assets
+            .request(resolved.play.path, rank: resolved.play.loadRank) { [weak director] result in
+                guard let director else { return }
+                WorldAudioPlayback(director: director).start(result, pending)
+            }
     }
 
     private func start(
@@ -66,13 +67,14 @@ extension WorldAudioPlayback {
             let profile = resolved.outputModel.flatMap { director.outputModels?($0) }?
                 .playing(channelCount: asset.channelCount)
             var request = AudioPlayRequest(
-                name: resolved.path,
+                name: resolved.play.path,
                 category: resolved.category,
                 worldPosition: pending.position ?? .zero,
                 loops: pending.loops,
                 soundCategory: resolved.soundCategory
             )
             request.outputModel = profile
+            request.apply(resolved.play)
             let routing = pending.position == nil ? .nonPositional : AudioRoutingDecision.routing(
                 profile: profile,
                 channelCount: profile == nil ? asset.channelCount : nil
@@ -87,7 +89,7 @@ extension WorldAudioPlayback {
             if profile?.allowsRumble == true, let send = resolved.rumbleSend {
                 director.rumbleSends[sourceID] = send
             }
-            director.lastSFXDescription = resolved.path
+            director.lastSFXDescription = resolved.play.path
             director.lastSFXError = nil
         } catch {
             pending.failed?()
@@ -122,9 +124,9 @@ extension WorldAudioPlayback {
         guard
             let soundStore = director.soundStore,
             let resolved = attempt({ try soundStore.resolveAny(id) }),
-            let path = director.engine.filePicker.path(for: resolved) else { return nil }
+            let play = director.engine.nextPlay(of: resolved) else { return nil }
         return ResolvedSoundFile(
-            path: path,
+            play: play,
             category: resolved.audioCategory ?? .effects,
             outputModel: resolved.descriptor.outputModel,
             soundCategory: resolved.descriptor.category,

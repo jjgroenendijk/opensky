@@ -67,21 +67,15 @@ struct WorldAudioEngineNonPositionalTests {
         #expect(engine.sources.map(\.name) == ["music"])
     }
 
-    /// The FIFO budget counts positional sources only: a burst of effects fills
-    /// the cap without evicting the music bed.
     @Test
-    func nonPositionalSourceIsExemptFromTheFIFOBudget() throws {
+    func aBurstOfEffectsLeavesTheMusicOn() throws {
         let engine = try MusicAudioFixture.makeRunningEngine()
         try MusicAudioFixture.playMusic(engine, name: "music")
-        for index in 0 ..< (WorldAudioEngine.maxConcurrentSources + 2) {
+        for index in 0 ..< 10 {
             try MusicAudioFixture.playEffect(engine, name: "effect-\(index)")
         }
-        let names = engine.sources.map(\.name)
-        #expect(names.contains("music"), "music must survive the burst, got \(names)")
-        #expect(
-            engine.sources.count(where: \.isPositional) == WorldAudioEngine.maxConcurrentSources
-        )
-        #expect(!names.contains("effect-0"), "the oldest positional source must be evicted")
+        #expect(engine.sources.first?.name == "music")
+        #expect(engine.sources.count(where: \.isPositional) == 10)
     }
 
     /// A movie's sound skips the category submixes, so muting every category leaves it on.

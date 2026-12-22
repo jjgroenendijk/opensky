@@ -8,7 +8,9 @@ import Synchronization
 nonisolated public enum AssetLoadPriority: Sendable {
     /// Something waits for the asset now.
     case needed
-    /// Warm-up for a later use; runs after every needed load.
+    /// Something waits for the asset, but may get it late.
+    case background
+    /// The last rank, such as a warm-up for a later use.
     case prefetch
 }
 
@@ -62,17 +64,21 @@ nonisolated public enum AssetLoadQueue {
     )
 }
 
-/// Runs each load on a serial queue, needed loads before prefetches.
+/// Runs each load on a serial queue, by priority.
 nonisolated public final class SerialAssetLoadWorker<Key: Hashable & Sendable, Value: Sendable>:
     AssetLoadWorking, Sendable
 {
     nonisolated private struct Pending {
         var needed: [Key] = []
+        var background: [Key] = []
         var prefetch: [Key] = []
 
         mutating func next() -> Key? {
             if !needed.isEmpty {
                 return needed.removeFirst()
+            }
+            if !background.isEmpty {
+                return background.removeFirst()
             }
             return prefetch.isEmpty ? nil : prefetch.removeFirst()
         }
@@ -95,6 +101,7 @@ nonisolated public final class SerialAssetLoadWorker<Key: Hashable & Sendable, V
         pending.withLock {
             switch priority {
             case .needed: $0.needed.append(key)
+            case .background: $0.background.append(key)
             case .prefetch: $0.prefetch.append(key)
             }
         }
@@ -166,15 +173,17 @@ public final class AssetLoader<Key: Hashable & Sendable, Value: Sendable> {
         self.init(worker: SerialAssetLoadWorker(load: load))
     }
 
-    /// The asset, its failure, or `.loading` after posting a needed request.
-    public func state(of key: Key) -> AssetLoadState<Value> {
+    /// The asset, its failure, or `.loading` after posting a request.
+    public func state(
+        of key: Key, priority: AssetLoadPriority = .needed
+    ) -> AssetLoadState<Value> {
         if let value = ready[key] {
             return .ready(value)
         }
         if let failure = failures[key] {
             return .failed(failure)
         }
-        request(key, priority: .needed)
+        request(key, priority: priority)
         return .loading
     }
 
