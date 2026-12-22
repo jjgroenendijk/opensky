@@ -280,6 +280,11 @@ struct CombatRulePartsTests {
         #expect(world.actorGraphVariables[Self.foe]?[CombatGraphNames.staggerMagnitude] != nil)
         #expect(world.actorGraphVariables[Self.foe]?[CombatGraphNames.staggerDirection] != nil)
         #expect(coordinator.shared.hitReactions.last?.hit.isMelee == false)
+        world.perkFactors[.modTargetStagger] = 2
+        world.perkFactors[.modIncomingStagger] = 0.25
+        _ = steps.arrowStagger(trace(damage: 5), bow: bow, loop: loop)
+        #expect(coordinator.shared.hitReactions.last?.hit.perkMultiplier == 0.5)
+        world.perkFactors = [:]
         #expect(steps.arrowStagger(trace(damage: 0), bow: bow, loop: loop) == nil)
         #expect(steps.arrowStagger(trace(damage: 5, target: nil), bow: bow, loop: loop) == nil)
         let weak = MeleeWeaponProfile(damage: 10, reach: 0, handType: .bow)
