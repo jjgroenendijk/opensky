@@ -3,6 +3,7 @@
 // (docs/skyrim/formats/movement-types.md#acceleration).
 
 import Foundation
+import OpenSkyGameData
 import simd
 
 nonisolated public enum VelocityRamp: Sendable {
@@ -25,7 +26,7 @@ nonisolated public enum VelocityRamp: Sendable {
             accelerationTime: Float, decelerationTime: Float, reference: Float, turnRate: Float
         ) -> Self {
             func rate(_ time: Float) -> Float {
-                reference / (abs(time) < 0.0001 ? 1 : time)
+                reference / MovementRamp.seconds(time)
             }
             return Self(
                 acceleration: rate(accelerationTime), deceleration: rate(decelerationTime),

@@ -18,6 +18,12 @@ extension CellStreamer.CollisionSteps {
         return streamer.composition.sampleTerrain(at: position)
     }
 
+    /// The land height an actor under the land is put back on. Nil indoors.
+    public func landHeight(at position: SIMD2<Float>) -> Float? {
+        guard streamer.interiorScene == nil else { return nil }
+        return streamer.composition.landHeight(at: position)
+    }
+
     /// Water-surface height for the locomotion bridge's swim test.
     public func sampleWaterHeight(at position: SIMD2<Float>) -> Float? {
         if let interiorScene = streamer.interiorScene {

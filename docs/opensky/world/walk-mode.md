@@ -22,6 +22,9 @@ from the same data as rendering ([terrain](terrain.md)):
 - `LAND` `VHGT` gives 33x33 heights, with the `XCLC` hidden quadrant mask.
 - A cell with no `LAND` in a child world that uses its parent's land data takes the parent's
   `LAND` at the same grid cell, as the drawn terrain does.
+- After each movement update, a walker that nothing supports and that is more than 30 units below the
+  land is [put back on it](../../skyrim/ai/navigation.md#the-height-of-the-ground). A hidden land
+  quad has no ground to stand on, but its height still counts here.
 - A cell with no `LAND` otherwise gets a flat 33x33 field at the `WRLD` `DNAM` default land height,
   like the drawn fallback plane.
 - No `LAND` and no `DNAM` gives no terrain draw and no collision.

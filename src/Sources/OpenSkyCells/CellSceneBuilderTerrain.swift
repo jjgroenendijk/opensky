@@ -55,6 +55,9 @@ nonisolated struct TerrainItemBuild {
 }
 
 nonisolated extension CellSceneBuilder.CellTerrainBuilder {
+    /// docs/skyrim/ai/navigation.md#the-height-of-the-ground.
+    static let noLandscapeHeight: Float = -2048
+
     /// From LAND, else a flat plane at the WRLD DNAM height; nil if neither
     /// uploads. The south-west corner sits at (gridX*4096, gridY*4096)
     /// (docs/skyrim/world/coordinates.md).

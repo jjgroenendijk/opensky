@@ -73,6 +73,8 @@ public struct NPCKnockbackSlide {
             sampleGround: world.sampleGround,
             collisionQuery: world.collisionQuery(for: actor)
         ) { _ in LocomotionStepPlan() }
+        let feet = controller.feetPosition
+        controller.raiseToLand(world.landHeight(SIMD2(feet.x, feet.y)))
         elapsed += max(frameTime, 0)
         let faded = controller.isGrounded
             && simd_length(controller.knockback) < Self.settleSpeed

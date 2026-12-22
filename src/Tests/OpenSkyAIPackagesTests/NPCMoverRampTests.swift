@@ -87,6 +87,27 @@ struct NPCMoverRampTests {
         #expect(mover.controller.feetPosition.x < 320)
     }
 
+    /// A navmesh walker slows before its end, and before a jump link on its way.
+    @Test(arguments: [false, true])
+    func aNavmeshWalkerSlowsBeforeItsEndAndALedge(hasLedge: Bool) {
+        var path = NavigationPath.through([SIMD3(300, 0, 0), SIMD3(900, 0, 0)])
+        if hasLedge {
+            path.ledgeCrossings = [NavigationLedgeCrossing(waypointIndex: 0)]
+        }
+        var start = NPCMovementRuntimeTests.start(actor: Self.actor, path: path)
+        start.gait = .run
+        var mover = NPCMover(start: start)
+        mover.movementSpeeds.ramp = Self.ramp
+        mover.raceRamp.speed = 100
+        mover.controller.reset(
+            cameraPosition: SIMD3(280, 0, PlayerCapsule.standard.eyeHeight)
+        )
+        mover.pathPlace.follow(SIMD3(280, 0, 0), countsHeight: false)
+        let deceleration = mover.raceRamp.deceleration(Self.ramp, run: mover.speed(of: .run))
+        let top = NPCPathEnd.topSpeed(distance: hasLedge ? 20 : 620, deceleration: deceleration)
+        #expect(mover.speedAtPathEnd(10000) == top)
+    }
+
     @Test func aFighterThatSlowsDownBrakesAtTheHarderRate() {
         func speedAfterSlowing(hard: Bool) -> Float {
             var mover = Self.mover(toward: SIMD3(2000, 0, 0))

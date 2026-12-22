@@ -85,8 +85,8 @@ public struct NPCMover {
     var curveDirection: SIMD2<Float>?
     /// A static walker crossed its end line and brakes until it has stopped.
     var brakesAtEnd = false
-    /// Where the walker stood when it got its path.
-    var pathStart: SIMD3<Float>
+    /// Where a navmesh walker is along its path.
+    var pathPlace: NavmeshPathPlace
     /// A static walker turns in place at its start until it faces its way.
     var startTurn: NPCStartTurn = .done
     var startMove: NPCStartMovePhase?
@@ -108,7 +108,9 @@ public struct NPCMover {
         )
         configuration = start.configuration
         path = start.path
-        pathStart = start.placement.position
+        pathPlace = NavmeshPathPlace(
+            start: start.placement.position, waypoints: start.path.waypoints
+        )
         followsStaticPath = start.followsStaticPath
         opensDoors = start.opensDoors
         avoidsRoads = start.avoidsRoads
@@ -162,6 +164,9 @@ public struct NPCMover {
         let water = movementSpeeds.walksOnWater ? nil : swimSurface(sample)
         isSwimming = water != nil
         followCurve()
+        if hop == nil {
+            pathPlace.follow(feet, countsHeight: isSwimming)
+        }
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
         if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
             startTurn = .done
@@ -428,6 +433,8 @@ extension NPCMover {
                 )
                 return plan
             }
+            let feet = controller.feetPosition
+            controller.raiseToLand(world.landHeight(SIMD2(feet.x, feet.y)))
             asked.hold = controller.lastHold
             return asked.moving(by: controller.feetPosition - before)
         }

@@ -262,7 +262,7 @@ extension NPCMover {
             guard
                 owner.followsStaticPath, let last = points.last, waypoint == last
             else { return nil }
-            let before = points.count > 1 ? points[points.count - 2] : owner.pathStart
+            let before = points.count > 1 ? points[points.count - 2] : owner.pathPlace.points[0]
             let stretch = SIMD2(last.x - before.x, last.y - before.y)
             return simd_length(stretch) > 1e-4 ? simd_normalize(stretch) : nil
         }

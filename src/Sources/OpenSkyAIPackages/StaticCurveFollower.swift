@@ -97,24 +97,10 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
         return (points[points.count - 1], false)
     }
 
-    /// A point on one segment: where it is, its fraction along the segment, and its
-    /// distance from the walker.
-    private struct CurvePoint {
-        let point: SIMD3<Float>
-        let along: Float
-        let distance: Float
-    }
-
     private static func closest(
         on segment: Int, from first: Float, of points: [SIMD3<Float>], to feet: SIMD3<Float>
-    ) -> CurvePoint {
-        let start = points[segment]
-        let span = points[segment + 1] - start
-        let lengthSquared = simd_length_squared(span)
-        let along = lengthSquared > 0
-            ? min(max(simd_dot(feet - start, span) / lengthSquared, first), 1) : 1
-        let point = start + span * along
-        return CurvePoint(point: point, along: along, distance: simd_distance(point, feet))
+    ) -> PathLegPoint {
+        PathLegPoint(on: (points[segment], points[segment + 1]), from: first, nearest: feet)
     }
 
     /// The length of the curve from the closest point to the end.
