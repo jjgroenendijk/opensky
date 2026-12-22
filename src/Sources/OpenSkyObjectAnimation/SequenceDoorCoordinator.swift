@@ -35,7 +35,9 @@ public final class SequenceDoorCoordinator {
 
     weak let world: (any SequenceDoorWorld)?
     private(set) var running: [UInt32: Running] = [:]
-    /// Load doors swinging open for a transition. Nothing saves the swing.
+    /// Used load doors, from the use until they are closed again. Nothing saves the swing.
+    private var used: Set<UInt32> = []
+    /// The part of `used` whose `Open` sequence has not ended.
     private var swinging: Set<UInt32> = []
     /// The camera billboards turn to; nil leaves them at rest.
     private let viewer: () -> NIFBillboard.Viewer?
@@ -70,11 +72,16 @@ public final class SequenceDoorCoordinator {
             running[door.reference] = Running(door: door, motion: motion)
         }
         let departed = running.keys.filter { !seen.contains($0) }.sorted()
+        var commands: [SequenceDoorCommand] = []
         for reference in departed {
             running.removeValue(forKey: reference)
-            swinging.remove(reference)
+            used.remove(reference)
+            commands.append(.setLeaves(nil, reference: reference))
+            if swinging.remove(reference) != nil {
+                commands.append(.loadDoorLeft(reference: reference))
+            }
         }
-        return departed.map { .setLeaves(nil, reference: $0) }
+        return commands
     }
 
     /// Steps every door in reference order and publishes the ones that moved.
@@ -85,15 +92,15 @@ public final class SequenceDoorCoordinator {
             guard let entry = running[reference] else { continue }
             if isEnabled {
                 let before = entry.motion
-                let swings = swinging.contains(reference)
                 let keys = entry.motion.step(
-                    wantsOpen: swings || world.sequenceDoorWantsOpen(entry.door),
+                    wantsOpen: wantsOpen(entry.door, in: world),
                     deltaTime: deltaTime, rig: entry.door.rig
                 )
                 // The transition plays the door's sound already.
-                if !swings {
+                if !used.contains(reference) {
                     commands += keys.map { .textKey($0, reference: reference) }
                 }
+                commands += endedSwing(of: reference, phase: entry.motion.phase)
                 entry.needsPublish = entry.needsPublish || entry.motion != before
             }
             let rig = entry.door.rig
@@ -126,10 +133,32 @@ public final class SequenceDoorCoordinator {
         entry.door.pose.publish(nodes.bonePoses(graph: local, animator: entry.animator))
     }
 
-    /// A load door the player used swings open while the transition holds.
-    public func swingOpen(_ reference: UInt32) {
-        guard running[reference]?.door.kind == .loadDoor else { return }
+    /// Opens a load door the player used. False when no `Open` sequence will end: another kind
+    /// of door, or doors that hold still.
+    public func swingOpen(_ reference: UInt32) -> Bool {
+        guard isEnabled, running[reference]?.door.kind == .loadDoor else { return false }
+        used.insert(reference)
         swinging.insert(reference)
+        return true
+    }
+
+    public func isLoadDoorMoving(_ reference: UInt32) -> Bool {
+        isEnabled && used.contains(reference)
+    }
+
+    /// An opened load door reports it once, and closes again from its next step.
+    private func endedSwing(
+        of reference: UInt32, phase: SequenceDoorMotion.Phase
+    ) -> [SequenceDoorCommand] {
+        if phase == .closed {
+            used.remove(reference)
+        }
+        guard phase == .open, swinging.remove(reference) != nil else { return [] }
+        return [.loadDoorOpened(reference: reference)]
+    }
+
+    private func wantsOpen(_ door: CellSequenceDoor, in world: any SequenceDoorWorld) -> Bool {
+        swinging.contains(door.reference) || world.sequenceDoorWantsOpen(door)
     }
 
     /// The `GetOpenState` code of a resident sequence door, or nil for any other
@@ -138,7 +167,7 @@ public final class SequenceDoorCoordinator {
         guard let entry = running[reference] else { return nil }
         let phase = entry.motion.phase
         guard
-            let wantsOpen = world?.sequenceDoorWantsOpen(entry.door),
+            let wantsOpen = world.map({ wantsOpen(entry.door, in: $0) }),
             wantsOpen != phase.isOpenSide
         else { return phase.openStateCode }
         return (wantsOpen ? SequenceDoorMotion.Phase.opening : .closing).openStateCode

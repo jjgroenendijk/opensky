@@ -113,15 +113,16 @@ public final class ObjectAnimationWorldAdapter {
         pendingAnswers[token] = fired
     }
 
-    /// Starts the open animation of a used load door. True when the door's graph takes the
-    /// event, and so reports it on its next step.
+    /// Starts the open animation of a used load door. True when its `Open` sequence plays, whose
+    /// end starts the fade. A door with only a behaviour graph fades at once.
     public func openLoadDoor(_ door: FormID) -> Bool {
-        doors.swingOpen(door.rawValue)
-        return objects.isEnabled && objects.send(Self.openEvent, to: door.rawValue)
+        _ = objects.send("Open", to: door.rawValue)
+        return doors.swingOpen(door.rawValue)
     }
 
-    /// The event that opens a door's graph, which the graph then reports.
-    private static let openEvent = "Open"
+    public func isLoadDoorMoving(_ door: FormID) -> Bool {
+        doors.isLoadDoorMoving(door.rawValue)
+    }
 
     private func reference(of key: ReferenceKey) -> UInt32? {
         game.streamer.referenceEntry(key: key)?.formID.rawValue
@@ -134,9 +135,6 @@ extension ObjectAnimationWorldAdapter: ObjectBehaviorWorld {
     }
 
     public func objectGraphFired(_ name: String, from reference: UInt32) {
-        if name.lowercased() == Self.openEvent.lowercased() {
-            game.streamer.loadDoorOpened(FormID(reference))
-        }
         guard let key = game.streamer.referenceEntry(formID: FormID(reference))?.key else {
             return
         }
@@ -263,6 +261,16 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
         }
     }
 
+    /// A door disabled while it opened moves nobody.
+    private func finishLoadDoor(_ door: FormID) {
+        let entry = game.streamer.referenceEntry(formID: door)
+        if entry.map({ game.worldState.resolvedState(for: $0).enableState.isEnabled }) == false {
+            game.streamer.loadDoorLeft(door)
+        } else {
+            game.streamer.loadDoorOpened(door)
+        }
+    }
+
     func run(_ commands: [SequenceDoorCommand]) {
         for command in commands {
             switch command {
@@ -274,6 +282,10 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
                 game.scripts.runtime?.queueAnimationEvent(sender: key, name: name)
             case let .setLeaves(deltas, reference):
                 game.streamer.sequenceDoorLeaves[reference] = deltas
+            case let .loadDoorOpened(reference):
+                finishLoadDoor(FormID(reference))
+            case let .loadDoorLeft(reference):
+                game.streamer.loadDoorLeft(FormID(reference))
             }
         }
     }

@@ -156,9 +156,7 @@ struct GameSessionScopeBuild {
         scope.streamer.events.onDynamicPosesChanged = { [weak gameSession] deltas in
             gameSession?.instancePoses.dynamicDeltas = deltas
         }
-        scope.streamer.events.onLoadDoorUsed = { [weak scope] door in
-            scope?.objectAnimationWorld.openLoadDoor(door) ?? false
-        }
+        connectLoadDoors()
         scope.streamer.events.onRandomDoorLeadsNowhere = { [weak scope] in
             _ = scope?.messages.postWorldNotice(.randomDoorLeadsNowhere)
         }
@@ -327,6 +325,18 @@ struct GameSessionScopeBuild {
         subsystem: "nl.jjgroenendijk.opensky",
         category: "CellStream"
     )
+}
+
+extension GameSessionScopeBuild {
+    /// The door's own animation says when its fade starts.
+    private func connectLoadDoors() {
+        scope.streamer.events.onLoadDoorUsed = { [weak scope] door in
+            scope?.objectAnimationWorld.openLoadDoor(door) ?? false
+        }
+        scope.streamer.events.isLoadDoorMoving = { [weak scope] door in
+            scope?.objectAnimationWorld.isLoadDoorMoving(door) ?? false
+        }
+    }
 }
 
 extension GameSessionScopeBuild {

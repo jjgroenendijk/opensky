@@ -117,6 +117,72 @@ struct SequenceDoorTests {
         #expect(doors.openStateCode(of: 0x20) == nil)
     }
 
+    private static func loadDoor(
+        _ world: FakeDoorWorld, openCycle: ControllerCycle = .clamp
+    ) throws -> SequenceDoorCoordinator {
+        let file = try NIFFile(data: SequenceDoorFixture.file(openCycle: openCycle))
+        let rig = try #require(try SequenceDoorRig(file: file))
+        world.doors = [
+            CellSequenceDoor(reference: 0x20, rig: rig, pose: SkinnedPoseBuffer(), kind: .loadDoor),
+            CellSequenceDoor(reference: 0x21, rig: rig, pose: SkinnedPoseBuffer())
+        ]
+        let doors = SequenceDoorCoordinator(world: world)
+        _ = doors.sync()
+        return doors
+    }
+
+    private static func isLoadDoorNews(_ command: SequenceDoorCommand) -> Bool {
+        switch command {
+        case .loadDoorOpened, .loadDoorLeft, .textKey: true
+        case .setLeaves: false
+        }
+    }
+
+    @Test func aUsedLoadDoorReportsTheEndOfOpenAndClosesAgain() throws {
+        let world = FakeDoorWorld()
+        let doors = try Self.loadDoor(world)
+        #expect(!doors.swingOpen(0x21), "not a load door")
+        #expect(!doors.swingOpen(0x22), "not resident")
+        #expect(doors.swingOpen(0x20))
+        #expect(doors.isLoadDoorMoving(0x20))
+        #expect(doors.openStateCode(of: 0x20) == 2)
+        #expect(!doors.tick(deltaTime: 0.5).contains(where: Self.isLoadDoorNews))
+        #expect(doors.tick(deltaTime: 0.5).filter(Self.isLoadDoorNews)
+            == [.loadDoorOpened(reference: 0x20)])
+        #expect(doors.openStateCode(of: 0x20) == 4)
+        #expect(!doors.tick(deltaTime: 0.5).contains(where: Self.isLoadDoorNews))
+        #expect(doors.isLoadDoorMoving(0x20))
+        _ = doors.tick(deltaTime: 0.5)
+        #expect(!doors.isLoadDoorMoving(0x20))
+        #expect(doors.openStateCode(of: 0x20) == 3)
+    }
+
+    @Test func aLoopingOpenSequenceNeverEnds() throws {
+        let world = FakeDoorWorld()
+        let doors = try Self.loadDoor(world, openCycle: .loop)
+        #expect(doors.swingOpen(0x20))
+        for _ in 0 ..< 10 {
+            #expect(!doors.tick(deltaTime: 0.75).contains(where: Self.isLoadDoorNews))
+        }
+        #expect(doors.openStateCode(of: 0x20) == 2)
+    }
+
+    @Test func aLoadDoorThatLeavesWhileItOpensSaysSo() throws {
+        let world = FakeDoorWorld()
+        let doors = try Self.loadDoor(world)
+        #expect(doors.swingOpen(0x20))
+        world.doors = []
+        #expect(doors.sync().filter(Self.isLoadDoorNews) == [.loadDoorLeft(reference: 0x20)])
+        #expect(!doors.isLoadDoorMoving(0x20))
+    }
+
+    @Test func doorsThatHoldStillDoNotDelayTheFade() throws {
+        let world = FakeDoorWorld()
+        let doors = try Self.loadDoor(world)
+        doors.isEnabled = false
+        #expect(!doors.swingOpen(0x20))
+    }
+
     /// A door flags the navmesh once it starts to open; a closed door and a door with no
     /// obstacle flag nothing.
     @Test func onlyADoorThatIsNotClosedIsAnObstacle() throws {

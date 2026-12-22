@@ -56,9 +56,9 @@ extension CellStreamerTests {
         #expect(phases == [.motionStarted, .closed])
     }
 
-    /// A door whose graph reports "Open" fades from that event, and the finished build waits.
+    /// A door with an `Open` sequence fades from its end, and the finished build waits.
     @Test
-    func aDoorWithAGraphFadesAtItsOpenEvent() {
+    func aDoorWithASequenceFadesWhenItIsOpen() {
         let (runner, streamer) = Self.streamerAtDoor()
         var fades: [DoorFade] = []
         streamer.events.onDoorTransitionStarted = { fades.append($0) }
@@ -79,7 +79,7 @@ extension CellStreamerTests {
     }
 
     @Test
-    func aDoorWithNoGraphFadesAtOnce() {
+    func aDoorWithoutASequenceFadesAtOnce() {
         let (runner, streamer) = Self.streamerAtDoor()
         var fades: [DoorFade] = []
         streamer.events.onDoorTransitionStarted = { fades.append($0) }
@@ -88,17 +88,46 @@ extension CellStreamerTests {
         #expect(fades == [.normalDoor])
     }
 
+    /// The wait has no time-out, and the player can use another door meanwhile.
     @Test
-    func aDoorThatNeverReportsOpenStillFades() {
+    func aDoorThatNeverOpensMovesNobody() {
         let (runner, streamer) = Self.streamerAtDoor()
         var started = 0
+        var phases: [InteractionAnimationPhase] = []
         streamer.events.onDoorTransitionStarted = { _ in started += 1 }
+        streamer.events.onInteractionAnimation = { phases.append($0.phase) }
         streamer.events.onLoadDoorUsed = { _ in true }
         Self.useDoor(streamer, runner)
-        streamer.update(
-            cameraPosition: Fixture.center, frameTime: CellStreamer.openEventLimitSeconds + 1
-        )
-        #expect(started == 1)
+        streamer.update(cameraPosition: Fixture.center, frameTime: 100)
+        #expect(started == 0)
+        #expect(!streamer.coverage.isInterior)
+        #expect(!streamer.requestDoorTransition(from: FormID(0x10)), "the same door is in use")
+        #expect(streamer.requestDoorTransition(from: FormID(0x30)))
+        #expect(phases == [.motionStarted, .cancelled])
+        streamer.loadDoorOpened(FormID(0x10))
+        #expect(started == 1, "only the second door fades")
+    }
+
+    @Test
+    func aDoorThatLeavesWhileItOpensMovesNobody() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        streamer.events.onLoadDoorUsed = { _ in true }
+        Self.useDoor(streamer, runner)
+        streamer.update(cameraPosition: Fixture.center, frameTime: 0.1)
+        streamer.loadDoorLeft(FormID(0x99))
+        #expect(streamer.transitionInFlight == FormID(0x10), "another door left")
+        streamer.loadDoorLeft(FormID(0x10))
+        #expect(streamer.transitionInFlight == nil)
+        streamer.update(cameraPosition: Fixture.center, frameTime: 1)
+        #expect(!streamer.coverage.isInterior)
+    }
+
+    @Test
+    func usingADoorThatStillMovesDoesNothing() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        streamer.events.isLoadDoorMoving = { $0 == FormID(0x10) }
+        Self.useDoor(streamer, runner)
+        #expect(streamer.transitionInFlight == nil)
     }
 
     private static func streamerAtDoor() -> (ManualCellBuildRunner, CellStreamer) {

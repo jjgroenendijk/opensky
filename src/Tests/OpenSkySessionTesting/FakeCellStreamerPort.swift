@@ -62,6 +62,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var requestDoorTransitionCalls: [FormID] = []
     public var requestDoorTransitionResult = false
     public var loadDoorOpenedCalls: [FormID] = []
+    public var loadDoorLeftCalls: [FormID] = []
     public var requestRebuildCalls: [CellSceneLocation] = []
     public var requestUrgentRebuildCalls: [CellSceneLocation] = []
     public var fullLODReferenceCount = 0
@@ -171,6 +172,10 @@ nonisolated extension FakeCellStreamerPort {
 
     public func loadDoorOpened(_ door: FormID) {
         loadDoorOpenedCalls.append(door)
+    }
+
+    public func loadDoorLeft(_ door: FormID) {
+        loadDoorLeftCalls.append(door)
     }
 
     public func requestRebuild(of location: CellSceneLocation) {

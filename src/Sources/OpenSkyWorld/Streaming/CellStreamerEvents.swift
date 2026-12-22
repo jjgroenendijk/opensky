@@ -46,9 +46,11 @@ public final class CellStreamerEvents {
     /// Player-driven door motion boundaries. World audio consumes these to
     /// start the authored movement loop, retire it, and play the close sound.
     public var onInteractionAnimation: ((InteractionAnimationEvent) -> Void)?
-    /// The player used a load door, which swings open while the transition holds. True when
-    /// its graph will report the "Open" event.
+    /// The player used a load door, which swings open. True when the fade waits for the end of
+    /// its `Open` sequence.
     public var onLoadDoorUsed: ((FormID) -> Bool)?
+    /// Whether a load door still opens or closes, so that using it does nothing.
+    public var isLoadDoorMoving: ((FormID) -> Bool)?
     /// A cell joined the live world. Emitted in CellStreamerPapyrus.
     public let onCellAttached = FrameSchedule<CellAttachStep, CellAttachment>()
     /// A cell left the live world: unloaded off the grid, dropped by a

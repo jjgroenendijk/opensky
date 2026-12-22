@@ -119,21 +119,27 @@ struct ActorAdapterPartsTests {
         #expect(ObjectTrapContactStep(game: host).keyed([], for: .player).isEmpty)
     }
 
-    /// A used load door raises `Open` on its graph, and the graph's own `Open` starts the fade.
-    @Test func aLoadDoorOpensItsGraphAndReportsIt() {
+    /// The door's sequence decides whether the fade waits; a graph alone does not.
+    @Test func aLoadDoorWaitsForItsSequenceAndNotForItsGraph() {
         let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
-        let graphs = host.fakeObjectBehaviors
-        graphs.sendResult = true
-        #expect(!objects.openLoadDoor(FormID(0x10)), "graphs that hold still report nothing")
-        graphs.isEnabled = true
-        #expect(objects.openLoadDoor(FormID(0x10)))
-        #expect(graphs.sendCalls.map(\.event) == ["Open"])
-        graphs.sendResult = false
-        #expect(!objects.openLoadDoor(FormID(0x10)), "a door with no graph")
-        #expect(host.fakeSequenceDoors.swingOpenCalls == [0x10, 0x10, 0x10])
-        objects.objectGraphFired("Close", from: 0x10)
-        objects.objectGraphFired("open", from: 0x10)
+        let door = FormID(0x10)
+        host.fakeObjectBehaviors.sendResult = true
+        #expect(!objects.openLoadDoor(door), "only a graph")
+        #expect(host.fakeObjectBehaviors.sendCalls.map(\.event) == ["Open"])
+        host.fakeSequenceDoors.swingOpenResult = true
+        #expect(objects.openLoadDoor(door))
+        #expect(host.fakeSequenceDoors.swingOpenCalls == [0x10, 0x10])
+        host.fakeSequenceDoors.isLoadDoorMovingResult = true
+        #expect(objects.isLoadDoorMoving(door))
+    }
+
+    @Test func theEndOfTheOpenSequenceReachesTheStreamer() {
+        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
+        objects.objectGraphFired("Open", from: 0x10)
+        #expect(host.fakeStreamer.loadDoorOpenedCalls.isEmpty, "a graph event is not the end")
+        objects.run([.loadDoorOpened(reference: 0x10), .loadDoorLeft(reference: 0x11)])
         #expect(host.fakeStreamer.loadDoorOpenedCalls == [FormID(0x10)])
+        #expect(host.fakeStreamer.loadDoorLeftCalls == [FormID(0x11)])
     }
 
     @Test func anAttachedReferenceFollowsItsParentsPosedNode() throws {
