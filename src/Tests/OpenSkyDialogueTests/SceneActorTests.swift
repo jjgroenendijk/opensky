@@ -105,6 +105,28 @@ struct SceneActorTests {
         #expect(driver.state(of: second)?.stage == .held)
     }
 
+    /// docs/skyrim/dialogue/scenes.md: its actors are still in it, so it stops itself.
+    @Test func forceStartOfAPlayingSceneEndsIt() throws {
+        let scene = try timerScene(0x4100)
+        let driver = SceneDriver(scene)
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(0))
+        #expect(try driver.runtime().forceStart(scene.formID)
+            .map(\.step) == [.ending(.interrupted)])
+        #expect(try driver.runtime().forceStart(scene.formID).isEmpty, "it ends already")
+        #expect(try driver.tick().map(\.step) == [.ended(.interrupted)])
+        #expect(driver.state(of: scene) == nil)
+    }
+
+    @Test func forceStartOfASceneThatWaitsSkipsTheWait() throws {
+        let first = try timerScene(0x4100)
+        let second = try timerScene(0x4101)
+        let (driver, _) = try contest(first, second)
+        #expect(driver.state(of: second)?.stage == .waiting)
+        _ = try driver.runtime().forceStart(second.formID)
+        #expect(driver.state(of: second)?.isForced == true)
+    }
+
     private func playing(_ behavior: UInt32) throws -> SceneDriver {
         let driver = try SceneDriver(timerScene(0x4100, behavior: behavior))
         try driver.start()
