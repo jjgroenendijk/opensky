@@ -19,9 +19,12 @@ rows is OpenSky's reading.
 
 ## Passing time
 
-The clock moves in steps of 15 game minutes. Each step ages the [weather](../sky/weather.md) and
-runs one script step with the new clock, so `OnUpdateGameTime`, `WaitGameTime`, and a weather change
-can happen during a rest. Each step also ages active effects. After the last step, OpenSky refills
-health, magicka, and stamina, and makes an autosave (`rest` or `wait`).
+`SleepWaitMenuCoordinator` counts the hours down with `RestCountdown` while its menu stays open. It
+moves the movie's slider with the movie's own `modifySliderValue`. Cancel during the count closes the
+menu early.
+
+Each step moves the clock, ages the [weather](../sky/weather.md), and ages the player's active effects.
+At the end one script step runs with the new clock, for `OnUpdateGameTime` and `WaitGameTime`, and
+each actor moves to its package place once.
 
 Without the movie, OpenSky draws a text panel: A and D change the hours, and Enter waits.

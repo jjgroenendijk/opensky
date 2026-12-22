@@ -14,6 +14,7 @@ import OpenSkyWorldInterface
 @MainActor
 protocol MenuHotkeyHost: AnyObject, SendableMetatype {
     var followerCommands: any FollowerCommandPort { get }
+    var inventory: any InventoryPort { get }
     var inventoryMenu: any InventoryMenuPort { get }
     var journalMenu: any JournalMenuPort { get }
     var mapMenu: any MapMenuPort { get }
@@ -79,7 +80,8 @@ struct MenuHotkeys {
         case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition:
             runMapKey(action)
         case .skills:
-            game.skillsMenu.open()
+            guard !game.inventory.isCrafting else { return }
+            game.skillsMenu.openByKey()
         case .wait:
             game.menuScreens.sleepWait.open(sleeping: false)
         case .magic:

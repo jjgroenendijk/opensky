@@ -74,6 +74,20 @@ struct GameInputDispatcherTests {
         #expect(opened == ["inventory", "journal"])
     }
 
+    /// The Quick Stats key needs both the menu and the fighting controls.
+    @Test(arguments: [PlayerControlGroup.menu, .fighting])
+    func aLockedGroupStopsTheSkillsKey(group: PlayerControlGroup) {
+        var ran: [GameInputAction] = []
+        let dispatcher = GameInputDispatcher(
+            input: nil, menuMode: nil, onCommand: { ran.append($0) },
+            locks: PlayerControlLocks(disabled: [group])
+        )
+        dispatcher.apply(.skills, .press)
+        #expect(ran.isEmpty)
+        dispatcher.apply(.quicksave, .press)
+        #expect(ran == [.quicksave])
+    }
+
     /// A beast form keeps the journal, the wait key, the skills key (its perk tree), and
     /// jumping, and loses the inventory, the map, the camera switch, and the favourites.
     @Test func aBeastFormBlocksTheCharacterMenusAndFavourites() {

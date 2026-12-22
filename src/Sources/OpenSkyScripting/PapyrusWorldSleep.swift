@@ -18,23 +18,29 @@ extension PapyrusWorldRuntime.ScriptEvents {
         return true
     }
 
-    /// OpenSky passes the hours at once, so the start and an uninterrupted stop queue
-    /// together. Returns how many events were queued.
+    /// The times are in game days, and `end` is the wished one. Returns how many events
+    /// were queued.
     @discardableResult
-    public func queueSleepEvents(start: Double, end: Double) -> Int {
+    public func queueSleepStart(start: Double, end: Double) -> Int {
+        queueSleepEvent(
+            PapyrusEngineEvents.onSleepStart, [.float(Float(start)), .float(Float(end))]
+        )
+    }
+
+    @discardableResult
+    public func queueSleepStop(interrupted: Bool) -> Int {
+        queueSleepEvent(PapyrusEngineEvents.onSleepStop, [.boolean(interrupted)])
+    }
+
+    private func queueSleepEvent(_ name: String, _ arguments: [PapyrusValue]) -> Int {
         world.sleepListeners = world.sleepListeners.filter { world.instancesByKey[$0] != nil }
         let listeners = world.sleepListeners.sorted()
         for listener in listeners {
             world.enqueue(PapyrusScriptEvent(
-                target: listener, functionName: PapyrusEngineEvents.onSleepStart,
-                arguments: [.float(Float(start)), .float(Float(end))], activationDepth: 0
-            ))
-            world.enqueue(PapyrusScriptEvent(
-                target: listener, functionName: PapyrusEngineEvents.onSleepStop,
-                arguments: [.boolean(false)], activationDepth: 0
+                target: listener, functionName: name, arguments: arguments, activationDepth: 0
             ))
         }
-        return listeners.count * 2
+        return listeners.count
     }
 }
 
