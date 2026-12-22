@@ -5,7 +5,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyWorldConditionFunctions
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PackageCoordinator {
@@ -14,6 +14,15 @@ extension PackageCoordinator {
     public var trespassWarnings: [ReferenceKey: Int] {
         executions.compactMapValues { execution in
             execution.runner.runningMachines.filter(\.isWarning).map(\.guardWatch.warnings).max()
+        }
+    }
+
+    /// The NPC intruder each guard looks for, so detection tracks the pair. The player is
+    /// always tracked.
+    public var guardIntruders: [ReferenceKey: ReferenceKey] {
+        executions.compactMapValues { execution in
+            execution.runner.runningMachines.lazy.filter { $0.kind == .guardArea }
+                .compactMap(\.setup.watched).first { $0 != .player }
         }
     }
 

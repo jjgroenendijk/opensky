@@ -2,6 +2,7 @@
 // slot, the place each flying actor's package sends it, and the gait a follower keeps.
 // See docs/skyrim/ai/package-schedules.md and docs/skyrim/world/dragon-flight.md.
 
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -129,7 +130,7 @@ final class PackageMovement {
 /// The game settings the package procedures read.
 struct PackageSettings {
     /// The Guard procedure's warnings.
-    let guardWarnings: GuardWarningSettings
+    let guardWarnings: AggroWarningSettings
     let sandbox: SandboxSettings
     /// How a bumped NPC steps aside.
     let bump: BumpReactionSettings

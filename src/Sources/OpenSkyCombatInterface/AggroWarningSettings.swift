@@ -1,10 +1,11 @@
-// How long a Guard procedure waits between two warnings (docs/skyrim/ai/aggro-radius.md).
+// How long a guard, or an actor with an aggro radius, waits between two warnings
+// (docs/skyrim/ai/aggro-radius.md).
 
 public import OpenSkyGameData
 
-nonisolated public struct GuardWarningSettings: Equatable, Sendable {
+nonisolated public struct AggroWarningSettings: Equatable, Sendable {
     /// `fWarningTimer`: real seconds between two warnings.
-    public var warningSeconds: Float = 5
+    public var warningSeconds: Float = AggroRadiusRule.warnInterval
 
     public static let vanilla = Self()
 

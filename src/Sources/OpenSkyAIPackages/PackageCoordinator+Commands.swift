@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyWorldInterface
@@ -148,16 +149,34 @@ extension PackageCoordinator {
             to senses: inout PackageSenses, of actor: ReferenceKey,
             machine: PackageProcedureMachine
         ) {
-            if let cell = machine.setup.areaCell, let watched = machine.setup.watched {
-                senses.isInsideArea = host.world?.packageActorSpace(watched) == .interior(cell)
-            }
+            guard let world = host.world, let watched = machine.setup.watched else { return }
+            senses.awareness = world.packageActorAwareness(of: actor, toward: watched)
+            senses.isInsideArea = senses.watched.map { intruder in
+                isInCell(of: machine.center, intruder: intruder, watched: watched, actor: actor)
+            } ?? false
             guard machine.isWarning, let intruder = senses.watched else { return }
             let offset = intruder - senses.actor
             let tolerance = AggroRadiusRule.lineFacingRadians
-            let left = host.world?.turnPackageActor(
+            let left = world.turnPackageActor(
                 actor, toHeading: atan2f(offset.x, offset.y), within: tolerance
             )
             senses.facesWatched = left.map { abs($0) <= tolerance } ?? true
+        }
+
+        /// Whether the intruder is in the cell that holds `point`: the guard's interior, or
+        /// the point's square of its worldspace.
+        private func isInCell(
+            of point: SIMD3<Float>, intruder: SIMD3<Float>, watched: ReferenceKey,
+            actor: ReferenceKey
+        ) -> Bool {
+            guard
+                let space = host.world?.packageActorSpace(watched),
+                space == host.world?.packageActorSpace(actor)
+            else { return false }
+            if case .interior = space {
+                return true
+            }
+            return CellCoordinate(containing: intruder) == CellCoordinate(containing: point)
         }
 
         func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {

@@ -85,6 +85,29 @@ struct AggroRadiusTests {
         #expect(world.raised.contains(AggroRadiusRule.sheatheEvent))
     }
 
+    @Test func theWarningTimerSettingSpacesTheWarnings() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
+        world.aggroRadii[Fixture.opponent] = radius
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        runtime.tuning.warnings.warningSeconds = 1
+        Fixture.run(runtime, seconds: 2.5)
+        #expect(runtime.aggroWatches[Fixture.opponent]?.warnings == 2)
+    }
+
+    /// The actor keeps warning a target it lost for 5 s, and needs to notice a new one.
+    @Test func aWarningEndsWhenTheTargetStaysUndetected() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
+        world.aggroRadii[Fixture.opponent] = radius
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        Fixture.run(runtime, seconds: 1)
+        world.awareness[Fixture.opponent] = .unaware
+        Fixture.run(runtime, seconds: AggroRadiusRule.forgetSeconds - 0.5)
+        #expect(runtime.aggroWatches[Fixture.opponent] != nil)
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroWatches.isEmpty)
+        #expect(world.raised.contains(AggroRadiusRule.sheatheEvent))
+    }
+
     @Test func anActorThatFacesAwayOrOnlySuspectsGivesItsWarningInSilence() {
         let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
         world.turnsActors = false

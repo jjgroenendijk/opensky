@@ -127,6 +127,27 @@ struct AIActsSensesTests {
             == [DetectionPairKey(observer: Self.actor, target: Self.other)])
     }
 
+    /// A guard's NPC intruder is tracked, and the guard reads what it knows of it.
+    @Test func aGuardWatchesItsIntruder() {
+        host.fakePackages.guardIntruders = [Self.actor: Self.other]
+        #expect(adapter.perceptionWorlds.perceptionActorPairs()
+            == [DetectionPairKey(observer: Self.actor, target: Self.other)])
+        #expect(adapter.worlds
+            .packageActorAwareness(of: Self.actor, toward: Self.other) == .unaware)
+        let runtime = FakePerceptionRuntimePort()
+        host.fakePerception.runtime = runtime
+        for (state, expected) in [
+            (DetectionState.detected, AggroAwareness.detected), (.suspicious, .noticed),
+            (.unaware, .unaware)
+        ] {
+            var pair = DetectionPairState()
+            pair.state = state
+            runtime.stateResult = pair
+            #expect(adapter.worlds
+                .packageActorAwareness(of: Self.actor, toward: Self.other) == expected)
+        }
+    }
+
     @Test func candidatesCarryHostilityFlightAndPackages() {
         host.fakeActorWorld.combatActorsResult = [
             CombatActorObservation(key: Self.actor, feet: .zero),

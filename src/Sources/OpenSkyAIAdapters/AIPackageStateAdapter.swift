@@ -94,6 +94,16 @@ extension AIPackageStateAdapter {
         actor == .player ? game.gameSession?.locomotion.status.gait : nil
     }
 
+    func packageActorAwareness(
+        of actor: ReferenceKey, toward target: ReferenceKey
+    ) -> AggroAwareness {
+        switch game.perception.runtime?.state(observer: actor, target: target).state {
+        case .detected: .detected
+        case .suspicious: .noticed
+        case .unaware, nil: .unaware
+        }
+    }
+
     /// Whether the actor stands inside one package location input, by its radius.
     /// An "in cell" input names an interior cell, so it compares cells, not distance.
     public func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool {

@@ -2,7 +2,7 @@ public import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 public import OpenSkyAIPackages
 import OpenSkyCells
-import OpenSkyCombatInterface
+public import OpenSkyCombatInterface
 public import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
@@ -242,6 +242,12 @@ extension AIWorldAdapter {
 
         public func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
             packageMoves.packageNextPlace(after: reference)
+        }
+
+        public func packageActorAwareness(
+            of actor: ReferenceKey, toward target: ReferenceKey
+        ) -> AggroAwareness {
+            packageState.packageActorAwareness(of: actor, toward: target)
         }
 
         public func packageActorEnergy(_ actor: ReferenceKey) -> Float? {

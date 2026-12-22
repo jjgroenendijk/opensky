@@ -1,6 +1,7 @@
 // What a procedure asks the world to do besides walking, and what the world
 // answers. See docs/skyrim/ai/package-schedules.md, "Procedure machines".
 
+import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
 import OpenSkyWorldInterface
@@ -62,10 +63,12 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     /// keeps from them (`fFollowSpaceBetweenFollowers`).
     var fellows: [SIMD3<Float>] = []
     var followerSpacing: Float = 0
-    /// Whether the watched reference is in the cell a guard keeps.
+    /// Whether the watched reference is in the cell of a guard's place.
     var isInsideArea = false
     /// Whether the actor faces the watched reference closely enough to speak to it.
     var facesWatched = true
+    /// What a guard knows of its intruder.
+    var awareness = AggroAwareness.detected
 
     init(
         actor: SIMD3<Float>, watched: SIMD3<Float>?, watchedGait: LocomotionGait? = nil

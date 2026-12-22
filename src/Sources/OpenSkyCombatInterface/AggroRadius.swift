@@ -35,8 +35,17 @@ nonisolated public struct AggroWatch: Equatable, Sendable {
     public var warnings = 0
     /// Whom the actor warns: the player or one of the player's teammates.
     public var target: ReferenceKey?
+    /// Seconds since the actor last detected the target.
+    public var undetected: Float = 0
 
     public init() {}
+}
+
+/// What an actor knows of the target it may warn.
+nonisolated public enum AggroAwareness: Equatable, Sendable {
+    case unaware
+    case noticed
+    case detected
 }
 
 /// What one step of a watch asks of the actor.
@@ -54,10 +63,13 @@ nonisolated public enum AggroRadiusRule {
     public static let drawEvent = "WeapEquip"
     public static let sheatheEvent = "Unequip"
 
-    /// Seconds between two warnings.
+    /// The vanilla `fWarningTimer`: seconds between two warnings.
     public static let warnInterval: Float = 5
     /// The actor attacks at the first interval that ends with more warnings than this.
     public static let maximumWarnings = 2
+
+    /// A warning ends once the actor has not detected its target for longer than this.
+    public static let forgetSeconds: Float = 5
 
     /// The Aggression of a Frenzied actor.
     public static let frenzied: Float = 3
@@ -82,14 +94,25 @@ nonisolated public enum AggroRadiusRule {
         return distance < radius.warn ? .warn : .outside
     }
 
+    /// Whether the actor still knows its target after a step of `seconds`. A warning starts
+    /// when the actor notices the target.
+    public static func knows(
+        _ watch: AggroWatch, awareness: AggroAwareness, after seconds: Float
+    ) -> Bool {
+        guard watch.zone != .outside else { return awareness != .unaware }
+        return awareness == .detected || watch.undetected + max(0, seconds) <= forgetSeconds
+    }
+
     /// One step of the watch. The actor attacks at once inside the attack distance. Each
     /// interval ends in a warning, which counts only inside the warn-or-attack distance.
     public static func advance(
         _ watch: AggroWatch, zone: AggroZone, by seconds: Float,
-        interval: Float = warnInterval
+        interval: Float = warnInterval, awareness: AggroAwareness = .detected
     ) -> (watch: AggroWatch, outcome: AggroStepOutcome) {
-        guard zone != .outside else { return (AggroWatch(), .waits) }
+        guard zone != .outside, knows(watch, awareness: awareness, after: seconds)
+        else { return (AggroWatch(), .waits) }
         var next = watch
+        next.undetected = awareness == .detected ? 0 : watch.undetected + max(0, seconds)
         next.zone = zone
         guard zone != .attack else { return (next, .attacks) }
         next.timer += max(0, seconds)

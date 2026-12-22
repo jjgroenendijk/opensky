@@ -130,6 +130,7 @@ public struct CombatSessionBuilder {
         data.skillUses = MeleeSkillUseSettings.resolve(store: settings)
         data.staggers = StaggerSettings.resolve(store: settings)
         data.danger = DangerSettings.resolve(store: settings)
+        data.warnings = AggroWarningSettings.resolve(store: settings)
         data.friendlyFire = FriendlyFireSettings.resolve(store: settings)
         data.combatAI = CombatAISettings.resolve(store: settings)
         data.arrows = ArrowSettings.resolve(
