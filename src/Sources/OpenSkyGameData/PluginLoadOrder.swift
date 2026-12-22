@@ -173,7 +173,7 @@ nonisolated public enum PluginLoadOrder: Sendable {
             return PluginMasterOrder.HeaderFacts(isMaster: byName, version: 0, masters: [])
         }
         return PluginMasterOrder.HeaderFacts(
-            isMaster: byName || header.flags.rawValue & masterFlag != 0,
+            isMaster: byName || header.flags.contains(.esm),
             version: header.stats.version, masters: header.masters
         )
     }
@@ -204,8 +204,6 @@ nonisolated public enum PluginLoadOrder: Sendable {
         }
     }
 
-    /// The TES4 master flag (ESM).
-    static let masterFlag: UInt32 = 0x1
     /// A `TES4` record larger than this is not read: real ones hold a few kilobytes.
     private static let maximumHeaderSize = 1 << 20
 
