@@ -27,7 +27,8 @@ takes the worldspace's. The cell build records the zone of each locked reference
 
 A quest route asks for the same level. A door in a loaded cell has the zone its cell build recorded.
 For a door elsewhere the route reads the door's own zone, its cell's, or its worldspace's from the
-records.
+records. The cell of an exterior door is the grid cell at its position. The record of a persistent
+door is under the worldspace's persistent `CELL`, which is not a place.
 
 The stored level stays the authored one. `openskycli ess locks <save.ess>` lists each `ExtraLock`
 beside the plugin's `XLOC`.
