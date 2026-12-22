@@ -19,7 +19,7 @@ nonisolated public enum SocialLimits {
     public static let dialogueActivateAnswerSeconds: Double = 20
     /// The speaker stops this close to the partner.
     public static let stopDistance: Float = 170
-    /// A larger height difference adds `heightAllowance` to the stop distance.
+    /// A larger height difference adds itself to the stop and the trigger distance.
     public static let heightAllowance: Float = 20
     /// The scene's trigger distance when the speaker sees the partner.
     public static let seenTriggerDistance: Float = 500
@@ -62,6 +62,4 @@ nonisolated public enum SocialLimits {
     public static let largeCreatureRaceSize: UInt32 = 3
     /// Game units a second an actor moves to count as walking, as for a scene line.
     public static let movingSpeed: Float = 5
-    /// Added to the trigger distance when the speaker sits.
-    public static let seatedTriggerAllowance: Float = 20
 }

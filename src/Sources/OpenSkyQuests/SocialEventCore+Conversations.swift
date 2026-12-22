@@ -135,6 +135,7 @@ nonisolated extension SocialEventCore {
                     commands += end(talk, settings: settings, state: &state)
                     continue
                 }
+                commands += walkLastSteps(&talk, pair: (speaker, partner))
             }
             kept.append(talk)
         }
@@ -148,12 +149,38 @@ nonisolated extension SocialEventCore {
         trigger: Float, now: Double
     ) -> [SocialEventCommand] {
         let (speaker, partner) = pair
-        if hasArrived(speaker, partner, trigger: trigger) {
+        if hasMet(talk, speaker, partner, trigger: trigger) {
             talk.phase = .talking
-            return [.stopWalking(speaker.key)] + face(speaker.key, partner.key)
+            return face(speaker, partner) + walkLastSteps(&talk, pair: pair)
         }
         guard needsNewWalk(talk, speaker: speaker, partner: partner, now: now) else { return [] }
         return walk(&talk, speaker: speaker, partner: partner, now: now)
+    }
+
+    /// A speaker whose walk ends near the partner has met it from `trigger` on, while it
+    /// still walks.
+    private static func hasMet(
+        _ talk: SocialConversation, _ speaker: SocialActor, _ partner: SocialActor,
+        trigger: Float
+    ) -> Bool {
+        let endsNear = talk.goal.map {
+            simd_distance($0, partner.feet) <= SocialLimits.repathDistance
+        } ?? false
+        return hasArrived(speaker, partner, trigger: trigger)
+            || (endsNear && simd_distance(speaker.feet, partner.feet) < trigger)
+    }
+
+    /// The walk of a pair that has met goes on to the stop distance. A speaker that stops
+    /// then turns to its partner.
+    private static func walkLastSteps(
+        _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor)
+    ) -> [SocialEventCommand] {
+        let (speaker, partner) = pair
+        guard talk.goal != nil else { return [] }
+        let isNear = simd_distance(speaker.feet, partner.feet) <= stopDistance(speaker, partner)
+        guard isNear || !speaker.isMoving else { return [] }
+        talk.goal = nil
+        return [.stopWalking(speaker.key), .face(speaker.key, toward: partner.feet)]
     }
 
     /// The walk ended at its stop distance, or the speaker stands still within `trigger`.
@@ -174,7 +201,7 @@ nonisolated extension SocialEventCore {
         var commands: [SocialEventCommand] = [.hold(pair.partner.key)]
         guard !hasArrived(pair.speaker, pair.partner, trigger: trigger) else {
             talk.phase = .talking
-            return commands + face(pair.speaker.key, pair.partner.key)
+            return commands + face(pair.speaker, pair.partner)
         }
         talk.phase = .approaching
         if pair.speaker.posture != .standing {
@@ -184,7 +211,7 @@ nonisolated extension SocialEventCore {
     }
 
     /// `iAISocialDistanceToTriggerEvent`, raised to 500 units when the speaker sees the
-    /// partner or both sit or sleep, plus 20 when the speaker sits.
+    /// partner or both sit or sleep, plus 20 when their heights differ by more than 20.
     static func triggerDistance(
         _ speaker: SocialActor, _ partner: SocialActor, settings: SocialSettings,
         canSee: (SocialActor, SocialActor) -> Bool
@@ -193,7 +220,7 @@ nonisolated extension SocialEventCore {
         let base = bothRest || canSee(speaker, partner)
             ? max(settings.triggerDistance, SocialLimits.seenTriggerDistance)
             : settings.triggerDistance
-        return speaker.posture == .sitting ? base + SocialLimits.seatedTriggerAllowance : base
+        return base + heightAllowance(speaker, partner)
     }
 
     /// The story manager's walk for a pair's `ADIA` ended. With no quest the pair ends
@@ -220,9 +247,12 @@ nonisolated extension SocialEventCore {
 
     /// 170 units, and 20 more when the pair's heights differ by more than 20.
     static func stopDistance(_ speaker: SocialActor, _ partner: SocialActor) -> Float {
+        SocialLimits.stopDistance + heightAllowance(speaker, partner)
+    }
+
+    private static func heightAllowance(_ speaker: SocialActor, _ partner: SocialActor) -> Float {
         abs(speaker.feet.z - partner.feet.z) > SocialLimits.heightAllowance
-            ? SocialLimits.stopDistance + SocialLimits.heightAllowance
-            : SocialLimits.stopDistance
+            ? SocialLimits.heightAllowance : 0
     }
 
     /// The walk to a partner with no loaded body, asked once, and met by the same distance.
@@ -231,10 +261,10 @@ nonisolated extension SocialEventCore {
         trigger: Float, now: Double
     ) -> [SocialEventCommand] {
         let (speaker, partner) = pair
-        guard talk.phase != .talking else { return [] }
-        if hasArrived(speaker, partner, trigger: trigger) {
+        guard talk.phase != .talking else { return walkLastSteps(&talk, pair: pair) }
+        if hasMet(talk, speaker, partner, trigger: trigger) {
             talk.phase = .talking
-            return [.stopWalking(speaker.key)]
+            return walkLastSteps(&talk, pair: pair)
         }
         guard talk.phase != .approaching else { return [] }
         talk.phase = .approaching
@@ -265,11 +295,15 @@ nonisolated extension SocialEventCore {
             && simd_distance(feet, speaker.feet) < SocialLimits.rewalkDistance
     }
 
+    /// Each looks at the other, and one that stands still turns its body too.
     private static func face(
-        _ speaker: ReferenceKey,
-        _ partner: ReferenceKey
+        _ speaker: SocialActor, _ partner: SocialActor
     ) -> [SocialEventCommand] {
-        [.look(speaker, at: partner), .look(partner, at: speaker)]
+        [(speaker, partner), (partner, speaker)].flatMap { actor, other in
+            let turns = actor.posture == .standing && !actor.isMoving
+            return [SocialEventCommand.look(actor.key, at: other.key)]
+                + (turns ? [.face(actor.key, toward: other.feet)] : [])
+        }
     }
 
     /// Lets both go. A pair whose quest never answered rolls new timers.
@@ -283,7 +317,8 @@ nonisolated extension SocialEventCore {
         case .approaching:
             return [.stopWalking(talk.speaker), .release(talk.partner)]
         case .talking:
-            return [
+            let walk: [SocialEventCommand] = talk.goal == nil ? [] : [.stopWalking(talk.speaker)]
+            return walk + [
                 .release(talk.partner), .look(talk.speaker, at: nil), .look(talk.partner, at: nil)
             ]
         }

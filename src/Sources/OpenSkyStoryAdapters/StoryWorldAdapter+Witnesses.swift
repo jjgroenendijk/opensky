@@ -100,7 +100,7 @@ extension StoryWorldAdapter {
     public func sceneSpeakerFaces(
         _ speaker: ReferenceKey, _ listener: ReferenceKey, isPartner: Bool
     ) -> Bool {
-        sceneLines.sceneSpeakerFaces(speaker, listener, isPartner: isPartner)
+        sceneFacing.sceneSpeakerFaces(speaker, listener, isPartner: isPartner)
     }
 
     public func currentPackage(of actor: ReferenceKey) -> FormID? {

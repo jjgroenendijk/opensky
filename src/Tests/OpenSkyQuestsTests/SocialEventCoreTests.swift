@@ -270,7 +270,7 @@ struct SocialEventCoreTests {
 }
 
 extension SocialEventCoreTests {
-    @Test func aSeatedSpeakerTriggersFromFartherAway() {
+    @Test func aHeightDifferenceAddsToTheTriggerDistanceAndASeatDoesNot() {
         var speaker = actor(first, x: 0)
         var partner = actor(second, x: 100)
         func distance(sees: Bool) -> Float {
@@ -279,9 +279,13 @@ extension SocialEventCoreTests {
         #expect(distance(sees: false) == 200)
         #expect(distance(sees: true) == 500)
         speaker.posture = .sitting
-        #expect(distance(sees: false) == 220)
+        #expect(distance(sees: false) == 200)
         partner.posture = .sleeping
-        #expect(distance(sees: false) == 520)
+        #expect(distance(sees: false) == 500)
+        partner = actor(second, x: 100, z: 20)
+        #expect(distance(sees: false) == 200)
+        partner = actor(second, x: 100, z: 21)
+        #expect(distance(sees: false) == 220)
     }
 
     /// The story manager's walk ends in the frame of the event.
@@ -354,8 +358,46 @@ extension SocialEventCoreTests {
 }
 
 extension SocialEventCoreTests {
-    /// The pair has met once the walker stands still within the talk distance, 200 units, or
-    /// where its walk ends. No test asks whether they face each other.
+    /// The pair has met once the walker is nearer than the talk distance, 200 units, and its
+    /// path ends near the partner. It walks its last steps while the scene goes on.
+    @Test func aWalkerMeetsItsPartnerWhileItStillWalks() {
+        var state = SocialState()
+        state.conversations = [SocialConversation(
+            speaker: first, partner: second, startedAt: 0, phase: .approaching,
+            goal: SIMD3(400, 0, 0)
+        )]
+        var walker = actor(first, x: 200, isInScene: true)
+        walker.isMoving = true
+        var waiting = actor(second, x: 400, isInScene: true)
+        _ = pass([walker, waiting], now: 1, state: &state, canSee: false)
+        #expect(state.approachingSpeakers == [first], "200 units is not nearer than 200")
+        walker = actor(first, x: 210, isInScene: true)
+        walker.isMoving = true
+        let met = pass([walker, waiting], now: 2, state: &state, canSee: false)
+        #expect(state.conversations.first?.phase == .talking)
+        #expect(met.contains(.look(first, at: second)))
+        #expect(met.contains(.face(second, toward: SIMD3(210, 0, 0))))
+        #expect(!met.contains(.stopWalking(first)))
+        walker = actor(first, x: 240, isInScene: true)
+        walker.isMoving = true
+        let near = pass([walker, waiting], now: 3, state: &state, canSee: false)
+        #expect(near.contains(.stopWalking(first)))
+        #expect(near.contains(.face(first, toward: SIMD3(400, 0, 0))))
+        let after = pass([walker, waiting], now: 4, state: &state, canSee: false)
+        #expect(!after.contains(.stopWalking(first)), "the walk ended once")
+
+        state.conversations = [SocialConversation(
+            speaker: first, partner: second, startedAt: 4, phase: .approaching,
+            goal: SIMD3(400, 0, 0)
+        )]
+        waiting = actor(second, x: 50, isInScene: true)
+        walker = actor(first, x: 240, isInScene: true)
+        walker.isMoving = true
+        let away = pass([walker, waiting], now: 5, state: &state, canSee: false)
+        #expect(away.contains(.walk(first, to: SIMD3(50, 0, 0))), "its path ends elsewhere")
+    }
+
+    /// A speaker that stands still within the talk distance meets its partner there.
     @Test func aWalkerMeetsItsPartnerWhereItStandsStill() {
         var state = SocialState()
         state.conversations = [SocialConversation(
@@ -363,12 +405,7 @@ extension SocialEventCoreTests {
             goal: SIMD3(400, 0, 0)
         )]
         var walker = actor(first, x: 210, isInScene: true)
-        walker.isMoving = true
         let waiting = actor(second, x: 400, isInScene: true)
-        let walking = pass([walker, waiting], now: 1, state: &state, canSee: false)
-        #expect(!walking.contains(.stopWalking(first)))
-        #expect(state.approachingSpeakers == [first])
-        walker.isMoving = false
         let met = pass([walker, waiting], now: 2, state: &state, canSee: false)
         #expect(met.contains(.stopWalking(first)))
         #expect(state.conversations.first?.phase == .talking)

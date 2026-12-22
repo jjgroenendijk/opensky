@@ -179,8 +179,7 @@ nonisolated public enum SocialEventCore {
                 isMoving(from: $0.feet, at: $0.checkedAt, to: looker.feet, now: frame.now)
             } ?? false
             let candidates = [player] + frame.actors
-            let reach = looker.isLargeCreature
-                ? settings.largeCreatureLookDistance : settings.lookDistance
+            let reach = settings.lookReach(isLargeCreature: looker.isLargeCreature)
             // A moving looker needs the line of sight to the player too.
             let target = candidates.first { candidate in
                 guard

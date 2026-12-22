@@ -129,7 +129,7 @@ struct SocialEventCoordinatorTests {
         #expect(social.tick().isEmpty, "the walk is asked once")
         #expect(!social.meetForScene(speaker: first, partner: second, now: 1))
         world.frame = frame(speakerAt: 890, now: 2, place: place)
-        #expect(social.tick() == [.stopWalking(first)])
+        #expect(social.tick() == [.stopWalking(first), .face(first, toward: place)])
         #expect(social.meetForScene(speaker: first, partner: second, now: 2))
         #expect(social.tick().isEmpty, "the pair stays together")
 

@@ -97,7 +97,7 @@ protocol SessionPortSet:
     RuntimeStateSaveContentsHost, RuntimeStateSessionLoadHost, RuntimeStateLiveSeamsHost,
     RuntimeStateReferenceMotionHost, RuntimeStateInventoryFactsHost, StoryAmbientTalkHost,
     StoryScriptedSayHost, StorySocialActsHost, StorySocialSearchHost, StorySceneLinesHost,
-    StorySceneCastHost,
+    StorySceneCastHost, StorySceneFacingHost,
     StoryPlayerDetectionHost,
     MenuWorldSettingsApplyHost,
     MenuWorldSkillsRaceHost, MenuWorldRaceGearHost, MenuWorldNewGameHost, MenuWorldScriptMenusHost,

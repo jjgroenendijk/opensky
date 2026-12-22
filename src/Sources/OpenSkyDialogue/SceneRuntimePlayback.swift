@@ -68,7 +68,9 @@ extension SceneRuntime {
             }
             switch state.stage {
             case .waiting:
-                guard conversationMayBegin(), claimActors() else { return }
+                let mayBegin = conversationMayBegin()
+                // Also a conversation whose turn has not come frees its actors.
+                guard state.stage == .waiting, claimActors(), mayBegin else { return }
                 hold()
             case .held:
                 guard fragmentsReturned(), pairIsReady() else { return }
