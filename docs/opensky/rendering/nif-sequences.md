@@ -38,9 +38,11 @@ Example: from 0 at 0 s to 10 at 1 s with both tangents 0, the value at 0.25 s is
 
 This holds for the keys of nodes, floats, colours, camera translations and angles, and camera path
 points. A shader controller's curve is cut into 8 straight pieces per span when the mesh loads,
-because the frame samples those tracks linearly. A constant speed camera path measures its length in
-straight lines between its points ([unverified values](../unverified-values.md)). TBC keys, and
-rotation keys stored as quaternions, have no tangents that OpenSky uses: they are blended straight.
+because the frame samples those tracks linearly. TBC keys, and rotation keys stored as quaternions,
+have no tangents that OpenSky uses: they are blended straight.
+
+`NIFPathLengths` holds the table of segment lengths of a constant speed path, made when the mesh
+loads ([the place on a path](../../skyrim/formats/nif-controllers.md#the-place-on-a-path)).
 
 ## Billboard nodes
 

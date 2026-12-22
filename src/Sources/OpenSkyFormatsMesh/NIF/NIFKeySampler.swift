@@ -59,6 +59,19 @@ nonisolated public enum NIFKeySampler {
         return left + to.value * curve.to + end * curve.arriving
     }
 
+    /// How fast the value changes `fraction` of the way from one key to the next, per whole span.
+    static func slope(
+        _ from: NIFKey<SIMD3<Float>>, _ to: NIFKey<SIMD3<Float>>, _ fraction: Float
+    ) -> SIMD3<Float> {
+        let change = to.value - from.value
+        guard let start = from.tangents?.leaving, let end = to.tangents?.arriving else {
+            return change
+        }
+        let square = fraction * fraction
+        let ends = start * (3 * square - 4 * fraction + 1) + end * (3 * square - 2 * fraction)
+        return change * (6 * (fraction - square)) + ends
+    }
+
     /// The cubic Hermite weights of two keys and their tangents.
     private struct CurveWeights {
         let from: Float

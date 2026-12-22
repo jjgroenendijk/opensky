@@ -75,8 +75,25 @@ its group changes: over 1 s to or from the dialogue category, and over 0.5 s bet
 Example: an NPC is in the middle of an idle line when the player starts to talk to that NPC. The line
 moves to the dialogue category over 1 s.
 
-A `Say` in the player's head by an actor below the high AI level is neither near nor far. It turns
-no voice down and is not turned down.
+## Voices with no category
+
+Two kinds of voice have no sound category:
+
+- A `Say` in the player's head by an actor below the high AI level. A high-level speaker ignores the
+  flag, so its line is a normal voice at its place.
+- A line of a talking object, such as an activator that is no actor.
+
+Such a voice is neither near nor far. It turns no voice down, and nothing turns it down: not a near
+voice, and not the dialogue menu. Only the master slider changes its level. The voice slider and the
+volumes of the categories do not. A normal voice at the default sliders has 0.9 × 0.8 × 0.9 = 0.648
+before distance, so a voice with no category is about 3.8 dB louder.
+
+A line in the player's head always uses the 2D default output model `SOMDialogue2D`, even when the
+line names its own. A talking object without the flag uses the line's own model, or else
+`SOMDialogue3DDefault`, and fades with distance from the object.
+
+A high-level actor whose line has a 2D output model still counts as near or far by the distance from
+the actor to the listener.
 
 ## Pitch and level of one play
 

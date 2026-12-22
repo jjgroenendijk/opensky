@@ -81,6 +81,71 @@ struct NIFQuadraticKeyTests {
         #expect(simd_distance(position, SIMD3(5, 2, 0)) < 1e-4)
     }
 
+    private static func point(
+        _ time: Float, _ value: SIMD3<Float>, _ tangent: SIMD3<Float>? = nil
+    ) -> NIFKey<SIMD3<Float>> {
+        NIFKey(
+            time: time, value: value,
+            tangents: tangent.map { NIFKeyTangents(arriving: $0, leaving: $0) }
+        )
+    }
+
+    /// A Hermite span between two points of a circle, whose arc is close to a quarter circle.
+    @Test func aCurvedSegmentIsAsLongAsItsArc() {
+        let turn = Float(4 * (2.0.squareRoot() - 1))
+        let lengths = NIFPathLengths(points: [
+            Self.point(0, [1, 0, 0], [0, turn, 0]), Self.point(1, [0, 1, 0], [-turn, 0, 0]),
+            Self.point(2, [0, 4, 0])
+        ])
+        #expect(abs(lengths.length(of: 0) - .pi / 2) < 0.001)
+        #expect(Self.isClose(lengths.length(of: 1), 3))
+        #expect(Self.isClose(lengths.total, lengths.length(of: 0) + 3))
+    }
+
+    /// Both ends stand still, so the curve moves fastest in its middle. A quarter of the
+    /// length is reached later than a quarter of the curve.
+    @Test func equalFractionsCoverEqualDistances() throws {
+        let points = [Self.point(0, .zero, .zero), Self.point(9, [100, 0, 0], .zero)]
+        let lengths = NIFPathLengths(points: points)
+        #expect(abs(lengths.total - 100) < 0.01)
+        for fraction in [Float(0), 0.1, 0.25, 0.5, 0.9, 1] {
+            let place = try #require(lengths.place(atFraction: fraction, of: points))
+            let reached = NIFKeySampler.between(points[0], points[1], place.local)
+            #expect(abs(reached.x - 100 * fraction) < 0.2)
+        }
+        let quarter = try #require(lengths.place(atFraction: 0.25, of: points))
+        #expect(quarter.local > 0.3)
+    }
+
+    @Test func aPathWithoutLengthOrSegmentsStaysAtItsFirstPoint() {
+        let still = [Self.point(0, .one), Self.point(1, .one)]
+        #expect(NIFPathLengths(points: still).place(atFraction: 0.5, of: still)?.local == 0)
+        #expect(NIFPathLengths(points: [still[0]]).place(atFraction: 0.5, of: still) == nil)
+    }
+
+    @Test(arguments: [
+        (Float(0), Float(0)), (0.4, 0.4), (1, 1), (1.25, 0.25), (2, 0), (-0.25, 0.75), (-1, 1)
+    ])
+    func aPercentOutsideThePathWraps(percent: Float, expected: Float) {
+        #expect(Self.isClose(NIFPath.wrapped(percent), expected))
+    }
+
+    /// Without constant velocity the percent is a point time, held at the last point.
+    @Test func thePercentIsAPointTimeWithoutConstantVelocity() throws {
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiPathInterpolator", NIFBlockFixture.pathInterpolator(
+                flags: 0, pathData: 1, percentData: 2
+            )),
+            .init("NiPosData", NIFBlockFixture.keyGroup([(1, [0, 0, 0]), (3, [10, 0, 0])])),
+            .init("NiFloatData", NIFBlockFixture.keyGroup([(0, [0]), (5, [5])]))
+        ]))
+        let decoded = try NIFPath(interpolatorRef: 0, file: file)
+        let path = try #require(decoded)
+        #expect(path.position(at: 0.5) == .zero)
+        #expect(Self.isClose(path.position(at: 2)?.x, 5))
+        #expect(path.position(at: 4) == SIMD3(10, 0, 0))
+    }
+
     @Test func aStraightenedCurveKeepsItsShapeForALinearSampler() {
         let zero = SIMD3<Float>.zero
         let flat = NIFKeyTangents(arriving: zero, leaving: zero)

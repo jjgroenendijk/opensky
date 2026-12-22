@@ -101,23 +101,38 @@ roll, and scale. A target Ptr of -1 is resolved by the look-at name.
 
 ### The place on a path
 
-Percent 0 is the start of the path and exactly 1 is its end. Any other value uses only its fraction,
-and a negative one gets 1 added.
+The percent comes from the percent keys, with their own key type.
 
-Without constant velocity, the percent is compared with the key times as they are. It is not scaled
-between the first and the last key. With constant velocity, equal fractions cover equal distances:
+Without constant velocity, the percent is compared with the times of the position keys as they are.
+It is not scaled between the first and the last key. At or before the first key time the place is
+the first point, and at or after the last key time it is the last point. Between two keys, the share
+of the time is the share on the curve.
 
-1. The length of a segment is the integral of the curve's speed, with the curve type of the keys. It
-   is not the straight distance between the two points. The integral takes five Gauss-Legendre
-   points:
+With constant velocity, equal fractions cover equal distances, and the key times play no part. The
+percent is brought into the range from 0 to 1 first:
+
+- 0 is the start of the path and exactly 1 is its end.
+- Above 1, only the fraction stays. So 1.25 becomes 0.25, and 2.0 is the start.
+- Below 0, the fraction gets 1 added. So -0.25 becomes 0.75. A whole negative number, such as -1, is
+  the end.
+
+Then the place is found by length:
+
+1. The length of a segment is the integral of the curve's speed, with the curve type of the keys.
+   For linear keys that is the straight distance between the two points. The integral takes five
+   Gauss-Legendre points over the whole segment. The game adds the lengths up in a table once, when
+   the path loads:
 
    | Place in the segment | 0.04691 | 0.23077 | 0.5 | 0.76923 | 0.95309 |
    | --- | --- | --- | --- | --- | --- |
    | Weight | 0.11846 | 0.23931 | 0.28444 | 0.23931 | 0.11846 |
 
-2. The percent times the whole length finds the segment.
+2. The percent times the whole length is the target. The segment is the first one whose running
+   total is at or above the target.
 3. The place in the segment starts as the linear share of its length. Newton steps, at most 32,
-   correct it until the error is 0.0001 units.
+   correct it until the error is 0.0001 units or less. The error is the length from the start of the
+   segment to the place, taken with the same five points, minus the length wanted. Each step
+   subtracts the error divided by the speed at the place.
 
 ### Shader property controllers
 
