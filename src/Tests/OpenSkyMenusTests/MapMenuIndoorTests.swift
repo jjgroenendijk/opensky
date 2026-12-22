@@ -3,6 +3,7 @@
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyWorldInterface
@@ -96,16 +97,32 @@ struct MapMenuIndoorTests {
         #expect(!world.sites[0].state.isDiscovered)
     }
 
-    /// Entering an exterior worldspace loads its map clouds once; an interior keeps them.
+    /// The player still stands outside for a while after a game that was saved inside loads.
     @Test @MainActor
-    func theCloudsLoadOnceForEachExteriorWorldspace() {
+    func aLoadedGameKeepsItsOwnLastPlaceOutside() {
         let world = FakeMapWorld(sites: [])
-        world.exteriorWorldspace = nil
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.tick()
-        #expect(world.cloudLoads.isEmpty)
+        let saved = LastExteriorPlace(worldspace: "DLC2SolstheimWorld", position: .one)
+        world.lastExteriorPlace = saved
+        menu.gameLoaded(indoors: true)
+        menu.tick()
+        world.exteriorWorldspace = nil
+        menu.tick()
+        #expect(world.lastExteriorPlace == saved)
         world.exteriorWorldspace = "Tamriel"
+        menu.tick()
+        world.exteriorWorldspace = nil
+        menu.tick()
+        #expect(world.lastExteriorPlace?.worldspace == "Tamriel")
+    }
+
+    /// A worldspace's map clouds load once, and an interior keeps them.
+    @Test @MainActor
+    func theCloudsLoadOnceForEachWorldspace() {
+        let world = FakeMapWorld(sites: [])
         world.canLoadClouds = false
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.tick()
         world.canLoadClouds = true
         menu.tick()
@@ -118,6 +135,27 @@ struct MapMenuIndoorTests {
         world.exteriorWorldspace = "DLC2SolstheimWorld"
         menu.tick()
         #expect(world.cloudLoads == ["Tamriel", "DLC2SolstheimWorld"])
+    }
+
+    /// A game that starts or loads inside has its clouds too, once the player is in a cell.
+    @Test @MainActor
+    func theCloudsLoadIndoorsToo() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerCell = nil
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        #expect(world.cloudLoads.isEmpty)
+        world.playerCell = .interior(FormID(0x50))
+        menu.tick()
+        menu.tick()
+        #expect(world.cloudLoads == [nil])
+        world.lastExteriorPlace = LastExteriorPlace(
+            worldspace: "DLC2SolstheimWorld", position: .zero
+        )
+        menu.tick()
+        menu.tick()
+        #expect(world.cloudLoads == [nil, nil], "a loaded game names its own worldspace")
     }
 
     /// The `LocalMap` key flips the view both ways, and does nothing with the map closed.

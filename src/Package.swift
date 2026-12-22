@@ -1417,7 +1417,8 @@ targets += composition(
         "OpenSkyMenus",
         "OpenSkyMenusInterface", "OpenSkyPlayer", "OpenSkyProgressionInterface",
         "OpenSkyQuestsInterface", "OpenSkyRenderCore",
-        "OpenSkyRendering", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
+        "OpenSkyRendering", "OpenSkySaveInterface", "OpenSkyScriptingInterface",
+        "OpenSkySessionInterface",
         "OpenSkySessionTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"
     ]

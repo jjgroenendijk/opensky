@@ -19,6 +19,7 @@ public import OpenSkySessionInterface
 public protocol SkyrimSaveImportHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
     var inventory: any InventoryPort { get }
+    var mapMenu: any MapMenuPort { get }
     var menuWorld: any MenuWorldPort { get }
     var runtimeStateWorld: any RuntimeStateWorldPort { get }
 }
@@ -81,6 +82,7 @@ public enum SkyrimSaveImport {
         try await game.runtimeStateWorld.writeImported(result.contents, slot: written)
         try await game.runtimeStateWorld.loadSession(slot: written)
         if let target = result.placement.flatMap(teleportTarget) {
+            game.mapMenu.gameLoaded(indoors: result.placement?.isInterior == true)
             game.menuWorld.teleportPlayer(target, openingRaceMenu: false)
         }
         game.hud.showNotification("Imported \(url.lastPathComponent): \(result.report.summary)")
