@@ -37,6 +37,9 @@ public protocol DeathReporting: AnyObject {
     /// - Returns: true when this call is what killed the actor.
     @discardableResult
     func noteZeroHealth(of key: ReferenceKey, killer: ReferenceKey?) -> Bool
+
+    /// Stops simulating the body of `key`, which `Reset` puts back on its feet.
+    func removeRagdoll(_ key: ReferenceKey)
 }
 
 extension DeathReporting {

@@ -6,6 +6,8 @@ public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyScriptingInterface
+import OpenSkySessionInterface
 public import OpenSkyWorldState
 
 @MainActor
@@ -28,6 +30,28 @@ struct DeathViewKey: Hashable {
 public struct DeathView {
     public var dead: Set<ReferenceKey> = []
     public var counts: [FormID: Int] = [:]
+
+    public init() {}
+
+    /// Counts the dead of each base, and what a `Reset` of an actor changed in that count.
+    init(worldState: any WorldStateStorePort, base: (ReferenceKey) -> FormID?) {
+        for key in worldState.sortedDirtyKeys() {
+            let isDead = worldState.component(ActorDeathState.self, for: key)?.isDead == true
+            let change = worldState.component(ScriptedReferenceState.self, for: key)?
+                .value(ScriptedStateName.deadCountChange) ?? 0
+            guard isDead || change != 0 else { continue }
+            note(key, isDead: isDead, change: Int(change), base: base(key))
+        }
+    }
+
+    mutating func note(_ key: ReferenceKey, isDead: Bool, change: Int, base: FormID?) {
+        if isDead {
+            dead.insert(key)
+        }
+        if let base {
+            counts[base, default: 0] += (isDead ? 1 : 0) + change
+        }
+    }
 }
 
 struct MarkerViewKey: Hashable {

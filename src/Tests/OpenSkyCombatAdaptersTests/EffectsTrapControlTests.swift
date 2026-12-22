@@ -2,7 +2,7 @@
 
 import Foundation
 import OpenSkyActorsInterface
-import OpenSkyCombatAdapters
+@testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -42,6 +42,20 @@ struct EffectsTrapControlTests {
         #expect(host.fakeWorldState.resetKindForCalls.map(\.key) == Array(
             repeating: Self.trap, count: 4
         ))
+    }
+
+    @Test func aResetToATargetKeepsTheRotationAndScale() {
+        let pose = EffectsTrapControlAdapter.resetPose(
+            own: ReferenceTransformOverride(
+                position: .zero, rotation: SIMD3(0, 0, 1), scale: 2
+            ),
+            target: ReferenceTransformOverride(
+                position: SIMD3(1, 2, 3), rotation: SIMD3(0, 0, 2), scale: 1
+            )
+        )
+        #expect(pose.position == SIMD3(1, 2, 3))
+        #expect(pose.rotation == SIMD3(0, 0, 1))
+        #expect(pose.scale == 2)
     }
 
     @Test func withoutRecordsOrABridgeNothingFiresOrSpawns() {

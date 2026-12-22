@@ -71,6 +71,7 @@ extension ScriptWorldAdapter {
         gameSession.worldTick.register(.scripts) { [weak self, weak gameSession] delta in
             self?.soundBindings.answerSoundWaits()
             self?.nodeBindings.answerPathWaits()
+            self?.bodyFades.advance(by: delta)
             self?.game.scripts.advance(delta: delta)
             let menuTime = gameSession?.clockSteps.consumeMenuTime() ?? 0
             if menuTime > 0 {

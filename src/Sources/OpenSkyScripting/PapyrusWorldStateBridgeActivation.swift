@@ -39,7 +39,16 @@ extension PapyrusWorldStateBridge.Activations {
                 bridge.ports.actorAI?.placeScriptMoved(key, at: transform)
             }
             return changed
-        case .enableState, .activation, .deletion, .inventory,
+        case .enableState:
+            // An ash pile follows its actor (docs/skyrim/world/cell-reset.md).
+            let pileName = PapyrusNativeFunctions.ActorRulesNatives.ashPileName
+            if let pile = bridge.scriptedState(of: key).form(pileName) {
+                bridge.worldState.set(
+                    component.base, for: pile, in: bridge.cellLocation(of: pile)
+                )
+            }
+            return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
+        case .activation, .deletion, .inventory,
              .actorValues, .death, .combat, .activeEffects, .lock:
             return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
         default:
