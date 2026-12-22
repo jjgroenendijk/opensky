@@ -86,12 +86,21 @@ final class CrimeOwnershipWorld: CrimeWorld {
     }
 
     func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool {
+        guard event.kind != .werewolf else { return ignoresBeastChange(witness) }
         guard
             let runtime, CrimeFavourTest.applies(to: event, witness: witness),
             let terms = world.crimeFavourTerms(of: witness, target: event.victim)
         else { return false }
         let value = CrimeFavourTest.crimeValue(of: event, quoted: runtime.quote(event))
         return CrimeFavourTest.ignores(crimeValue: value, terms: terms, settings: runtime.settings)
+    }
+
+    /// One of the witness's factions ignores werewolves, or the witness itself says nothing.
+    private func ignoresBeastChange(_ witness: ReferenceKey) -> Bool {
+        let memberships = world.factionMemberships(of: witness)?.memberships ?? []
+        return memberships.contains { flags(of: $0.faction).contains(.ignoreWerewolf) }
+            || world.crimeFavourTerms(of: witness, target: nil)
+            .map(CrimeFavourTest.ignoresBeastChange) == true
     }
 
     /// The target trespasses now, one of its factions, script-set ones too, does not

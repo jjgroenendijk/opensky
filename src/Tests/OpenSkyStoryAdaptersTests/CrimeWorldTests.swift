@@ -46,6 +46,22 @@ struct CrimeWorldTests {
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [.player])
     }
 
+    /// `EnableAI(false)` silences a witness, whoever it likes.
+    @Test func theFavourTermsReadTheWitness() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.actorFlagsResult = .unique
+        bridge.relationshipRankResult = .some(.some(2))
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.aiDisabled: true]
+        )
+        host.fakeScripts.bridge = bridge
+        var terms = CrimeFavourTerms(
+            witnessIsUnique: true, rank: 2, speech: 0, targetFavourCost: 0
+        )
+        terms.witnessHasAI = false
+        #expect(adapter.crimeFavourTerms(of: Self.guardKey, target: nil) == terms)
+    }
+
     @Test func alarmAndFollowerReadsReachTheirPorts() {
         host.fakeActorWorld.isInCombatResult = true
         #expect(adapter.isInCombat(Self.guardKey))

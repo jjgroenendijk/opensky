@@ -14,6 +14,8 @@ nonisolated public struct CrimeFavourTerms: Equatable, Sendable {
     public var speech: Float
     /// `XFVC` of the target reference, 0 without one.
     public var targetFavourCost: Float
+    /// False after a script's `EnableAI(false)`.
+    public var witnessHasAI = true
 
     public init(witnessIsUnique: Bool, rank: Int8, speech: Float, targetFavourCost: Float) {
         self.witnessIsUnique = witnessIsUnique
@@ -25,8 +27,14 @@ nonisolated public struct CrimeFavourTerms: Equatable, Sendable {
 
 /// The favour test rule.
 nonisolated public enum CrimeFavourTest {
-    /// The crime value of a werewolf transformation.
-    public static let werewolfValue: Int64 = 1000
+    /// The rank "Friend", from which a unique NPC says nothing about a beast change.
+    public static let friendRank: Int8 = 1
+
+    /// Whether the witness does not report a beast change, which takes no favour points
+    /// (docs/skyrim/actors/beast-forms.md#the-crime).
+    public static func ignoresBeastChange(_ terms: CrimeFavourTerms) -> Bool {
+        !terms.witnessHasAI || (terms.witnessIsUnique && terms.rank >= friendRank)
+    }
 
     /// Whether `witness` judges `event` with the favour test at all: only a crime by
     /// the player, never a pickpocket, and never an assault on the witness itself.
@@ -36,13 +44,9 @@ nonisolated public enum CrimeFavourTest {
     }
 
     /// The value the test starts from. `quoted` is the bounty the crime would cost,
-    /// which OpenSky uses for every kind but theft and a werewolf.
+    /// which OpenSky uses for every kind but theft.
     public static func crimeValue(of event: CrimeEvent, quoted: Int32) -> Int64 {
-        switch event.kind {
-        case .theft: event.stolenValue
-        case .werewolf: werewolfValue
-        default: Int64(quoted)
-        }
+        event.kind == .theft ? event.stolenValue : Int64(quoted)
     }
 
     /// The favour points the crime costs.

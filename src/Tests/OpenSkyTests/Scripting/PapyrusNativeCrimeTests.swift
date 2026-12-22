@@ -63,6 +63,10 @@ struct PapyrusNativeCrimeTests {
         func letsPickpocketGo(_: ReferenceKey) -> Bool {
             false
         }
+
+        func beastChangeFaction(witness _: ReferenceKey) -> ReferenceKey? {
+            faction
+        }
     }
 
     private static func fixture(wireReporter: Bool = true) throws -> Fixture {
@@ -346,7 +350,8 @@ extension PapyrusNativeCrimeTests {
     )
 
     /// `Game.SendWereWolfTransformation()` charges the `CRVA` werewolf price to the violent
-    /// half when an actor detects the player, and nothing when nobody does.
+    /// half when an actor detects the player, and nothing when nobody does or while
+    /// `Game.SetBeastForm` is off.
     @Test func theWerewolfTransformationIsChargedOnlyWhenSeen() throws {
         let fixture = try Self.fixture()
         let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
@@ -357,6 +362,12 @@ extension PapyrusNativeCrimeTests {
 
         let witness = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
         fixture.reporter.witnesses = FixedCrimeWitnesses(watching: .player, by: [witness])
+        #expect(!isFailure(fixture.registry.invoke(global)))
+        #expect(fixture.reporter.runtime.crimeGold(of: hold, violent: true) == 0)
+
+        fixture.session.bridge.updateScriptedState(of: .player) {
+            $0.setFlag(ScriptedStateName.beastForm, true)
+        }
         #expect(!isFailure(fixture.registry.invoke(global)))
         #expect(fixture.reporter.runtime.crimeGold(of: hold, violent: true) == 1000)
         // Only the seen change reaches the ledger, and it counts there.
