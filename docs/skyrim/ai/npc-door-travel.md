@@ -73,8 +73,14 @@ route depends on its [process level](ai-process-levels.md):
 | Middle-low, Low | The actor asks again, or is moved |
 
 At Middle-low and Low the actor is moved straight to its goal only when all of these are true: it is
-not at the goal, no path runs, its own position has no navmesh, it does not fly, and it is not in an
-interior. Swimming and riding may prevent the move too, but that is not certain.
+not at the goal, no path runs, its own position has no navmesh, it is on the ground or perched
+(`GetFlyingState` 0 or 5), it does not ride a mount whose race can fly, such as a dragon, and it is
+outdoors or in no cell. Swimming does not prevent the move, and a horse rider is moved like anyone
+else.
+
+A Travel without the "Ride Horse if possible?" option takes the rider off the mount first. At these
+levels that is instant and takes no extra update. So only a Travel with the option, or a Sandbox,
+meets the riding test. What happens to the mount when its rider is moved is not known.
 
 ## At the door
 
