@@ -87,36 +87,111 @@ Who speaks each line:
 
 ## When a group drops a target
 
-The check runs every second. A group drops a target when any of these holds:
+The first check comes after 0.5 s, and then one comes every second. The age of a target is the time
+since the later of two moments: the last update of its last known position, and the moment it became
+lost. In practice the age counts from the moment it became lost. An engaged member is one, other
+than the player, that has the target as its current target.
 
-- The target is gone, dead, disabled, or deleted.
-- It has been unseen for more than 30 seconds, also while the group flees, and either no member
-  tracks it, or it has been unseen for more than 60 seconds and no live member is within 4096
-  units of it.
-- The group is searching and the target's stealth points have reached their maximum of 100.
+| Case | Dropped |
+| --- | --- |
+| Gone, dead, dying, disabled, deleted, or unconscious, or an essential actor that is [down](../physics/ragdoll.md#bleedout) | At this check |
+| The group is searching and the target's stealth points have reached their maximum of 100 | At this check |
+| Not lost | Never by time |
+| Lost, no member engaged | Age over 30 s |
+| Lost, a member engaged | Age over 60 s, and no counting member within 4,096 units of it |
+| Lost, at least one member flees and none is left that does not flee | Age over 30 s, at any distance, engaged or not |
 
-When the group drops its last target, the AlertToNormal or LostToNormal line plays.
+- A member counts for the 4,096 units when it lives, is in combat, and runs no package with the
+  [Ignore Combat](groups.md#ignore-combat) flag.
+- The choice of a new target refuses an essential actor that is down at once. Plain bleedout of an
+  actor that is not essential does not remove it.
+- The time is played time in seconds, not calendar time. It stops in menus that pause. That slowed
+  time also slows it is not confirmed.
+
+When a target is dropped, its record goes away. A member that had it as its target chooses again at
+its next update. With no target to choose, its combat ends, after a running swing or bash has
+finished.
+
+When the group drops its last target, the AlertToNormal or LostToNormal line plays. The event
+`OnCombatStateChanged` depends on what is left:
+
+- With other targets left, no event is sent for this drop.
+- For the last target, the event is sent for the member that says the line, with its present state:
+  1 for combat, 2 for searching. The fight then ends, and the normal event with state 0 follows.
 
 ## DetectFriendDie
 
-This line has its own path, and no group wait applies.
+This line has its own path, and no group wait applies. The game sends the event for a killing by the
+player only. A kill by an NPC, a summon, a follower, or a trap sends none. An NPC that sees another
+NPC attack its friend acts at the first blow, not at the death ([below](#a-witness-to-an-attack)).
 
-1. An NPC handles a murder it witnessed, and it can detect the victim.
-2. The guard path did not take over. That path applies when the witness detects the killer and
-   belongs to the crime faction.
-3. The witness turns on the killer when any of these holds:
+The event is not sent when one of these holds:
+
+- the victim is not marked to raise the murder alarm;
+- the player's crime reporting is switched off. This is most likely the switch that
+  `SetPlayerReportCrime` sets;
+- the victim is in a faction with the Special Combat flag, and the player is too, or the player is
+  marked as a guard. A summon or a teammate counts as its leader here. Examples are
+  `DGIntimidateFaction`, `CompanionsSingleCombatFaction`, `WESpecialCombatFaction`, and
+  `MQSovngardeSparringFaction`.
+
+Every High actor that is alive, conscious, enabled, and not paralysed is asked. The victim, a mount
+with a rider, commanded actors, and the player's teammates are left out. There is no distance test,
+only detection: a witness detects the victim or the killer when its detection value is above 0. The
+death asks for a new check of both. A stored value counts by its age:
+
+| Age of the stored value | Use |
+| --- | --- |
+| Under 1 s | Used |
+| 1 to 2 s | Used, and a new check is asked for |
+| Over 2 s | Counts as not detected, and a new check is asked for |
+
+So a value from up to 2 s before the death can count. The event waits until both values exist. Then
+it is handled once for that witness:
+
+1. When the witness detects the killer and is in the victim's crime faction, the
+   [crime report](../crime/reports.md) path runs, and nothing below happens.
+2. Otherwise it must detect the victim, and one of these must hold:
+   - it is a guard of that crime faction;
    - it is hostile to the killer;
-   - it is friendly to the victim and not to the killer;
-   - it is friendly to both and belongs to the crime faction.
-4. It starts combat with the killer, adds a search point near the killer, and says
-   DetectFriendDie about the victim.
+   - it is a friend of the victim and not of the killer;
+   - it is a friend of both and belongs to the crime faction.
+3. It becomes angry with the player, starts combat with the killer, adds a
+   [search point](search.md#search-points), and says DetectFriendDie about the victim.
+
+The killer becomes a listed target even when the witness does not detect the killer. The search
+point lies at the killer's exact place at that moment, with no random shift, and lives 40 s.
 
 ```mermaid
 flowchart TD
-    A[NPC witnesses a murder<br/>and detects the victim] --> B{Detects the killer and<br/>in the crime faction?}
+    A[An NPC witnesses a killing<br/>by the player] --> B{Detects the killer and<br/>in the crime faction of the victim?}
     B -- yes --> G[Guard path: crime report]
-    B -- no --> C{Hostile to the killer, or friend of the victim only,<br/>or friend of both and in the crime faction?}
-    C -- no --> X[No line]
+    B -- no --> V{Detects the victim?}
+    V -- no --> X[No line]
+    V -- yes --> C{Guard of the crime faction, hostile to the killer,<br/>friend of the victim only, or friend of both<br/>and in the crime faction?}
+    C -- no --> X
     C -- yes --> D[Start combat with the killer,<br/>search near the killer]
     D --> E[Say DetectFriendDie about the victim]
 ```
+
+## A witness to an attack
+
+A blow that lands sends a witness event for any attacker: a weapon, a projectile, a bash, or a
+hostile spell. A missed swing and the start of combat send none. All of these must hold:
+
+- the victim is not in combat and is not fleeing at that moment;
+- the victim was not hostile to the attacker already;
+- the attacker is not a guard;
+- crime reporting for the player is on.
+
+After the first blow the victim fights, so in practice the event is sent once, at the first blow.
+The same attacker and victim are not reported twice while the record of the crime exists. Two other
+things also send it: an assault alarm from a script or a package, and being caught while using
+something that is owned.
+
+A witness that detects both the attacker and the victim starts to fight the attacker, and gets a
+search point for 40 s, when one of these holds:
+
+- it is a guard of the victim's crime faction;
+- it is hostile to the attacker;
+- it is a friend of the victim and not of the attacker.
