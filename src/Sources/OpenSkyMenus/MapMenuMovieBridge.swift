@@ -29,6 +29,9 @@ nonisolated enum MapMenuMovieBridge: Sendable {
     static let moviePath = "interface\\map.swf"
     static let menuName = "WorldMap"
     static let markersPerCreate = 10
+    /// A door in the movie's `IconTypes`, and a door that a quest leads through.
+    static let doorIconType = 61
+    static let questDoorIconType = 63
     /// `PlayerSetMarker` in the movie's `IconTypes`, after the 60 `TNAM` types and the
     /// door and quest icons.
     static let playerSetIconType = 65

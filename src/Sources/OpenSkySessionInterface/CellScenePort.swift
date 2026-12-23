@@ -9,6 +9,7 @@ public import OpenSkyWorldState
 public protocol CellScenePort {
     associatedtype CellLoadSummary: CellLoadSummaryPort
     var doors: [PlacedDoor] { get }
+    var localMapHidePlanes: [LocalMapHidePlane] { get }
     var encounterZone: FormID? { get }
     var interactions: [FormID: PlacedInteraction] { get }
     var forbidsWaiting: Bool { get }

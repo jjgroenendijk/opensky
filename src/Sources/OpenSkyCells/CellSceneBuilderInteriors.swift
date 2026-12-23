@@ -72,6 +72,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
             ),
             counts: counts
         )
+        scene.localMapHidePlanes = owner.assembler.interactions.localMapHidePlanes(refs: effective)
         scene.imageSpace = found.cell.extras.imageSpace
         scene.waterVolumes = owner.waterVolumeBuilder.interiorVolumes(effective, found: found)
         return owner.objectBuilder.hazards

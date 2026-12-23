@@ -63,6 +63,8 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     /// The local map's turn, in radians clockwise: the interior's `NorthMarker` heading,
     /// or the worldspace's north outdoors. Zero keeps north up.
     var localMapNorth: Float { get }
+    /// The doors the local map marks, wherever they stand.
+    var localMapDoors: [LocalMapDoor] { get }
     /// The local map's look and fog for the renderer; nil when the local map is closed.
     func setLocalMapLook(_ look: LocalMapLook?)
     func showNotification(_ text: String)
@@ -109,6 +111,10 @@ public final class MapMenuCoordinator {
     public internal(set) var camera: WorldMapCamera?
     public internal(set) var localCamera: LocalMapCamera?
     public internal(set) var selected: MapMarkerSite?
+    /// The doors inside the local map's bounds; empty while it does not show.
+    public internal(set) var localDoors: [LocalMapDoor] = []
+    /// The local map's door nearest the cursor, when one is in reach.
+    var selectedDoor: LocalMapDoor?
     /// `Game.EnableFastTravel`; scripts turn it off during some quests.
     public var fastTravelEnabled = true
     public var lastResult: String? {
@@ -296,6 +302,7 @@ public final class MapMenuCoordinator {
                     player: world.playerPosition ?? .zero, north: world.localMapNorth
                 )
             }
+            showLocalDoors()
         }
         world.setLocalMapLook(localCamera.map { camera in
             var interior: FormID?
@@ -320,6 +327,8 @@ public final class MapMenuCoordinator {
         camera = nil
         localCamera = nil
         selected = nil
+        selectedDoor = nil
+        localDoors = []
         menuMode.dismiss(Self.identifier)
         world?.setLocalMapLook(nil)
         world?.clearMapView()
@@ -394,12 +403,13 @@ public final class MapMenuCoordinator {
 
     public var snapshot: MapMenuSnapshot {
         MapMenuSnapshot(
-            selected: selected?.name,
+            selected: selected?.name ?? selectedDoor?.name,
             cameraHeight: camera?.height,
             questTargets: questMarkerLines,
             lastResult: lastResult,
             inspectedMarker: inspectedMarkerLine,
-            playerMarker: playerMarkerLine
+            playerMarker: playerMarkerLine,
+            localDoors: localDoors.map(\.name)
         )
     }
 }
@@ -414,6 +424,7 @@ extension MapMenuCoordinator {
             return false
         }
         selected = site
+        selectedDoor = nil
         return true
     }
 
