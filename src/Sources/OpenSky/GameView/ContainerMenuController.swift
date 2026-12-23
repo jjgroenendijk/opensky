@@ -83,9 +83,15 @@ final class ContainerMenuController {
 
     /// The player's own damage and armour, for the card and the barter bar.
     let shownGearStats: () -> ShownGearStats
+    /// The player's name, for the first tab of the player's block.
+    fileprivate let playerName: () -> String
 
-    init(game: any ContainerMenuHost, shownGearStats: @escaping () -> ShownGearStats) {
+    init(
+        game: any ContainerMenuHost, playerName: @escaping () -> String,
+        shownGearStats: @escaping () -> ShownGearStats
+    ) {
         self.game = game
+        self.playerName = playerName
         self.shownGearStats = shownGearStats
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "container menu movie",
@@ -109,6 +115,8 @@ final class ContainerMenuController {
             return
         }
         isOpen = true
+        // Each opening starts on the container's first tab.
+        model = .empty
         refreshModel()
         game.menuMode.inputConsumer = game
         game.menuMode.present(activeIdentifier)
@@ -259,6 +267,8 @@ final class ContainerMenuController {
             return
         }
         switch event {
+        case .button(.accept) where !showsItems:
+            move(.right)
         case .button(.accept):
             activateSelection()
         case .button(.cancel):
@@ -271,33 +281,40 @@ final class ContainerMenuController {
         }
     }
 
-    /// Left and right swap sides, because the horizontal axis of a two-pane
-    /// menu picks the owner. Category still moves through the readout.
+    /// True with no movie, whose row list is always shown.
+    private var showsItems: Bool {
+        guard let runtime = movie.loadedRenderer?.swfRuntime else { return true }
+        return InventoryMenuMovieBridge.showsItems(runtime: runtime)
+    }
+
+    /// The movie moves its own focus, category list, and side. With no movie, left and
+    /// right swap sides here.
     private func move(_ direction: MenuInputEvent.Direction) {
+        if let renderer = movie.loadedRenderer {
+            driveMovie(direction, renderer: renderer)
+            return
+        }
         switch direction {
         case .left, .right:
             switchSide()
         case .up, .down:
-            guard !driveMovie(direction) else { return }
             model.moveSelection(by: direction == .down ? 1 : -1)
             publishModel()
         }
     }
 
-    private func driveMovie(_ direction: MenuInputEvent.Direction) -> Bool {
-        guard let renderer = movie.loadedRenderer else { return false }
+    /// A key the movie declines, such as right on the open rows, does nothing.
+    private func driveMovie(_ direction: MenuInputEvent.Direction, renderer: any RendererPort) {
+        guard let runtime = renderer.swfRuntime else { return }
         do {
-            let consumed = try ContainerMenuMovieBridge.send(.move(direction), renderer: renderer)
-            guard consumed, let runtime = renderer.swfRuntime else { return false }
-            // The movie's list decides where a key landed.
-            if let index = ContainerMenuMovieBridge.selectedIndex(runtime: runtime) {
-                model.select(index)
+            let moved = try ContainerMenuMovieBridge.navigate(
+                direction, model: &model, runtime: runtime
+            ) { try ContainerMenuMovieBridge.send($0, renderer: renderer) }
+            if moved {
+                publishModel()
             }
-            publishModel()
-            return true
         } catch {
             movie.record(error)
-            return false
         }
     }
 
@@ -379,12 +396,18 @@ extension ContainerMenuTransfers {
         }
         let cards = owner.game.inventory.itemCards
         let naming: InventoryCopyNaming = { cards.shownName(of: $0, copy: $1) }
+        let name = owner.containerName ?? "Container"
         var refreshed = ContainerMenuModel.build(
-            container: (container, owner.containerName ?? "Container"),
+            container: (container, name),
             mode: owner.mode,
             pricing: owner.game.inventory.containerTrade.barterPricing(with: owner.merchant),
             runtime: inventory,
-            categories: InventoryMenuCategory.tabs(texts: cards.menuTexts), naming: naming
+            tabs: ContainerMenuTabs(
+                texts: cards.menuTexts, containerName: name,
+                playerName: owner.playerName(),
+                showsWholeContainerBlock: owner.mode == .barter || owner.teammateTarget != nil
+            ),
+            naming: naming
         )
         if let own = owner.vendorOwnStock {
             let ownModel = InventoryMenuModel.build(

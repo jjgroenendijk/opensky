@@ -110,6 +110,7 @@ struct ContainerMenuAcceptanceRealDataTests {
         for _ in 0 ..< ContainerMenuController.activationTicks {
             try renderer.advanceSWFRuntime()
         }
+        try renderer.updateSWFRuntime { ItemCardSubMenuBridge.showItemsList(runtime: $0) }
         return runtime
     }
 

@@ -89,6 +89,8 @@ extension ContainerMenuController {
         guard isOpen, container?.key == actor else { return false }
         teammateTarget = nil
         pickpocketTarget = actor
+        // Pockets show as a plain container, not as a follower's items.
+        refreshModel()
         note("Pickpocketing \(containerName ?? actor.description).")
         return true
     }

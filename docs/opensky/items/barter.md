@@ -100,7 +100,12 @@ that line.
 
 ## The two-pane list
 
-Both movies show one item list at a time and switch which owner it shows. So the container menu
+Both movies show one item list at a time and switch which owner it shows. The movie changes the
+category and the side itself. After each key, the engine reads the movie's selected tab and takes the
+owner and the category from it. Then it writes the rows again. With no movie, left and right swap the
+sides in the engine.
+
+So the container menu
 model is two inventory menu panes plus a side, not a new row type. This keeps the three menus in
 agreement about what a row is, how rows sort, and how gold is split out.
 
@@ -121,7 +126,8 @@ Measured on the user's installed movies with `openskycli swf action-run --movie 
 `InvalidateListData`, then the selection.
 
 The category list holds the container's tabs, a divider, and the player's tabs. The movie reads
-the side from the divider: a selected tab before it is the container's.
+the side from the divider: a selected tab before it is the container's. Each opening starts on the
+container's first tab, with the item panel open.
 
 OpenSky sets both multipliers from the price factor and writes both purses. The engine's prices
 never come from the movie.

@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyFormatsSWF
 import OpenSkyGameData
+public import OpenSkyMenusInterface
 
 nonisolated extension ContainerMenuMovieBridge {
     /// `ItemMenu.iSelectedCategory`, which the movies compare with the divider's index.
@@ -34,22 +35,38 @@ nonisolated extension ContainerMenuMovieBridge {
         return container + [divider] + player
     }
 
-    /// Where the active side's selected tab sits in `categoryRows`.
-    public static func categoryIndex(_ model: ContainerMenuModel) -> Int {
-        let selected = model.active.selectedCategoryIndex
-        return model.side == .container
-            ? selected : model.container.categoryLabels.count + 1 + selected
-    }
-
     /// Selects the active side's tab, in the list and on the menu itself.
     static func selectCategory(of model: ContainerMenuModel, runtime: SWFMovieRuntime) {
-        let index = categoryIndex(model)
+        let index = model.selectedTab
         InventoryMenuMovieBridge.select(
             index, count: categoryRows(model).count, atPath: categoryListPath, runtime: runtime
         )
         InventoryMenuMovieBridge.centre(index, atPath: categoryListPath, runtime: runtime)
         runtime.node(atPath: menuPath, from: runtime.root)?.object
             .assign(.integer(index), for: selectedCategoryName)
+    }
+
+    /// Sends one arrow key to the movie, which owns the focus, the category list, and with it
+    /// the side: up and down move the focused list, left closes the item panel, and right
+    /// opens it. The model then takes the tab or row the movie selected. False when the
+    /// movie declined the key.
+    public static func navigate(
+        _ direction: MenuInputEvent.Direction,
+        model: inout ContainerMenuModel,
+        runtime: SWFMovieRuntime,
+        deliver: (MenuInputEvent) throws -> Bool
+    ) rethrows -> Bool {
+        guard try deliver(.move(direction)) else { return false }
+        let tab = InventoryMenuMovieBridge.selectedIndex(
+            runtime: runtime, atPath: categoryListPath
+        )
+        // A new tab has other rows, so the movie's row index belongs to the old ones.
+        if let tab, tab != model.selectedTab {
+            model.selectTab(tab)
+        } else if let row = selectedIndex(runtime: runtime) {
+            model.select(row)
+        }
+        return true
     }
 
     /// Answers `GetRawDealWarningString`: the movie passes the transaction value, and the

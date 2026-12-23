@@ -180,17 +180,17 @@ extension ContainerMenuModel {
         mode: Mode,
         pricing: BarterPricing,
         runtime: any InventoryAccess,
-        categories: [InventoryMenuCategory] = InventoryMenuCategory.engineOrder,
+        tabs: ContainerMenuTabs = .vanilla,
         naming: InventoryCopyNaming? = nil
     ) -> ContainerMenuModel {
         let (container, containerName) = named
         return ContainerMenuModel(
             mode: mode,
             container: InventoryMenuModel.build(
-                holder: container, runtime: runtime, categories: categories, naming: naming
+                holder: container, runtime: runtime, categories: tabs.container, naming: naming
             ),
             player: InventoryMenuModel.build(
-                holder: .player, runtime: runtime, categories: categories, naming: naming
+                holder: .player, runtime: runtime, categories: tabs.player, naming: naming
             ),
             pricing: pricing,
             containerName: containerName
