@@ -432,7 +432,7 @@ extension Renderer {
                 lightViewProjection: context.cascade.viewProjection,
                 caster: ShadowCaster(
                     cutout: group.material.shadowCutout, bones: group.treeBones,
-                    treeClock: treeClock.seconds
+                    trees: frameTrees
                 )
             )
         else { return }
@@ -486,7 +486,7 @@ extension Renderer {
                     lightViewProjection: context.cascade.viewProjection,
                     caster: ShadowCaster(
                         modelMatrix: item.modelMatrix, cutout: item.material.shadowCutout,
-                        bones: (.zero, .zero), treeClock: treeClock.seconds
+                        bones: .still, trees: frameTrees
                     )
                 )
             else { return }
@@ -548,6 +548,13 @@ extension Renderer {
     /// (slot, draw). Ring stride is ShadowConstantCascadeCount * the draw-slot
     /// capacity, so every cascade's draws for the frame fit without collision.
     /// Nil when an auxiliary view's ring is full; the draw is then skipped.
+    private var frameTrees: ShadowCaster.FrameTrees {
+        ShadowCaster.FrameTrees(
+            clock: treeClock.seconds, camera: frameInput.view.position,
+            detailPerUnit: treeDetailPerUnit
+        )
+    }
+
     private func writeShadowDrawUniforms(
         state: ShadowPassState,
         lightViewProjection: float4x4,
@@ -578,7 +585,7 @@ extension DrawGroup {
     var treeBones: TreeBoneUniforms {
         TreeMotion.boneUniforms(
             instances.first?.treeMotion,
-            skinned: mesh.bonePivotBuffer != nil && faceMorph == nil
+            movingBones: mesh.bonePivotBuffer != nil && faceMorph == nil ? mesh.movingTreeBones : 0
         )
     }
 }

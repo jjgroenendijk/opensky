@@ -79,6 +79,13 @@ extension Renderer {
 
     /// The leaf motion's distances, and the tree clock in z. The weather's wind does not move
     /// trees.
+    /// `ReferenceFadeDistances.treeDetailPerUnit` of the frame.
+    public var treeDetailPerUnit: Float {
+        referenceFades.treeDetailPerUnit(
+            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
+        )
+    }
+
     var frameTreeWind: SIMD4<Float> {
         SIMD4(TreeWindPolicy.leafDampenStart, TreeWindPolicy.leafDampenEnd, treeClock.seconds, 0)
     }

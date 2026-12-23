@@ -34,17 +34,18 @@ vertex ShadowVertexOut shadowSkinnedVertex(
     const device float4 *bonePivots [[buffer(BufferIndexBonePivots)]])
 {
     matrix_float4x4 model = instances[instanceID].modelMatrix;
-    bool bonesMove = draw.treeBoneAmplitude.w > 0.0;
+    uint moving = treeMovingBones(
+        draw.treeBoneAmplitude, draw.treeBoneShare, model, draw.cameraPosition.xyz);
     float4 skinPosition = 0.0;
     for (uint influence = 0; influence < 4; ++influence) {
         float weight = in.boneWeights[influence];
         uint index = in.boneIndices[influence];
         float4 bonePosition = bones[index] * float4(in.position, 1.0);
-        if (bonesMove && weight > 0.0) {
+        if (moving > 0 && weight > 0.0) {
             float3 moved = bonePosition.xyz;
             treeBoneChain(
-                index, moved, bonePivots, model, draw.treeBoneAmplitude, draw.treeBoneFrequency,
-                draw.treeBoneFrequency.w);
+                index, moved, bonePivots, moving, model, draw.treeBoneAmplitude,
+                draw.treeBoneFrequency, draw.treeBoneFrequency.w);
             bonePosition.xyz = moved;
         }
         skinPosition += weight * bonePosition;

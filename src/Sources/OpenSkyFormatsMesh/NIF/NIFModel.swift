@@ -55,15 +55,13 @@ nonisolated extension NIFFile {
 
         /// A tree's bones hold the pose the game draws; its skin bind data can differ
         /// from it (docs/skyrim/formats/nif-skinning.md).
-        var isTree: Bool {
-            file.roots.first.map { $0 >= 0 && Int($0) < file.blocks.count
-                && file.blocks[Int($0)].typeName == "BSTreeNode"
-            } ?? false
-        }
+        var isTree: Bool { treeNode != nil }
+        let treeNode: NIFTreeNode?
 
         public init(file: NIFFile, skeleton: NIFSkeleton?, keepingRoot: Bool = false) throws {
             self.file = file
             hierarchy = try file.nodeHierarchy(keepingRoot: keepingRoot)
+            treeNode = try file.rootTreeNode()
             self.skeleton = skeleton
             self.keepingRoot = keepingRoot
         }

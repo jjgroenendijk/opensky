@@ -370,7 +370,8 @@ nonisolated public struct RenderScene: Sendable {
             owner: placement.owner
         )
         instance.emittance = placement.emittance
-        instance.treeMotion = placement.treeMotion
+        instance.treeMotion = placement.treeMotion?
+            .centred(on: placement.bounds, modelMatrix: modelMatrix)
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
         instance.isHeldWeapon = placement.isHeldWeapon

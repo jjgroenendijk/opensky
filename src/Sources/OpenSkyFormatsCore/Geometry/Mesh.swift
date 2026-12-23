@@ -120,6 +120,8 @@ nonisolated public struct MeshSkinning: Sendable {
     public let boneSpheres: [SIMD4<Float>]
     /// Each bone's nearest ancestor among the skin's bones, or -1. Empty when unknown.
     public var boneParents: [Int32] = []
+    /// The bones the wind moves; nil for a skin that is no tree's.
+    public var treeBones: MeshTreeBones?
 
     public init(
         weights: [SIMD4<Float>],
@@ -139,6 +141,30 @@ nonisolated public struct MeshSkinning: Sendable {
         self.boneNames = boneNames
         self.rootParentToSkin = rootParentToSkin
         self.skinToBoneMatrices = skinToBoneMatrices
+    }
+}
+
+/// Which bones of a tree's skin the wind moves (docs/skyrim/world/trees.md#bones).
+nonisolated public struct MeshTreeBones: Equatable, Sendable {
+    /// Each skin bone's place in the tree's list of moving bones, or -1.
+    public let ranks: [Int32]
+    /// The length of that list, which also counts bones the skin does not use.
+    public let movingCount: Int32
+
+    public init(ranks: [Int32], movingCount: Int32) {
+        self.ranks = ranks
+        self.movingCount = movingCount
+    }
+}
+
+nonisolated extension MeshSkinning {
+    /// What the shader reads of bone `index` beside its pivot: its parent's index plus 1, and
+    /// 4096 times its rank plus 1, each 0 for none. A float holds both exactly.
+    public func treeBoneLink(of index: Int) -> Float {
+        func plusOne(_ values: [Int32]) -> Int32 {
+            index < values.count ? min(max(values[index], -1) + 1, 4095) : 0
+        }
+        return Float(plusOne(boneParents) + 4096 * plusOne(treeBones?.ranks ?? []))
     }
 }
 
