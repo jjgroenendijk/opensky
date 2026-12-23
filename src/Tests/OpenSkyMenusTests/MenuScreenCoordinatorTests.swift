@@ -169,6 +169,33 @@ struct MenuScreenCoordinatorTests {
         #expect(GiftMenuRequest(giving: true).shows(stolen: false, identities: []))
     }
 
+    @Test func aGiftListShowsEachCopysNameAndLeavesOutStolenCopies() {
+        func entry(_ item: UInt32, _ name: String, count: Int32, stolen: Int32 = 0)
+            -> InventoryMenuEntry
+        {
+            InventoryMenuEntry(
+                item: FormID(item), name: name, count: count, weight: 1, value: 1,
+                isEquipped: false, family: .weapon, stolenCount: stolen
+            )
+        }
+        let items = InventoryMenuModel(
+            allEntries: [
+                entry(0x10, "Iron Sword", count: 3, stolen: 1),
+                entry(0x10, "Iron Sword (Fine)", count: 1),
+                entry(0x11, "Silver Ring", count: 1, stolen: 1)
+            ],
+            categories: [], carriedWeight: 0, gold: 0
+        )
+        let honest = items.giftRows(for: GiftMenuRequest(giving: true)) { _ in [] }
+        #expect(honest.map(\.name) == ["Iron Sword", "Iron Sword (Fine)"])
+        #expect(honest.map(\.count) == [2, 1])
+        #expect(honest.map(\.tag) == [0x10, 0x10])
+        let all = items.giftRows(
+            for: GiftMenuRequest(giving: true, showsStolenItems: true)
+        ) { _ in [] }
+        #expect(all.map(\.count) == [3, 1, 1])
+    }
+
     @Test func craftingListsWhatCanBeMadeFirstAndClosesTheStation() {
         let world = FakeMenuScreenWorld()
         let menu = CraftingMenuCoordinator(menuMode: MenuModeController(), world: world)

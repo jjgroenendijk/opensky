@@ -79,3 +79,22 @@ public final class GiftMenuCoordinator: ItemListMenuScreen {
         actor = nil
     }
 }
+
+nonisolated extension InventoryMenuModel {
+    /// The rows the gift list shows, with the name of each copy. `identities` gives an item
+    /// and its keywords.
+    public func giftRows(
+        for request: GiftMenuRequest, identities: (FormID) -> Set<ReferenceKey>
+    ) -> [ItemListRow] {
+        allEntries.compactMap { entry in
+            let known = identities(entry.item)
+            let honest = request.shows(stolen: false, identities: known)
+                ? entry.count - entry.stolenCount : 0
+            let stolen = request.shows(stolen: true, identities: known) ? entry.stolenCount : 0
+            guard honest + stolen > 0 else { return nil }
+            return ItemListRow(
+                tag: entry.item.rawValue, name: entry.name, count: honest + stolen
+            )
+        }
+    }
+}
