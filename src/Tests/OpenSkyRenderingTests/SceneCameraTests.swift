@@ -2,6 +2,7 @@
 // the framing camera targets the bounds center, keeps the eye outside the
 // box (south-west, above), and scales its distance with the bounds diagonal.
 
+import OpenSkyFormatsESM
 import OpenSkyRenderCore
 @testable import OpenSkyRendering
 import simd
@@ -78,5 +79,20 @@ struct SceneCameraTests {
     func framingFromADirectionKeepsTheMinimumDistance() {
         let camera = SceneCamera.framing(bounds: bounds, from: SIMD3(1, 0, 0), distance: 1)
         #expect(simd_distance(camera.eye, camera.target) == 64)
+    }
+
+    /// A record heading of 0 faces +y and grows clockwise, so a quarter turn faces +x.
+    @Test(arguments: [
+        (heading: Float(0), facing: SIMD3<Float>(0, 1, 0)),
+        (heading: Float.pi / 2, facing: SIMD3<Float>(1, 0, 0)),
+        (heading: Float.pi, facing: SIMD3<Float>(0, -1, 0))
+    ])
+    func anArrivalFacesTheHeadingOfItsRecord(heading: Float, facing: SIMD3<Float>) {
+        let position = SIMD3<Float>(10, 20, 30)
+        let camera = SceneCamera.teleport(placement: PlacedReference.Placement(
+            position: position, rotation: SIMD3(0, 0, heading)
+        ))
+        #expect(simd_distance(camera.target - camera.eye, facing) < 0.001)
+        #expect(camera.walkFeetPosition == position)
     }
 }

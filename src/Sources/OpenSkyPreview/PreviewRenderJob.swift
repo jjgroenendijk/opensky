@@ -91,10 +91,11 @@ public enum PreviewRenderJob {
     /// turns away from the arrival heading, and the pitch looks down.
     public static func camera(for view: PreviewView, scene: PreviewScene) -> SceneCamera {
         if let entry = scene.entry {
-            let turn = SIMD3<Float>(-view.pitch, 0, -view.yaw) * (.pi / 180)
-            return SceneCamera.teleport(placement: PlacedReference.Placement(
-                position: entry.position, rotation: SIMD3(0, 0, entry.rotation.z) + turn
-            ))
+            let degree = Float.pi / 180
+            return SceneCamera.teleport(
+                to: entry.position, yaw: .pi / 2 - entry.rotation.z - view.yaw * degree,
+                pitch: -view.pitch * degree
+            )
         }
         return SceneCamera.framing(
             bounds: (scene.focus.min, scene.focus.max),

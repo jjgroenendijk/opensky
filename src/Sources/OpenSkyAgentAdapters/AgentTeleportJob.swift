@@ -321,8 +321,9 @@ extension AgentTeleportJob {
         let renderer = gameSession.renderer
         // The move is a picked start, so the world held by the main menu loads now.
         streamer.isHeld = false
-        let rotation = SIMD3<Float>(exactPitch ?? 0, 0, exactYaw ?? gameSession.freeFlyCamera.yaw)
-        let camera = SceneCamera.teleport(placement: .init(position: feet, rotation: rotation))
+        let camera = SceneCamera.teleport(
+            to: feet, yaw: exactYaw ?? gameSession.freeFlyCamera.yaw, pitch: exactPitch ?? 0
+        )
         if let worldspace, worldspace != streamer.worldspaceEditorID {
             streamer.enterWorldspace(worldspace, camera: camera)
         } else if leavingInterior, streamer.interiorScene != nil {
@@ -407,7 +408,7 @@ extension AgentTeleportJob {
             let marker = CenterOnCellMarker.placement(in: placed, records: records ?? .markersOnly)
         else { return }
         exactFeet = marker.position
-        exactYaw = marker.rotation.z
+        exactYaw = .pi / 2 - marker.rotation.z
     }
 
     /// In front of a looked-up actor once its cell has loaded, not inside it.
