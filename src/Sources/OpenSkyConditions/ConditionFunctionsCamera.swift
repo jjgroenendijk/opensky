@@ -107,7 +107,7 @@ nonisolated extension ConditionFunctions {
             }
             for function in SideFunction.targetVisible {
                 register(function, &registry) { call, actor in
-                    guard let target = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                    guard let target = ConditionFunctions.referenceParameterKey(call) else {
                         return 0
                     }
                     let room = call.context.cameraRoom
