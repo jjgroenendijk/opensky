@@ -102,14 +102,25 @@ flowchart TD
 
 ## Sprint
 
+Only a fighter that advances or chases can sprint. Flanking and stalking only run.
+
 A fighter sprints when all of these hold:
 
-- the band allows a sprint;
+- the band allows a sprint, which means that the target is beyond the outer approach distance or
+  flees;
 - the INI setting `bCombatPathSprinting` in the `Combat` section is on, which is the default;
 - the distance is above the fighter's reach plus a stop range.
 
 The stop range is `fCombatApproachTargetSprintStopRange`, 768 units. For a target that moves
 away from the fighter it is `fCombatApproachTargetSprintStopMovingRange`, 0.
+
+The test repeats on a timer. The end or failure of the combat path turns the sprint off.
+
+These limits hold for every NPC sprint, in and out of combat. The actor must already run. The path
+left must be long enough, and the heading must be close to it. The sprint stops when the rest of the
+path is too short. Outside combat only [a follower of the
+player](../ai/package-schedules.md#a-follower-that-sprints) sprints. One console command for testing
+can also start a sprint.
 
 No step of the rule tells a creature from an NPC. So a skeever follows it with the walk and
 run speeds of its own race. Whether a race without sprint data can sprint was not checked.

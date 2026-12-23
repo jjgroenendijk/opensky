@@ -150,8 +150,7 @@ Some procedures have a page of their own: [Activate](activate-procedure.md),
 What each procedure does far from the player is in
 [procedures by level](ai-process-levels.md#procedures-by-level).
 
-A follower sneaks while its target sneaks. It sprints while the target sprints, or while it is more
-than 300 units behind (`fFollowStartSprintDistance`, <https://ck.uesp.net/wiki/Follow_(Procedure)>).
+A follower sneaks while its target sneaks. Some followers [sprint](#a-follower-that-sprints).
 
 A patrol whose "Static Pathing?" input is true does not use the navmesh. It walks one smoothed
 path through all its markers, with full collision and no stuck or blocked rules
@@ -166,6 +165,20 @@ in Patrol (`00017723`) and in `PatrolStaticPathing` (`0001722F`, the cart horses
 read on the install. A package without the input, or with it false, takes
 the rider off, and the horse stops where it is. In the opening, the riders wait on their horses
 with a travel package (`MQ101TulliusHoldPosition`) before their patrols start.
+
+### A follower that sprints
+
+Outside combat, only a Follow step makes an NPC sprint. All of these must hold:
+
+- the followed actor is the player;
+- the follower's own choice at that moment is to run;
+- the player sprints, or the follower is more than 500 units away. The 500 is built in. The Creation
+  Kit wiki names `fFollowStartSprintDistance`, 300 units
+  (<https://ck.uesp.net/wiki/Follow_(Procedure)>).
+
+A follower of anybody else does not sprint, and no package speed gives a sprint. No decision to
+sprint was found for fleeing. The limits of every sprint are on [combat
+approach](../combat/approach.md#sprint).
 
 ## Procedure tree
 
