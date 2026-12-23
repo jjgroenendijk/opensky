@@ -42,3 +42,39 @@
 {"command": "input.walk", "args": {"pos": "14798,-83426,8999", "radius": 48}}
 {"command": "time.step", "args": {"n": 120}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 110}}, "times": 40}}
 {"command": "time.resume"}
+# Jump from the stair top onto the rubble in the broken wall. debug.view only sets the facing.
+{"command": "input.walk", "args": {"pos": "14974,-83414,9040", "radius": 24, "seconds": 10}}
+{"command": "debug.view", "args": {"pos": "14943,-83383,9040", "yaw": 55}}
+{"command": "input.press", "args": {"action": "forward"}}
+{"command": "time.step", "args": {"n": 30}}
+{"command": "input.press", "args": {"action": "jump"}}
+{"command": "time.step", "args": {"n": 80}}
+{"command": "input.release", "args": {"action": "forward"}}
+{"command": "time.resume"}
+{"command": "state.player", "expect": {"walk.grounded": true, "walk.feet.0": {">=": 15080}, "walk.feet.2": {">=": 9000}}}
+# Run off the rubble towards the inn. The fall lands on the inn's west wall, and a jump east
+# clears its lip onto the upper floor.
+{"command": "debug.view", "args": {"pos": "15146,-83138,9085", "yaw": -35}}
+{"command": "input.press", "args": {"action": "forward"}}
+{"command": "time.step", "args": {"n": 150}}
+{"command": "input.release", "args": {"action": "forward"}}
+{"command": "time.resume"}
+{"command": "state.player", "expect": {"walk.grounded": true, "walk.feet.0": {">=": 15400}, "walk.feet.2": {"<=": 8800}}}
+{"command": "debug.view", "args": {"pos": "15462,-83600,8783", "yaw": 0}}
+{"command": "input.press", "args": {"action": "forward"}}
+{"command": "time.step", "args": {"n": 10}}
+{"command": "input.press", "args": {"action": "jump"}}
+{"command": "time.step", "args": {"n": 60}}
+{"command": "input.release", "args": {"action": "forward"}}
+{"command": "time.resume"}
+{"command": "state.player", "expect": {"walk.feet.0": {">=": 15600}}}
+# East through the inn to stage 120, then down through the floor to Hadvar at stage 130.
+{"command": "input.walk", "args": {"pos": "16803,-83612,8720", "radius": 64, "seconds": 30}}
+{"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 120}}}
+{"command": "input.walk", "args": {"pos": "17179,-83815,8400", "radius": 96, "seconds": 40}}
+{"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 130}}}
+# Hadvar talks to Gunnar before he leads on, to stage 158. Then follow him (02BFA2) through the
+# town to the keep door, stage 195. A walk to him ends at once while he stands still.
+{"command": "time.step", "args": {"n": 300}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 158}}, "times": 40}}
+{"command": "time.resume"}
+{"command": "input.walk", "args": {"ref": "02BFA2", "radius": 120, "seconds": 20}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stage": {">=": 195}}, "times": 1000}}
