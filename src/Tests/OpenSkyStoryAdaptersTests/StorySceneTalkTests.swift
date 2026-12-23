@@ -125,7 +125,7 @@ struct StorySceneTalkTests {
         host.fakeDialogueWorld.headPositionResult = .zero
         adapter.speak(info: FormID(0x91), speaker: Self.speaker, lookAt: .player, seconds: 2)
         #expect(host.fakeAudio.speakCalls.map(\.options.speechDelay) == [Double(Float(0.1))])
-        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.actor])
     }
 
     @Test func aLineWithoutDelayIsVoicedAndSubtitled() {
@@ -140,7 +140,7 @@ struct StorySceneTalkTests {
             ))
         ])
         #expect(host.fakeAudio.speakCalls.map(\.paths) == [[]])
-        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.script])
         #expect(host.fakeSubtitles.sayAroundCalls.count == 1)
     }
 

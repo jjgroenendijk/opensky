@@ -25,6 +25,13 @@ struct PackageStanceTests {
         #expect(world.sneakChanges == [true, false])
     }
 
+    @Test func aWanderingPackageNamesNoLookTarget() throws {
+        let (coordinator, _) = try Self.coordinator(flags: [])
+        coordinator.advance()
+        #expect(coordinator.packageLook(of: Self.actor).exact == nil)
+        #expect(coordinator.packageLook(of: .player) == .none)
+    }
+
     /// An actor that leaves the simulation stops sneaking, so it does not crouch when back.
     @Test func aSneakingActorThatLeavesIsLetGo() throws {
         let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])

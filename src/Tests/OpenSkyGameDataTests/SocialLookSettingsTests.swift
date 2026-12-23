@@ -8,16 +8,13 @@ import Testing
 struct SocialLookSettingsTests {
     @Test func theLookSettingsComeFromTheGame() throws {
         let store = try GameSettingFixture.store([
-            "fUpdateDelaySecondsMin": .float(2), "fUpdateDelaySecondsMax": .float(1),
-            "fAIHoldDefaultHeadTrackTimer": .float(9), "iUpdateActorsPerFrame": .integer(3),
+            "fUpdateDelaySecondsMin": .float(2), "fAIHoldDefaultHeadTrackTimer": .float(9),
             "fAIMaxHeadTrackDistance": .float(250), "fAIMaxHeadTrackDistanceFromPC": .float(900),
             "fAIMaxLargeCreatureHeadTrackDistance": .float(5000)
         ])
         let settings = SocialSettings.resolve(store: store)
-        #expect(settings.lookCheckMin == 2)
-        #expect(settings.lookCheckMax == 2, "the largest time is never below the smallest")
+        #expect(settings.lookCheckMin == 1, "an INI name in a plugin changes nothing")
         #expect(settings.lookHoldSeconds == 9)
-        #expect(settings.lookChecksPerPass == 3)
         #expect(settings.lookDistance == 250 && settings.lookPlayerDistance == 900)
         #expect(settings.largeCreatureLookDistance == 5000)
     }

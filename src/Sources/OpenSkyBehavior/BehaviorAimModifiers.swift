@@ -1,6 +1,6 @@
 // Bethesda's aiming modifiers. `BSLookAtModifier` turns head and eye bones towards
 // a target, `BSDirectAtModifier` turns a spine chain so a weapon points at it. Both
-// take the target in world space and ease in and out by per-update gains.
+// take the target in world space and ease in and out by gains.
 
 import Foundation
 import OpenSkyFormatsAnimation
@@ -46,19 +46,11 @@ nonisolated extension BehaviorGraphInstance.BoneModifiers {
         return current + (goal - current) * gain
     }
 
-    /// `rotation`, shortened to at most `limitDegrees` when the limit is positive.
-    private static func limited(_ rotation: simd_quatf, _ limitDegrees: Float) -> simd_quatf {
-        let limit = limitDegrees * .pi / 180
-        guard limit > 0, rotation.angle > limit else { return rotation }
-        return BehaviorModelPose.partial(rotation, limit / rotation.angle)
-    }
-
     // MARK: - Look at
 
-    /// `BSLookAtModifier`: each enabled bone, spine to head and then the eyes,
-    /// turns its forward axis towards the target, limited per bone. When the
-    /// target is past `m_limitAngleDegrees` from the character's facing, the
-    /// look fades out unless `m_continueLookOutsideOfLimit` is set.
+    /// `BSLookAtModifier`: the enabled bones share the turn from the front of the posed head
+    /// to the target, then the eye bones aim at the target itself
+    /// (docs/skyrim/animation/head-tracking.md#the-reach-of-the-head).
     private func applyLookAt(
         _ modifier: BSLookAtModifier, _ step: BehaviorModifierStep, to pose: BehaviorPose
     ) -> BehaviorPose {
@@ -68,52 +60,54 @@ nonisolated extension BehaviorGraphInstance.BoneModifiers {
             modifier.lookAtCamera, camera
         ), location: modifier.targetLocation)
         var model = BehaviorModelPose(pose, skeleton: graph.skeleton)
-        let lookFrom = modifier.bones.last.map(\.index).flatMap { model.contains($0) ? $0 : nil }
-        let toTarget = target - (lookFrom.map { model.translations[$0] } ?? SIMD3())
-        let facing = BehaviorModelPose.rotation(from: SIMD3(0, 1, 0), to: toTarget).angle
-        let outside = facing * 180 / .pi
-            > bound.float("limitAngleDegrees", or: modifier.limitAngleDegrees)
-        let wantsLook = bound.bool("lookAtTarget", or: modifier.lookAtTarget)
-            && (!outside || bound.bool(
-                "continueLookOutsideOfLimit", or: modifier.continueLookOutsideOfLimit
-            ))
         var state = graph.markReached(step.target)
         let joints = lookAtJoints(modifier, bound)
-        if state.weights.count != joints.count {
-            state.weights = Array(repeating: 0, count: joints.count)
+        if state.weights.count != joints.count * 3 {
+            state.weights = Array(repeating: 0, count: joints.count * 3)
         }
+        let used = joints.filter { $0.enabled && model.contains($0.index) }
+        let heads = used.filter { !$0.isEye }
+        let hasTarget = bound.bool("lookAtTarget", or: modifier.lookAtTarget)
+        let wasOutside = state.flags.first == true
+        var reach = LookAtReach(
+            limitDegrees: bound.float("limitAngleDegrees", or: modifier.limitAngleDegrees),
+            thresholdDegrees: bound.float(
+                "limitAngleThresholdDegrees", or: modifier.limitAngleThresholdDegrees
+            )
+        )
+        if hasTarget, let head = heads.last ?? used.last {
+            reach.aim(model.turn(of: head, to: target), wasOutside: wasOutside)
+        }
+        let looks = hasTarget && (!reach.isOutside || bound.bool(
+            "continueLookOutsideOfLimit", or: modifier.continueLookOutsideOfLimit
+        ))
         var result = pose
-        for (slot, joint) in joints.enumerated()
-            where joint.enabled && model.contains(joint.index)
-        {
-            state.weights[slot] = Self.ease(
-                state.weights[slot], to: wantsLook ? 1 : 0, on: joint.onGain, off: joint.offGain
-            )
-            let forward = model.rotations[joint.index].act(joint.forward)
-            let desired = target - model.translations[joint.index]
-            let turn = Self.limited(
-                BehaviorModelPose.rotation(from: forward, to: desired), joint.limitDegrees
-            )
+        func ease(_ joint: LookAtJoint, to goal: SIMD3<Float>) {
+            let gain = looks ? joint.onGain : joint.offGain
+            let turn = state.ease(joint.slot, to: goal, gain: gain, deltaTime: step.deltaTime)
+            let angle = simd_length(turn)
+            guard angle > 0 else { return }
             model.rotate(
-                joint.index, by: BehaviorModelPose.partial(turn, state.weights[slot]), in: &result
+                joint.index, by: simd_quatf(angle: angle, axis: turn / angle), in: &result
             )
         }
-        if outside, state.flags.first != true {
+        let shares = reach.shares(over: heads.map(\.limitDegrees))
+        for (joint, share) in zip(heads, shares) {
+            ease(joint, to: looks ? share : SIMD3())
+        }
+        for joint in used where joint.isEye {
+            let turn = model.turn(of: joint, to: target)
+            let angle = simd_length(turn)
+            let kept = min(angle, joint.limitDegrees * .pi / 180)
+            ease(joint, to: looks && angle > 0 ? turn * (kept / angle) : SIMD3())
+        }
+        if reach.isOutside, !wasOutside {
             graph.raise(modifier.targetOutOfLimitEvent)
         }
-        state.flags = [outside]
+        state.flags = [reach.isOutside]
         graph.nodeStates[step.target] = state
-        graph.writeOutputs(["targetOutsideLimits": .bool(outside)], of: step.node)
+        graph.writeOutputs(["targetOutsideLimits": .bool(reach.isOutside)], of: step.node)
         return result
-    }
-
-    private struct LookAtJoint {
-        let index: Int
-        let forward: SIMD3<Float>
-        let limitDegrees: Float
-        let onGain: Float
-        let offGain: Float
-        let enabled: Bool
     }
 
     /// The head bones then the eye bones, with their bound overrides. Without
@@ -124,11 +118,13 @@ nonisolated extension BehaviorGraphInstance.BoneModifiers {
         let useBoneGains = bound.bool("useBoneGains", or: modifier.useBoneGains)
         let onGain = bound.float("onGain", or: modifier.onGain)
         let offGain = bound.float("offGain", or: modifier.offGain)
-        let groups = [("bones", modifier.bones), ("eyeBones", modifier.eyeBones)]
-        return groups.flatMap { member, bones in
+        let groups = [("bones", modifier.bones, 0), ("eyeBones", modifier.eyeBones, 1)]
+        return groups.flatMap { member, bones, isEye in
             bones.enumerated().map { index, bone in
                 let path = "\(member):\(index)/"
                 return LookAtJoint(
+                    slot: isEye * modifier.bones.count + index,
+                    isEye: isEye == 1,
                     index: bound.int(path + "index", or: bone.index),
                     forward: BehaviorModelPose.vector3(bound.quad(
                         path + "fwdAxisLS",
@@ -220,5 +216,75 @@ nonisolated extension BehaviorGraphInstance.BoneModifiers {
             min(max(pitch, -pitchLimit), pitchLimit)
                 + bound.float("offsetPitchDegrees", or: modifier.offsetPitchDegrees)
         )
+    }
+}
+
+/// One bone of a `BSLookAtModifier`, with its bound overrides.
+nonisolated private struct LookAtJoint {
+    /// Its place among all the bones and eye bones of the modifier.
+    let slot: Int
+    let isEye: Bool
+    let index: Int
+    let forward: SIMD3<Float>
+    let limitDegrees: Float
+    let onGain: Float
+    let offGain: Float
+    let enabled: Bool
+}
+
+/// The cone a look target must stay in. A turn is its axis times its angle in radians.
+nonisolated private struct LookAtReach {
+    let limitDegrees: Float
+    let thresholdDegrees: Float
+    private(set) var isOutside = false
+    private var turn = SIMD3<Float>()
+
+    init(limitDegrees: Float, thresholdDegrees: Float) {
+        self.limitDegrees = limitDegrees
+        self.thresholdDegrees = thresholdDegrees
+    }
+
+    /// Between the limit and the limit plus the threshold the last state stays.
+    mutating func aim(_ turn: SIMD3<Float>, wasOutside: Bool) {
+        self.turn = turn
+        let edge = wasOutside ? limitDegrees : limitDegrees + thresholdDegrees
+        isOutside = simd_length(turn) * 180 / .pi > edge
+    }
+
+    /// Each bone takes the angle left over the bones left, at most its own limit.
+    func shares(over limits: [Float]) -> [SIMD3<Float>] {
+        let angle = simd_length(turn)
+        guard angle > 0 else { return limits.map { _ in SIMD3() } }
+        let axis = turn / angle
+        var left = min(angle, limitDegrees * .pi / 180)
+        return limits.enumerated().map { place, limit in
+            let share = min(left / Float(limits.count - place), limit * .pi / 180)
+            left -= share
+            return axis * share
+        }
+    }
+}
+
+nonisolated extension BehaviorModelPose {
+    /// The shortest turn of the bone's front onto `target`, as an axis times an angle.
+    fileprivate func turn(of joint: LookAtJoint, to target: SIMD3<Float>) -> SIMD3<Float> {
+        let turn = Self.rotation(
+            from: rotations[joint.index].act(joint.forward),
+            to: target - translations[joint.index]
+        )
+        return turn.angle > 0 ? turn.axis * turn.angle : SIMD3()
+    }
+}
+
+nonisolated extension BehaviorNodeState {
+    /// Moves a bone's turn a share of the way to `goal`; gains count per 1/30 s.
+    fileprivate mutating func ease(
+        _ slot: Int, to goal: SIMD3<Float>, gain: Float, deltaTime: Float
+    ) -> SIMD3<Float> {
+        let base = slot * 3
+        let old = SIMD3(weights[base], weights[base + 1], weights[base + 2])
+        let next = old + (goal - old) * min(max(gain * deltaTime * 30, 0), 1)
+        weights.replaceSubrange(base ..< base + 3, with: [next.x, next.y, next.z])
+        return next
     }
 }

@@ -22,7 +22,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
     MountDragonRidingHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
-    PlayerGrabHost,
+    PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
     PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
@@ -76,6 +76,9 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeVehicles = FakeVehiclePort()
+    let fakePerception = FakePerceptionPort()
+    let fakeScenes = FakeScenePort()
+    let fakeStoryManager = FakeStoryManagerPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var animationClips: ActorClipLoader?
     var audioFileSystem: (any GameFileSource)?
@@ -271,6 +274,18 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var vehicleWorld: any VehicleWorldPort {
         fakeVehicleWorld
+    }
+
+    var perception: any PerceptionPort {
+        fakePerception
+    }
+
+    var scenes: any ScenePort {
+        fakeScenes
+    }
+
+    var storyManager: any StoryManagerPort {
+        fakeStoryManager
     }
 
     var vehicles: any VehiclePort {

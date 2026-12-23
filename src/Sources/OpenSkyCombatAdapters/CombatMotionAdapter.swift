@@ -254,8 +254,11 @@ extension CombatMotionAdapter {
 
 extension CombatMotionAdapter: CombatActorMotion {
     public func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
-        guard let target else { return game.headTracking.setLookTarget(nil, for: key) }
-        game.headTracking.setWarningLookTarget(target, for: key, seconds: seconds)
+        // A target that leaves goes with the hold every cleared slot has.
+        guard let target, seconds == nil else {
+            return game.headTracking.clearLook(.exact, for: key)
+        }
+        game.headTracking.setLook(target, in: .exact, for: key)
     }
 }
 
@@ -266,6 +269,8 @@ extension CombatMotionAdapter {
 
         func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
             let game = owner.game
+            // A look with pathing wins over the enemy (docs/skyrim/animation/body-turn.md).
+            guard !game.headTracking.holdsBody(key) else { return }
             let race = game.effectsWorld.race(of: key)?.details.properties?.aimAngleTolerance
             _ = game.streamer.faceActor(
                 key, towards: point,

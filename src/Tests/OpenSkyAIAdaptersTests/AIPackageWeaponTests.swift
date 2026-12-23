@@ -127,19 +127,20 @@ struct AIPackageWeaponTests {
         #expect(loop.useWeaponCalls.isEmpty)
     }
 
-    @Test func aPursuitLooksAtItsTargetAndLetsGoAfterAHold() {
+    @Test func aPursuitLooksAtItsTargetAndLetsGo() {
         #expect(adapter.worlds.packageAction(.lookAt(Self.target), actor: Self.actor) == .done)
         #expect(adapter.worlds.packageAction(.endLook(Self.target), actor: Self.actor) == .done)
-        #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.seconds) == [nil, 5])
-        #expect(host.fakeHeadTracking.setLookTargetCalls.allSatisfy { !$0.dialogue })
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.actor])
+        #expect(host.fakeHeadTracking.clearLookCalls.map(\.slot) == [.actor])
     }
 
-    @Test func theHeadLetsGoFiveSecondsAfterTheEnd() {
+    @Test func theHeadLetsGoAtTheEnd() {
         _ = use(Self.anyMelee) { $0.headtracks = true }
         var ended = PackageWeaponUse(weapon: nil, target: Self.target)
         ended.headtracks = true
         #expect(adapter.worlds.packageAction(.endWeaponUse(ended), actor: Self.actor) == .done)
-        #expect(host.fakeHeadTracking.setWarningLookTargetCalls.map(\.seconds) == [nil, 5])
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.exact])
+        #expect(host.fakeHeadTracking.clearLookCalls.map(\.slot) == [.exact])
         #expect(loop.endWeaponUseCalls == [Self.actor])
     }
 }

@@ -1,8 +1,10 @@
 public import OpenSkyActorPresentation
 import OpenSkyActors
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
@@ -21,6 +23,7 @@ import simd
 /// What `PlayerFaceAdapter` reads from the session.
 @MainActor
 public protocol PlayerFaceHost: AnyObject, SendableMetatype {
+    var actorGraphs: any ActorGraphPort { get }
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
@@ -84,42 +87,32 @@ extension PlayerFaceAdapter {
 
     /// `Mood`, actor value 4.
     private static let moodActorValue: Int32 = 4
+}
 
-    var headTrackingSubjects: [HeadTrackingSubject] {
-        let streamer = game.streamer
-        guard
-            let renderer = game.renderer, let gameSession = game.gameSession else { return [] }
-        let deltas = gameSession.instancePoses.npcDeltas
-        return game.actorWorld.combatActors().compactMap { actor in
-            guard
-                !actor.isDead,
-                let formID = streamer.referenceEntry(key: actor.key)?.placedActor?.formID,
-                let playback = renderer.scene.actorPlayback(for: formID)
-            else { return nil }
-            let delta = deltas[formID.rawValue] ?? matrix_identity_float4x4
-            let flags = game.effectsWorld.race(of: actor.key)?.flags ?? []
-            return HeadTrackingSubject(
-                key: actor.key, playback: playback, worldFromActor: delta * playback.transform,
-                tracksPath: flags.contains(.usesGraphHeadTracking)
-            )
-        }
-    }
+// MARK: - Where a head is and looks
 
-    public func scriptLook(of key: ReferenceKey) -> HeadScriptLook {
-        let scripted = game.scripts.bridge?.scriptedState(of: key)
-        return HeadScriptLook(
-            target: scripted?.form(ScriptedStateName.lookAt),
-            isOff: scripted?.flag(ScriptedStateName.headTracking) == false
+extension PlayerFaceAdapter {
+    /// The graph bool that says the look target is out of the head's reach.
+    static let outOfRange = "LookAtOutOfRange"
+
+    func steerHead(of key: ReferenceKey, toward point: SIMD3<Float>?) {
+        let graphs = game.actorGraphs
+        graphs.setVariable(.bool(point != nil), named: ActorStateGraphNames.headTracking, on: key)
+        guard let point else { return }
+        graphs.setVariable(
+            .quad(SIMD4(point, 0)), named: ActorStateGraphNames.targetLocation, on: key
         )
     }
 
-    public func pathAhead(of key: ReferenceKey) -> HeadPathAhead? {
-        game.streamer.npcMovement.pathAhead(of: key).map {
-            HeadPathAhead(speed: $0.speed, points: $0.points)
-        }
+    func isLookOutOfReach(of key: ReferenceKey) -> Bool {
+        game.actorGraphs.variable(named: Self.outOfRange, on: key)?.boolValue == true
     }
 
-    public func headPosition(of key: ReferenceKey) -> SIMD3<Float>? {
+    func pathAhead(of key: ReferenceKey) -> HeadPathAhead? {
+        game.streamer.npcMovement.pathAhead(of: key).map { HeadPathAhead(points: $0.points) }
+    }
+
+    func headPosition(of key: ReferenceKey) -> SIMD3<Float>? {
         if key == .player {
             return game.gameSession.map {
                 $0.walkController.feetPosition + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight)
@@ -131,5 +124,13 @@ extension PlayerFaceAdapter {
             return game.streamer.referenceEntry(key: key)?.placedReference?.placement.position
         }
         return actor.feet + SIMD3(0, 0, actor.capsule.eyeHeight * max(actor.scale, 0))
+    }
+
+    func isDoor(_ key: ReferenceKey) -> Bool {
+        guard let door = game.streamer.referenceEntry(key: key)?.placedReference else {
+            return false
+        }
+        return door.teleportDestination != nil
+            || game.streamer.placedRecords?.recordType(ofBase: door.base) == "DOOR"
     }
 }

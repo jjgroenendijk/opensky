@@ -92,4 +92,70 @@ struct SocialLookTimingTests {
         #expect(state.looks[first]?.target == nil)
         #expect(lost.contains(.defaultLook(first, at: nil)))
     }
+
+    /// One pass of a looker beside a second NPC, with the facts `change` sets.
+    private func pick(
+        x: Float = 200, detects: Bool = true, canSee: Bool = true,
+        _ state: inout SocialState, now: Double = 10,
+        _ change: (inout SocialFrame) -> Void = { _ in }
+    ) -> ReferenceKey? {
+        var frame = SocialFrame(
+            actors: [actor(first, x: 0), actor(second, x: x)], now: now, isInterior: false,
+            playerInConversation: false, player: SIMD3(0, 1000, 0)
+        )
+        change(&frame)
+        _ = SocialEventCore.hellos(
+            frame, settings: settings, state: &state, canSee: { _, _ in canSee },
+            detects: { _, _ in detects }
+        )
+        return state.looks[first]?.target
+    }
+
+    /// An actor that stands still needs the detection of the other NPC, not a sight line.
+    @Test func aStandingLookerPicksWhomItDetects() {
+        var state = SocialState()
+        #expect(pick(detects: false, &state) == nil)
+        state = SocialState()
+        #expect(pick(canSee: false, &state) == second)
+    }
+
+    @Test func aRiderAndItsHorseDoNotLookAtEachOther() {
+        var state = SocialState()
+        #expect(pick(&state) { $0.actors[0].mount = second } == nil)
+        #expect(state.looks[second]?.target == nil)
+    }
+
+    /// On a vehicle only the distance counts, and never the vehicle itself.
+    @Test func aVehicleSkipsEveryTestButTheDistance() {
+        let cart = ReferenceKey.plugin(name: "test.esm", objectID: 0x200)
+        var state = SocialState()
+        #expect(pick(x: 30, detects: false, &state) { $0.actors[1].vehicle = cart } == second)
+        state = SocialState()
+        #expect(pick(x: 900, &state) { $0.actors[1].vehicle = cart } == nil)
+        state = SocialState()
+        #expect(pick(&state) { $0.actors[0].vehicle = second } == nil)
+    }
+
+    @Test func aHeadThatHoldsAnotherSlotPicksNothing() {
+        var state = SocialState()
+        #expect(pick(&state) {
+            $0.lookSlots = [first: SocialLookSlots(target: .player, picks: false)]
+        } == nil)
+        #expect(pick(&state, now: 20) {
+            $0.lookSlots = [first: SocialLookSlots(picks: true)]
+        } == second)
+    }
+
+    /// The end of a talk with the player sets the timer to one second.
+    @Test func afterATalkWithThePlayerTheNextCheckIsOneSecondAway() {
+        var state = SocialState()
+        _ = pick(&state) {
+            $0.lookSlots = [first: SocialLookSlots(picks: true, endedTalk: true)]
+        }
+        #expect(state.looks[first]?.target == nil)
+        #expect(state.looks[first]?.nextCheck == 11)
+        #expect(pick(&state, now: 11) {
+            $0.lookSlots = [first: SocialLookSlots(picks: true)]
+        } == second)
+    }
 }

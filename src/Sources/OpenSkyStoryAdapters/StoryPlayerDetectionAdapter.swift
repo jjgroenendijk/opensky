@@ -1,14 +1,18 @@
 public import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface
+import OpenSkyQuests
 public import OpenSkySessionInterface
+import OpenSkyWorldInterface
 
 /// What `StoryPlayerDetectionAdapter` reads from the session.
 @MainActor
 public protocol StoryPlayerDetectionHost: AnyObject, SendableMetatype {
+    var headTracking: any HeadTrackingPort { get }
     var perception: any PerceptionPort { get }
+    var vehicles: any VehiclePort { get }
 }
 
-/// Which actors detect the player, and which see the player, for the social look pass.
+/// What the social look pass knows of each actor: whom it detects, its look, and its seat.
 public struct StoryPlayerDetectionAdapter {
     public let game: any StoryPlayerDetectionHost
 }
@@ -24,5 +28,27 @@ extension StoryPlayerDetectionAdapter {
             Set(states.filter(\.1.isDetected).map(\.0)),
             Set(states.filter(\.1.hasLineOfSight).map(\.0))
         )
+    }
+
+    /// Nil when the world has no detection.
+    public func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool? {
+        game.perception.runtime?.detects(target, by: observer)
+    }
+
+    /// The carriage or boat the actor sits in, and the mount it rides.
+    func seat(of actor: ReferenceKey) -> (vehicle: ReferenceKey?, mount: ReferenceKey?) {
+        let core = game.vehicles.core
+        return (core.links[actor]?.carrier, core.mounts[actor])
+    }
+
+    func lookSlots(of actors: [ReferenceKey]) -> [ReferenceKey: SocialLookSlots] {
+        let looks = game.headTracking
+        let ended = looks.takeEndedTalks()
+        return Dictionary(uniqueKeysWithValues: actors.map { actor in
+            (actor, SocialLookSlots(
+                target: looks.defaultLookTarget(of: actor),
+                picks: looks.picksDefaultTarget(actor), endedTalk: ended.contains(actor)
+            ))
+        })
     }
 }

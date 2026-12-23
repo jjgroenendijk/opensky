@@ -21,20 +21,18 @@ extension AIPackageActsAdapter {
         case let .useWeapon(use): weapon.use(use, by: actor)
         case let .endWeaponUse(use): endWeaponUse(use, by: actor)
         case let .lookAt(target): look(at: target, actor: actor)
-        case let .endLook(target): endLook(at: target, actor: actor)
+        case .endLook: endLook(of: actor)
         default: nil
         }
     }
 
     private func look(at target: ReferenceKey, actor: ReferenceKey) -> PackageActionResult {
-        game.headTracking.setLookTarget(target, for: actor)
+        game.headTracking.setLook(target, in: .actor, for: actor)
         return .done
     }
 
-    private func endLook(at target: ReferenceKey, actor: ReferenceKey) -> PackageActionResult {
-        game.headTracking.setLookTarget(
-            target, for: actor, seconds: AIPackageWeaponAdapter.lookHoldSeconds
-        )
+    private func endLook(of actor: ReferenceKey) -> PackageActionResult {
+        game.headTracking.clearLook(.actor, for: actor)
         return .done
     }
 

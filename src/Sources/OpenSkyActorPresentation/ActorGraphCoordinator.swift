@@ -330,7 +330,7 @@ public final class ActorGraphCoordinator {
         instance.characterContext = BehaviorCharacterContext(
             worldPosition: candidate.feet,
             worldRotation: ActorGraphCore.worldRotation(placementRotationZ: candidate.rotationZ),
-            footIk: footIk
+            scale: candidate.scale, footIk: footIk
         )
         for event in entry.pendingEvents {
             instance.raiseEvent(named: event)

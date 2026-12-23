@@ -1,25 +1,32 @@
 public import OpenSkyFormatsESM
+public import OpenSkyWorldInterface
 
 /// What the world adapters use of `HeadTrackingCoordinator`.
 public protocol HeadTrackingPort: AnyObject {
     func setHeadTracking(_ enabled: Bool, for actor: ReferenceKey)
-    func setLookTarget(
-        _ target: ReferenceKey?,
-        for actor: ReferenceKey,
-        seconds: Float?,
-        dialogue: Bool
+    /// Holds `target` in a slot, for `seconds` or until it is cleared.
+    func setLook(
+        _ target: ReferenceKey, in slot: HeadLookSlot, for actor: ReferenceKey, seconds: Float?
     )
-    /// Holds the actor's eye on the stranger it warns, above a script target. Once
-    /// `seconds` pass, the stranger gives way to any other look target; nil holds on.
-    func setWarningLookTarget(_ target: ReferenceKey, for actor: ReferenceKey, seconds: Float?)
-    /// The target the actor looks at when nothing stronger holds its eye; nil clears it.
+    /// Empties a slot. The old target becomes the default target for the hold time.
+    func clearLook(_ slot: HeadLookSlot, for actor: ReferenceKey)
+    /// The target the actor looks at when every slot is empty; nil clears it.
     func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey)
+    /// Whether the actor may pick a new default target: no hold runs, and at most the script
+    /// slot is in use.
+    func picksDefaultTarget(_ actor: ReferenceKey) -> Bool
+    func defaultLookTarget(of actor: ReferenceKey) -> ReferenceKey?
+    /// The actors whose talk with the player ended since the last call.
+    func takeEndedTalks() -> Set<ReferenceKey>
+    /// Whether the scene action `actor` runs lets its body turn to its look target.
+    func setSceneFacing(_ turns: Bool, for actor: ReferenceKey)
     var isEnabled: Bool { get set }
-    /// How far the actor's head is turned on top of its clip, in radians. Positive is left.
-    func headTurn(of actor: ReferenceKey) -> Float
-    /// The actor's graph tracks with its head now, and a target `angle` radians from the front
-    /// of its posed head is out of reach. Near the limit the state `before` stays.
-    func isLookOutOfRange(angle: Float, before: Bool, for actor: ReferenceKey) -> Bool
+    /// The actor's graph says that its look target is out of the head's reach.
+    func isLookOutOfRange(for actor: ReferenceKey) -> Bool
+    /// Whether the actor's body may turn to `target` now.
+    func bodyMayTurn(_ actor: ReferenceKey, to target: ReferenceKey) -> Bool
+    /// A look with pathing holds the actor's body, so nothing else may turn it.
+    func holdsBody(_ actor: ReferenceKey) -> Bool
     /// The actor's dialogue target is the player, as during a greeting.
     func talksWithPlayer(_ actor: ReferenceKey) -> Bool
     func tick(deltaTime: Float)
@@ -27,15 +34,9 @@ public protocol HeadTrackingPort: AnyObject {
 
 /// The default arguments a protocol requirement cannot carry.
 extension HeadTrackingPort {
-    public func setLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey, dialogue: Bool) {
-        setLookTarget(target, for: actor, seconds: nil, dialogue: dialogue)
-    }
-
-    public func setLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey, seconds: Float?) {
-        setLookTarget(target, for: actor, seconds: seconds, dialogue: false)
-    }
-
-    public func setLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
-        setLookTarget(target, for: actor, seconds: nil, dialogue: false)
+    public func setLook(
+        _ target: ReferenceKey, in slot: HeadLookSlot, for actor: ReferenceKey
+    ) {
+        setLook(target, in: slot, for: actor, seconds: nil)
     }
 }

@@ -9,6 +9,10 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func noteSummon(by caster: ReferenceKey, at position: SIMD3<Float>)
     func soundEvent(of owner: ReferenceKey) -> DetectionSoundEvent?
     func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey]
+    /// The stored answer about an NPC `target`. An old or missing one asks for a new check.
+    func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
+    /// The pairs that wait for a check.
+    var askedActorPairs: Set<DetectionPairKey> { get }
     var settings: DetectionSettings { get }
     func state(observer: ReferenceKey, target: ReferenceKey) -> DetectionPairState
 }

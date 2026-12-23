@@ -13,6 +13,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func activity(of key: ReferenceKey) -> ActorCombatActivity
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
+    /// Whom each summoned or commanded actor follows.
+    var commanders: [ReferenceKey: ReferenceKey] { get }
     func command(_ actor: ReferenceKey, by commander: ReferenceKey)
     /// `key` takes its best weapon in hand, over the one it holds.
     func equipBestWeapon(of key: ReferenceKey)

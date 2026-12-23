@@ -206,7 +206,7 @@ extension AIPackageActsAdapter.Speech {
     /// the partner (docs/skyrim/dialogue/random-conversations.md#the-dialogueactivate-procedure).
     func talk(to target: ReferenceKey, from actor: ReferenceKey) -> PackageActionResult {
         if target == .player {
-            game.headTracking.setLookTarget(.player, for: actor, dialogue: true)
+            game.headTracking.setLook(.player, in: .dialogue, for: actor)
             return greeter.greet(actor, topic: nil)
         }
         guard
@@ -223,7 +223,7 @@ extension AIPackageActsAdapter.Speech {
     }
 
     func watch(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
-        game.headTracking.setWarningLookTarget(intruder, for: guardKey, seconds: nil)
+        game.headTracking.setLook(intruder, in: .exact, for: guardKey)
         return .done
     }
 
@@ -244,9 +244,7 @@ extension AIPackageActsAdapter.Speech {
                 .raise(AIPackageActsAdapter.sheatheWeaponEvent, on: guardKey)
         }
         game.streamer.releaseActorFacing(guardKey)
-        game.headTracking.setWarningLookTarget(
-            intruder, for: guardKey, seconds: PackageProcedureMachine.guardLookSeconds
-        )
+        game.headTracking.clearLook(.exact, for: guardKey)
         return .done
     }
 }

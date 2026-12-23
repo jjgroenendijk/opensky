@@ -46,4 +46,12 @@ struct GameAppServices {
     var soundMixTimings = SoundMixTimings()
     var launch = GameLaunchChoice()
     var dataRoot: GameDataRoot?
+
+    var headTrackingINI: HeadTrackingINI {
+        dataRoot.map { root in
+            HeadTrackingINI(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? HeadTrackingINI()
+    }
 }

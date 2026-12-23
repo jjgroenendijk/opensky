@@ -76,7 +76,7 @@ struct StoryWorldTests {
         #expect(host.fakeAiWorld.movePackageActorCalls.map(\.actor) == [Self.killer])
         #expect(host.fakeAiWorld.stopPackageActorCalls == [Self.killer])
         #expect(host.fakePackages.releaseCommandedCalls == [Self.killer, Self.actor])
-        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.actor])
     }
 
     @Test func theSocialCommandsStandUpFaceAndSheathe() {

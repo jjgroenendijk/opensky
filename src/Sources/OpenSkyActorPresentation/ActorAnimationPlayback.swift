@@ -53,7 +53,6 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         var overrideStart: Float = 0
         /// Animation time the override ends at. Zero when none is playing.
         var overrideEnd: Float = 0
-        var headLook = HeadLook.forward
         var speechHeadMotion = LipHeadMotion.zero
         var weaponsDrawn = false
         /// The actor's running behaviour graph. It replaces the gait and idle clip,
@@ -288,7 +287,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
             let graphDriven = state.overrideEnd == 0 && state.graph != nil
             let skeleton = graphDriven ? state.graph?.skeleton : nil
             return (
-                state.headLook.adding(state.speechHeadMotion),
+                HeadLook.forward.adding(state.speechHeadMotion),
                 skeleton ?? state.clip.skeleton, state.weaponsDrawn
             )
         }
@@ -348,12 +347,6 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     public var weaponsDrawn: Bool {
         get { state.withLock { $0.weaponsDrawn } }
         set { state.withLock { $0.weaponsDrawn = newValue } }
-    }
-
-    /// The neck and head turn drawn on top of every clip, until changed.
-    public var headLook: HeadLook {
-        get { state.withLock { $0.headLook } }
-        set { state.withLock { $0.headLook = newValue } }
     }
 
     /// The head turn the current voice line's lip track adds.

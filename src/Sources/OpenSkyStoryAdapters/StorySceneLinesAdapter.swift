@@ -181,6 +181,13 @@ extension StorySceneLinesAdapter {
                 seconds: line.seconds,
                 checksRange: line.checksVoiceRange
             )
+            if let listener = line.lookAt {
+                game.headTracking.setLook(
+                    listener, in: .script, for: line.speaker, seconds: line.seconds
+                )
+            } else {
+                game.headTracking.clearLook(.script, for: line.speaker)
+            }
         }
     }
 
@@ -241,6 +248,9 @@ extension StorySceneLinesAdapter {
             seconds: seconds,
             inPlayersHead: inPlayersHead
         )
+        if let lookAt {
+            game.headTracking.setLook(lookAt, in: .actor, for: speaker, seconds: seconds)
+        }
     }
 
     public func playResponseIdles(of info: FormID, speaker: ReferenceKey, listener: ReferenceKey?) {
@@ -304,11 +314,6 @@ extension StorySceneLinesAdapter.LineStart {
         owner.game.audio.speak(
             owner.voicePaths(of: id, speaker: speaker), speaker: speaker, options: options
         )
-        if let lookAt {
-            owner.game.headTracking.setLookTarget(
-                lookAt, for: speaker, seconds: seconds, dialogue: true
-            )
-        }
         if
             let response = info?.responses.first,
             let face = owner.game.streamer.referenceEntry(key: speaker)?.placedActor?.formID

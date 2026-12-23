@@ -10,15 +10,6 @@ import OpenSkyQuestsInterface
 import OpenSkySessionInterface
 public import OpenSkyWorldState
 
-/// The body turn of one speaker while its scene line plays.
-struct SceneLineFacing {
-    let listener: ReferenceKey
-    /// The scene second at which the line ends.
-    let until: Double
-    var isOutOfRange = false
-    var isTurning = false
-}
-
 public final class StoryPartState {
     /// The session's prebuilt persistent reference index. Nil without game data.
     public var persistentReferences: RuntimeReferenceIndex?
@@ -31,12 +22,6 @@ public final class StoryPartState {
     public private(set) var sceneSeconds: Double = 0
     /// The scene emotion each loaded face was given.
     var sceneFaces: [ReferenceKey: SceneEmotion] = [:]
-    /// The speakers whose scene line waits until they face the player: this frame's and the
-    /// last frame's.
-    var waitingSpeakers: Set<ReferenceKey> = []
-    var waitedSpeakers: Set<ReferenceKey> = []
-    /// Whom each speaker of a scene line with the face target flag turns to.
-    var lineFacings: [ReferenceKey: SceneLineFacing] = [:]
     /// The ambient speech pass's frame count.
     public var framesSinceAmbientSpeech = 0
     /// The dead actors of the last pass. Nil before the first pass, so bodies that lie

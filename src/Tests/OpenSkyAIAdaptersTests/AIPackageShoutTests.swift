@@ -83,8 +83,8 @@ struct AIPackageShoutTests {
         ), "an actor behind the shouter does not block")
     }
 
-    /// Just Headtrack turns only the head, and a voice already busy ends the procedure.
-    @Test func justHeadtrackLooksAndABusyVoiceEndsTheProcedure() {
+    /// Just Headtrack leaves the body, and a voice already busy ends the procedure.
+    @Test func justHeadtrackCastsAndABusyVoiceEndsTheProcedure() {
         voice.npcShoutsResult = Array(store.shouts.values)
         voice.npcShoutResult = true
         host.fakeActorWorld.combatActorResult = CombatActorObservation(
@@ -92,7 +92,6 @@ struct AIPackageShoutTests {
         )
         #expect(shout(Self.shoutType, options: ShoutPackageOptions(justHeadtracks: true))
             == .lasts(seconds: ShoutPackageAim.castSeconds))
-        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
         voice.npcVoiceCastResult = NPCVoiceCastReadout(
             spell: nil, words: 2, seconds: 1, recoverySeconds: 0
         )
@@ -139,7 +138,6 @@ struct AIPackageShoutTests {
             request, by: Self.dragon, namedSpell: { _ in nil },
             aimPoint: { $0 == marker ? SIMD3(90000, 0, 8) : nil }
         ) == .lasts(seconds: ShoutPackageAim.castSeconds))
-        #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.target) == [marker])
         #expect(acts.shout.shout(
             request, by: Self.dragon, namedSpell: { _ in nil }, aimPoint: { _ in nil }
         ) == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))

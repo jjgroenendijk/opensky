@@ -112,6 +112,7 @@ protocol SessionPortSet:
     ActorGraphGraphEventsHost, BenchmarkTourSettingsHost, DialogueMenuSpeechHost,
     LockpickingBoardHost, MountDragonRidingHost, MessageCameraEffectsHost,
     FollowerCommandTasksHost, IdlePlacementHost, PlayerFirstPersonHost, PlayerFaceHost,
+    PlayerLooksHost, PlayerBodyTurnHost,
     AudioListenerHost, AudioMixHost, CrimeFactionsHost, CrimeJailHost, CrimeActorsHost,
     ProgressionTrainingHost, ProgressionEffectsHost, MapRecordsHost, MapTravelHost, MapQuestsHost,
     DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueSpeakersHost,

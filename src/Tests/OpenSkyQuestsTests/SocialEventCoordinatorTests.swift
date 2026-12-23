@@ -20,6 +20,10 @@ struct SocialEventCoordinatorTests {
         func socialCanSee(_: SocialActor, _: SocialActor) -> Bool {
             true
         }
+
+        func socialDetects(_: SocialActor, _: SocialActor) -> Bool {
+            true
+        }
     }
 
     private let first = ReferenceKey.plugin(name: "test.esm", objectID: 0x100)

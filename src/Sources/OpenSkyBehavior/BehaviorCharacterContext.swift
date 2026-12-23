@@ -21,6 +21,8 @@ nonisolated public protocol BehaviorGroundProbe {
 nonisolated public struct BehaviorCharacterContext {
     public var worldPosition: SIMD3<Float>
     public var worldRotation: simd_quatf
+    /// The actor's scale: world units per unit of the skeleton.
+    public var scale: Float
     public var ground: (any BehaviorGroundProbe)?
     /// Papyrus `Debug.SetFootIK`: off, foot IK leaves the pose as animated.
     public var footIk: Bool
@@ -31,21 +33,23 @@ nonisolated public struct BehaviorCharacterContext {
     public init(
         worldPosition: SIMD3<Float> = SIMD3(),
         worldRotation: simd_quatf = BehaviorPoseMath.identityRotation,
+        scale: Float = 1,
         ground: (any BehaviorGroundProbe)? = nil,
         footIk: Bool = true
     ) {
         self.worldPosition = worldPosition
         self.worldRotation = worldRotation
+        self.scale = scale
         self.ground = ground
         self.footIk = footIk
     }
 
     func modelPoint(fromWorld point: SIMD3<Float>) -> SIMD3<Float> {
-        worldRotation.inverse.act(point - worldPosition)
+        worldRotation.inverse.act(point - worldPosition) / max(scale, .ulpOfOne)
     }
 
     func worldPoint(fromModel point: SIMD3<Float>) -> SIMD3<Float> {
-        worldRotation.act(point) + worldPosition
+        worldRotation.act(point * scale) + worldPosition
     }
 }
 

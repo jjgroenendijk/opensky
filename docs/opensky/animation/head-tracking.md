@@ -1,69 +1,58 @@
 ---
 type: Subsystem
 title: Head tracking
-description: How OpenSky turns the neck and head on top of the clip an actor plays.
+description: How OpenSky picks what an actor looks at, and how the behaviour graph and the body turn to it.
 tags: [engine, animation, actor, dialogue, scenes, app-ui]
 ---
 
 # Head tracking
 
-The game's rules for what an actor looks at are on [the Skyrim
-page](../../skyrim/animation/head-tracking.md).
+The game's rules are on two Skyrim pages: [head
+tracking](../../skyrim/animation/head-tracking.md) and [turning the
+body](../../skyrim/animation/body-turn.md).
 
-The turn is drawn on top of
-the clip the actor plays, so it works with any idle, walk, or combat clip. It needs each actor to
-have its own skinning palette ([actor animation](actor-animation.md)).
+## The look target
 
-## In OpenSky
+`HeadTrackingCoordinator` runs once per world update, after the packages and the scenes. For each
+loaded actor it does this:
 
-The social pass picks the default target by the game's rules
-([random conversations](../dialogue/random-conversations.md)), with the first valid
-candidate in place of the score, and the player tested first. OpenSky reads "level 1 or more" as
-its own `GetDetected` test: the looker has detected the player. The flag that keeps a tracked
-player is the line-of-sight result of OpenSky's last detection evaluation of the pair.
+1. It fills the slots that follow from the state of the world, such as the combat target.
+2. It takes the target of the highest filled slot, else the default target. For a script target it
+   also runs the timer that looks away for a moment.
+3. It finds the eyes of the target, and gives that point to the behaviour graph.
 
-## How the head turns
+Scenes, talk, and packages fill their own slots through the ports of the session. `HeadLookSlots`
+holds the slots of one actor as pure state, so a test needs no world. The social pass picks the
+default target ([random conversations](../dialogue/random-conversations.md)). It reads the detection
+records that the perception pass keeps for each pair of actors.
 
-The look is two angles measured from the body's forward axis: yaw to the side and pitch up or
-down. The target is taken into the actor's own frame through the drawn transform, and the
-angles are measured from an eye point 120 units up. So the turn does not depend on how each
-bone's own axes point.
+An actor with no target that walks looks at a point on its path. That point is raised to the height
+of its eyes.
 
-The limits and the speed come from the game settings, read again from `Skyrim.esm` with `openskycli
-gmst list`. Two more rules are OpenSky's own: a target further round than 108 degrees is behind, so
-the actor looks ahead; the neck takes 40 percent of the turn and the head the rest.
+## The head
 
-Between the two speed angles the speed is a straight blend, capped at `fTrackSpeed`. The axis
-with more to turn moves at that speed, and the other by the same share of its own turn, so the
-head moves in a straight line and both angles arrive together. A head at rest does not move while
-its goal stays inside the dead zone. Once the goal leaves it, the head turns until it arrives.
-A head with no target always turns back to forward.
+OpenSky writes two graph variables: `bHeadTracking` and `TargetLocation`. The node
+`BSLookAtModifier` of the graph then turns the bones, with the limits, speeds, and gains of the
+behaviour file. So the turn blends in and out as the graph says, and each creature turns its own
+bones. The graph answers with `LookAtOutOfRange` when the target is out of reach.
 
-[WARNING] The wiki gives these settings no units. OpenSky reads the angles as degrees and the
-speeds as degrees per second, because a 60 degree yaw matches what an actor does in the game.
-The pitch range is wider than the 30 degrees OpenSky used before; it was not compared with the
-game. The behind angle and the neck share are OpenSky's own.
+The clip events `HeadTrackingOff` and `HeadTrackingOn` hold the head ahead during an attack.
 
-### Glances
+The section `[HeadTracking]` of the INI files is read when the game data loads. The settings for
+glances come from the game settings. They are 0 in the vanilla game, so a vanilla actor never
+glances. When a mod sets them, OpenSky moves the look point around the eye. Each actor starts its
+cycle at a point taken from its form ID, so a crowd does not glance together.
 
-While an actor looks at a target, it can glance away. Each cycle lasts the reset timer. At the
-start of the cycle the actor looks straight at its target. After the pick timer it glances by a
-random offset on each axis, with a random sign, for a random stay time. Then it looks back. In
-dialogue the `fAIHeadTrackDialogue...` settings apply, else the `fAIHeadTrack...` ones.
+A speaking actor's [lip track](lip.md) adds a small pitch, yaw, and roll after the graph. It turns
+`NPC Neck [Neck]` and `NPC Head [Head]` with every bone under them. A skeleton without these bones
+is left as it is. The eyes move as face morphs, not as bones ([face
+morphs](../actors/face-morphs.md)).
 
-Each actor's cycle starts at a point taken from its form ID, so a crowd does not glance
-together.
+## The body
 
-[WARNING] Every offset is 0 in vanilla, so a vanilla actor never glances, and the game could
-not be observed to confirm this reading. How the timers fit together, and degrees as the unit,
-are OpenSky's reading of the names.
+When the graph reports a target out of reach, the body may turn. `BodyTurnFacts` holds what the
+world says about that body: seated, on a path, in a fight, or held by its package. The rule that
+reads it is pure. The turn itself goes through the NPC's mover, so it plays the turn clips.
 
-The neck bone `NPC Neck [Neck]` turns first, about its own position, with every bone under it.
-Then `NPC Head [Head]` turns about its new position, with every bone under it, such as the eyes.
-A skeleton without these bones, such as a horse, is left as it is.
-
-A speaking actor's [lip track](lip.md) adds a small pitch, yaw, and roll on top of
-the look, through the same two bones and shares. Roll tilts around the forward axis. The lip
-track's turn has no limit and no speed: it follows the recorded curve.
-
-The eyes move as face morphs, not as bones ([face morphs](../actors/face-morphs.md)).
+`Actor.SetLookAt` with pathing turns the body whatever the head can reach. The actor's package waits
+while this look holds the body.
