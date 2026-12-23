@@ -280,7 +280,9 @@ nonisolated extension PackageProcedureMachine {
         let gait = Self.followGait(distance: distance, targetGait: targetGait)
         let moved = lastGoal.map { simd_distance($0, target) > Self.followSlack } ?? true
         let repaced = state == .moving && gait != pace
-        guard distance > max(setup.far, setup.near), moved || repaced else { return [] }
+        guard
+            distance > max(setup.far, setup.near), state == .waiting || moved || repaced
+        else { return [] }
         pace = gait
         return [.pace(gait)] + move(to: target)
     }

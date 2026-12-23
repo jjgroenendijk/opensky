@@ -411,7 +411,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 ? standWhileWandering()
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)
         }
-        if kind == .keepAnEyeOn {
+        if kind == .keepAnEyeOn || kind == .follow || kind == .followTo {
+            // The next update asks for the walk again.
             state = .waiting
             return []
         }
