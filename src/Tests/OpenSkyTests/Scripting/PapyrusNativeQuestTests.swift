@@ -202,9 +202,10 @@ extension PapyrusNativeQuestTests {
             "IsRunning", fixture, receiver: fixture.handle, returnType: .boolean
         ) == .returned(.boolean(false)))
         PapyrusWorldFixture.drain(fixture.session.world)
-        #expect(fixture.session.world.questInstanceKeys.isEmpty)
+        // The stop runs the shut-down stage, and the scripts stay.
+        #expect(fixture.session.world.questInstanceKeys.count == 2)
         #expect(try PapyrusQuestFixture.state(fixture.session).stagesReached
-            == [PapyrusQuestFixture.startUpStage, 20].sorted())
+            == [PapyrusQuestFixture.startUpStage, 20, PapyrusQuestFixture.shutDownStage])
     }
 
     /// Setting any stage starts a stopped quest and attaches its scripts.

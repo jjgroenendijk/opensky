@@ -29,10 +29,6 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
             runState.combatEventKeys = nil
             world?.attachOnUse = { [weak self] in self?.questScripts.attachOnUse($0) ?? false }
             world?.scriptsOfTarget = { [weak self] in self?.questScripts.scriptsOfTarget($0) ?? [] }
-            world?
-                .isQuestRunning = { [weak self] key in
-                    self?.questScripts.isQuestRunning(key) ?? false
-                }
             world?.advanceQuestStarts = { [weak self] in self?.questScripts.advanceQueuedStarts() }
             world?.finishQuestStartUps = { [weak self] in self?.questScripts.finishQuestStartUps() }
         }
@@ -120,9 +116,11 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
 }
 
 extension PapyrusWorldStateBridge {
-    /// Retires the scripts on the cell's references as the cell leaves the scene.
+    /// Tells the scripts on the cell's references that the cell leaves the scene.
     public func detachScripts(from cell: CellSceneLocation) {
-        world?.detach(cell: cell)
+        world?.lifecycle.detach(cell: cell) { key in
+            referenceState(for: key)?.deletion.isDeleted == true
+        }
     }
 }
 

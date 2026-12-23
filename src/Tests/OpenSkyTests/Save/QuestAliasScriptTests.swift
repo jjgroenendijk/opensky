@@ -110,9 +110,8 @@ struct QuestAliasScriptTests {
         ] == nil)
     }
 
-    /// `Stop` retires the alias script with the quest's own, and clears the
-    /// table it was bound from.
-    @Test func stoppingTheQuestRetiresItsAliasScripts() throws {
+    /// `Stop` clears the alias table. The alias script stays, and the next start resets it.
+    @Test func stoppingTheQuestKeepsItsAliasScripts() throws {
         let session = try session()
         let aliasKey = PapyrusQuestFixture.aliasInstanceKey(PapyrusQuestFixture.aliasScript)
         let runtime = try #require(session.bridge.questRuntime)
@@ -120,9 +119,7 @@ struct QuestAliasScriptTests {
         try session.bridge.stopQuest(for: PapyrusQuestFixture.questKey)
         PapyrusWorldFixture.drain(session.world)
 
-        #expect(session.world.instancesByKey[aliasKey] == nil)
-        #expect(session.world.questAliasInstanceKeys.isEmpty)
-        #expect(!session.world.persistentKeys.contains(aliasKey))
+        #expect(session.world.instancesByKey[aliasKey] != nil)
         #expect(try runtime.aliasState(of: PapyrusQuestFixture.questFormID).isEmpty)
         // The binding seam must not keep handing out the fills that just went.
         #expect(session.world.aliasResolution.filledAliasCount == 0)

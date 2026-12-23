@@ -126,6 +126,7 @@ public protocol QuestAccess {
 
     /// Whether the player tracks the quest: its targets show on the compass and map.
     func isTracked(_ id: FormID) -> Bool
+    func setTracked(_ id: FormID, _ isTracked: Bool)
 
     /// The journal's "Miscellaneous" row: one switch for the targets of every misc
     /// quest, on for a new game (docs/skyrim/quests/tracking.md#the-misc-switch).
@@ -156,6 +157,11 @@ public protocol QuestAccess {
     /// `Stop()`: clears the running mark of a quest that runs or starts. The aliases stay.
     @discardableResult
     func requestStop(_ id: FormID) throws -> QuestRuntimeState
+
+    /// Clears stages, objectives, and the completed and failed flags, then stops a running
+    /// quest or starts a stopped start-game one, without an alias fill.
+    @discardableResult
+    func resetQuest(_ id: FormID) throws -> QuestRuntimeState
 
     /// Begins the shut-down, and answers the shut-down stages to set, in stage order.
     @discardableResult

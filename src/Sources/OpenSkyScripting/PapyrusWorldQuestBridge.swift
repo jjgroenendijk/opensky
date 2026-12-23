@@ -45,6 +45,16 @@ public protocol PapyrusWorldQuestBridge: Sendable {
     @discardableResult
     func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool
 
+    /// `Quest.Reset()`: clears the progress, and stops or starts the quest by its flags.
+    func resetQuest(for key: ReferenceKey) throws
+
+    /// The quest's own tracked flag, which the journal draws its targets by.
+    func isQuestTracked(_ key: ReferenceKey) throws -> Bool
+    func setQuestTracked(_ isTracked: Bool, for key: ReferenceKey) throws
+
+    /// Whether the record has an alias with this number.
+    func questHasAlias(_ aliasID: UInt32, on key: ReferenceKey) throws -> Bool
+
     /// Flags every shown objective failed, completed ones too.
     func failAllQuestObjectives(for key: ReferenceKey) throws
 

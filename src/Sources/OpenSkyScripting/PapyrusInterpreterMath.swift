@@ -220,6 +220,8 @@ extension PapyrusRuntime.Interpreter {
             approximatelyEqual(leftValue, Float(rightValue))
         case let (.float(leftValue), .float(rightValue)):
             approximatelyEqual(leftValue, rightValue)
+        case let (.object(leftHandle), .object(rightHandle)):
+            leftHandle == rightHandle || runtime.isSameObject?(leftHandle, rightHandle) == true
         default:
             left == right
         }

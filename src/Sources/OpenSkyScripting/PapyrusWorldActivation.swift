@@ -104,6 +104,20 @@ extension PapyrusWorldRuntime.ActivationRuns {
         return find()
     }
 
+    /// The scripts of one form are equal to each other and to the form, and so are the
+    /// scripts of one alias. A form never equals an alias that holds it.
+    func isSameObject(_ left: PapyrusObjectHandle, _ right: PapyrusObjectHandle) -> Bool {
+        let slots = (world.questRuns.aliasSlot(for: left), world.questRuns.aliasSlot(for: right))
+        if slots.0 != nil || slots.1 != nil {
+            return slots.0 == slots.1
+        }
+        let groups = [left, right].map { world.keysByHandle[$0].map(instanceGroup) ?? .form }
+        guard groups == [.form, .form], let reference = referenceKey(for: left) else {
+            return false
+        }
+        return reference == referenceKey(for: right)
+    }
+
     /// Form, alias, and magic effect scripts on one reference never pair as siblings.
     func instanceGroup(_ key: PapyrusInstanceKey) -> PapyrusInstanceGroup {
         if world.effectScripts.contains(instance: key) {

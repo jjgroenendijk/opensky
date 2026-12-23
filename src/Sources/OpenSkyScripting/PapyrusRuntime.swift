@@ -43,8 +43,10 @@ public final class PapyrusRuntime {
 
     /// Rises when an instance comes or goes, or one of their variables changes.
     public let variableGeneration = PapyrusVariableGeneration()
-    /// Another script instance on the same form that is of the named type. The game keeps
-    /// all scripts of one form in one object, so a cast between them succeeds.
+    /// Whether two handles name one form or alias, whose scripts are equal in a comparison.
+    public var isSameObject: ((PapyrusObjectHandle, PapyrusObjectHandle) -> Bool)?
+    /// Another script instance on the same form that is of the named type. The game lets a
+    /// script be cast to another one of its form.
     public var siblingInstance: ((PapyrusObjectHandle, String) -> PapyrusObjectHandle?)?
     /// Whether the form behind a handle is an actor. A cast to `Actor` follows the form, not
     /// the scripts on it: a horse whose scripts extend `ObjectReference` is still an actor.

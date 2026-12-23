@@ -186,7 +186,11 @@ extension PapyrusWorldRuntime.Lifecycle {
 
     public func instantiate(_ item: PapyrusAttachItem) -> Bool {
         do {
-            let handle = try world.runtime.makeInstance(scriptName: item.script.name)
+            let kept = world.handlesToReuse.removeValue(forKey: item.key)
+            let handle = try world.runtime.makeInstance(
+                scriptName: item.script.name, handle: kept
+            )
+            if kept != nil { world.opaqueKeysByHandle.removeValue(forKey: handle) }
             world.storeInstance(handle, for: item.key)
             return true
         } catch {

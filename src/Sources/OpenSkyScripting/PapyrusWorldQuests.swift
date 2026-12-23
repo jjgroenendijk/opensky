@@ -1,6 +1,6 @@
 // Quest script instances and stage-fragment dispatch. Keyed by the QUST's
-// `ReferenceKey` plus script name; persistent, retired only by `stopQuest`.
-// `OnInit` fires once; cell events never. Alias scripts are keyed by the filled
+// `ReferenceKey` plus script name; persistent, reset by the next start of the quest.
+// `OnInit` fires at each reset; cell events never. Alias scripts are keyed by the filled
 // reference. Scripts come from the VMAD primary list plus the tail's fragment
 // script. Stage fragments run through the normal FIFO.
 // See docs/skyrim/scripting/papyrus-quests.md.
@@ -54,6 +54,7 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         }
         let aliasPlan = questAliasAttachPlan(quest, key: key, aliases: aliases)
         for item in aliasPlan {
+            world.questRuns.releaseStoppedAlias(item.key)
             world.persistentKeys.insert(item.key)
             world.questAliasInstanceKeys[key, default: []].insert(item.key)
             if world.instancesByKey[item.key] == nil, world.lifecycle.instantiate(item) {
@@ -90,8 +91,7 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
     }
 
     /// Retires every script instance the quest holds, with its variables, events,
-    /// and timers, as `Stop` does. Clears `firedOnInit` too, so a later `Start` runs
-    /// `OnInit` again.
+    /// and timers. Clears `firedOnInit` too, so the next attach runs `OnInit` again.
     /// - Returns: instances retired.
     @discardableResult
     public func detachQuest(key: ReferenceKey) -> Int {
@@ -105,6 +105,7 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
             world.persistentKeys.remove(instanceKey)
             world.questInstanceKeys.remove(instanceKey)
             world.firedOnInit.remove(instanceKey)
+            world.stoppedAliasKeys.remove(instanceKey)
         }
         return keys.count
     }

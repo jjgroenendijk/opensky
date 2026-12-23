@@ -142,7 +142,7 @@ extension PapyrusWorldRuntime {
         )
     }
 
-    /// Retires the scripts on a cell's references as the cell leaves the scene.
+    /// Tells the scripts on a cell's references that the cell leaves the scene.
     public func detach(cell: CellSceneLocation) {
         lifecycle.detach(cell: cell)
     }

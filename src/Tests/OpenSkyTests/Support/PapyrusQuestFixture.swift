@@ -61,6 +61,7 @@ public enum PapyrusQuestFixture {
     /// ALST groups after ANAM; `aliasScripts` are alias sections in the VMAD tail.
     public static func quest(
         startGameEnabled: Bool = true,
+        runsOnce: Bool = false,
         scripts: [VMADFixture.Script]? = nil,
         fragments: [QuestFixture.Fragment]? = nil,
         aliases: Data = Data(),
@@ -79,7 +80,9 @@ public enum PapyrusQuestFixture {
         // fifteen-term `+` chain over `Data` is what makes the type checker
         // give up (`unable to type-check this expression in reasonable time`).
         var fields = QuestFixture.editorID(questEditorID)
-        fields += QuestFixture.general(flags: startGameEnabled ? 1 : 0)
+        fields += QuestFixture.general(
+            flags: (startGameEnabled ? 1 : 0) | (runsOnce ? 0x0100 : 0)
+        )
         fields += QuestFixture.vmad(
             scripts: scripts ?? [VMADFixture.Script(questScript, properties: [])],
             tail: tail

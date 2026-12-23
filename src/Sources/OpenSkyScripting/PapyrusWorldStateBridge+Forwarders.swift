@@ -176,6 +176,10 @@ extension PapyrusWorldStateBridge {
         referencePlacement.relocate(key, to: location, worldspace: worldspace)
     }
 
+    public func queueItemSold(base: ReferenceKey, by seller: ReferenceKey) {
+        inventoryEvents.queueItemSold(base: base, by: seller)
+    }
+
     public func queueItemRead(base: ReferenceKey) {
         inventoryEvents.queueItemRead(base: base)
     }

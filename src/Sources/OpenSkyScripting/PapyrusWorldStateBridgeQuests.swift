@@ -15,12 +15,6 @@ import OpenSkyWorldState
 
 @MainActor
 extension PapyrusWorldStateBridge.QuestScripts {
-    func isQuestRunning(_ key: ReferenceKey) -> Bool {
-        guard let resolved = attempt({ try resolveQuest(key) }) else { return false }
-        let state = attempt { try resolved.runtime.state(of: resolved.quest.formID) }
-        return state?.isRunning ?? false
-    }
-
     public func questState(for key: ReferenceKey) throws -> QuestRuntimeState {
         let resolved = try resolveQuest(key)
         return try resolved.runtime.state(of: resolved.quest.formID)
@@ -34,8 +28,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
         let resolved = try resolveQuest(key)
         let wasRunning = try resolved.runtime.state(of: resolved.quest.formID).isRunning
         let state = try resolved.runtime.startQuest(resolved.quest.formID)
-        if !wasRunning {
-            bridge.world?.questRuns.retireStoppedNow(key)
+        if !wasRunning, !resolved.quest.runsOnce {
+            bridge.world?.questRuns.resetScripts(of: key)
         }
         attachQuestScripts(resolved.quest, key: key)
         guard !wasRunning else { return state.isRunning }
@@ -46,9 +40,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
         return try resolved.runtime.state(of: resolved.quest.formID).isRunning
     }
 
-    /// Stops the quest. Its scripts retire after the running call, so a fragment that
-    /// stops its own quest still reads its properties. Reached stages and the completed
-    /// flag stay; a later `Start` runs `OnInit` on new instances.
+    /// Asks for the stop of the quest. Its scripts stay, so other scripts still read them.
+    /// Reached stages and the completed flag stay too.
     public func stopQuest(for key: ReferenceKey) throws {
         let resolved = try resolveQuest(key)
         let before = try resolved.runtime.state(of: resolved.quest.formID)
@@ -63,7 +56,45 @@ extension PapyrusWorldStateBridge.QuestScripts {
         let resolved = try resolveQuest(key)
         try resolved.runtime.stopQuest(resolved.quest.formID)
         bridge.world?.questRuns.dropEvents(of: key)
+        endRun(of: key)
         bridge.world?.aliasResolution = resolved.runtime.aliasResolution()
+    }
+
+    /// Ends the registrations of the quest's scripts, their inventory event filters
+    /// included, which the holder's scripted state keeps.
+    func endRun(of key: ReferenceKey) {
+        guard let world = bridge.world else { return }
+        for script in world.questRuns.scriptKeys(of: key).sorted() {
+            bridge.inventoryEvents.removeInventoryFilters(of: script)
+        }
+        world.questRuns.endRun(of: key)
+    }
+
+    /// `Quest.Reset()`: the progress goes at once. A running quest that is not start game
+    /// enabled stops, and its shut-down stages run inside the call
+    /// (docs/skyrim/quests/start-and-stop.md#reset).
+    public func resetQuest(for key: ReferenceKey) throws {
+        let resolved = try resolveQuest(key)
+        let id = resolved.quest.formID
+        let state = try resolved.runtime.resetQuest(id)
+        guard state.start.phase == .stopRequested else { return }
+        for stage in try resolved.runtime.beginShutDown(id) {
+            _ = attempt { try setQuestStage(stage, for: key) }
+        }
+    }
+
+    public func isQuestTracked(_ key: ReferenceKey) throws -> Bool {
+        let resolved = try resolveQuest(key)
+        return resolved.runtime.isTracked(resolved.quest.formID)
+    }
+
+    public func setQuestTracked(_ isTracked: Bool, for key: ReferenceKey) throws {
+        let resolved = try resolveQuest(key)
+        resolved.runtime.setTracked(resolved.quest.formID, isTracked)
+    }
+
+    public func questHasAlias(_ aliasID: UInt32, on key: ReferenceKey) throws -> Bool {
+        try resolveQuest(key).quest.alias(id: aliasID) != nil
     }
 
     @discardableResult
