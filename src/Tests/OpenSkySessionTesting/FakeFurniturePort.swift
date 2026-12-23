@@ -34,7 +34,7 @@ nonisolated public final class FakeFurniturePort: FurniturePort {
     public var sittingRotation: Float = 0
     public var standCalls: [ReferenceKey] = []
     public var standResult = false
-    public var useCalls: [(furniture: ReferenceKey, actor: ReferenceKey)] = []
+    public var useCalls: [UseCall] = []
     public var useResult: Result<FurnitureOccupancy, FurnitureUseRefusal>?
     public var vacateCalls: [ReferenceKey] = []
     public var vacateResult: FurnitureOccupancy?
@@ -81,6 +81,20 @@ extension FakeFurniturePort {
                 "actor: " + String(describing: actor),
                 "furniture: " + String(describing: furniture),
                 "index: " + String(describing: index)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct UseCall: CustomStringConvertible {
+        public let furniture: ReferenceKey
+        public let actor: ReferenceKey
+        public let instantly: Bool
+
+        public var description: String {
+            [
+                "furniture: " + String(describing: furniture),
+                "actor: " + String(describing: actor),
+                "instantly: " + String(describing: instantly)
             ].joined(separator: ", ")
         }
     }
@@ -166,10 +180,10 @@ nonisolated extension FakeFurniturePort {
         return standResult
     }
 
-    public func use(_ furniture: ReferenceKey, by actor: ReferenceKey)
+    public func use(_ furniture: ReferenceKey, by actor: ReferenceKey, instantly: Bool)
         -> Result<FurnitureOccupancy, FurnitureUseRefusal>
     {
-        useCalls.append((furniture: furniture, actor: actor))
+        useCalls.append(UseCall(furniture: furniture, actor: actor, instantly: instantly))
         guard let useResult else {
             preconditionFailure("FakeFurniturePort.use has no result")
         }

@@ -83,7 +83,7 @@ extension InventoryRuntime {
     }
 
     /// Whoever holds what was `reference`, resident or not.
-    func holder(of reference: ReferenceKey) -> InventoryHolder? {
+    public func holder(of reference: ReferenceKey) -> InventoryHolder? {
         store.sortedDirtyKeys().first { stack(from: reference, in: $0) != nil }.map {
             $0 == .player ? .player : InventoryHolder(
                 key: $0, owner: .generated, cell: store.delta(for: $0)?.cell

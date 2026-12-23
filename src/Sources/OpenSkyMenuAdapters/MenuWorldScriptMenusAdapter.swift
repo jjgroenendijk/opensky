@@ -224,6 +224,8 @@ extension MenuWorldScriptMenusAdapter {
     public func movePlayer(
         to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool
     ) {
+        // An item in a container has no place of its own.
+        let target = game.inventory.runtime?.inventory.holder(of: target)?.key ?? target
         guard
             let placed = game.scripts.bridge?.placement(of: target), let cell = placed.location
         else {
@@ -232,7 +234,7 @@ extension MenuWorldScriptMenusAdapter {
         }
         let transform = placed.state.transform
         teleports.movePlayerNextFrame(
-            to: transform.position + offset, in: cell, worldspace: placed.worldspace,
+            to: placed.state.isVisible ? target : nil, at: transform.position + offset, in: cell, worldspace: placed.worldspace,
             heading: matchesRotation ? transform.rotation.z : nil
         )
     }

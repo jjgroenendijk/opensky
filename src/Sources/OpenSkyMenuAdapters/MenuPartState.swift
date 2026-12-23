@@ -5,6 +5,14 @@ public import OpenSkyLaunch
 public import OpenSkyMenus
 import OpenSkySaveInterface
 
+/// A `MoveTo` on the player that waits for the next frame.
+struct ScriptMove {
+    let place: SavePlayerPlace
+    /// The target, unless it is disabled or deleted.
+    let target: ReferenceKey?
+    let frame: Int
+}
+
 /// What the parts of `MenuWorldAdapter` share between frames.
 @MainActor
 public final class MenuPartState {
@@ -16,7 +24,9 @@ public final class MenuPartState {
     /// The move a new game makes, polled each frame until the player stands.
     public var newGameTeleport: AgentWait?
     /// The place a script's `MoveTo` asked for, and the frame it asked in.
-    var scriptMove: (place: SavePlayerPlace, frame: Int)?
+    var scriptMove: ScriptMove?
+    /// The furniture a `MoveTo` named. The player is put into it when the move ends.
+    var arrivalFurniture: ReferenceKey?
     /// A chosen test cell opens the race menu when the move ends; a quest's move does not.
     public var raceMenuAfterTeleport = false
     /// What a new game at a chosen place still changes when the move ends.
