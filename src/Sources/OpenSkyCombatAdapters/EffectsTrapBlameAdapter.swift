@@ -39,8 +39,7 @@ struct EffectsTrapBlameAdapter {
         }
         game.perception.runtime?.noteAttack(by: cause)
         game.scripts.bridge?.recordHit(
-            ScriptHitEvent(target: victim, aggressor: cause, damage: damage),
-            targetWasHostile: wasHostile
+            ScriptHitEvent(target: victim, aggressor: cause, damage: damage)
         )
         game.crime.noteStrikeWithoutKiller(on: victim)
         if cause == .player {

@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyWorldConditions
+import OpenSkyWorldState
 import Testing
 
 struct ConditionActorSituationFunctionTests {
@@ -62,13 +63,62 @@ struct ConditionActorSituationFunctionTests {
         } == .true)
     }
 
-    @Test func unmodelledReactionsReadZeroForAnActor() throws {
+    @Test func anActorWithNoReactionReadsZero() throws {
         let set = { (context: inout ConditionContext) in
             context.actors = ActorStateResolution(states: [Self.subject: Self.actor()])
         }
-        for function: UInt16 in [645, 247, 305, 274, 642] {
+        for function: UInt16 in [645, 288, 305, 274, 642] {
             #expect(try Self.evaluate(function, equals: 0, set) == .true)
         }
+    }
+
+    @Test func aBumpedActorReadsItsBumpAndAnotherActorDoesNot() throws {
+        let set = { (context: inout ConditionContext) in
+            context.actors = ActorStateResolution(
+                states: [Self.subject: Self.actor(), Self.target: Self.actor()]
+            )
+            context[resolution: ReactionMomentResolution.self] = .bump(
+                of: Self.subject, direction: 270, isSmall: true
+            )
+        }
+        #expect(try Self.evaluate(305, equals: 14, set) == .true)
+        #expect(try Self.evaluate(274, equals: 1, set) == .true)
+        #expect(try Self.evaluate(642, equals: 270, set) == .true)
+        #expect(try Self.evaluate(305, equals: 0) {
+            set(&$0)
+            $0[resolution: ReactionMomentResolution.self] = ReactionMomentResolution(
+                actor: Self.target, action: .swing
+            )
+        } == .true)
+    }
+
+    @Test func theFriendlyHitsOfAnActorAreItsFriendHit() throws {
+        var struck = Self.actor()
+        struck.friendlyHits = 3
+        #expect(try Self.evaluate(288, equals: 3) {
+            $0.actors = ActorStateResolution(states: [Self.subject: struck])
+        } == .true)
+    }
+
+    /// 0 is the left hand, 1 the right, and 2 the voice, which holds no item.
+    @Test func theReplacedItemIsReadByHand() throws {
+        var armed = Self.actor()
+        var hands = ReplacedHandTypes()
+        hands.note(left: .shield, right: .sword, isOut: true)
+        hands.note(left: .shield, right: .bow, isOut: true)
+        armed.action = .still
+        armed.action?.replacedHands = hands
+        let set = { (context: inout ConditionContext) in
+            context.actors = ActorStateResolution(states: [Self.subject: armed])
+            context.references = RuntimeReferenceIndex(entries: [])
+        }
+        #expect(try Self.evaluate(664, equals: 1, parameter1: 1, set) == .true)
+        #expect(try Self.evaluate(664, equals: -1, parameter1: 0, set) == .true)
+        #expect(try Self.evaluate(664, equals: -1, parameter1: 2, set) == .true)
+        // The fixture places the subject as an object, which has no hands.
+        #expect(try Self.evaluate(664, equals: 0, parameter1: 1) {
+            $0.actors = ActorStateResolution(states: [Self.subject: armed])
+        } == .true)
     }
 
     @Test func theUsedItemKindComesFromTheRecordType() {

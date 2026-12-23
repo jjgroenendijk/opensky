@@ -15,6 +15,8 @@ nonisolated public struct ConditionDataResolution: Sendable {
     private let editorLocations: [ReferenceKey: ResolvedFormID]
     private let interiors: [ReferenceKey: Bool]
     private let cells: [ReferenceKey: ReferenceCell]
+    /// The location of each cell in memory, wherever the player is.
+    public let loadedLocations: Set<ResolvedFormID>
     /// The location of the stand-in object, which a search for a location tests its
     /// conditions on.
     public var standInLocation: ResolvedFormID?
@@ -32,7 +34,8 @@ nonisolated public struct ConditionDataResolution: Sendable {
         currentLocations: [ReferenceKey: ResolvedFormID] = [:],
         editorLocations: [ReferenceKey: ResolvedFormID] = [:],
         interiors: [ReferenceKey: Bool] = [:],
-        cells: [ReferenceKey: ReferenceCell] = [:]
+        cells: [ReferenceKey: ReferenceCell] = [:],
+        loadedLocations: Set<ResolvedFormID> = []
     ) {
         self.keywords = keywords
         self.formLists = formLists
@@ -42,6 +45,7 @@ nonisolated public struct ConditionDataResolution: Sendable {
         self.editorLocations = editorLocations
         self.interiors = interiors
         self.cells = cells
+        self.loadedLocations = loadedLocations
     }
 
     public func currentLocation(of reference: ReferenceKey) -> ResolvedFormID? {
@@ -77,7 +81,8 @@ nonisolated public struct ConditionDataResolution: Sendable {
         var copy = Self(
             keywords: keywords, formLists: formLists, locations: locations,
             sourcePlugin: plugin, currentLocations: currentLocations,
-            editorLocations: editorLocations, interiors: interiors, cells: cells
+            editorLocations: editorLocations, interiors: interiors, cells: cells,
+            loadedLocations: loadedLocations
         )
         copy.standInLocation = standInLocation
         return copy
@@ -95,7 +100,8 @@ nonisolated public struct ConditionDataResolution: Sendable {
         return Self(
             keywords: keywords, formLists: formLists, locations: locations,
             sourcePlugin: plugin, currentLocations: current, editorLocations: editorLocations,
-            interiors: interiors, cells: cells
+            interiors: interiors, cells: cells,
+            loadedLocations: loadedLocations
         )
     }
 }

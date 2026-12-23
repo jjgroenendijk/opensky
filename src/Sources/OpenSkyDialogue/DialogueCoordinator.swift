@@ -32,8 +32,10 @@ public final class DialogueCoordinator {
     public private(set) var heldSpeaker: ReferenceKey?
     /// The actor the player talks to, which `IsInDialogueWithPlayer` reads.
     public private(set) var conversationSpeaker: ReferenceKey?
-    /// The line being said, which `IsTalking` and the emotion functions read.
+    /// The line being said in the menu.
     public private(set) var spokenLine: DialogueSpokenLine?
+    /// The last line of each actor, for the dialogue line conditions.
+    public private(set) var speech = ActorSpeechMemory()
     /// Kept across readout refreshes, so the user sees what they just did.
     public var lastOutcome: String?
     /// How often NPCs speak outside a conversation.
@@ -78,7 +80,6 @@ public final class DialogueCoordinator {
     public var runtime: DialogueRuntime? {
         guard let index, let quests = world.questStates() else { return nil }
         let speaker = conversationSpeaker
-        let line = spokenLine
         let talking = dialogueMode.talkingActors
         return DialogueRuntime(
             store: store,
@@ -89,7 +90,7 @@ public final class DialogueCoordinator {
         ) { [world] in
             var context = world.conditionContext()
             context.transform(DialogueResolution.self) {
-                var resolution = $0.talking(to: speaker).saying(line)
+                var resolution = $0.talking(to: speaker)
                 resolution.talkingActors = talking
                 return resolution
             }
@@ -224,6 +225,9 @@ public final class DialogueCoordinator {
         followInfo = nil
         walkAwayTopic = nil
         spokenLine = nil
+        if let conversationSpeaker {
+            speech.conversationEnded(with: conversationSpeaker)
+        }
         conversationSpeaker = nil
         dialogueMode.dialogueEnded()
     }
@@ -273,6 +277,14 @@ public final class DialogueCoordinator {
         )
     }
 
+    /// `speaker` starts to say `responses`. `greetsPlayer` is for a line outside the menu
+    /// whose target is the player.
+    public func noteSpoken(
+        _ responses: [TopicInfo.Response], by speaker: ReferenceKey, greetsPlayer: Bool
+    ) {
+        speech.note(responses, by: speaker, greetsPlayer: greetsPlayer)
+    }
+
     // MARK: - Speaker focus
 
     /// Holds `speaker` and turns it towards `playerEye`. Call it every frame
@@ -309,15 +321,8 @@ public final class DialogueCoordinator {
 }
 
 nonisolated extension DialogueSpokenLine {
-    /// The line `speaker` says with the first response of `info`.
     init(_ info: TopicInfo?, speaker: ReferenceKey, greeting: Bool) {
-        let response = info?.responses.first
-        self.init(
-            speaker: speaker,
-            emotion: response?.emotion.rawValue ?? 0,
-            emotionValue: response?.emotionValue ?? 0,
-            isGreeting: greeting
-        )
+        self.init(speaker: speaker)
         keepsSpeakerMoving = greeting && info?.flags.contains(.canMoveWhileGreeting) == true
     }
 }

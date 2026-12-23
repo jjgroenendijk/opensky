@@ -59,9 +59,9 @@ nonisolated public enum ConditionFunctionsPlace {
             parameter1: .formID
         ) { call in
             locationParameter(call, call.parameter1) { store, location in
-                let current = call.context.data.currentLocation(of: .player)
-                return ConditionFunctions
-                    .isTrue(current.map { store.isWithin($0, ancestor: location) } ?? false)
+                ConditionFunctions.isTrue(call.context.data.loadedLocations.contains {
+                    store.isWithin($0, ancestor: location)
+                })
             }
         })
         installRefTypes(&registry)

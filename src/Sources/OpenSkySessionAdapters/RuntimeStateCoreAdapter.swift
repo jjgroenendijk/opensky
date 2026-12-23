@@ -81,7 +81,6 @@ struct ActorConditionReads {
             ?? record
         state.action = actionFacts(of: holder.key, isDead: isDead)
         state.isCommanded = game.magic.commanded.contains { $0.actor == holder.key }
-        // OpenSky weighs only the player's load; an NPC carries any weight.
         state.isOverEncumbered = holder.key == .player ? inventoryFacts
             .playerIsOverEncumbered() : false
         state.holdsWeapon = equipment.map { facts in
@@ -132,8 +131,20 @@ extension RuntimeStateCoreAdapter {
             states[key]?.isSwimming = swims
             states[key]?.isSneaking = game.actorWorld.isSneaking(key) && !swims && !isDead
             states[key]?.isSprinting = game.actorWorld.isSprinting(key)
+            if !isDead, let action = game.combat.loop?.actionFacts(of: key) {
+                states[key]?.action = action
+            }
         }
         states[.player] = player
+        let knockdowns = inventoryFacts.game.ragdoll.knockdowns
+        for key in states.keys {
+            states[key]?.friendlyHits = game.combat.loop?.friendlyHits(on: key) ?? 0
+            let knocked = knockdowns.knockedState(of: key)
+            states[key]?.knockedState = knocked.rawValue
+            if knocked != .standing {
+                states[key]?.action?.isRecoiling = false
+            }
+        }
         return ActorStateResolution.fight(
             states: states, playerKey: .player, playerTarget: game.combat.loop?.state.target
         )
@@ -176,7 +187,8 @@ extension RuntimeStateCoreAdapter {
             currentLocations: places.locations,
             editorLocations: resident.editorLocations,
             interiors: places.interiors,
-            cells: places.cells
+            cells: places.cells,
+            loadedLocations: resident.loadedLocations
         )
     }
 
@@ -230,7 +242,12 @@ extension RuntimeStateCoreAdapter {
         {
             return cached
         }
-        var places = streamer.residentReferencePlaces { [self] in location(of: $0) }
+        var loaded: Set<ResolvedFormID> = []
+        var places = streamer.residentReferencePlaces { [self] cell in
+            let place = location(of: cell)
+            loaded.formUnion(place.map { [$0] } ?? [])
+            return place
+        }
         if let current, let scene = streamer.residentScene(at: current) {
             places.locations[.player] = location(of: scene)
             places.interiors[.player] = scene.isInterior
@@ -238,6 +255,7 @@ extension RuntimeStateCoreAdapter {
         }
         let resident = ResidentReferencePlaces(
             cells: cells, count: count, current: current, places: places,
+            loadedLocations: loaded,
             editorLocations: Self.editorLocations(
                 places: places, store: game.sessionRecords?.locationStore
             )

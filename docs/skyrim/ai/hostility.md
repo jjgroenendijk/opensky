@@ -194,7 +194,7 @@ the player's blows and attacks only when the count passes what it allows
 
 - A count of 1000 or more has no limit. The ally's count then stays at 1.
 - A blow less than `fFriendMinimumLastHitTime` (0.5 seconds) after the last one does not count.
-- A count is forgotten `fFriendHitTimer` (10 seconds) after its last blow.
+- Each blow is forgotten `fFriendHitTimer` (10 seconds) after it landed. The other blows still count.
 - "In combat" means the struck actor is fighting at that moment.
 
 For example, the player's arrow hits a friendly guard who fights a dragon. The guard counts one
@@ -202,3 +202,4 @@ blow and keeps fighting the dragon. The fifth blow, each more than half a second
 10 seconds, turns the guard on the player.
 
 The player's followers are left out: a blow on an actor the player commands never provokes it.
+The game still counts the blow, as one on an ally.

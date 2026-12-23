@@ -62,7 +62,8 @@ struct ConditionActorActionFunctionTests {
             .value(701, equals: 1, action: ActorActionFacts(isStaggered: true)) == .true)
         #expect(try Self.value(329, equals: 1, action: ActorActionFacts(isFleeing: true)) == .true)
         #expect(try Self.value(702, equals: 0, action: .still) == .true)
-        #expect(try Self.value(725, equals: 0, action: .still) == .true)
+        // The fixture places the subject as an object, and an object has no knock state.
+        #expect(try Self.value(725, equals: -1, action: .still) == .true)
     }
 
     /// An attack without race attack data has no type.

@@ -168,6 +168,7 @@ extension DialogueMenuController.SpeechAdapter {
     /// waits for Enter.
     func speakCurrentRun() {
         guard let speaker = owner.model.speakerKey, let line = owner.model.line else { return }
+        noteSpoken(line, by: speaker)
         showEmotion(of: line)
         let paths = game.storyWorld.voicePaths(of: line.info, speaker: speaker)
         guard paths.indices.contains(line.index) else {
@@ -184,6 +185,16 @@ extension DialogueMenuController.SpeechAdapter {
         game.audio.speak([path], speaker: speaker, options: options) { [weak owner] in
             owner?.speech.voiceEnded(line)
         }
+    }
+
+    private func noteSpoken(_ line: DialogueResponseLine, by speaker: ReferenceKey) {
+        guard
+            let info = owner.dialogue.runtime?.dialogue.info(line.info),
+            info.responses.indices.contains(line.index)
+        else { return }
+        owner.dialogue.noteSpoken(
+            [info.responses[line.index]], by: speaker, greetsPlayer: false
+        )
     }
 
     /// The speech timer of the run ran out.

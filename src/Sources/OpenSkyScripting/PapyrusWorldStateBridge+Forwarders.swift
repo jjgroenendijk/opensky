@@ -244,8 +244,8 @@ extension PapyrusWorldStateBridge {
         recordReads.isClearedThisHour(location)
     }
 
-    public func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool) {
-        recordReads.recordHit(hit, targetWasHostile: targetWasHostile)
+    public func recordHit(_ hit: ScriptHitEvent) {
+        recordReads.recordHit(hit)
     }
 
     public var isPlayerSunGazing: Bool {

@@ -84,7 +84,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var queuePackageEventResult = 0
     public var queueStoryStartEventCalls: [(id: FormID, event: StoryEventData)] = []
     public var queueStoryStartEventResult = 0
-    public var recordHitCalls: [(hit: ScriptHitEvent, targetWasHostile: Bool)] = []
+    public var recordHitCalls: [ScriptHitEvent] = []
     public var recordKillCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
     public var referenceKeyCalls: [FormID] = []
     public var referenceKeyResult: ReferenceKey?

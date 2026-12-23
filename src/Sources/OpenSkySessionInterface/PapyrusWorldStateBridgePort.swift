@@ -85,7 +85,7 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
         actor: ReferenceKey
     ) -> Int
     @discardableResult func queueStoryStartEvent(quest id: FormID, event: StoryEventData) -> Int
-    func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool)
+    func recordHit(_ hit: ScriptHitEvent)
     func recordKill(victim: ReferenceKey, killer: ReferenceKey?)
     func referenceKey(forFormID formID: FormID) -> ReferenceKey?
     func referenceState(for key: ReferenceKey) -> ReferenceState?

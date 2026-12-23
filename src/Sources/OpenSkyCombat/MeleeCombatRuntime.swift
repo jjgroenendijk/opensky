@@ -109,6 +109,7 @@ public final class MeleeCombatRuntime {
     /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     public private(set) var heldRightHand = CombatHandType.handToHand
     public private(set) var heldLeftHand = CombatHandType.handToHand
+    var replacedHands = ReplacedHandTypes()
     /// The redraw waits for the sheathe's end event: a `WeapEquip` raised while still in
     /// `Weap_Unequip_State` cancels the sheathe clip and goes back to `Weap_Readied_State`.
     private var redraw: RedrawPhase?
@@ -139,6 +140,7 @@ public final class MeleeCombatRuntime {
         // types, so a frame that equips a sword and draws it in one go must not
         // let the graph read the previous hand's number.
         writeVariables()
+        noteHands()
         raiseIntentEvents(blocking: intent.block || panelBlocking)
         if let world {
             resolveHold(intent, world: world)
@@ -188,11 +190,6 @@ public final class MeleeCombatRuntime {
         return landed
     }
 
-    /// Ages the player's stagger mark, which lasts at most `fStaggerMaxDuration`.
-    func advanceStagger(by seconds: Float) {
-        state.ageStagger(by: seconds, limit: staggers.maxDuration)
-    }
-
     /// Forgets every edge and every in-flight swing. Called when the bridge
     /// resets, so a teleport cannot land the hit the swing before it was
     /// interrupted by.
@@ -209,6 +206,7 @@ public final class MeleeCombatRuntime {
         pendingToggle = false
         redraw = nil
         drawnRightHand = nil
+        replacedHands = ReplacedHandTypes()
         pendingPower = false
         queuedOutcome = nil
         hold.reset()
@@ -272,6 +270,7 @@ public final class MeleeCombatRuntime {
     /// Starts a draw or a sheathe with the event `0_master.hkx` transitions on.
     private func raiseEquipEvents(sheathing: Bool, world: any MeleeCombatWorld) {
         state.request(sheathing: sheathing)
+        replacedHands.equipChangeSent()
         drawnRightHand = sheathing ? nil : weapon.handType
         if !sheathing {
             heldRightHand = weapon.handType

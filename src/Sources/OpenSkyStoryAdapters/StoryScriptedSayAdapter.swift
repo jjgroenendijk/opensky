@@ -75,6 +75,7 @@ struct StoryScriptedSayAdapter {
     ) {
         if case let .awayActor(base) = kind {
             guard inPlayersHead else { return }
+            game.dialogue.noteSpoken(info.responses, by: speaker, greetsPlayer: false)
             let voice = game.menuWorld.voiceType(ofBase: base)
                 .flatMap { game.dialogue.index?.voiceType($0)?.editorID }
             game.audio.speak(

@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyRenderCore
 public import OpenSkySessionInterface
@@ -44,6 +45,19 @@ public struct RuntimeStateSurroundingsAdapter {
             }
             return room
         }
+    }
+
+    func weatherResolution() -> WeatherConditionResolution {
+        guard let session = game.gameSession else { return .empty }
+        guard let weather = session.weather else {
+            return WeatherConditionResolution(incoming: nil, windSpeed: nil)
+        }
+        let read = { (id: FormID) in ConditionWeather(id, record: weather.store.weather(id)) }
+        return WeatherConditionResolution(
+            incoming: weather.currentWeatherID.map(read),
+            outgoing: weather.outgoingWeatherID.map(read),
+            share: weather.transitionFraction, windSpeed: weather.windSpeed
+        )
     }
 }
 

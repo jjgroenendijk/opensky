@@ -336,6 +336,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatIsHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool
     /// Whether `key` is the player's follower.
     func combatIsTeammate(_ key: ReferenceKey) -> Bool
+    /// Whether `IgnoreFriendlyHits` lets `key` take any number of the player's blows.
+    func combatIgnoresFriendlyHits(_ key: ReferenceKey) -> Bool
     /// `key`'s Morality actor value: 0 any crime through 3 no crime.
     func combatMorality(of key: ReferenceKey) -> Float
     /// Whether `helper` counts `actor` a criminal.

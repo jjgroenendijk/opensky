@@ -2,6 +2,7 @@
 // every deferred view once, against a session with no game loaded.
 
 import Foundation
+import OpenSkyAudio
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
@@ -48,6 +49,21 @@ struct RuntimeStateDeferredSeamsTests {
         _ = context[resolution: GraphVariableResolution.self]
         #expect(context[resolution: MenuConditionResolution.self].isMenuOpen == false)
         #expect(context[resolution: DialogueResolution.self].speakerInDialogue == nil)
+    }
+
+    /// The voice says which response the actor speaks now, and the memory gives its emotion.
+    @Test func anActorsSpeechComesFromItsVoiceAndItsLastLine() {
+        let farmer = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+        var memory = ActorSpeechMemory()
+        memory.note([], by: farmer, greetsPlayer: true)
+        host.fakeDialogue.speech = memory
+        host.fakeAudio.speechMomentResult = SpeechMoment(file: 0, isTalking: true)
+        let speech = context()[resolution: DialogueResolution.self].speech
+        #expect(speech[farmer]?.isTalking == true)
+        #expect(speech[farmer]?.greetsPlayer == true)
+        #expect(speech.count == 1)
+        host.fakeAudio.speechMomentResult = nil
+        #expect(context()[resolution: DialogueResolution.self].speech[farmer]?.isTalking == false)
     }
 
     @Test func theCrimeFactionAndInventoryViewsBuildWhenRead() {

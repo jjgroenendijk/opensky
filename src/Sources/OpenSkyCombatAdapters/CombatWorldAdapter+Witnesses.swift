@@ -280,6 +280,10 @@ extension CombatWorldAdapter {
         impactEffects.launchNodePoint(of: key, named: name)
     }
 
+    public func ignoresFriendlyHits(_ key: ReferenceKey) -> Bool {
+        reports.ignoresFriendlyHits(key)
+    }
+
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         reports.isPlayerTeammate(key)
     }

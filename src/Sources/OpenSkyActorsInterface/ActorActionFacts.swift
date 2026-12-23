@@ -32,10 +32,12 @@ nonisolated public struct ActorActionFacts: Equatable, Sendable {
     public var isStaggered: Bool
     /// The actor runs from the fight at low health.
     public var isFleeing: Bool
-    /// Only the player power attacks. OpenSky has no recoil and no knock-down
-    /// outside death, so `isRecoiling` stays false.
+    /// Only the player power attacks.
     public var isPowerAttacking = false
+    /// A blow bounced off a block, and the recoil plays.
     public var isRecoiling = false
+    /// What an equipment change took out of the hands while the weapon was out.
+    public var replacedHands = ReplacedHandTypes()
     /// The type keyword of the race attack in progress (`ATKD`), in load-order space;
     /// `IsAttackType` compares it with its keyword.
     public var attackType: FormID?

@@ -1,5 +1,5 @@
 // Condition functions over what the engine recorded on a form as it happened: 408
-// `IsKiller`, 203 `GetDestroyed`, 470 `GetDestructionStage`, 288 `GetFriendHit`, and
+// `IsKiller`, 203 `GetDestroyed`, 470 `GetDestructionStage`, and
 // 674 `IsLastHostileActor`, indices from xEdit wbDefinitionsTES5.pas.
 // See docs/skyrim/scripting/condition-functions-world.md#recorded-events.
 
@@ -31,9 +31,6 @@ nonisolated extension ConditionFunctionsScriptState {
             })
             registry.register(ConditionFunction(index: 470, name: "GetDestructionStage") { call in
                 Self.recorded(call) { $0.value(ScriptedStateName.destructionStage) ?? 0 }
-            })
-            registry.register(ConditionFunction(index: 288, name: "GetFriendHit") { call in
-                Self.recorded(call) { $0.value(ScriptedStateName.friendHits) ?? 0 }
             })
             registry.register(ConditionFunction(index: 674, name: "IsLastHostileActor") { call in
                 call.referenceKey().flatMap { key in

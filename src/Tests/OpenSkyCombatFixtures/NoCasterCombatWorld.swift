@@ -23,6 +23,10 @@ extension StillCombatWorld {
     }
 
     /// An actor without actor values is unaggressive.
+    public func combatIgnoresFriendlyHits(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func combatAggression(of _: ReferenceKey) -> Float {
         0
     }

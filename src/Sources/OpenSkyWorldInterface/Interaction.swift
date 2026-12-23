@@ -27,6 +27,11 @@ nonisolated public enum InteractionAction: Equatable, Sendable {
     /// need no second path.
     case talk
 
+    /// Whether `GetOpenState` answers for the base: an activator, a container, or a door.
+    public var hasOpenState: Bool {
+        [.activate, .open, .search].contains(self)
+    }
+
     public var defaultLabel: String {
         switch self {
         case .activate: "Activate"

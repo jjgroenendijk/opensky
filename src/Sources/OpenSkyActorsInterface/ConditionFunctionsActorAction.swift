@@ -1,8 +1,8 @@
 // Combat-action condition functions, indices from xEdit wbDefinitionsTES5.pas: 0
 // GetWantBlocking, 101 IsWeaponMagicOut, 329 IsFleeing, 569 IsBlocking, 574
 // GetAttackState, 672 IsAttacking, 673 IsPowerAttacking, 701 IsStaggered, 702
-// IsRecoiling, 725 GetKnockedStateEnum, 513 IsCombatTarget, 707
-// GetCombatTargetHasKeyword. See
+// IsRecoiling, 107 GetKnockedState, 725 GetKnockedStateEnum, 513 IsCombatTarget, 664
+// GetReplacedItemType, 707 GetCombatTargetHasKeyword. See
 // docs/skyrim/scripting/condition-functions-world.md#combat-actions.
 
 import Foundation
@@ -30,10 +30,8 @@ nonisolated public enum ConditionFunctionsActorAction {
         registry.register(ConditionFunction(index: 574, name: "GetAttackState") { call in
             Self.action(call) { Float($0.attackState.rawValue) }
         })
-        // 0 is the normal, standing state. OpenSky knocks no living actor down.
-        registry.register(ConditionFunction(index: 725, name: "GetKnockedStateEnum") { call in
-            Self.action(call) { _ in 0 }
-        })
+        installKnockedState(&registry)
+        installReplacedItem(&registry)
         // A weapon or a spell in hand: the draw state covers both.
         registry.register(ConditionFunction(index: 101, name: "IsWeaponMagicOut") { call in
             call.actorState().flatMap { state in
@@ -44,6 +42,35 @@ nonisolated public enum ConditionFunctionsActorAction {
             }
         })
         installCombatTarget(&registry)
+    }
+
+    private static func installReplacedItem(_ registry: inout ConditionFunctionRegistry) {
+        registry.register(ConditionFunction(
+            index: 664, name: "GetReplacedItemType", parameter1: .integer
+        ) { call in
+            let source = call.parameter1?.asInt32 ?? 0
+            return call.referenceKey().flatMap { key in
+                if let entry = call.context.references[key], entry.placedActor == nil {
+                    return .success(0)
+                }
+                return Self.action(call) { Float($0.replacedHands.itemType(source: source)) }
+            }
+        })
+    }
+
+    /// 725 answers -1 for a reference that is no actor. 107 is 1 only while paralysed.
+    private static func installKnockedState(_ registry: inout ConditionFunctionRegistry) {
+        registry.register(ConditionFunction(index: 725, name: "GetKnockedStateEnum") { call in
+            call.referenceKey().flatMap { key in
+                if let entry = call.context.references[key], entry.placedActor == nil {
+                    return .success(-1)
+                }
+                return call.actorState().map { Float($0.knockedState) }
+            }
+        })
+        registry.register(ConditionFunction(index: 107, name: "GetKnockedState") { call in
+            call.actorState().map { ConditionFunctions.isTrue([3, 4].contains($0.knockedState)) }
+        })
     }
 
     private static func installCombatTarget(_ registry: inout ConditionFunctionRegistry) {

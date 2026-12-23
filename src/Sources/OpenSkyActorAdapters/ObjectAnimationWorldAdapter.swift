@@ -209,8 +209,8 @@ extension ObjectAnimationWorldAdapter: PapyrusObjectAnimationBridge {
         game.effectGraphs.setSubGraphVariable(value, named: name, on: actor)
     }
 
-    /// A moving door's phase, or 0 for a resident reference that cannot open: one whose
-    /// use action is neither open nor search (CK wiki "GetOpenState - ObjectReference").
+    /// A moving door's phase, or 0 for a resident reference that is no activator,
+    /// container, or door.
     public func openStateCode(of key: ReferenceKey) -> Int32? {
         guard let reference = reference(of: key) else { return nil }
         if let code = doors.openStateCode(of: reference) {
@@ -220,7 +220,7 @@ extension ObjectAnimationWorldAdapter: PapyrusObjectAnimationBridge {
             let interaction = game.streamer.residents
                 .residentInteraction(reference: FormID(reference))
         else { return 0 }
-        return [.open, .search].contains(interaction.action) ? nil : 0
+        return interaction.action.hasOpenState ? nil : 0
     }
 
     public func playGamebryoAnimation(

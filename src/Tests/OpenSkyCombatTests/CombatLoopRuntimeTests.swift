@@ -44,10 +44,23 @@ struct CombatLoopRuntimeTests {
         world.reactions[Fixture.opponent] = .ally
         runtime.notePlayerHits([Fixture.opponent])
         #expect(world.hostility[Fixture.opponent] != .hostile)
-        #expect(runtime.friendlyFire.count(on: Fixture.opponent) == 1)
+        #expect(runtime.friendlyHits(on: Fixture.opponent) == 1)
         world.reactions[Fixture.opponent] = .friend
         runtime.notePlayerHits([Fixture.opponent])
         #expect(world.hostility[Fixture.opponent] == .hostile)
+    }
+
+    @Test func aCommandedActorCountsTheBlowAndNeverFightsBack() {
+        let (runtime, world) = Fixture.session()
+        world.reactions[Fixture.opponent] = .friend
+        runtime.command(Fixture.opponent, by: .player)
+        runtime.notePlayerHits([Fixture.opponent])
+        #expect(world.hostility[Fixture.opponent] != .hostile)
+        #expect(runtime.friendlyHits(on: Fixture.opponent) == 1)
+        let ages = runtime.friendlyHitAges()
+        let (later, _) = Fixture.session()
+        later.restoreFriendlyHits(ages)
+        #expect(later.friendlyHits(on: Fixture.opponent) == 1)
     }
 
     /// The player has no machine, so it reads the fight its opponents are in.

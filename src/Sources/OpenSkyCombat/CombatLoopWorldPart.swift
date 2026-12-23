@@ -424,6 +424,10 @@ extension CombatLoopWorldPart {
         shared.world.isPlayerTeammate(key)
     }
 
+    func combatIgnoresFriendlyHits(_ key: ReferenceKey) -> Bool {
+        shared.world.ignoresFriendlyHits(key)
+    }
+
     /// `Morality` is actor value 3 (UESP "Actor Value Indices").
     func combatMorality(of key: ReferenceKey) -> Float {
         guard shared.usesTemperament else { return 0 }

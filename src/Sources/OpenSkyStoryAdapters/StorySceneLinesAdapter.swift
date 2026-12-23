@@ -305,6 +305,11 @@ extension StorySceneLinesAdapter.LineStart {
             ?? owner.nonActorPosition(of: speaker)
         else { return }
         let info = owner.game.dialogue.runtime?.dialogue.info(id)
+        let source = owner.game.dialogue.index?.responseSource(ofInfo: id) ?? info
+        owner.game.dialogue.noteSpoken(
+            source?.responses ?? [], by: speaker,
+            greetsPlayer: owner.state.addressed[speaker]?.target == .player
+        )
         var options = info.map(SpokenLineOptions.init) ?? .standard
         options.speechDelay = Double(max(owner.game.dialogue.speechTimers.speechDelay, 0))
         options.checksRange = checksRange

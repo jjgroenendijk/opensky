@@ -26,10 +26,13 @@ struct ConditionDialogueLineFunctionTests {
     }
 
     @Test func theSpeakerTalksWithItsResponsesEmotion() throws {
-        let line = DialogueSpokenLine(
-            speaker: Self.speaker, emotion: 1, emotionValue: 50, isGreeting: true
-        )
-        let dialogue = DialogueResolution(line: line)
+        var facts = ActorSpeechFacts()
+        facts.isTalking = true
+        facts.greetsPlayer = true
+        facts.emotion = 1
+        facts.emotionValue = 50
+        var dialogue = DialogueResolution()
+        dialogue.speech = [Self.speaker: facts]
         #expect(try Self.evaluate(141, equals: 1, dialogue: dialogue) == .true)
         #expect(try Self.evaluate(123, equals: 1, dialogue: dialogue) == .true)
         #expect(try Self.evaluate(434, equals: 1, dialogue: dialogue) == .true)

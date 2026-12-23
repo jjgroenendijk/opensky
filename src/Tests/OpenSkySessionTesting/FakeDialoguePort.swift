@@ -34,6 +34,8 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var releaseSpeakerFocusCallCount = 0
     public var releaseSpeakerFocusResult: [DialogueCommand] = []
     public var runtime: DialogueRuntime?
+    public var speechValue: ActorSpeechMemory?
+    public var noteSpokenCalls: [NoteSpokenCall] = []
     public var speechTimersValue: SpeechTimerSettings?
     public var spokenLine: DialogueSpokenLine?
     public var strings: LocalizedStrings?
@@ -103,6 +105,20 @@ extension FakeDialoguePort {
             ].joined(separator: ", ")
         }
     }
+
+    nonisolated public struct NoteSpokenCall: CustomStringConvertible {
+        public let responses: [TopicInfo.Response]
+        public let speaker: ReferenceKey
+        public let greetsPlayer: Bool
+
+        public var description: String {
+            [
+                "responses: " + String(describing: responses),
+                "speaker: " + String(describing: speaker),
+                "greetsPlayer: " + String(describing: greetsPlayer)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeDialoguePort {
@@ -158,6 +174,24 @@ nonisolated extension FakeDialoguePort {
     public func releaseSpeakerFocus() -> [DialogueCommand] {
         releaseSpeakerFocusCallCount += 1
         return releaseSpeakerFocusResult
+    }
+
+    public var speech: ActorSpeechMemory {
+        get {
+            guard let speechValue else { preconditionFailure("FakeDialoguePort.speech is unset") }
+            return speechValue
+        }
+        set { speechValue = newValue }
+    }
+
+    public func noteSpoken(
+        _ responses: [TopicInfo.Response], by speaker: ReferenceKey, greetsPlayer: Bool
+    ) {
+        noteSpokenCalls.append(NoteSpokenCall(
+            responses: responses,
+            speaker: speaker,
+            greetsPlayer: greetsPlayer
+        ))
     }
 
     public var speechTimers: SpeechTimerSettings {

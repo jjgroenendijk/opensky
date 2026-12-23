@@ -208,15 +208,9 @@ struct PapyrusNativeDestructionTests {
     @Test func hitsAndKillsAreRecordedForTheConditions() throws {
         let fixture = try Fixture.make()
         let bridge = fixture.session.bridge
-        let hit = ScriptHitEvent(target: fixture.key, aggressor: .player)
-        bridge.recordHit(hit, targetWasHostile: false)
-        bridge.recordHit(hit, targetWasHostile: true)
-        #expect(bridge.scriptedState(of: fixture.key)
-            .value(ScriptedStateName.friendHits) == 1)
-        bridge.recordHit(
-            ScriptHitEvent(target: .player, aggressor: fixture.key),
-            targetWasHostile: true
-        )
+        bridge.recordHit(ScriptHitEvent(target: fixture.key, aggressor: .player))
+        #expect(bridge.scriptedState(of: fixture.key).isEmpty)
+        bridge.recordHit(ScriptHitEvent(target: .player, aggressor: fixture.key))
         #expect(bridge.scriptedState(of: .player)
             .form(ScriptedStateName.lastHostileActor)
             == fixture.key)
