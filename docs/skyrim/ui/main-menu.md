@@ -64,7 +64,14 @@ the logo. So only a small part of the smoke shows, mostly at the edges.
 - The smoke model's emitter mesh is not drawn: all of its 538 vertices have alpha 0, and
   its shader sets `Vertex_Alpha`, so the palette lookup gives alpha 0. Only the particles
   show.
-- When the menu closes, the game sends the smoke the `StopEffect` event, so it can fade out.
+- Closing the title menu does not end the scene, and sends the smoke no event. The scene stays until
+  a load starts. The start of a load closes every open menu, the title menu and its scene too, with
+  no fade.
+- The loading menu then opens the same kind of scene again, with its own model. It also puts up a
+  solid black cover, with no fade time.
+- At the end of a load the scene is gone within one or two frames. The black cover then stays 1.5 s
+  and fades out over 1.0 s. After New from the title menu this fade does not start. The scripts of
+  the opening quest do the fade ([title timing](#title-timing)).
 
 ## New game
 

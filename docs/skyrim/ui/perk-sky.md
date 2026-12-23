@@ -37,7 +37,7 @@ The skills menu's own paths sit together in the executable's string table:
   `Point00` is at (0, 99.3); each next point is 20 degrees further clockwise, seen from
   above.
 - The constellation art `cImage<n>` sits over `Point<n>`, about 92 units out and 0 to
-  35 units up. So a tree grows up (+Z) from its anchor.
+  35 units up.
 - `CameraPosition` is at (0, 0, -3000). Its rotation turns the Gamebryo camera's view
   axis (+X) to +Y, so the camera looks at `Point00` with +Z up.
 - `CameraIntro` (0.633 s) moves `CameraPosition` from z = -3000 to z = 0.14, the ring
@@ -66,49 +66,101 @@ The scale tracks make an owned star 3.8 times the size of a locked one.
 
 ## Layout
 
-A star's place, in the frame of its skill (+X right, +Y out to the anchor, +Z up):
+The stars of a tree are direct children of its `Point<n>` node. The tree has no turn, scale, or
+offset of its own. `Point<n>` is turned only about the vertical axis, by 20 degrees × n, clockwise
+seen from above, and its scale is 1. In its frame +X is to the right, +Y is outward from the ring's
+centre, and +Z is up. A star's place in this frame is:
 
 ```text
-x = (centre - gridX) * fStatsStarXIncrement
-y = -(fStatsStarZInitialOffset + gridY * fStatsStarZIncrement * rowScale)
-z = gridY * fStatsStarYIncrement * rowScale
+x = (highest column / 2 - (XNAM + HNAM)) * fStatsStarXIncrement
+y = (YNAM + VNAM) * fStatsStarYIncrement
+z = fStatsStarZInitialOffset - (YNAM + VNAM) * fStatsStarZIncrement
 ```
 
-`gridX` and `gridY` are the `AVIF` grid place plus its offsets (`XNAM` + `HNAM`,
-`YNAM` + `VNAM`). `centre` is the middle of the tree's lowest and highest column, so each
-tree stands over its anchor. The frame turns by 20 degrees per ring slot, and the star sits
-at the slot's anchor plus this offset. A line runs from a perk's star to each star it
-connects to.
+`XNAM` and `YNAM` are the column and the row of the perk in the `AVIF` tree, and `HNAM` and `VNAM`
+are its offsets.
 
-The `fStatsStar` settings work in a frame that faces the camera: its +X runs to the
-left and its +Z toward the camera. So a higher column sits further left, the bottom row
-stands 5 units in front of the anchor, and the -9 depth step leans the tree back.
+- The highest column is the largest `XNAM` of all stars that have a perk. The offsets and the lowest
+  column do not count.
+- With the numbers of `Skyrim.esm`, x is 5 units a column. A higher column stands further left,
+  because the column is subtracted.
+- Each row stands 15 units further outward and 9 units higher. The Z increment is -9 and is
+  subtracted. There is no row scale.
+- The bottom row stands 5 units above the anchor.
 
-Every tree is drawn on the ring, not only the open one, as in the game.
+Example: `Point00` is at (0, 99.34, -0.07) and holds the Enchanting tree, whose highest column is 3.
+
+| Star | Column, row | Offset | World place |
+| --- | --- | --- | --- |
+| The first star | 2, 0 | 0, 0 | (-2.5, 99.34, 4.93) |
+| `FireEnchanter` | 3, 1 | -0.22, 0.2 | (-6.4, 117.3, 15.7) |
+
+A line runs from a perk's star to each star it connects to. Every tree is drawn on the ring, not
+only the open one.
 
 ## Camera
 
-- On the ring the camera stands at the `CameraPosition` node. It looks at the world place of the
-  selected skill's `Point<n>` anchor plus `fStatsSkillsLookAt`, added in world axes.
-- `fStatsRotationSpeedMax` is in seconds per radian, so 0.5 gives at most 2 radians a second.
-  `fStatsRotationRampTime` is in milliseconds of real time. The speed goes from the present speed
-  to the greatest one by `sin(π/2 × time / 2000)`.
-- When the key is let go, the ring turns on in the same direction to the next anchor. It slows by
-  the part of the 20-degree slot that is left.
-- In a tree the camera stands at the place of the selected star plus `fStatsStarCameraOffset`, added
-  in the tree's own frame: the root at the anchor, +X left, +Y up, and +Z to the camera. It looks at
-  the star's world place plus `fStatsStarLookAt`, added in world axes.
+The camera's up direction is always world +Z, so there is no roll. The field of view is
+`fStatsCameraFOV`, used as the vertical angle.
+
+- **Opening and closing:** the camera follows the `CameraPosition` node. A clock gives the fraction
+  through `CameraIntro`. The movie also has a `StartCameraAnimation` that would drive it through
+  `MoveCamera`, but nothing calls it.
+- **On the ring:** after the opening, the camera glides in 300 ms to (0, 0, 0) and stays there. It
+  looks at the world place of the selected skill's `Point<n>` anchor plus `fStatsSkillsLookAt`,
+  added in world axes. That is about 2.8 degrees up.
+- **In a tree:** the camera stands at the selected star plus `fStatsStarCameraOffset`, (0, -8, 0) in
+  the frame of `Point<n>`. So it is 8 units in front of the star, on the side of the ring's centre.
+  It looks at the star's world place plus `fStatsStarLookAt`, added in world axes. That is about 7.1
+  degrees up.
 - The move into a tree, and between two stars, takes 1000 ms by `(1 − cos(π t)) / 2`. The move back
   to the ring takes 1000 ms by `sin(π t / 2)`.
 
-- On open, a clock gives the fraction through `CameraIntro`. The movie also has a
-  `StartCameraAnimation` that would drive the fraction through `MoveCamera`, but no movie code
-  calls it and `SkyrimSE.exe` holds no string that names it.
+Example, for the first star of the Enchanting tree above:
 
-- The field of view is `fStatsCameraFOV`, used as the vertical angle.
+| | World place |
+| --- | --- |
+| Star | (-2.5, 99.34, 4.93) |
+| Camera | (-2.5, 91.34, 4.93) |
+| Look-at point | (-2.5, 99.34, 5.93) |
 
 The perk names in the movie's `PerkNamesA` are the stars' places on screen, sent again
 each frame the camera moves.
+
+### Turning the ring
+
+`fStatsRotationSpeedMax` is in seconds per radian, so 0.5 gives a greatest speed of 2 radians a
+second. `fStatsRotationRampTime` is in milliseconds of real time.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Still
+    Still --> Held: a direction key
+    Held --> Held: the other direction / new ramp from the present speed
+    Held --> Released: key up
+    Released --> Held: a direction key / new ramp from the present speed
+    Released --> Still: speed below 0.01 radians a second
+```
+
+**Held.** The speed is `start + (target − start) × sin(π/2 × t / 2 s)`. The start is the present
+speed, and the target is 2 radians a second in the direction of the key. A stick only has to pass
+0.2; how far it is pushed does not change the speed.
+
+**Released.** The ring turns on in the same direction to the next anchor. Each frame:
+
+1. The limit is 2 radians a second × the part of the 20-degree slot that is still left, from 1 to 0.
+2. A speed above the limit is cut to the limit at once.
+3. A speed below the limit is multiplied by 1.3. So a short tap speeds up first, and this depends on
+   the frame rate.
+
+**The end.** The turn ends when the speed falls below 0.01 radians a second. That is 0.1 degrees
+before the anchor. The ring does not snap to it and stays that little bit short.
+
+**The selected skill** is always the nearest anchor. So it changes half-way, 10 degrees past an
+anchor, both while the key is held and after the release.
+
+Example: the ring turns at full speed one way, and the player presses the other way. It stands still
+after about 0.67 s, and is at full speed the other way after 2 s.
 
 ## Where the numbers come from
 
