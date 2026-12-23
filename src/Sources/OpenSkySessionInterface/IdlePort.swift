@@ -51,7 +51,8 @@ public protocol IdlePort: AnyObject {
     func idleStart(of actor: ReferenceKey) -> Float?
     func isExitLoading(_ actor: ReferenceKey) -> Bool
     func lastReport(of actor: ReferenceKey) -> IdleReport?
-    @discardableResult func leaveFurniture(_ actor: ReferenceKey, playsExit: Bool) -> IdleReport?
+    @discardableResult func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
+        -> IdleReport?
     @discardableResult func respondToFurnitureEvent(
         _ name: String, from actor: ReferenceKey
     ) -> FurnitureResponse?
@@ -92,6 +93,6 @@ extension IdlePort {
     }
 
     @discardableResult public func leaveFurniture(_ actor: ReferenceKey) -> IdleReport? {
-        leaveFurniture(actor, playsExit: true)
+        leaveFurniture(actor, exit: .normal)
     }
 }

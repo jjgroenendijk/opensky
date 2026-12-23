@@ -210,14 +210,6 @@ extension IdleCoordinator {
             context.furniture = host.furnitureResolution
             // A furniture idle tests the furniture as its Target, such as its keywords.
             context.target = host.furnitureUses[actor]?.furniture
-            // An actor whose graph does not run reads 0 for every variable.
-            if
-                context[resolution: GraphVariableResolution.self].graphs[actor] == nil,
-                actor != .player
-            {
-                context[resolution: GraphVariableResolution.self].values[actor] = [:]
-                context[resolution: GraphVariableResolution.self].floats[actor] = [:]
-            }
             return context
         }
     }

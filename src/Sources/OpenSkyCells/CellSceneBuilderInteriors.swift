@@ -73,9 +73,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
             counts: counts
         )
         scene.imageSpace = found.cell.extras.imageSpace
-        scene.waterVolumes = owner.waterVolumeBuilder.buildWaterVolumes(
-            refs: effective, cellWater: nil, grid: nil, terrain: nil
-        )
+        scene.waterVolumes = owner.waterVolumeBuilder.interiorVolumes(effective, found: found)
         return owner.objectBuilder.hazards
             .finished(scene, hazards: hazards.hazards, collision: collision)
     }

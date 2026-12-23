@@ -67,6 +67,9 @@ nonisolated public struct WaterReading: Equatable, Sendable {
     public var isDangerous: Bool
     /// `WATR` `DATA`: the health an actor in it loses each second.
     public var damagePerSecond: Float = 0
+    /// The damage flag of the water type of the cell that holds the point, which a placed
+    /// water does not change.
+    public var isDangerousCell = false
 
     public init(
         surface: Float, current: SIMD3<Float> = .zero, waterType: FormID? = nil,
@@ -77,6 +80,14 @@ nonisolated public struct WaterReading: Equatable, Sendable {
         self.waterType = waterType
         self.isDangerous = isDangerous
     }
+
+    /// The share of an actor's height that must be under water for `endangers`.
+    static let dangerousShare: Float = 0.01
+
+    /// `IsInDangerousWater` (docs/skyrim/scripting/condition-functions-states.md).
+    public func endangers(feet: Float, height: Float) -> Bool {
+        isDangerousCell && height > 0 && (surface - feet) / height >= Self.dangerousShare
+    }
 }
 
 /// The water boxes of one cell.
@@ -84,6 +95,10 @@ nonisolated public struct WaterVolumeSet: Sendable {
     public let volumes: [WaterVolume]
     public let bounds: ModelBounds?
     private let index: BoundsSpatialIndex
+    /// The square of the cell in cell units, nil for an interior.
+    public var cell: SIMD2<Int32>?
+    /// The damage flag of the cell's own water type.
+    public var isDangerousCell = false
 
     public static let empty = WaterVolumeSet(volumes: [])
 
@@ -109,6 +124,13 @@ nonisolated public struct WaterVolumeSet: Sendable {
             min: SIMD3(point.x, point.y, -.infinity), max: SIMD3(point.x, point.y, .infinity)
         )
         return index.query(overlapping: probe).map { volumes[$0] }
+    }
+
+    /// Whether the point is in the cell these boxes belong to.
+    func isCell(at point: SIMD3<Float>, cellSize: Float) -> Bool {
+        guard let cell else { return true }
+        return cell.x == Int32((point.x / cellSize).rounded(.down))
+            && cell.y == Int32((point.y / cellSize).rounded(.down))
     }
 
     private static func footprint(_ bounds: ModelBounds, holds point: SIMD3<Float>) -> Bool {
@@ -144,7 +166,15 @@ nonisolated extension Sequence<WaterVolume> {
 }
 
 nonisolated extension [WaterVolumeSet] {
+    private static var cellSize: Float {
+        4096
+    }
+
     public func water(at point: SIMD3<Float>) -> WaterReading? {
-        flatMap { $0.candidates(at: point) }.sample(at: point)
+        var reading = flatMap { $0.candidates(at: point) }.sample(at: point)
+        reading?.isDangerousCell = contains {
+            $0.isDangerousCell && $0.isCell(at: point, cellSize: Self.cellSize)
+        }
+        return reading
     }
 }

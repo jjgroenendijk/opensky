@@ -10,6 +10,15 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyWorldState
 
+/// How an actor gets off its furniture. The quick exit is for a seated actor that is
+/// attacked, the instant one for an actor that something took off its seat. See
+/// docs/skyrim/scripting/condition-functions-states.md#quick-and-instant-exits.
+nonisolated public enum FurnitureExit: Equatable, Sendable {
+    case normal
+    case quick
+    case instant
+}
+
 /// How one actor uses one furniture marker.
 nonisolated public struct FurnitureUse: Equatable, Sendable {
     /// `GetSitting` values, from the Creation Kit wiki page "GetSitting".
@@ -37,6 +46,8 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     public let furniture: ReferenceKey?
     /// The quick flag of the instant entry (docs/skyrim/world/furniture-instant-entry.md).
     public var isQuickEntry = false
+    /// How the actor leaves, set only while its exit idle is picked.
+    public var exit: FurnitureExit?
 
     public init(
         sitState: SitState, animationType: UInt32, entry: UInt32, furniture: ReferenceKey?
@@ -80,8 +91,8 @@ nonisolated public protocol GraphVariableReading: Sendable {
     func graphVariableFloat(_ name: String) -> Float?
 }
 
-/// Behavior-graph variables per actor. An actor listed with no value for a name reads
-/// 0, as an actor whose graph does not run does. `graphs` holds the running graphs.
+/// Behavior-graph variables per actor. An actor with no graph, or a name its graph does
+/// not declare, reads 0. `graphs` holds the running graphs, and the last ones of corpses.
 nonisolated public struct GraphVariableResolution: ConditionResolution {
     public var values: [ReferenceKey: [String: Int]] = [:]
     public var floats: [ReferenceKey: [String: Float]] = [:]
@@ -100,18 +111,18 @@ nonisolated public struct GraphVariableResolution: ConditionResolution {
     }
 
     /// The integer value, from a running graph before a listed table.
-    public func int(_ name: String, of actor: ReferenceKey) -> Float? {
+    public func int(_ name: String, of actor: ReferenceKey) -> Float {
         if let graph = graphs[actor] {
             return Float(graph.graphVariableInt(name) ?? 0)
         }
-        return values[actor].map { $0[name].map(Float.init) ?? 0 }
+        return Float(values[actor]?[name] ?? 0)
     }
 
-    public func float(_ name: String, of actor: ReferenceKey) -> Float? {
+    public func float(_ name: String, of actor: ReferenceKey) -> Float {
         if let graph = graphs[actor] {
             return graph.graphVariableFloat(name) ?? 0
         }
-        return floats[actor].map { $0[name] ?? 0 }
+        return floats[actor]?[name] ?? 0
     }
 }
 
@@ -140,9 +151,11 @@ nonisolated extension ConditionFunctions {
                     [.loading, .readyToSit, .sitting].contains(use.sitState)
                 )
             }
-            // OpenSky has no quick or instant exit, so these read 0.
-            for (index, name) in [(637, "IsExitingInstant"), (703, "IsExitingInteractionQuick")] {
-                registerFurniture(&registry, index: UInt16(index), name: name) { _, _ in 0 }
+            registerFurniture(&registry, index: 637, name: "IsExitingInstant") { use, _ in
+                ConditionFunctions.isTrue(use?.exit == .instant)
+            }
+            registerFurniture(&registry, index: 703, name: "IsExitingInteractionQuick") { use, _ in
+                ConditionFunctions.isTrue(use?.exit == .quick)
             }
             registerFurniture(&registry, index: 644, name: "IsInFurnitureState") { use, call in
                 ConditionFunctions.isTrue(
@@ -165,24 +178,17 @@ nonisolated extension ConditionFunctions {
             installCurrentFurniture(&registry)
         }
 
-        /// `CIS1` names the variable. `read` answers nil for an actor with no graph snapshot.
+        /// `CIS1` names the variable.
         private static func graphVariable(
             _ call: ConditionCall,
             index: UInt16,
-            read: (GraphVariableResolution, ReferenceKey, String) -> Float?
+            read: (GraphVariableResolution, ReferenceKey, String) -> Float
         ) -> Result<Float, ConditionFailure> {
             guard let name = call.condition.parameter1Name else {
                 return .failure(.unresolvedParameter(index))
             }
-            return call.referenceKey().flatMap { actor in
-                guard let value = read(
-                    call.context[resolution: GraphVariableResolution.self],
-                    actor,
-                    name
-                ) else {
-                    return .failure(.unavailableData(.graphVariable))
-                }
-                return .success(value)
+            return call.referenceKey().map { actor in
+                read(call.context[resolution: GraphVariableResolution.self], actor, name)
             }
         }
 

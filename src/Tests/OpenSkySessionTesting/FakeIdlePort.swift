@@ -48,7 +48,7 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var isExitLoadingResult = false
     public var lastReportCalls: [ReferenceKey] = []
     public var lastReportResult: IdleReport?
-    public var leaveFurnitureCalls: [(actor: ReferenceKey, playsExit: Bool)] = []
+    public var leaveFurnitureCalls: [(actor: ReferenceKey, exit: FurnitureExit)] = []
     public var leaveFurnitureResult: IdleReport?
     public var respondToFurnitureEventCalls: [(name: String, actor: ReferenceKey)] = []
     public var respondToFurnitureEventResult: FurnitureResponse?
@@ -332,8 +332,10 @@ nonisolated extension FakeIdlePort {
     }
 
     @discardableResult
-    public func leaveFurniture(_ actor: ReferenceKey, playsExit: Bool) -> IdleReport? {
-        leaveFurnitureCalls.append((actor: actor, playsExit: playsExit))
+    public func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
+        -> IdleReport?
+    {
+        leaveFurnitureCalls.append((actor: actor, exit: exit))
         return leaveFurnitureResult
     }
 

@@ -97,8 +97,8 @@ nonisolated public enum ConditionFunctionsMagic {
             name: "HasEquippedSpell",
             parameter1: .integer
         ) { call in
-            Self.castingSource(call, index: 570) { state, hand in
-                .success(ConditionFunctions.isTrue(state.handSpells[hand] != nil))
+            Self.castingSource(call, index: 570) { state, source in
+                .success(ConditionFunctions.isTrue(state.chosenSpell(in: source) != nil))
             }
         })
 
@@ -111,9 +111,9 @@ nonisolated public enum ConditionFunctionsMagic {
             name: "GetCurrentCastingType",
             parameter1: .integer
         ) { call in
-            Self.readiedSpell(call, index: 571) { spell in
-                Self.castingTypeValue(of: spell)
-            }
+            Self.readiedSpell(call, index: 571, choose: { $0.castOrChosenSpell(in: $1) }, read: {
+                Self.castingTypeValue(of: $0)
+            })
         })
 
         // "0 - Self, 1 - Contact, 2 - Aimed, 3 - Target Actor, 4 - Target Location"
@@ -123,9 +123,9 @@ nonisolated public enum ConditionFunctionsMagic {
             name: "GetCurrentDeliveryType",
             parameter1: .integer
         ) { call in
-            Self.readiedSpell(call, index: 572) { spell in
-                Self.deliveryValue(of: spell)
-            }
+            Self.readiedSpell(call, index: 572, choose: { $0.chosenSpell(in: $1) }, read: {
+                Self.deliveryValue(of: $0)
+            })
         })
 
         // No Creation Kit page survives for `IsCasting`, so its return is read
@@ -178,12 +178,12 @@ nonisolated public enum ConditionFunctionsMagic {
         return magicState(call).flatMap { answer($0, record) }
     }
 
-    /// One function whose parameter #1 is a casting source: resolve it to a
-    /// hand, resolve the run-on to magic state, then let `answer` read it.
+    /// One function whose parameter #1 is a casting source: resolve the run-on to
+    /// magic state, then let `answer` read that source.
     static func castingSource(
         _ call: ConditionCall,
         index: UInt16,
-        answer: (MagicConditionState, SpellHand) -> Result<Float, ConditionFailure>
+        answer: (MagicConditionState, CastingSource) -> Result<Float, ConditionFailure>
     ) -> Result<Float, ConditionFailure> {
         guard
             let parameter = call.parameter1,
@@ -191,25 +191,23 @@ nonisolated public enum ConditionFunctionsMagic {
         else {
             return .failure(.unresolvedParameter(index))
         }
-        guard let hand = source.hand else {
-            return .failure(.unavailableMagic(.castingSource))
-        }
-        return magicState(call).flatMap { answer($0, hand) }
+        return magicState(call).flatMap { answer($0, source) }
     }
 
-    /// One function that reads a SPIT field of the spell readied at parameter
+    /// One function that reads a SPIT field of the spell `choose` finds at parameter
     /// #1's casting source.
     ///
-    /// A hand holding nothing is `.unavailableMagic(.equippedSpell)` rather
+    /// A source holding nothing is `.unavailableMagic(.equippedSpell)` rather
     /// than a number: every value both functions return names a real casting
     /// type or delivery, so there is none left over to mean "no spell".
     static func readiedSpell(
         _ call: ConditionCall,
         index: UInt16,
+        choose: (MagicConditionState, CastingSource) -> ReferenceKey?,
         read: (ResolvedSpell) -> Float?
     ) -> Result<Float, ConditionFailure> {
-        castingSource(call, index: index) { state, hand in
-            guard let spell = state.handSpells[hand] else {
+        castingSource(call, index: index) { state, source in
+            guard let spell = choose(state, source) else {
                 return .failure(.unavailableMagic(.equippedSpell))
             }
             guard

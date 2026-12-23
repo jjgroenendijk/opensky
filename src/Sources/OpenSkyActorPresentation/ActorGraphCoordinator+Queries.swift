@@ -30,6 +30,11 @@ extension ActorGraphCoordinator {
         motions[actor]?.isSneaking ?? packageSneaking.contains(actor)
     }
 
+    /// Whether the actor's running graph sprints, after its last update.
+    public func isSprinting(_ actor: ReferenceKey) -> Bool {
+        running[actor]?.shown.isSprinting ?? false
+    }
+
     /// Raises `event` on the actor's graph. False when it runs none or lacks the event.
     /// An arriving actor stops before its furniture entry plays
     /// (docs/skyrim/world/furniture.md#arriving-at-the-seat), so while the graph still walks after
@@ -88,10 +93,13 @@ extension ActorGraphCoordinator {
         running[actor]?.pose
     }
 
-    /// Every running graph's variables, and the player's, for the condition functions.
+    /// Every running graph's variables, the last ones of a corpse and a rider, and the
+    /// player's, for the condition functions.
     public func variableResolution(player: BehaviorVariableStore?) -> GraphVariableResolution {
-        var graphs: [ReferenceKey: any GraphVariableReading] = running.mapValues {
-            ActorGraphVariables(store: $0.instance.variables)
+        var graphs: [ReferenceKey: any GraphVariableReading] = lastVariables
+            .mapValues(ActorGraphVariables.init(store:))
+        for (actor, entry) in running {
+            graphs[actor] = ActorGraphVariables(store: entry.instance.variables)
         }
         graphs[.player] = player.map(ActorGraphVariables.init(store:))
         return GraphVariableResolution(graphs: graphs)
@@ -122,4 +130,20 @@ extension ActorGraphCoordinator {
 public struct ActorGraphLoan {
     public let instance: BehaviorGraphInstance
     public let pose: SkinnedPoseBuffer
+}
+
+extension ActorGraphCoordinator {
+    func stopAll() {
+        for key in running.keys.sorted() {
+            stop(key)
+        }
+        lastVariables = [:]
+    }
+
+    /// A graph that runs again, or an actor that unloads, needs no last variables.
+    func dropLastVariables(of running: Set<ReferenceKey>) {
+        for key in lastVariables.keys where running.contains(key) || actorPlayback(key) == nil {
+            lastVariables[key] = nil
+        }
+    }
 }

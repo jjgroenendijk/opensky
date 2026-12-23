@@ -162,11 +162,7 @@ struct CinematicAnchorReads {
         attacker: ReferenceKey,
         target: ReferenceKey?
     ) -> CameraConditionResolution {
-        guard
-            let gameSession = game.gameSession,
-            let anchor = cinematicAnchor(of: attacker) else { return .empty }
-        let chest = anchor.focus
-        let query = gameSession.collisionQuery ?? { _ in [] }
+        guard let anchor = cinematicAnchor(of: attacker) else { return .empty }
         var targetBase: FormID?
         if
             let target,
@@ -176,19 +172,10 @@ struct CinematicAnchorReads {
         }
         let targetDistance = target.flatMap { cinematicAnchor(of: $0) }
             .map { simd_distance($0.position, anchor.position) }
-        var facts = CameraShotFacts.resolution(
+        return CameraShotFacts.resolution(
             weapon: attacker == .player ? game.combat.playerWeapon() : nil,
-            target: (targetBase, targetDistance),
-            yaw: anchor.yaw
-        ) { offset in
-            DialogueCamera.collisionProbe.resolve(
-                pivot: chest,
-                offset: offset,
-                collisionQuery: query
-            ).distance
-        }
-        facts.playerIsFirstPerson = gameSession.movementMode == .walk
-        return facts
+            target: (targetBase, targetDistance)
+        )
     }
 
     /// The player stands where the capsule is and faces the player's own view,

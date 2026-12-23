@@ -1,4 +1,5 @@
 public import OpenSkyAIPackages
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyPerception
 public import OpenSkyPerceptionInterface
@@ -44,9 +45,9 @@ extension AIWorldAdapter {
         }
 
         public func placeStanding(
-            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool
+            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, exit: FurnitureExit?
         ) {
-            seating.placeStanding(actor, from: occupancy, playsExit: playsExit)
+            seating.placeStanding(actor, from: occupancy, exit: exit)
         }
 
         public func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {

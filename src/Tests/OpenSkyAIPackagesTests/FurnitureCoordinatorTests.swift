@@ -2,6 +2,7 @@
 // frees them, and `IsFurnitureInUse` tells a reserved seat from a used one.
 
 @testable import OpenSkyAIPackages
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
@@ -60,9 +61,11 @@ private final class FakeFurnitureWorld: FurnitureWorld {
     /// Set when the furniture has no instant idle.
     var refuseInstantEntry: ((ReferenceKey) -> Void)?
 
-    func placeStanding(_ actor: ReferenceKey, from _: FurnitureOccupancy, playsExit: Bool) {
+    func placeStanding(
+        _ actor: ReferenceKey, from _: FurnitureOccupancy, exit: FurnitureExit?
+    ) {
         seated[actor] = nil
-        exitIdles[actor] = playsExit
+        exitIdles[actor] = exit != nil
     }
 
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {

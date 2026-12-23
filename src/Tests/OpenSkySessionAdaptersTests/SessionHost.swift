@@ -17,6 +17,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     RuntimeStateActorResetHost,
     RuntimeStateConditionReadsHost,
     RuntimeStateInventoryFactsHost, RuntimeStateLiveSeamsHost, RuntimeStateReferenceMotionHost,
+    RuntimeStateSurroundingsHost,
     RuntimeStateSaveContentsHost, RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
     RuntimeStateWorldHost, SaveGameWorldHost, SkyrimSaveExportHost, SkyrimSaveImportHost
 {

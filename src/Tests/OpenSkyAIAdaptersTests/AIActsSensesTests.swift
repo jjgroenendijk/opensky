@@ -225,7 +225,7 @@ struct AIActsSensesTests {
         #expect(host.fakeFurniture.releaseReservationsCalls == [Self.actor])
         #expect(host.fakeFurniture.setSittingRotationCalls == [90])
         #expect(host.fakeVehicleWorld.setSittingRotationCalls == [90])
-        #expect(host.fakeFurniture.standCalls == [.player])
+        #expect(host.fakeFurniture.standCalls.map(\.actor) == [.player])
     }
 
     @Test func unknownFurnitureHasNoSeatsOrStation() {

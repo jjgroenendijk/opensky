@@ -100,7 +100,7 @@ protocol SessionPortSet:
     RagdollRecoveryHost, RagdollRemainsHost, RagdollPlayerFallHost, RagdollPoseReadsHost,
     RagdollDeathsHost, RuntimeStateSessionClockHost, RuntimeStateConditionReadsHost,
     RuntimeStateSaveContentsHost, RuntimeStateSessionLoadHost, RuntimeStateActorResetHost,
-    RuntimeStateLiveSeamsHost,
+    RuntimeStateLiveSeamsHost, RuntimeStateSurroundingsHost,
     RuntimeStateReferenceMotionHost, RuntimeStateInventoryFactsHost, StoryAmbientTalkHost,
     StoryScriptedSayHost, StorySocialActsHost, StorySocialSearchHost, StorySceneLinesHost,
     StorySceneCastHost, StorySceneFacingHost,

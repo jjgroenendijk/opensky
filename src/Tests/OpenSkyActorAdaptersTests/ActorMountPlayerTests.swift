@@ -236,7 +236,7 @@ extension ActorMountPlayerTests {
         flight.recordPerch(Self.actor, on: nil)
         #expect(host.fakeIdles.recordFurnitureCalls.map(\.use?.furniture) == [perch.reference, nil])
         flight.leavePerch(Self.actor)
-        #expect(host.fakeIdles.leaveFurnitureCalls.last?.playsExit == false)
+        #expect(host.fakeIdles.leaveFurnitureCalls.last?.exit == .instant)
     }
 
     /// While the graph sets `bSpeedSynced`, the root travel carries the graph's speed.

@@ -134,9 +134,9 @@ extension RagdollRecoveryAdapter {
 
     /// The actor stops where it falls, so no package walks its capsule away. The player's
     /// controls lock, and a first-person view steps out to show the fall. An actor on
-    /// furniture leaves it with no exit clip.
+    /// furniture leaves it with the instant exit.
     public func enterKnockdown(_ key: ReferenceKey) {
-        game.idleWorld.idles.leaveFurniture(key, playsExit: false)
+        game.idleWorld.idles.leaveFurniture(key, exit: .instant)
         guard key != .player else {
             if game.gameSession?.movementMode == .walk {
                 game.gameSession?.setMovementMode(.thirdPerson)

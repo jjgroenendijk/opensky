@@ -127,8 +127,11 @@ extension RuntimeStateCoreAdapter {
         // An NPC swims while its mover does; one that stands has no mover and is on land.
         let swimmers = game.streamer.npcMovement.swimmingActors()
         for key in states.keys {
-            states[key]?.isSwimming = swimmers.contains(key)
-            states[key]?.isSneaking = game.actorWorld.isSneaking(key)
+            let swims = swimmers.contains(key)
+            let isDead = states[key]?.isDead == true
+            states[key]?.isSwimming = swims
+            states[key]?.isSneaking = game.actorWorld.isSneaking(key) && !swims && !isDead
+            states[key]?.isSprinting = game.actorWorld.isSprinting(key)
         }
         states[.player] = player
         return ActorStateResolution.fight(

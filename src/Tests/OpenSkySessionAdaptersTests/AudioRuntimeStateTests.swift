@@ -137,7 +137,6 @@ struct AudioRuntimeStateTests {
         var state = ActorConditionState(current: .zero, maximums: .zero)
         world.inventoryFacts.playerTraits.fill(&state)
         #expect(state.isSneaking == nil)
-        #expect(state.isInDangerousWater == nil)
     }
 
     @Test func mountSeamsReadTheVehicleAndFlightPorts() {

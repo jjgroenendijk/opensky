@@ -1,3 +1,4 @@
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
@@ -5,6 +6,7 @@ public import OpenSkyWorldInterface
 public protocol FurniturePort: AnyObject {
     associatedtype FurnitureSeatLedger: FurnitureSeatLedgerPort
     func advance(by delta: Float)
+    func isDisplaced(_ actor: ReferenceKey) -> Bool
     var exits: [ReferenceKey: FurnitureOccupancy] { get }
     @discardableResult func freeByGraph(_ actor: ReferenceKey) -> Bool
     @discardableResult func greet(_ actor: ReferenceKey) -> Bool
@@ -29,7 +31,7 @@ public protocol FurniturePort: AnyObject {
     @discardableResult
     func sitInstantly(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy?
     var sittingRotation: Float { get }
-    @discardableResult func stand(_ actor: ReferenceKey) -> Bool
+    @discardableResult func stand(_ actor: ReferenceKey, exit: FurnitureExit) -> Bool
     func use(_ furniture: ReferenceKey, by actor: ReferenceKey, instantly: Bool)
         -> Result<FurnitureOccupancy, FurnitureUseRefusal>
     @discardableResult func vacate(_ actor: ReferenceKey) -> FurnitureOccupancy?
@@ -40,6 +42,10 @@ extension FurniturePort {
         _ furniture: ReferenceKey, by actor: ReferenceKey
     ) -> Result<FurnitureOccupancy, FurnitureUseRefusal> {
         use(furniture, by: actor, instantly: false)
+    }
+
+    @discardableResult public func stand(_ actor: ReferenceKey) -> Bool {
+        stand(actor, exit: .normal)
     }
 
     /// Whether actors other than the player sit at or walk to every place of the furniture.

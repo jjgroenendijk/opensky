@@ -30,10 +30,7 @@ struct EffectConditionTests {
     }
 
     private func setFirstPerson(_ value: Bool, on runtime: inout ActiveEffectRuntime) {
-        var camera = CameraConditionResolution()
-        camera.playerIsFirstPerson = value
-        camera.isAvailable = true
-        runtime.conditions.camera = camera
+        runtime.conditions.cameraRoom.playerIsFirstPerson = value
     }
 
     private func firstPersonList() throws -> ConditionList {

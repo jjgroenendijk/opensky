@@ -96,6 +96,28 @@ extension MagicCoordinator.ShoutVoice {
         return coordinator.shoutState.voicedShout != nil
     }
 
+    /// The spell of the word the actor shouts now, until it leaves. The player's word is
+    /// the one the hold has reached.
+    func voicedSpell(of actor: ReferenceKey) -> ReferenceKey? {
+        guard actor == .player else {
+            let cast = coordinator.shoutState.npcVoices[actor]
+            return cast.flatMap { $0.hasFired || $0.isInterrupted ? nil : $0.spell }
+        }
+        guard let shout = coordinator.shoutState.voicedShout.flatMap({ coordinator.shouts[$0] })
+        else { return nil }
+        let words: Int
+        switch coordinator.shoutMachine.phase {
+        case .idle: return nil
+        case let .exhaling(count, _): words = count
+        case let .inhaling(held):
+            words = ShoutCore.words(
+                held: held, unlocked: unlockedWordCount(of: shout),
+                settings: coordinator.rules.shouts
+            )
+        }
+        return shout.words.indices.contains(words - 1) ? shout.words[words - 1].spell?.key : nil
+    }
+
     public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
         coordinator.hearNPCSpellFire(event, from: actor)
         guard

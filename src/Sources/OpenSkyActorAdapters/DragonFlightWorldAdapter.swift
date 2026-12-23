@@ -185,7 +185,7 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
     }
 
     public func leavePerch(_ actor: ReferenceKey) {
-        game.idleWorld.idles.leaveFurniture(actor, playsExit: false)
+        game.idleWorld.idles.leaveFurniture(actor, exit: .instant)
     }
 
     public func flightReachedPackageTarget(_ actor: ReferenceKey) {

@@ -36,6 +36,7 @@ public protocol CombatReportsHost: AnyObject, SendableMetatype {
     var controllerRumble: any ControllerRumblePort { get }
     var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
+    var furniture: any FurniturePort { get }
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var perception: any PerceptionPort { get }
@@ -70,6 +71,9 @@ extension CombatReportsAdapter {
             game.crime.noteStrikeWithoutKiller(on: hit.target)
         } else {
             noteAttack(hit)
+        }
+        if !hit.isNonHostile, actorFacts.residentActor(key: hit.target)?.isDead != true {
+            game.furniture.stand(hit.target, exit: .quick)
         }
         CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
         if hit.delivery == .spell, hit.causesPain {

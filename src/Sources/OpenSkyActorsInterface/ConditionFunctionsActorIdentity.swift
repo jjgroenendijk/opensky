@@ -54,7 +54,6 @@ nonisolated public enum ConditionFunctionsActorIdentity {
         })
 
         let gaits: [String: (UInt16, @Sendable (ActorConditionState) -> Bool?)] = [
-            "IsInDangerousWater": (332, \.isInDangerousWater),
             "IsSwimming": (185, \.isSwimming),
             "IsSneaking": (286, \.isSneaking),
             "IsSprinting": (568, \.isSprinting)
@@ -67,6 +66,15 @@ nonisolated public enum ConditionFunctionsActorIdentity {
                 }
             })
         }
+        registry.register(ConditionFunction(index: 332, name: "IsInDangerousWater") { call in
+            call.referenceKey().flatMap { key in
+                let water = call.context[resolution: ActorWaterResolution.self]
+                guard let answer = water.isInDangerousWater(key) else {
+                    return .failure(.unavailableActorState)
+                }
+                return .success(ConditionFunctions.isTrue(answer))
+            }
+        })
         // A summon or a raised corpse while its effect runs, as the `Actor` native answers.
         registry.register(ConditionFunction(index: 700, name: "IsCommandedActor") { call in
             call.actorState().map { ConditionFunctions.isTrue($0.isCommanded) }

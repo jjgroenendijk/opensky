@@ -3,6 +3,7 @@
 // idles, and tells the scripts. See docs/skyrim/world/furniture.md.
 
 import Foundation
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 import simd
@@ -22,9 +23,11 @@ public protocol FurnitureWorld: AnyObject {
     func furnitureOwnerAllows(_ actor: ReferenceKey, _ furniture: ReferenceKey) -> Bool
     /// Sets the actor on the seat, starts its entry idle, and tells the scripts.
     func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy)
-    /// Tells the scripts, and with `playsExit` starts the exit idle. Without it the
-    /// actor's graph already left its furniture state.
-    func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool)
+    /// Tells the scripts, and starts the idle of `exit`. With nil the actor's graph
+    /// already left its furniture state.
+    func placeStanding(
+        _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, exit: FurnitureExit?
+    )
     /// Whether the actor's exit idle still loads; it stays on the seat until it plays.
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool
     /// The root motion of the entry or exit clip the actor plays now, if it has one.
@@ -155,11 +158,11 @@ public final class FurnitureCoordinator {
     /// Frees every seat the actor holds or reserved and starts its exit. `advance` carries
     /// it out of the seat.
     @discardableResult
-    public func stand(_ actor: ReferenceKey) -> Bool {
+    public func stand(_ actor: ReferenceKey, exit: FurnitureExit = .normal) -> Bool {
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
         keep(occupancy.seat, for: actor)
-        world?.placeStanding(actor, from: occupancy, playsExit: true)
+        world?.placeStanding(actor, from: occupancy, exit: exit)
         // Getting up places nothing: the actor stays where the idle's root motion left it.
         if let moved {
             world?.finishStanding(actor, at: moved)
@@ -178,7 +181,7 @@ public final class FurnitureCoordinator {
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
         keep(occupancy.seat, for: actor)
-        world?.placeStanding(actor, from: occupancy, playsExit: false)
+        world?.placeStanding(actor, from: occupancy, exit: nil)
         world?.finishStanding(actor, at: moved ?? occupancy.seat.seat.seatedPose)
         return true
     }
@@ -250,6 +253,11 @@ public final class FurnitureCoordinator {
     /// Whether an exit clip still carries the actor, so nothing else should move it.
     public func isLeavingSeat(_ actor: ReferenceKey) -> Bool {
         exits[actor] != nil
+    }
+
+    /// Whether an idle played over the seat moved the actor's root off it.
+    public func isDisplaced(_ actor: ReferenceKey) -> Bool {
+        displaced[actor] != nil
     }
 
     /// Forgets the actor's seat and reservations without standing it up, for an actor

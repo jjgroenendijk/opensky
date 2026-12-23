@@ -58,13 +58,22 @@ extension RagdollPlayerFallAdapter {
         game.mapWorld.settingTexts(PlayerDeathText.self)
     }
 
+    /// `IsBleedingOut` reads this for the player as for any actor.
+    private func setPlayerBleedingOut(_ bleedsOut: Bool?) {
+        game.scripts.bridge?.updateScriptedState(of: .player) {
+            $0.setFlag(ScriptedStateName.bleedingOut, bleedsOut)
+        }
+    }
+
     private func run(_ command: PlayerDeathCommand) {
         switch command {
         case .enterBleedout:
+            setPlayerBleedingOut(true)
             game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStart)
             game.hud.showNotification(deathTexts[.bleedingOut])
             game.scripts.runtime?.queueEnterBleedout(actor: .player)
         case let .leaveBleedout(restoreHealth):
+            setPlayerBleedingOut(nil)
             if restoreHealth {
                 recovery.restoreHealthShare(1, of: .player)
             }

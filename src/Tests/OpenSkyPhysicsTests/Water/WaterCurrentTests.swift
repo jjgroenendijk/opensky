@@ -1,5 +1,6 @@
 // Current lists, water boxes, and the current's push on an actor.
 
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 @testable import OpenSkyPhysics
@@ -142,5 +143,23 @@ struct WaterCurrentTests {
         var fish = swimmer
         fish.race = WaterPushRace(strongCurrent: 3.75, isSwimOnly: true)
         #expect(WaterCurrentPush.velocity(current: strong, actor: fish) == .zero)
+    }
+
+    /// A placed water makes the actor wet, but the flag comes from the actor's own cell.
+    @Test func theCellOfThePointDecidesTheDanger() throws {
+        let box = try #require(WaterVolume(
+            transform: MatrixMath.translation([4096, 100, 0]), halfExtents: [2000, 50, 100],
+            surface: 100, currents: [], isDangerous: true
+        ))
+        var wet = WaterVolumeSet(volumes: [box])
+        wet.cell = [0, 0]
+        var hot = WaterVolumeSet.empty
+        hot.cell = [1, 0]
+        hot.isDangerousCell = true
+        let safe = try #require([wet, hot].water(at: [4000, 100, 0]))
+        let harmful = try #require([wet, hot].water(at: [4200, 100, 0]))
+        #expect(!safe.endangers(feet: 0, height: 128))
+        #expect(harmful.endangers(feet: 0, height: 128))
+        #expect(!harmful.endangers(feet: 99, height: 128))
     }
 }

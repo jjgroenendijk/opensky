@@ -13,6 +13,7 @@ public protocol ActorWorldPort: AnyObject {
     func isInCombat(_ key: ReferenceKey) -> Bool
     /// Whether an NPC moves in its sneak stance; the player's comes from its walk.
     func isSneaking(_ key: ReferenceKey) -> Bool
+    func isSprinting(_ key: ReferenceKey) -> Bool
     func nearestActorValueHolder() -> ActorValueHolder?
     func regeneratingHolders() -> [ActorValueHolder]
 }
