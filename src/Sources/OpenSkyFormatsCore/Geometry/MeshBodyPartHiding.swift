@@ -37,6 +37,7 @@ nonisolated extension MeshSkinning {
             skinToBoneMatrices: skinToBoneMatrices, bodyParts: parts, boneSpheres: boneSpheres
         )
         skin.boneParents = boneParents
+        skin.treeBones = treeBones
         return skin
     }
 }

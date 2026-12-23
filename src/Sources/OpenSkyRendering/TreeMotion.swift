@@ -1,10 +1,30 @@
 // How a tree's leaves and bones move, from its TREE `CNAM`.
 // See docs/skyrim/world/trees.md#the-games-tree-motion.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import simd
 
-/// `DrawUniforms.treeBoneAmplitude` and `treeBoneFrequency` of one draw.
-public typealias TreeBoneUniforms = (amplitude: SIMD4<Float>, frequency: SIMD4<Float>)
+/// `DrawUniforms.treeBoneAmplitude`, `treeBoneFrequency`, and the xyz of `treeBoneShare` of
+/// one draw.
+nonisolated public struct TreeBoneUniforms: Equatable, Sendable {
+    public static let still = Self(amplitude: .zero, frequency: .zero, center: .zero)
+
+    public var amplitude: SIMD4<Float>
+    public var frequency: SIMD4<Float>
+    public var center: SIMD3<Float>
+
+    public init(amplitude: SIMD4<Float>, frequency: SIMD4<Float>, center: SIMD3<Float>) {
+        self.amplitude = amplitude
+        self.frequency = frequency
+        self.center = center
+    }
+
+    /// `treeBoneShare`, with the frame's level of detail per unit of distance in w.
+    func share(detailPerUnit: Float) -> SIMD4<Float> {
+        SIMD4(center, detailPerUnit)
+    }
+}
 
 nonisolated public struct TreeMotion: Equatable, Sendable {
     public var leafAmplitude: Float
@@ -13,6 +33,8 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
     public var boneAmplitude: SIMD3<Float>
     /// Front, back, and side frequency of the bones.
     public var boneFrequency: SIMD3<Float>
+    /// The centre of the tree's world bounds in the frame of the mesh that is drawn.
+    public var boundsCenter = SIMD3<Float>.zero
 
     public init(
         leafAmplitude: Float, leafFrequency: Float,
@@ -32,13 +54,25 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
         boneFrequency = data.boneFrequency
     }
 
-    /// `DrawUniforms.treeBoneAmplitude` and `treeBoneFrequency` for a skinned draw: w 1
-    /// when the bones move. A tree whose amplitudes are all 0 keeps its bones still.
-    public static func boneUniforms(
-        _ motion: TreeMotion?, skinned: Bool
-    ) -> TreeBoneUniforms {
-        guard skinned, let motion, motion.boneAmplitude != .zero else { return (.zero, .zero) }
-        return (SIMD4(motion.boneAmplitude, 1), SIMD4(motion.boneFrequency, 0))
+    /// The bone motion of a draw whose tree lists `movingBones` bones. A tree whose
+    /// amplitudes are all 0 keeps its bones still.
+    public static func boneUniforms(_ motion: TreeMotion?, movingBones: Int) -> TreeBoneUniforms {
+        guard movingBones > 0, let motion, motion.boneAmplitude != .zero else { return .still }
+        return TreeBoneUniforms(
+            amplitude: SIMD4(motion.boneAmplitude, Float(movingBones)),
+            frequency: SIMD4(motion.boneFrequency, 0),
+            center: motion.boundsCenter
+        )
+    }
+
+    /// The motion for a mesh placed by `modelMatrix` in a tree with world bounds `bounds`.
+    func centred(on bounds: ModelBounds?, modelMatrix: float4x4) -> TreeMotion {
+        guard let bounds else { return self }
+        let center = modelMatrix.inverse * SIMD4(bounds.centre, 1)
+        guard center.x.isFinite, center.y.isFinite, center.z.isFinite else { return self }
+        var motion = self
+        motion.boundsCenter = SIMD3(center.x, center.y, center.z)
+        return motion
     }
 
     /// `DrawUniforms.windMotion` for one draw: x 1 when the leaves move by the tree's

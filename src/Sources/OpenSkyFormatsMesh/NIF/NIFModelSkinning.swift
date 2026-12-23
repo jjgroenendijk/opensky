@@ -181,6 +181,9 @@ nonisolated extension NIFFile.Flattener {
         skinning.boneParents = Self.boneParents(
             boneRefs: instance.boneRefs, parents: hierarchy.parents
         )
+        skinning.treeBones = treeNode.map {
+            Self.treeBones(boneRefs: instance.boneRefs, moving: $0.movingBoneRefs)
+        }
         return skinning
     }
 
@@ -203,6 +206,17 @@ nonisolated extension NIFFile.Flattener {
             }
             return -1
         }
+    }
+
+    /// Where each bone of the skin stands in the tree's list of moving bones.
+    static func treeBones(boneRefs: [Int32], moving: [Int32]) -> MeshTreeBones {
+        MeshTreeBones(
+            ranks: boneRefs.map { reference in
+                guard reference >= 0 else { return -1 }
+                return moving.firstIndex(of: reference).map(Int32.init) ?? -1
+            },
+            movingCount: Int32(moving.count)
+        )
     }
 
     /// The triangles in partition order with each partition's body part, when every

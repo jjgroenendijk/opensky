@@ -70,7 +70,8 @@ vertex StaticVertexOut skinnedMeshVertex(
     const device float4 *bonePivots [[buffer(BufferIndexBonePivots)]])
 {
     const device InstanceTransform &instance = instances[instanceID];
-    bool bonesMove = draw.treeBoneAmplitude.w > 0.0;
+    uint moving = treeMovingBones(
+        draw.treeBoneAmplitude, draw.treeBoneShare, instance.modelMatrix, frame.cameraPosition);
     float4 skinPosition = 0.0;
     float3 skinNormal = 0.0;
     float3x3 skinBasis = float3x3(0.0);
@@ -81,10 +82,10 @@ vertex StaticVertexOut skinnedMeshVertex(
         float4 bonePosition = bone * float4(in.position, 1.0);
         float3 boneNormal = (bone * float4(in.normal, 0.0)).xyz;
         float3x3 boneBasis = upper3x3(bone);
-        if (bonesMove && weight > 0.0) {
+        if (moving > 0 && weight > 0.0) {
             float3 moved = bonePosition.xyz;
             float3x3 turn = treeBoneChain(
-                index, moved, bonePivots, instance.modelMatrix, draw.treeBoneAmplitude,
+                index, moved, bonePivots, moving, instance.modelMatrix, draw.treeBoneAmplitude,
                 draw.treeBoneFrequency, frame.treeWind.z);
             bonePosition.xyz = moved;
             boneNormal = turn * boneNormal;

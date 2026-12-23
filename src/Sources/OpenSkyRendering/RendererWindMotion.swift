@@ -48,7 +48,9 @@ extension Renderer {
         let leaves = TreeMotion.uniform(
             motion, windWeighted: group.material.drawState.windWeighted
         ) != .zero
-        let bones = TreeMotion.boneUniforms(motion, skinned: group.mesh.isSkinned).amplitude.w > 0
+        let bones = TreeMotion.boneUniforms(
+            motion, movingBones: group.mesh.movingTreeBones
+        ) != .still
         guard
             upscale.collectsMotionDraws, upscale.objectMotionEnabled, let list = state.cullList,
             group.mesh.billboard == nil, !group.isMoving,

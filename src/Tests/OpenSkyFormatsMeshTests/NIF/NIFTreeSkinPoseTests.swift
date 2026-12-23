@@ -18,7 +18,10 @@ struct NIFTreeSkinPoseTests {
     private func model(rootType: String) throws -> Model {
         var root = NIFFixture.niNode(children: [1, 2])
         if rootType == "BSTreeNode" {
-            root.append(Data(count: 8))
+            // One fixed bone, block 6, then the moving bones: blocks 7 and 1.
+            for value in [1, 6, 2, 7, 1] as [UInt32] {
+                root.appendUInt32(value)
+            }
         }
         let blocks: [NIFFixture.Block] = [
             .init(rootType, root),
@@ -55,6 +58,27 @@ struct NIFTreeSkinPoseTests {
 
         #expect(mesh.positions == Self.positions.map { $0 - SIMD3(20, 0, 0) })
         #expect(simd_distance(skinning.bindPoseMatrices[0].columns.3, SIMD4(0, 0, 0, 1)) < 1e-5)
+    }
+
+    /// The skin's only bone is the second of the tree's two moving bones.
+    @Test func treeBonesKnowTheirPlaceInTheListOfMovingBones() throws {
+        let skinning = try #require(try model(rootType: "BSTreeNode").meshes.first?.skinning)
+
+        #expect(skinning.treeBones == MeshTreeBones(ranks: [1], movingCount: 2))
+        #expect(skinning.treeBoneLink(of: 0) == 4096 * 2)
+    }
+
+    @Test func aBoneOutsideTheMovingListHasNoRank() {
+        let bones = NIFFile.Flattener.treeBones(boneRefs: [4, -1, 9], moving: [9, 5, 9])
+        #expect(bones == MeshTreeBones(ranks: [-1, -1, 0], movingCount: 3))
+    }
+
+    @Test func aBoneLinkHoldsTheParentAndTheRank() throws {
+        var skinning = try #require(try model(rootType: "NiNode").meshes.first?.skinning)
+        #expect(skinning.treeBones == nil)
+        skinning.boneParents = [-1, 0, 1]
+        skinning.treeBones = MeshTreeBones(ranks: [-1, 0, 2], movingCount: 3)
+        #expect((0 ..< 4).map(skinning.treeBoneLink) == [0, 4096 + 1, 4096 * 3 + 2, 0])
     }
 
     @Test func otherRootKeepsTheStoredPositions() throws {

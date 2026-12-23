@@ -49,6 +49,12 @@ struct ReferenceFadeTests {
         #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal) == 1)
         #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal / 2) == 0.5)
         #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: .nan) == 1)
+        // At 5 a tree 1800 units away has a level of detail of 0.05.
+        let objects = ReferenceFadeDistances(actors: 0, items: 0, objects: 5)
+        #expect(abs(objects.treeDetailPerUnit(cameraFactor: 1) * 1800 - 0.05) < 1.0e-6)
+        #expect(abs(objects.treeDetailPerUnit(cameraFactor: 1.25) * 1440 - 0.05) < 1.0e-6)
+        #expect(abs(ReferenceFadeDistances.off.treeDetailPerUnit(cameraFactor: 3) * 1800 - 0.05)
+            < 1.0e-6)
         let bounds = ReferenceFadeBounds(
             lower: lower, upper: upper, viewer: SIMD3(1000, 0, 0), cameraFactor: 0.5
         )

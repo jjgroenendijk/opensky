@@ -59,6 +59,12 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         return fovYRadians / cameraFactorFieldOfView
     }
 
+    /// A tree's level of detail value for each unit between the camera and the tree
+    /// (docs/skyrim/world/trees.md#bones).
+    public func treeDetailPerUnit(cameraFactor: Float) -> Float {
+        (objects > 0 ? cameraFactor / objects : 0.2) / 7200
+    }
+
     public var isOn: Bool {
         actors > 0 || items > 0 || objects > 0
     }

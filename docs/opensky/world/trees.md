@@ -20,7 +20,14 @@ neighbouring trees do not move together. The weather's wind moves no tree.
 The skinned vertex shader turns each bone of a skinned tree by the game's rule, about the
 bone's origin in the bind pose, and then turns it with each bone it hangs from, nearest first, so a
 branch follows its parent as in the game. The cell build reads each bone's parent from the mesh's
-node tree: the nearest node above it that is also a bone of the skin. OpenSky's own choices:
+node tree: the nearest node above it that is also a bone of the skin.
+
+Only the first bones of the tree's second bone list turn, by the
+[tree's level of detail](../../skyrim/world/trees.md#bones). The shader works out that number for
+each tree from the camera, the field of view and the object fade-out multiplier. The shadow pass
+takes the same camera, so a shadow and its tree move the same bones.
+
+OpenSky's own choices:
 
 - A bone's direction is the flat direction from the tree's origin to its pivot. A bone on
   the trunk's axis counts as pointing along the wind. The turn axes are in the tree's frame, not
@@ -41,4 +48,5 @@ so a swaying branch carries its own motion.
 
 `state frame` shows `treeWind`: the tree `clock` beside the `animationTime`, which runs ahead of
 it after long frames, the `leafDampenStart` and `leafDampenEnd` distances, the fixed `boneWind`
-direction, and `bonesMove`.
+direction, `bonesMove`, and `boneDetailPerUnit`: the tree's level of detail value per unit of
+distance to the camera.

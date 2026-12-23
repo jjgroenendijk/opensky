@@ -503,10 +503,14 @@ typedef struct
     /// Tree leaves: x 1 on the tree's clock, y unused, z leaf amplitude, w leaf frequency.
     /// A w above 0 marks the vertex alpha as the leaf's wind weight (docs/skyrim/world/trees.md).
     vector_float4 windMotion;
-    /// Skinned tree bones: x front, y back, z side amplitude in radians, w 1 when they move.
+    /// Skinned tree bones: x front, y back, z side amplitude in radians, w the length of the
+    /// tree's list of moving bones, 0 when none moves.
     vector_float4 treeBoneAmplitude;
     /// Skinned tree bones: x front, y back, z side frequency, w unused.
     vector_float4 treeBoneFrequency;
+    /// Skinned tree bones: xyz the centre of the tree's bounds in the mesh's frame, w its
+    /// level of detail value per unit of distance to the camera.
+    vector_float4 treeBoneShare;
     /// A rigid shape below an NiBillboardNode: xyz the node's position in the shape's
     /// frame, w its BillboardMode plus 1, or 0 for none (docs/opensky/rendering/scene-drawing.md).
     vector_float4 billboardPivot;
@@ -569,25 +573,9 @@ typedef struct
     float baseSpecularPower;
 } TerrainDrawUniforms;
 
-/// Per-draw slot for the sun-shadow depth pre-pass; fits one 256-byte uniform
-/// ring slot. modelMatrix is for the terrain caster; static and skinned
-/// casters use the instance/bone path. uv and alphaThreshold drive the
-/// alpha-test discard.
-typedef struct
-{
-    matrix_float4x4 lightViewProjection;
-    matrix_float4x4 modelMatrix;
-    vector_float2 uvOffset;
-    vector_float2 uvScale;
-    float alphaThreshold;
-    /// As DrawUniforms.treeBoneAmplitude: w 1 when the bones move.
-    vector_float4 treeBoneAmplitude;
-    /// As DrawUniforms.treeBoneFrequency, with the tree clock in w.
-    vector_float4 treeBoneFrequency;
-} ShadowDrawUniforms;
-
 #include "CullingShaderTypes.h"
 #include "GrassShaderTypes.h"
+#include "ShadowShaderTypes.h"
 #include "WaterShaderTypes.h"
 #include "EffectShaderTypes.h"
 #include "ScreenShaderTypes.h"

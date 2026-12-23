@@ -37,7 +37,7 @@ struct RendererShadowTests {
         let device = try #require(ShadowSceneFixture.device)
         let scene = try ShadowSceneFixture.cullingScene(device: device)
         let group = try #require(scene.opaque.first)
-        #expect(group.treeBones.amplitude == .zero)
+        #expect(group.treeBones == .still)
     }
 
     @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))

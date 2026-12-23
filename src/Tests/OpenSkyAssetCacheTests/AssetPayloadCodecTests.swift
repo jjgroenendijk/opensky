@@ -26,6 +26,7 @@ struct AssetPayloadCodecTests {
             boneSpheres: [SIMD4(1, 2, 3, 40), SIMD4(0, 0, 0, 5)]
         )
         skinning.boneParents = [-1, 0]
+        skinning.treeBones = MeshTreeBones(ranks: [-1, 0], movingCount: 3)
         let mesh = Mesh(
             name: "Body", transform: MatrixMath.translation(SIMD3(4, 5, 6)),
             positions: [SIMD3(0, 0, 0), SIMD3(1, 0, 0), SIMD3(0, 1, 0.1)],
@@ -107,6 +108,7 @@ struct AssetPayloadCodecTests {
             #expect(left.skinning?.bodyParts == right.skinning?.bodyParts)
             #expect(left.skinning?.boneSpheres == right.skinning?.boneSpheres)
             #expect(left.skinning?.boneParents == right.skinning?.boneParents)
+            #expect(left.skinning?.treeBones == right.skinning?.treeBones)
         }
     }
 

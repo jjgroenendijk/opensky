@@ -159,6 +159,8 @@ nonisolated public final class RenderMesh: Sendable {
     /// Each bone's bind pivot, a float4 per bone, for the tree bone motion; nil without a
     /// skinning palette.
     public let bonePivotBuffer: (any MTLBuffer)?
+    /// See `MeshTreeBones.movingCount`; 0 for a mesh that is not a tree's skin.
+    public let movingTreeBones: Int
     private let skinningPalette: SkinningPalette?
     /// Written on the main actor after the build queue hands the mesh over.
     private let boneMatrices: Mutex<[float4x4]>
@@ -229,6 +231,7 @@ nonisolated public final class RenderMesh: Sendable {
         skinningBuffer = skinBuffers.attributes
         boneMatrixBuffer = skinBuffers.matrices
         bonePivotBuffer = skinBuffers.pivots
+        movingTreeBones = Int(mesh.skinning?.treeBones?.movingCount ?? 0)
         skinningPalette = skinBuffers.palette
         boneMatrices = Mutex(mesh.skinning?.bindPoseMatrices ?? [])
         localTransform = mesh.transform
@@ -255,6 +258,7 @@ nonisolated public final class RenderMesh: Sendable {
         skinningBuffer = nil
         boneMatrixBuffer = nil
         bonePivotBuffer = nil
+        movingTreeBones = 0
         skinningPalette = nil
         boneMatrices = Mutex([])
         localTransform = layout.transform
@@ -295,6 +299,7 @@ nonisolated public final class RenderMesh: Sendable {
         skinningBuffer = source.skinningBuffer
         self.boneMatrixBuffer = boneMatrixBuffer
         bonePivotBuffer = source.bonePivotBuffer
+        movingTreeBones = source.movingTreeBones
         skinningPalette = palette
         boneMatrices = Mutex(palette.bindPoseMatrices)
         localTransform = source.localTransform
@@ -354,12 +359,9 @@ nonisolated public final class RenderMesh: Sendable {
             )
         }
         let palette = SkinningPalette(skinning)
-        // w holds the bone's parent index plus 1, 0 for none, so a tree branch turns with
-        // the bone it hangs from.
         let pivots = palette.map { palette in
             palette.bindBonePivots.enumerated().map { index, pivot in
-                let parent = index < skinning.boneParents.count ? skinning.boneParents[index] : -1
-                return SIMD4<Float>(pivot, Float(parent + 1))
+                SIMD4<Float>(pivot, skinning.treeBoneLink(of: index))
             }
         }
         let pivotBuffer = pivots.flatMap { values in

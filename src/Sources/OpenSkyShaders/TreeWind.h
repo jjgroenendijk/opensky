@@ -107,13 +107,25 @@ static inline float3x3 treeBoneTurn(
     return treeAxisRotation(up, side) * treeAxisRotation(normalize(cross(up, wind)), bend);
 }
 
+/// How many bones of the tree's list move, the first ones: `amplitude.w` is the length of the
+/// list, `share` the draw's treeBoneShare.
+static inline uint treeMovingBones(
+    float4 amplitude, float4 share, float4x4 model, float3 camera)
+{
+    float3 center = (model * float4(share.xyz, 1.0)).xyz;
+    float detail = distance(center, camera) * share.w;
+    return uint(amplitude.w * clamp((0.15 - detail) * 10.0, 0.0, 1.0));
+}
+
 /// A skinned tree's bone `index` turned in the wind, then turned with each bone it hangs from,
-/// as the game turns each bone in its parent's frame. `pivots[i].w` is bone i's parent index
-/// plus 1, 0 for none. Moves `position` and returns the whole turn, for normals.
+/// as the game turns each bone in its parent's frame. `pivots[i].w` is
+/// MeshSkinning.treeBoneLink, and only the bones with a rank below `moving` turn. Moves
+/// `position` and returns the whole turn, for normals.
 static inline float3x3 treeBoneChain(
     uint index,
     thread float3 &position,
     const device float4 *pivots,
+    uint moving,
     float4x4 model,
     float4 amplitude,
     float4 frequency,
@@ -123,13 +135,18 @@ static inline float3x3 treeBoneChain(
     uint bone = index;
     for (uint depth = 0; depth < 16; ++depth) {
         float4 pivot = pivots[bone];
-        float3x3 turn = treeBoneTurn(bone, pivot.xyz, model, amplitude, frequency, time);
-        position = turn * (position - pivot.xyz) + pivot.xyz;
-        total = turn * total;
-        if (pivot.w < 0.5) {
+        uint link = uint(pivot.w);
+        uint rank = link >> 12;
+        if (rank > 0 && rank <= moving) {
+            float3x3 turn = treeBoneTurn(bone, pivot.xyz, model, amplitude, frequency, time);
+            position = turn * (position - pivot.xyz) + pivot.xyz;
+            total = turn * total;
+        }
+        uint parent = link & 4095;
+        if (parent == 0) {
             break;
         }
-        bone = uint(pivot.w) - 1;
+        bone = parent - 1;
     }
     return total;
 }

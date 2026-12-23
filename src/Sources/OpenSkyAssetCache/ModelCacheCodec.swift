@@ -240,6 +240,11 @@ nonisolated public enum ModelCacheCodec {
         }
         out.array(skinning.boneSpheres)
         out.array(skinning.boneParents)
+        out.bool(skinning.treeBones != nil)
+        if let bones = skinning.treeBones {
+            out.array(bones.ranks)
+            out.int(Int(bones.movingCount))
+        }
     }
 
     private static func mesh(_ input: inout CachePayloadReader) throws -> Mesh {
@@ -281,6 +286,12 @@ nonisolated extension ModelCacheCodec {
             bodyParts: bodyParts(&input), boneSpheres: input.array(SIMD4<Float>.self)
         )
         skinning.boneParents = try input.array(Int32.self)
+        if try input.bool() {
+            let ranks = try input.array(Int32.self)
+            skinning.treeBones = try MeshTreeBones(
+                ranks: ranks, movingCount: Int32(clamping: input.int())
+            )
+        }
         return skinning
     }
 }
