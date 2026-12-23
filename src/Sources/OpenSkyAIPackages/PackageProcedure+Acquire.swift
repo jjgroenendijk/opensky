@@ -86,13 +86,13 @@ nonisolated extension PackageProcedureMachine {
         return acquire(from: targetIndex + 1)
     }
 
-    /// The next thing the actor may take, else the same walk again.
+    /// The next thing the actor may take, else the same walk again after the blocked wait.
     mutating func acquireAfterBlockedWalk() -> [PackageProcedureCommand] {
-        let (index, goal) = (targetIndex, lastGoal)
+        let index = targetIndex
         let commands = acquire(from: targetIndex + 1)
         guard state == .failed else { return commands }
         targetIndex = index
-        state = goal.map { .rewalking($0) } ?? .waiting
+        state = .blocked(untilHours: nil)
         return []
     }
 }

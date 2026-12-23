@@ -35,8 +35,10 @@ nonisolated enum PackageProcedureState: Equatable, Sendable {
     case sandboxing(SandboxActivity)
     /// A sandboxing actor outside its place gets up, and then goes back.
     case leavingPlace
-    /// A patrol walk that gave up asks for a walk to the same point on the next update.
+    /// A walk that gave up is asked for again on the next update, to the same point.
     case rewalking(SIMD3<Float>)
+    /// The blocked wait after a walk that gave up. The first clock sets its end, in game hours.
+    case blocked(untilHours: Double?)
     case complete
     case failed
 }
@@ -264,6 +266,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var pursued: ReferenceKey?
     /// The inventory item an Eat procedure used up.
     var takenFood: FormID?
+    /// Seconds since the last walk was asked for.
+    var walkSeconds: Float = 0
     var sandbox = SandboxProgress()
     var place = PackagePlaceProgress()
 
@@ -392,6 +396,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     mutating func move(to point: SIMD3<Float>) -> [PackageProcedureCommand] {
         state = .moving
         lastGoal = point
+        walkSeconds = 0
         return [.move(to: point)]
     }
 
@@ -416,24 +421,16 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             state = .waiting
             return []
         }
-        if kind == .forceGreet || kind == .activate {
-            // A blocked walk fails neither, so the walk is asked for again.
-            state = lastGoal.map { .rewalking($0) } ?? .waiting
-            return []
-        }
         if kind == .acquire {
             return acquireAfterBlockedWalk()
         }
-        if kind == .patrol {
-            state = setup.staticPathing ? .waiting : .rewalking(patrolGoal)
-            return []
-        }
-        state = .failed
+        state = stateAfterFailedWalk
         return []
     }
 
     private mutating func handleTick(_ delta: Float) -> [PackageProcedureCommand] {
         guardSeconds += delta
+        walkSeconds += delta
         switch state {
         case let .idleStop(remaining):
             guard remaining - delta <= 0 else {

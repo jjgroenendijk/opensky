@@ -35,8 +35,26 @@ struct PackageScheduleTreeTests {
         #expect(world.stops == [Self.guardKey])
     }
 
-    @Test func aWalkThatGaveUpStartsAgainAfterTheWait() throws {
+    /// The blocked wait is 0.02 game hours, 72 game seconds, and the step goes on after it.
+    @Test func aTravelAsksAgainAfterTheBlockedWait() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x610)
+        coordinator.advance()
+        coordinator.movementSettled(actor: Self.guardKey, reason: .giveUp)
+        coordinator.advance(by: 0.1)
+        let start = GameClock(hour: 9).totalGameSeconds
+        world.packageClock = GameClock(totalGameSeconds: start + 60)
+        coordinator.advance(by: 3)
+        #expect(world.moves.count == 1)
+        world.packageClock = GameClock(totalGameSeconds: start + 80)
+        coordinator.advance(by: 1)
+        #expect(world.moves.count == 2)
+        #expect(world.scriptEvents == [.begin], "the package did not start again")
+        #expect(coordinator.readout(for: Self.guardKey)?.editorID == "GoToWork")
+    }
+
+    /// A kind without a known rule fails, and its tree starts again.
+    @Test func aWalkThatGaveUpStartsAgainAfterTheWait() throws {
+        let (coordinator, world) = try Self.coordinator(base: 0x615)
         coordinator.advance()
         coordinator.movementSettled(actor: Self.guardKey, reason: .giveUp)
         coordinator.advance(by: 4)
@@ -213,6 +231,9 @@ struct PackageScheduleTreeTests {
             PackageRuntimeFixture.package(
                 id: 0x114, editorID: "Loiter", procedureNames: ["Sandbox"], dataInputs: place
             ),
+            PackageRuntimeFixture.package(
+                id: 0x116, editorID: "Stroll", procedureNames: ["Wander"], dataInputs: place
+            ),
             checkedWalk(place: place)
         ]
         let actors: [UInt32: ActorBase] = try [
@@ -220,7 +241,8 @@ struct PackageScheduleTreeTests {
             0x611: PackageRuntimeFixture.actorBase(id: 0x611, packages: [0x112, 0x111]),
             0x612: PackageRuntimeFixture.actorBase(id: 0x612, packages: [0x113, 0x111]),
             0x613: PackageRuntimeFixture.actorBase(id: 0x613, packages: [0x114]),
-            0x614: PackageRuntimeFixture.actorBase(id: 0x614, packages: [0x115])
+            0x614: PackageRuntimeFixture.actorBase(id: 0x614, packages: [0x115]),
+            0x615: PackageRuntimeFixture.actorBase(id: 0x615, packages: [0x116])
         ]
         let world = FakePackageWorld()
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: base)]

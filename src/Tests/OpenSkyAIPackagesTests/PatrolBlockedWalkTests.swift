@@ -33,15 +33,6 @@ struct PatrolBlockedWalkTests {
         _ = machine.handle(.movementFailed)
         #expect(machine.handle(.tick(0.1)) == [.move(to: SIMD3(100, 0, 0))])
     }
-
-    @Test func aBlockedTravelStillFails() {
-        var machine = PackageProcedureMachine(
-            kind: .travel, center: SIMD3(100, 0, 0), radius: 0, seed: 1
-        )
-        _ = machine.start()
-        _ = machine.handle(.movementFailed)
-        #expect(machine.state == .failed)
-    }
 }
 
 @MainActor

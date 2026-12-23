@@ -127,7 +127,8 @@ extension PackageCoordinator {
                 {
                     host.step(actor, with: .seated, leaf: leaf)
                 }
-                if machine?.isSandbox == true, let hours {
+                let live = host.executions[actor]?.runner.running[leaf]?.machine
+                if machine?.isSandbox == true || live?.isBlocked == true, let hours {
                     let feet = world?.packageActorPosition(actor)
                     host.step(actor, with: .clock(hours: hours, feet: feet), leaf: leaf)
                 }
