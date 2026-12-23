@@ -128,6 +128,10 @@ struct MenuWorldScreensTests {
             #expect(cover.pointLightCount == LoadingScreenScene.lights.count)
             #expect(cover.hasLighting)
         }
+        host.fakeLoadingScreens.isCovering = true
+        menus.showTitleBackdrop(false)
+        #expect(renderer.loadingCovers.count == 2, "the loading screen's scene stays")
+        host.fakeLoadingScreens.isCovering = false
         menus.showTitleBackdrop(false)
         #expect(renderer.loadingCovers.last?.placements == nil)
         #expect(!menus.titleBackdrop.isPlaced)

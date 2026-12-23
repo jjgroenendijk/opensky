@@ -201,6 +201,7 @@ final class GameViewController: NSViewController, GameWindowContent {
             parts: GameSessionScopeFactories.init(scope:)
         )
         self.session = session
+        session.titleSequence.frameClock.smoothing = frameTimeSmoothing
         sessionStart.measure(.systems) {
             session.start()
         }

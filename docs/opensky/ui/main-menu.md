@@ -62,10 +62,12 @@ where the player stands.
 `ShowTitleSequenceMenu` loads the movie on the renderer's overlay layer, because the HUD holds the
 main layer. `StartTitleSequence` plays the clip it names, matched without case, and
 `HideTitleSequenceMenu` removes the movie. A clip asked for while the movie still loads plays once
-it is up. A book or level-up menu that opens meanwhile takes the overlay layer, and the titles do
-not come back. The movie's contract was read with `openskycli swf action-list --movie titles.swf`
-and checked with `openskycli swf movie-probe`. `openskycli game debug titles show`, then `debug
-titles Sequence1`, drives the same hooks, and `state menu` shows `titles`.
+it is up. The movie moves on by a smoothed frame clock of its own, capped as the world's is, so
+the titles last longer on a machine that cannot keep up. A book or level-up menu that opens
+meanwhile takes the overlay layer, and the titles do not come back. The movie's contract was read
+with `openskycli swf action-list --movie titles.swf` and checked with `openskycli swf
+movie-probe`. `openskycli game debug titles show`, then `debug titles Sequence1`, drives the same
+hooks, and `state menu` shows `titles`.
 
 The `MQ101` aliases that name unique actors fill from the location records ([quest
 state](../quests/state.md), "What does not fill yet").
@@ -145,11 +147,14 @@ The calls were read with the action disassembler.
 | `PrepSaveGameScreenshot` | Paints the save's picture, then calls `ScreenshotReady` |
 | `IsOKtoLoad` | Calls `ConfirmOKToLoad` |
 | `LoadGame` | Loads the save |
+| `DeleteSave` | Deletes the save, reads the list again, then calls `OnDeleteSaveUISanityCheck` |
 
 - Characters are sorted by their newest save. A save with no readable name is under
   `Unknown`.
 - The save thumbnail is scaled to the picture by nearest pixel. A save without one shows grey.
 - The menu opens after the save list is read.
+- The Ready Weapon key and the gamepad's X button send X to the movie, as in the System menu. An
+  imported Skyrim save is never deleted.
 - The movie advances once per frame at its own frame rate, at most 4 movie frames per
   frame. A CLIK row press and a state change need these frames.
 - OpenSky selects row 0 after a fill, so Accept works at once.
