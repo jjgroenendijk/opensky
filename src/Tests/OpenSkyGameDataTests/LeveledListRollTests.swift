@@ -158,9 +158,9 @@ struct LeveledListRollTests {
         let cell = CellSceneLocation.interior(FormID(0x77))
         try roller.placements.record(cell: cell, zone: Self.zone(minimum: 8, maximum: 0))
         let chest = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x900)
-        #expect(roller.roll(for: chest, base: nil, cell: cell, frozenLevel: nil)
+        #expect(roller.roll(for: chest, base: nil, cell: cell, frozen: nil)
             .encounterLevel == 8)
-        #expect(roller.roll(for: chest, base: nil, cell: nil, frozenLevel: nil).encounterLevel == 2)
+        #expect(roller.roll(for: chest, base: nil, cell: nil, frozen: nil).encounterLevel == 2)
     }
 
     /// Two placed references of one base roll by their own keys, and a frozen level
@@ -172,17 +172,22 @@ struct LeveledListRollTests {
         let picks = Set((0 ..< 8).compactMap { id in
             roller.actorEntry(list, roll: roller.roll(
                 for: .plugin(name: "skyrim.esm", objectID: 0xA00 + id), base: base, cell: nil,
-                frozenLevel: nil
+                frozen: nil
             ))?.reference
         })
         #expect(picks.count > 1)
 
         let bandit = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xB00)
         let levels = try Self.list(entries: [(1, 0x10), (20, 0x20)])
-        let frozen = roller.roll(for: bandit, base: base, cell: nil, frozenLevel: 5)
+        let frozen = roller.roll(
+            for: bandit,
+            base: base,
+            cell: nil,
+            frozen: FrozenLeveledRoll(playerLevel: 5)
+        )
         #expect(frozen.playerLevel == 5)
         #expect(roller.actorEntry(levels, roll: frozen)?.reference == FormID(0x10))
-        let live = roller.roll(for: bandit, base: base, cell: nil, frozenLevel: nil)
+        let live = roller.roll(for: bandit, base: base, cell: nil, frozen: nil)
         #expect(roller.actorEntry(levels, roll: live)?.reference == FormID(0x20))
     }
 
@@ -201,7 +206,7 @@ struct LeveledListRollTests {
             reference: key,
             LeveledActorPlacement(zone: Self.zone(minimum: 12, maximum: 0), difficulty: .hard)
         )
-        let roll = roller.roll(for: key, base: base, cell: nil, frozenLevel: nil)
+        let roll = roller.roll(for: key, base: base, cell: nil, frozen: nil)
         #expect(roll.encounterLevel == 12)
         #expect(roll.difficulty == .hard)
         #expect(roller.roll(forActor: base).encounterLevel == 5)

@@ -94,8 +94,9 @@ enum GameSessionScopeCellReset {
         }
     }
 
-    /// Freezes the level of each new or reset reference that rolls a leveled list. A
-    /// reset one rolls again at a level its cell was not built with, so the cell rebuilds.
+    /// Freezes the picks of each new or reset reference that rolls a leveled list, an actor
+    /// a script placed in a loaded cell included. A reset one rolls again at a level its cell
+    /// was not built with, so the cell rebuilds.
     private static func registerLeveledRolls(
         store: WorldStateStore, provider: WorldDataStores, streamer: CellStreamer,
         resetKeys: @escaping () -> [ReferenceKey]
@@ -103,10 +104,17 @@ enum GameSessionScopeCellReset {
         guard let baselines = provider.inventoryBaselines else { return }
         let events = streamer.events
         events.onCellAttached.register(.leveledRolls) { [weak store, weak streamer] attachment in
-            guard attachment.isFirstIntegration, let store else { return }
-            let frozen = LeveledRollFreeze.freeze(
-                attachment.scene, level: baselines.leveling.playerLevel.level, in: store
-            ) { baselines.rollsLeveledLists(Self.inventoryOwner(of: $0, baselines: baselines)) }
+            guard let store else { return }
+            let location = attachment.scene.location
+            let frozen = LeveledRollFreeze.freeze(attachment.scene, in: store) { entry, level in
+                baselines.frozenRoll(
+                    of: InventoryHolder(
+                        key: entry.key, owner: Self.inventoryOwner(of: entry, baselines: baselines),
+                        cell: store.delta(for: entry.key)?.cell ?? location
+                    ),
+                    playerLevel: level ?? baselines.leveling.playerLevel.level
+                )
+            }
             guard !Set(frozen).isDisjoint(with: resetKeys()) else { return }
             streamer?.runtimeStates.noteStateMutation(
                 in: attachment.scene.location, sequence: store.nextJournalSequence
@@ -142,7 +150,7 @@ enum GameSessionScopeCellReset {
             cell: store.delta(for: entry.key)?.cell
         )
         return baselines.rerolled(
-            held, of: holder, frozenLevel: store.frozenLeveledLevel(of: entry.key)
+            held, of: holder, frozen: store.frozenLeveledRoll(of: entry.key)
         )
     }
 

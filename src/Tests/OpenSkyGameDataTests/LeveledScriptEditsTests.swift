@@ -42,6 +42,33 @@ struct LeveledScriptEditsTests {
         #expect(roller.roll(forActor: FormID(0x1)).revision > before)
     }
 
+    /// A list a script changes later still answers a placed reference with what it kept
+    /// (docs/skyrim/items/leveled-lists.md#leveled-actors).
+    @Test func aKeptPickIgnoresALaterScriptChange() throws {
+        let edits = LeveledScriptEdits()
+        let roller = LeveledListRoller(scriptEdits: edits)
+        let list = try Self.useAllList()
+        let key = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xB00)
+        let first = roller.roll(for: key, base: nil, cell: nil, frozen: nil)
+        let picks = roller.roll(list, count: 1, by: first)
+        var kept = KeptLeveledPicks()
+        #expect(kept.isEmpty)
+        kept.keep(picks, of: list.formID, count: 1)
+        edits.setAddedEntries([list.formID: [
+            LeveledList.Entry(addedForm: FormID(0x20), level: 1, count: 3)
+        ]])
+        let frozen = roller.roll(
+            for: key, base: nil, cell: nil,
+            frozen: FrozenLeveledRoll(playerLevel: 1, picks: kept)
+        )
+        #expect(roller.roll(list, count: 1, by: frozen) == picks)
+        #expect(roller.actorEntry(list, roll: frozen) == picks.first?.entry)
+        // Another count is another request, and a redraw keeps nothing.
+        #expect(roller.roll(list, count: 2, by: frozen).count == 2)
+        #expect(roller.roll(list, count: 1, by: frozen.redrawn(at: 7)).count == 2)
+        #expect(Set([frozen, frozen, first]).count == 2)
+    }
+
     @Test func aScriptValueOfTheGlobalWinsOverThePluginValue() throws {
         let edits = LeveledScriptEdits()
         let roller = LeveledListRoller(scriptEdits: edits, chanceNoneGlobal: { _ in 0 })

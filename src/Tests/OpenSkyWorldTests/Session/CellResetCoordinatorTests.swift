@@ -224,26 +224,6 @@ struct CellResetCoordinatorTests {
 
     // MARK: - Fixtures
 
-    /// A leveled roll freezes its level once, and a reset clears it so the next attach
-    /// freezes the level of that moment (docs/skyrim/items/leveled-lists.md).
-    @Test func aLeveledRollStaysFrozenUntilTheCellResets() throws {
-        var now = 1000.0
-        let reset = coordinator { now }
-        let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
-        let rolls: (RuntimeReferenceEntry) -> Bool = { $0.key == Self.key(0x10) }
-        #expect(LeveledRollFreeze
-            .freeze(scene, level: 4, in: store, rolls: rolls) == [Self.key(0x10)])
-        #expect(LeveledRollFreeze.freeze(scene, level: 9, in: store, rolls: rolls).isEmpty)
-        #expect(store.frozenLeveledLevel(of: Self.key(0x10)) == 4)
-        #expect(store.frozenLeveledLevel(of: Self.key(0x11)) == nil)
-        reset.cellDetached(Self.cell)
-        now += 240.5
-        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
-        #expect(LeveledRollFreeze
-            .freeze(scene, level: 9, in: store, rolls: rolls) == [Self.key(0x10)])
-        #expect(store.frozenLeveledLevel(of: Self.key(0x10)) == 9)
-    }
-
     private static func key(_ objectID: UInt32) -> ReferenceKey {
         .plugin(name: "skyrim.esm", objectID: objectID)
     }
@@ -332,5 +312,46 @@ extension CellResetCoordinatorTests {
             ResurrectedActor(key: Self.key(0x11), wasDead: true)
         ])
         #expect(reset.takeResurrected().isEmpty)
+    }
+}
+
+/// What a leveled roll keeps until its cell resets.
+extension CellResetCoordinatorTests {
+    /// A leveled roll freezes its level once, and a reset clears it so the next attach
+    /// freezes the level of that moment (docs/skyrim/items/leveled-lists.md).
+    @Test func aLeveledRollStaysFrozenUntilTheCellResets() throws {
+        var now = 1000.0
+        let reset = coordinator { now }
+        let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
+        #expect(freeze(scene, level: 4) == [Self.key(0x10)])
+        #expect(freeze(scene, level: 9).isEmpty)
+        #expect(store.frozenLeveledRoll(of: Self.key(0x10)) == Self.roll(level: 4))
+        #expect(store.frozenLeveledRoll(of: Self.key(0x11)) == nil)
+        reset.cellDetached(Self.cell)
+        now += 240.5
+        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
+        #expect(freeze(scene, level: 9) == [Self.key(0x10)])
+        #expect(store.frozenLeveledRoll(of: Self.key(0x10)) == Self.roll(level: 9))
+    }
+
+    /// A save without the picks gives only the level. The lists then pick at that level, and
+    /// the cell does not rebuild for it.
+    @Test func aSavedLevelWithoutPicksPicksAtThatLevel() throws {
+        let scene = try Self.scene([Self.reference(0x10)])
+        store.set(LeveledRollState(playerLevel: 3), for: Self.key(0x10), in: Self.cell)
+        #expect(freeze(scene, level: 9).isEmpty)
+        #expect(store.frozenLeveledRoll(of: Self.key(0x10)) == Self.roll(level: 3))
+    }
+
+    private func freeze(_ scene: CellScene, level: Int) -> [ReferenceKey] {
+        LeveledRollFreeze.freeze(scene, in: store) { entry, saved in
+            entry.key == Self.key(0x10) ? Self.roll(level: saved ?? level) : nil
+        }
+    }
+
+    private static func roll(level: Int) -> FrozenLeveledRoll {
+        var picks = KeptLeveledPicks()
+        picks.keep([], of: FormID(0x200), count: 1)
+        return FrozenLeveledRoll(playerLevel: level, picks: picks)
     }
 }

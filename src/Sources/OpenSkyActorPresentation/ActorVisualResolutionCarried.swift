@@ -62,7 +62,7 @@ nonisolated extension ActorOutfitResolver {
             items.append(id)
             return
         }
-        for pick in leveling.roll(list, count: count, request: roll.request, seed: roll.seed) {
+        for pick in leveling.roll(list, count: count, by: roll) {
             appendCarried(
                 (pick.entry.reference, pick.count), roll: roll, depth: depth + 1, into: &items
             )

@@ -154,6 +154,12 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumApparatusQualityEntrySize = 12
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).
     static let minimumLeveledRollEntrySize = 12
+    /// Smallest `LVPK` entry: the smallest key and cell (8), the level, and a request count.
+    static let minimumLeveledPicksEntrySize = 16
+    /// Smallest `LVPK` request: the list, the asked count, and a pick count (4 each).
+    static let minimumLeveledPicksRequestSize = 12
+    /// Smallest `LVPK` pick: four numbers (4 each) and the owner flag.
+    static let minimumLeveledPickSize = 17
     /// Smallest `QDNM` entry: the smallest key and cell (8), the message, the quest, and the
     /// run (4 each).
     static let minimumQuestDisplayNameEntrySize = 20

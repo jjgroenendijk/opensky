@@ -55,7 +55,7 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
 
     /// The roll `holder`'s leveled lists take: its own when placed, else its base's.
     public func roll(of holder: InventoryHolder) -> LeveledRoll {
-        baselines.roll(of: holder, frozenLevel: store.frozenLeveledLevel(of: holder.key))
+        baselines.roll(of: holder, frozen: store.frozenLeveledRoll(of: holder.key))
             ?? baselines.leveling.roll(forActor: InventoryBaselineResolver.playerBase)
     }
 
@@ -292,15 +292,15 @@ extension InventoryRuntime {
 }
 
 extension InventoryRuntime {
-    /// `holder`'s plugin inventory, rolled at the level its cell froze.
+    /// `holder`'s plugin inventory, rolled as its cell froze it.
     public func baseline(of holder: InventoryHolder) -> ReferenceInventoryState {
-        let frozenLevel = store.frozenLeveledLevel(of: holder.key)
-        guard let roll = baselines.roll(of: holder, frozenLevel: frozenLevel) else {
-            return pruned(baselines.baseline(of: holder, frozenLevel: frozenLevel), of: holder)
+        let frozen = store.frozenLeveledRoll(of: holder.key)
+        guard let roll = baselines.roll(of: holder, frozen: frozen) else {
+            return pruned(baselines.baseline(of: holder, frozen: frozen), of: holder)
         }
         let key = PlacedBaselineKey(holder: holder.key, owner: holder.owner, roll: roll)
         return pruned(placedBaselines.value(for: key) {
-            baselines.baseline(of: holder, frozenLevel: frozenLevel)
+            baselines.baseline(of: holder, frozen: frozen)
         }, of: holder)
     }
 
@@ -311,7 +311,7 @@ extension InventoryRuntime {
         )
         return plannedCopies.value(for: key) {
             baselines.baselineCopies(
-                of: holder, frozenLevel: store.frozenLeveledLevel(of: holder.key)
+                of: holder, frozen: store.frozenLeveledRoll(of: holder.key)
             )
         }
     }

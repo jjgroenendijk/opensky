@@ -27,7 +27,7 @@ nonisolated public struct LeveledList: Sendable {
 
     /// One LVLO entry: a uint16 level and a uint16 count, each followed by 2 bytes the game
     /// skips; an 8-byte entry counts 1 (docs/skyrim/formats/leveled-lists.md).
-    public struct Entry: Equatable, Sendable {
+    public struct Entry: Hashable, Sendable {
         public let level: UInt16
         public let reference: FormID
         public let count: UInt32
@@ -123,6 +123,17 @@ nonisolated extension LeveledList.Entry {
     /// An entry a script adds with `AddForm`; it has no owner or item health.
     public init(addedForm reference: FormID, level: UInt16, count: UInt32) {
         self.init(level: level, reference: reference, count: count)
+    }
+
+    /// This entry with the `COED` data `owner`, `ownerCondition`, and `condition`.
+    public func owned(
+        by owner: FormID?, ownerCondition: UInt32, condition: Float
+    ) -> LeveledList.Entry {
+        var entry = self
+        entry.owner = owner
+        entry.ownerCondition = ownerCondition
+        entry.condition = condition
+        return entry
     }
 }
 

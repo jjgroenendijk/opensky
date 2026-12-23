@@ -60,9 +60,9 @@ public struct PerkRuntime: PerkAccess {
         worldState.component(PerkState.self, for: holder.key) ?? PerkState()
     }
 
-    /// The level `key`'s leveled rolls froze, which its authored perks follow.
-    public func frozenLeveledLevel(of key: ReferenceKey) -> Int? {
-        worldState.frozenLeveledLevel(of: key)
+    /// What `key`'s leveled rolls froze, which its authored perks follow.
+    public func frozenLeveledRoll(of key: ReferenceKey) -> FrozenLeveledRoll? {
+        worldState.frozenLeveledRoll(of: key)
     }
 
     /// The store's restore count: a restore drops the perks a seed wrote.

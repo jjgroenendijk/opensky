@@ -96,7 +96,7 @@ public final class PerkCoordinator {
             baselines.baseline(
                 for: holder.subject,
                 roll: baselines.templates.leveling.roll(
-                    of: holder, frozenLevel: runtime.frozenLeveledLevel(of: holder.key)
+                    of: holder, frozen: runtime.frozenLeveledRoll(of: holder.key)
                 )
             ),
             fromPlugin: pluginName, to: holder

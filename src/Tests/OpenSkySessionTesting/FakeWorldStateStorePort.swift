@@ -17,8 +17,8 @@ nonisolated public final class FakeWorldStateStorePort: WorldStateStorePort {
     public var deltaRevision: UInt64 = 0
     public var derivedCalls: [AnyObject] = []
     public var derivedResult: Any?
-    public var frozenLeveledLevelCalls: [ReferenceKey] = []
-    public var frozenLeveledLevelResult: Int?
+    public var frozenLeveledRollCalls: [ReferenceKey] = []
+    public var frozenLeveledRollResult: FrozenLeveledRoll?
     public var incrementMiscStatCalls: [(name: String, amount: Int32)] = []
     public var incrementMiscStatResult = false
     public var journalEntries: [WorldStateJournalEntry] = []
@@ -128,9 +128,9 @@ nonisolated extension FakeWorldStateStorePort {
         return result
     }
 
-    public func frozenLeveledLevel(of key: ReferenceKey) -> Int? {
-        frozenLeveledLevelCalls.append(key)
-        return frozenLeveledLevelResult
+    public func frozenLeveledRoll(of key: ReferenceKey) -> FrozenLeveledRoll? {
+        frozenLeveledRollCalls.append(key)
+        return frozenLeveledRollResult
     }
 
     @discardableResult

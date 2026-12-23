@@ -53,11 +53,11 @@ public struct ActorValueRuntime: ActorValueAccess {
         }
     }
 
-    /// A placed actor's roll, at the level its cell froze.
+    /// A placed actor's roll, as its cell froze it.
     public func leveledRoll(of holder: ActorValueHolder, base: FormID) -> LeveledRoll {
         baselines.leveling.roll(
             for: holder.key, base: base, cell: holder.cell,
-            frozenLevel: store.frozenLeveledLevel(of: holder.key)
+            frozen: store.frozenLeveledRoll(of: holder.key)
         )
     }
 

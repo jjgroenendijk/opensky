@@ -13,6 +13,8 @@ nonisolated struct SaveLeveledRollEntry: Equatable, Sendable {
     let key: ReferenceKey
     let cell: CellSceneLocation?
     let playerLevel: Int
+    /// Read from `LVPK`; empty in an `LVRL` entry.
+    var picks = KeptLeveledPicks()
 }
 
 nonisolated enum OpenSkySaveLeveledRollWriter {
@@ -66,6 +68,6 @@ nonisolated extension SaveLeveledRollEntry: SaveDeltaComponentEntry {
     }
 
     var deltaComponent: WorldStateComponentValue? {
-        LeveledRollState(playerLevel: playerLevel).erased
+        LeveledRollState(playerLevel: playerLevel, picks: picks).erased
     }
 }

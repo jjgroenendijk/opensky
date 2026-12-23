@@ -13,7 +13,7 @@ public protocol WorldStateStorePort: AnyObject {
     func delta(for key: ReferenceKey) -> ReferenceStateDelta?
     var deltaRevision: UInt64 { get }
     func derived<Value>(_ type: Value.Type, from source: AnyObject, build: () -> Value) -> Value
-    func frozenLeveledLevel(of key: ReferenceKey) -> Int?
+    func frozenLeveledRoll(of key: ReferenceKey) -> FrozenLeveledRoll?
     @discardableResult func incrementMiscStat(_ name: String, by amount: Int32) -> Bool
     var journalEntries: [WorldStateJournalEntry] { get }
     func leveledRoll(

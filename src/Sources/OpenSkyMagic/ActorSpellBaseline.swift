@@ -102,7 +102,7 @@ nonisolated public struct ActorSpellBaselineResolver: Sendable {
             let list = templates.leveledSpells[id.rawValue],
             !visiting.contains(id.rawValue)
         else { return [id] }
-        let picks = templates.leveling.roll(list, count: 1, request: roll.request, seed: roll.seed)
+        let picks = templates.leveling.roll(list, count: 1, by: roll)
         return picks.flatMap {
             expand(
                 $0.entry.reference, roll: roll,
