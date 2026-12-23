@@ -95,6 +95,9 @@ What an unload of the cell does to a call that waits:
 not wait, and returns whether the animation started. `TranslateTo` on a reference with no 3D or no
 cell gives an error and `OnTranslationFailed`.
 
+A call that waits for a quest to start or stop has no time limit ([calls while a quest is
+stopping](../quests/start-and-stop.md#calls-while-a-quest-is-stopping)).
+
 **`Delete()` during the wait.** The waiting function goes on. The instance ends only when the game
 really destroys the reference. Then its registrations end, its object and array variables become
 `None`, and its numbers and strings keep their values. Later calls on the object fail. A persistent

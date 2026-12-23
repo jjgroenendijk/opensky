@@ -127,6 +127,26 @@ Each entry is a `uint32` type, a `uint32` length, and that many bytes.
 | 6 | Weather | The first six `refID`s (climate, weather, previous weather, two unnamed, region weather) and three `float32`s (hour, start, transition). The rest is undocumented |
 | 1001 | Papyrus | [ESS Papyrus](ess-papyrus.md) |
 
+### Story manager tables
+
+Read from the game's save code.
+
+Table 107 holds, in this order:
+
+1. The priority events, the other waiting events, the starting quests, the running quests, and the
+   stopping quests. Each list starts with a `uint32` count, and a quest is a `refID`.
+2. The pending fragments: a `vsval` count of quests, then for each a `refID`, a `vsval` count, and
+   pairs of a `uint32` stage and a `uint32` log entry number.
+3. One byte: the [start-game pass](../quests/story-manager.md#start-game-pass) of the new game is
+   done.
+
+Table 111 holds a `uint32` for the next event number, a `vsval` count, and the events that have not
+reached the queue.
+
+An event is a `uint32` number, the `uint32` event code, a `uint32` count of members, and per member
+a `uint32` type and a value. Types 0 (reference), 1 (form), 2 (location), and 4 (keyword) have a
+`refID`; type 3 is a 4-byte number. A saved reference or form that no longer exists becomes empty.
+
 ## Confirmed on real data
 
 22 saves of the game, all header version 12, form version 78, and LZ4, show:

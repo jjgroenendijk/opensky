@@ -76,6 +76,9 @@ A script that sets a shut-down stage with `SetStage` only runs the log entries o
 quest goes on until a script calls `Stop()`. At that stop the
 stage is already done, so it is skipped, and the other shut-down stages still run.
 
+A fragment of a start-up or shut-down stage holds up the end of a start or a stop, whoever set the
+stage ([stopping a quest](start-and-stop.md#stopping-a-quest)).
+
 The instance data is the text a quest keeps for one run: the copies of its text globals
 ([text replacement](../ui/journal.md#text-replacement)) and the objects its aliases stored for
 `<Alias=...>` tags. The last stop deletes it. A stage with `0x08` keeps it for that stop, and

@@ -65,6 +65,16 @@ a time waits like this, and the other entries wait behind it.
 - A waiting fill of a script start keeps its place.
 - During a cell change or a loading move the queue runs with no budget. A fill that waits at that
   moment is thrown away, and its search starts again.
+- A save does not keep how far a waiting fill got. After the load it starts again from the first
+  alias, because its request is still first in the queue.
+
+### In a save
+
+A save keeps the entries of both lines in order, with their event data. It also keeps the events
+that have not reached the queue, the lists of starting, running, and stopping quests, the pending
+fragments of each quest, and the scripts that wait for a start, a stage, or a story event
+([the tables](../formats/ess.md#story-manager-tables)). After the load the queue goes on, and each
+script most likely gets its normal answer.
 
 ## The phases of a start
 
@@ -125,7 +135,7 @@ On a quest that is stopped or runs:
 | `Start()` on a "Run Once" quest that has run | `false` at once; nothing is queued. A quest counts as run once its aliases have filled and it runs |
 | `Start()` on a quest with an `ENAM` | `false` at once, with the log error "attempting to start event scoped quest outside of story manager". `SetStage()` on such a stopped quest does the same |
 | `Start()` otherwise | Waits; `true` when the quest runs, `false` when a required alias does not fill. The quest's story manager conditions are not checked |
-| `SetStage()` on a stopped quest | Queues the start; the log adds " (quest will be started first)". The stage is set when the quest runs, in the same frame, after the start-up stages. The call returns once that stage's fragments have finished, or `false` when the start fails |
+| `SetStage()` on a stopped quest | Queues the start; the log adds " (quest will be started first)". The stage is set when the quest runs, in the same frame, after the start-up stages. The call returns once that stage's fragments have finished, or `false` when the start fails. On a "Run Once" quest that has run it returns `false` at once |
 
 `SetStage()` also answers `false` when the stage does not exist, when it is done and the quest
 does not allow repeated stages, and when the stage has no log entries; the stage is still
@@ -169,8 +179,11 @@ update later.
 1. **At the next quest update**, also while a menu pauses the game, every shut-down stage that is
    not done runs, in stage order. A done one runs again only when the quest allows repeated stages.
    Each is marked done at once.
-2. **When all pending fragments have finished**, also start-up ones, the stop ends. With no
-   fragments this is the same update; otherwise it is the first update after the last one.
+2. **When all pending fragments have finished**, the stop ends. With no fragments this is the
+   same update; otherwise it is the first update after the last one. Only the fragments of stages
+   flagged start-up or shut-down are pending. It does not matter who set the stage: a script's
+   `SetStage()` on a flagged stage of a running quest counts too. A fragment of another stage
+   does not hold up the stop.
 3. **The end** goes in this order:
    - the quest's scenes stop;
    - its reservations end;
@@ -205,12 +218,14 @@ releases the quest's hold on it, for "create at" and "create in" alike:
 | Call | What happens |
 | --- | --- |
 | `Start()` | Waits until the stop has ended, then returns `true`. See below |
-| `SetStage()` | The same wait and the same `true`, and the stage is not set. With an `ENAM`, the error and `false` at once |
+| `SetStage()` | The same wait and the same `true`, and the stage is not set |
+| `Start()` or `SetStage()` on a quest with an `ENAM` | The error, and `false` at once |
+| `Start()` or `SetStage()` on a "Run Once" quest | `false` at once; nothing is queued |
 | `Stop()` | Nothing |
 | `Reset()` | Clears stages, objectives, completed, and failed at once. For a start-game quest it also begins a start, but the ending stop clears the running mark again, and the quest shuts down once more |
 | A story event | The walk skips the quest |
 
-`Start()` right after `Stop()` always returns `true`, but the quest does not always start. In one
+A `Start()` that waits returns `true`, but the quest does not always start. In one
 frame of the running game the order is: scripts, then the start requests, then the starts and stops,
 then new requests go into the queue.
 
@@ -220,7 +235,17 @@ then new requests go into the queue.
 - **A shut-down fragment still runs**, and `Start()` is called in frame K. The fragments of the
   shut-down stages start one frame after those stages at the earliest. The queue reads the request
   in frame K+1. When the stop has not ended by the end of frame K, the request is dropped. The stop
-  ends later, and `Start()` returns `true` without a start.
+  ends later, and `Start()` returns `true` without a start. There is one exception. When no alias
+  of the quest is filled and no event started it, the game tries the fill again. If a required
+  alias fails, `Start()` returns `false`; if the fill works, the request is still dropped.
+
+**A pending fragment must not call `Start()` or `SetStage()` on its own stopping quest.** The stop
+waits for the fragment, and the fragment waits for the stop. Neither wait has a time limit, so the
+call never returns. The quest stays stopping with its aliases filled, and a `Start()` from another
+script most likely waits for ever too. The same happens in a start-up fragment that first calls
+`Stop()`, and in a function of another script that the fragment waits for. Only the cases above
+that answer at once, and the failed second fill, end it. A fragment of a stage without the start-up
+or shut-down flag is safe, and so is an event handler or a timer.
 
 The console start does not wait for a stop. A console stop and start in one frame start the quest at
 once, and the shut-down stages of the stopped run never run. A "Run Once" quest does not start

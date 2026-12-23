@@ -319,8 +319,11 @@ which topic responses load at once ([start-game quest lists](../formats/seq.md))
   it, so the pass never runs again in that game.
 - **After a load.** A second pass visits every start-game quest. It skips a quest that the save
   has a "quest flags changed" record for, and one that is in the story manager's start, run, or
-  stop lists. Every other start-game quest fills once and starts. This starts the quests of a
-  plugin added after the save, and tries again a quest whose fill failed before, once per load.
+  stop lists. Every other start-game quest fills once and starts, in data order, with no time
+  budget and with the reserved rule on. This starts the quests of a plugin added after the save,
+  and tries again a quest whose fill failed before, once per load. A quest that ran in the save
+  has such a record, so a plugin update that adds the flag to it does not start it. This pass has
+  no mark: it runs at the end of every load. The start-up stages follow in the next quest update.
 
 The install has 443 such quests, 299 of them in `Skyrim.esm`. None has an `ENAM`.
 `CWSharedCombatInfos` has bit `0x0001` without `0x0010`, and it counts.
@@ -335,3 +338,6 @@ and it does not wait until the quest runs. A failed fill writes nothing. A fill 
 The reset wait and "do all before repeating" read this time. For the walk, "Run Once" means that
 this node has a start time for the quest. The walk does not read the quest's own mark that it has
 run. That mark stops `Start()`, the console start, and the next-quest start.
+
+The save also keeps the waiting events and starts, and the quests that start, run, or stop
+([in a save](start-and-stop.md#in-a-save)).
