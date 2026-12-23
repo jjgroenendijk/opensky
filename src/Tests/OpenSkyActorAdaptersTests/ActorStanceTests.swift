@@ -18,5 +18,7 @@ struct ActorStanceTests {
         graphs.isSneakingResult = false
         #expect(!actors.isSneaking(key))
         #expect(graphs.isSneakingCalls == [key, key])
+        graphs.isSprintingResult = true
+        #expect(actors.isSprinting(key))
     }
 }

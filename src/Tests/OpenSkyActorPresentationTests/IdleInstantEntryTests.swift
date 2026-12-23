@@ -69,6 +69,15 @@ struct IdleInstantEntryTests {
         #expect(seated.furniture == Self.perch)
     }
 
+    /// The idle does not ask for `IsExitingInstant`, so it would carry the actor out of a
+    /// seat it already left.
+    @Test func anInstantExitPlaysNoOrdinaryExitIdle() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        #expect(idles.leaveFurniture(Self.dragon, exit: .instant) == nil)
+        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToStand)
+    }
+
     @Test func withoutAnActivateIdleTheActorIsNotSeated() throws {
         let idles = try idles(activateIdle: false)
         #expect(!idles.enterFurnitureInstantly(Self.dragon, use: Self.use))

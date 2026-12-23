@@ -79,6 +79,13 @@ struct TalkTargetingTests {
         #expect(InteractionAction.talk.defaultLabel == "Talk to")
     }
 
+    @Test func onlyAnActivatorAContainerAndADoorHaveAnOpenState() {
+        let actions: [InteractionAction] = [
+            .activate, .open, .search, .harvest, .use, .take, .talk
+        ]
+        #expect(actions.filter(\.hasOpenState) == [.activate, .open, .search])
+    }
+
     @Test func theRaceAndTeammateDecideTalkOrPickpocket() {
         func rule(sneaking: Bool, follows: Bool = false, pockets: Bool = true, talk: Bool = true)
             -> TalkActivationRule

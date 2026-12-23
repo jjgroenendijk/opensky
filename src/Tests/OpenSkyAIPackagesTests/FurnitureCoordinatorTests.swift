@@ -297,7 +297,9 @@ struct FurnitureCoordinatorTests {
         world.motions[farmer] = nil
         furniture.advance()
         #expect(world.moved[farmer] == moved, "the clip's end holds the actor where it left it")
+        #expect(furniture.isDisplaced(farmer))
         furniture.stand(farmer)
+        #expect(!furniture.isDisplaced(farmer))
         #expect(world.stoodAt[farmer] == moved.root)
         #expect(!furniture.isLeavingSeat(farmer))
         #expect(furniture.displaced[farmer] == nil)

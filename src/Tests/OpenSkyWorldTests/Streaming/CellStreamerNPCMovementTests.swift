@@ -225,6 +225,8 @@ struct CellStreamerNPCMovementTests {
             == .zero)
         #expect(streamer.actors.navmeshTilt(of: Self.actor, at: SIMD3(9e5, 9e5, 0), heading: 0)
             == .zero)
+        let meshes = [FormID(0x200), FormID(0x100)]
+        #expect(streamer.loadedNavmesh(among: meshes, at: SIMD3(30, 30, 0)) == FormID(0x100))
         streamer.actors.adjustTilt(
             of: Self.actor,
             adding: SIMD2(0.1, 0.2),
