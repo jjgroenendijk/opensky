@@ -101,6 +101,8 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     var offscreenTimescale: Float { get }
     /// A reading of milliseconds spent since the call, for the frame budget.
     func offscreenStopwatch() -> () -> Double
+    /// Brings back each dead persistent actor whose respawn time passed.
+    func respawnOffscreenActors(gameSeconds: Double)
     /// The process level of an actor no loaded cell holds: Middle-low or Low.
     func offscreenLevel(of actor: OffscreenActor) -> AIProcessLevel
 }
@@ -109,6 +111,8 @@ extension OffscreenScheduleWorld {
     public var offscreenTimescale: Float {
         GameClock.defaultTimescale
     }
+
+    public func respawnOffscreenActors(gameSeconds _: Double) {}
 
     /// A session without a clock never runs over its budget.
     public func offscreenStopwatch() -> () -> Double {

@@ -63,6 +63,7 @@ final class FakePackageWorld: PackageWorld {
     var offscreenMiddleLow: Set<ReferenceKey> = []
     /// What the stopwatch of a pass reads, in milliseconds.
     var offscreenSpent: Double = 0
+    private(set) var respawnPasses: [Double] = []
     private(set) var offscreenMoves: [(actor: ReferenceKey, place: OffscreenPlace)] = []
     static let stall = OffscreenPlace(
         location: .exterior(CellCoordinate(x: 40, y: -24)), worldspace: "RiftenWorld",
@@ -343,6 +344,10 @@ extension FakePackageWorld {
 }
 
 extension FakePackageWorld: OffscreenScheduleWorld {
+    func respawnOffscreenActors(gameSeconds: Double) {
+        respawnPasses.append(gameSeconds)
+    }
+
     func offscreenActors() -> [OffscreenActor] {
         offscreenActorList
     }

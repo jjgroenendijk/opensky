@@ -23,6 +23,18 @@ public final class OffscreenHomeCache {
     var listed: Set<ReferenceKey> = []
     /// The place of each "in cell" location, by cell.
     var cellPlaces: [FormID: OffscreenPlace?] = [:]
+    /// The worldspace whose persistent cell each worldspace uses.
+    var persistentWorlds: [String: String] = [:]
+    /// The CELL a dead actor lies in, and where that was looked up.
+    var bodyCells: [ReferenceKey: BodyCell] = [:]
+    /// Whether each dead actor's zone never resets.
+    var neverResets: [ReferenceKey: Bool] = [:]
+
+    struct BodyCell {
+        let location: CellSceneLocation
+        let worldspace: String?
+        let cell: FormID?
+    }
 
     public init() {}
 }
@@ -162,7 +174,7 @@ public struct AIOffscreenScheduleAdapter {
             .actorLeft((actor, leaving.base), cell: cell, doors: doors, staying: staying)
     }
 
-    private func roster() -> [ReferenceKey] {
+    func roster() -> [ReferenceKey] {
         if let roster = cache.roster {
             return roster
         }

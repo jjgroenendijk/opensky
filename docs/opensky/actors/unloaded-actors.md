@@ -34,6 +34,17 @@ The running package goes along when an actor changes between loaded and unloaded
 in its other version. A patrol keeps its marker, a Wait its time, and an Activate its count, and no
 package fragment runs again.
 
+## Respawn by time
+
+Each pass of the low level first tests the dead actors
+([the rules](../../skyrim/actors/timed-respawn.md)). It covers the same persistent placed actors.
+OpenSky keeps no hour for each actor. It uses the hour at which the player left the cell the body
+lies in ([cell reset](../world/cell-reset.md#when-a-cell-resets)). An actor whose cell has no hour
+comes back at once. An actor in a cell that a script flagged for a reset waits for that reset.
+
+Outdoors the persistent cell of the last worldspace counts as loaded, also while the player is in
+an interior. The streamer keeps the name of that worldspace.
+
 ## Placement
 
 A new game, a Wait, and a Sleep put every such actor straight at the place of its package, one in

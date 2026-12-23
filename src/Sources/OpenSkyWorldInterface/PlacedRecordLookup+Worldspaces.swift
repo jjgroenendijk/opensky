@@ -3,7 +3,8 @@
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyWorldState
+public import OpenSkyGameData
+public import OpenSkyWorldState
 
 /// Every worldspace by editor ID and FormID, and the parent each one names.
 nonisolated public struct WorldspaceTree: Sendable {
@@ -99,6 +100,52 @@ nonisolated extension PlacedRecordLookup {
         guard let link, let found = index.record(withFormID: link), found.record.type == "ECZN"
         else { return nil }
         return attempt { try found.decode(EncounterZone.init(record:)) }
+    }
+
+    /// Whether the zone of a placed actor, of its editor cell, or of that cell's worldspace has
+    /// the "Never Resets" flag.
+    public func isInZoneThatNeverResets(_ actor: RuntimeReferenceEntry) -> Bool {
+        guard let placed = actor.placedActor else { return false }
+        var links = [placed.details.links["XEZN"]]
+        if let world = worldFormID(holding: actor.formID) {
+            let square = CellCoordinate(containing: placed.placement.position)
+            links.append(index.gridCell(ofWorld: world, at: square)?.encounterZone)
+            links.append(worldspaceRecord(world)?.encounterZone)
+        } else {
+            links.append(cellFormID(holding: actor.formID).flatMap(cellRecord)?.encounterZone)
+        }
+        return links.contains { link in
+            guard
+                let link, let found = index.record(withFormID: link), found.record.type == "ECZN"
+            else { return false }
+            let zone = attempt { try found.decode(EncounterZone.init(record:)) }
+            return zone?.flags.contains(.neverResets) == true
+        }
+    }
+
+    /// The CELL record at `location`; `worldspace` is the editor ID of an exterior one's world.
+    public func cellFormID(at location: CellSceneLocation, worldspace: String?) -> FormID? {
+        switch location {
+        case let .interior(cell): cell
+        case let .exterior(square):
+            worldspace.flatMap { self.worldspace(editorID: $0) }
+                .flatMap { index.gridCell(ofWorld: $0.formID, at: square)?.formID }
+        }
+    }
+
+    /// The worldspace whose persistent cell `world` uses: itself, or its parent while the
+    /// "use sky cell" flag is set.
+    public func persistentCellWorld(of world: String) -> String {
+        var current = world
+        var visited: Set<String> = [world]
+        while
+            let record = worldspace(editorID: current), record.parentFlags.contains(.useSkyCell),
+            let parent = record.parent.flatMap(worldspaceRecord)?.editorID,
+            visited.insert(parent).inserted
+        {
+            current = parent
+        }
+        return current
     }
 
     private func encounterZone(aroundRecord formID: FormID, at position: SIMD3<Float>) -> FormID? {
