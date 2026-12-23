@@ -30,6 +30,12 @@ extension PapyrusWorldRuntime.FragmentRuns {
             return []
         }
         let target = PapyrusInstanceKey(reference: key, scriptName: fragment.scriptName)
+        if phase == .end {
+            world.lineEndFragments = world.lineEndFragments.filter {
+                isFragmentRunning($0.key, functionName: $0.value)
+            }
+            world.lineEndFragments[target] = fragment.functionName
+        }
         if
             world.instancesByKey[target] == nil,
             world.lifecycle.scriptsLoading([fragment.scriptName])
@@ -110,6 +116,12 @@ extension PapyrusWorldRuntime.FragmentRuns {
             || world.eventQueue.contains {
                 $0.target == target && $0.functionName == functionName
             }
+    }
+
+    /// The end step of a spoken line lasts until its End script has returned
+    /// (docs/skyrim/world/interaction.md#the-use-of-an-actor).
+    var isLineEndRunning: Bool {
+        world.lineEndFragments.contains { isFragmentRunning($0.key, functionName: $0.value) }
     }
 
     /// Response result scripts holding a live instance.

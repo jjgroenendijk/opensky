@@ -248,7 +248,7 @@ In order:
 | It is dead | Its inventory opens |
 | The player sneaks, and it is no teammate and not commanded by the player | Pickpocket. An NPC that already caught the player refuses, with `sNoPickPocketAgain` |
 | It cannot talk | Nothing. The use counts as a success |
-| It is a [mount](#mounting) | The player mounts it |
+| It is a [mount](riding.md#the-use-key-on-a-mount) | The player mounts it |
 | It is hostile, and it is no guard | Combat starts |
 | It is alive, and at least 87.5 % of it is under water | Nothing. The use counts as a success |
 | Any other case | The talk opens |
@@ -326,23 +326,6 @@ These are silent:
   bound".
 
 A failed harvest has its own sound, the default object `HVFS`.
-
-### Mounting
-
-Mounting comes after all the actor checks, so `OnActivate` is sent first. A horse skips the
-pickpocket step and the fleeing refusal, and one that fights can still be mounted. All of these must
-hold:
-
-- The target has the mount keyword, is alive, does not fly, and has no rider.
-- It is not in bleedout or a similar state.
-- The player is not getting on or off already.
-- The player is within 3000 units.
-- A dragon also needs the perk entry point and a worldspace that allows it.
-
-A seated player only stands up, also from the half states of getting in or out. The use is dropped,
-and the player must use the mount again. The checks above come first, so when one of them fails, the
-player stays seated. A failed try is silent. The theft of a mount is reported when the
-player has finished getting on.
 
 ### What the game never shows
 

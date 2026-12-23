@@ -36,7 +36,34 @@ struct ActivationRefusalRuleTests {
         #expect(actor { $0.isBleedingOut = true } == .nothing)
         #expect(actor { $0.isChangingSeat = true } == .nothing)
         #expect(actor { $0.isReanimated = true } == .refusedUse)
-        #expect(actor { $0.isCommandedByAnother = true } == .refusedUse)
+        #expect(actor { $0.isCommanded = true } == .refusedUse)
+        #expect(actor { $0.isFading = true } == .refusedUse)
+        #expect(actor { $0.lineEndRuns = true } == .refusedUse)
+    }
+
+    /// The End script of a line comes before the scene, and a commander before the fight, so
+    /// a summon that fights is refused and not silent. A mount passes the commander test.
+    @Test func theRefusalsComeInTheOrderOfTheGame() {
+        let lineEnd = actor {
+            $0.lineEndRuns = true
+            $0.sceneBlocks = true
+        }
+        #expect(lineEnd == .refusedUse)
+        let inScene = actor {
+            $0.sceneBlocks = true
+            $0.isCommanded = true
+        }
+        #expect(inScene == .notice("This person is busy."))
+        let summon = actor {
+            $0.isCommanded = true
+            $0.isInCombat = true
+        }
+        #expect(summon == .refusedUse)
+        let mount = actor {
+            $0.isCommanded = true
+            $0.isMount = true
+        }
+        #expect(mount == nil)
     }
 
     @Test func anActorThatFleesFromThePlayersGroupDoesNothing() {

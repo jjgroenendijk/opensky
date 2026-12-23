@@ -9,6 +9,10 @@ public import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 
 extension PapyrusWorldStateBridge {
+    public var isLineEndRunning: Bool {
+        world?.fragmentRuns.isLineEndRunning == true
+    }
+
     /// The dialogue and scene fragment dispatcher. A class, because the dialogue
     /// runtime holds its dispatcher as an object; weak, because the bridge owns it.
     public final class Fragments: DialogueFragmentDispatching, SceneFragmentDispatching {

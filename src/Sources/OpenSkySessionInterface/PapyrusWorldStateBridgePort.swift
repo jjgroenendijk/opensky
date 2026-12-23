@@ -101,6 +101,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
         actor: ReferenceKey
     ) -> Bool
     var perkFragments: any PapyrusPerkFragmentRunning { get }
+    /// The End script of a spoken line, of any actor, is queued or not over yet.
+    var isLineEndRunning: Bool { get }
     func scriptedState(of key: ReferenceKey) -> ScriptedReferenceState
     /// Whether the test for the player's highest detection leaves `actor` out.
     func isOffStealthMeter(_ actor: ReferenceKey) -> Bool

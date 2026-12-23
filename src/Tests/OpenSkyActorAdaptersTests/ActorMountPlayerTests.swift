@@ -5,6 +5,7 @@ import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyCrimeInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -113,6 +114,36 @@ struct ActorMountPlayerTests {
         #expect(mounts.riddenMountGate(of: Self.actor) == nil, "nothing rides it")
         #expect(!mounts.riddenMountMayStartCombat())
         #expect(mounts.enemyCandidates().isEmpty)
+    }
+
+    /// A seated player only gets up for a mount, also while it still gets out of the seat
+    /// (docs/skyrim/world/riding.md#the-use-key-on-a-mount).
+    @Test func aSeatedPlayerGetsUpAndDoesNotMount() {
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(key: Self.actor, feet: .one)
+        host.fakeMagicWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.actor, subject: .actor(base: FormID(0x50)), cell: nil
+        )
+        host.fakeMagicWorld.actorHasKeywordResult = true
+        host.fakeVehicleWorld.vehicleHasBoneResult = true
+        host.fakeCrime.ownershipVerdictResult = .unowned
+        let mounts = MountWorldAdapter(game: host, stage: nil)
+        host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(
+            seat: PackageSeat(
+                furniture: .generated(9), index: 0,
+                seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+            ),
+            entry: 1
+        )
+        #expect(mounts.mountOnActivation(Self.actor))
+        #expect(host.fakeFurniture.standCalls.map(\.actor) == [.player])
+        host.fakeFurniture.occupancies = [:]
+        host.fakeFurniture.isLeavingSeatResult = true
+        #expect(mounts.mountOnActivation(Self.actor))
+        #expect(host.fakeMounts.mountCalls.isEmpty)
+        host.fakeFurniture.isLeavingSeatResult = false
+        #expect(mounts.mountOnActivation(Self.actor))
+        #expect(host.fakeMounts.mountCalls == [Self.actor])
+        #expect(host.fakeFurniture.standCalls.count == 1)
     }
 
     @Test func onlyALivingActorHasFeet() {
