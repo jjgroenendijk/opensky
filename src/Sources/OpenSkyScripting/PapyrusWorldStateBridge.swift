@@ -31,6 +31,10 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
             world?.scriptsOfTarget = { [weak self] in self?.questScripts.scriptsOfTarget($0) ?? [] }
             world?.advanceQuestStarts = { [weak self] in self?.questScripts.advanceQueuedStarts() }
             world?.finishQuestStartUps = { [weak self] in self?.questScripts.finishQuestStartUps() }
+            world?.awaitStoryEvent = { [weak self] in
+                self?.ports.story?.awaitStoryEvent($0, answer: $1)
+            }
+            world?.advanceQuestPhases = { [weak self] in self?.questScripts.advancePhases() }
         }
     }
 

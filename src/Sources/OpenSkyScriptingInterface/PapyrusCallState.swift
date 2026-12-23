@@ -79,6 +79,8 @@ nonisolated public enum PapyrusSavedWake: Equatable, Sendable {
     case questFragments(quest: ReferenceKey, answer: PapyrusSavedValue)
     /// The queued start of the quest, and then its stage fragments when asked.
     case questStart(quest: ReferenceKey, thenFragments: Bool)
+    /// The walk of the story event with this number.
+    case storyWalk(UInt64)
     /// Something the save does not keep, such as an animation. The call goes on at the
     /// next step with the return type's default.
     case lost
@@ -98,6 +100,10 @@ nonisolated public struct PapyrusCallState: Equatable, Sendable {
     public var resume: PapyrusSavedReturn
     /// Bottom of the stack first.
     public var frames: [PapyrusFrameState]
+    /// The quest fragment the call belongs to.
+    public var fragment: PapyrusFragmentMark?
+    /// The fragments a `SetStage` waits for; nil waits for all of the quest's.
+    public var awaitedTickets: Range<UInt64>?
 
     public init(wake: PapyrusSavedWake, resume: PapyrusSavedReturn, frames: [PapyrusFrameState]) {
         self.wake = wake
@@ -141,17 +147,52 @@ nonisolated public struct PapyrusSavedScript: Equatable, Sendable {
     }
 }
 
+/// A quest fragment that was queued and had not started.
+nonisolated public struct PapyrusSavedFragmentEvent: Equatable, Sendable {
+    public var target: PapyrusInstanceKey
+    public var function: String
+    public var mark: PapyrusFragmentMark
+
+    public init(target: PapyrusInstanceKey, function: String, mark: PapyrusFragmentMark) {
+        self.target = target
+        self.function = function
+        self.mark = mark
+    }
+}
+
+/// The quest a script instance belongs to, so the quest's next start resets it.
+nonisolated public struct PapyrusSavedQuestScript: Equatable, Sendable {
+    public var key: PapyrusInstanceKey
+    public var quest: ReferenceKey
+    /// The alias of the script; nil for a script of the quest itself.
+    public var aliasID: UInt32?
+    /// The quest stopped, so the alias script hears no event of its reference.
+    public var isStopped: Bool
+
+    public init(
+        key: PapyrusInstanceKey, quest: ReferenceKey, aliasID: UInt32? = nil,
+        isStopped: Bool = false
+    ) {
+        self.key = key
+        self.quest = quest
+        self.aliasID = aliasID
+        self.isStopped = isStopped
+    }
+}
+
 /// Every saved call, oldest first, with the arrays they and the script variables share.
 nonisolated public struct PapyrusCallSnapshot: Equatable, Sendable {
     public var arrays: [PapyrusSavedArray] = []
     public var calls: [PapyrusCallState] = []
     public var scripts: [PapyrusSavedScript] = []
+    public var fragmentEvents: [PapyrusSavedFragmentEvent] = []
+    public var questScripts: [PapyrusSavedQuestScript] = []
 
     public static let empty = Self()
 
     public init() {}
 
     public var isEmpty: Bool {
-        calls.isEmpty && scripts.isEmpty
+        calls.isEmpty && scripts.isEmpty && fragmentEvents.isEmpty && questScripts.isEmpty
     }
 }

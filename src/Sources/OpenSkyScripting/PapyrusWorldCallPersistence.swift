@@ -29,6 +29,11 @@ extension PapyrusWorldRuntime.Lifecycle {
 
     /// Restores each held call whose scripts are loaded now.
     func resumeHeldCallRestores() {
+        let storyWaits = world.restoredStoryWaits
+        world.restoredStoryWaits = []
+        for ask in storyWaits {
+            ask()
+        }
         guard !world.heldCallRestores.calls.isEmpty else { return }
         let held = world.heldCallRestores
         var waiting: [PapyrusCallState] = []
@@ -65,9 +70,9 @@ extension PapyrusWorldRuntime.Lifecycle {
     /// The wait a restored call starts. A quest wait gets a new token, because the
     /// saved one means nothing in this session.
     private func request(
-        for wake: PapyrusSavedWake, returnType: PapyrusType, arrays: [PapyrusArray]
+        for call: PapyrusCallState, returnType: PapyrusType, arrays: [PapyrusArray]
     ) -> PapyrusNativeSuspension {
-        switch wake {
+        switch call.wake {
         case let .realSeconds(seconds, answer):
             guard let answer else { return .realSeconds(seconds) }
             return .realSecondsAnswering(seconds, runtimeValue(answer, arrays: arrays))
@@ -76,23 +81,38 @@ extension PapyrusWorldRuntime.Lifecycle {
         case let .gameHours(hours):
             return .gameHours(hours)
         case let .questFragments(quest, answer):
-            return questWait(quest, value: runtimeValue(answer, arrays: arrays), start: nil)
+            return questWait(
+                quest, value: runtimeValue(answer, arrays: arrays), start: nil,
+                tickets: call.awaitedTickets
+            )
         case let .questStart(quest, thenFragments):
             return questWait(
                 quest, value: .boolean(true), start: thenFragments ? .thenFragments : .only
             )
+        case let .storyWalk(number):
+            return .external(storyWait(number))
         case .lost:
             return .realSecondsAnswering(0, returnType.defaultValue)
         }
     }
 
+    /// The answer can come at once, before the call is in the scheduler, so it waits for the
+    /// next step.
+    private func storyWait(_ number: UInt64) -> UInt64 {
+        world.questRuns.storyWalkToken { [weak world] answer in
+            world?.restoredStoryWaits.append { world?.awaitStoryEvent?(number, answer) }
+            return number
+        }
+    }
+
     private func questWait(
-        _ quest: ReferenceKey, value: PapyrusValue, start: PapyrusLatentQuestWait.StartWait?
+        _ quest: ReferenceKey, value: PapyrusValue, start: PapyrusLatentQuestWait.StartWait?,
+        tickets: Range<UInt64>? = nil
     ) -> PapyrusNativeSuspension {
         let token = world.nextLatentQuestToken
         world.nextLatentQuestToken &+= 1
         world.latentQuestWaits.append(PapyrusLatentQuestWait(
-            token: token, quest: quest, value: value, start: start
+            token: token, quest: quest, value: value, start: start, tickets: tickets
         ))
         return .external(token)
     }
@@ -135,6 +155,10 @@ struct PapyrusCallSaver {
         state.nativeScript = call.nativeCall.scriptName
         state.nativeFunction = call.nativeCall.functionName
         state.returnType = call.nativeCall.returnType.name
+        state.fragment = world.suspensionTracker.fragment(waiting: call.id)
+        if case let .external(token, nil) = wake {
+            state.awaitedTickets = world.latentQuestWaits.first { $0.token == token }?.tickets
+        }
         return state
     }
 
@@ -177,6 +201,9 @@ struct PapyrusCallSaver {
         case let .external(_, answer?):
             return .realSeconds(0, answer: saved(answer))
         case let .external(token, nil):
+            if let number = world.storyWalkWaits[token] {
+                return .storyWalk(number)
+            }
             guard let wait = world.latentQuestWaits.first(where: { $0.token == token }) else {
                 return .lost
             }
@@ -234,6 +261,14 @@ extension PapyrusWorldRuntime.Lifecycle {
                 }
             }
             snapshot.scripts = saver.savedScripts()
+            snapshot.fragmentEvents = world.eventQueue.compactMap { event in
+                event.fragment.map { mark in
+                    PapyrusSavedFragmentEvent(
+                        target: event.target, function: event.functionName, mark: mark
+                    )
+                }
+            }
+            snapshot.questScripts = world.questRuns.savedQuestScripts()
             // An element is never an array, so the list does not grow in this loop.
             for array in saver.arrays {
                 snapshot.arrays.append(PapyrusSavedArray(
@@ -255,9 +290,30 @@ extension PapyrusWorldRuntime.Lifecycle {
                     elements: array.elements.map { owner.runtimeValue($0, arrays: []) }
                 )
             }
+            world.questRuns.restore(questScripts: snapshot.questScripts)
             restore(scripts: snapshot.scripts, arrays: arrays)
+            restore(fragments: snapshot)
             world.heldCallRestores = PapyrusHeldCallRestores(arrays: arrays, calls: snapshot.calls)
             owner.resumeHeldCallRestores()
+        }
+
+        /// The queued fragments wait again under their saved tickets, so the calls that wait
+        /// for them still do.
+        private func restore(fragments snapshot: PapyrusCallSnapshot) {
+            let world = owner.world
+            for saved in snapshot.fragmentEvents where world.instancesByKey[saved.target] != nil {
+                var event = PapyrusScriptEvent(
+                    target: saved.target, functionName: saved.function, arguments: []
+                )
+                event.fragment = saved.mark
+                world.eventQueue.append(event)
+            }
+            let tickets = snapshot.fragmentEvents.map(\.mark.ticket)
+                + snapshot.calls.compactMap(\.fragment?.ticket)
+                + snapshot.calls.compactMap(\.awaitedTickets?.upperBound)
+            world.nextFragmentTicket = max(
+                world.nextFragmentTicket, tickets.max().map { $0 &+ 1 } ?? 0
+            )
         }
 
         func restoreCall(_ state: PapyrusCallState, arrays: [PapyrusArray]) -> Bool {
@@ -282,12 +338,14 @@ extension PapyrusWorldRuntime.Lifecycle {
             )
             let suspended = interpreter.natives.suspend(
                 call: call,
-                request: owner.request(for: state.wake, returnType: returnType, arrays: arrays),
+                request: owner.request(for: state, returnType: returnType, arrays: arrays),
                 target: state.resume == .root ? .root : .assign(owner.destination(state.resume)),
                 holdsInstance: state.holdsInstance
             )
             if let owner = state.owner {
-                world.suspensionTracker.begin(suspended, instance: owner)
+                world.suspensionTracker.begin(
+                    suspended, instance: owner, fragment: state.fragment
+                )
             }
             world.scheduler.schedule(.suspended(suspended))
             return true

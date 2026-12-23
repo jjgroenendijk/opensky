@@ -45,16 +45,30 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
     /// waits in latent calls included.
     func hasPendingFragments(of quest: ReferenceKey) -> Bool {
         world.lifecycle.hasDeferredWork(forQuest: quest)
-            || world.eventQueue.contains {
-                $0.fragmentTicket != nil && $0.target.reference == quest
-            }
-            || world.suspensionTracker.fragments.contains { $0.instance.reference == quest }
+            || pendingFragments.contains { $0.quest == quest }
+    }
+
+    /// Whether a fragment of a stage flagged start-up or shut-down still runs. Only those
+    /// hold up the end of a start or a stop
+    /// (docs/skyrim/quests/start-and-stop.md#stopping-a-quest).
+    func hasPhaseFragments(of quest: ReferenceKey) -> Bool {
+        world.lifecycle.hasDeferredWork(forQuest: quest)
+            || pendingFragments.contains { $0.mark.holdsPhase && $0.quest == quest }
     }
 
     private func hasPendingFragments(in tickets: Range<UInt64>) -> Bool {
-        guard !tickets.isEmpty else { return false }
-        return world.eventQueue.contains { $0.fragmentTicket.map(tickets.contains) ?? false }
-            || world.suspensionTracker.fragments.contains { tickets.contains($0.ticket) }
+        !tickets.isEmpty && pendingFragments.contains { tickets.contains($0.mark.ticket) }
+    }
+
+    /// The fragments that are queued, that wait in a latent call, or that a load still holds
+    /// because their script loads.
+    private var pendingFragments: [(mark: PapyrusFragmentMark, quest: ReferenceKey)] {
+        world.eventQueue.compactMap { event in event.fragment.map { ($0, event.target.reference) } }
+            + world.suspensionTracker.fragments.map { ($0.mark, $0.instance.reference) }
+            + world.heldCallRestores.calls.compactMap { call in
+                guard let mark = call.fragment, let owner = call.owner else { return nil }
+                return (mark, owner.reference)
+            }
     }
 
     func answerLatentQuestWaits() {
@@ -137,6 +151,44 @@ extension PapyrusWorldRuntime {
         for (sender, names) in animationEventListeners {
             for (name, listeners) in names where listeners.contains(key) {
                 animationEventListeners[sender]?[name]?.remove(key)
+            }
+        }
+    }
+}
+
+extension PapyrusWorldRuntime.QuestScriptRuns {
+    /// The quest of each quest and alias script, so a stopped quest's scripts reset at its
+    /// next start after a load too.
+    func savedQuestScripts() -> [PapyrusSavedQuestScript] {
+        let own = world.questInstanceKeys.sorted().map {
+            PapyrusSavedQuestScript(key: $0, quest: $0.reference)
+        }
+        let aliases = world.questAliasInstanceKeys.sorted { $0.key < $1.key }.flatMap { entry in
+            entry.value.sorted().compactMap { key in
+                world.aliasSlotsByInstance[key].map { slot in
+                    PapyrusSavedQuestScript(
+                        key: key, quest: entry.key, aliasID: slot.aliasID,
+                        isStopped: world.stoppedAliasKeys.contains(key)
+                    )
+                }
+            }
+        }
+        return (own + aliases).filter { world.instancesByKey[$0.key] != nil }
+    }
+
+    func restore(questScripts: [PapyrusSavedQuestScript]) {
+        for saved in questScripts where world.instancesByKey[saved.key] != nil {
+            world.persistentKeys.insert(saved.key)
+            guard let aliasID = saved.aliasID else {
+                world.questInstanceKeys.insert(saved.key)
+                continue
+            }
+            world.questAliasInstanceKeys[saved.quest, default: []].insert(saved.key)
+            world.aliasSlotsByInstance[saved.key] = PapyrusAliasSlot(
+                quest: saved.quest, aliasID: aliasID
+            )
+            if saved.isStopped {
+                world.stoppedAliasKeys.insert(saved.key)
             }
         }
     }

@@ -64,6 +64,17 @@ nonisolated extension OpenSkySaveFormat {
     /// count (4), the instance flag (1), a return tag (1), the instruction index (4), and
     /// a zero slot count (4).
     static let minimumCallFrameSize = 20
+    /// Smallest `SMST` event: the number (8), the code (4), four empty member flags (4), four
+    /// forms (16), and two values (8).
+    static let minimumStoryEventSize = 40
+    /// Smallest `PFRG` call mark: the call index (4) and the flag byte (1).
+    static let minimumFragmentMarkSize = 5
+    /// Smallest `PFRG` queued fragment: a plugin key with an empty name (1 + 2 + 4), two empty
+    /// strings (2 + 2), the ticket (8), and the flag byte (1).
+    static let minimumFragmentEventSize = 20
+    /// Smallest `PQSC` entry: two plugin keys with empty names (7 each), an empty script name
+    /// (2), and the flag byte (1).
+    static let minimumQuestScriptSize = 17
     /// Smallest number of bytes a single `QSTS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4), the running/completed flag byte (1), a
     /// zero stage count (4), a zero objective count (4), a zero global copy count (4),

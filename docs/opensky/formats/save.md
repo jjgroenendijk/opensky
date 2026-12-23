@@ -118,6 +118,9 @@ chunk cannot read into the next.
 | `SCNG` | steps and pause reasons of playing scenes | world |
 | `SMQS` | story-manager starts of older saves | world |
 | `SMNS` | story-manager starts per node | [script](save-script-chunks.md) |
+| `SMST` | story events that wait, and the start-game pass mark | [script](save-script-chunks.md) |
+| `PFRG` | quest fragments that wait | [script](save-script-chunks.md) |
+| `PQSC` | scripts of quests and aliases | [script](save-script-chunks.md) |
 | `QSEV` | story events of quests that wait to start up | [script](save-script-chunks.md) |
 | `DLBS` | speakers in an exclusive dialogue branch | world |
 | `IDLP` | playing idles | world |

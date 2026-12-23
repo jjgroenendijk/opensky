@@ -1,7 +1,7 @@
 ---
 type: Save Format
 title: OpenSky save chunks — script variables and quest starts
-description: Payload layouts of the PVAR, SMNS, QSEV, and SPLV chunks in an .osav save.
+description: Payload layouts of the PVAR, PFRG, PQSC, SMNS, SMST, QSEV, and SPLV chunks in an .osav save.
 tags: [format, save, papyrus, quests]
 ---
 
@@ -33,12 +33,53 @@ An array value is an index into the array list of `PCAL`. So an array that two v
 variable and a waiting call, is still one array after the load. An object that is not found becomes
 `None`. Minimum sizes: 16 bytes per script, 5 per variable.
 
+## PFRG: quest fragments that wait
+
+A quest start and a quest stop
+[wait for their stage fragments](../../skyrim/quests/start-and-stop.md). Each fragment has a number, its ticket. A call waits for the tickets of its own fragments. The chunk
+is left out when no fragment waits and no call waits for one.
+
+A uint32 count of marked calls, then per call:
+
+| type | field | notes |
+| --- | --- | --- |
+| uint32 | index | the call's place in `PCAL`; a mark of a missing call is dropped |
+| uint8 | flags | bit 0: the call runs a fragment. Bit 1: it waits for fragments. Bit 2: the fragment's stage is flagged start-up or shut-down |
+| uint64 | ticket | only with bit 0 |
+| 2 times uint64 | tickets | only with bit 1: the first ticket, and the one after the last |
+
+Then a uint32 count of fragments whose turn has not come yet, and per fragment: the script instance,
+the string function name, the uint64 ticket, and a uint8 with bit 2 as above. Minimum sizes: 5 bytes
+per call, 14 per fragment.
+
+## PQSC: scripts of quests
+
+One entry per script instance of a quest or of a quest alias. The next start of a stopped quest
+[makes these scripts new](../../skyrim/scripting/script-lifetime.md), so a load must know them.
+
+| type | field | notes |
+| --- | --- | --- |
+| instance | key | the script |
+| key | quest | |
+| uint8 | flags | bit 0: the script is on an alias. Bit 1: its quest has stopped |
+| uint32 | alias | only with bit 0: the alias ID |
+
+An entry whose script does not exist is dropped. Minimum size: 9 bytes per entry.
+
 ## SMNS: story-manager starts per node
 
 One entry per quest the [story manager](../quests/story-manager.md) started: the QUST key, the cell,
 a uint32 count, then per node of the story-manager tree its key and a float64 game-seconds time of
 the last start. Reset times and "do all before repeating" read them. A time that is not finite is
 rejected. Minimum sizes: 12 bytes per entry, 15 per node.
+
+## SMST: waiting story events
+
+What the [story manager](../quests/story-manager.md) keeps for the whole game: the player's key, the
+cell, uint8 1 when the start-game pass of the new game is done, and the uint64 number of the newest
+event. Then two lists: the events that go first (`AFAV`), and the others. Each is a uint32 count,
+and per event its uint64 number and the event as in `QSEV`. A script that waits for an event names
+it by that number. Minimum size: 40 bytes per event.
 
 ## QSEV: story events of waiting quests
 

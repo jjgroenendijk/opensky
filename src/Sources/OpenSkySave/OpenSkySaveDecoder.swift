@@ -127,7 +127,9 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
         case OpenSkySaveFormat.ChunkTag.papyrusTimers:
             body.timers = try OpenSkySaveTimerDecoder.decodeTimers(payload)
         case OpenSkySaveFormat.ChunkTag.papyrusCalls,
-             OpenSkySaveFormat.ChunkTag.papyrusVariables:
+             OpenSkySaveFormat.ChunkTag.papyrusVariables,
+             OpenSkySaveFormat.ChunkTag.papyrusFragments,
+             OpenSkySaveFormat.ChunkTag.papyrusQuestScripts:
             try OpenSkySaveCallDecoder.decode(tag: tag, payload: payload, into: &body.calls)
         default:
             // The gameplay-state chunks, in their own pass: the switch above is
@@ -322,6 +324,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.apparatusQualities, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.leveledRolls, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.questDisplayNames, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(body.side.storyManagerStates, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.pausedScenes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.storyManagerQuests, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.dialogueBranches, into: entries)

@@ -119,6 +119,12 @@ public final class PapyrusWorldRuntime {
     public var lastQuestFragment: String?
     /// `SetStage` and `Start` calls waiting for their quest's fragments to run.
     var latentQuestWaits: [PapyrusLatentQuestWait] = []
+    /// The story event each `SendStoryEventAndWait` waits for, by its wait token.
+    var storyWalkWaits: [UInt64: UInt64] = [:]
+    /// The restored calls that ask for their event's walk at the next step.
+    var restoredStoryWaits: [() -> Void] = []
+    /// Asks the story manager for the walk of an event by its number.
+    var awaitStoryEvent: ((UInt64, @escaping (Bool) -> Void) -> Void)?
     /// Saved calls a load could not restore yet, because a script of theirs still loads.
     var heldCallRestores = PapyrusHeldCallRestores()
     var heldEffectScripts = PapyrusHeldEffectScripts()
@@ -126,6 +132,11 @@ public final class PapyrusWorldRuntime {
     var nextLatentQuestToken: UInt64 = 1 << 62
     /// Quests a script started while they were stopping, in this step.
     var questRestarts: Set<ReferenceKey> = []
+    /// Stopping quests a script asked to start, for the queue of the next step.
+    var stoppingStartRequests: Set<ReferenceKey> = []
+    /// Cells that were attached when a load replaced the session. Their next attach counts
+    /// as the first one.
+    var cellsToReattach: Set<CellSceneLocation> = []
     /// Alias scripts of a stopped quest. Its aliases are empty, so they hear no event of the
     /// reference they sat on, but other scripts still read them.
     var stoppedAliasKeys: Set<PapyrusInstanceKey> = []
@@ -135,6 +146,8 @@ public final class PapyrusWorldRuntime {
     var nextFragmentTicket: UInt64 = 0
     /// Moves the queued quest starts one phase on, at the start of a step.
     var advanceQuestStarts: () -> Void = {}
+    /// Moves starts and stops on while a menu pauses the queue.
+    var advanceQuestPhases: () -> Void = {}
     /// Ends the starts whose start-up fragments have run, at the end of a step.
     var finishQuestStartUps: () -> Void = {}
     /// The single main-actor FIFO event queue; global order is preserved.
@@ -305,7 +318,9 @@ public final class PapyrusWorldRuntime {
             questInstanceKeys.contains(event.target),
             event.functionName.lowercased().hasPrefix("fragment_")
         {
-            event.fragmentTicket = nextFragmentTicket
+            event.fragment = PapyrusFragmentMark(
+                ticket: nextFragmentTicket, holdsPhase: event.fragment?.holdsPhase ?? false
+            )
             nextFragmentTicket &+= 1
         }
         eventQueue.append(event)
@@ -425,7 +440,7 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
 
     private var instanceByID: [UInt64: PapyrusInstanceKey] = [:]
     private var holdingIDs: Set<UInt64> = []
-    private var ticketByID: [UInt64: UInt64] = [:]
+    private var markByID: [UInt64: PapyrusFragmentMark] = [:]
     private var resumed = 0
     private var faulted = 0
 
@@ -439,9 +454,14 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
         Set(instanceByID.values)
     }
 
-    /// The ticket and instance of each quest fragment that waits in a latent call.
-    var fragments: [(ticket: UInt64, instance: PapyrusInstanceKey)] {
-        ticketByID.compactMap { id, ticket in instanceByID[id].map { (ticket, $0) } }
+    /// The mark and instance of each quest fragment that waits in a latent call.
+    var fragments: [(mark: PapyrusFragmentMark, instance: PapyrusInstanceKey)] {
+        markByID.compactMap { id, mark in instanceByID[id].map { (mark, $0) } }
+    }
+
+    /// The fragment whose call `id` waits.
+    func fragment(waiting id: UInt64) -> PapyrusFragmentMark? {
+        markByID[id]
     }
 
     /// The instance whose call `id` waits, or nil for an untracked call.
@@ -451,10 +471,10 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
 
     /// Tracks the suspension `call` of `instance`.
     public func begin(
-        _ call: SuspendedCall, instance: PapyrusInstanceKey, fragment: UInt64? = nil
+        _ call: SuspendedCall, instance: PapyrusInstanceKey, fragment: PapyrusFragmentMark? = nil
     ) {
         instanceByID[call.id] = instance
-        ticketByID[call.id] = fragment
+        markByID[call.id] = fragment
         if call.holdsInstance {
             holdingIDs.insert(call.id)
         }
@@ -466,7 +486,7 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
         let ids = Set(instanceByID.filter { $0.value == key }.keys)
         instanceByID = instanceByID.filter { $0.value != key }
         holdingIDs.subtract(ids)
-        ticketByID = ticketByID.filter { !ids.contains($0.key) }
+        markByID = markByID.filter { !ids.contains($0.key) }
         return ids
     }
 
@@ -474,7 +494,7 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
     func reset() {
         instanceByID.removeAll()
         holdingIDs.removeAll()
-        ticketByID.removeAll()
+        markByID.removeAll()
     }
 
     /// Follows one woken call: a re-suspension is tracked under its new id, a
@@ -483,11 +503,11 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
         resumed += 1
         let key = instanceByID.removeValue(forKey: call.id)
         holdingIDs.remove(call.id)
-        let ticket = ticketByID.removeValue(forKey: call.id)
+        let mark = markByID.removeValue(forKey: call.id)
         switch outcome {
         case let .suspended(next):
             if let key {
-                begin(next, instance: key, fragment: ticket)
+                begin(next, instance: key, fragment: mark)
             }
         case .completed:
             break

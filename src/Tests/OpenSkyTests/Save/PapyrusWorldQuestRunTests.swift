@@ -167,4 +167,50 @@ struct PapyrusWorldQuestRunTests {
         #expect(Self.call(session, "SetActive", [.boolean(true)]) == .returned(.none))
         #expect(Self.call(session, "IsActive", returnType: .boolean) == .returned(.boolean(true)))
     }
+
+    // MARK: - A start and a stop that wait
+
+    /// Only the fragments of stages flagged start-up or shut-down hold up a stop
+    /// (docs/skyrim/quests/start-and-stop.md).
+    @Test func aFragmentOfAnotherStageDoesNotHoldUpTheStop() throws {
+        let quest = try PapyrusQuestFixture.quest(fragments: [Self.fragment(10, "Fragment_0")])
+        let session = PapyrusQuestFixture.session(
+            quest: quest,
+            objects: PapyrusQuestFixture.objects(fragmentFunctions: [
+                ("Fragment_0", PapyrusWorldFixture.probeBody(note: "ten", waitSeconds: 1000))
+            ])
+        )
+        PapyrusWorldFixture.drain(session.world)
+        try session.bridge.setQuestStage(10, for: Self.questKey)
+        PapyrusWorldFixture.drain(session.world)
+        try session.bridge.stopQuest(for: Self.questKey)
+        PapyrusWorldFixture.drain(session.world)
+        #expect(try PapyrusQuestFixture.state(session).reportsStopped)
+    }
+
+    /// A shut-down fragment that starts its own quest and waits for the answer waits for ever.
+    @Test func aShutDownFragmentThatWaitsHoldsTheStop() throws {
+        let session = PapyrusQuestFixture.session(
+            quest: try PapyrusQuestFixture.quest(fragments: [
+                Self.fragment(PapyrusQuestFixture.shutDownStage, "Fragment_0")
+            ]),
+            objects: PapyrusQuestFixture.objects(fragmentFunctions: [
+                ("Fragment_0", PapyrusWorldFixture.probeBody(note: "end", waitSeconds: 1000))
+            ])
+        )
+        PapyrusWorldFixture.drain(session.world)
+        try session.bridge.stopQuest(for: Self.questKey)
+        PapyrusWorldFixture.drain(session.world)
+        #expect(try PapyrusQuestFixture.state(session).awaitsStop)
+        let scripts = session.bridge.questScripts
+        #expect(try scripts.requestQuestStart(for: Self.questKey, stage: nil) == .waitsForStop)
+    }
+
+    @Test func aRunOnceQuestThatStopsRefusesAStartAtOnce() throws {
+        let session = try Self.session(runsOnce: true)
+        try session.bridge.stopQuest(for: Self.questKey)
+        #expect(try PapyrusQuestFixture.state(session).awaitsStop)
+        #expect(try session.bridge.questScripts
+            .requestQuestStart(for: Self.questKey, stage: nil) == .answered(false))
+    }
 }

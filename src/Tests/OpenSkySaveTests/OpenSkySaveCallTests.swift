@@ -25,9 +25,9 @@ struct OpenSkySaveCallTests {
         )
     }
 
-    private func fileWithCallPayload(_ payload: Data) -> Data {
+    private func fileWithCallPayload(_ payload: Data, tag: String = "PCAL") -> Data {
         var data = encode(.empty)
-        data.append(Data("PCAL".utf8))
+        data.append(Data(tag.utf8))
         data.appendUInt32(UInt32(payload.count))
         data.append(payload)
         return data
@@ -81,7 +81,18 @@ struct OpenSkySaveCallTests {
                 wake: .questStart(quest: quest, thenFragments: true),
                 resume: .discard, completion: .root
             ),
-            call(wake: .lost, resume: .discard, completion: .root)
+            call(wake: .lost, resume: .discard, completion: .root),
+            call(wake: .storyWalk(12), resume: .assign("x"), completion: .root)
+        ]
+        snapshot.calls[0].fragment = PapyrusFragmentMark(ticket: 7, holdsPhase: true)
+        snapshot.calls[4].awaitedTickets = 5 ..< 9
+        snapshot.fragmentEvents = [PapyrusSavedFragmentEvent(
+            target: instance, function: "fragment_3",
+            mark: PapyrusFragmentMark(ticket: 8, holdsPhase: false)
+        )]
+        snapshot.questScripts = [
+            PapyrusSavedQuestScript(key: instance, quest: quest),
+            PapyrusSavedQuestScript(key: instance, quest: quest, aliasID: 3, isStopped: true)
         ]
         var ownerless = PapyrusCallState(wake: .lost, resume: .root, frames: [])
         ownerless.returnType = "None"
@@ -143,10 +154,27 @@ struct OpenSkySaveCallTests {
         }
     }
 
+    @Test(arguments: ["PFRG", "PQSC"])
+    func aTruncatedQuestChunkThrowsAtEveryLength(tag: String) throws {
+        let whole = encode(Self.snapshot)
+        let start = try #require(whole.range(of: Data(tag.utf8))).upperBound
+        let size = whole[start ..< start + 4].reversed().reduce(0) { $0 << 8 | Int($1) }
+        let payload = whole[(start + 4)...].prefix(size)
+        for length in 0 ..< payload.count {
+            #expect(throws: OpenSkySaveError.self) {
+                try OpenSkySaveDecoder.decode(
+                    fileWithCallPayload(Data(payload.prefix(length)), tag: tag)
+                )
+            }
+        }
+    }
+
     @Test func aTruncatedChunkThrowsAtEveryLength() throws {
         let whole = encode(Self.snapshot)
         let tag = try #require(whole.range(of: Data("PCAL".utf8)))
-        let payload = whole[(tag.upperBound + 4)...]
+        let size = whole[tag.upperBound ..< tag.upperBound + 4].reversed()
+            .reduce(0) { $0 << 8 | Int($1) }
+        let payload = whole[(tag.upperBound + 4)...].prefix(size)
         for length in stride(from: 0, to: payload.count, by: 7) {
             #expect(throws: OpenSkySaveError.self) {
                 try OpenSkySaveDecoder.decode(fileWithCallPayload(Data(payload.prefix(length))))
