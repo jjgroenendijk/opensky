@@ -96,6 +96,10 @@ run `R` in the direction of travel:
 | 1 to below 2 | `(2 - n) * W + (n - 1) * R` | the same blend of rotate walk and run |
 | 2 and above | `R` | `(n - 1) * rotate run` |
 
+An NPC in a fight asks for walk 1, fast walk 1.33, jog 1.66, or run 2 ([combat
+movement](../combat/movement.md#moving-while-something-else-runs)). An attack, a block, a cast, or a
+drawn bow changes only the movement type, and so `W` and `R`. It does not change `n`.
+
 Example: with `W` 80 and `R` 370, `n = 1.5` is 225 units per second, and `n = 3` is 370. A turn
 rate below 1 degree per second counts as no turn.
 
