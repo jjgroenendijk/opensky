@@ -10,10 +10,6 @@ extension PackageWorld {
         nil
     }
 
-    public func packageFind(of reference: ReferenceKey, actor _: ReferenceKey) -> PackageFind {
-        PackageFind(reference: reference)
-    }
-
     public func packageActorGait(_: ReferenceKey) -> LocomotionGait? {
         nil
     }
