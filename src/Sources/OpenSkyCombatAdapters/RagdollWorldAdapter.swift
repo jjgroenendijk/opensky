@@ -39,6 +39,7 @@ public protocol RagdollWorldHost: AnyObject, SendableMetatype {
     var combatRecords: (any CombatRecordsPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var effectsWorld: any EffectsWorldPort { get }
+    var vehicleWorld: any VehicleWorldPort { get }
 }
 
 /// Answers `RagdollSessionWorld` from the session systems `game` owns.

@@ -57,7 +57,7 @@ extension AIPackageMovesAdapter {
             {
                 return PackagePlace(
                     point: standing.point, radius: radius,
-                    reference: PackagePlaceReference(key: key, kind: referenceKind(key)),
+                    reference: placeReference(key),
                     space: standing.space
                 )
             }
@@ -182,6 +182,20 @@ extension AIPackageMovesAdapter {
             return game.scripts.bridge?.formIDResolver?.key(of: marker)
         }
 
+        /// A heading marker and an idle marker give the walk to them an end heading.
+        private func placeReference(_ key: ReferenceKey) -> PackagePlaceReference {
+            let entry = game.streamer.referenceEntry(key: key)
+                ?? game.streamer.pluginPlacement(of: key)?.entry
+            let heading = entry?.placedReference.flatMap { placed in
+                placed.base == InCellPoint.headingMarker
+                    || game.streamer.placedRecords?.recordType(ofBase: placed.base) == "IDLM"
+                    ? placed.placement.rotation.z : nil
+            }
+            return PackagePlaceReference(
+                key: key, kind: referenceKind(key), endHeading: heading
+            )
+        }
+
         func referenceKind(_ key: ReferenceKey) -> PackagePlaceReference.Kind {
             guard key != .player else { return .actor }
             guard
@@ -207,9 +221,8 @@ extension AIPackageMovesAdapter {
                 let point = owner.packageActorPosition(next)
                 ?? lookup.entry(for: next).flatMap(Self.placedPosition)
             else { return nil }
-            let reference = PackagePlaceReference(key: next, kind: referenceKind(next))
             return PackagePlaceStep(
-                reference: reference, point: point,
+                reference: placeReference(next), point: point,
                 seconds: Self.details(of: entry)?.patrols.first?.idleTime
             )
         }

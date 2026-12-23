@@ -26,10 +26,14 @@ nonisolated public struct PackagePlaceReference: Equatable, Sendable {
 
     public let key: ReferenceKey
     public let kind: Kind
+    /// The heading a walk to this reference ends with: that of a heading marker or an idle
+    /// marker (docs/skyrim/ai/package-schedules.md#travel-arrival).
+    public let endHeading: Float?
 
-    public init(key: ReferenceKey, kind: Kind) {
+    public init(key: ReferenceKey, kind: Kind, endHeading: Float? = nil) {
         self.key = key
         self.kind = kind
+        self.endHeading = endHeading
     }
 }
 

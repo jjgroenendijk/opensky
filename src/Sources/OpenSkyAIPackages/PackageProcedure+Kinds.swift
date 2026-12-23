@@ -119,7 +119,7 @@ nonisolated extension PackageProcedureMachine {
         switch Self.arrivals[kind] ?? .complete {
         case .complete:
             state = .complete
-            return []
+            return endTurn
         case .nextPoint:
             return nextPatrolPoint()
         case .eat:
@@ -144,6 +144,12 @@ nonisolated extension PackageProcedureMachine {
             }
             return act(action)
         }
+    }
+
+    /// A Travel turns its actor and does not wait for the turn.
+    private var endTurn: [PackageProcedureCommand] {
+        guard kind == .travel, let heading = placeReference?.endHeading else { return [] }
+        return [.turn(toHeading: heading)]
     }
 
     /// The point the patrol walks to now: its first point, then each of `path` in turn.

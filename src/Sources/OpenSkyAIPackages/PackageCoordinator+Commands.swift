@@ -216,21 +216,10 @@ extension PackageCoordinator {
         }
 
         func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {
-            let movement = host.movement
             let world = host.world
             host.reportEnds(of: actor, since: endsBefore)
             for tagged in commands {
                 switch tagged.command {
-                case let .move(point):
-                    // The idle runtime walks a sandboxing actor to its marker, so the
-                    // sandbox's own walk counts as done.
-                    if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
-                        host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
-                    } else {
-                        host.requestMove(actor, along: [point])
-                    }
-                case let .moveAlong(points):
-                    host.requestMove(actor, along: points)
                 case .sit:
                     beginSeat(actor, leaf: tagged.leaf)
                 case let .act(action):
@@ -238,11 +227,6 @@ extension PackageCoordinator {
                     host.step(actor, with: .acted(result), leaf: tagged.leaf)
                 case let .playActivate(target):
                     world?.packageActorPlaysActivate(actor, at: target)
-                case .stop:
-                    movement.waiting[actor] = nil
-                    world?.stopPackageActor(host.mounts[actor] ?? actor)
-                case let .pace(gait):
-                    movement.paces[actor] = gait
                 case let .endActivity(activity):
                     if PackageProcedureMachine.isSeatActivity(activity) {
                         host.seatTurns[actor] = nil
@@ -255,7 +239,39 @@ extension PackageCoordinator {
                     answerSandbox(tagged, actor: actor)
                 case .eat, .takeFood:
                     answerMeal(tagged, actor: actor)
+                case .move, .moveAlong, .stop, .turn, .pace:
+                    applyMovement(tagged, actor: actor)
                 }
+            }
+        }
+
+        private func applyMovement(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+            let movement = host.movement
+            let world = host.world
+            switch tagged.command {
+            case let .move(point):
+                // The idle runtime walks a sandboxing actor to its marker, so the
+                // sandbox's own walk counts as done.
+                if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
+                    host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
+                } else {
+                    host.requestMove(actor, along: [point])
+                }
+            case let .moveAlong(points):
+                host.requestMove(actor, along: points)
+            case .stop:
+                movement.waiting[actor] = nil
+                world?.stopPackageActor(host.mounts[actor] ?? actor)
+            case let .turn(heading):
+                movement.waiting[actor] = nil
+                world?.stopPackageActor(actor)
+                _ = world?.turnPackageActor(
+                    actor, toHeading: heading,
+                    within: PackageProcedureMachine.endHeadingTolerance
+                )
+            case let .pace(gait):
+                movement.paces[actor] = gait
+            default: break
             }
         }
 

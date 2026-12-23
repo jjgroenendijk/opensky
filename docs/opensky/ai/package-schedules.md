@@ -206,6 +206,10 @@ runtime's update would be overwritten by that update's older copy.
 
 ## Travel arrival
 
+A Travel whose radius is above the base radius of its place ends where the actor enters that radius,
+less 1 unit. Any other Travel walks to the centre. At a heading marker or an idle marker it stops
+the actor and asks once for a turn to the marker's heading.
+
 OpenSky ends a walking Travel in its area on the actor's tick. A shopkeeper unlocks once the shop is
 loaded and she stands in the Travel's area ([in OpenSky](../actors/unloaded-actors.md)).
 

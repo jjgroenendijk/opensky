@@ -59,6 +59,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case playActivate(ReferenceKey)
     /// Stop walking where the actor is.
     case stop
+    /// Stop, and turn once to the heading the place of a Travel asks for.
+    case turn(toHeading: Float)
     /// A sandbox activity's time ran out; the world lets go of what it used.
     case endActivity(SandboxActivity)
     /// A sandbox picks its next activity; the world answers with `activitiesOffered`.
