@@ -32,23 +32,10 @@ extension SkillsMenuCoordinator.PerkSkyState {
             closedAt = now
         }
         let elapsed = now - (openedAt ?? now)
-        var moving = motion ?? PerkSkyMotion(slot: model.skillPosition)
-        let intro = models.dome.sequence(PerkSkyDome.introSequence)
-        let introSeconds = Double(intro?.duration ?? 0)
-        let introClock = introSeconds > 0 ? Float(elapsed / introSeconds) : 1
-        moving.introAlpha = min(1, max(0, movieAlpha ?? introClock))
-        moving.update(
-            now: now, ring: (model.skillPosition, model.skills.count),
-            inTree: model.isInTree, settings: settings
-        )
-        motion = moving
-        guard let pose = domePose(models.dome, elapsed: elapsed, now: now, motion: moving) else {
+        guard let pose = domePose(models.dome, elapsed: elapsed, now: now) else {
             return nil
         }
-        let camera = PerkSkyLayout.camera(
-            yawDegrees: moving.yawDegrees, treeBlend: moving.treeBlend,
-            introOffset: pose.lift, settings: settings
-        )
+        let camera = cameraPose(model, at: now, eye: pose.eye, settings: settings)
         var scene = MenuScene(
             eye: camera.eye, target: camera.target, up: camera.up,
             fovYRadians: settings.cameraFOV * .pi / 180
@@ -68,33 +55,66 @@ extension SkillsMenuCoordinator.PerkSkyState {
         return (scene, trees.openTree)
     }
 
-    /// The dome sequence at this moment and the camera lift from its `CameraPosition`:
-    /// `CameraIntro` on open, then `Idle`, and `CameraOutro` after a close. Nil once
-    /// the closing move has ended.
+    /// The ring camera, or the one at the tree's selected star, or a move between them.
+    private mutating func cameraPose(
+        _ model: SkillsMenuModel, at now: Double, eye: SIMD3<Float>,
+        settings: PerkSkySettings
+    ) -> PerkSkyCamera {
+        let slot = model.skillPosition
+        let anchor = anchors.indices.contains(slot)
+            ? anchors[slot] : PerkSkyLayout.defaultAnchor(slot: slot)
+        let ring = PerkSkyLayout.ringCamera(
+            eye: eye, anchor: anchor,
+            ahead: turned - Float(slot) * PerkSkyLayout.slotDegrees, settings: settings
+        )
+        guard model.isInTree, let perk = model.selectedPerk else {
+            return motion.camera(now: now, ring: ring, star: nil)
+        }
+        let star = PerkSkyLayout.position(
+            perk, highestColumn: PerkSkyLayout.highestColumn(model.perks), at: (slot, anchor),
+            settings: settings
+        )
+        return motion.camera(now: now, ring: ring, star: (
+            perk.node, PerkSkyLayout.starCamera(star, slot: slot, settings: settings)
+        ))
+    }
+
+    /// The dome sequence at this moment and the ring camera's place: at `CameraPosition`
+    /// in `CameraIntro` on open and `CameraOutro` after a close, and at the ring's
+    /// centre in between. Nil once the closing move has ended.
     func domePose(
-        _ dome: MenuSceneModel, elapsed: Double, now: Double, motion: PerkSkyMotion
+        _ dome: MenuSceneModel, elapsed: Double, now: Double
     ) -> PerkSkyDomePose? {
         if let closedAt {
             guard let outro = dome.sequence(PerkSkyDome.outroSequence) else { return nil }
             let seconds = Float(now - closedAt)
             guard seconds < outro.duration else { return nil }
             let playing = NIFEffectPose.Playing(outro, seconds: seconds)
-            return PerkSkyDomePose(playing: playing, lift: Self.lift(dome, playing))
+            return PerkSkyDomePose(playing: playing, eye: Self.cameraPlace(dome, playing))
         }
-        let intro = dome.sequence(PerkSkyDome.introSequence)
-        let lift = intro
-            .map { Self.lift(dome, .init($0, seconds: motion.introAlpha * $0.duration)) }
-        let introSeconds = Double(intro?.duration ?? 0)
-        let playing: NIFEffectPose.Playing? = if elapsed < introSeconds {
-            intro.map { .init($0, seconds: Float(elapsed)) }
-        } else {
-            dome.sequence(PerkSkyDome.idleSequence)
-                .map { .init($0, seconds: Float(elapsed - introSeconds)) }
+        guard let intro = dome.sequence(PerkSkyDome.introSequence) else {
+            return PerkSkyDomePose(playing: idle(dome, seconds: elapsed), eye: .zero)
         }
-        return PerkSkyDomePose(playing: playing, lift: lift ?? .zero)
+        let introSeconds = Double(intro.duration)
+        let clock = introSeconds > 0 ? Float(elapsed / introSeconds) : 1
+        let alpha = min(1, max(0, movieAlpha ?? clock))
+        let place = Self.cameraPlace(dome, .init(intro, seconds: alpha * intro.duration))
+        guard elapsed >= introSeconds else {
+            let playing = NIFEffectPose.Playing(intro, seconds: Float(elapsed))
+            return PerkSkyDomePose(playing: playing, eye: place)
+        }
+        let after = elapsed - introSeconds
+        return PerkSkyDomePose(
+            playing: idle(dome, seconds: after),
+            eye: place * Float(max(0, 1 - after / PerkSkyLayout.settleSeconds))
+        )
     }
 
-    private static func lift(
+    private func idle(_ dome: MenuSceneModel, seconds: Double) -> NIFEffectPose.Playing? {
+        dome.sequence(PerkSkyDome.idleSequence).map { .init($0, seconds: Float(seconds)) }
+    }
+
+    private static func cameraPlace(
         _ dome: MenuSceneModel,
         _ playing: NIFEffectPose.Playing
     ) -> SIMD3<Float> {

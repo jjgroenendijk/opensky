@@ -87,6 +87,8 @@ nonisolated public struct SkillsMenuPerk: Equatable, Sendable {
     /// The box's place on the AVIF grid (`XNAM` plus `HNAM`, `YNAM` plus `VNAM`).
     public let gridX: Float
     public let gridY: Float
+    /// `XNAM` alone; the tree's highest one centres it over its anchor.
+    public let column: Int
     /// Boxes this one draws a line to.
     public let connections: [UInt32]
     public let ownedRank: Int
@@ -96,7 +98,8 @@ nonisolated public struct SkillsMenuPerk: Equatable, Sendable {
 
     public init(
         node: UInt32, name: String, description: String, requirement: String, gridX: Float,
-        gridY: Float, connections: [UInt32], ownedRank: Int, rankCount: Int, refusal: String?
+        gridY: Float, column: Int, connections: [UInt32], ownedRank: Int, rankCount: Int,
+        refusal: String?
     ) {
         self.node = node
         self.name = name
@@ -104,6 +107,7 @@ nonisolated public struct SkillsMenuPerk: Equatable, Sendable {
         self.requirement = requirement
         self.gridX = gridX
         self.gridY = gridY
+        self.column = column
         self.connections = connections
         self.ownedRank = ownedRank
         self.rankCount = rankCount
