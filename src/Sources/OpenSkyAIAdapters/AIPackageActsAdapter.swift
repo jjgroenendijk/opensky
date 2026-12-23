@@ -25,6 +25,7 @@ public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var audio: any AudioPort { get }
     var combat: any CombatPort { get }
+    var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
     var dialogueMenu: any DialogueMenuPort { get }
     var headTracking: any HeadTrackingPort { get }
@@ -46,9 +47,6 @@ public struct AIPackageActsAdapter {
 }
 
 extension AIPackageActsAdapter {
-    /// How far a find looks when its place has no radius.
-    public static let findReach: Float = 2048
-
     public func stopPackageActor(_ actor: ReferenceKey) {
         _ = navigation.stopActor(actor)
     }
@@ -58,7 +56,7 @@ extension AIPackageActsAdapter {
         case let .setDoorsLocked(locked, warns, _, _):
             doorLocks.setDoorsLocked(locked, warns: warns, owner: actor)
         case let .find(selector, center, radius):
-            .found(references.find(selector, around: center, radius: radius))
+            .found(references.find(selector, for: actor, around: center, radius: radius))
         case let .activate(target):
             activate(target, by: actor)
         case let .pickUp(item):
@@ -101,15 +99,6 @@ extension AIPackageActsAdapter {
         default:
             return .failed
         }
-    }
-
-    /// `PTDA` object type codes the vanilla templates use, and the test for each.
-    public enum PackageObjectType: UInt32 {
-        case furniture = 10
-        case weapon = 11
-        case food = 15
-        case bed = 26
-        case chair = 27
     }
 
     public func activate(_ target: ReferenceKey, by actor: ReferenceKey) -> PackageActionResult {

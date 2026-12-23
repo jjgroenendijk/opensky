@@ -194,7 +194,7 @@ nonisolated extension PackageProcedureMachine {
                 kind == .lockDoors, warns: !setup.skipsWarning, center: center, radius: radius
             )
         case .find:
-            return setup.selector.map { .find($0, center: center, radius: radius) }
+            return setup.selector.map { .find($0, center: center, radius: findRadius) }
         case .activate:
             return target.map(PackageAction.activate)
         case .acquire:
@@ -206,6 +206,14 @@ nonisolated extension PackageProcedureMachine {
         default:
             return combatAction(target: target)
         }
+    }
+
+    /// A place at a reference with radius 0 uses the smallest radius of its kind.
+    private var findRadius: Float {
+        if setup.findsInWholeCell {
+            return .infinity
+        }
+        return radius > 0 ? radius : setup.placeReference?.kind.smallestRadius ?? 0
     }
 
     private func combatAction(target: ReferenceKey?) -> PackageAction? {

@@ -17,7 +17,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
-public import OpenSkyWorldState
+import OpenSkyWorldState
 import simd
 
 extension AIPackageActsAdapter {
@@ -101,46 +101,14 @@ extension AIPackageActsAdapter {
             return AIPackageShoutAdapter.highestSpell(of: shout)
         }
 
-        /// Resident references within `reach` of `point`, nearest first.
-        public func residentPlaced(
-            near point: SIMD3<Float>, within reach: Float
-        ) -> [(entry: RuntimeReferenceEntry, distance: Float)] {
-            residentPlacedUnsorted(near: point, within: reach).sorted { $0.distance < $1.distance }
-        }
-
         /// Resident references within `reach` of `point`, in key order.
-        func residentPlacedUnsorted(
-            near point: SIMD3<Float>, within reach: Float
-        ) -> [(entry: RuntimeReferenceEntry, distance: Float)] {
-            let entries = game.streamer.residentReferenceIndex().sortedEntries()
-            return entries.compactMap { entry in
-                let position = entry.placedReference?.placement.position
-                    ?? entry.placedActor?.placement.position
-                return position.map { (entry: entry, distance: simd_distance($0, point)) }
-            }
-            .filter { $0.distance <= reach }
-        }
-
-        public func find(
-            _ selector: Package.Target, around center: SIMD3<Float>, radius: Float
-        ) -> [ReferenceKey] {
-            let reach = radius > 0 ? radius : AIPackageActsAdapter.findReach
-            let candidates = residentPlaced(near: center, within: reach).map(\.entry)
-            switch selector.kind {
-            case .specificReference:
-                let wanted = game.scripts.bridge?.formIDResolver
-                    .flatMap { ReferenceKey.resolve(FormID(selector.value), using: $0) }
-                return candidates.map(\.key).filter { $0 == wanted }
-            case .objectID:
-                return candidates.filter {
-                    ConditionFunctions.baseForm(of: $0) == FormID(selector.value)
-                }.map(\.key)
-            case .objectType:
-                guard let type = PackageObjectType(rawValue: selector.value) else { return [] }
-                let match = ObjectTypeMatch(game: game)
-                return candidates.filter { match.matches($0, type) }.map(\.key)
-            default:
-                return []
+        func residentPlaced(
+            near point: SIMD3<Float>,
+            within reach: Float
+        ) -> [RuntimeReferenceEntry] {
+            game.streamer.residentReferenceIndex().sortedEntries().filter { entry in
+                AIPackageMovesAdapter.Places.placedPosition(entry)
+                    .map { simd_distance($0, point) <= reach } ?? false
             }
         }
     }
@@ -151,29 +119,5 @@ extension AIPackageActsAdapter {
         _ target: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> ReferenceKey? {
         references.packageReference(target, actor: actor, aliasQuest: aliasQuest)
-    }
-}
-
-extension AIPackageActsAdapter {
-    /// Whether a reference is of a package's object type.
-    struct ObjectTypeMatch {
-        let game: any AIPackageActsHost
-
-        func matches(_ entry: RuntimeReferenceEntry, _ type: PackageObjectType) -> Bool {
-            let base = ConditionFunctions.baseForm(of: entry).rawValue
-            let items = game.inventory.runtime?.inventory.baselines.items
-            switch type {
-            case .weapon:
-                return items?.weapons[base] != nil
-            case .food:
-                return items?.ingestibles[base]?.flags.contains(.food) == true
-            case .furniture, .bed, .chair:
-                let seats = game.streamer.residentInteraction(reference: entry.formID)?
-                    .seats ?? []
-                let wanted: UInt16? = type == .bed ? NIFFurnitureMarker.sleepAnimation
-                    : type == .chair ? NIFFurnitureMarker.sitAnimation : nil
-                return seats.contains { wanted == nil || $0.animationType == wanted }
-            }
-        }
     }
 }

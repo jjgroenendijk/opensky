@@ -77,6 +77,10 @@ extension PackageProcedureInputs {
         case .orbit: result.setup = orbit(result.setup)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
         case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
+        case .find:
+            if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
+                result.setup.findsInWholeCell = true
+            }
         case .forceGreet:
             greetSetup(&result.setup, parameters: parameters, resolver: resolver)
         // With the player as target the actor walks up before it talks.
