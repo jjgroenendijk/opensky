@@ -95,10 +95,18 @@ struct SpeechTimerTests {
     @Test func idleChatterAndCommentsShareOneWait() {
         let settings = SpeechTimerSettings.vanilla
         #expect(settings.sharedWait(after: .idleChatter, unit: 1) == 20)
-        #expect(settings.sharedWait(after: .knockOver, unit: 0) == 40)
+        #expect(settings.sharedWait(after: .knockOver, unit: 0) == 20)
         #expect(settings.sharedWait(after: .playerAction("PCSH"), unit: 0) == 20)
         #expect(settings.sharedWait(after: .combatTaunt, unit: 0) == nil)
         #expect(settings.sharedWait(after: .bump, unit: 0) == nil)
+    }
+
+    @Test func everyActOfThePlayerUsesTheSameWait() {
+        var clock = NPCSpeechClock()
+        clock.note(.knockOver, speaker: guardKey, now: 0, wait: 0, sharedWait: 20)
+        #expect(!clock.isSharedReady(.playerAction("PCSH"), now: 19.9))
+        #expect(clock.isSharedReady(.playerAction("PCSH"), now: 20))
+        #expect(clock.isSharedReady(.hello, now: 0))
     }
 
     @Test func aSilentLineLastsItsReadingTimeWithNoLimit() {

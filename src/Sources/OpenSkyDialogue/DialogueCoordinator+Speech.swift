@@ -105,21 +105,36 @@ extension DialogueCoordinator {
         speechClock.isSharedReady(line, now: now)
     }
 
-    /// A witness comments on what the player just did: the nearest one that sees it.
+    /// `speaker`, the NPC that was picked, comments on what the player just did. The shared
+    /// wait starts also when it finds no line. Without a line for the act it greets.
     public func commentOnPlayer(
-        _ line: NPCSpeechLine, witnesses: [AmbientSpeaker], now: Double
+        _ line: NPCSpeechLine, speaker: ReferenceKey, now: Double
     ) -> AmbientLine? {
-        guard speechClock.isSharedReady(line, now: now) else { return nil }
-        let candidates = witnesses
-            .filter { $0.isFree && !$0.isFighting && $0.seesPlayer }
-            .filter { $0.distanceToPlayer <= speechTimers.playerCommentDistance }
-            .sorted { $0.distanceToPlayer < $1.distanceToPlayer }
-        for witness in candidates {
-            if let info = npcLine(line, speaker: witness.key, now: now) {
-                return AmbientLine(info: info, speaker: witness.key, kind: line)
-            }
-        }
-        return nil
+        speechClock.note(
+            line, speaker: speaker, now: now, wait: 0,
+            sharedWait: speechTimers.wait(after: line, unit: 0)
+        )
+        guard
+            conversationSpeaker == nil, let runtime, let subtype = line.subtype,
+            let info = sayAlone(
+                runtime.topics(subtype: subtype, speaker: speaker),
+                speaker: speaker
+            )
+            ?? greetingLine(of: speaker, in: runtime)
+        else { return nil }
+        speechClock.note(
+            .hello, speaker: speaker, now: now, wait: speechTimers.wait(after: .hello, unit: 0),
+            sharedWait: speechTimers.sharedWait(after: .hello, unit: 0)
+        )
+        return AmbientLine(info: info, speaker: speaker, kind: line)
+    }
+
+    private func greetingLine(of speaker: ReferenceKey, in runtime: DialogueRuntime) -> FormID? {
+        guard
+            let info = runtime.greeting(for: speaker)?.info,
+            attempt({ try runtime.choose(info, speaker: speaker) }) != nil
+        else { return nil }
+        return info
     }
 
     /// The nearest free NPC that sees the player inside the greeting distance says hello.

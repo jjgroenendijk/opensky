@@ -80,13 +80,13 @@ extension FakeDialoguePort {
 
     nonisolated public struct CommentOnPlayerCall: CustomStringConvertible {
         public let line: NPCSpeechLine
-        public let witnesses: [AmbientSpeaker]
+        public let speaker: ReferenceKey
         public let now: Double
 
         public var description: String {
             [
                 "line: " + String(describing: line),
-                "witnesses: " + String(describing: witnesses),
+                "speaker: " + String(describing: speaker),
                 "now: " + String(describing: now)
             ].joined(separator: ", ")
         }
@@ -143,11 +143,9 @@ nonisolated extension FakeDialoguePort {
     }
 
     public func commentOnPlayer(
-        _ line: NPCSpeechLine,
-        witnesses: [AmbientSpeaker],
-        now: Double
+        _ line: NPCSpeechLine, speaker: ReferenceKey, now: Double
     ) -> AmbientLine? {
-        commentOnPlayerCalls.append(CommentOnPlayerCall(line: line, witnesses: witnesses, now: now))
+        commentOnPlayerCalls.append(CommentOnPlayerCall(line: line, speaker: speaker, now: now))
         return commentOnPlayerResult
     }
 

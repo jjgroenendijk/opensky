@@ -8,9 +8,11 @@ public import OpenSkyFormatsESM
 /// When each speaker may next say each kind of line, in seconds of the caller's clock.
 /// A shared slot holds a line back for every speaker, such as the gap after a hello.
 nonisolated public struct NPCSpeechClock: Equatable, Sendable {
-    private struct Slot: Hashable, Sendable {
-        let speaker: ReferenceKey?
-        let line: NPCSpeechLine
+    private enum Slot: Hashable, Sendable {
+        case own(ReferenceKey, NPCSpeechLine)
+        case shared(NPCSpeechLine)
+        /// The one wait of the comments on every act of the player.
+        case playerComment
     }
 
     private var readyAt: [Slot: Double] = [:]
@@ -19,21 +21,28 @@ nonisolated public struct NPCSpeechClock: Equatable, Sendable {
 
     public func isReady(_ line: NPCSpeechLine, speaker: ReferenceKey, now: Double) -> Bool {
         isSharedReady(line, now: now)
-            && now >= readyAt[Slot(speaker: speaker, line: line)] ?? -.infinity
+            && now >= readyAt[.own(speaker, line)] ?? -.infinity
     }
 
     /// Whether the shared slot of `line` has passed, whoever speaks.
     public func isSharedReady(_ line: NPCSpeechLine, now: Double) -> Bool {
-        now >= readyAt[Slot(speaker: nil, line: line)] ?? -.infinity
+        now >= readyAt[Self.sharedSlot(of: line)] ?? -.infinity
+    }
+
+    private static func sharedSlot(of line: NPCSpeechLine) -> Slot {
+        switch line {
+        case .playerAction, .knockOver: .playerComment
+        default: .shared(line)
+        }
     }
 
     public mutating func note(
         _ line: NPCSpeechLine, speaker: ReferenceKey, now: Double, wait: Double,
         sharedWait: Double? = nil
     ) {
-        readyAt[Slot(speaker: speaker, line: line)] = now + max(0, wait)
+        readyAt[.own(speaker, line)] = now + max(0, wait)
         if let sharedWait {
-            readyAt[Slot(speaker: nil, line: line)] = now + max(0, sharedWait)
+            readyAt[Self.sharedSlot(of: line)] = now + max(0, sharedWait)
         }
     }
 
