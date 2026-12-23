@@ -45,9 +45,9 @@ One entry for the player: the key, the cell, then two lists.
    interiors, then by coordinate or FormID, then by block.
 2. A uint32 count of fully seen exterior cells, then each cell's x and y as int32.
 
-Minimum size: 13 bytes per entry, 43 per unit, and 8 per fully seen cell. The layout follows the
-game's [fog](../../skyrim/ui/local-map.md#fog). An older save holds `FOGM`, an 8 by 8 grid per cell;
-it is skipped as an unknown chunk, so its fog starts over.
+Minimum size: 13 bytes per entry, 39 per unit (an interior one), and 8 per fully seen cell. The
+layout follows the game's [fog](../../skyrim/ui/local-map.md#fog). An older save holds `FOGM`, an 8
+by 8 grid per cell; it is skipped as an unknown chunk, so its fog starts over.
 
 ## PMRK and PEXT: custom map marker and last place outside
 

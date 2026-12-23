@@ -74,6 +74,24 @@ struct MenuStateSaveTests {
         #expect(store.component(MapMarkerState.self, for: Self.marker) == markerState)
     }
 
+    /// An indoor row is the shortest one, so a list of only these must pass the count check.
+    @Test func aMapOfOnlyIndoorBlocksLoads() throws {
+        var fog = LocalMapFogState()
+        for block in 0 ..< 5 {
+            let unit = LocalMapFogUnit(
+                cell: .interior(FormID(0x138C)),
+                block: SIMD2(Int8(block), 0)
+            )
+            fog.squares[unit] = SIMD4(1, 2, 3, 4)
+        }
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(key: .player, cell: nil, components: [fog.erased])],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot == original)
+    }
+
     @Test func summaryAndThumbnailAreReadWithoutTheWorld() throws {
         let summary = SaveSummary(
             characterName: "Ada", level: 3, raceName: "Redguard", locationName: "Riverwood",

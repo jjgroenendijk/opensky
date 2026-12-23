@@ -29,8 +29,9 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumMarkerEntrySize = 9
     /// Key, cell, and two empty counts.
     static let minimumFogEntrySize = 13
-    /// An exterior cell's tag and coordinate, the block, and four mask words.
-    static let minimumFogRowSize = 43
+    /// An interior cell's tag and FormID, the block, and four mask words. An exterior cell
+    /// takes 4 bytes more.
+    static let minimumFogRowSize = 39
     static let fogFullySeenRowSize = 8
     /// Key, an empty worldspace name, and three floats.
     static let minimumPlayerMarkerEntrySize = 21
