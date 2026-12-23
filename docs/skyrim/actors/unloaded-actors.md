@@ -56,9 +56,9 @@ the same package wins, it goes on.
 
 A scene package does not wait for a pick. The scene's action puts it on the actor at once, at every
 level, and the same procedures run it ([package
-actions](../dialogue/scenes.md#package-actions)). An actor that holds a scene package makes no picks.
-Scenes themselves run at every level, and a line of an actor below High runs only its script parts
-and ends at once.
+actions](../dialogue/scene-package-actions.md#the-package)). An actor that holds a scene package
+makes no picks. Scenes themselves run at every level, and a line of an actor below High runs only
+its script parts and ends at once.
 
 What each procedure does at these levels is on the [process
 levels](../ai/ai-process-levels.md#procedures-by-level) page. An Eat step ends at once there, and

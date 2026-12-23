@@ -85,8 +85,8 @@ per actor. The hour check compares that stored hour with the current whole hour.
 
 A quest stage change asks no actor to pick, so an actor whose package reads the stage waits for its
 next pick. The start of a scene's package action sets the actor's package directly, and the end of
-the action asks for a normal pick. An actor that holds a scene package makes no picks
-([package actions](../dialogue/scenes.md#package-actions)). A dead or dying actor does not pick.
+the action asks for a normal pick. An actor that holds a scene package makes no picks ([package
+actions](../dialogue/scene-package-actions.md#the-package)). A dead or dying actor does not pick.
 Inside a package, the procedure tree checks its branch conditions again every 3 real seconds.
 
 **The same package again.** When the pick gives the package that already runs, it goes on unchanged:
