@@ -108,6 +108,26 @@ struct PackageRuntimeTests {
         #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x101))
     }
 
+    /// Inside one whole hour the clock alone gives no pick, and the first moment of another
+    /// hour does, also when the clock moves back.
+    @Test func theClockGivesAPickOnlyInAnotherWholeHour() throws {
+        let late = try PackageRuntimeFixture.package(
+            id: 0x100, editorID: "Late",
+            schedule: PackageFixture.scheduleValue(hour: 9, duration: 120)
+        )
+        var runtime = try Self.runtime(first: late, fallback: "Fallback")
+        runtime.advance(clock: GameClock(hour: 8.2)) { _ in ConditionContext() }
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x101))
+        runtime.advance(clock: GameClock(hour: 8.9)) { _ in
+            Issue.record("no pick inside one game hour")
+            return ConditionContext()
+        }
+        runtime.advance(clock: GameClock(hour: 9)) { _ in ConditionContext() }
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x100))
+        runtime.advance(clock: GameClock(hour: 8.95)) { _ in ConditionContext() }
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x101))
+    }
+
     /// A suspended speaker must not walk off mid-sentence, and on release it
     /// gets the package the schedule names now, not the one it had.
     @Test func suspensionHoldsSelectionAndReleaseReselects() throws {

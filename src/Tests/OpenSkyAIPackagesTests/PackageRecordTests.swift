@@ -119,7 +119,6 @@ struct PackageRecordTests {
         #expect(evening.matches(GameClock(hour: 20.1667)))
         #expect(evening.matches(GameClock(hour: 0)))
         #expect(!evening.matches(GameClock(hour: 0.1667)))
-        #expect(evening.minutesUntilBoundary(after: GameClock(hour: 20)) == 10)
 
         let sundas = PackageFixture.scheduleValue(weekday: 0)
         let morndas = PackageFixture.scheduleValue(weekday: 1)
