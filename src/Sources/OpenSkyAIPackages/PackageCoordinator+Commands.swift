@@ -343,9 +343,11 @@ extension PackageCoordinator.CommandSteps {
             if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
                 host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
             } else {
+                movement.endPace(of: actor, besides: tagged.leaf)
                 host.requestMove(actor, along: [point])
             }
         case let .moveAlong(points):
+            movement.endPace(of: actor, besides: tagged.leaf)
             host.requestMove(actor, along: points)
         case .stop:
             movement.waiting[actor] = nil
@@ -358,7 +360,7 @@ extension PackageCoordinator.CommandSteps {
                 within: PackageProcedureMachine.endHeadingTolerance
             )
         case let .pace(gait):
-            movement.paces[actor] = gait
+            movement.paces[actor] = gait.map { PackagePace(gait: $0, leaf: tagged.leaf) }
         default: break
         }
     }
