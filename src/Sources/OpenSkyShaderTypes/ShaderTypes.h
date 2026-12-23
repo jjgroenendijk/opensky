@@ -580,6 +580,10 @@ typedef struct
     vector_float2 uvOffset;
     vector_float2 uvScale;
     float alphaThreshold;
+    /// As DrawUniforms.treeBoneAmplitude: w 1 when the bones move.
+    vector_float4 treeBoneAmplitude;
+    /// As DrawUniforms.treeBoneFrequency, with the tree clock in w.
+    vector_float4 treeBoneFrequency;
 } ShadowDrawUniforms;
 
 #include "CullingShaderTypes.h"

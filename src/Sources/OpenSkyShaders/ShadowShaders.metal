@@ -1,4 +1,5 @@
 #include "ShaderCommon.h"
+#include "TreeWind.h"
 
 // Sun-shadow depth pre-pass: each caster renders into one cascade slice,
 // depth only. Static and skinned casters take their model matrix from the
@@ -29,15 +30,27 @@ vertex ShadowVertexOut shadowSkinnedVertex(
     uint instanceID [[instance_id]],
     constant ShadowDrawUniforms &draw [[buffer(BufferIndexDrawUniforms)]],
     const device InstanceTransform *instances [[buffer(BufferIndexInstanceTransforms)]],
-    const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]])
+    const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]],
+    const device float4 *bonePivots [[buffer(BufferIndexBonePivots)]])
 {
+    matrix_float4x4 model = instances[instanceID].modelMatrix;
+    bool bonesMove = draw.treeBoneAmplitude.w > 0.0;
     float4 skinPosition = 0.0;
     for (uint influence = 0; influence < 4; ++influence) {
         float weight = in.boneWeights[influence];
-        skinPosition += weight * (bones[in.boneIndices[influence]] * float4(in.position, 1.0));
+        uint index = in.boneIndices[influence];
+        float4 bonePosition = bones[index] * float4(in.position, 1.0);
+        if (bonesMove && weight > 0.0) {
+            float3 moved = bonePosition.xyz;
+            treeBoneChain(
+                index, moved, bonePivots, model, draw.treeBoneAmplitude, draw.treeBoneFrequency,
+                draw.treeBoneFrequency.w);
+            bonePosition.xyz = moved;
+        }
+        skinPosition += weight * bonePosition;
     }
     ShadowVertexOut out;
-    float4 world = instances[instanceID].modelMatrix * skinPosition;
+    float4 world = model * skinPosition;
     out.position = draw.lightViewProjection * world;
     out.texcoord = in.texcoord * draw.uvScale + draw.uvOffset;
     return out;
