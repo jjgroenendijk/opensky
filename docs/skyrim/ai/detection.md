@@ -324,12 +324,26 @@ its detection value to 100 with line of sight.
 
 ## Sneak training
 
-A crouched target trains Sneak while it stays hidden. The target earns `fSkillUsageSneakPerSecond`
-skill uses (0.625) per second when an observer within about 45 feet tracks it and no observer has
-detected it. UESP "Skyrim:Leveling" gives the rate and the range ("within ~45 feet"). UESP also
-lists 2.5 uses for becoming hidden.
+The player earns `fSkillUsageSneakPerSecond` skill uses (0.625) in each second in which all of this
+is true:
+
+- The player sneaks, does not swim, and does not ride. This is when the
+  [sneak eye](../ui/hud.md#the-sneak-eye) shows.
+- The player moves at 5 units a second or more.
+- **Not in combat:** the best detection value of the counted actors is below 0, and at least one
+  counted actor has the player in its view cone with a clear line.
+- **In combat:** the target value of the sneak eye is from 1 to 99.
+
+The counted actors are the ones of the sneak eye. Becoming hidden in combat gives 2.5 uses more.
+Outside combat it gives nothing.
+
+UESP "Skyrim:Leveling" gives the same two numbers and a range of "within ~45 feet". No distance test
+is known in this step. Which one is right is not confirmed in the running game.
 
 ## Condition functions
+
+A script's line of sight registration with the player as viewer starts at the camera and does not
+use the body points ([registrations](../scripting/papyrus-registrations.md#line-of-sight)).
 
 Three functions read a detection snapshot. Indices are the stored numbers from xEdit. The
 Creation Kit adds 4096 to each.
