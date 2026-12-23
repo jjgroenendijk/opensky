@@ -2,6 +2,7 @@
 
 import Foundation
 import Metal
+import OpenSkyActorsInterface
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -175,6 +176,40 @@ struct ScriptGameNativesTests {
         fades.advance(by: 0.5)
         #expect(session.instancePoses.bodyFades.isEmpty)
         #expect(ends == 1)
+    }
+
+    /// A loaded save drops the fades of the session. Its own go on in the first update; a body
+    /// that is not there gets its reset at once.
+    @Test func theResetFadesOfASaveGoOn() throws {
+        let session = FakeGameSessionPort()
+        session.instancePoses = RenderInstancePoses()
+        host.gameSession = session
+        let world = ScriptWorldAdapter(game: host, stage: nil)
+        world.state.bridge = bridge
+        let fades = world.bodyFades
+        fades.fill(bridge: bridge)
+        let store = bridge.worldState
+        func save(share: Float) {
+            store.set(ActorDeathState(isDead: true), for: Self.actor)
+            bridge.updateScriptedState(of: Self.actor) { $0.setValue("waitingReset", share) }
+            bridge.resumeWaitingResets()
+        }
+        let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        let taken = bridge.natives.actor.fadeOutBody?(.generated(9), 0.5) {}
+        #expect(taken == true)
+        save(share: 0.5)
+        #expect(bridge.natives.actor.fadedShares?().isEmpty == true)
+        fades.advance(by: 0)
+        #expect(bridge.natives.actor.fadedShares?() == [Self.actor: 0.5])
+        fades.advance(by: 0.25)
+        fades.advance(by: 0.25)
+        #expect(store.component(ActorDeathState.self, for: Self.actor) == nil)
+
+        host.fakeStreamer.referenceEntryKeyResult = nil
+        save(share: 0.5)
+        fades.advance(by: 0)
+        #expect(store.component(ActorDeathState.self, for: Self.actor) == nil)
     }
 
     @Test func soundsAndPathsNeedTheirSession() {

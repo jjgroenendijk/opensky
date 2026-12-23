@@ -29,6 +29,10 @@ public struct PapyrusActorNatives {
     public var fadeOutBody: ((ReferenceKey, Float, @escaping () -> Void) -> Bool)?
     /// Drops the closure of a body that fades out, and fades the actor in again.
     public var fadeBodyBackIn: ((ReferenceKey) -> Void)?
+    /// How far each fading body has faded out, 0 to 1.
+    public var fadedShares: (() -> [ReferenceKey: Float])?
+    /// Drops every fade, and starts the ones of a loaded save at the given shares.
+    public var replaceFades: (([ReferenceKey: Float]) -> Void)?
     /// Whether a boss reference is enabled, with its enable parents, for the boss check
     /// of a location. Nil counts every boss as enabled.
     public var isBossEnabled: ((ReferenceKey) -> Bool)?

@@ -382,6 +382,18 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return setQuestStageResult
     }
 
+    public func storeWaitingResets() {
+        storeWaitingResetsCallCount += 1
+    }
+
+    public func resumeWaitingResets() {
+        resumeWaitingResetsCallCount += 1
+    }
+
+    public func respawnActor(_ key: ReferenceKey) {
+        respawnActorCalls.append(key)
+    }
+
     public func fadeBodyOut(
         _ key: ReferenceKey, seconds: Float, finish: @escaping () -> Void
     ) -> Bool {

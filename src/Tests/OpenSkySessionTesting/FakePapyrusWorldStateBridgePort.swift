@@ -111,6 +111,9 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var setQuestStageError: (any Error)?
     public var setQuestStageResult = false
     public var silentDeath: ReferenceKey?
+    public var storeWaitingResetsCallCount = 0
+    public var resumeWaitingResetsCallCount = 0
+    public var respawnActorCalls: [ReferenceKey] = []
     public var fadeBodyOutCalls: [(key: ReferenceKey, seconds: Float)] = []
     public var fadeBodyOutResult = false
     public var fadeBodyBackInCalls: [ReferenceKey] = []

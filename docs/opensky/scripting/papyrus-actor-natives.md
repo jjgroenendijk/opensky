@@ -83,6 +83,9 @@ does not read the respawn flags, the encounter zone, or quest items, so it is se
   Unique, so the change is +1 and the count stays 1.
 - `BodyFades` runs the fade of a loaded body. It moves the body in the update after the one that hid
   it, and then fades the new body in once it is loaded.
+- A save during the fade out writes how far the fade is, in the actor's script state. After the load
+  the fade goes on from there, and the actor lives again where its body lies. A body whose cell is
+  not loaded then gets its reset at once.
 - An ash pile keeps its link to the actor. A write of the actor's enable state also goes to the
   pile. A [cell reset](../world/cell-reset.md) of the actor disables and deletes the pile.
 

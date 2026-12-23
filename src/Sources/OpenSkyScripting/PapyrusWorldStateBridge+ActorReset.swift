@@ -25,6 +25,14 @@ extension PapyrusWorldStateBridge {
 }
 
 extension PapyrusWorldStateBridge {
+    public func respawnActor(_ key: ReferenceKey) {
+        actorValues.respawnActor(key)
+    }
+
+    public func finishWaitingReset(_ key: ReferenceKey) {
+        actorValues.finishWaitingReset(key)
+    }
+
     /// Fades a loaded actor out over `seconds`, runs `finish`, and fades it in again. False,
     /// without the call of `finish`, for an actor that is not loaded.
     public func fadeBodyOut(
@@ -57,7 +65,31 @@ extension PapyrusWorldStateBridge {
     }
 }
 
+extension PapyrusWorldStateBridge {
+    /// Notes in the world state how far each body with a waiting `Reset` has faded, for a save.
+    public func storeWaitingResets() {
+        let shares = natives.actor.fadedShares?() ?? [:]
+        for (key, share) in shares.sorted(by: { $0.key < $1.key })
+            where scriptedState(of: key).value(ActorValueCalls.waitingReset) != nil
+        {
+            updateScriptedState(of: key) { $0.setValue(ActorValueCalls.waitingReset, share) }
+        }
+    }
+
+    /// Goes on with the fades of the save that was loaded, and drops those of the session.
+    public func resumeWaitingResets() {
+        var shares: [ReferenceKey: Float] = [:]
+        for key in worldState.sortedDirtyKeys() {
+            shares[key] = scriptedState(of: key).value(ActorValueCalls.waitingReset)
+        }
+        natives.actor.replaceFades?(shares)
+    }
+}
+
 extension PapyrusWorldStateBridge.ActorValueCalls {
+    /// The share of the fade that is over, while a `Reset` waits for it.
+    static let waitingReset = "waitingReset"
+
     /// Gives an actor its first state back and moves it to its editor place, or to `target`.
     /// The respawn flags, the encounter zone and quest items are not read. A loaded dead body
     /// that goes to a target fades out first, and the script does not wait for it.
@@ -67,6 +99,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
                 bridge?.actorValues.resetNow(key, to: target)
             }
             if fades == true {
+                bridge.updateScriptedState(of: key) { $0.setValue(Self.waitingReset, 0) }
                 return
             }
         }
@@ -81,7 +114,45 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
             ?? (bridge.ports.references?.referenceEntry(key: key)?.placedActor?.startsDead == true)
     }
 
+    /// A dead actor outside the loaded area comes back by time, where its body lies. Its
+    /// scripts do not start again (docs/skyrim/actors/timed-respawn.md#what-comes-back).
+    func respawnActor(_ key: ReferenceKey) {
+        reviveWhereItLies(key)
+    }
+
+    private func reviveWhereItLies(_ key: ReferenceKey) {
+        let death = bridge.worldState.component(ActorDeathState.self, for: key)
+        bridge.countResurrection(of: key, wasDead: death?.isDead == true)
+        if
+            let rest = death?.restingTransform,
+            var transform = bridge.placement(of: key)?.state.transform
+        {
+            transform.placement = PlacedReference.Placement(
+                position: rest.position, rotation: transform.rotation
+            )
+            bridge.write(transform.erased, for: key)
+        }
+        reviveForReset(key)
+    }
+
+    /// The end of a fade that a load took over: the target is not in the save, so the actor
+    /// lives again where its body lies (docs/skyrim/world/cell-reset.md).
+    func finishWaitingReset(_ key: ReferenceKey) {
+        endWaiting(key)
+        let entry = bridge.ports.references?.referenceEntry(key: key)
+            ?? bridge.ports.references?.pluginPlacement(of: key)?.entry
+        if entry?.placedActor?.startsDead != true {
+            reviveWhereItLies(key)
+        }
+    }
+
+    private func endWaiting(_ key: ReferenceKey) {
+        guard bridge.scriptedState(of: key).value(Self.waitingReset) != nil else { return }
+        bridge.updateScriptedState(of: key) { $0.setValue(Self.waitingReset, nil) }
+    }
+
     private func resetNow(_ key: ReferenceKey, to target: ReferenceKey?) {
+        endWaiting(key)
         let store = bridge.worldState
         let plugin = bridge.ports.references?.pluginPlacement(of: key)
         let entry = bridge.ports.references?.referenceEntry(key: key) ?? plugin?.entry
@@ -120,7 +191,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         bridge.natives.actor.forgetCrimes?(key)
         bridge.natives.actor.ragdollRuntime?()?.removeRagdoll(key)
         dispelForReset(key)
-        if var level = bridge.referenceState(for: key)?.transform, level.tilt != .zero {
+        if var level = bridge.placement(of: key)?.state.transform, level.tilt != .zero {
             level.tilt = .zero
             bridge.write(level.erased, for: key)
         }

@@ -107,6 +107,12 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func scriptedStateResolution() -> ScriptedStateConditionResolution
     @discardableResult func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool
     var silentDeath: ReferenceKey? { get }
+    /// Puts the progress of each `Reset` that waits for a fade in the world state.
+    func storeWaitingResets()
+    /// Drops the fades of the session and goes on with those the world state holds.
+    func resumeWaitingResets()
+    /// Brings a dead actor outside the loaded area back to life where its body lies.
+    func respawnActor(_ key: ReferenceKey)
     /// Fades a loaded actor out, runs `finish`, and fades it in again. False for an actor
     /// that is not loaded.
     func fadeBodyOut(
