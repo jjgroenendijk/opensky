@@ -71,7 +71,11 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var weapons: [ReferenceKey: MeleeWeaponProfile] = [:]
     public var leftWeapons: [ReferenceKey: MeleeWeaponProfile] = [:]
     /// What each NPC carries for its weapon choice; an equip marks the item held.
-    public var carriedWeapons: [ReferenceKey: [CombatCarriedWeapon]] = [:]
+    /// What each fighter could hold.
+    public var equipment: [ReferenceKey: CombatEquipmentFacts] = [:]
+    /// Every set the runtime asked to hold.
+    public var heldSets: [CombatHeldSet] = []
+    public var refusesHeldSets = false
     public var weaponEquips: [(key: ReferenceKey, item: FormID)] = []
     public var styles: [ReferenceKey: CombatStyleTuning] = [:]
     /// What each actor could cast, and what it can pay for.
@@ -411,24 +415,6 @@ extension FakeCombatWorld {
 
     public func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {
         leftWeapons[key]
-    }
-
-    public func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon] {
-        carriedWeapons[key] ?? []
-    }
-
-    public func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
-        guard let carried = carriedWeapons[key], carried.contains(where: { $0.item == item })
-        else { return false }
-        carriedWeapons[key] = carried.map {
-            CombatCarriedWeapon(
-                item: $0.item, profile: $0.profile, flags: $0.flags,
-                isEquipped: $0.item == item, value: $0.value
-            )
-        }
-        weapons[key] = carried.first { $0.item == item }?.profile
-        weaponEquips.append((key, item))
-        return true
     }
 }
 

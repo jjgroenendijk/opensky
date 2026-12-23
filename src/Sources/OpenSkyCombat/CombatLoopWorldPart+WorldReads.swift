@@ -77,10 +77,6 @@ extension CombatLoopWorldPart {
             return CombatCore.healthFraction(current: health.current, maximum: health.maximum)
         }
 
-        func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
-            owner.shared.world.gearReads.equipWeapon(item, on: key)
-        }
-
         func combatBodyRadius(of key: ReferenceKey) -> Float {
             AttackTravel.radius(
                 forwardHalfSize: owner.shared.world.flatHalfSize(of: key)?.y,

@@ -26,6 +26,12 @@ public final class FakeHandEquipment: EquipmentAccess {
         return EquipmentChange(unequipped: [], changed: true)
     }
 
+    public func equip(
+        _ item: FormID, on holder: InventoryHolder, hand _: HandSlots
+    ) throws -> EquipmentChange {
+        try equip(item, on: holder)
+    }
+
     public func unequip(_ item: FormID, on _: InventoryHolder) -> Bool {
         let before = worn.count
         worn.removeAll { $0 == item }

@@ -151,10 +151,10 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile
     /// The one-handed melee weapon in `key`'s left hand, or nil.
     func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile?
-    /// The weapons `key`'s combat AI may pick from: a bow only with its arrows carried.
-    func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon]
-    /// Equips `item` on `key` the normal way. False when it could not.
-    func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool
+    /// What `key`'s combat AI may pick from: a bow only with its arrows carried.
+    func combatEquipment(of key: ReferenceKey) -> CombatEquipmentFacts
+    /// Gives both of `key`'s hands what `set` names, the normal way. False when it could not.
+    func holdCombatSet(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool
     /// The lowercased attack events `key`'s project has clips for at these hand types, or nil
     /// while that data is not loaded.
     func combatAttackEvents(
@@ -501,11 +501,11 @@ nonisolated extension CombatLoopWorld {
     }
 
     /// A world without inventories keeps each fighter's weapon.
-    public func combatCarriedWeapons(of _: ReferenceKey) -> [CombatCarriedWeapon] {
-        []
+    public func combatEquipment(of _: ReferenceKey) -> CombatEquipmentFacts {
+        CombatEquipmentFacts()
     }
 
-    public func equipCombatWeapon(_: FormID, on _: ReferenceKey) -> Bool {
+    public func holdCombatSet(_: CombatHeldSet, on _: ReferenceKey) -> Bool {
         false
     }
 

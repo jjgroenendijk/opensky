@@ -135,13 +135,10 @@ extension CombatLoopRuntime {
         private func longestRange(
             of actor: CombatActorObservation, world: any CombatLoopWorld
         ) -> Float {
-            let style = owner.styleTuning(of: actor.key) ?? .neutral
-            let weapons = world.combatCarriedWeapons(of: actor.key)
+            let readiness = CombatLoopRuntime.WeaponReadiness(owner: owner)
+            let weapons = world.combatEquipment(of: actor.key).weapons
                 .filter { !$0.flags.contains(.notUsedInNormalCombat) }
-                .map {
-                    CombatLoopRuntime.WeaponReadiness(owner: owner)
-                        .weaponOption($0, of: actor, style: style).reach
-                }
+                .map { readiness.range(of: $0, held: actor).maximum }
             let spells = world.combatCasting(of: actor.key).options.map(\.range)
             return (weapons + spells).max() ?? 0
         }

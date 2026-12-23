@@ -83,23 +83,6 @@ struct CombatUnreachableTests {
         #expect(CombatPathTolerance.distance(radius: 90) == 90)
     }
 
-    @Test func aWeaponMustStrikePastTheMark() {
-        let held = CombatWeaponOption(
-            item: Self.sword, score: 7, minimum: 0, maximum: 397, isEquipped: true, reach: 141
-        )
-        let bow = CombatWeaponOption(
-            item: Self.bow, score: 1.3, minimum: 256, maximum: 4096, isEquipped: false,
-            reach: 4096
-        )
-        let cutOff = CombatWeaponChoice.score(held, distance: 600, radii: 40, unreachable: 141)
-        #expect(abs(cutOff - (0.7 * 437 / 600 + 0.1)) < 0.001)
-        #expect(CombatWeaponChoice.score(held, distance: 600, radii: 40, unreachable: 140) == 7.1)
-        #expect(CombatWeaponChoice.best([held, bow], distance: 600, radii: 40)?.item == Self.sword)
-        #expect(CombatWeaponChoice.best(
-            [held, bow], distance: 600, radii: 40, unreachable: 141
-        )?.item == Self.bow)
-    }
-
     /// Equal is out, but a weapon whose least reach is at the mark or past it stays in.
     @Test func aWeaponThatWorksOnlyPastTheMarkStaysIn() {
         typealias Mark = CombatUnreachableMark

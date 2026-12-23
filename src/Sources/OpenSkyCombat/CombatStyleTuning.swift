@@ -27,6 +27,8 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
     public var magicScoreMultiplier: Float
     /// `CSGD` ranged multiplier: how a bow or crossbow weighs against a melee weapon.
     public var rangedScoreMultiplier: Float = 1
+    /// `CSGD` unarmed multiplier: how bare hands weigh against a weapon.
+    public var unarmedScoreMultiplier: Float = 1
     /// `CSFL` hover, ground attack, and perch attack times, and the perch chance, 0 to 1.
     /// UESP gives 0.5 as the default of each.
     public var flight = FlightStyle()
@@ -95,6 +97,7 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
         groupOffensiveMultiplier = style.value(.groupOffensiveMultiplier)
             ?? groupOffensiveMultiplier
         rangedScoreMultiplier = style.value(.rangedScoreMultiplier) ?? rangedScoreMultiplier
+        unarmedScoreMultiplier = style.value(.unarmedScoreMultiplier) ?? unarmedScoreMultiplier
         avoidThreatChance = style.value(.avoidThreatChance) ?? avoidThreatChance
         attackWeights = NPCAttackWeights(style: style)
         circleMultiplier = style.value(.circleMultiplier) ?? circleMultiplier
