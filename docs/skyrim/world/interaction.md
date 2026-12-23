@@ -147,15 +147,26 @@ and using it opens the [rest menu](sleep-wait.md).
 ### Prompt of an actor
 
 The pick stops at an actor. It has no test for a hostile one, so nothing behind it can be used. The
-prompt does not test for it either:
+prompt tests for a fight with the player, and not for hostility:
 
 | Case | Prompt |
 | --- | --- |
 | The player commands a follower | Attack |
 | The actor is dead | Search |
+| The player stands, and the actor fights the player | None |
 | The player stands | Talk, when the race allows it, else none |
 | The player sneaks, and the actor is a teammate or commanded by the player | As when the player stands |
 | The player sneaks | Pickpocket, when the race allows it, else none |
+
+Example: a bandit that has not noticed the player shows "Talk Bandit", although it is hostile. The
+prompt is empty while it attacks the player, and it is back once the fight has stopped, also when
+the bandit still holds its weapon. A villager who fights a bandit keeps the Talk prompt.
+
+The start or the end of a fight does not rebuild the prompt while the target stays the same. The old
+text can stay until the player looks away and back ([HUD](#hud)).
+
+Not tested: a hostile actor that fights somebody else, one that flees, and a sneaking player in
+front of an actor that fights.
 
 ### A name from an alias only
 

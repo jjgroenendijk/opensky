@@ -39,7 +39,8 @@ The crosshair prompt over an actor follows these checks in order:
    Sneaking does not change this.
 2. The actor carries the horse keyword but cannot be mounted: no prompt.
 3. Otherwise the usual verbs: `sPickpocket` while sneaking, when the race allows it, else
-   `sTalk` ([interaction](interaction.md)).
+   `sTalk`, or nothing while it fights the player
+   ([interaction](interaction.md#prompt-of-an-actor)).
 
 Example: the player sneaks up to a stable horse for sale. The prompt reads "Steal Horse", and
 activation mounts it. A carriage horse shows no prompt, because its race allows neither talk

@@ -108,7 +108,8 @@ What the flags do in detail:
 - `0x800000`: a sneaking player facing a living actor that is not a teammate gets the prompt
   "Pickpocket", and activation opens the pickpocket menu. Without the flag a sneaking player gets
   no prompt. A player who does not sneak, or a teammate, gets "Talk" when the actor can talk
-  (`0x200000`).
+  (`0x200000`) and does not fight the player
+  ([prompt of an actor](../world/interaction.md#prompt-of-an-actor)).
 - `0x40000000`: a weapon may be equipped in either hand. In combat, with the combat style's
   dual-wield flag, the left-hand slot choice becomes the either-hand slot.
 - `0x10000`: a spell's start point is always the cast node's world position, or without a node,
