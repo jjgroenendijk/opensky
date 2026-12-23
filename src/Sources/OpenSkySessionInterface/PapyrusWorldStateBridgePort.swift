@@ -74,6 +74,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     var questRuntime: (any QuestAccess)? { get }
     /// Sends `OnRead` to the scripts on base item `base`.
     func queueItemRead(base: ReferenceKey)
+    /// Sends `OnSell` to the scripts on base item `base`, which `seller` sold.
+    func queueItemSold(base: ReferenceKey, by seller: ReferenceKey)
     @discardableResult func queuePackageEvent(
         slot: UInt32,
         package: FormID,

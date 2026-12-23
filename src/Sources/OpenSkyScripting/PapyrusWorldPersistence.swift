@@ -8,9 +8,8 @@ extension PapyrusWorldRuntime.Lifecycle {
     /// Every live instance's persisted state, sorted by `PapyrusInstanceKey`
     /// so the output is byte-deterministic input for a save encoder.
     ///
-    /// `PapyrusValue.object` and `.array` are not persistable (their identity
-    /// is runtime-allocated with no world meaning) and snapshot as `.none`.
-    /// Effect instances are left out: a load attaches them again from the active effects.
+    /// `PapyrusValue.object` and `.array` snapshot as `.none` here; `callStates()` keeps
+    /// them, and the scripts of magic effects, by what they stand for in the world.
     public func instanceStates() -> [PapyrusInstanceState] {
         world.instancesByKey.keys.sorted().compactMap { key in
             guard
@@ -40,12 +39,13 @@ extension PapyrusWorldRuntime.Lifecycle {
         }
     }
 
-    /// Pending update-timer slots of persistent instances only, sorted by
-    /// instance key then slot order so the output is byte-deterministic input
-    /// for stage B's `PTMR` save chunk. Non-persistent instances lose their
-    /// timers on cell unload, so a save never carries them.
+    /// Pending update-timer slots of every instance but those of magic effects, sorted
+    /// by instance key then slot order, so the save's `PTMR` chunk is byte-deterministic.
     public func timerStates() -> [PapyrusTimerState] {
-        world.updateTimers.states(for: world.persistentKeys, stepSeconds: world.fixedStepSeconds)
+        world.updateTimers.states(
+            for: Set(world.instancesByKey.keys.filter { $0.effectRun == nil }),
+            stepSeconds: world.fixedStepSeconds
+        )
     }
 
     /// Re-arms saved timer slots against the current clock. Tolerant by

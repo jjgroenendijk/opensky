@@ -77,6 +77,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var publishLeveledEditsCallCount = 0
     public var questRuntime: (any QuestAccess)?
     public var queueItemReadCalls: [ReferenceKey] = []
+    public var queueItemSoldCalls: [(base: ReferenceKey, seller: ReferenceKey)] = []
     public var queuePackageEventCalls: [QueuePackageEventCall] = []
     public var queuePackageEventResult = 0
     public var queueStoryStartEventCalls: [(id: FormID, event: StoryEventData)] = []
@@ -129,6 +130,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var stopActorCombatResult = false
     public var stopQuestCalls: [ReferenceKey] = []
     public var stopQuestError: (any Error)?
+    public var dropQuestCalls: [ReferenceKey] = []
+    public var dropQuestError: (any Error)?
     public var updateScriptedStateCalls: [ReferenceKey] = []
     public var setScriptedOwnerCalls: [(owner: ReferenceOwner, key: ReferenceKey)] = []
     public var writeCalls: [(component: WorldStateComponentValue, key: ReferenceKey)] = []

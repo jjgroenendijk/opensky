@@ -53,6 +53,7 @@ nonisolated public enum PapyrusEngineEvents: Sendable {
     public static let onLycanthropyStateChanged = "OnLycanthropyStateChanged"
     public static let onVampirismStateChanged = "OnVampirismStateChanged"
     public static let onSit = "OnSit"
+    public static let onSell = "OnSell"
     public static let onGetUp = "OnGetUp"
     public static let onSpellCast = "OnSpellCast"
     public static let onPlayerFastTravelEnd = "OnPlayerFastTravelEnd"
@@ -101,7 +102,7 @@ nonisolated public enum PapyrusEngineEvents: Sendable {
         onOpen, onClose, onLockStateChanged,
         onContainerChanged, onTrigger, onDestructionStageChanged, onGainLOS, onLostLOS,
         onTrackedStatsEvent, onLycanthropyStateChanged, onVampirismStateChanged,
-        onSit, onGetUp, onSpellCast,
+        onSit, onGetUp, onSell, onSpellCast,
         onPlayerFastTravelEnd, onSleepStart, onSleepStop, onReset, onAnimationEventUnregistered,
         onAttachedToCell, onDetachedFromCell, onEquipped, onUnequipped, onRead, onEnterBleedout,
         onTrapHitStart, onTrapHit, onTrapHitStop, onGrab, onRelease, onPlayerBowShot,

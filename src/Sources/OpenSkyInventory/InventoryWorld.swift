@@ -68,6 +68,8 @@ public protocol InventoryWorld: AnyObject {
     func perkActivateLabel(for reference: FormID) -> String?
     /// Plays the `SNDR` `sound` at `position`, such as an item's pickup sound.
     func playItemSound(_ sound: FormID, at position: SIMD3<Float>)
+    /// Tells the scripts of `item` that the player sold it.
+    func noteItemSold(_ item: FormID)
     /// Whether `base` is a `BOOK`, which the crosshair offers to read.
     func isBook(_ base: FormID) -> Bool
     /// The NPC a show-owner container (`CONT` flag 0x04) names in its prompt, or nil.
@@ -122,6 +124,8 @@ extension InventoryWorld {
     }
 
     public func revealPlayer(to _: ReferenceKey) {}
+
+    public func noteItemSold(_: FormID) {}
 
     public func applyPlacedPoison(_: FormID, on _: ReferenceKey) -> Bool {
         false

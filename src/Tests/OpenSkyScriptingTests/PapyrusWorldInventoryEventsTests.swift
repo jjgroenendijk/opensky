@@ -193,6 +193,18 @@ struct PapyrusWorldInventoryEventsTests {
         #expect(fixture.session.dispatch.notes == ["read"])
     }
 
+    @Test func aSoldItemHearsOfItsSale() throws {
+        let fixture = try Fixture.make(events: [
+            ("OnSell", PapyrusWorldFixture.probeBody(note: "sold"))
+        ])
+        fixture.session.bridge.natives.session.itemScripts = { _ in
+            [AttachedScript(name: "Lever", flags: [], properties: [])]
+        }
+        fixture.session.bridge.queueItemSold(base: fixture.key, by: .player)
+        PapyrusWorldFixture.drain(fixture.session.world)
+        #expect(fixture.session.dispatch.notes == ["sold"])
+    }
+
     @Test func aLoadIsNotReadAsItemMoves() throws {
         let fixture = try Self.fixture()
         _ = Self.run(fixture)

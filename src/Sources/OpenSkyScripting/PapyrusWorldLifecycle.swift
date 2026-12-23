@@ -20,7 +20,8 @@ nonisolated public struct PapyrusAttachItem: Sendable {
 extension PapyrusWorldRuntime.Lifecycle {
     /// Creates instances for every reference with VMAD script data and enqueues
     /// `OnInit` (if never fired), `OnCellAttach`, `OnLoad`, then `OnCellLoad`. On a rebuild
-    /// (`firstIntegration == false`) only new references get `OnInit`.
+    /// (`firstIntegration == false`) only references new to the cell hear anything: `OnInit`
+    /// if never fired, then `OnLoad`.
     public func attach(
         cell: CellSceneLocation,
         references: RuntimeReferenceIndex,
@@ -42,7 +43,8 @@ extension PapyrusWorldRuntime.Lifecycle {
         }
         world.retainFormIDResolver(formIDResolver)
         let plan = collectAttachPlan(references: references)
-        var attached = world.attachedByCell[cell] ?? []
+        let known = world.attachedByCell[cell] ?? []
+        var attached = known
         var created: Set<PapyrusInstanceKey> = []
         for item in plan {
             attached.insert(item.key)
@@ -57,7 +59,8 @@ extension PapyrusWorldRuntime.Lifecycle {
         world.attachedByCell[cell] = attached
         bind(plan: plan, created: created, formIDResolver: formIDResolver)
         enqueueAttachEvents(
-            plan: plan, created: created, firstIntegration: firstIntegration
+            plan: firstIntegration ? plan : plan.filter { !known.contains($0.key) },
+            firstIntegration: firstIntegration
         )
         if firstIntegration {
             enqueueCellLoad(references: references)
@@ -77,12 +80,12 @@ extension PapyrusWorldRuntime.Lifecycle {
         }
     }
 
-    /// Queues `OnUnload` then `OnCellDetach`, the reverse of the attach order, and retires
-    /// the cell's instances. A persistent instance survives with its variables. Any other
-    /// instance that handles one of the two events, or has a call in a wait, retires once
-    /// they have run: a wait keeps counting after the cell unloads
-    /// (docs/opensky/scripting/papyrus-world.md#frame-hook-and-fixed-step).
-    public func detach(cell: CellSceneLocation) {
+    /// Queues `OnCellDetach` then `OnUnload`. The instances stay with their variables,
+    /// timers, and waits; only one whose reference is destroyed retires, once its events and
+    /// waits are done (docs/skyrim/scripting/script-lifetime.md#cell-load-and-unload).
+    public func detach(
+        cell: CellSceneLocation, isDestroyed: (ReferenceKey) -> Bool = { _ in false }
+    ) {
         world.deferredScriptWork.removeAll { $0.cell == cell }
         if let unloaded = world.cellLoadedReferences.removeValue(forKey: cell) {
             world.scriptEvents.dropAnimationEvents(of: unloaded)
@@ -92,7 +95,9 @@ extension PapyrusWorldRuntime.Lifecycle {
         }
         for key in keys.sorted() {
             let handles = enqueueDetachEvents(key)
-            guard !world.persistentKeys.contains(key) else { continue }
+            guard
+                !world.persistentKeys.contains(key), isDestroyed(key.reference)
+            else { continue }
             if handles || world.suspensionTracker.suspendedInstances.contains(key) {
                 world.retiringKeys.insert(key)
             } else {
@@ -104,7 +109,7 @@ extension PapyrusWorldRuntime.Lifecycle {
     /// True when the instance defines either event.
     private func enqueueDetachEvents(_ key: PapyrusInstanceKey) -> Bool {
         var handles = false
-        for name in [PapyrusEngineEvents.onUnload, PapyrusEngineEvents.onCellDetach]
+        for name in [PapyrusEngineEvents.onCellDetach, PapyrusEngineEvents.onUnload]
             where world.scriptEvents.definesFunction(name, key: key)
         {
             world.enqueue(PapyrusScriptEvent(target: key, functionName: name, arguments: []))
@@ -223,27 +228,22 @@ extension PapyrusWorldRuntime.Lifecycle {
 
     private func enqueueAttachEvents(
         plan: [PapyrusAttachItem],
-        created: Set<PapyrusInstanceKey>,
         firstIntegration: Bool
     ) {
-        if firstIntegration {
-            for item in plan {
-                world.enqueueOnInitIfNeeded(item.key)
+        for item in plan {
+            world.enqueueOnInitIfNeeded(item.key)
+            if firstIntegration {
                 world.enqueue(PapyrusScriptEvent(
                     target: item.key,
                     functionName: PapyrusEngineEvents.onCellAttach,
                     arguments: []
                 ))
-                world.enqueue(PapyrusScriptEvent(
-                    target: item.key,
-                    functionName: PapyrusEngineEvents.onLoad,
-                    arguments: []
-                ))
             }
-        } else {
-            for item in plan where created.contains(item.key) {
-                world.enqueueOnInitIfNeeded(item.key)
-            }
+            world.enqueue(PapyrusScriptEvent(
+                target: item.key,
+                functionName: PapyrusEngineEvents.onLoad,
+                arguments: []
+            ))
         }
     }
 
@@ -320,10 +320,7 @@ extension PapyrusWorldRuntime.Lifecycle {
                     .count { $0.target == key }
             }
             world.eventQueue.removeAll { $0.target == key }
-            world.updateTimers.removeAll(for: key)
-            // A stopped quest drops its registrations (CK wiki "RegisterForSleep - Form").
-            world.sleepListeners.remove(key)
-            world.trackedStatListeners.remove(key)
+            world.endRegistrations(of: key)
             world.pendingOnInit.remove(key)
             world.retiringKeys.remove(key)
             world.handledEvents[key] = nil

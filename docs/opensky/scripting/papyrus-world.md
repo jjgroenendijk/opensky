@@ -123,18 +123,18 @@ Attach walks the cell's references in sorted order, in two passes. The first mak
 instance. The second binds `VMAD` properties once every instance exists, so a property naming
 another reference in the same cell gets a live handle. A reference with several scripts is
 represented by the instance with the lowest script name. On a first integration each instance gets
-`OnInit` (if never fired), `OnCellAttach`, then `OnLoad`.
+`OnInit` (if never fired), `OnCellAttach`, then `OnLoad`. On a rebuild only a reference that is new
+to the cell gets events: `OnInit`, then `OnLoad`.
 
 The game's attach order is not fixed by the data, so
 OpenSky attaches base scripts first, then the reference's own.
 
-Detach queues `OnUnload` then `OnCellDetach` on each instance in sorted order, the reverse of the
-attach order. An instance that handles neither and has no waiting call retires at once. One that
-handles either, or has a call in a wait, retires at the end of the first step in which it has no
-queued event and no waiting call, so its handlers run on a live instance and its waits finish, as
-in the game. An attach of the cell before that keeps the instance. Retiring removes the
-instance, its queued events, and its waiting calls, so none of them resumes on a missing instance. A
-persistent instance gets both events and stays.
+Detach queues `OnCellDetach` then `OnUnload` on each instance in sorted order. The instance stays,
+with its variables, timers, and waiting calls, and the next attach of the cell finds it. Only an
+instance whose reference was destroyed retires, at the end of the first step in which it has no
+queued event and no waiting call. An attach of the cell before that keeps the instance. Retiring
+removes the instance, its queued events, and its waiting calls, so none of them resumes on a missing
+instance.
 
 ## Player events
 
@@ -142,7 +142,9 @@ After a save loads, each script on the player, alias scripts included, gets `OnP
 frame compares the location of the player's cell with the last frame's. A change queues
 `OnLocationChange(akOldLoc, akNewLoc)` on the player's scripts, with `None` for the wilderness. The
 first frame after a load only records the location. A frame whose player cell is not resident yet
-is skipped, so a cell that streams in is not read as a trip through the wilderness.
+is skipped, so a cell that streams in is not read as a trip through the wilderness. The same
+comparison runs for each loaded actor. An actor that unloads is forgotten, so its first location
+after that is only recorded again.
 
 A finished fast travel queues `OnPlayerFastTravelEnd(afTravelGameTimeHours)` on the player's
 scripts, with the game hours the trip took.
@@ -185,7 +187,10 @@ the taker and `None`.
 
 Instance states are sorted by key, and variables by script and name, so an unchanged runtime saves
 the same bytes. A restore makes missing instances from the library, so it works before any cell
-attaches. The bytes are the `PSCR` chunk ([save chunks](../formats/save-world-chunks.md)).
+attaches. The bytes are the `PSCR` chunk ([save chunks](../formats/save-world-chunks.md)). Variables
+that hold objects or arrays, and the scripts of running magic effects, are in the [`PVAR`
+chunk](../formats/save-script-chunks.md). They are read after every instance exists, because a
+variable can name any of them.
 
 Loading restores Papyrus last, after the world state and the game clock. The world state restore
 only queues rebuilds, and those rebuilds read the fired `OnInit` set. Restoring that set first is

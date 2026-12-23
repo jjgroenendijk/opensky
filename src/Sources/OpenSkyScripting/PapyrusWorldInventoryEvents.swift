@@ -39,6 +39,15 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         queueItemScriptEvent(PapyrusEngineEvents.onRead, base: base, arguments: [])
     }
 
+    /// `OnSell(ObjectReference akSeller)`, which comes before the events of the move.
+    public func queueItemSold(base: ReferenceKey, by seller: ReferenceKey) {
+        guard let world = bridge.world else { return }
+        queueItemScriptEvent(
+            PapyrusEngineEvents.onSell, base: base,
+            arguments: [.object(world.objectHandle(for: seller))]
+        )
+    }
+
     /// Queues `name` on the scripts of the item `base` itself. Returns the count.
     @discardableResult
     public func queueItemScriptEvent(

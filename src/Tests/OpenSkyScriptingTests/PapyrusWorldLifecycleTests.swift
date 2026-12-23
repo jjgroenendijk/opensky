@@ -178,12 +178,12 @@ struct PapyrusWorldLifecycleTests {
             firstIntegration: false
         )
         PapyrusWorldFixture.drain(world)
-        #expect(probe.notes == notesAfterFirst + ["cscript.oninit"])
+        #expect(probe.notes == notesAfterFirst + ["cscript.oninit", "cscript.onload"])
         #expect(world.instancesByKey.count == 2)
     }
 
-    @Test("detach retires instances and queued events; OnInit never refires")
-    func detachRetires() throws {
+    @Test("an instance outlives its cell")
+    func instanceOutlivesTheCell() throws {
         let probe = PapyrusWorldProbeDispatch()
         let world = PapyrusWorldFixture.worldRuntime(
             objects: [PapyrusWorldFixture.fullEventScript("AScript")],
@@ -204,21 +204,11 @@ struct PapyrusWorldLifecycleTests {
         PapyrusWorldFixture.drain(world)
         #expect(probe.notes.contains("ascript.oninit"))
 
-        // Queue more events, then detach before they run: both the instance
-        // and its queued events must go.
-        world.attach(
-            cell: PapyrusWorldFixture.cell,
-            references: references,
-            formIDResolver: PapyrusWorldFixture.resolver,
-            firstIntegration: true
-        )
         world.detach(cell: PapyrusWorldFixture.cell)
-        #expect(world.instancesByKey.isEmpty)
-        #expect(world.eventQueue.isEmpty)
-        #expect(world.runtime.instances.isEmpty)
+        PapyrusWorldFixture.drain(world)
+        #expect(world.instancesByKey.count == 1)
 
-        // Walking back in re-creates the instance; the persisted fired set
-        // means OnInit stays fired for that reference forever.
+        // Walking back in finds the old instance, so `OnInit` does not run again.
         let notesBefore = probe.notes.count
         world.attach(
             cell: PapyrusWorldFixture.cell,

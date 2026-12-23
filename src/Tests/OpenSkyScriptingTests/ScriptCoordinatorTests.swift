@@ -103,6 +103,10 @@ private final class FakeScriptWorld: ScriptWorld {
     var gameClock: GameClock?
     var playerLocation: ResolvedFormID??
 
+    func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
+        [:]
+    }
+
     func referenceKey(formID: FormID) -> ReferenceKey? {
         residentKeys[formID]
     }

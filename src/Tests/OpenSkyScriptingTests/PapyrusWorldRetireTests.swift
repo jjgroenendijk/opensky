@@ -20,12 +20,12 @@ struct PapyrusWorldRetireTests {
         #expect(probe.notes.isEmpty)
     }
 
-    @Test("a wait goes on after its cell detaches, then the instance retires")
+    @Test("a wait goes on after its cell detaches, also when the reference is destroyed")
     func aWaitOutlivesTheDetach() throws {
         let probe = PapyrusWorldProbeDispatch()
         let world = try Self.waitingWorld(probe: probe)
         let key = PapyrusWorldFixture.key(objectID: 1, script: "WaiterScript")
-        world.detach(cell: PapyrusWorldFixture.cell)
+        world.lifecycle.detach(cell: PapyrusWorldFixture.cell) { _ in true }
         #expect(world.scheduler.pendingCount == 1)
         #expect(world.retiringKeys.contains(key))
         for _ in 0 ..< 20 {
@@ -80,7 +80,8 @@ struct PapyrusWorldRetireTests {
         )
         let handle = world.objectHandle(for: entry.key)
 
-        world.detach(cell: PapyrusWorldFixture.cell)
+        world.lifecycle.detach(cell: PapyrusWorldFixture.cell) { _ in true }
+        #expect(world.instancesByKey.isEmpty)
         #expect(world.referenceKey(for: handle) == entry.key)
     }
 }

@@ -18,8 +18,7 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
         PapyrusWorldFixture.key(objectID: transientID, script: transientScript)
     }
 
-    /// One persistent scripted reference and one non-persistent one, so the
-    /// snapshot has something it must include and something it must not.
+    /// One persistent scripted reference and one non-persistent one: both keep timers.
     private func twoReferenceSession() throws -> PapyrusWorldFixture.Session {
         let persistent = try PapyrusWorldFixture.referenceEntry(
             objectID: PapyrusUpdateTimerFixture.refID,
@@ -80,16 +79,17 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
     @Test func timerStatesRoundTripIntoAFreshRuntime() throws {
         let clock = GameClock(hour: 12)
         let states = try snapshotStates(clock: clock)
-        // Persistent instance only, in stable slot order, with the delay
-        // stored as time remaining rather than an absolute deadline.
-        #expect(states.map(\.slot) == [.realSingleShot, .gameTimeSingleShot])
-        #expect(states.allSatisfy {
-            $0.key == PapyrusUpdateTimerFixture.instanceKey
-        })
+        // In stable slot order, with the delay stored as time remaining rather than an
+        // absolute deadline.
+        #expect(states.map(\.slot) == [.realSingleShot, .gameTimeSingleShot, .realSingleShot])
+        #expect(states.map(\.key) == [
+            PapyrusUpdateTimerFixture.instanceKey, PapyrusUpdateTimerFixture.instanceKey,
+            Self.transientKey
+        ])
         let expectedRemaining = max(0, 1.0 - Double(10) * (1.0 / 30.0))
         #expect(states.first?.remaining == expectedRemaining)
         #expect(states.first?.interval == 1.0)
-        #expect(states.last?.remaining == 3.0)
+        #expect(states.dropLast().last?.remaining == 3.0)
 
         let target = try twoReferenceSession()
         let unknown = PapyrusTimerState(
@@ -100,7 +100,7 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
         )
         target.world.lifecycle.restore(timerStates: states + [unknown])
         #expect(target.world.skips.counts[.unknownSaveTimerTarget] == 1)
-        #expect(target.world.updateTimers.pendingCount == 2)
+        #expect(target.world.updateTimers.pendingCount == 3)
 
         // The game time that passed between save and load must not count:
         // the first sample of a far-future clock only anchors.
@@ -108,8 +108,8 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
         _ = target.world.scriptEvents.stepFixed(gameClock: loadClock)
         #expect(PapyrusUpdateTimerFixture.gameTimeNotes(target).isEmpty)
 
-        // The real slot fires after exactly its remaining delay, counted
-        // from the restore.
+        // The real slot of both references fires after exactly its remaining delay,
+        // counted from the restore.
         var stepsSinceRestore = 1
         while
             PapyrusUpdateTimerFixture.updateNotes(target).isEmpty,
@@ -121,7 +121,7 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
         #expect(stepsSinceRestore == PapyrusUpdateTimerFixture.dueStep(
             interval: expectedRemaining, stepSeconds: 1.0 / 30.0
         ))
-        #expect(PapyrusUpdateTimerFixture.updateNotes(target).count == 1)
+        #expect(PapyrusUpdateTimerFixture.updateNotes(target).count == 2)
 
         // Three game hours past the load anchor fires the restored
         // game-time slot.
@@ -131,7 +131,7 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
         #expect(PapyrusUpdateTimerFixture.gameTimeNotes(target).count == 1)
     }
 
-    @Test func detachPurgesANonPersistentInstancesTimers() throws {
+    @Test func aDestroyedReferenceLosesItsTimersOnDetach() throws {
         let session = try PapyrusUpdateTimerFixture.session(isPersistent: false)
         PapyrusUpdateTimerFixture.invoke(
             session, "RegisterForSingleUpdate", interval: 0
@@ -140,7 +140,7 @@ struct PapyrusWorldUpdateTimerPersistenceTests {
             session, "RegisterForUpdateGameTime", interval: 0
         )
         #expect(session.world.updateTimers.pendingCount == 2)
-        session.world.detach(cell: PapyrusWorldFixture.cell)
+        session.world.lifecycle.detach(cell: PapyrusWorldFixture.cell) { _ in true }
         #expect(session.world.updateTimers.pendingCount == 0)
         #expect(session.world.timerStates().isEmpty)
         _ = session.world.scriptEvents.stepFixed()
