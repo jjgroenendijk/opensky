@@ -58,6 +58,21 @@ struct PluginLoadOrderTests {
         ])
     }
 
+    /// A master that only another plugin needs is in the load order, but not in these lists.
+    @Test func archiveListsKeepTheLinesOfTheirFiles() throws {
+        try install.touch(["Skyrim.esm", "On.esp"])
+        try writeCreationClub("Club.esl\n")
+        let location = try writePluginsText("Off.esp\n*Gone.esp\n*On.esp\n")
+
+        let lists = PluginLoadOrder.archiveLists(root: install.root, location: location)
+        #expect(lists == .init(creationClub: ["Club.esl"], starred: ["Gone.esp", "On.esp"]))
+
+        let absent = PluginLoadOrder.archiveLists(
+            root: install.root, location: .notFound(searched: [])
+        )
+        #expect(absent.starred == nil)
+    }
+
     /// An unstarred line is a plugin the user switched off in the launcher.
     @Test func unstarredAndNonPluginLinesAreNotActive() throws {
         try install.touch(["Skyrim.esm", "Off.esp", "On.esp", "Notes.txt"])

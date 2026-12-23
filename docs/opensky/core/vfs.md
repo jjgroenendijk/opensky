@@ -39,11 +39,12 @@ The first archive opened has the lowest priority.
    section. Both `Skyrim_Default.ini` and `Skyrim.ini` in the install root are read, and
    `Skyrim.ini` wins per key. When neither file has either key, OpenSky uses a built-in copy
    of the vanilla Skyrim SE 1.6 lists.
-2. Archives named after plugins. For each `.esm`, `.esp`, or `.esl` in `Data/`, OpenSky opens
-   `<plugin>.bsa`, then `<plugin> - Textures.bsa`, when they exist. Plugins go in [load
-   order](plugins-txt.md), so a mod's archive wins over the archives of every plugin before it. A
-   plugin not in the load order keeps its archive at the bottom of the list. The plugins.txt page
-   explains why.
+2. `Update.bsa`.
+3. The archives of the plugins that `Skyrim.ccc` lists and that are in `Data/`:
+   `<plugin>.bsa`, then `<plugin> - Textures.bsa`.
+4. The same two names for each starred line of `plugins.txt`, in file order. The plugin itself does
+   not have to exist. When there is no `plugins.txt`, see [archives without a
+   plugins.txt](plugins-txt.md#archives-without-a-pluginstxt).
 
 Archive names match the files in `Data/` without case. A name listed twice counts once. A
 listed archive that does not exist is logged and skipped. For example, `Skyrim - Patch.bsa` in the
