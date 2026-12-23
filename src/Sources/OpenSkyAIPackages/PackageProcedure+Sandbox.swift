@@ -78,6 +78,11 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     var offersSecondsLeft: Float = 0
     /// The meals of this list that failed for want of food.
     var failedMeals: [SandboxCandidate] = []
+    /// The objects of this list that have no weight, with every use of each: the actor left
+    /// one, or found no path to it (docs/skyrim/ai/sandbox.md#weights).
+    var usedUp: Set<ReferenceKey> = []
+    /// The object whose walk failed just now, which the next pick leaves out.
+    var unreached: ReferenceKey?
     /// The seat of the last choice, which the next one leaves out.
     var lastSeat: SandboxSeatPlace?
     var lastActivity: SandboxActivity?
@@ -210,6 +215,7 @@ nonisolated extension PackageProcedureMachine {
             sandbox.clockRuns = true
             return commands
         }
+        useUpPlace()
         let stop: [PackageProcedureCommand] = state == .moving ? [.stop] : []
         return stop + endSandboxActivity(activity) + moveAlongChain() + seekActivities()
     }
