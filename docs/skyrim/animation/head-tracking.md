@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Head tracking
-description: How an actor chooses what it looks at, and the game settings that limit the neck and head turn.
+description: How an actor chooses what it looks at, how long it looks, and how the behaviour graph turns the head and the eyes.
 tags: [engine, animation, actor, dialogue, scenes, app-ui]
 ---
 
@@ -17,7 +17,7 @@ An actor has six look slots, numbered 0 to 5. The highest slot that holds a targ
 | --- | --- |
 | 5 | A warned target of the [aggro radius](../ai/aggro-radius.md). It is cleared when a special animation ends |
 | 4 | The dialogue target |
-| 3 | Not known |
+| 3 | The combat target |
 | 2 | The script target: `Actor.SetLookAt` without pathing, a console look command, and one package or scene step |
 | 1 | An actor, set by several systems |
 | 0 | The default target, below |
@@ -27,7 +27,7 @@ flowchart TD
     A[Head tracking update of one actor] --> B{Script turned head tracking off?}
     B -- yes --> Z[No update]
     B -- no --> C{bDisableHeadTracking, a target that is the actor itself or a door, or no target?}
-    C -- no --> D{Highest slot is the script target?}
+    C -- no --> D{Script target is the highest slot, and its cycle runs?}
     D -- no --> E[Look at the highest slot's target]
     D -- yes --> F{Script timer at or above 0?}
     F -- yes --> G[Look at the script target]
@@ -37,20 +37,78 @@ flowchart TD
     I -- no --> K[Graph head tracking is cleared: look ahead]
 ```
 
-`Actor.ClearLookAt` and the end of a dialogue clear their slot. The old target then becomes the
-default target and is held for `fAIHoldDefaultHeadTrackTimer` (5 s), and the check timer below
-is set to 1 s. A target actor that is no longer loaded leaves every slot. A dead actor does not
-look at anything. `Actor.SetLookAt` with pathing does not use slot 2: it stores a separate
-look-at reference. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update.
+Every slot loses a target actor that is no longer loaded. When the looker dies, all its slots are
+cleared. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update, and the
+animation events `HeadTrackingOff` and `HeadTrackingOn` switch the same flag.
+`Actor.SetLookAt` with pathing does not use slot 2: it [turns the
+body](body-turn.md#a-look-with-pathing).
 
-A scene line makes its speaker look at the action's `HTID` alias for the length of the line
-([scene records](../formats/scenes.md)). It uses slot 2, like a script target. The dialogue menu
-makes the speaker look at the player for the whole conversation, through slot 4. Only the player is
-ever a dialogue target.
+### Who fills a slot
+
+- **Slot 5** also holds the exact target of a shout, spell, or weapon step in a package. It is also
+  cleared when the step ends, when combat starts, or when the actor picks a new package.
+- **Slot 4** holds the player during a [conversation](../dialogue/mode.md), until the conversation
+  ends. Only the player is ever a dialogue target.
+- **Slot 3** is set every frame for an NPC in combat, never for the player. A restrained actor does
+  not get it, and neither do some riders and flying actors. It is cleared when the fight stops or
+  when the actor no longer knows its target.
+- **Slot 2** also holds the [`HTID` alias](../formats/scenes.md) of a scene line, or the player when
+  the line says so, for the length of the line.
+- **Slot 1** counts only when its target is an actor.
+
+No step was found where a hit, a noise, or a thrown object sets a slot.
+
+These things clear slot 2:
+
+- `Actor.ClearLookAt`, or the console command that stops a look;
+- a scene line with no listener;
+- the start and the end of a scene's package action;
+- entering or leaving a scene.
+
+A script's `Say` moves the target of slot 2 to slot 1 for a nearby speaker.
+
+Slot 1 holds, for as long as the thing in the first column lasts:
+
+| While the actor | It looks at |
+| --- | --- |
+| Says a line | The actor it speaks to |
+| Talks with another NPC | Its partner |
+| Stays 5 seconds [after a conversation](../dialogue/mode.md#the-look-after-a-conversation) | The player |
+| Runs an Activate step | The target, when it is an actor |
+| Runs a Follow package | The leader |
+| Was summoned and follows its caster | The caster |
+| Warns somebody | The warned actor |
+| Is a guard that chases a criminal | The criminal |
+| Watches a fight | The [first threat](../dialogue/random-conversations.md#what-a-watcher-does) |
+
+### The hold after a slot is cleared
+
+When a slot is cleared, the old target mostly becomes the default target, and is held for
+`fAIHoldDefaultHeadTrackTimer` (5 s). So the head does not jump away. This does not happen when:
+
+- combat ends;
+- the actor enters or leaves a scene;
+- a force greet starts;
+- the actor finds a body;
+- a vampire or a cannibal feeds.
+
+When a talk or dialogue package ends, the same step clears slot 4 with the 5 s hold and sets the
+check timer below to 1 s. The closing of the menu does not set this timer, and neither does the end
+of a line. A talk or dialogue package ends when:
+
+- the talk step of a greeting or a force greet ends or is refused;
+- the actor enters or leaves a conversation scene;
+- combat, death, or a new package stops the talk;
+- a warning or a chase starts;
+- the actor finds a body;
+- the talk partner is gone.
+
+The page about [dialogue](../dialogue/mode.md#the-look-after-a-conversation) says what the NPC looks
+at after a goodbye and after the back key.
 
 ### The script target
 
-An actor does not stare at a script target without end. A timer starts at
+In a scene, an actor does not stare at a script target without end. A timer starts at
 `fAIStayonScriptHeadtrack` (20) and counts down with the frame time. While it is 0 or more, the
 actor looks at the script target. Below 0 it looks at its default target, if it has one. When
 the timer falls below `fAIRevertToScriptTracking` (-3) it starts again at 20. So the cycle is
@@ -67,8 +125,16 @@ gantt
     Script target again :c, after b, 20s
 ```
 
-The cycle runs only while slot 2 is the highest slot in use. The game also checks two actor
-flags, one actor timer, and one actor state before it runs the cycle; which ones is not known.
+The cycle runs only while all of these are true:
+
+- the actor is in a scene;
+- slot 2 is the highest slot in use;
+- the actor says no line, and its line timer is at 0;
+- the actor does not talk with the player;
+- the third flag of [`Game.SetInChargen`](../scripting/papyrus-script-state.md) is off.
+
+Else the timer stands still, and the actor stays on the script target with no time limit. Example: a
+script calls `SetLookAt` on a guard that is in no scene. The guard never looks away.
 
 ### The default target
 
@@ -97,13 +163,15 @@ Otherwise the first valid actor wins. A valid target:
   A large creature is an actor whose race has the size Extra Large (`RACE DATA` size 3), such as
   a dragon, a giant, or a mammoth. A race of size Large does not count;
 - is within 120 degrees either side of the looker's heading, measured flat. There is no angle
-  limit for the looker's current target;
-- is not a non-player actor closer than 100 units;
+  limit for the looker's current target, nor for a looker that talks with the player;
+- is not a non-player actor closer than 100 units, unless the looker's AI already has that actor as
+  its own target;
 - is detected by the looker, at detection level 1 or more. This is the test `GetDetected` makes
   ([condition functions](../scripting/condition-functions.md)). A player who is already the target
   must also pass the looker's line-of-sight flag, described below;
 - is in the looker's line of sight, when the looker moves at 5 units per second or more;
-- is not, together with the looker, sitting or lying.
+- is not, together with the looker, sitting or lying;
+- is not the looker's horse, its rider, or its vehicle.
 
 The distance counts only for the pick. Once the player is the default target, no distance test
 drops the player: the player stays until another valid candidate is picked, or until the looker's
@@ -130,10 +198,24 @@ picked at the next check. The player then walks behind the NPC, 900 units away, 
 of sight and within detection distance. The player stays the target; only the neck limits stop the
 visible turn.
 
-One link between the two actors, perhaps riding, lifts the angle, close-range, and detection
-tests. Which link it is, and one more state test, are not known. The game has an interior
-multiplier (0.5), a best distance (500), and an INI maximum angle (90) for head tracking, and no
-rule reads them.
+A [vehicle](../world/vehicles.md) set by `Actor.SetVehicle` changes the test, as on the carts of the
+ride to Helgen. When the looker or the candidate has one, the angle, close range, detection, and
+sitting tests are skipped. The distance limit stays.
+
+The detection test reads the stored record of the pair, the same one that `GetDetected` reads:
+
+| Age of the record | Answer |
+| --- | --- |
+| Up to 1 s | The stored result |
+| 1 to 2 s | The stored result, and a new check is asked for |
+| More than 2 s, or no record | "Not detected", and a new check is asked for |
+
+So the first question about a pair gives "not detected", and a later one gives the real answer. The
+head check itself is such a question, every 1 to 1.5 s for each actor. The [detection
+schedule](../ai/detection-schedule.md) says who else asks, and after how long an unused record goes.
+
+The game has an interior multiplier (0.5), a best distance (500), and an INI maximum angle (90) for
+head tracking, and no rule reads them.
 
 A non-player actor that walks along a path and picks a new NPC as its default target may greet
 it in passing ([random conversations](../dialogue/random-conversations.md#hellos-in-passing-ahel)).
@@ -151,12 +233,25 @@ distance = clamp(speed * fPathLookAtPointTime,
                  fMinPathLookAtPointDist + offset, fMaxPathLookAtPointDist)
 ```
 
-`fPathLookAtPointTime` is 2 s, and the two distances are 128 and 512 units. `offset` comes from
-the actor's movement state; what it holds is not known. A path shorter than the distance gives
-its end, but only when at least the smallest distance of path is left. Otherwise there is no
-point. The point is raised to the actor's eye height and worked out again on every update, with
-no hold time. Example: an actor that walks at 100 units per second looks at the point 200 units
-along its path, and one that runs at 400 looks 512 units ahead.
+`fPathLookAtPointTime` is 2 s, and the two distances are 128 and 512 units.
+
+- **`speed`** is the real speed now, from the distance the actor moved. It is not the speed of its
+  movement type. In a [paired animation](paired-animations.md) it comes from the clip.
+- **`offset`** is the length of the actor's body from front to back, times its scale, and at least
+  32 units. It is the same when the actor stands, walks, runs, or rides.
+
+A path shorter than the distance gives its end, but only when at least the smallest distance of path
+is left. Otherwise there is no point. The point is raised to the actor's eye height, or to the eye
+height of sneaking while it sneaks. For a rider it is raised to the height of the body point. The
+point is worked out again on every update, with no hold time.
+
+Example: an actor has an offset of 32, so its smallest distance is 160 units. At 100 units per
+second it looks at the point 200 units along its path. At 50 it looks 160 units ahead, and at 400 it
+looks 512 units ahead.
+
+The rule has no exception for the player. But the player has a path only while the game walks the
+player along one, for example when a package drives the player. So in normal play the player most
+likely has no path point.
 
 ### `bDisableHeadTracking`
 
@@ -166,22 +261,17 @@ looks at its path point, and any other actor's graph head tracking is cleared.
 
 ## How the head turns
 
-The limits and the speed come from the game settings. The table gives the vanilla values. The values
-come from the Creation Kit wiki page "Category:Settings"
-(<https://ck.uesp.net/wiki/Category:Settings>). A setting that `Skyrim.esm` does not hold keeps the
-wiki value.
+Only the [behaviour graph](#the-reach-of-the-head) turns the head. A race without `DATA` flag
+`0x8000` gets no head turn at all. These game settings have names that promise more, but no running
+code uses them, with or without the race flag:
 
-| Rule | Setting | Vanilla |
-| --- | --- | --- |
-| Pitch range | `fTrackMinZ`, `fTrackMaxZ` | -60 to 60 degrees |
-| Slowest turn, at or below the smaller angle still to go | `fHeadTrackSpeedMin`, `fHeadTrackSpeedMinAngle` | 60 degrees per second, 5 degrees |
-| Fastest turn, at or above the larger angle still to go | `fHeadTrackSpeedMax`, `fHeadTrackSpeedMaxAngle` | 200 degrees per second, 10 degrees |
-| Dead zone | `fTrackDeadZoneXY`, `fTrackDeadZoneZ` | 8 degrees on each axis |
-| Turn speed cap | `fTrackSpeed` | 5 radians per second |
-| Hold on the player | `fAIHoldDefaultHeadTrackTimer` | 5 seconds |
+- the pitch range: `fTrackMinZ` and `fTrackMaxZ` (-60 and 60, not in `Skyrim.esm`);
+- the flat angle: `fTrackXY` (60, not in `Skyrim.esm`);
+- the turn speeds: `fHeadTrackSpeedMin`, `fHeadTrackSpeedMinAngle`, `fHeadTrackSpeedMax`, and
+  `fHeadTrackSpeedMaxAngle`;
+- the dead zone: `fTrackDeadZoneXY` and `fTrackDeadZoneZ`.
 
-`fTrackMinZ` and `fTrackMaxZ` are not in `Skyrim.esm`. `fTrackXY` (60) is not either, and it has no
-effect. The [behaviour graph](#the-reach-of-the-head) sets how far the head turns.
+`fTrackSpeed` (5) drives only small random eye movements of the face.
 
 ### Through the behaviour graph
 
@@ -206,24 +296,74 @@ as the animation poses it, so height counts too.
 | Back in reach at or below | 85 degrees | 95 degrees |
 | Bones that turn, and the limit of each | 4: 5, 20, 20, and 30 degrees | 2: 20 and 30 degrees |
 
-Between the two angles the last state stays. The turn has a gain of 0.05. When the target is out of
-reach, the head stays turned to the edge.
+The angle is measured in three dimensions. Between the two angles the last state stays.
 
-More head-tracking settings and their vanilla values:
+- **Target out of reach:** the head turns to its limit on the target's side, and stays there for as
+  long as the target exists. The graph bool `LookAtOutOfRange` is then true.
+- **No target:** the head goes back to the front slowly.
 
-| Setting | Vanilla |
-| --- | --- |
-| `iUpdateActorsPerFrame:HeadTracking` | 10 actors per frame |
-| `fAIMaxHeadTrackDistance` | 400 units |
-| `fAIMaxLargeCreatureHeadTrackDistance` | 12000 units |
-| `fAIMaxHeadTrackDistanceFromPC` | 2000 units |
-| `fUpdateDelaySecondsMin`, `fUpdateDelaySecondsMax` | 1 to 1.5 seconds |
-| `fUpdateDelayNewTargetSecondsMin`, `fUpdateDelayNewTargetSecondsMax` | 3 to 8 seconds |
-| `fAIRevertToScriptTracking` | -3 |
-| `fAIStayonScriptHeadtrack` | 20 |
-| `fMinPathLookAtPointDist`, `fMaxPathLookAtPointDist` | 128 and 512 units |
-| `fPathLookAtPointTime` | 2 seconds |
-| `bDisableHeadTracking` | 0: actors use their look targets |
+A horse has a limit of 85 degrees and no threshold. When its target is out of reach, the head goes
+back to the front.
+
+### The speed of the turn
+
+In each frame the head goes a share of the way that is left:
+
+```text
+share = min(1, gain * frame seconds * 30)
+```
+
+| Gain | Graph variable | Value |
+| --- | --- | --- |
+| Toward a target | `LookAtOnGain` | 0.12 |
+| Back to the front | `LookAtOffGain` | 0.015 |
+| The eyes, both ways | `LookAtEyeOnGain`, `LookAtEyeOffGain` | 1.0 |
+
+The variables replace the gain of 0.05 that the behaviour file gives. A horse has a gain of 0.05 in
+both directions. Example: at 60 frames per second the share toward a target is 0.12 x 30 / 60 =
+0.06. So the head starts fast and slows down near the target.
+
+### Sharing the turn over the bones
+
+1. The bones go in the order of the table: 5, 20, 20, and 30 degrees.
+2. Each bone takes the angle that is still left, divided by the number of bones that are left.
+3. Its own limit cuts that part. The rest goes on to the next bones.
+
+Example: for a turn of 40 degrees, the first bone would take 10 and gets 5. Of the 35 left, the
+second takes 11.7, then the third takes 11.7, and the last takes the final 11.7.
+
+The first two bones turn only while the graph variable `bHeadTrackSpine` is on. It starts on, and
+the game never writes it. On a cart only the last two bones turn.
+
+### The eyes
+
+The same part of the graph turns one eye bone, up to 70 degrees, with a gain of 1.0. The eyes aim at
+the real target, also when the head has stopped at its limit. On a cart the eye bone does not turn.
+
+### Where the settings are
+
+Some settings are in the INI section `[HeadTracking]`, and the others are game settings, which a
+plugin can change. The two kinds are separate lists. So a plugin setting with the name of an INI
+setting most likely does nothing, and no vanilla plugin has one.
+
+| Setting | Kind | Vanilla |
+| --- | --- | --- |
+| `bDisableHeadTracking` | INI | 0: actors use their look targets |
+| `iUpdateActorsPerFrame` | INI | 10 actors per frame |
+| `fUpdateDelaySecondsMin`, `fUpdateDelaySecondsMax` | INI | 1 to 1.5 seconds |
+| `fUpdateDelayNewTargetSecondsMin`, `fUpdateDelayNewTargetSecondsMax` | INI | 3 to 8 seconds |
+| `fMinPathLookAtPointDist`, `fMaxPathLookAtPointDist` | INI | 128 and 512 units |
+| `fPathLookAtPointTime` | INI | 2 seconds |
+| `fAIMaxHeadTrackDistance` | Game setting | 400 units |
+| `fAIMaxLargeCreatureHeadTrackDistance` | Game setting | 12000 units |
+| `fAIMaxHeadTrackDistanceFromPC` | Game setting | 2000 units |
+| `fAIHoldDefaultHeadTrackTimer` | Game setting | 5 seconds |
+| `fAIStayonScriptHeadtrack` | Game setting | 20 |
+| `fAIRevertToScriptTracking` | Game setting | -3 |
+
+`Skyrim.esm` holds the turn speeds, the dead zone, `fTrackSpeed`, and the settings for glances. The
+values of settings that it does not hold are from the Creation Kit wiki
+(<https://ck.uesp.net/wiki/Category:Settings>).
 
 The look-down limits of a rider are `fMountedMaxLookingDown` (the program's default is 40 degrees;
 `Update.esm` sets 30, the value in play, and it applies only while the weapon is out,
@@ -239,4 +379,5 @@ at most `fHorseMaxUpwardPitch` (25) and a dragon `fDragonMaxUpwardPitch` (45).
 | Reset timer | `fAIHeadTrackResetPositionTimer` | `fAIHeadTrackDialogueResetPositionTimer` | 4 seconds |
 | Stay time | `fAIHeadTrackStayInOffsetMin`, `...Max` | `fAIHeadTrackDialogueStayInOffsetMin`, `...Max` | 1 to 2 seconds |
 
-Every offset is 0 in vanilla, so a vanilla actor never glances.
+Every offset is 0 in vanilla, so the head of a vanilla actor never glances. The small random eye
+movements of the face go on.

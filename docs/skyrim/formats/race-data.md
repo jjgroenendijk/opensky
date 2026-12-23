@@ -71,7 +71,7 @@ More `DATA` flags:
 | `0x200` | The actor cannot move, and its AI does not move it. Setting its heading adds the X turn into Z | `dunMiddenEmptyRace` |
 | `0x400` | Another character's controller never pushes this one | Dragons, `DLC1LD_ForgemasterRace`, `DLC2GhostFrostGiantRace`, `DLC2MiraakRace` |
 | `0x800` | In combat, a swimming race (`0x40`) with this bit swims only while its combat state says so (below) | |
-| `0x1000` | The body never turns to follow the look target ([scenes](../dialogue/scenes.md#facing-the-listener)) | |
+| `0x1000` | The body never turns to follow the look target ([turning the body](../animation/body-turn.md#when-the-body-does-not-turn)) | |
 | `0x8000` | Head tracking through the behaviour graph ([head tracking](../animation/head-tracking.md)) | |
 | `0x10000` | Spell aim follows the magic node's orientation | |
 | `0x40000` | The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED` | Dragons, ice wraith, witchlight, swarm, magic anomaly, soul wisp, spriggan swarm, spectral dragon |
