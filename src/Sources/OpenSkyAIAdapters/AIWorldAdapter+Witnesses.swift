@@ -41,6 +41,7 @@ extension AIWorldAdapter {
         let packageMoves: AIPackageMovesAdapter
         let packageState: AIPackageStateAdapter
         let packageActs: AIPackageActsAdapter
+        let guards: AIGuardAdapter
         let offscreenHomes = OffscreenHomeCache()
 
         init(_ adapter: AIWorldAdapter) {
@@ -50,6 +51,7 @@ extension AIWorldAdapter {
             packageMoves = adapter.packageMoves
             packageState = adapter.packageState
             packageActs = adapter.packageActs
+            guards = adapter.guards
         }
 
         public func packageSeat(
@@ -256,6 +258,16 @@ extension AIWorldAdapter {
 
         public func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
             packageMoves.packageNextPlace(after: reference)
+        }
+
+        public func packageGuardSuspects(
+            of actor: ReferenceKey, matching query: GuardSuspectQuery
+        ) -> [GuardSuspect] {
+            guards.suspects(of: actor, matching: query)
+        }
+
+        public func packageActorIsDown(_ actor: ReferenceKey) -> Bool {
+            guards.isDown(actor)
         }
 
         public func packageActorAwareness(

@@ -31,6 +31,8 @@ nonisolated public final class FakeFurniturePort: FurniturePort {
     public var setSittingRotationCalls: [Float] = []
     public var sitCalls: [(actor: ReferenceKey, seat: PackageSeat)] = []
     public var sitResult: FurnitureOccupancy?
+    public var sitInstantlyCalls: [(actor: ReferenceKey, seat: PackageSeat)] = []
+    public var sitInstantlyResult: FurnitureOccupancy?
     public var sittingRotation: Float = 0
     public var standCalls: [ReferenceKey] = []
     public var standResult = false
@@ -172,6 +174,13 @@ nonisolated extension FakeFurniturePort {
     public func sit(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy? {
         sitCalls.append((actor: actor, seat: seat))
         return sitResult
+    }
+
+    @discardableResult
+    public
+    func sitInstantly(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy? {
+        sitInstantlyCalls.append((actor: actor, seat: seat))
+        return sitInstantlyResult
     }
 
     @discardableResult

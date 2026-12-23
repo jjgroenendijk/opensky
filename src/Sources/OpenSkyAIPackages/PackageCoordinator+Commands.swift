@@ -86,7 +86,6 @@ extension PackageCoordinator {
         let host: PackageCoordinator
 
         func tick(_ actor: ReferenceKey, by delta: Float) {
-            let settings = host.settings
             let world = host.world
             for held in host.heldSteps.removeValue(forKey: actor) ?? [] {
                 host.step(actor, with: held.event, leaf: held.leaf)
@@ -102,17 +101,7 @@ extension PackageCoordinator {
             let hours = world?.packageClock.map { $0.totalGameSeconds / GameClock.secondsPerHour }
             for leaf in execution.runner.runningNodes {
                 let machine = host.executions[actor]?.runner.running[leaf]?.machine
-                if
-                    let machine, machine.watchesTarget, let watched = machine.setup.watched,
-                    var senses = session.senses(watching: watched)
-                {
-                    if machine.follows {
-                        senses.fellows = host.fellowFollowers(of: watched, excluding: actor)
-                        senses.followerSpacing = settings.follow.spaceBetweenFollowers
-                    }
-                    if machine.kind == .guardArea {
-                        addGuardSenses(to: &senses, of: actor, machine: machine)
-                    }
+                if let machine, let senses = senses(of: machine, actor: actor, session: session) {
                     host.step(actor, with: .sensed(senses), leaf: leaf)
                 }
                 if let machine {
@@ -185,6 +174,23 @@ extension PackageCoordinator {
             host.step(actor, with: .placed(point, actor: feet), leaf: leaf)
         }
 
+        private func senses(
+            of machine: PackageProcedureMachine, actor: ReferenceKey, session: PackageTreeSession
+        ) -> PackageSenses? {
+            if machine.kind == .guardArea {
+                return guardSenses(of: actor, machine: machine, session: session)
+            }
+            guard
+                machine.watchesTarget, let watched = machine.setup.watched,
+                var senses = session.senses(watching: watched)
+            else { return nil }
+            if machine.follows {
+                senses.fellows = host.fellowFollowers(of: watched, excluding: actor)
+                senses.followerSpacing = host.settings.follow.spaceBetweenFollowers
+            }
+            return senses
+        }
+
         /// The place whose reference is not loaded. A linked reference is read again from
         /// the link, and nil means it is gone. Any other place stays where it was.
         private func unloadedPlace(
@@ -195,44 +201,6 @@ extension PackageCoordinator {
             return host.world?.packagePlace(
                 of: link, actor: actor, aliasQuest: host.runtime?.holdingQuest(for: actor)
             )?.point
-        }
-
-        /// A guard that warns also turns to its intruder.
-        private func addGuardSenses(
-            to senses: inout PackageSenses, of actor: ReferenceKey,
-            machine: PackageProcedureMachine
-        ) {
-            guard let world = host.world, let watched = machine.setup.watched else { return }
-            senses.awareness = world.packageActorAwareness(of: actor, toward: watched)
-            senses.isInsideArea = senses.watched.map { intruder in
-                isInCell(of: machine.center, intruder: intruder, watched: watched, actor: actor)
-            } ?? false
-            senses.isInPlaceSpace = SceneSpace.match(
-                machine.setup.placeSpace, world.packageActorSpace(actor)
-            )
-            guard machine.isWarning, let intruder = senses.watched else { return }
-            let offset = intruder - senses.actor
-            let tolerance = AggroRadiusRule.lineFacingRadians
-            let left = world.turnPackageActor(
-                actor, toHeading: atan2f(offset.x, offset.y), within: tolerance
-            )
-            senses.facesWatched = left.map { abs($0) <= tolerance } ?? true
-        }
-
-        /// Whether the intruder is in the cell that holds `point`: the guard's interior, or
-        /// the point's square of its worldspace.
-        private func isInCell(
-            of point: SIMD3<Float>, intruder: SIMD3<Float>, watched: ReferenceKey,
-            actor: ReferenceKey
-        ) -> Bool {
-            guard
-                let space = host.world?.packageActorSpace(watched),
-                space == host.world?.packageActorSpace(actor)
-            else { return false }
-            if case .interior = space {
-                return true
-            }
-            return CellCoordinate(containing: intruder) == CellCoordinate(containing: point)
         }
 
         func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {

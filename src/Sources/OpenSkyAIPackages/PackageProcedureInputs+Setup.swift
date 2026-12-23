@@ -65,12 +65,29 @@ extension PackageProcedureInputs {
             setup.activationCount = Int(number(at: count) ?? 1)
         }
         var result = PackageLeafSetup(setup: setup)
+        specialise(&result, parameters: parameters, resolver: resolver)
+        if let seat = result.seat {
+            result.setup.destination = seat.seat.root
+            result.setup.walks = true
+        }
+        if leaf.kind == .sandbox {
+            result.setup.sandbox = sandbox()
+        }
+        return result
+    }
+
+    /// What one kind of procedure adds to the common inputs.
+    private func specialise(
+        _ result: inout PackageLeafSetup, parameters: PackageProcedureParameters,
+        resolver: some PackageInputResolving
+    ) {
+        let targets = result.setup.targets
         switch leaf.kind {
         case .patrol: result = patrol(result, resolver: resolver)
         case .sit, .sleep:
             let animation = Self.seatAnimation(of: leaf.kind)
             result.seat = targets.first.flatMap { resolver.seat(in: $0, animation: animation) }
-        case .activate where setup.activationCount > 0:
+        case .activate where result.setup.activationCount > 0:
             // Only furniture has seats, so any other target leaves the seat nil.
             result.seat = targets.first.flatMap {
                 resolver.seat(in: $0, animation: FurnitureSeat.sitAnimation)
@@ -89,14 +106,6 @@ extension PackageProcedureInputs {
         case .dialogueActivate where targets.first == .player: result.setup.watched = .player
         default: break
         }
-        if let seat = result.seat {
-            result.setup.destination = seat.seat.root
-            result.setup.walks = true
-        }
-        if leaf.kind == .sandbox {
-            result.setup.sandbox = sandbox()
-        }
-        return result
     }
 
     /// A force greet always greets the player, from inside a place of its own.
@@ -112,13 +121,15 @@ extension PackageProcedureInputs {
         }
     }
 
-    /// SuspiciousOf is usually PlayerFaction, which names no one reference. A missing
-    /// WarnOnlyRadius is the area's radius (docs/skyrim/ai/aggro-radius.md).
+    /// SuspiciousOf names a group more often than one reference, so the guard looks for its
+    /// intruder itself. A missing WarnOnlyRadius is the area's radius
+    /// (docs/skyrim/ai/guard-procedure.md).
     private func guardSetup(
         _ base: PackageProcedureSetup, parameters: PackageProcedureParameters
     ) -> PackageProcedureSetup {
         var setup = base
-        setup.watched = base.watched ?? .player
+        setup.watched = nil
+        setup.suspect = target(at: parameters.watched)
         setup.far = number(at: parameters.far) ?? base.radius
         if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
             setup.areaCell = area.formID

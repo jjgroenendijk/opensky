@@ -235,6 +235,25 @@ extension CombatFightJoining {
 }
 
 extension CombatLoopRuntime {
+    /// A teammate of the player is judged as the player. A guard that is itself a teammate
+    /// takes only someone who fights the player or the guard.
+    public func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool {
+        guard let world else { return false }
+        let player = world.combatPlayer.key
+        if commanders[observer] == player {
+            let foe = combatTarget(of: target)
+            guard foe == player || foe == observer else { return false }
+        }
+        let judged = commanders[target] == player ? player : target
+        let reaction = judged == player
+            ? world.combatReaction(toPlayerOf: observer) ?? .neutral
+            : world.combatReaction(of: observer, toward: judged) ?? .ally
+        return AggroRadiusRule.qualifies(
+            reaction: reaction, aggression: world.combatAggression(of: observer),
+            targetAggression: world.combatAggression(of: judged)
+        )
+    }
+
     public func aggroZone(of key: ReferenceKey) -> AggroZone? {
         aggroWatches[key]?.zone
     }

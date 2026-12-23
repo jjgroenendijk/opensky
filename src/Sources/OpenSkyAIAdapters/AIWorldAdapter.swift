@@ -49,8 +49,10 @@ public protocol AIWorldHost: AnyObject, SendableMetatype {
 }
 
 /// Every host an `AIWorldAdapter` part reads, all one object.
-public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AINavigationHost &
-    AIPackageActsHost & AIPackageMovesHost & AIPackageShoutHost & AIPackageStateHost &
+public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AIGuardHost &
+    AINavigationHost &
+    AIPackageActsHost & AIPackageFindHost &
+    AIPackageGreetHost & AIPackageMovesHost & AIPackageShoutHost & AIPackageStateHost &
     AIPerceptionSenseHost & AISeatingHost & AIWorldHost & OwnerDoorLocksHost
 
 public final class AIWorldAdapter {
@@ -76,6 +78,10 @@ public final class AIWorldAdapter {
 
     var packageState: AIPackageStateAdapter {
         frames.packageState
+    }
+
+    var guards: AIGuardAdapter {
+        frames.guards
     }
 
     public var packageActs: AIPackageActsAdapter {
@@ -136,13 +142,24 @@ final class AIFrameSteps {
         AIPackageStateAdapter(game: hosts, packageMoves: packageMoves)
     }
 
+    var guards: AIGuardAdapter {
+        AIGuardAdapter(game: hosts, packageMoves: packageMoves)
+    }
+
     var packageActs: AIPackageActsAdapter {
         AIPackageActsAdapter(
             game: hosts, packageMoves: packageMoves, navigation: navigation,
             shout: AIPackageShoutAdapter(game: hosts),
             doorLocks: OwnerDoorLocksAdapter(
                 game: hosts, packageMoves: packageMoves, warned: warnedStrangers
-            )
+            ),
+            finder: AIPackageFindAdapter(
+                game: hosts,
+                references: AIPackageActsAdapter.References(
+                    game: hosts, packageMoves: packageMoves
+                )
+            ),
+            greeter: AIPackageGreetAdapter(game: hosts)
         )
     }
 

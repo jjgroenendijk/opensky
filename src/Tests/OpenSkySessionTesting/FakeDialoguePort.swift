@@ -11,8 +11,6 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public typealias DialogueRuntime = FakeDialogueRuntimePort
     public var ambientLinesCalls: [(frame: AmbientSpeechFrame, seconds: Float)] = []
     public var ambientLinesResult: [AmbientLine] = []
-    public var claimForceGreetCalls: [(speaker: ReferenceKey, now: Double)] = []
-    public var claimForceGreetResult = false
     public var detectionLinesCalls: [DetectionDialogueFrame] = []
     public var detectionLinesResult: [DetectionLine] = []
     public var friendDeathLineCalls: [ReferenceKey] = []
@@ -52,6 +50,8 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var finishResponseResult: DialogueResponseEnd?
     public var forcedGoodbyeCalls: [ReferenceKey] = []
     public var forcedGoodbyeResult: FormID?
+    public var forcedGreetingCalls: [(topic: Package.GreetingTopic, speaker: ReferenceKey)] = []
+    public var forcedGreetingResult: FormID?
     public var recordGreetingCalls: [(info: FormID, speaker: ReferenceKey)] = []
     public var recordGreetingResult: [DialogueCommand] = []
     public var selectionValue: DialogueSelection?
@@ -109,11 +109,6 @@ nonisolated extension FakeDialoguePort {
     public func ambientLines(_ frame: AmbientSpeechFrame, seconds: Float) -> [AmbientLine] {
         ambientLinesCalls.append((frame: frame, seconds: seconds))
         return ambientLinesResult
-    }
-
-    public func claimForceGreet(speaker: ReferenceKey, now: Double) -> Bool {
-        claimForceGreetCalls.append((speaker: speaker, now: now))
-        return claimForceGreetResult
     }
 
     public func detectionLines(_ frame: DetectionDialogueFrame) -> [DetectionLine] {
@@ -220,6 +215,11 @@ nonisolated extension FakeDialoguePort {
     public func forcedGoodbye(for speaker: ReferenceKey) -> FormID? {
         forcedGoodbyeCalls.append(speaker)
         return forcedGoodbyeResult
+    }
+
+    public func forcedGreeting(_ topic: Package.GreetingTopic, speaker: ReferenceKey) -> FormID? {
+        forcedGreetingCalls.append((topic: topic, speaker: speaker))
+        return forcedGreetingResult
     }
 
     public func recordGreeting(_ info: FormID, speaker: ReferenceKey) -> [DialogueCommand] {

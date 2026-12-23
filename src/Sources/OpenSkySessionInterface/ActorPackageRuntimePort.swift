@@ -7,5 +7,8 @@ public protocol ActorPackageRuntimePort {
         -> PackageConditionResolution
     func currentPackage(for actor: ReferenceKey) -> ResolvedPackage?
 
+    /// The quest whose scene or alias gave the package that holds `actor`.
+    func holdingQuest(for actor: ReferenceKey) -> FormID?
+
     func source(for actor: ReferenceKey) -> PackageSource?
 }

@@ -50,7 +50,7 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var templateCalls: [FormID] = []
     public var templateResult: FormID?
     public var trespassWarnings: [ReferenceKey: Int] = [:]
-    public var guardIntruders: [ReferenceKey: ReferenceKey] = [:]
+    public var guardSuspects: [ReferenceKey: [ReferenceKey]] = [:]
     public var sandboxAreaCalls: [ReferenceKey] = []
     public var sandboxAreaResult: IdleSearchArea?
     public var sandboxPlaceCalls: [ReferenceKey] = []

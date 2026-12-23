@@ -17,12 +17,13 @@ extension PackageCoordinator {
         }
     }
 
-    /// The NPC intruder each guard looks for, so detection tracks the pair. The player is
-    /// always tracked.
-    public var guardIntruders: [ReferenceKey: ReferenceKey] {
+    /// The NPCs each guard may take for an intruder, so detection tracks the pairs. The
+    /// player is always tracked.
+    public var guardSuspects: [ReferenceKey: [ReferenceKey]] {
         executions.compactMapValues { execution in
-            execution.runner.runningMachines.lazy.filter { $0.kind == .guardArea }
-                .compactMap(\.setup.watched).first { $0 != .player }
+            let suspects = execution.runner.runningMachines.flatMap(\.guardSuspects)
+                .filter { $0 != .player }
+            return suspects.isEmpty ? nil : suspects
         }
     }
 

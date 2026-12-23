@@ -20,7 +20,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Whom the guard warns now.
     var warnedIntruder: ReferenceKey? {
-        isWarning ? setup.watched : nil
+        isWarning ? intruder : nil
     }
 
     /// `far` is the warn distance, the area's radius the warn-or-attack distance, and `near`
@@ -28,23 +28,44 @@ nonisolated extension PackageProcedureMachine {
     /// when the area has none.
     private func guardZone(_ senses: PackageSenses) -> AggroZone {
         guard let intruder = senses.watched else { return .outside }
-        let origin = placeReference == nil ? senses.actor : center
         let zone = AggroRadiusRule.zone(
-            distance: simd_distance(intruder, origin),
+            distance: simd_distance(intruder, origin(senses)),
             radius: AggroRadius(warn: setup.far, warnOrAttack: radius, attack: setup.near)
         )
         // A whole cell has no limit, so the intruder is always inside.
         guard placeReference == nil else { return zone }
         if setup.areaCell == nil {
-            guard isWarning || findsAtPoint(intruder, senses: senses) else { return .outside }
+            guard isWarning || finds(intruder, senses: senses) else { return .outside }
             guard senses.isInsideArea else { return zone }
         }
         return zone == .attack ? .attack : .warnOrAttack
     }
 
+    /// The first suspect the guard knows of in its search. While it warns, only one that is
+    /// nearer to the centre than the `present` intruder, measured flat, takes its place.
+    func chosenIntruder(
+        among suspects: [GuardSuspect], present: SIMD3<Float>?, senses: PackageSenses
+    ) -> ReferenceKey? {
+        let found = suspects.filter { $0.isKnown && finds($0.point, senses: senses) }
+        guard isWarning else { return found.first?.key }
+        guard let present else { return nil }
+        let origin = origin(senses)
+        func distance(_ point: SIMD3<Float>) -> Float {
+            simd_distance(SIMD2(point.x, point.y), SIMD2(origin.x, origin.y))
+        }
+        let nearest = found.min { distance($0.point) < distance($1.point) }
+        return nearest.flatMap { distance($0.point) < distance(present) ? $0.key : nil }
+    }
+
+    /// Where the distances run from.
+    private func origin(_ senses: PackageSenses) -> SIMD3<Float> {
+        placeReference == nil ? senses.actor : center
+    }
+
     /// The first search for an intruder is round the area's own point, as far flat as up
     /// and down, by a guard in the point's cell or worldspace.
-    private func findsAtPoint(_ intruder: SIMD3<Float>, senses: PackageSenses) -> Bool {
+    private func finds(_ intruder: SIMD3<Float>, senses: PackageSenses) -> Bool {
+        guard setup.areaCell == nil else { return true }
         guard senses.isInPlaceSpace else { return false }
         let offset = intruder - center
         let limit = max(setup.far, radius, setup.near, Self.minimumPointRadius)
@@ -52,7 +73,16 @@ nonisolated extension PackageProcedureMachine {
     }
 
     mutating func guardArea(_ senses: PackageSenses) -> [PackageProcedureCommand] {
-        guard state == .waiting, let intruder = setup.watched else { return [] }
+        guardSuspects = senses.suspects
+        guard state == .waiting else { return [] }
+        if let chosen = senses.intruder, chosen != intruder {
+            intruder = chosen
+            guardWatch.undetected = 0
+            if isWarning {
+                return act(.watchIntruder(chosen))
+            }
+        }
+        guard let intruder else { return [] }
         let wasWarning = isWarning
         let elapsed = wasWarning ? guardSeconds : 0
         guardSeconds = 0

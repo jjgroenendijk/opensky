@@ -23,11 +23,8 @@ import simd
 public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorWorld: any ActorWorldPort { get }
-    var audio: any AudioPort { get }
     var combat: any CombatPort { get }
-    var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
-    var dialogueMenu: any DialogueMenuPort { get }
     var headTracking: any HeadTrackingPort { get }
     var inventory: any InventoryPort { get }
     var packages: any PackagePort { get }
@@ -44,6 +41,8 @@ public struct AIPackageActsAdapter {
     public let navigation: AINavigationAdapter
     let shout: AIPackageShoutAdapter
     let doorLocks: OwnerDoorLocksAdapter
+    let finder: AIPackageFindAdapter
+    let greeter: AIPackageGreetAdapter
 }
 
 extension AIPackageActsAdapter {
@@ -56,7 +55,7 @@ extension AIPackageActsAdapter {
         case let .setDoorsLocked(locked, warns, _, _):
             doorLocks.setDoorsLocked(locked, warns: warns, owner: actor)
         case let .find(selector, center, radius):
-            .found(references.find(selector, for: actor, around: center, radius: radius))
+            .found(finder.find(selector, for: actor, around: center, radius: radius))
         case let .activate(target):
             activate(target, by: actor)
         case let .pickUp(item):
@@ -64,7 +63,7 @@ extension AIPackageActsAdapter {
         case let .say(topic, target):
             say(topic, speaker: actor, to: target)
         case let .forceGreet(topic):
-            speech.greet(actor, topic: topic)
+            greeter.greet(actor, topic: topic)
         case let .talk(target):
             talk(to: target, from: actor)
         case let .threaten(intruder):
@@ -73,12 +72,8 @@ extension AIPackageActsAdapter {
             warn(intruder, from: actor)
         case let .endWarning(intruder, sheathes):
             speech.endWarning(of: intruder, from: actor, sheathes: sheathes)
-        case .emptyHands:
-            emptyHands(of: actor)
-        case .equipBestWeapon:
-            equipBestWeapon(of: actor)
         default:
-            combatAction(action, actor: actor)
+            stanceAction(action, actor: actor) ?? combatAction(action, actor: actor)
         }
     }
 
@@ -147,12 +142,13 @@ extension AIPackageActsAdapter {
     }
 
     var speech: Speech {
-        Speech(game: game)
+        Speech(game: game, greeter: greeter)
     }
 
     /// The acts that speak, greet, look, or draw and sheathe for a guard.
     struct Speech {
         let game: any AIPackageActsHost
+        let greeter: AIPackageGreetAdapter
     }
 }
 
@@ -175,16 +171,6 @@ extension AIPackageActsAdapter.Speech {
         return .lasts(seconds: seconds)
     }
 
-    /// Asks for the conversation once the player is in none and the actor's present line
-    /// has ended. The asking is the success, also when the opening is refused
-    /// (docs/skyrim/ai/force-greet-procedure.md#the-step).
-    func greet(_ actor: ReferenceKey, topic: Package.GreetingTopic?) -> PackageActionResult {
-        guard !game.dialogueMenu.isOpen, !game.audio.isSpeaking(actor)
-        else { return .retry(afterSeconds: 0) }
-        game.dialogueMenu.forceGreet(from: actor, topic: topic)
-        return .done
-    }
-
     /// DialogueActivate: with the player, the actor has walked up and opens the
     /// conversation; with an NPC,
     /// it sends `ADIA` and waits for a quest to answer, and the social pass walks it to
@@ -192,7 +178,7 @@ extension AIPackageActsAdapter.Speech {
     func talk(to target: ReferenceKey, from actor: ReferenceKey) -> PackageActionResult {
         if target == .player {
             game.headTracking.setLookTarget(.player, for: actor, dialogue: true)
-            return greet(actor, topic: nil)
+            return greeter.greet(actor, topic: nil)
         }
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == target && !$0.isDead }),
@@ -204,6 +190,10 @@ extension AIPackageActsAdapter.Speech {
     /// The guard draws its weapon and holds its head on the intruder.
     func threaten(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
         _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.drawWeaponEvent, on: guardKey)
+        return watch(intruder, from: guardKey)
+    }
+
+    func watch(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
         game.headTracking.setWarningLookTarget(intruder, for: guardKey, seconds: nil)
         return .done
     }

@@ -33,6 +33,28 @@ struct AggroRadiusLookTests {
         ))
     }
 
+    /// The reaction test alone: a teammate counts as the player, and a guard that is a
+    /// teammate itself takes only someone who fights the player or the guard.
+    @Test func aGuardWouldAttackAStrangerButNoFriend() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
+        let guardKey = Fixture.opponent
+        let other = Fixture.second
+        let pair = CombatFoePair(observer: guardKey, target: other)
+        world.pairReactions[pair] = .friend
+        #expect(!runtime.wouldAttack(other, observer: guardKey))
+        world.pairReactions[pair] = .neutral
+        #expect(runtime.wouldAttack(other, observer: guardKey))
+        world.reactions[guardKey] = .ally
+        #expect(!runtime.wouldAttack(.player, observer: guardKey))
+        runtime.command(other, by: .player)
+        #expect(!runtime.wouldAttack(other, observer: guardKey))
+        world.aggressions[guardKey] = AggroRadiusRule.frenzied
+        #expect(runtime.wouldAttack(other, observer: guardKey))
+        runtime.dismiss(other)
+        runtime.command(guardKey, by: .player)
+        #expect(!runtime.wouldAttack(other, observer: guardKey))
+    }
+
     @Test func anArcherTurnsToWhereItsArrowWouldMeetTheTarget() {
         let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
         world.aggroRadii[Fixture.opponent] = radius

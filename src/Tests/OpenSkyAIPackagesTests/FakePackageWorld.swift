@@ -82,6 +82,24 @@ final class FakePackageWorld: PackageWorld {
         spaces[actor]
     }
 
+    /// Whom a guard may warn. Each stands where `positions` says.
+    var suspects: [ReferenceKey] = []
+    var downActors: Set<ReferenceKey> = []
+    private(set) var suspectQueries: [GuardSuspectQuery] = []
+
+    func packageGuardSuspects(
+        of _: ReferenceKey, matching query: GuardSuspectQuery
+    ) -> [GuardSuspect] {
+        suspectQueries.append(query)
+        return suspects.map {
+            GuardSuspect(key: $0, point: positions[$0] ?? feet, isKnown: awareness != .unaware)
+        }
+    }
+
+    func packageActorIsDown(_ actor: ReferenceKey) -> Bool {
+        downActors.contains(actor)
+    }
+
     func packageActorAwareness(
         of _: ReferenceKey, toward _: ReferenceKey
     ) -> AggroAwareness {
