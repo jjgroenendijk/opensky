@@ -29,6 +29,12 @@ private final class FakeAnimationEventWorld: AnimationEventWorld {
     var soundTypes: [(UInt32, ReferenceKey)] = []
     var endedSources: [ReferenceKey] = []
     var weaponSounds: [(WeaponSoundEvent, ReferenceKey)] = []
+    var renamed: [String: String?] = [:]
+
+    func engineEvent(_ name: String, from _: ReferenceKey) -> String? {
+        guard let change = renamed[name] else { return name }
+        return change
+    }
 
     func animationEventPosition(of source: ReferenceKey) -> SIMD3<Float>? {
         positions[source]
@@ -110,6 +116,16 @@ struct AnimationEventCoordinatorTests {
         #expect(world.effectGraphEvents.map(\.0) == ["MLh_SpellFire_Event"])
         #expect(world.effectGraphEvents.first?.1 == actor)
         #expect(world.furnitureGraphEvents.map(\.0) == ["MLh_SpellFire_Event"])
+    }
+
+    /// A mod's response files can give the head tracking action to another event.
+    @Test func aRenamedEventRunsTheActionItAsksFor() {
+        let (coordinator, world) = make()
+        world.renamed = ["MyLook": "HeadTrackingOff", "HeadTrackingOff": nil]
+        #expect(coordinator.handle("HeadTrackingOff", from: actor) == nil)
+        #expect(coordinator.handle("MyLook", from: actor) == .headTracking(enabled: false))
+        #expect(world.headTracking.map(\.0) == [false])
+        #expect(world.effectGraphEvents.map(\.0) == ["HeadTrackingOff", "MyLook"])
     }
 
     /// A missing node still plays, with no position; no node part plays nothing.

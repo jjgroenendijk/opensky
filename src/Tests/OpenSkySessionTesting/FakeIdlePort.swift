@@ -55,6 +55,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var leaveFurnitureResult: IdleReport?
     public var respondToFurnitureEventCalls: [(name: String, actor: ReferenceKey)] = []
     public var respondToFurnitureEventResult: FurnitureResponse?
+    public var eventChangesCalls: [ReferenceKey] = []
+    public var eventChangesResult: [String: String?] = [:]
     public var leaveMarkerCalls: [ReferenceKey] = []
     public var pairedAnimationCalls: [ReferenceKey] = []
     public var pairedAnimationResult: PairedAnimationPlay?
@@ -357,6 +359,11 @@ nonisolated extension FakeIdlePort {
     ) -> FurnitureResponse? {
         respondToFurnitureEventCalls.append((name: name, actor: actor))
         return respondToFurnitureEventResult
+    }
+
+    public func eventChanges(for actor: ReferenceKey) -> [String: String?] {
+        eventChangesCalls.append(actor)
+        return eventChangesResult
     }
 
     public func leaveMarker(_ actor: ReferenceKey) {

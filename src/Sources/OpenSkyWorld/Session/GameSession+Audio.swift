@@ -120,7 +120,8 @@ extension GameSession.AudioSteps {
     /// Drains the bridge's graph events into the footstep director. Always drains, so no
     /// backlog plays at once when audio turns on. Steps sound at the capsule's feet.
     private func routeFootstepEvents() {
-        let events = session.locomotion.graphEvents.drain(session.locomotion.footstepEventConsumer)
+        let locomotion = session.locomotion
+        let events = locomotion.graphEvents.drainRaw(locomotion.footstepEventConsumer)
         guard session.movementMode.isPlayerControlled else { return }
         session.audio.footstepDirector?.handleGraphEvents(
             events,

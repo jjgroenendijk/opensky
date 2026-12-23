@@ -31,6 +31,9 @@ public protocol AnimationEventWorld: AnyObject {
     func sendEffectGraphEvent(_ name: String, from source: ReferenceKey)
     /// Sends `name` to the behaviour graph of the furniture `source` sits in, if any.
     func sendFurnitureGraphEvent(_ name: String, from source: ReferenceKey)
+    /// The vanilla event `name` stands for in the response files; nil when it asks for
+    /// nothing.
+    func engineEvent(_ name: String, from source: ReferenceKey) -> String?
     /// Plays one sound of the `CSDT` sound type `type` of the actor `source`. False when
     /// the actor has no sound of that type or no roll passed.
     func playSoundType(_ type: UInt32, source: ReferenceKey, at position: SIMD3<Float>) -> Bool
@@ -77,16 +80,15 @@ public final class AnimationEventCoordinator {
             world.sendEffectGraphEvent(name, from: source)
             world.sendFurnitureGraphEvent(name, from: source)
         }
+        guard isEnabled, let event = world.engineEvent(name, from: source) else { return nil }
         if
-            isEnabled, let event = WeaponSoundEvent(name),
+            let event = WeaponSoundEvent(event),
             let position = world.animationEventPosition(of: source),
             world.playWeaponSound(event, source: source, at: position)
         {
             counts["weapon sound", default: 0] += 1
         }
-        guard isEnabled, let action = AnimationEventAction.parse(name) else {
-            return nil
-        }
+        guard let action = AnimationEventAction.parse(event) else { return nil }
         switch action {
         case .playSound, .stopSound, .releaseSound, .playSoundType, .endSounds:
             guard runSound(action, from: source) else { return nil }

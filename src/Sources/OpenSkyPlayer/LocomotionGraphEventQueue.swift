@@ -4,6 +4,7 @@
 // costs fixed memory and does not replay stale footsteps.
 
 import OpenSkyBehavior
+public import OpenSkyFormatsAnimation
 
 nonisolated public final class LocomotionGraphEventQueue {
     /// How many undrained names the queue holds before it starts dropping the
@@ -28,6 +29,8 @@ nonisolated public final class LocomotionGraphEventQueue {
     /// Sequence number of `names[0]`. Rises as the front is trimmed.
     private var base = 0
     private var consumers: [Consumer] = []
+    /// The player's events whose action the response files changed.
+    public var changes: ResponseEventChanges = [:]
 
     /// How many consumers are registered. Tests assert on it; the engine does
     /// not branch on it.
@@ -55,9 +58,15 @@ nonisolated public final class LocomotionGraphEventQueue {
         trim()
     }
 
-    /// Hands `consumer` everything fired since its last drain and advances its
-    /// cursor. Every other consumer's view is untouched.
+    /// Hands `consumer` everything fired since its last drain, under the vanilla names of
+    /// the actions the events ask for.
     public func drain(_ consumer: Consumer) -> [String] {
+        changes.engineEvents(drainRaw(consumer))
+    }
+
+    /// `drain` with the names the graph sent, for footstep tags and scripts. Advances the
+    /// consumer's cursor. Every other consumer's view is untouched.
+    public func drainRaw(_ consumer: Consumer) -> [String] {
         let start = min(max(consumer.next - base, 0), names.count)
         consumer.next = base + names.count
         let drained = start < names.count ? Array(names[start...]) : []

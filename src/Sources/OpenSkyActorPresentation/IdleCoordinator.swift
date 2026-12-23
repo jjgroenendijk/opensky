@@ -98,9 +98,21 @@ extension IdleSessionData {
     func planLoader() -> IdlePlanLoader {
         let load = IdlePlaybackResolver.planLoad(
             files: files,
-            animatedObjects: store.animatedObjects
+            animatedObjects: store.animatedObjects,
+            eventChanges: responses.eventChanges(isPlayer: false)
         )
         return IdlePlanLoader(worker: planWorker ?? SerialAssetLoadWorker(load: load))
+    }
+}
+
+/// What the response files change for the player, and for every other actor.
+private struct ActorResponseChanges {
+    let player: ResponseEventChanges
+    let actor: ResponseEventChanges
+
+    init(_ responses: ActorResponses) {
+        player = responses.eventChanges(isPlayer: true)
+        actor = responses.eventChanges(isPlayer: false)
     }
 }
 
@@ -203,7 +215,11 @@ public final class IdleCoordinator {
     /// When each actor on its way into furniture counts as seated without a sit event.
     var sittingBy: [ReferenceKey: Float] = [:]
     /// Which engine action each graph event asks for.
-    public var responses: ActorResponses
+    public var responses: ActorResponses {
+        didSet { responseChanges = ActorResponseChanges(responses) }
+    }
+
+    private var responseChanges: ActorResponseChanges
     /// Actors that take each owner's idle events too, in the order they were added.
     var dependents: [ReferenceKey: [ReferenceKey]] = [:]
     /// The paired animations playing now, oldest first.
@@ -247,6 +263,7 @@ public final class IdleCoordinator {
         conditionFunctions = data?.conditionFunctions ?? ConditionFunctionRegistry()
         markerSettings = data?.markerSettings ?? .vanilla
         responses = data?.responses ?? .empty
+        responseChanges = ActorResponseChanges(responses)
         markerClaims.arrivalRadius = markerSettings.arrivalRadius
         plans = data?.planLoader()
     }
@@ -310,6 +327,10 @@ public final class IdleCoordinator {
         markerClaims.markers
     }
 
+    public func eventChanges(for actor: ReferenceKey) -> ResponseEventChanges {
+        actor == .player ? responseChanges.player : responseChanges.actor
+    }
+
     // MARK: - Playing
 
     private func step(_ actor: IdleActorPresence, now: Float) {
@@ -318,7 +339,8 @@ public final class IdleCoordinator {
             playing.repeatLoops(until: now)
             let due = playing.events.prefix { $0.time <= now }
             playing.events.removeFirst(due.count)
-            due.forEach { applyAnimationObject($0.name, to: &playing, on: actor.key) }
+            eventChanges(for: actor.key).engineEvents(due.map(\.name))
+                .forEach { applyAnimationObject($0, to: &playing, on: actor.key) }
             handToGraph(&playing, on: actor.key)
             session.playing = playing
             if !playing.throughGraph {

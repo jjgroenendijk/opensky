@@ -59,6 +59,8 @@ public protocol IdlePort: AnyObject {
     @discardableResult func respondToFurnitureEvent(
         _ name: String, from actor: ReferenceKey
     ) -> FurnitureResponse?
+    /// The graph events whose action a mod's response files changed for `actor`.
+    func eventChanges(for actor: ReferenceKey) -> [String: String?]
     func leaveMarker(_ actor: ReferenceKey)
     func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay?
     /// The furniture the actor's sit step heads for, before it sits; nil clears it.

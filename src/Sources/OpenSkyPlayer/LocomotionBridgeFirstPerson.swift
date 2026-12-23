@@ -4,6 +4,7 @@
 // and reset (docs/skyrim/animation/behavior-state-machines.md, "Transition conditions").
 
 public import OpenSkyBehavior
+import OpenSkyFormatsAnimation
 import OpenSkyWorldInterface
 import simd
 
@@ -60,7 +61,8 @@ nonisolated extension LocomotionBridge {
 
 nonisolated extension LocomotionBridge {
     func noteCameraEvents(_ names: [String]) {
-        cameraEvents += names.filter(SeatedLook.isCameraEvent)
+        cameraEvents += graphEvents.changes.engineEvents(names)
+            .filter(SeatedLook.isCameraEvent)
     }
 
     /// The seated look's events since the last call, each graph's once.

@@ -110,7 +110,8 @@ extension IdleWorldAdapter: IdleWorldPort {
     public func handleFurnitureEvent(_ name: String, from actor: ReferenceKey) {
         let leavesGraphState =
             name.caseInsensitiveCompare(IdleCore.furnitureExitEvent) == .orderedSame
-        let event = leavesGraphState ? IdleCore.chairGetUpEvent : name
+        let event = leavesGraphState
+            ? game.idles.eventChanges(for: actor).listedEvent(for: IdleCore.chairGetUpEvent) : name
         guard let response = game.idles.respondToFurnitureEvent(event, from: actor) else {
             return
         }

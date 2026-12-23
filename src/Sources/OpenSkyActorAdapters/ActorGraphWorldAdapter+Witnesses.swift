@@ -6,6 +6,7 @@ import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -24,7 +25,8 @@ extension ActorGraphWorldAdapter {
     static let getUpEnd = "GetUpEnd"
 
     public func actorGraphFired(_ fired: String, from actor: ReferenceKey) {
-        if fired.caseInsensitiveCompare(Self.getUpEnd) == .orderedSame {
+        let event = graphEventsHost.idleWorld.idles.eventChanges(for: actor).engineEvent(fired)
+        if event?.caseInsensitiveCompare(Self.getUpEnd) == .orderedSame {
             game.ragdoll.finishRise(of: actor)
         }
         graphEvents.actorGraphFired(fired, from: actor)

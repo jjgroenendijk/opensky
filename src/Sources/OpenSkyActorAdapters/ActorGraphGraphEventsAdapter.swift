@@ -6,6 +6,7 @@ import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -50,14 +51,11 @@ extension ActorGraphGraphEventsAdapter {
 
     public func actorGraphFired(_ name: String, from actor: ReferenceKey) {
         game.gameSession?.animationEvents?.handle(name, from: actor)
-        game.dragonFlight.handle(name, from: actor)
         game.vehicleWorld.handleBodyEvent(name, from: actor)
         game.idleWorld.handleFurnitureEvent(name, from: actor)
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
-        game.combat.loop?.hearGraphEvent(name, from: actor)
-        voice?.hearNPCGraphEvent(name, from: actor)
-        if name.caseInsensitiveCompare(Self.activationDone) == .orderedSame {
-            game.streamer.actors.noteActivationDone(actor)
+        if let event = game.idleWorld.idles.eventChanges(for: actor).engineEvent(name) {
+            engineEventFired(event, from: actor)
         }
         guard
             let feet = game.actorWorld.combatActor(key: actor)?.feet,
@@ -70,6 +68,16 @@ extension ActorGraphGraphEventsAdapter {
                 state.groundMaterials[actor]
             )
         )
+    }
+
+    /// One event under the vanilla name of the action it asks for.
+    private func engineEventFired(_ event: String, from actor: ReferenceKey) {
+        game.dragonFlight.handle(event, from: actor)
+        game.combat.loop?.hearGraphEvent(event, from: actor)
+        voice?.hearNPCGraphEvent(event, from: actor)
+        if event.caseInsensitiveCompare(Self.activationDone) == .orderedSame {
+            game.streamer.actors.noteActivationDone(actor)
+        }
     }
 
     public func graphBase(of actor: ReferenceKey, base: FormID) -> ActorGraphBase? {
