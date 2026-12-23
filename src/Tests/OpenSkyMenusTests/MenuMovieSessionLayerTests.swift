@@ -14,5 +14,7 @@ struct MenuMovieSessionLayerTests {
         session.reclaimLayer()
         #expect(!session.holdsLayer)
         #expect(session.path == nil)
+        session.layerCovered()
+        #expect(!session.isLoaded)
     }
 }

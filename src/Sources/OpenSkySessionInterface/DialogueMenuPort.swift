@@ -16,6 +16,9 @@ public protocol DialogueMenuPort: AnyObject {
     func dropHeldConversation()
     /// The session closes the menu: `.leaving` when the player was moved away, else `.dismissed`.
     func close(_ close: ConversationClose)
+    /// A barter, gift, or container menu over the conversation closed: the line that sounds is
+    /// cut, and the conversation goes on with its next part.
+    func menuAboveClosed()
     var isOpen: Bool { get }
     var model: DialogueMenuModel { get }
     var snapshot: DialogueControlSnapshot { get }

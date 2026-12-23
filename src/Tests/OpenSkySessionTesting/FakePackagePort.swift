@@ -61,6 +61,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var isOverrideReplacedResult = false
     public var runtime: ActorPackageRuntime?
     public var suspendCalls: [ReferenceKey] = []
+    public var standCalls: [ReferenceKey] = []
+    public var endStandingCalls: [ReferenceKey] = []
     public var isSuspendedCalls: [ReferenceKey] = []
     public var isSuspendedResult = false
     public var templateCalls: [FormID] = []
@@ -236,6 +238,14 @@ nonisolated extension FakePackagePort {
 
     public func suspend(_ actor: ReferenceKey) {
         suspendCalls.append(actor)
+    }
+
+    public func stand(_ actor: ReferenceKey) {
+        standCalls.append(actor)
+    }
+
+    public func endStanding(_ actor: ReferenceKey) {
+        endStandingCalls.append(actor)
     }
 
     public func isSuspended(_ actor: ReferenceKey) -> Bool {

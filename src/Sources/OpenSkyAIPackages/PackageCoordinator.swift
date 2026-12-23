@@ -292,6 +292,18 @@ public final class PackageCoordinator {
         runtime?.isSuspended(actor) ?? false
     }
 
+    /// `actor` stands where it is, as after a conversation, until `endStanding(_:)` or
+    /// `evaluate(_:)` (docs/skyrim/dialogue/mode.md#when-the-menu-closes).
+    public func stand(_ actor: ReferenceKey) {
+        runtime?.stand(actor)
+    }
+
+    /// The seconds of `stand(_:)` are over. A no-op when something ended them before.
+    public func endStanding(_ actor: ReferenceKey) {
+        guard runtime?.isStanding(actor) == true else { return }
+        resume(actor)
+    }
+
     /// Lifts the suspension and selects `actor`'s package for the current time
     /// now, because the world moved on while it was held.
     public func resume(_ actor: ReferenceKey) {
@@ -311,8 +323,12 @@ public final class PackageCoordinator {
         syncExecution(actor)
     }
 
-    /// Picks `actor`'s package again now, as `EvaluatePackage` asks.
+    /// Picks `actor`'s package again now, as `EvaluatePackage` asks. An actor that only
+    /// stands after a conversation goes on.
     public func evaluate(_ actor: ReferenceKey) {
+        if runtime?.isStanding(actor) == true {
+            runtime?.setSuspended(false, actor: actor)
+        }
         guard
             var runtime, let world, let clock = world.packageClock,
             registeredActors[actor] != nil

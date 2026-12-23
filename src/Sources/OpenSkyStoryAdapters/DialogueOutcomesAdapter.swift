@@ -64,6 +64,8 @@ extension DialogueOutcomesAdapter {
             switch command {
             case let .suspendPackage(actor): game.packages.suspend(actor)
             case let .resumePackage(actor): game.packages.resume(actor)
+            case let .letStand(actor): game.packages.stand(actor)
+            case let .endStanding(actor): game.packages.endStanding(actor)
             case let .stopActor(actor): game.streamer.stopActor(actor)
             case let .faceActor(actor, point): game.streamer.faceActor(actor, towards: point)
             case let .releaseFacing(actor): game.streamer.releaseActorFacing(actor)

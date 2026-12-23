@@ -54,6 +54,9 @@ public protocol PackagePort: AnyObject {
     func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool
     var runtime: ActorPackageRuntime? { get }
     func suspend(_ actor: ReferenceKey)
+    /// The actor stands after a conversation, until the seconds end or a script evaluates it.
+    func stand(_ actor: ReferenceKey)
+    func endStanding(_ actor: ReferenceKey)
     func isSuspended(_ actor: ReferenceKey) -> Bool
     func template(of package: FormID) -> FormID?
     var trespassWarnings: [ReferenceKey: Int] { get }

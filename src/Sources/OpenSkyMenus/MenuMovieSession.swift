@@ -230,4 +230,9 @@ extension MenuMovieSession: MenuLayerHolder {
         guard holdsLayer, let movie = lastMovie else { return }
         start(movie, while: lastWanted)
     }
+
+    public func layerCovered() {
+        request += 1
+        isLoaded = false
+    }
 }

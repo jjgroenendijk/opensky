@@ -21,4 +21,14 @@ extension DialogueMenuController {
     func close(_ close: ConversationClose) {
         speech.close(close)
     }
+
+    func menuAboveClosed() {
+        guard isOpen, model.state != .topicList else { return }
+        if let speaker = model.speakerKey {
+            speechHost.audio.stopSpeaking(speaker)
+        }
+        advance()
+        speech.publishModel()
+        speech.publishSubtitle()
+    }
 }
