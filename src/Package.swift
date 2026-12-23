@@ -1050,7 +1050,8 @@ targets += feature(
         "OpenSkyWorldState"
     ],
     tests: [
-        "OpenSkyTagsTesting", "OpenSkyAudio", "OpenSkyFormatsTesting",
+        "OpenSkyTagsTesting", "OpenSkyAudio", "OpenSkyConditions",
+        "OpenSkyDialogueInterface", "OpenSkyFormatsTesting",
         "OpenSkyActorsInterface", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsMesh", "OpenSkyInventoryInterface", "OpenSkyMagicInterface",
         "OpenSkyProgressionInterface",

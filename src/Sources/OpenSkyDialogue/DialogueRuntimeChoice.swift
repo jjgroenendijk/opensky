@@ -30,10 +30,7 @@ extension DialogueRuntime {
             : info.resetHours > 0 ? currentDay : nil
         // A refusal is not marked as said, so it stays on offer.
         if !info.flags.contains(.infoRefusal) {
-            let inRound = info.flags.contains(.random)
-                && dialogue.topic(ofInfo: id)?.doAllBeforeRepeating == true
-            let state = saidState(of: id).said(by: speaker, onDay: day)
-            store.set(inRound ? state.usedInRound(true) : state, for: key)
+            store.set(saidState(of: id).said(by: speaker, onDay: day), for: key)
             noteBranch(ofSaid: id, speaker: speaker)
         }
 
@@ -64,5 +61,15 @@ extension DialogueRuntime {
             dispatchedFragments: dispatched,
             unrunFragmentCount: unrun
         )
+    }
+
+    /// A choice of the dialogue menu: only that marks the response in its topic's round of "do
+    /// all before repeating", and it does so before the follow-up topics are picked.
+    @discardableResult
+    func chooseInMenu(_ id: FormID, speaker: ReferenceKey) throws -> DialogueChoice {
+        if let key = dialogue.key(forInfo: id) {
+            rounds.mark(key, true)
+        }
+        return try choose(id, speaker: speaker)
     }
 }

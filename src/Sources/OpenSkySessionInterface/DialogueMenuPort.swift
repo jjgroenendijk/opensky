@@ -1,3 +1,4 @@
+public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyMenusInterface
 
@@ -13,7 +14,8 @@ public protocol DialogueMenuPort: AnyObject {
     /// Tries the held conversation again, or drops it when the player is too far away.
     func retryHeldConversation(playerDistance: Float?)
     func dropHeldConversation()
-    func close()
+    /// The session closes the menu: `.leaving` when the player was moved away, else `.dismissed`.
+    func close(_ close: ConversationClose)
     var isOpen: Bool { get }
     var model: DialogueMenuModel { get }
     var snapshot: DialogueControlSnapshot { get }

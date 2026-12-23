@@ -11,32 +11,18 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
 nonisolated extension DialogueMenuModel {
-    /// What one topic row reads, in the order the records decide it.
-    ///
-    /// Never empty: an unlabelled row cannot be chosen on purpose, so a topic
-    /// whose text resolves to nothing falls back to its editor ID and then to
-    /// its FormID.
+    /// What one topic row reads: the prompt of the winning response, else the name of the
+    /// topic, else "Empty" (docs/skyrim/ui/dialogue-menu.md#text).
     public static func rowText(
         topic: DialogueTopic,
         info: TopicInfo?,
-        shared: TopicInfo? = nil,
-        strings: LocalizedStrings?
+        strings: LocalizedStrings?,
+        tags: DialogueTextTags = .none
     ) -> String {
-        // An INFO with no prompt of its own shows the prompt of the INFO it shares.
-        for source in [info, shared] {
-            let prompt = text(source?.prompt, kind: .strings, strings: strings)
-            if let prompt, !prompt.isEmpty {
-                return prompt
-            }
-        }
-        let name = text(topic.name, kind: .strings, strings: strings)
-        if let name, !name.isEmpty {
-            return name
-        }
-        if let editorID = topic.editorID, !editorID.isEmpty {
-            return editorID
-        }
-        return topic.formID.description
+        let prompt = text(info?.prompt, kind: .strings, strings: strings) ?? ""
+        let name = text(topic.name, kind: .strings, strings: strings) ?? ""
+        let filled = tags.fill(prompt.isEmpty ? name : prompt, topic: topic)
+        return filled.isEmpty ? "Empty" : filled
     }
 
     /// Every TRDT run of one response, in file order, resolved. Pass the INFO
@@ -88,14 +74,15 @@ extension DialogueMenuModel {
     ) -> [DialogueTopicEntry] {
         selection.offers.compactMap { offer in
             guard let topic = runtime.dialogue.topic(offer.topic) else { return nil }
+            // A response with no line to say hides its topic.
+            guard
+                let spoken = runtime.dialogue.responseSource(ofInfo: offer.info),
+                responseRuns(spoken, strings: strings).contains(where: { !$0.isEmpty })
+            else { return nil }
             let info = runtime.dialogue.info(offer.info)
-            let shared = runtime.dialogue.responseSource(ofInfo: offer.info)
             return DialogueTopicEntry(
                 info: offer.info,
-                text: tags.fill(
-                    rowText(topic: topic, info: info, shared: shared, strings: strings),
-                    topic: topic
-                ),
+                text: rowText(topic: topic, info: info, strings: strings, tags: tags),
                 endsConversation: info?.flags.contains(.goodbye) ?? false,
                 isNew: !runtime.hasBeenSaid(offer.info)
             )

@@ -38,7 +38,7 @@ struct AIPackageGreetAndStanceTests {
         #expect(adapter.worlds
             .packageAction(greet, actor: Self.actor) == .retry(afterSeconds: 0))
         #expect(host.fakeDialogueMenu.forceGreetCalls.isEmpty)
-        #expect(host.fakeDialogueMenu.closeCallCount == 0)
+        #expect(host.fakeDialogueMenu.closeCalls.isEmpty)
     }
 
     /// The actor waits while the player works at a bench or rides a flying mount.

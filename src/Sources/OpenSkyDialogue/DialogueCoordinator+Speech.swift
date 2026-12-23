@@ -26,11 +26,19 @@ extension DialogueCoordinator {
     }
 
     /// Counts the dialogue mode time down to `now`, in scene seconds. The actor in the
-    /// open conversation keeps its time while it says a line.
-    public func advanceDialogueMode(now: Double) {
+    /// open conversation keeps its time while it says a line. The commands send the speakers
+    /// that stood long enough after a conversation back to their packages.
+    public func advanceDialogueMode(now: Double) -> [DialogueCommand] {
         let last = dialogueModeClock ?? now
         dialogueModeClock = now
-        _ = dialogueMode.advance(by: Float(now - last), speaking: spokenLine?.speaker)
+        let ended = dialogueMode.advance(
+            by: Float(now - last),
+            speaking: holdsCountdown ? conversationSpeaker : spokenLine?.speaker
+        )
+        if let conversationSpeaker, ended.contains(conversationSpeaker) {
+            countdownRanOut = true
+        }
+        return advanceStays(by: Float(now - last))
     }
 
     /// The combat line `speaker` says now, recorded as said, or nil when its window has
