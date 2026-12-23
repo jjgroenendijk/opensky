@@ -114,7 +114,8 @@ extension PapyrusWorldRuntime.ScriptEvents {
     /// Hands `outcome` to the scheduler and tracks a suspended call of `target`.
     /// Returns true for a fault.
     func settle(
-        _ outcome: PapyrusRunOutcome, target: PapyrusInstanceKey, fragment: PapyrusFragmentMark? = nil
+        _ outcome: PapyrusRunOutcome, target: PapyrusInstanceKey,
+        fragment: PapyrusFragmentMark? = nil
     ) -> Bool {
         if case let .suspended(call) = outcome {
             world.suspensionTracker.begin(call, instance: target, fragment: fragment)

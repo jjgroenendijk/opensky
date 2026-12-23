@@ -79,10 +79,6 @@ nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
     /// Names one queued quest fragment, so a `SetStage` waits for its own fragments only.
     public var fragment: PapyrusFragmentMark?
 
-    public var fragmentTicket: UInt64? {
-        fragment?.ticket
-    }
-
     public init(
         target: PapyrusInstanceKey,
         functionName: String,

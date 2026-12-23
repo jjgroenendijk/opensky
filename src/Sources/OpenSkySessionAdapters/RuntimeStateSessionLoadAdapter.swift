@@ -72,6 +72,7 @@ extension RuntimeStateSessionLoadAdapter {
             throw shared ? SaveFailure.contentMissing : SaveFailure.noMasterFiles
         }
         game.worldState.restore(from: file.snapshot)
+        RuntimeStateRunningStateSave.markStartGamePass(in: game.worldState)
         // No plugin holds a brewed potion, so the save's own list goes in the item index.
         game.inventory.alchemyLab.registerCreatedPotions()
         // A save without a CLOK chunk restores the vanilla-start clock.

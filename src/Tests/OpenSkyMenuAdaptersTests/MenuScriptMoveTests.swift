@@ -150,7 +150,7 @@ struct MenuScriptMoveTests {
     }
 
     /// An item in a container has no place of its own, so the player goes to the container.
-    @Test func anItemInAContainerSendsThePlayerToTheContainer() throws {
+    @Test func anItemInAContainerSendsThePlayerToTheContainer() {
         let chest = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x501)
         let inventory = FakeInventoryRuntimePort()
         inventory.holderResult = InventoryHolder(key: chest, owner: .generated, cell: nil)

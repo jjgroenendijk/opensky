@@ -140,7 +140,10 @@ public final class AgentTeleportJob {
             if isShort, let gameSession = hub.game.gameSession {
                 worldspace = nil
                 phase = .settling(untilFrame: 0)
-                let feet = Self.raised(place.feet, above: Self.terrainHeight(at: place.feet, in: streamer))
+                let feet = Self.raised(
+                    place.feet,
+                    above: Self.terrainHeight(at: place.feet, in: streamer)
+                )
                 self.place(
                     at: feet, gameSession: gameSession, streamer: streamer, leavingInterior: false
                 )

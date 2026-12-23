@@ -8,6 +8,7 @@ import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenusInterface
+import OpenSkyQuestsInterface
 import OpenSkySaveInterface
 import OpenSkyScriptingInterface
 @testable import OpenSkySessionAdapters
@@ -69,6 +70,18 @@ struct SaveSessionFlowTests {
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)
         // No bridge runs here, so the moves stay in the store.
         #expect(host.fakeWorldState.componentCalls == [actor, actor, actor])
+    }
+
+    /// A save without the mark of the start-game pass does not count as a new game.
+    @Test func aLoadedSaveCountsAsAfterTheStartGamePass() {
+        let store = host.fakeWorldState
+        store.componentResult = nil
+        RuntimeStateRunningStateSave.markStartGamePass(in: store)
+        let marked = store.setCalls.last?.component as? StoryManagerState
+        #expect(marked?.isNewGamePassDone == true)
+        store.componentResult = StoryManagerState()
+        RuntimeStateRunningStateSave.markStartGamePass(in: store)
+        #expect(store.setCalls.count == 1)
     }
 
     /// Only a dead actor keeps the goo or ash stage a script gave it.

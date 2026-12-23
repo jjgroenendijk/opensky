@@ -2,6 +2,7 @@
 // list, so "Closest" compares both (docs/skyrim/quests/alias-search.md#find-matching-reference).
 
 import OpenSkyEngineTesting
+@testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyQuests
@@ -31,5 +32,36 @@ extension QuestMatchingAliasTests {
         let quests = try runtime(aliases: alias, search: world)
         try quests.startQuest(quest)
         #expect(try quests.aliasState(of: quest).reference(forAlias: 0) == key(0x1000))
+    }
+
+    /// A pass of a new game ignores reservations, and a later pass does not. The mark alone
+    /// says which one it is. A running quest keeps its state in both.
+    @Test(arguments: [true, false])
+    func onlyAPassWithoutTheMarkIgnoresReservations(isMarked: Bool) throws {
+        let world = try search([reference(0x1000, base: chairBase, x: 0)])
+        let mine = QuestFixture.alias(
+            id: 0, name: "Mine", flags: 0x1, fill: QuestFixture.word("ALFR", 0x1000)
+        )
+        let chair = QuestFixture.alias(id: 0, name: "Chair", flags: 0x20, extras: isID(chairBase))
+        let store = try QuestFixture.store(QuestFixture.record(
+            formID: 0x0200, fields: QuestFixture.editorID("Holder") + QuestFixture.general()
+                + QuestFixture.stage(10) + QuestFixture.logEntry() + mine
+        ) + QuestFixture.record(
+            formID: 0x0100,
+            fields: QuestFixture.editorID("Seeker") + QuestFixture.general(flags: 0x0001) + chair
+        ))
+        var quests = QuestRuntime(store: WorldStateStore(), quests: store)
+        quests.referenceSearch = { world }
+        try quests.startQuest(FormID(0x0200))
+        try quests.setStage(10, on: FormID(0x0200))
+        let running = try quests.state(of: FormID(0x0200))
+        if isMarked {
+            var state = StoryManagerState()
+            state.isNewGamePassDone = true
+            quests.store.set(state, for: .player)
+        }
+        _ = quests.runSessionStart(starter: nil)
+        #expect(try quests.state(of: FormID(0x0100)).isRunning == !isMarked)
+        #expect(try quests.state(of: FormID(0x0200)) == running)
     }
 }

@@ -227,15 +227,15 @@ extension MenuWorldScriptMenusAdapter {
         // An item in a container has no place of its own.
         let target = game.inventory.runtime?.inventory.holder(of: target)?.key ?? target
         guard
-            let placed = game.scripts.bridge?.placement(of: target), let cell = placed.location
+            let placed = game.scripts.bridge?.placement(of: target), placed.location != nil
         else {
             game.hud.showNotification("MoveTo: \(target) stands in no cell")
             return
         }
-        let transform = placed.state.transform
         teleports.movePlayerNextFrame(
-            to: placed.state.isVisible ? target : nil, at: transform.position + offset, in: cell, worldspace: placed.worldspace,
-            heading: matchesRotation ? transform.rotation.z : nil
+            to: placed, offset: offset,
+            heading: matchesRotation ? placed.state.transform.rotation.z : nil,
+            seat: placed.state.isVisible ? target : nil
         )
     }
 
