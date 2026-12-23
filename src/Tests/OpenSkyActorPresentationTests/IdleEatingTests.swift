@@ -125,6 +125,14 @@ struct IdleEatingTests {
         #expect(idles.sessions[Self.actor]?.playing == nil)
     }
 
+    @Test func anActionPlaysTheIdleOfItsTree() throws {
+        let idles = try idles(food: false)
+        let report = try #require(idles.fireAction("ActionIdle", on: Self.actor, target: .player))
+        #expect(report.chosen == "EatingRoot")
+        #expect(report.source == "action")
+        #expect(idles.fireAction("ActionActivate", on: Self.actor, target: nil) == nil)
+    }
+
     @Test func aFoodPlaysTheIdleOfActionIdle() throws {
         let idles = try idles(food: true)
         #expect(idles.eat(Self.actor) != .noFood)

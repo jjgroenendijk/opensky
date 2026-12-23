@@ -3,9 +3,11 @@
 
 @testable import OpenSkyAIPackages
 import OpenSkyConditions
+import OpenSkyFeaturesTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyWorldConditions
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
@@ -78,6 +80,13 @@ struct OffscreenBench {
         )
     }
 
+    /// Tests the conditions of a branch at 09:00.
+    func passes(_ conditions: [Condition]) -> Bool {
+        var session = self.session
+        session.context.functions = .standard
+        return session.passes(conditions)
+    }
+
     /// Reads the inputs, as the start of a procedure does.
     mutating func start() {
         machine = PackageProcedureMachine(
@@ -126,6 +135,16 @@ struct OffscreenStepperTests {
         #expect(abs(bench.here.point.x - 250) < 1, "a marker's radius is 50")
         #expect(bench.update() == .success)
         #expect(bench.here.heading == 1)
+    }
+
+    /// Function 18 is `GetCurrentTime`; comparison 3 is "at least".
+    @Test func aBranchTestsTheClockOfItsUpdate() throws {
+        let bench = Bench(.travel, [Bench.near(0x701)])
+        let since: (Float) throws -> Condition = {
+            try ConditionEvaluatorFixture.comparing(functionIndex: 18, 3, $0)
+        }
+        #expect(try bench.passes([since(8)]))
+        #expect(try !bench.passes([since(8), since(10)]))
     }
 
     @Test func aTravelWithoutItsReferenceWaitsForIt() {

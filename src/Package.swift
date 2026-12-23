@@ -1222,7 +1222,7 @@ targets += composition(
         "OpenSkyWorldConditions", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
-        "OpenSkyCrimeInterface",
+        "OpenSkyCrimeInterface", "OpenSkyDialogueInterface",
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface",
         "OpenSkyCombatInterface", "OpenSkyConditions",
         "OpenSkyEngineTesting", "OpenSkyFactionsInterface",

@@ -32,8 +32,10 @@ final class PairedIdleWorld: IdleWorld {
         nil
     }
 
+    var actors: [IdleActorPresence] = []
+
     func idleActors() -> [IdleActorPresence] {
-        []
+        actors
     }
 
     func idleConditionContext() -> ConditionContext {

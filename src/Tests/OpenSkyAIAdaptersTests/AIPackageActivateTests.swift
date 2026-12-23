@@ -9,6 +9,7 @@ import OpenSkyConditions
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyPerceptionInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -109,5 +110,16 @@ struct AIPackageActivateTests {
         setSeat(of: Self.actor, to: .readyToStand)
         #expect(activate(.player) == .retry(afterSeconds: 0))
         #expect(host.fakeFurniture.standCalls.isEmpty)
+    }
+
+    @Test func thePlayerIsWaitedForWhileTheActorDoesNotSeeIt() {
+        var hidden = DetectionPairState.unaware
+        hidden.hasLineOfSight = false
+        let pair = DetectionPairKey(observer: Self.actor, target: .player)
+        host.fakePerception.perceptionResolutionResult = DetectionResolution(pairs: [pair: hidden])
+        #expect(activate(.player) == .retry(afterSeconds: 0))
+        hidden.hasLineOfSight = true
+        host.fakePerception.perceptionResolutionResult = DetectionResolution(pairs: [pair: hidden])
+        #expect(activate(.player) == .activated(count: 1))
     }
 }
