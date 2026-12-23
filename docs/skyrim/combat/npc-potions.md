@@ -22,7 +22,7 @@ carried potion.
 | `Stamina` | Never: the limit is 0 |
 
 Example: `Df` 0.5 gives 25% `Health` and 32.5% `Magicka`. The same limits start
-healing spells. Nothing reads `iAICombatRestoreHealthPercentage`.
+[healing spells](npc-casting.md#kinds-of-spells). Nothing reads `iAICombatRestoreHealthPercentage`.
 
 In plain bleedout the test for `Health` always passes, so an NPC with a healing potion can drink it
 there. An essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item.
