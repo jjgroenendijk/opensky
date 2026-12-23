@@ -205,7 +205,7 @@ struct AgentActorDetails {
         return [
             "hops": .array(hops),
             "playerLevel": .init(roll.playerLevel),
-            "frozen": .bool(game.worldState.frozenLeveledLevel(of: key) != nil),
+            "frozen": .bool(game.worldState.frozenLeveledRoll(of: key) != nil),
             "encounterLevel": .init(roll.encounterLevel),
             "difficulty": .string("\(roll.difficulty)")
         ]

@@ -77,9 +77,9 @@ extension WorldItemRuntime {
     func leveledStacks(
         of list: FormID, count: Int32, in holder: InventoryHolder
     ) -> [InventoryStack] {
-        let frozen = store.frozenLeveledLevel(of: holder.key)
+        let frozen = store.frozenLeveledRoll(of: holder.key)
         var left = count
-        return inventory.baselines.leveledStacks(of: holder, from: list, frozenLevel: frozen)
+        return inventory.baselines.leveledStacks(of: holder, from: list, frozen: frozen)
             .compactMap { stack in
                 let taken = min(left, stack.count, inventory.count(of: stack.item, in: holder))
                 guard taken > 0 else { return nil }

@@ -132,6 +132,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var apparatusQualities: [SaveApparatusQualityEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.
     var leveledRolls: [SaveLeveledRollEntry] = []
+    /// Absent `LVPK`: a reference with a frozen level picks again at that level.
+    var leveledPicks: [SaveLeveledRollEntry] = []
     var questDisplayNames: [SaveQuestDisplayNameEntry] = []
     /// Absent `SMST`: no event waits, and the start-game pass is not done.
     var storyManagerStates: [SaveStoryManagerStateEntry] = []

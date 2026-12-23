@@ -339,10 +339,10 @@ extension InventoryRuntimeTests {
     /// the resolver gives.
     @Test func aPlacedOwnersBaselineIsTheSameOnEveryRead() throws {
         let inventory = try runtime(WorldStateStore())
-        let direct = inventory.baselines.baseline(of: chest(), frozenLevel: nil)
+        let direct = inventory.baselines.baseline(of: chest(), frozen: nil)
         #expect(inventory.baseline(of: chest()) == direct)
         #expect(inventory.baseline(of: chest()) == direct)
         #expect(inventory.baseline(of: secondChest()) ==
-            inventory.baselines.baseline(of: secondChest(), frozenLevel: nil))
+            inventory.baselines.baseline(of: secondChest(), frozen: nil))
     }
 }

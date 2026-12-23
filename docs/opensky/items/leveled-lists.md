@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Leveled lists
-description: How OpenSky feeds a leveled roll - one roll per placed reference, frozen levels, and script
+description: How OpenSky feeds a leveled roll - one roll per placed reference, frozen picks, and script
   edits.
 tags: [engine, actors, inventory, leveling]
 ---
@@ -31,12 +31,18 @@ and the difficulty.
   A call with no reference rolls for the base, seeded by the base.
 - A cell build records each actor's zone and difficulty by its reference key, and each
   cell's zone for its containers, before anything rolls.
-- When a cell first joins the live world, each actor and container whose records name a
-  leveled list freezes the player level of that moment (`LeveledRollState`). Its rolls use
-  that level until a cell reset clears it; the next attach then freezes the new level and
-  rebuilds the cell. A No Respawn reference never resets, so it keeps its roll.
-- A save keeps the frozen levels in the `LVRL` chunk
-  ([OpenSky save](../formats/save.md)).
+- When a cell joins the live world, each actor and container whose records name a
+  leveled list freezes its roll (`LeveledRollState`): the player level of that moment and what
+  each of its lists gave (`KeptLeveledPicks`). That covers the hops of the template chain, the
+  outfits, the carried items, the spells, and every nested list. A kept pick answers before a new
+  roll, until a cell reset clears it; the next attach then freezes a new roll and rebuilds the
+  cell. A No Respawn reference never resets, so it keeps its roll. An actor that a script places in
+  a loaded cell freezes its roll when that cell rebuilds.
+- A roll during play keeps nothing: a script that adds a leveled item, a new outfit, or a death
+  item draws anew.
+- A save keeps the frozen levels in the `LVRL` chunk and the picks in the `LVPK` chunk
+  ([OpenSky save](../formats/save.md)). So a record that a later plugin changes does not change
+  what a reference already rolled.
 - Memos of derived baselines key on the base and the roll, so a new level or placement
   derives again.
 
@@ -48,5 +54,6 @@ the encounter level, and the difficulty.
 
 `LeveledScriptEdits` holds both for the one shared roller, so every resolver sees them. The Papyrus
 bridge fills it after each `AddForm`, `Revert`, and global write, and after a load. Each change
-raises a revision that `LeveledRoll` carries, so memos derive again. See [Papyrus script
+raises a revision that `LeveledRoll` carries, so memos derive again. A reference with a frozen
+roll keeps its picks, and a list changes for it after the next reset. See [Papyrus script
 state](../scripting/papyrus-script-state.md).

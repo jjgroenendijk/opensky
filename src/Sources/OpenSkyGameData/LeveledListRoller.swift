@@ -78,20 +78,24 @@ nonisolated public struct LeveledRoll: Hashable, Sendable {
     public let difficulty: LeveledActorDifficulty
     /// The `LeveledScriptEdits` revision the roll saw.
     let revision: Int
+    /// What the owner's lists gave when its cell froze them. They answer before a new roll.
+    let kept: KeptLeveledPicks
 
     init(
         seed: UInt64, playerLevel: Int, encounterLevel: Int,
-        difficulty: LeveledActorDifficulty = .none, revision: Int = 0
+        difficulty: LeveledActorDifficulty = .none, revision: Int = 0,
+        kept: KeptLeveledPicks = KeptLeveledPicks()
     ) {
         self.seed = seed
         self.playerLevel = playerLevel
         self.encounterLevel = encounterLevel
         self.difficulty = difficulty
         self.revision = revision
+        self.kept = kept
     }
 
     /// The same levels with another draw, for a list that rolls again during play. `draw` is
-    /// a number that differs at each roll, such as the next journal sequence.
+    /// a number that differs at each roll, such as the next journal sequence. Nothing is kept.
     public func redrawn(at draw: UInt64) -> LeveledRoll {
         LeveledRoll(
             seed: seed ^ (draw &* 0x9E37_79B9_7F4A_7C15), playerLevel: playerLevel,
@@ -145,17 +149,19 @@ nonisolated public struct LeveledListRoller: Sendable {
         )
     }
 
-    /// The roll of one placed actor or container, seeded by its key. `frozenLevel` is
-    /// the player level its cell froze; nil rolls at the live level.
+    /// The roll of one placed actor or container, seeded by its key. `frozen` is
+    /// what its cell froze; nil rolls at the live level.
     public func roll(
-        for reference: ReferenceKey, base: FormID?, cell: CellSceneLocation?, frozenLevel: Int?
+        for reference: ReferenceKey, base: FormID?, cell: CellSceneLocation?,
+        frozen: FrozenLeveledRoll?
     ) -> LeveledRoll {
         let placement = placements.placement(ofReference: reference)
             ?? base.flatMap(placements.placement(of:))
             ?? LeveledActorPlacement(zone: cell.flatMap(placements.zone(of:)), difficulty: .none)
         return roll(
             seed: LeveledListRoll.seed(text: reference.description), placement: placement,
-            playerLevel: frozenLevel ?? playerLevel.level
+            playerLevel: frozen?.playerLevel ?? playerLevel.level,
+            kept: frozen?.picks ?? KeptLeveledPicks()
         )
     }
 
@@ -165,7 +171,7 @@ nonisolated public struct LeveledListRoller: Sendable {
     public func encounterLevel(
         of reference: ReferenceKey, cell: CellSceneLocation?, difficulty: Int32
     ) -> Int32 {
-        let level = roll(for: reference, base: nil, cell: cell, frozenLevel: nil).encounterLevel
+        let level = roll(for: reference, base: nil, cell: cell, frozen: nil).encounterLevel
         let mult = settings.actorMult(LeveledActorDifficulty(rawValue: difficulty) ?? .none)
         return Int32(max(1, (Double(level) * mult).rounded(.down)))
     }
@@ -182,13 +188,14 @@ nonisolated public struct LeveledListRoller: Sendable {
     }
 
     /// A placed actor's roll. Nil for the player and a generated actor.
-    public func roll(of holder: ActorValueHolder, frozenLevel: Int?) -> LeveledRoll? {
+    public func roll(of holder: ActorValueHolder, frozen: FrozenLeveledRoll?) -> LeveledRoll? {
         guard case let .actor(base) = holder.subject else { return nil }
-        return roll(for: holder.key, base: base, cell: holder.cell, frozenLevel: frozenLevel)
+        return roll(for: holder.key, base: base, cell: holder.cell, frozen: frozen)
     }
 
     private func roll(
-        seed: UInt64, placement: LeveledActorPlacement?, playerLevel: Int
+        seed: UInt64, placement: LeveledActorPlacement?, playerLevel: Int,
+        kept: KeptLeveledPicks = KeptLeveledPicks()
     ) -> LeveledRoll {
         LeveledRoll(
             seed: seed,
@@ -197,7 +204,8 @@ nonisolated public struct LeveledListRoller: Sendable {
                 playerLevel: playerLevel, zone: placement?.zone, settings: settings
             ),
             difficulty: placement?.difficulty ?? .none,
-            revision: scriptEdits.revision
+            revision: scriptEdits.revision,
+            kept: kept
         )
     }
 
@@ -225,8 +233,18 @@ nonisolated public struct LeveledListRoller: Sendable {
         )
     }
 
-    /// The `LVLN` entry an actor walk takes for the owner of `roll`.
+    /// `count` asked of `list` by the owner of `roll`: what it kept, else a new roll.
+    public func roll(_ list: LeveledList, count: Int32, by roll: LeveledRoll) -> [LeveledPick] {
+        roll.kept.answer(of: list.formID, count: count)
+            ?? self.roll(list, count: count, request: roll.request, seed: roll.seed)
+    }
+
+    /// The `LVLN` entry an actor walk takes for the owner of `roll`: the kept one, else a
+    /// new roll.
     func actorEntry(_ list: LeveledList, roll: LeveledRoll) -> LeveledList.Entry? {
+        if let kept = roll.kept.answer(of: list.formID, count: 1)?.first {
+            return kept.entry
+        }
         var random = SplitMix64(seed: LeveledListRoll.seed(roll.seed, UInt64(list.formID.rawValue)))
         return LeveledListRoll.actorEntry(
             scriptEdits.edited(list),

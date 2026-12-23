@@ -104,10 +104,13 @@ nonisolated public struct InventoryBaselineResolver {
         }
     }
 
-    /// The same baseline for a placed owner, rolled by its own key at the player level
-    /// its cell froze, so two chests or two bandits of one base differ.
-    public func baseline(of holder: InventoryHolder, frozenLevel: Int?) -> ReferenceInventoryState {
-        guard let roll = roll(of: holder, frozenLevel: frozenLevel) else {
+    /// The same baseline for a placed owner, rolled by its own key as its cell
+    /// froze it, so two chests or two bandits of one base differ.
+    public func baseline(
+        of holder: InventoryHolder,
+        frozen: FrozenLeveledRoll?
+    ) -> ReferenceInventoryState {
+        guard let roll = roll(of: holder, frozen: frozen) else {
             return baseline(for: holder.owner)
         }
         switch holder.owner {
@@ -119,42 +122,16 @@ nonisolated public struct InventoryBaselineResolver {
 
     /// A placed actor's or container's roll. Nil for the player and a generated owner,
     /// which roll for their base.
-    public func roll(of holder: InventoryHolder, frozenLevel: Int?) -> LeveledRoll? {
+    public func roll(of holder: InventoryHolder, frozen: FrozenLeveledRoll?) -> LeveledRoll? {
         switch holder.owner {
         case let .actor(base):
             leveling.roll(
-                for: holder.key, base: base, cell: holder.cell, frozenLevel: frozenLevel
+                for: holder.key, base: base, cell: holder.cell, frozen: frozen
             )
         case .container:
-            leveling.roll(for: holder.key, base: nil, cell: holder.cell, frozenLevel: frozenLevel)
+            leveling.roll(for: holder.key, base: nil, cell: holder.cell, frozen: frozen)
         case .player, .generated:
             nil
-        }
-    }
-
-    /// Whether `owner`'s records roll a leveled list: a leveled template, or an outfit,
-    /// carried item, spell, or container entry that names one. Only such an owner
-    /// freezes a level.
-    public func rollsLeveledLists(_ owner: InventoryOwner) -> Bool {
-        switch owner {
-        case let .container(base):
-            return items.container(base)?.entries.contains { isLeveled($0.item) } ?? false
-        case let .actor(base):
-            guard let resolved = attempt({ try actors.resolve(base: base) }) else { return false }
-            let hasLeveledHop = resolved.chain.contains {
-                if case .leveled = $0 {
-                    true
-                } else {
-                    false
-                }
-            }
-            let outfit = resolved.defaultOutfit.value.flatMap { outfits[$0.rawValue] }?.items
-            let carried = attempt { try actors.resolveCarriedItems(base: base).value }?.map(\.item)
-            let spells = attempt { try actors.resolveSpells(base: base).spells.value } ?? []
-            return hasLeveledHop || ((outfit ?? []) + (carried ?? [])).contains(where: isLeveled)
-                || spells.contains { actors.leveledSpells[$0.rawValue] != nil }
-        case .player, .generated:
-            return false
         }
     }
 
@@ -266,6 +243,8 @@ nonisolated public struct InventoryBaselineResolver {
     private struct Roll {
         let request: LeveledRequest
         let seed: UInt64
+        /// The owner's own roll, whose kept picks answer first.
+        private(set) var owner: LeveledRoll?
 
         init(request: LeveledRequest, seed: UInt64) {
             self.request = request
@@ -274,6 +253,7 @@ nonisolated public struct InventoryBaselineResolver {
 
         init(_ roll: LeveledRoll) {
             self.init(request: roll.request, seed: roll.seed)
+            owner = roll
         }
     }
 
@@ -330,7 +310,8 @@ nonisolated public struct InventoryBaselineResolver {
         }
         var visited = visiting
         visited.insert(id.rawValue)
-        let picks = leveling.roll(list, count: count, request: roll.request, seed: roll.seed)
+        let picks = roll.owner.map { leveling.roll(list, count: count, by: $0) }
+            ?? leveling.roll(list, count: count, request: roll.request, seed: roll.seed)
         for pick in picks {
             expand(
                 pick.entry.reference,
@@ -365,26 +346,26 @@ nonisolated extension InventoryBaselineResolver {
 
 nonisolated extension InventoryBaselineResolver {
     /// What `held` becomes when its owner resets with a quest item inside: the items that
-    /// came from leveled lists at `frozenLevel` go, and the lists roll again at the live
+    /// came from leveled lists at `frozen` go, and the lists roll again at the live
     /// level. Everything else stays (docs/skyrim/world/cell-reset.md#what-resets).
     public func rerolled(
-        _ held: ReferenceInventoryState, of holder: InventoryHolder, frozenLevel: Int?
+        _ held: ReferenceInventoryState, of holder: InventoryHolder, frozen: FrozenLeveledRoll?
     ) -> ReferenceInventoryState {
         var result = held
-        for stack in leveledStacks(of: holder, frozenLevel: frozenLevel) {
+        for stack in leveledStacks(of: holder, frozen: frozen) {
             let count = min(stack.count, result.count(of: stack.item))
             guard count > 0 else { continue }
             result = attempt {
                 try result.removing(stack.item, count: count, owner: holder.key)
             } ?? result
         }
-        let rolled = leveledStacks(of: holder, frozenLevel: nil)
+        let rolled = leveledStacks(of: holder, frozen: nil)
         for stack in rolled where stack.count >= 1 {
             result = attempt {
                 try result.adding(stack.item, count: stack.count, owner: holder.key)
             } ?? result
         }
-        let worn = baseline(of: holder, frozenLevel: nil).equipped.filter { item in
+        let worn = baseline(of: holder, frozen: nil).equipped.filter { item in
             rolled.contains { $0.item == item }
         }
         return result.settingEquipped(result.equipped + worn)
@@ -392,11 +373,11 @@ nonisolated extension InventoryBaselineResolver {
 
     /// What the container entry that names `list` gave `holder`. Empty for an actor.
     public func leveledStacks(
-        of holder: InventoryHolder, from list: FormID, frozenLevel: Int?
+        of holder: InventoryHolder, from list: FormID, frozen: FrozenLeveledRoll?
     ) -> [InventoryStack] {
         guard case let .container(base) = holder.owner, let roll = roll(
             of: holder,
-            frozenLevel: frozenLevel
+            frozen: frozen
         ) else { return [] }
         var stacks: [OwnedStack] = []
         for entry in items.container(base)?.entries ?? []
@@ -408,8 +389,11 @@ nonisolated extension InventoryBaselineResolver {
     }
 
     /// The part of `holder`'s baseline that its leveled lists rolled.
-    private func leveledStacks(of holder: InventoryHolder, frozenLevel: Int?) -> [InventoryStack] {
-        guard let roll = roll(of: holder, frozenLevel: frozenLevel) else { return [] }
+    private func leveledStacks(
+        of holder: InventoryHolder,
+        frozen: FrozenLeveledRoll?
+    ) -> [InventoryStack] {
+        guard let roll = roll(of: holder, frozen: frozen) else { return [] }
         var stacks: [OwnedStack] = []
         switch holder.owner {
         case let .container(base):

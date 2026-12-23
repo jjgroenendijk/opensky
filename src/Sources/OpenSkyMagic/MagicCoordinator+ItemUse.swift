@@ -125,7 +125,7 @@ extension MagicCoordinator.ItemUse {
         else { return }
         coordinator.grantedActors.insert(holder.key)
         let roll = spellBaselines.templates.leveling.roll(
-            of: holder, frozenLevel: caster.spellbook.store.frozenLeveledLevel(of: holder.key)
+            of: holder, frozen: caster.spellbook.store.frozenLeveledRoll(of: holder.key)
         )
         let baseline = spellBaselines.baseline(for: holder.subject, roll: roll)
         caster.spellbook.grant(

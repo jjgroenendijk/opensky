@@ -32,10 +32,35 @@ struct LeveledRollSaveTests {
         #expect(file.snapshot[bandit]?.component(LeveledRollState.self)?.playerLevel == 12)
     }
 
+    /// The picks come back whole: an empty answer, the count, and the owner data.
+    @Test func theKeptPicksSurviveAnEncodeAndDecode() throws {
+        let plain = LeveledList.Entry(addedForm: FormID(0x20), level: 4, count: 2)
+        let owned = plain.owned(by: FormID(0x30), ownerCondition: 1, condition: 0.5)
+        let worn = plain.owned(by: nil, ownerCondition: 0, condition: 0.25)
+        var picks = KeptLeveledPicks()
+        picks.keep([], of: FormID(0x100), count: 1)
+        picks.keep([
+            LeveledPick(entry: plain, count: 2), LeveledPick(entry: owned, count: 4),
+            LeveledPick(entry: worn, count: 1)
+        ], of: FormID(0x100), count: 2)
+        let state = LeveledRollState(playerLevel: 12, picks: picks)
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(
+                key: bandit, cell: .exterior(CellCoordinate(x: 5, y: -24)),
+                components: [state.erased]
+            )],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot[bandit]?.component(LeveledRollState.self) == state)
+        #expect(file.snapshot == original)
+    }
+
     @Test func noFrozenLevelWritesNoChunk() {
         let data = OpenSkySaveFixture.encode(
             OpenSkySaveFixture.snapshot([], bystanderCell: OpenSkySaveFixture.riverwood)
         )
         #expect(data.range(of: Data("LVRL".utf8)) == nil)
+        #expect(data.range(of: Data("LVPK".utf8)) == nil)
     }
 }

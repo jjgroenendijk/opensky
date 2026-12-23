@@ -170,6 +170,7 @@ chunk cannot read into the next.
 | `CMST` | combat styles set on placed actors | below |
 | `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
+| `LVPK` | entries each frozen leveled roll gave | below |
 | `QDNM` | display names quest aliases gave references | below |
 | `SUMM` | save list row: name, level, race, location, play time | below |
 | `THMB` | save list picture | below |
@@ -238,6 +239,13 @@ changed quality there is no chunk.
 `LVRL` is a uint32 entry count, then per reference: the key, the cell, and the player level
 as a uint32. A level below 1 is dropped, so that reference rolls at the live level. See
 [leveled lists](../items/leveled-lists.md).
+
+`LVPK` is a uint32 entry count, then per reference: the key, the cell, the player level again, and
+a uint32 request count. A request is the `LVLN`, `LVLI`, or `LVSP` list (uint32 FormID), the int32
+count asked of it, and a uint32 pick count. A pick is the int32 count it gives and the entry: the
+uint32 FormID, level, and count, and one byte. When that byte is 1, the owner (uint32, 0 for none),
+the owner condition (uint32), and the item condition (float32) follow. A list that gave nothing
+keeps a request with no pick. Without the chunk, the lists pick again at the saved level.
 
 `QDNM` is a uint32 entry count, then per named reference: the key, the cell, the `MESG` as a
 uint32 load-order FormID (0 for none), the quest's load-order FormID, and the run as a uint32.

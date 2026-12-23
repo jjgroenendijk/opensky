@@ -1,19 +1,23 @@
-// The player level a placed actor's or container's leveled lists roll at. The
-// cell freezes it when it first loads, and a cell reset rolls again. See
+// What a placed actor's or container's leveled lists rolled, and at which player level.
+// The cell freezes it when it first loads, and a cell reset rolls again. See
 // docs/skyrim/items/leveled-lists.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
 nonisolated public struct LeveledRollState: WorldStateComponent, Hashable, Sendable {
-    public var playerLevel: Int
+    public var frozen: FrozenLeveledRoll
+
+    public var playerLevel: Int {
+        frozen.playerLevel
+    }
 
     public static var componentKind: WorldStateComponentKind {
         .leveledRoll
     }
 
-    public init(playerLevel: Int) {
-        self.playerLevel = playerLevel
+    public init(playerLevel: Int, picks: KeptLeveledPicks = KeptLeveledPicks()) {
+        frozen = FrozenLeveledRoll(playerLevel: playerLevel, picks: picks)
     }
 }
 
@@ -28,15 +32,15 @@ nonisolated extension WorldStateComponentKind {
 }
 
 extension WorldStateStore {
-    /// The level `key` froze, or nil when its cell has not frozen one.
-    public func frozenLeveledLevel(of key: ReferenceKey) -> Int? {
-        component(LeveledRollState.self, for: key)?.playerLevel
+    /// What `key` froze, or nil when its cell has not frozen a roll.
+    public func frozenLeveledRoll(of key: ReferenceKey) -> FrozenLeveledRoll? {
+        component(LeveledRollState.self, for: key)?.frozen
     }
 
-    /// The roll of the placed actor `key` of `base`, at the level its cell froze.
+    /// The roll of the placed actor `key` of `base`, as its cell froze it.
     public func leveledRoll(
         of key: ReferenceKey, base: FormID, with roller: LeveledListRoller
     ) -> LeveledRoll {
-        roller.roll(for: key, base: base, cell: nil, frozenLevel: frozenLeveledLevel(of: key))
+        roller.roll(for: key, base: base, cell: nil, frozen: frozenLeveledRoll(of: key))
     }
 }

@@ -183,6 +183,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let apparatusQualities = "APQL"
         /// The player level each placed actor and container froze for its leveled lists.
         static let leveledRolls = "LVRL"
+        /// The entries that those leveled lists gave.
+        static let leveledPicks = "LVPK"
         static let questDisplayNames = "QDNM"
         /// Playing scenes: phase, started actions, and completed actions.
         static let scenes = "SCNS"
