@@ -62,8 +62,10 @@ the sky writes no depth.
 In the full sky mode indoors, the interior uses the weather's image space and fog, and rain or snow
 falls inside. Precipitation, wind, and the weather visual effect run only in the full sky mode.
 
-With no sky the weather stands still. A weather change that starts there is instant. The sun
-direction is a fixed pitch of -45 degrees when there is neither a cell nor a template to give it.
+With no sky the weather stands still. The first update outside catches up ([after an
+interior](weather.md#after-an-interior-with-no-sky)). A weather change that starts there is instant.
+The sun direction is a fixed pitch of -45 degrees when there is neither a cell nor a template to
+give it.
 
 ## A worldspace with interior lighting
 
