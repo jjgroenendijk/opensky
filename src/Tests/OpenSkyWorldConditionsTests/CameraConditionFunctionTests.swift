@@ -94,6 +94,9 @@ struct CameraConditionFunctionTests {
         }
         #expect(try Self.roomReturns(523, target, value: 192, context: context).isTrue)
         #expect(try Self.roomReturns(522, target, value: 0, context: context).isTrue)
+        context.target = targetKey
+        #expect(try Self.roomReturns(523, value: 192, context: context).isTrue)
+        context.target = nil
         #expect(try Self.roomReturns(523, value: 0, context: context).isTrue)
     }
 

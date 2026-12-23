@@ -94,18 +94,23 @@ struct ConditionLinkedReferenceFunctionTests {
         #expect(outcome.isTrue == holds)
     }
 
-    /// An empty alias 0 is a missing answer, never "there is no link".
-    @Test func anEmptyAliasZeroIsNotNoReference() throws {
+    /// An empty alias means "no reference", so the answer is whether there is no such link.
+    /// Without a quest the alias number stays, and only alias 0 means "no reference".
+    @Test(arguments: [
+        (true, UInt32(3), UInt32(0x0FFF), Float(1)), (true, 3, keyword, 0),
+        (false, 3, 0x0FFF, 0), (false, 0, 0x0FFF, 1)
+    ])
+    func anEmptyAliasIsNoReference(
+        hasQuest: Bool, alias: UInt32, tag: UInt32, answer: Float
+    ) throws {
         var context = try Self.context()
-        context.aliasQuest = FormID(0x99)
+        context.aliasQuest = hasQuest ? FormID(0x99) : nil
         context.aliasResolver = CreatedLinks()
         var evaluator = ConditionEvaluator(context: context.using(.standard))
-        for value in [Float(0), 1] {
-            #expect(try !evaluator.evaluate(ConditionEvaluatorFixture.condition(
-                flags: 0x02, comparisonValue: value.bitPattern, functionIndex: 650,
-                parameter1: 0, parameter2: 0x0FFF
-            )).isTrue)
-        }
+        #expect(try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            flags: 0x02, comparisonValue: answer.bitPattern, functionIndex: 650,
+            parameter1: alias, parameter2: tag
+        )) == .true)
     }
 
     @Test func aNullParameterOfGetIsReferenceIsTheOtherReference() throws {
