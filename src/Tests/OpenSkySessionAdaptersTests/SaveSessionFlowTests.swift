@@ -65,6 +65,7 @@ struct SaveSessionFlowTests {
         host.fakeWorldState.sortedDirtyKeysResult = [actor]
         host.fakeWorldState.componentResult = nil
         RuntimeStateRunningStateSave.restore(into: host)
+        #expect(host.fakeDialogue.endCommentWaitCallCount == 1)
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)

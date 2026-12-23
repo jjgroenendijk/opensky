@@ -470,6 +470,7 @@ extension StoryWorldAdapter {
         func rerunSessionStart() {
             let game = host.game
             host.storyManager.social.reset()
+            host.sceneCast.game.dialogue.endCommentWait()
             host.runSessionStart()
             game.packages.placeActorsAtPackagePlaces()
         }

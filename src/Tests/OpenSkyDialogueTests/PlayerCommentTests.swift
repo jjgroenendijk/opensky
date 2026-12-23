@@ -84,6 +84,17 @@ struct PlayerCommentTests {
         #expect(coordinator.isSharedReady(.hello, now: 0))
     }
 
+    /// A load or a new game sets this wait to 0 and leaves the others.
+    @Test func endingTheWaitLetsTheNextActGetAComment() throws {
+        let coordinator = try coordinator()
+        let speaker = DialogueRuntimeFixture.speakerKey
+        _ = coordinator.commentOnPlayer(.playerAction("PCSH"), speaker: speaker, now: 0)
+        #expect(!coordinator.isSharedReady(.knockOver, now: 1))
+        coordinator.endCommentWait()
+        #expect(coordinator.isSharedReady(.knockOver, now: 1))
+        #expect(!coordinator.isSharedReady(.hello, now: 1))
+    }
+
     @Test func nobodySpeaksWhileThePlayerIsInAConversation() throws {
         let coordinator = try coordinator()
         let speaker = DialogueRuntimeFixture.speakerKey

@@ -17,6 +17,7 @@ public protocol DialoguePort: AnyObject {
         _ line: NPCSpeechLine, speaker: ReferenceKey, now: Double
     ) -> AmbientLine?
     var conversationSpeaker: ReferenceKey? { get }
+    func endCommentWait()
     func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID?
     func focus(on speaker: ReferenceKey, playerEye: SIMD3<Float>) -> [DialogueCommand]
     var index: DialogueStore? { get }
