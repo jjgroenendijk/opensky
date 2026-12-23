@@ -307,9 +307,12 @@ stateDiagram-v2
 - The group searches only when every target on its list is lost and a member is engaged on at
   least one. `GetCombatState` returns 2 during the search. The search ends when any target is
   no longer lost. A line plays when a target is found again and when one is dropped.
-- A lost target is dropped after 30 s. One with engaged members also needs 60 s with no member
-  within 4,096 units. When every member flees, 30 s is enough at any distance. During a search, a
-  target is also dropped when its points reach 100.
+- A lost target is dropped after 30 s. One with engaged members is dropped after 60 s, and only with
+  no member within 4,096 units. When every member flees, 30 s is enough at any distance. During a
+  search, a target is also dropped when its points reach 100. An unconscious target is dropped at the
+  next check. An engaged member is one, other than the player, that has the target as its current
+  target. The times are played time ([the full
+  table](../combat/detection-dialogue.md#when-a-group-drops-a-target)).
 - A group member within 4,096 units of the target receives a synthetic detection value of 100
   with line of sight. A member below the high process level counts every group target within
   4,096 units as detected.
