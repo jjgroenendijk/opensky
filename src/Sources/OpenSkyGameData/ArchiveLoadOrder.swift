@@ -1,7 +1,6 @@
-// Orders the .bsa archives like the game: ini resource lists first, then archives
-// named after plugins in `Data/`. Later archives win on a path conflict; loose files
-// beat all archives. Source: UESP "Skyrim Mod:Archive File Format"; vanilla lists from
-// Skyrim_Default.ini (SSE 1.6). See docs/skyrim/formats/vfs.md.
+// Orders the .bsa archives like the game. Later archives win on a path conflict; loose
+// files beat all archives. Vanilla lists from Skyrim_Default.ini (SSE 1.6). The steps are
+// in docs/skyrim/formats/plugins-txt.md, "Archive order".
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -37,7 +36,6 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
     ]
 
     /// Official plugins (game + DLC .esm files) in canonical load order.
-    /// Their plugin-named archives come before any other plugin's.
     public static let officialPlugins = [
         "Skyrim.esm",
         "Update.esm",
@@ -46,10 +44,25 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
         "Dragonborn.esm"
     ]
 
+    /// The one archive the game opens by its own name.
+    static let updateArchive = "Update.bsa"
+
+    /// The plugin lists that name archives, as their files spell them.
+    public struct PluginLists: Equatable, Sendable {
+        /// The lines of `Skyrim.ccc`.
+        public let creationClub: [String]
+        /// The starred lines of `plugins.txt`; nil when there is no such file.
+        public let starred: [String]?
+
+        public init(creationClub: [String] = [], starred: [String]? = nil) {
+            self.creationClub = creationClub
+            self.starred = starred
+        }
+    }
+
     /// The ordered archive list, lowest priority first. Names match `Data/`
     /// case-insensitively; a listed but absent archive is logged and skipped.
-    /// Plugin archives follow `pluginOrder`, then the alphabetical tail.
-    public static func resolve(installURL: URL, dataURL: URL, pluginOrder: [String] = []) -> [URL] {
+    public static func resolve(installURL: URL, dataURL: URL, lists: PluginLists) -> [URL] {
         let contents = attemptIfPresent {
             try FileManager.default.contentsOfDirectory(
                 atPath: dataURL.path(percentEncoded: false)
@@ -60,26 +73,17 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
             archivesOnDisk[name.lowercased()] = name
         }
 
+        let resourceNames = resourceListNames(installURL: installURL)
+        for name in resourceNames where archivesOnDisk[name.lowercased()] == nil {
+            logger.info("Archive listed but absent, skipping: \(name, privacy: .public)")
+        }
+        let pluginArchives = archivePlugins(dataContents: contents, lists: lists)
+            .flatMap(archiveNames(ofPlugin:))
         var ordered: [String] = []
         var seen: Set<String> = []
-        for name in resourceListNames(installURL: installURL) {
+        for name in resourceNames + [updateArchive] + pluginArchives {
             let key = name.lowercased()
-            guard !seen.contains(key) else { continue }
-            guard let onDisk = archivesOnDisk[key] else {
-                logger.info("Archive listed but absent, skipping: \(name, privacy: .public)")
-                continue
-            }
-            seen.insert(key)
-            ordered.append(onDisk)
-        }
-        let candidates = pluginArchiveCandidates(
-            dataContents: contents,
-            pluginOrder: pluginOrder.isEmpty ? officialPlugins : pluginOrder
-        )
-        for candidate in candidates {
-            let key = candidate.lowercased()
-            guard !seen.contains(key), let onDisk = archivesOnDisk[key] else { continue }
-            seen.insert(key)
+            guard let onDisk = archivesOnDisk[key], seen.insert(key).inserted else { continue }
             ordered.append(onDisk)
         }
         return ordered.map { dataURL.appending(path: $0, directoryHint: .notDirectory) }
@@ -111,40 +115,28 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
             .filter { !$0.isEmpty } ?? []
     }
 
-    /// `<plugin>.bsa` and `<plugin> - Textures.bsa` in `pluginOrder`, then the rest of
-    /// `Data/` alphabetically. The game skips inactive plugins; this keeps them at the
-    /// lowest priority, so mods still load without plugins.txt
-    /// (docs/skyrim/formats/plugins-txt.md).
-    private static func pluginArchiveCandidates(
-        dataContents: [String],
-        pluginOrder: [String]
+    /// The plugins whose archives open, in order: `Skyrim.ccc` plugins that are in `Data/`,
+    /// then every starred line, whether its plugin exists or not.
+    private static func archivePlugins(
+        dataContents: [String], lists: PluginLists
     ) -> [String] {
-        let pluginExtensions: Set = ["esm", "esp", "esl"]
-        let plugins = dataContents.filter {
-            pluginExtensions.contains(URL(filePath: $0).pathExtension.lowercased())
-        }
-        let byLowercase = Dictionary(
-            plugins.map { ($0.lowercased(), $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let plugins = dataContents.filter(PluginLoadOrder.isPlugin)
+        let onDisk = Set(plugins.map { $0.lowercased() })
+        let creationClub = lists.creationClub.filter { onDisk.contains($0.lowercased()) }
+        return creationClub + (lists.starred ?? unlistedMods(plugins))
+    }
 
-        var ordered: [String] = []
-        var named: Set<String> = []
-        for listed in pluginOrder {
-            let key = listed.lowercased()
-            guard !named.contains(key), let name = byLowercase[key] else { continue }
-            named.insert(key)
-            ordered.append(name)
-        }
-        ordered.append(
-            contentsOf: plugins
-                .filter { !named.contains($0.lowercased()) }
-                .sorted { $0.lowercased() < $1.lowercased() }
-        )
+    /// Stands in for the starred lines when there is no `plugins.txt`: every mod in `Data/`,
+    /// alphabetically (docs/opensky/core/plugins-txt.md, "Archives without a plugins.txt").
+    private static func unlistedMods(_ plugins: [String]) -> [String] {
+        let official = Set(officialPlugins.map { $0.lowercased() })
+        return plugins
+            .filter { !official.contains($0.lowercased()) }
+            .sorted { $0.lowercased() < $1.lowercased() }
+    }
 
-        return ordered.flatMap { plugin -> [String] in
-            let base = URL(filePath: plugin).deletingPathExtension().lastPathComponent
-            return ["\(base).bsa", "\(base) - Textures.bsa"]
-        }
+    private static func archiveNames(ofPlugin plugin: String) -> [String] {
+        let base = URL(filePath: plugin).deletingPathExtension().lastPathComponent
+        return ["\(base).bsa", "\(base) - Textures.bsa"]
     }
 }

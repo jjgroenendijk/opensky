@@ -32,12 +32,17 @@ struct ArchiveLoadOrderTests {
         try Data(text.utf8).write(to: installURL.appending(path: name))
     }
 
-    private func resolvedNames() -> [String] {
-        ArchiveLoadOrder.resolve(installURL: installURL, dataURL: dataURL)
-            .map(\.lastPathComponent)
+    /// `starred` nil means there is no plugins.txt.
+    private func resolvedNames(
+        creationClub: [String] = [], starred: [String]? = nil
+    ) -> [String] {
+        ArchiveLoadOrder.resolve(
+            installURL: installURL, dataURL: dataURL,
+            lists: .init(creationClub: creationClub, starred: starred)
+        ).map(\.lastPathComponent)
     }
 
-    @Test func iniListsFirstThenPluginArchivesOfficialsBeforeOthers() throws {
+    @Test func withoutPluginsTextEveryModArchiveOpensAfterTheIniLists() throws {
         try writeIni(
             "Skyrim_Default.ini",
             list1: "Skyrim - Misc.bsa, Skyrim - Absent.bsa",
@@ -49,8 +54,7 @@ struct ArchiveLoadOrderTests {
             "BMod.bsa", "AMod.bsa", "AMod - Textures.bsa"
         ])
 
-        // Absent ini archive skipped; official plugins have no archives here;
-        // remaining plugins alphabetical, .bsa before " - Textures.bsa".
+        // Mods go alphabetically, .bsa before " - Textures.bsa".
         #expect(resolvedNames() == [
             "Skyrim - Misc.bsa", "Skyrim - Textures0.bsa",
             "AMod.bsa", "AMod - Textures.bsa", "BMod.bsa"
@@ -72,55 +76,48 @@ struct ArchiveLoadOrderTests {
         #expect(resolvedNames() == ["Skyrim - Misc.bsa", "Skyrim - Textures3.bsa"])
     }
 
-    @Test func officialPluginArchivesPrecedeOtherPluginArchives() throws {
-        try writeIni("Skyrim_Default.ini", list1: "", list2: "")
+    /// The five steps of docs/skyrim/formats/plugins-txt.md, "Archive order".
+    @Test func archivesOpenInTheFiveStepsOfTheGame() throws {
+        try writeIni("Skyrim_Default.ini", list1: "One.bsa", list2: "Two.bsa")
         try touch([
-            "AAA.esp", "AAA.bsa",
-            "Dragonborn.esm", "Dragonborn.bsa",
-            "Skyrim.esm", "Skyrim.bsa"
+            "One.bsa", "Two.bsa", "Update.bsa",
+            "Club.esl", "Club.bsa", "Club - Textures.bsa", "Absent Club.bsa",
+            "Zebra.esp", "Zebra.bsa", "Alpha.esp", "Alpha.bsa"
         ])
 
-        #expect(resolvedNames() == ["Skyrim.bsa", "Dragonborn.bsa", "AAA.bsa"])
+        let names = resolvedNames(
+            creationClub: ["Absent Club.esl", "Club.esl"], starred: ["Zebra.esp", "Alpha.esp"]
+        )
+
+        #expect(names == [
+            "One.bsa", "Two.bsa", "Update.bsa", "Club.bsa", "Club - Textures.bsa",
+            "Zebra.bsa", "Alpha.bsa"
+        ])
     }
 
-    /// Archive priority follows plugin priority: a later mod overrides the
-    /// archives of everything before it.
-    @Test func pluginArchivesFollowTheResolvedLoadOrder() throws {
+    @Test func inactivePluginKeepsItsArchiveClosed() throws {
         try writeIni("Skyrim_Default.ini", list1: "", list2: "")
-        try touch([
-            "Skyrim.esm", "Skyrim.bsa",
-            "AAA.esp", "AAA.bsa",
-            "ZZZ.esp", "ZZZ.bsa"
-        ])
+        try touch(["On.esp", "On.bsa", "Off.esp", "Off.bsa", "Dawnguard.esm", "Dawnguard.bsa"])
 
-        let names = ArchiveLoadOrder.resolve(
-            installURL: installURL,
-            dataURL: dataURL,
-            pluginOrder: ["Skyrim.esm", "ZZZ.esp", "AAA.esp"]
-        ).map(\.lastPathComponent)
-
-        #expect(names == ["Skyrim.bsa", "ZZZ.bsa", "AAA.bsa"])
+        #expect(resolvedNames(starred: ["On.esp"]) == ["On.bsa"])
+        #expect(resolvedNames(starred: []).isEmpty)
     }
 
-    /// A plugin the load order does not name keeps its archive, at the bottom:
-    /// dropping it would cost a machine with no plugins.txt every mod archive
-    /// it can read today.
-    @Test func archivesOfUnlistedPluginsKeepTheAlphabeticalTail() throws {
+    @Test func starredLineOpensItsArchiveWithoutThePlugin() throws {
+        try writeIni("Skyrim_Default.ini", list1: "", list2: "")
+        try touch(["Gone.bsa"])
+
+        #expect(resolvedNames(starred: ["Gone.esp"]) == ["Gone.bsa"])
+    }
+
+    @Test func withoutPluginsTextModsWinOverCreationClubAndOfficialArchivesStayClosed() throws {
         try writeIni("Skyrim_Default.ini", list1: "", list2: "")
         try touch([
-            "Skyrim.esm", "Skyrim.bsa",
-            "Listed.esp", "Listed.bsa",
-            "Unlisted.esp", "Unlisted.bsa",
-            "Another.esp", "Another.bsa"
+            "Skyrim.esm", "Skyrim.bsa", "Update.esm", "Update.bsa",
+            "AAA.esp", "AAA.bsa", "Club.esl", "Club.bsa"
         ])
 
-        let names = ArchiveLoadOrder.resolve(
-            installURL: installURL,
-            dataURL: dataURL,
-            pluginOrder: ["Listed.esp", "Skyrim.esm"]
-        ).map(\.lastPathComponent)
-
-        #expect(names == ["Listed.bsa", "Skyrim.bsa", "Another.bsa", "Unlisted.bsa"])
+        #expect(resolvedNames(creationClub: ["Club.esl"]) == ["Update.bsa", "Club.bsa", "AAA.bsa"])
     }
 
     @Test func duplicatesAndCaseDifferencesResolveOnce() throws {

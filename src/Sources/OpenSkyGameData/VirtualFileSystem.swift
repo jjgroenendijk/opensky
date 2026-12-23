@@ -65,16 +65,15 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
         }))
     }
 
-    /// Opens every archive the install's plugin load order implies. Archive
-    /// priority follows plugin priority, so a mod's archive overrides the
-    /// archives of every plugin loaded before it (docs/skyrim/formats/vfs.md).
+    /// Opens the archives the INI, `Skyrim.ccc`, and `plugins.txt` name, in the game's
+    /// order (docs/skyrim/formats/plugins-txt.md).
     public convenience init(root: GameDataRoot) {
         self.init(
             dataURL: root.dataURL,
             archiveURLs: ArchiveLoadOrder.resolve(
                 installURL: root.installURL,
                 dataURL: root.dataURL,
-                pluginOrder: PluginLoadOrder.resolve(root: root).entries.map(\.name)
+                lists: PluginLoadOrder.archiveLists(root: root)
             )
         )
     }

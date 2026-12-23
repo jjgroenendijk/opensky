@@ -92,17 +92,9 @@ nonisolated public enum PluginLoadOrder: Sendable {
         var listed = ArchiveLoadOrder.officialPlugins.map {
             (name: $0, origin: Origin.implicitMaster)
         }
-        listed += readLines(
-            root.installURL.appending(path: "Skyrim.ccc", directoryHint: .notDirectory),
-            fileManager: fileManager
-        )
-        .compactMap(pluginName)
-        .map { (name: $0, origin: Origin.creationClub) }
-        if let url = location.url {
-            listed += readLines(url, fileManager: fileManager)
-                .compactMap(activePluginName)
-                .map { (name: $0, origin: Origin.pluginsText) }
-        }
+        let lists = archiveLists(root: root, location: location, fileManager: fileManager)
+        listed += lists.creationClub.map { (name: $0, origin: Origin.creationClub) }
+        listed += (lists.starred ?? []).map { (name: $0, origin: Origin.pluginsText) }
 
         var entries: [Entry] = []
         var missing: [MissingPlugin] = []
@@ -131,6 +123,25 @@ nonisolated public enum PluginLoadOrder: Sendable {
         return withMasters(
             Resolution(entries: entries, location: location, missing: missing),
             root: root, onDisk: onDisk
+        )
+    }
+
+    /// The lines of `Skyrim.ccc` and the starred lines of `plugins.txt`, in file order. The
+    /// archives follow these lines, not the final plugin order.
+    public static func archiveLists(
+        root: GameDataRoot,
+        location: PluginsTextLocation? = nil,
+        fileManager: FileManager = .default
+    ) -> ArchiveLoadOrder.PluginLists {
+        let location = location ?? PluginsTextLocator.locate(root: root, fileManager: fileManager)
+        let catalogue = root.installURL.appending(
+            path: "Skyrim.ccc", directoryHint: .notDirectory
+        )
+        return ArchiveLoadOrder.PluginLists(
+            creationClub: readLines(catalogue, fileManager: fileManager).compactMap(pluginName),
+            starred: location.url.map {
+                readLines($0, fileManager: fileManager).compactMap(activePluginName)
+            }
         )
     }
 
@@ -273,7 +284,7 @@ nonisolated public enum PluginLoadOrder: Sendable {
         return trimmed
     }
 
-    private static func isPlugin(_ name: String) -> Bool {
+    static func isPlugin(_ name: String) -> Bool {
         ["esm", "esp", "esl"].contains(URL(filePath: name).pathExtension.lowercased())
     }
 }

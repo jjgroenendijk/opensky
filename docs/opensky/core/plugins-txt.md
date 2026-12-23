@@ -53,6 +53,16 @@ A name listed twice keeps its first position. So a master that is also starred i
 This usually means a mod was removed without updating the list. Missing entries from the other two
 sources are not shown. A missing master means the DLC is not owned.
 
+## Archives without a plugins.txt
+
+The archives open [in the game's order](vfs.md#archive-open-order). Without a `plugins.txt`,
+OpenSky makes one choice of its own: it opens the archives of every mod in `Data`, in alphabetical
+order, after all the others. The game opens none of them.
+
+This is a deliberate choice of the owner. On a Mac there is often no `plugins.txt`, and the mods
+would then lose their archives. The official files are not mods: a `Dawnguard.bsa` stays closed. The
+plugins of these mods do not load.
+
 ## Plugin masters
 
 OpenSky stops with an error that names the plugin and the master, when a master is missing from
