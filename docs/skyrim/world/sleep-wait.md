@@ -34,6 +34,9 @@ menu `sNoWait...`.
 
 ## Passing time
 
+When the player accepts the hours, the game does this before any time passes: the save of the Save on
+Rest option, the bed's own spell, then `OnSleepStart`. A rest of 0 hours sends no event.
+
 One hour takes about 1 real second. When the player accepts, a counter of frame time starts at 0. At
 1.0 s the game runs one step of time in that frame, and one more in each of the next 3 frames. The four
 steps make one hour. Then the counter goes back to 0 for the next hour. So 8 hours take 8 s and 24

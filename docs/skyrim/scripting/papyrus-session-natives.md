@@ -14,6 +14,12 @@ tags: [engine, papyrus, session, events]
 content is a TGA image, whatever the name says. A file with that name is overwritten. An empty name
 writes nothing. Example: `TakeScreenshot("inn")` writes `inn.bmp`, and a second call replaces it.
 
+## IncrementStat
+
+`Game.IncrementStat(asStatName, aiModAmount)` changes a [stat](../progression/statistics.md). It
+never sends `OnTrackedStatsEvent` ([tracked stats](papyrus-registrations.md#tracked-stats)). An
+unknown name is an error. For the name X the script log says: Misc stat "X" is not a stat.
+
 ## Events of a scripted equip
 
 An item that a scripted equip pushes out of its slot gets its unequip events, all before the equip
@@ -27,8 +33,8 @@ Example: an actor wears a fur helmet, and a script equips an iron helmet. The or
 on the iron helmet.
 
 `SetOutfit` first removes every copy that the old outfit made, each with its unequip events and
-`OnItemRemoved`. Then it makes the new pieces, with no `OnItemAdded`, and equips them one by one. The
-[outfit rules](../items/inventory-state.md#outfits) give the details.
+`OnItemRemoved`. Then it makes the new pieces, with no `OnItemAdded`, and equips them one by one.
+The [outfit rules](../items/inventory-state.md#outfits) give the details.
 
 ## KnockAreaEffect
 
