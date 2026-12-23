@@ -62,7 +62,7 @@ struct OpenSkySaveClockTests {
     }
 
     @Test func nonFiniteOrNegativeSecondsAreRejected() {
-        for bad in [Double.nan, .infinity, -1] {
+        for bad in [Double.nan, .infinity, -1, 1e300, GameClock.latestGameSeconds.nextUp] {
             var payload = Data()
             payload.appendUInt64(bad.bitPattern)
             #expect(throws: OpenSkySaveError.self) {
