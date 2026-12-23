@@ -118,7 +118,7 @@ in, that cell's `XOWN`, its crime faction, and an item's value. Tests use a fake
 | Crime | Reported at |
 | --- | --- |
 | Theft of a loose item | Taking the item, checked before it moves, because after that the reference is gone |
-| Theft from a container | Taking from a container session |
+| Theft from a container | Closing the container menu, as one theft for everything taken. `ContainerSession` keeps the list |
 | Assault | The one place every landed hit passes, which names both sides |
 | Murder | The zero-health check, on the hit that killed the actor |
 | Trespass | The world tick, after the warnings and the grace period |
