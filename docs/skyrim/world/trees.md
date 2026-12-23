@@ -34,7 +34,6 @@ Grass is different: the weather's wind speed sets its sway strength, but its dir
 at world +Y ([grass](grass.md)).
 
 A shape with the shader flag `SLSF2` bit 29 (`Tree_Anim`) stores the leaf's wind weight in its
-A shape with the shader flag `SLSF2` bit 29 (`Tree_Anim`) stores the leaf's wind weight in its
 vertex alpha, not its opacity ([NIF](../formats/nif.md)).
 
 The game draws these leaf and branch cards double-sided and alpha-tested, with no blending: a texel
@@ -133,12 +132,18 @@ same as `L03`.
 The game writes each bone's turn into the bone node's local rotation, after the bone's rest
 rotation, with the axes in that bone's frame. It keeps the local translation, so a bone turns about
 its own node origin. The tree's node update then runs, so a child branch also follows the turn of
-each bone it hangs from. A tree may move only part of its bones: by default all of them, cut by
-`clamp((0.15 - v) x 10, 0, 1)` of the count, rounded down. `v` is the tree's level of detail value,
-`v = d x c / m / 7200`:
+each bone it hangs from.
+
+The `BSTreeNode` block holds two bone lists. Only the second list moves by this rule. The first one
+never does; in the pine and aspen meshes it holds only the trunk bone. A tree may move only part of
+the second list: its first bones in file order, as many as `clamp((0.15 - v) x 10, 0, 1)` of the
+length of the list, rounded down. Example: with 4 bones and a `v` of 0.10, the share is 0.5, and the
+first 2 bones move. In the pine meshes the low branches come first, so they move the longest. `v` is
+the tree's level of detail value, `v = d x c / m / 7200`:
 
 - `d` is the distance from the camera to the centre of the tree's world bounds;
-- `c` is the camera's detail factor;
+- `c` is the camera's detail factor, the world field of view in degrees / 80. It is 1 at the default
+  field of view of 80, and it is set again in every frame;
 - `m` is the object fade-out multiplier, an INI value. When it is 0 or less, 0.2 stands for `c / m`.
 
 With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them move. With `c` of 1:
@@ -149,6 +154,8 @@ With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them mov
 | 7 (Medium) | 2520 | 7560 |
 | 9 (High) | 3240 | 9720 |
 | 30 (Ultra) | 10800 | 32400 |
+
+The distances scale with `80 / field of view`: at 100 degrees the first row gives 1440 and 4320.
 
 `v` starts at 0. It changes when the camera tests the tree for drawing, and keeps its last value
 otherwise. While the scene is [complex](../formats/body-parts.md#blood-around-a-hit), no tree moves.
