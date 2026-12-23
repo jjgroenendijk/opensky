@@ -33,7 +33,8 @@ ends](../ai/package-schedules.md#when-a-package-ends)). A running action is comp
 its actor dies or is disabled. These do not complete it: the end or a repeat of the tree without
 such a success, a failed step, and time. So a travel package is done when the actor arrives, and a
 sleep package when the actor is in the bed. Sandbox, Eat, Follow, GuardPost, and HoldPosition have
-no `FNAM` step.
+no `FNAM` step. When the alias becomes empty, the game no longer updates the action, and it does not
+complete.
 
 A phase without completion conditions waits for such an action with no time limit, until something
 stops the scene. Until then the scene sends no end fragment. In the vanilla plugins 148 of 3,496
@@ -47,4 +48,10 @@ starts the action again from the top of its list. A complete action is then no l
 package that lies on top for a short time, such as a talk, only makes the action wait.
 
 In a fight with no combat flag on the actor, the scene goes on, and the package stays but does not
-run. The action waits until the fight is over. This is inferred from parts that were read.
+run. The action waits until the fight is over. An actor whose combat override list has a package
+that can run gets that package at the start of the fight, and the scene gives its own package back
+at its next update. Both are inferred from parts that were read.
+
+Two actions in a row can use the same package. When the first one stands earlier in the record, the
+package is taken away and starts fresh. When the second one stands earlier, it finds the package
+already ended and is done at once. This is inferred from the order of the steps.
