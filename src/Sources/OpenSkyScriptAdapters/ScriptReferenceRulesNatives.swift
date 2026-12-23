@@ -49,9 +49,9 @@ extension ScriptReferenceBindingsAdapter {
             guard
                 let game, let reset = game.gameSession?.cellReset,
                 let id = game.scripts.bridge?.localFormID(of: cell),
-                let location = game.streamer.placedRecords?.location(ofCell: id)
+                game.streamer.placedRecords?.location(ofCell: id) != nil
             else { return false }
-            reset.flagForReset(location)
+            reset.flagForReset(id)
             return true
         }
     }

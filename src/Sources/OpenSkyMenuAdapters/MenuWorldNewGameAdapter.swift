@@ -200,6 +200,7 @@ struct NewGameSessionReset {
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()
         game.scripts.restore(instances: [], timers: [], calls: .empty)
+        game.scripts.bridge?.resumeWaitingResets()
         actors.idleWorld.idles.restoreIdlePlays([:])
         actors.dialogueMenu.dropHeldConversation()
         actors.packages.sessionReplaced()

@@ -370,7 +370,9 @@ the shout cooldown and a jail stay ([jail](../crime/jail.md#saving)).
 ## CRST: cell resets
 
 One list for the player: per cell the player has left, the cell, then the game hour it left as
-a float64, in the cell order of `RDLT`. A cell with no entry has no reset pending
+a float64, in the cell order of `RDLT`. An exterior cell is written like an interior one, with the
+FormID of its `CELL` record. An exterior entry of an older save, which holds a grid square, matches
+no cell. A cell with no entry has no reset pending
 ([cell reset](../world/cell-reset.md)). A cell entry that reads as absent, or an hour that is
 not finite, is dropped. Minimum size: 13 bytes per entry.
 

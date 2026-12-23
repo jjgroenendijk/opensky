@@ -12,7 +12,8 @@ The game's rules are on [the Skyrim page](../../skyrim/world/cell-reset.md).
 ## When a cell resets
 
 When a cell stops being resident, OpenSky stores the game hour on the player, one entry per
-cell.
+`CELL` record. Two worldspaces can have a cell at the same grid coordinates, such as a city and
+the land around it, so the coordinates alone do not name a cell.
 
 The departures are saved in the `CRST` chunk
 ([save chunks](../formats/save-world-chunks.md#crst-cell-resets)).
@@ -23,9 +24,7 @@ items out, as far as they are still there, and rolls the lists again at the play
 
 ## A script reset
 
-OpenSky
-finds an exterior cell's grid square in its `CELL` record (`XCLC`), so the cell need not be
-loaded.
+OpenSky marks the entry of the `CELL` record, so the cell need not be loaded.
 
 ## Scripts
 

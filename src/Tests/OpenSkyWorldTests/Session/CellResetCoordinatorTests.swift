@@ -4,12 +4,14 @@
 import Foundation
 import OpenSkyActorsInterface
 @testable import OpenSkyCells
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyRendering
 @testable import OpenSkyWorld
+import OpenSkyWorldFixtures
 @testable import OpenSkyWorldState
 import Testing
 
@@ -151,7 +153,7 @@ struct CellResetCoordinatorTests {
         let reset = coordinator(queries: queries) { now }
         let scene = try Self.scene([Self.reference(0x10)])
         store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
-        reset.flagForReset(Self.cell)
+        reset.flagForReset(FormID(0x0001_6000))
         now += 1
         reset.cellDetached(Self.cell)
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
@@ -175,6 +177,26 @@ struct CellResetCoordinatorTests {
         now += 1000
         #expect(reset.cellAttached(scene).isEmpty)
         #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == .deleted)
+    }
+
+    /// A city cell and the cell outside its wall have the same grid coordinates.
+    @Test func cellsOfTwoWorldspacesKeepTheirOwnHours() {
+        var now = 1000.0
+        let reset = coordinator { now }
+        let square = CellSceneLocation.exterior(CellCoordinate(x: 5, y: -3))
+        func scene(_ cell: UInt32) -> CellScene {
+            var scene = CellStreamerFixture.cellScene(location: square)
+            scene.cellFormID = FormID(cell)
+            return scene
+        }
+        reset.cellAttached(scene(0x100))
+        reset.cellDetached(square)
+        now += 10
+        reset.cellAttached(scene(0x200))
+        reset.cellDetached(square)
+        #expect(reset.ledger.departures == [
+            .interior(FormID(0x100)): 1000, .interior(FormID(0x200)): 1010
+        ])
     }
 
     @Test func makingResetsDueResetsOnTheNextVisit() throws {
