@@ -51,6 +51,7 @@ public final class SkillsMenuCoordinator {
     var pendingChoices: [ActorValueKind] = []
     var levelUpShown = false
     var sky = SkillsMenuCoordinator.PerkSkyState()
+    var turn = PerkSkyTurn()
     let movies: (any MenuMovieLoading)?
     let hud: (any MenuLayerOwner)?
     private let menuMode: MenuModeController
@@ -120,6 +121,7 @@ public final class SkillsMenuCoordinator {
     private func present(_ source: any SkillsMenuSource) {
         guard model == nil, let world else { return }
         source.skillsMenuWillOpen()
+        turn = PerkSkyTurn()
         if let tree = source.skillsMenuBeastTree {
             model = .beast(player: source.skillsMenuPlayer, tree: tree)
             model?.setPerks(source.skillsMenuPerks(forSkill: tree.index))
@@ -168,6 +170,7 @@ public final class SkillsMenuCoordinator {
 
     public func route(_ event: MenuInputEvent) {
         guard var model, !isClosing else { return }
+        turnRing(event, on: model.page)
         model.message = nil
         let action = model.handle(event)
         self.model = model

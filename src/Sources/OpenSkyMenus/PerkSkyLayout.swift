@@ -31,6 +31,8 @@ nonisolated enum PerkSkyLayout {
     static let slotDegrees: Float = 20
     /// The dome's ring radius, used when the mesh lacks a `Point` node.
     static let ringRadius: Float = 99.34
+    /// Seconds the ring camera takes to the ring's centre after `CameraIntro`.
+    static let settleSeconds = 0.3
 
     static func anchorName(slot: Int) -> String {
         unsafe String(format: "Point%02d", slot)
@@ -54,8 +56,7 @@ nonisolated enum PerkSkyLayout {
     ) -> [PerkSkyStar] {
         let parents = parentMap(perks)
         let owned = Set(perks.filter(\.isOwned).map(\.node))
-        let columns = perks.map(\.gridX)
-        let centre = ((columns.min() ?? 0) + (columns.max() ?? 0)) / 2
+        let highest = highestColumn(perks)
         return perks.map { perk in
             let state: PerkStarState = if perk.node == selected {
                 .selected
@@ -69,7 +70,7 @@ nonisolated enum PerkSkyLayout {
             return PerkSkyStar(
                 node: perk.node,
                 position: position(
-                    perk, centre: centre, at: place, settings: settings
+                    perk, highestColumn: highest, at: place, settings: settings
                 ),
                 state: state
             )
@@ -95,19 +96,22 @@ nonisolated enum PerkSkyLayout {
         }
     }
 
-    /// The `fStatsStar*` settings work in a frame that faces the camera: +X runs to
-    /// the left and +Z toward the camera, so a higher column sits further left and
-    /// `fStatsStarZIncrement` (-9) leans the tree back. `centre` is the column under the anchor.
+    static func highestColumn(_ perks: [SkillsMenuPerk]) -> Float {
+        Float(perks.map(\.column).max() ?? 0)
+    }
+
+    /// A star's place, in the frame of its `Point` node: +X right, +Y out from the ring's
+    /// centre, +Z up. The column is subtracted, so a higher one stands further left.
     static func position(
-        _ perk: SkillsMenuPerk, centre: Float, at place: (slot: Int, anchor: SIMD3<Float>),
+        _ perk: SkillsMenuPerk, highestColumn: Float, at place: (slot: Int, anchor: SIMD3<Float>),
         settings: PerkSkySettings
     ) -> SIMD3<Float> {
         let (slot, anchor) = place
         let step = settings.starIncrement
         let local = SIMD3<Float>(
-            (centre - perk.gridX) * step.x,
-            -(settings.starZInitialOffset + perk.gridY * step.z * settings.rowScale),
-            perk.gridY * step.y * settings.rowScale
+            (highestColumn / 2 - perk.gridX) * step.x,
+            perk.gridY * step.y,
+            settings.starZInitialOffset - perk.gridY * step.z
         )
         return anchor + rotate(local, yawDegrees: Float(slot) * slotDegrees)
     }
@@ -131,18 +135,24 @@ nonisolated enum PerkSkyLayout {
         return parents
     }
 
-    /// The ring camera at `yaw`, moved toward the tree camera by `treeBlend` (0 to 1),
-    /// then lifted by `introOffset` while the opening move plays.
-    static func camera(
-        yawDegrees: Float, treeBlend: Float, introOffset: SIMD3<Float>,
-        settings: PerkSkySettings
+    /// The ring camera at `eye`. It looks at the place `anchor` has once the turn has
+    /// gone `ahead` degrees past it.
+    static func ringCamera(
+        eye: SIMD3<Float>, anchor: SIMD3<Float>, ahead: Float, settings: PerkSkySettings
     ) -> PerkSkyCamera {
-        let blend = treeBlend * treeBlend * (3 - 2 * treeBlend)
-        let eye = simd_mix(SIMD3<Float>.zero, settings.starCameraOffset, SIMD3(repeating: blend))
-        let target = simd_mix(settings.skillsLookAt, settings.starLookAt, SIMD3(repeating: blend))
-        return PerkSkyCamera(
-            eye: rotate(eye, yawDegrees: yawDegrees) + introOffset,
-            target: rotate(target, yawDegrees: yawDegrees) + introOffset
+        PerkSkyCamera(
+            eye: eye, target: rotate(anchor, yawDegrees: ahead) + settings.skillsLookAt
+        )
+    }
+
+    /// The camera at a star: its offset turns with the tree, and its look-at does not.
+    static func starCamera(
+        _ star: SIMD3<Float>, slot: Int, settings: PerkSkySettings
+    ) -> PerkSkyCamera {
+        PerkSkyCamera(
+            eye: star
+                + rotate(settings.starCameraOffset, yawDegrees: Float(slot) * slotDegrees),
+            target: star + settings.starLookAt
         )
     }
 }
