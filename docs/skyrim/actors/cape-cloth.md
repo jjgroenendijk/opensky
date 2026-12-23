@@ -79,18 +79,23 @@ the line from the nearest point on the capsule's segment. There are three capsul
 
 | Capsule | Segment | Radius |
 | --- | --- | --- |
-| Body | Vertical, from the actor's position plus `r` to the position plus `height - r + 50` | The character controller radius, or `max(0.5 * scale * the larger horizontal bounds extent, 16)` |
+| Body | Vertical, from the actor's position plus `r` to the position plus `height - r + 50` | `max(0.5 * scale * the larger of the bounds' X and Y sizes, 16)` |
 | Left calf | The physics capsule of `NPC L Calf [LClf]`, end points times 69.99125 | The shape radius times 69.99125 times 2 |
 | Right calf | The same on `NPC R Calf [RClf]` | The same |
 
 69.99125 is the Havok-to-game scale: one Havok metre is about 70 game units.
 
-`height` is the actor's bounds z extent times its scale. The radius is set once, at setup.
+The bounds are the `BBX` box of the actor's skeleton, else the `OBND` of its base record. The box is
+fixed: wings and the drawn meshes do not change it. Each size is the full size, not the half.
+`height` is the Z size of the same box times the scale. The scale is the actor's own scale times the
+`NPC_` height and the race's height. The radius is set once, at setup.
 The end points follow the actor after each animation update. A calf without a capsule shape
 gets no capsule. There is no ground plane.
 
-Worked example for the body capsule: a controller radius of 30 and a height of 200 give a
-segment from 30 to 200 - 30 + 50 = 220 units above the actor's position.
+Worked example for the body capsule: the Vampire Lord's skeleton has a box of 44 by 28 by 145 units,
+and the male race's height is 1.08. The radius is `0.5 * 1.08 * 44` = 23.76 and the height is
+`1.08 * 145` = 156.6. The segment runs from 23.76 to 156.6 - 23.76 + 50 = 182.84 units above the
+actor's position.
 
 A vertex closer than 0.000001 to the segment is put on the segment. Only the current position
 moves, not the last one.

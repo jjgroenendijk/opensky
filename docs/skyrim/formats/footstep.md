@@ -27,7 +27,7 @@ behavior graph event name ("FootLeft")
   -> FSTP with that ANAM tag, in the FSTS list for the current gait
   -> IPDS named by the footstep's DATA
   -> IPCT paired with the material under the foot
-  -> SNDR named by the impact's SNAM
+  -> SNDR named by the impact's NAM1 for the player's own step, else by its SNAM
   -> the sound file
 ```
 
@@ -96,8 +96,8 @@ or the defaults when it has none ([decals](../rendering/decals.md#decals)).
 
 What the game does with them:
 
-- `NAM1` plays in place of `SNAM` when the player is the attacker of a normal melee hit. Other
-  hits play `SNAM`.
+- `NAM1` plays in place of `SNAM` when the player is the attacker of a normal melee hit, and for the
+  player's own footsteps. Other hits and other footsteps play `SNAM`.
 - `NAM2` is placed at a projectile impact, with the shooter as its creator.
 - The angle threshold is in degrees. Its cosine, floored at 0.01, becomes the cosine every world
   decal shares ([decals](../rendering/decals.md#what-the-game-does)).
@@ -154,8 +154,9 @@ actor's scale does not change the length:
 ## ARMA SNDD
 
 `ARMA SNDD` is an `FSTS` FormID (xEdit `wbFormIDCk(SNDD, 'Footstep Sound', [FSTS, NULL])`).
-The armor on an actor's feet decides how the actor sounds. That is why bare feet, light
-boots, and heavy boots sound different. In vanilla, 174 of 766 `ARMA` records have one. See
+The game reads it on every armature of the body, skin included, and plays each different set. In
+vanilla nearly every humanoid set is on an armature that covers the feet. That is why bare feet,
+light boots, and heavy boots sound different. In vanilla, 174 of 766 `ARMA` records have one. See
 [actor records](actors.md).
 
 ## Surface material
@@ -184,6 +185,6 @@ empty, so a swimming player makes no footstep sound in vanilla either.
 
 The sound files are `.wav`, not `.xwm`. For example, the walking `FootLeft` of
 `DefaultFootstepSet` plays
-`sound\fx\fst\npc\stonesolid\walk\l\fst_npc_stonesolid_walk_01.wav`. See
+`sound\fx\fst\npc\stonesolid\walk\l\fst_npc_stonesolid_walk_01.wav` for an NPC. See
 [WAV](wav.md). The vanilla `Player` wears iron boots, so it uses
 `FSTArmorHeavyFootstepSet`.
