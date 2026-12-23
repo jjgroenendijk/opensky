@@ -5,6 +5,7 @@
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import Testing
 
 struct CombatEquipmentListTests {
@@ -76,6 +77,38 @@ struct CombatEquipmentListTests {
         let beast = Self.entries(facts)
         #expect(beast.map(\.item) == [.unarmed])
         #expect(beast[0].score == 7)
+    }
+
+    /// The race's own slot decides which hands the bare hands need.
+    @Test func bareHandsTakeTheSlotsOfTheRace() {
+        var facts = CombatEquipmentFacts()
+        facts.unarmed = Self.weapon(FormID(0x1F4), .handToHand)
+        func slots() -> [CombatEquipmentSlots] {
+            Self.entries(facts).filter { $0.item == .unarmed }.map(\.slots)
+        }
+        #expect(slots() == [.bothHands])
+        facts.unarmedSlots = CombatUnarmedSlots(.choice([.rightHand, .leftHand]))
+        #expect(slots() == [.leftHand, .rightHand])
+        facts.unarmedSlots = CombatUnarmedSlots(.fixed(.leftHand))
+        #expect(slots() == [.leftHand])
+        facts.unarmedSlots = CombatUnarmedSlots(.choice(.rightHand))
+        #expect(slots() == [.rightHand])
+    }
+
+    @Test func aHandNothingWasChosenForKeepsItsItem() {
+        let sword = Self.entries(CombatEquipmentFacts(weapons: [Self.weapon(Self.sword, .sword)]))
+            .filter { $0.item == .weapon(Self.sword) }
+        let withTorch = CombatHeldSet(right: FormID(9), left: Self.torch)
+        #expect(CombatHeldSet(sword, over: withTorch)
+            == CombatHeldSet(right: Self.sword, left: Self.torch))
+        let block = CombatEquipmentEntry(
+            item: .emptyHandBlock, slots: .leftHand, itemClass: .emptyHandBlock, score: 1
+        )
+        #expect(CombatHeldSet(sword + [block], over: withTorch)
+            == CombatHeldSet(right: Self.sword))
+        let archer = CombatHeldSet(right: Self.bow, left: Self.bow)
+        #expect(CombatHeldSet(sword, over: archer) == CombatHeldSet(right: Self.sword))
+        #expect(CombatHeldSet([], over: archer) == archer)
     }
 
     @Test func aDualWielderGetsAnEntryForEachHand() {

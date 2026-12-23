@@ -98,11 +98,11 @@ struct CombatLoopWorldPartTests {
         let archery = try #require(ActorValueIdentity.index(named: "Archery"))
         let resist = try #require(ActorValueIdentity.index(named: "Damage Resist"))
         world.values[Self.foe] = [archery: 50]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
         world.equipped[Self.foe] = [(item: FormID(0x800), temperLevel: 0)]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
         world.values[.player] = [resist: 100]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
         let amounts = world.damage.map(\.amount)
         #expect(amounts.prefix(2) == [10, 20])
         #expect(abs(amounts[2] - 20 * 0.88) < 0.001)
@@ -274,6 +274,7 @@ struct CombatLoopWorldPartTests {
         #expect(part.combatPathEnd(of: Self.foe, to: point) == nil)
         #expect(part.combatPathPoint(of: Self.foe) == nil)
         #expect(part.combatStandsOnNavmesh(Self.foe))
+        #expect(part.combatEquipChangeEvent(of: Self.foe) == nil)
     }
 
     @Test func anActorWithoutValuesIsUnaggressive() {

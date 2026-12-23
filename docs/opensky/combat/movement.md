@@ -35,12 +35,13 @@ The game's rules are on
 
 - The mover refuses a fighter's path when the fighter or the goal stands in a cell without navmesh
   data. It also refuses one that stops short of the goal and ends within 64 units of the fighter.
-- A refused advance asks again every 0.25 s. After 1 s it fails and marks the target. While the
-  mark is set, the advance asks once and then waits for its next failure.
+- A refused advance asks again every 0.25 s while a navmesh triangle holds the fighter. After 1 s it
+  fails and marks the target. While the mark is set, and for a fighter off the navmesh, the advance
+  asks once and then waits for its next failure.
 - `CombatLoopRuntime` keeps one mark for each fighter: the target and the advance's inner radius
-  plus the weapon's reach. The game also adds the sizes of both bodies, but to both sides of each
-  test, so the code leaves them out. The weapon choice treats a weapon that is out of range past the
-  mark as out of reach, and the machine leaves out such a spell.
+  plus 0.75 of the weapon's reach. The game also adds the sizes of both bodies, but to both sides of
+  each test, so the code leaves them out. The weapon choice treats a weapon that is out of range past
+  the mark as out of reach, and the machine leaves out such a spell.
 - Every 3 s the runtime asks the mover where a path to the target would end. The mark goes away
   when that is within both actors' radii of the target.
 

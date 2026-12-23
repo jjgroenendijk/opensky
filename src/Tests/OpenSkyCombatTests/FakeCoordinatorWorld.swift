@@ -44,6 +44,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var perkEntriesOwned: Set<PerkEntryPoint> = []
     var equipped: [ReferenceKey: [(item: FormID, temperLevel: Int32)]] = [:]
     var leftHands: [ReferenceKey: LeftHandHold] = [:]
+    var carried: [ReferenceKey: [FormID]] = [:]
     var unkillable: Set<ReferenceKey> = []
     var inKillMove: Set<ReferenceKey> = []
     var painless: Set<ReferenceKey> = []
@@ -176,10 +177,6 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
 
     func damageStamina(by amount: Float, of key: ReferenceKey) {
         staminaDamage.append((key, amount))
-    }
-
-    func equippedItems(of key: ReferenceKey) -> [(item: FormID, temperLevel: Int32)] {
-        equipped[key] ?? []
     }
 
     func leftHand(of key: ReferenceKey) -> LeftHandHold? {
@@ -344,6 +341,16 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     func reportSkillUse(_ use: SkillUseEvent) -> Float {
         skillUses.append(use)
         return use.amount
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func carriedItems(of key: ReferenceKey) -> [FormID] {
+        carried[key] ?? []
+    }
+
+    func equippedItems(of key: ReferenceKey) -> [(item: FormID, temperLevel: Int32)] {
+        equipped[key] ?? []
     }
 }
 

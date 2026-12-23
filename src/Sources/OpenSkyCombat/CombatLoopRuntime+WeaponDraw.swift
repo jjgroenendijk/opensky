@@ -57,14 +57,11 @@ extension CombatLoopRuntime.WeaponReadiness {
                 }
                 continue
             }
-            // A weapon swap waits for the held weapon to be put away first.
-            let swapping = owner.weaponChoices[key]?.pending != nil && !world
-                .combatIsInKillMove(key)
             let fighting = owner.activity(of: key) != .notFighting
             // A package that uses a weapon chose it already.
             let isScripted = owner.scriptedAttacks[key] != nil
-            let wantsDrawn = !swapping && (world.combatIsInKillMove(key) || isScripted
-                || fighting || byPackage.contains(key) || followers.contains(key))
+            let wantsDrawn = world.combatIsInKillMove(key) || isScripted
+                || fighting || byPackage.contains(key) || followers.contains(key)
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             // In furniture the weapon stays as it is

@@ -9,8 +9,8 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopRuntime.WeaponReadiness {
-    /// One fixed step of every fighter's equipment choice. A change puts the held weapon away
-    /// first; the new set is equipped once it is away, and the draw step draws it.
+    /// One fixed step of every fighter's equipment choice. A new set is equipped at once. With
+    /// the weapon out, the graph plays the change and nothing is put away.
     func stepWeaponChoices(world: any CombatLoopWorld) {
         let actors = Dictionary(
             world.combatActors().map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first }
@@ -28,14 +28,9 @@ extension CombatLoopRuntime.WeaponReadiness {
                 owner.weaponChoices[key] = nil
                 continue
             }
-            guard allowsEquip(key, world: world) else { continue }
+            guard allowsEquip(key, world: world), !world.combatIsInKillMove(key) else { continue }
             var clock = owner.weaponChoices[key] ?? CombatWeaponClock()
-            if let chosen = clock.pending {
-                if owner.drawState(of: key) == .sheathed {
-                    clock.pending = nil
-                    hold(chosen, on: key, clock: &clock, world: world)
-                }
-            } else if
+            if
                 clock.advance(by: CombatLoopRuntime.fixedStepSeconds),
                 let target = target(targetKey, among: actors, world: world)
             {
@@ -60,34 +55,46 @@ extension CombatLoopRuntime.WeaponReadiness {
         )
         let situation = CombatEquipmentSituation(
             distance: simd_distance(actor.feet, target.feet),
+            distanceSoon: owner.archers.distanceSoon(
+                from: (actor.key, actor.feet), to: (target.key, target.feet)
+            ),
             radii: actor.capsule.radius * actor.scale + target.radius,
             targetRange: target.range,
             unreachable: owner.unreachableDistance(of: actor.key, toward: target.key)
         )
-        clock.ideal = CombatEquipmentChoice.ideal(entries, budgets: [:])
-        clock.targetRange = target.range
+        let useNow = CombatEquipmentChoice.useNow(entries, situation: situation, budgets: [:])
+        clock.sets = CombatEquipmentSets(
+            ideal: CombatEquipmentSetMeasure(
+                of: CombatEquipmentChoice.ideal(entries, budgets: [:]), in: entries,
+                distanceLimit: 0
+            ),
+            useNow: CombatEquipmentSetMeasure(
+                of: useNow, in: entries, distanceLimit: situation.distanceLimit
+            ),
+            radii: situation.radii, targetRange: situation.targetRange
+        )
         let held = CombatHeldSet(held: facts)
-        let chosen = held.changing(clock.freeHands, to: CombatHeldSet(
-            CombatEquipmentChoice.useNow(entries, situation: situation, budgets: [:])
-        ))
+        let chosen = held.changing(clock.freeHands, to: CombatHeldSet(useNow, over: held))
         guard chosen != held else { return }
-        if owner.drawState(of: actor.key) == .sheathed {
-            hold(chosen, on: actor.key, clock: &clock, world: world)
-        } else {
-            clock.pending = chosen
+        // A refused change also starts the hold time, so it is not asked for again at once.
+        clock.noteChange(of: chosen.changedHands(from: held))
+        if world.holdCombatSet(chosen, on: actor.key) {
+            showChange(of: actor.key, world: world)
         }
     }
 
-    /// A refused change also starts the hold time, so it is not asked for again at once.
-    private func hold(
-        _ chosen: CombatHeldSet, on key: ReferenceKey, clock: inout CombatWeaponClock,
-        world: any CombatLoopWorld
-    ) {
-        let held = CombatHeldSet(held: world.combatEquipment(of: key))
-        clock.noteChange(of: chosen.changedHands(from: held))
-        if world.holdCombatSet(chosen, on: key) {
-            CombatLoopRuntime.WeaponDrawGraph().writeHandTypes(of: key, world: world)
-        }
+    /// Writes the hand types, and plays the change when the weapon is out.
+    private func showChange(of key: ReferenceKey, world: any CombatLoopWorld) {
+        let graph = CombatLoopRuntime.WeaponReadiness.WeaponDrawGraph()
+        let isOut = owner.drawState(of: key)?.isWeaponInHand == true
+        let hands = graph.handTypes(of: key, world: world)
+        owner.replacedHands[key]?.note(
+            left: hands.left ?? .handToHand, right: hands.right, isOut: isOut
+        )
+        graph.writeHandTypes(of: key, world: world)
+        guard isOut, let event = world.combatEquipChangeEvent(of: key) else { return }
+        world.raiseCombatEvent(event, on: key)
+        owner.replacedHands[key]?.equipChangeSent()
     }
 
     /// An actor that runs no graph never waits.
@@ -130,11 +137,13 @@ extension CombatLoopRuntime.WeaponReadiness {
     private func longestStrike(
         _ weapon: MeleeWeaponProfile, scale: Float, unarmed: Float?
     ) -> Float {
-        weapon.handType == .bow || weapon.handType == .crossbow
-            ? NPCArcheryRange(style: .neutral, radius: 0).longest
-            : MeleeSwing.reach(
+        switch weapon.handType {
+        case .bow, .crossbow, .staff, .spell: NPCArcheryRange(style: .neutral, radius: 0).longest
+        default:
+            MeleeSwing.reach(
                 weapon: weapon, settings: owner.settings, actorScale: scale, unarmedReach: unarmed
             )
+        }
     }
 
     func reach(of weapon: MeleeWeaponProfile, actor: CombatActorObservation) -> Float {

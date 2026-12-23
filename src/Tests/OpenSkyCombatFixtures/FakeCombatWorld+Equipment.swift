@@ -1,6 +1,5 @@
 // What the fighters of `FakeCombatWorld` carry, and the sets they are told to hold.
 
-public import OpenSkyActorsInterface
 public import OpenSkyCombat
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
@@ -18,6 +17,12 @@ extension FakeCombatWorld {
     public func combatEquipment(of key: ReferenceKey) -> CombatEquipmentFacts {
         equipment[key] ?? CombatEquipmentFacts()
     }
+
+    public func combatEquipChangeEvent(of _: ReferenceKey) -> String? {
+        Self.equipChangeEvent
+    }
+
+    public static let equipChangeEvent = "WeapOutRightReplaceForceEquip"
 
     public func holdCombatSet(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool {
         guard var facts = equipment[key] else { return false }

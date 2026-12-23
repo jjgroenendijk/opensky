@@ -58,17 +58,20 @@ struct CombatWeaponChoiceTests {
 
     @Test func theClockChoosesAtOnceThenEverySecondAndHoldsAChangedHandFiveSeconds() {
         var clock = CombatWeaponClock()
-        #expect(clock.advance(by: 0.1))
+        func chooses(after seconds: Float) -> Bool {
+            clock.advance(by: seconds)
+        }
+        #expect(chooses(after: 0.1))
         #expect(clock.freeHands == .bothHands)
         clock.noteChange(of: .leftHand)
-        #expect(!clock.advance(by: 0.5))
+        #expect(!chooses(after: 0.5))
         #expect(clock.freeHands == .rightHand)
         clock.noteChange(of: .rightHand)
-        #expect(clock.advance(by: 0.5))
+        #expect(chooses(after: 0.5))
         #expect(clock.freeHands.isEmpty)
-        #expect(clock.advance(by: 4))
-        #expect(clock.freeHands.isEmpty)
-        #expect(clock.advance(by: 1))
+        #expect(chooses(after: 4))
+        #expect(clock.freeHands == .leftHand, "the left hand changed half a second earlier")
+        #expect(chooses(after: 1))
         #expect(clock.freeHands == .bothHands)
     }
 
@@ -117,7 +120,7 @@ struct CombatWeaponChoiceTests {
             == CombatHandType.bow.graphValue)
     }
 
-    /// A drawn dagger is put away first; the bow is equipped once it is away, then drawn.
+    /// The dagger is not put away: the graph changes to the bow with the weapon out.
     @Test func aTargetThatBacksOffMakesTheArcherSwapToItsBow() {
         let (runtime, world) = Fixture.session()
         world.styles[Fixture.opponent] = Self.missileStyle
@@ -133,12 +136,14 @@ struct CombatWeaponChoiceTests {
         Fixture.run(runtime, seconds: 4)
         #expect(world.weaponEquips.map(\.item) == [Self.bow])
         #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
-        #expect(runtime.weaponChoices[Fixture.opponent]?.pending == nil)
         let names = world.actorEvents.filter { $0.key == Fixture.opponent }.map(\.name)
-            .filter { [CombatGraphNames.weapEquip, CombatGraphNames.unequip].contains($0) }
-        #expect(names == [
-            CombatGraphNames.weapEquip, CombatGraphNames.unequip, CombatGraphNames.weapEquip
-        ])
+            .filter {
+                [
+                    CombatGraphNames.weapEquip, CombatGraphNames.unequip,
+                    FakeCombatWorld.equipChangeEvent
+                ].contains($0)
+            }
+        #expect(names == [CombatGraphNames.weapEquip, FakeCombatWorld.equipChangeEvent])
         #expect(world.actorVariables[Fixture.opponent]?[CombatGraphNames.rightHandType]
             == CombatHandType.bow.graphValue)
     }

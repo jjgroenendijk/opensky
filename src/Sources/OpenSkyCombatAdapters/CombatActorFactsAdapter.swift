@@ -255,8 +255,8 @@ extension CombatActorFactsAdapter {
 struct CombatStyleReader {
     let game: any CombatActorFactsHost
 
-    /// The style set on the actor, else the running package's `CNAM`, else `ZNAM` after template inheritance, else the
-    /// default object's style, read through the load-order CSTY store.
+    /// The style set on the actor, else the running package's `CNAM`, else `ZNAM` after template
+    /// inheritance, else the default object's style, read through the load-order CSTY store.
     func combatStyle(of key: ReferenceKey, packageStyle: FormID?) -> CombatStyleTuning? {
         guard
             case let .actor(base)? = game.actorWorld.actorValueHolder(for: key)?.subject,

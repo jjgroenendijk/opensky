@@ -26,6 +26,7 @@ public protocol IdlePort: AnyObject {
         _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?,
         isKnockedDown: Bool
     ) -> ScriptedIdleRefusal?
+    func actionEvent(_ action: String, for actor: ReferenceKey) -> String?
     func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]

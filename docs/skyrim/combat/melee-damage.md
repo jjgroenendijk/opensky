@@ -96,8 +96,9 @@ Two-Handed, or Archery for the weapon's family. An NPC's skill factor runs from
 
 The game builds the weapon term as
 `((base + ammo) * fDamageWeaponMult + tempering) * skill * ATKD damage mult + MeleeDamage`.
-`fDamageWeaponMult` is 1. MeleeDamage is actor value 34; some unarmed hits add UnarmedDamage,
-actor value 35, instead. An unarmed hit is also multiplied by the attack's `ATKD` damage
+`fDamageWeaponMult` is 1. MeleeDamage is actor value 34; a hit with bare hands or with a
+weapon of the hand-to-hand type adds UnarmedDamage, actor value 35, instead. A bow, a crossbow, and
+a staff add neither. An unarmed hit is also multiplied by the attack's `ATKD` damage
 multiplier ([attack data](attack-data.md)).
 
 Sneak attacks. UESP "Skyrim:Sneak": a hit on a target that has not detected the attacker

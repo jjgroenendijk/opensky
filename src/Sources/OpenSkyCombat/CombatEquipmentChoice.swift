@@ -3,20 +3,40 @@
 
 /// Where the target stands while a fighter chooses.
 nonisolated struct CombatEquipmentSituation: Equatable, Sendable {
+    /// The distance now, and the one a second from now.
     var distance: Float
+    var distanceSoon: Float
     /// The two bodies' radii together.
     var radii: Float
-    /// The target's longest attack range.
+    /// The target's longest attack range; 0 when it holds nothing to attack with.
     var targetRange: Float
     /// The distance at which the target could not be reached, when it is marked.
     var unreachable: Float?
 
     /// Within the target's own range and this much more, every entry is near enough.
     static let nearSlack: Float = 512
+    /// `distanceSoon` looks this far ahead.
+    static let secondsAhead: Float = 1
 
-    /// 0 near the target; otherwise the distance an entry must reach.
+    var nearest: Float {
+        min(distance, distanceSoon)
+    }
+
+    var farthest: Float {
+        max(distance, distanceSoon)
+    }
+
+    var nearBorder: Float {
+        (targetRange > 0 ? targetRange + radii : 0) + Self.nearSlack
+    }
+
+    var isNear: Bool {
+        nearest < nearBorder
+    }
+
+    /// 0 near the target; otherwise the range an attack must have to count.
     var distanceLimit: Float {
-        distance < targetRange + radii + Self.nearSlack ? 0 : distance
+        isNear ? 0 : nearBorder
     }
 }
 
@@ -75,18 +95,18 @@ nonisolated enum CombatEquipmentChoice {
     ) -> Float {
         let bonus = entry.isEquipped ? heldBonus : 0
         guard let range = entry.range else { return entry.score + bonus }
-        let reach = range.maximum + situation.radii
+        let reach = range.maximum + range.slack + situation.radii
         let farthest = reach + (entry.isEquipped ? heldReachSlack : 0)
         let closest = range.minimum + situation.radii + (entry.isEquipped ? 0 : unheldCloseSlack)
         let isCutOff = situation.unreachable.map {
             CombatUnreachableMark.isOutOfRange(
-                minimum: range.minimum, reach: range.reach, distance: $0
+                minimum: range.minimum, reach: range.maximum, distance: $0
             )
         } ?? false
         var score = entry.score
-        if situation.distance > farthest || isCutOff {
-            score *= outOfRangeShare * min(1, reach / max(situation.distance, 1))
-        } else if range.minimum > 0, situation.distance < closest {
+        if situation.nearest > farthest || isCutOff {
+            score *= outOfRangeShare * min(1, reach / max(situation.nearest, 1))
+        } else if range.minimum > 0, situation.farthest < closest {
             score *= outOfRangeShare
         }
         return score + bonus

@@ -74,6 +74,13 @@ extension IdleCoordinator {
         return clips
     }
 
+    /// The graph event of the idle that the tree of `action` picks for `actor`.
+    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
+        guard let store else { return nil }
+        return selector(for: actor, target: nil)
+            .select(roots: store.roots(underAction: action)).chosen?.record.animationEvent
+    }
+
     /// Plays the idle that the tree of `action` picks for `actor`, with `target` as its Target.
     @discardableResult
     public func fireAction(

@@ -41,7 +41,8 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
     }
 
     /// A failed path is asked again after this wait. To a target already marked unreachable,
-    /// and by a fighter off the navmesh, only once an advance (docs/skyrim/ai/navigation-off-mesh.md#combat-paths).
+    /// and by a fighter off the navmesh, only once an advance
+    /// (docs/skyrim/ai/navigation-off-mesh.md#combat-paths).
     static let pathRetrySeconds: Float = 0.25
     static let advanceSeconds: Float = 1
 

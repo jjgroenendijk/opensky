@@ -14,16 +14,18 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
     public let hands: HandSlots?
     /// Race flag `0x40000000` and combat style flag `0x04`.
     public let dualWields: Bool
-    /// The race's `UNES` slot passes `QNAM`; without it the combat AI has no unarmed option.
-    public let hasUnarmedOption: Bool
+    /// The hands the race's `UNES` slot takes. Nil when it does not pass `QNAM`: the combat AI
+    /// then has no unarmed option.
+    public let unarmed: EquipSlotHandChoice?
 
     public init(
-        equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool, hasUnarmedOption: Bool = true
+        equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool,
+        unarmed: EquipSlotHandChoice? = .fixed([.rightHand, .leftHand])
     ) {
         self.equipmentTypes = equipmentTypes
         self.hands = hands
         self.dualWields = dualWields
-        self.hasUnarmedOption = hasUnarmedOption
+        self.unarmed = unarmed
     }
 
     /// The style flag that lets a dual-wield race put a melee weapon in either hand.
@@ -39,10 +41,21 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
         self.init(
             equipmentTypes: race.details.equipmentFlags, hands: hands,
             dualWields: race.flags.contains(.canDualWield) && styleAllows,
-            hasUnarmedOption: Self.unarmedSlotPasses(
+            unarmed: Self.unarmedHands(
                 race.details.unarmedEquipSlot, listed: race.details.equipSlots, slots: slots
             )
         )
+    }
+
+    /// The hands of the unarmed slot, when it passes the race's own slots.
+    static func unarmedHands(
+        _ unarmed: FormID?, listed: [FormID], slots: EquipSlotTable
+    ) -> EquipSlotHandChoice? {
+        guard
+            let unarmed, unarmedSlotPasses(unarmed, listed: listed, slots: slots),
+            let slot = slots.slots[unarmed.rawValue]
+        else { return nil }
+        return EquipSlotHands.choice(of: slot) { slots.slots[$0.rawValue] }
     }
 
     /// A slot with no parents passes when `QNAM` lists it; one with parents passes through

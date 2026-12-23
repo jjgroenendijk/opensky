@@ -33,6 +33,23 @@ extension CombatLoopRuntime.BehaviorInputReads {
         inputs.walkRunSpeeds = world.combatWalkRunSpeeds(of: actor.key)?.scaled(by: actor.scale)
     }
 
+    /// Where an archer stands, led by the better set it would hold.
+    func archerRange(
+        of actor: CombatActorObservation, against target: MeleeTarget
+    ) -> NPCArcheryRange {
+        let style = owner.styleTuning(of: actor.key) ?? .neutral
+        var range = NPCArcheryRange(style: style, radius: actor.capsule.radius * actor.scale)
+        if let sets = owner.weaponChoices[actor.key]?.sets {
+            range.follow(
+                sets, distance: simd_distance(actor.feet, target.feet),
+                distanceSoon: owner.archers.distanceSoon(
+                    from: (actor.key, actor.feet), to: (target.key, target.feet)
+                ), style: style
+            )
+        }
+        return range
+    }
+
     /// The fighters whose number makes a style hold back. Only a fight against the player
     /// counts one.
     private func groupSize(on target: MeleeTarget, player: ReferenceKey) -> Int {

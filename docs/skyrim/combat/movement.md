@@ -25,7 +25,7 @@ The branch is chosen again every 0.25 s, also in the middle of a move. So a move
 [flight](fleeing.md), by the [return to the combat area](combat-area.md#returning-to-the-area), or
 by a [search](search.md). The flanking branch needs no roll: an NPC whose style has the flanking
 flag always flanks while it is not in [ranged movement](ranged-movement.md). The range in this test
-can be the range of the [ideal set](equipment.md#how-the-ideal-set-moves-the-npc).
+can be the range of the [ideal set](equipment-movement.md).
 
 No rule of the movement asks if the NPC rides. But an NPC on a horse gets off in its first combat
 updates, so these moves are seen only on foot. It stays on a flying mount, and it stays on while its
@@ -37,9 +37,13 @@ package has the [Ignore Combat](groups.md#ignore-combat) flag.
 data](attack-data.md#the-ais-pick)). It is worked out at each equipment choice, about once a second,
 not per frame.
 
-- `reach` = 0.75 × weapon reach + radii. It has a lower limit from both bodies' sizes. Its upper
-  limit is the preferred distance of the style (1,024, 1,280, or 1,536) + radii.
-- The greatest range = weapon reach + radii, for the best weapon.
+- `reach` = the smallest best range of the [items that count](equipment-movement.md#the-score-and-range-of-a-set)
+  plus radii. For a melee weapon this is 0.75 × weapon reach + radii. It has a lower limit from both
+  bodies' sizes. Its upper limit is the preferred distance of the style (1,024, 1,280, or 1,536) +
+  radii.
+- The greatest range = the smallest maximum range of the same items + radii. For a melee weapon this
+  is weapon reach + radii. Both come from the ideal set when
+  [its rule holds](equipment-movement.md).
 - `inner` and `outer` are the [advance radii](approach.md#advance-radii) without any reach. `inner`
   is 0 for most fighters.
 

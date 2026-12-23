@@ -44,6 +44,8 @@ public protocol CombatActorMotion {
     func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
     func stopActor(_ key: ReferenceKey)
     func resumePackage(for key: ReferenceKey)
+    /// The graph event of `key`'s Force Equip action, or nil when no idle fits.
+    func equipChangeEvent(of key: ReferenceKey) -> String?
     /// Raises `name` on the player's behavior graph. Returns true when the
     /// graph declares the event.
     @discardableResult
@@ -121,6 +123,10 @@ extension CombatActorMotion {
     }
 
     public func pathEnd(of _: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func equipChangeEvent(of _: ReferenceKey) -> String? {
         nil
     }
 

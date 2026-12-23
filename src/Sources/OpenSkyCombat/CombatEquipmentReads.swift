@@ -43,7 +43,10 @@ struct CombatEquipmentReads {
                 facts.heldTorch = item
             }
         }
-        facts.unarmed = rule.hasUnarmedOption ? unarmed(of: key) : nil
+        if let hands = rule.unarmed {
+            facts.unarmed = unarmed(of: key)
+            facts.unarmedSlots = CombatUnarmedSlots(hands)
+        }
         facts.allowsMelee = rule.allowsMelee
         facts.dualWields = rule.dualWields
         facts.blockSkill = value("Block", of: key)
@@ -119,14 +122,30 @@ struct CombatEquipmentReads {
             if let left, left.item == worn.item {
                 hands = left.paired ? .bothHands : .leftHand
             }
-            var slots: CombatEquipmentSlots = []
-            if hands.contains(.rightHand) {
-                slots.insert(.rightHand)
-            }
-            if hands.contains(.leftHand) {
-                slots.insert(.leftHand)
-            }
-            held[worn.item] = slots
+            held[worn.item] = CombatEquipmentSlots(hands)
+        }
+    }
+}
+
+nonisolated extension CombatUnarmedSlots {
+    init(_ choice: EquipSlotHandChoice) {
+        switch choice {
+        case let .fixed(hands): self = .fixed(CombatEquipmentSlots(hands))
+        case let .choice(hands):
+            let slots = CombatEquipmentSlots(hands)
+            self = slots == .bothHands ? .eitherHand : .fixed(slots)
+        }
+    }
+}
+
+nonisolated extension CombatEquipmentSlots {
+    init(_ hands: HandSlots) {
+        self = []
+        if hands.contains(.rightHand) {
+            insert(.rightHand)
+        }
+        if hands.contains(.leftHand) {
+            insert(.leftHand)
         }
     }
 }

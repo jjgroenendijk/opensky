@@ -36,14 +36,14 @@ nonisolated public struct CombatEquipmentRange: Equatable, Sendable {
     public var minimum: Float
     public var maximum: Float
     public var best: Float
-    /// How far it strikes, without the slack in `maximum`.
-    public var reach: Float
+    /// The entry counts as out of reach only this far past `maximum`.
+    public var slack: Float
 
-    public init(minimum: Float, maximum: Float, best: Float, reach: Float) {
+    public init(minimum: Float, maximum: Float, best: Float, slack: Float = 0) {
         self.minimum = minimum
         self.maximum = maximum
         self.best = best
-        self.reach = reach
+        self.slack = slack
     }
 
     /// `fCombatRangedDistance`: an entry that reaches further counts as ranged.
@@ -55,7 +55,7 @@ nonisolated public struct CombatEquipmentRange: Equatable, Sendable {
     /// A melee weapon, a shield, or a torch.
     static func melee(reach: Float) -> Self {
         Self(
-            minimum: 0, maximum: reach + meleeSlack, best: meleeBestShare * reach, reach: reach
+            minimum: 0, maximum: reach, best: meleeBestShare * reach, slack: meleeSlack
         )
     }
 
@@ -63,9 +63,16 @@ nonisolated public struct CombatEquipmentRange: Equatable, Sendable {
     static func ranged(minimum: Float, maximum: Float) -> Self {
         Self(
             minimum: minimum, maximum: maximum,
-            best: minimum + meleeBestShare * (maximum - minimum), reach: maximum
+            best: minimum + meleeBestShare * (maximum - minimum)
         )
     }
+}
+
+/// The slots of the bare hands, from the race's `UNES` slot.
+nonisolated public enum CombatUnarmedSlots: Equatable, Sendable {
+    case fixed(CombatEquipmentSlots)
+    /// One entry for each hand.
+    case eitherHand
 }
 
 /// What a use of an entry is paid from.

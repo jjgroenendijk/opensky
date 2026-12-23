@@ -19,6 +19,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var endKillMoveHoldResult: KillMoveHoldEnd?
     public var playScriptedIdleCalls: [PlayScriptedIdleCall] = []
     public var playScriptedIdleResult: ScriptedIdleRefusal?
+    public var actionEventCalls: [(action: String, actor: ReferenceKey)] = []
+    public var actionEventResult: String?
     public var actionClipsCalls: [ActionClipsCall] = []
     public var actionClipsResult: [(event: String, travel: IdleClipTravel?)] = []
     public var loadedActionClipsCalls: [LoadedActionClipsCall] = []
@@ -222,6 +224,11 @@ nonisolated extension FakeIdlePort {
             isKnockedDown: isKnockedDown
         ))
         return playScriptedIdleResult
+    }
+
+    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
+        actionEventCalls.append((action: action, actor: actor))
+        return actionEventResult
     }
 
     public func actionClips(

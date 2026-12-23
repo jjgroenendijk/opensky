@@ -37,8 +37,10 @@ struct CombatHandChangeTests {
         }
 
         func emptyHands(_ hands: HandSlots, on _: InventoryHolder) -> [FormID] {
-            calls.append(hands == .bothHands ? "empty both"
-                : hands == .leftHand ? "empty left" : "empty right")
+            calls.append(
+                hands == .bothHands ? "empty both"
+                    : hands == .leftHand ? "empty left" : "empty right"
+            )
             return []
         }
 
@@ -56,7 +58,7 @@ struct CombatHandChangeTests {
         (CombatHeldSet(right: FormID(1)), ["empty left", "right 1"]),
         (CombatHeldSet(left: FormID(3)), ["empty right", "left 3"]),
         (CombatHeldSet(right: FormID(1), left: FormID(1)), ["right 1", "left 1"]),
-        (CombatHeldSet(right: Hands.bow, left: Hands.bow), ["right 2"])
+        (CombatHeldSet(right: FormID(2), left: FormID(2)), ["right 2"])
     ])
     func eachHandGetsItsItem(_ set: CombatHeldSet, _ calls: [String]) throws {
         let hands = Hands()

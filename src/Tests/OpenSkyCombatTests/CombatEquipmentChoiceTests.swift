@@ -54,7 +54,9 @@ struct CombatEquipmentChoiceTests {
     private static func situation(
         _ distance: Float, targetRange: Float = 141
     ) -> CombatEquipmentSituation {
-        CombatEquipmentSituation(distance: distance, radii: 40, targetRange: targetRange)
+        CombatEquipmentSituation(
+            distance: distance, distanceSoon: distance, radii: 40, targetRange: targetRange
+        )
     }
 
     private static func budget(_ amount: Float) -> CombatEquipmentChoice.Budgets {
@@ -68,7 +70,7 @@ struct CombatEquipmentChoiceTests {
     }
 
     /// The bandit of the page: an iron sword in hand and a hunting bow in the pack.
-    @Test func aBanditKeepsItsSwordCloseAndDrawsItsBowFarOut() throws {
+    @Test func aBanditKeepsItsSwordCloseAndDrawsItsBowFarOut() {
         let sword = Self.held(Self.melee(0x1001, score: 7))
         let bow = Self.bow(0x1002, score: 2.625)
         let near = Self.situation(150)
@@ -94,6 +96,20 @@ struct CombatEquipmentChoiceTests {
         #expect(CombatEquipmentChoice.score(of: sword, in: cutOff) == 7 * 0.1)
         let shield = Self.other(.shield(FormID(3)), .protection, score: 3)
         #expect(CombatEquipmentChoice.score(of: shield, in: Self.situation(9000)) == 3)
+    }
+
+    /// Out of reach takes the smaller of both distances, and too close the larger.
+    @Test func theDistanceASecondAheadAlsoCounts() {
+        let sword = Self.held(Self.melee(0x1001, score: 7))
+        let bow = Self.bow(0x1002, score: 2.625)
+        var closing = Self.situation(2000)
+        closing.distanceSoon = 300
+        #expect(CombatEquipmentChoice.score(of: sword, in: closing) == 7.1)
+        #expect(CombatEquipmentChoice.score(of: bow, in: closing) == 2.625)
+        #expect(closing.isNear)
+        #expect(closing.distanceLimit == 0)
+        #expect(Self.situation(2000).distanceLimit == 141 + 40 + 512)
+        #expect(Self.situation(600, targetRange: 0).distanceLimit == 512)
     }
 
     @Test func twoCopiesOfASwordFillBothHandsAndOneCopyDoesNot() {
