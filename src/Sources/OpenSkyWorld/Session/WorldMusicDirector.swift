@@ -56,9 +56,19 @@ public final class WorldMusicDirector {
     var outgoing: [OutgoingMusic] = []
     /// Sources fading out on their way to retirement.
     var retiringSourceIDs: [Int] = []
+    /// Finales whose files still load.
+    var pendingFinales: [PlayableMusicTrack] = []
     /// Waits for `outgoing` to finish before the top type starts.
     var startWaits = false
-    var pickSeed: UInt64 = 0x5E_ED0F_0005
+    var generator = SplitMix64(seed: 0x5E_ED0F_0005)
+    /// What each `MUSC` remembers of its picks.
+    var pickMemories: [FormID: MusicPickMemory] = [:]
+    /// The children each palette's layers played last, by `MUST`.
+    var lastPaletteChildren: [FormID: [Int?]] = [:]
+    /// Files that did not load; their tracks are never picked again.
+    var failedPaths: Set<String> = []
+    /// Whether a track's conditions pass, with the player as subject.
+    public var conditionsPass: ([Condition]) -> Bool = { _ in true }
 
     /// Most recent failure; nil when the last start succeeded.
     public internal(set) var lastMusicRefusal: MusicRefusal?
@@ -123,6 +133,7 @@ public final class WorldMusicDirector {
     /// `CellStreamer.onMusicContextChanged` subscriber. A context that resolves to the
     /// same selection is a no-op, so the track keeps playing across a cell boundary.
     public func handleMusicContext(_ context: MusicContext) {
+        generator = SplitMix64(seed: generator.next() ^ context.seed)
         contextSelection = MusicSelection.resolve(
             context: context, musicStore: musicStore, weatherStore: weatherStore
         )
@@ -132,6 +143,10 @@ public final class WorldMusicDirector {
     /// Per-frame drive. `deltaTime` is the renderer's paused-aware delta.
     public func tick(deltaTime: Float) {
         pruneRetiringSources()
+        for index in ducked.indices {
+            ducked[index].voice.passTime(deltaTime)
+        }
+        startFinales()
         tickOutgoing(deltaTime: deltaTime)
         if startWaits {
             guard outgoing.isEmpty else { return }
@@ -260,7 +275,8 @@ public final class WorldMusicDirector {
         if selection.ducksCurrentTrack, var current = playing, !selection.isSilent {
             for id in current.duckableSourceIDs {
                 engine.fadeSource(
-                    id: id, to: selection.duckedGain, overSeconds: MusicPlayRules.duckFadeSeconds
+                    id: id, to: selection.duckedGain, overSeconds: MusicPlayRules.duckFadeSeconds,
+                    curve: .decibels
                 )
             }
             current.tracking = false
@@ -288,20 +304,19 @@ public final class WorldMusicDirector {
 
     /// Starts or fades back up the top type.
     func startDesired() {
-        if let index = ducked.lastIndex(where: { $0.selection == desiredSelection }) {
-            var resumed = ducked.remove(at: index)
-            let live = resumed.sourceIDs.filter { id in engine.sources.contains { $0.id == id } }
-            if !live.isEmpty {
-                for id in live {
-                    engine.fadeSource(id: id, to: 1, overSeconds: MusicPlayRules.unduckFadeSeconds)
-                }
-                resumed.tracking = true
-                playing = resumed
-                return
-            }
-            stop(resumed, overSeconds: 0)
+        guard let index = ducked.lastIndex(where: { $0.selection == desiredSelection }) else {
+            playNext(starting: true)
+            return
         }
-        startTrack(pickFirst(desiredSelection))
+        // A track that ended while it was ducked is found by the next tick, which picks again.
+        var resumed = ducked.remove(at: index)
+        for id in resumed.duckableSourceIDs {
+            engine.fadeSource(
+                id: id, to: 1, overSeconds: MusicPlayRules.unduckFadeSeconds, curve: .decibels
+            )
+        }
+        resumed.tracking = true
+        playing = resumed
     }
 
     private func listContains(_ selection: MusicSelection) -> Bool {
@@ -315,18 +330,12 @@ public final class WorldMusicDirector {
     }
 
     func stopEverything(overSeconds seconds: Float) {
-        for entry in ducked + [playing].compactMap(\.self) {
-            for id in entry.sourceIDs {
-                retire(id, overSeconds: seconds)
-            }
-        }
-        for item in outgoing {
-            for id in item.sourceIDs {
-                retire(id, overSeconds: seconds)
-            }
+        for id in ownedSourceIDs {
+            retire(id, overSeconds: seconds)
         }
         ducked = []
         outgoing = []
+        pendingFinales = []
         playing = nil
         startWaits = false
     }

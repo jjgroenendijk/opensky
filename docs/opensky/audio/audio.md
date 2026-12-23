@@ -125,7 +125,7 @@ gain, a target, a duration in seconds, and elapsed time. This is the crossfade t
 - Ramps advance only by the frame time the tick passes in. No wall clock is read. The renderer
   skips the tick while the world is paused, so a crossfade freezes in menu mode and does not jump
   on resume.
-- The curve is linear in amplitude, not decibels. It is simple and fine for music crossfades.
+- The curve is a straight line in amplitude, or in decibels for music, as the game fades it.
 - A new ramp during a ramp replaces it, starting from the current gain. So the level never jumps.
   A duration of zero or less applies the target at once.
 - "Fade out and stop" ramps to silence and removes the source at the end.

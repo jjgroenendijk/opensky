@@ -149,8 +149,15 @@ public final class AudioCoordinator {
 }
 
 extension AudioCoordinator {
-    /// Region sounds follow the current weather and their `SNDR` conditions.
+    /// Region sounds follow the current weather and their `SNDR` conditions, and music
+    /// follows its `MUST` conditions.
     enum RegionSoundGate {
+        static func gate(_ music: WorldMusicDirector, world: (any AudioWorld)?) {
+            music.conditionsPass = { [weak world] conditions in
+                world?.playerConditionsPass(conditions) ?? true
+            }
+        }
+
         static func gate(_ director: WorldAudioSoundDirector, world: (any AudioWorld)?) {
             let weather = world?.audioWorldData?.weatherSystem
             director.regionGates.currentWeather = { [weak weather] in
@@ -211,6 +218,7 @@ extension AudioCoordinator {
                 weatherStore: weatherStore,
                 fileSystem: fileSystem
             )
+            RegionSoundGate.gate(music, world: owner.world)
             owner.musicDirector = music
             let footsteps = WorldAudioFootstepDirector(
                 engine: engine,

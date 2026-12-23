@@ -32,7 +32,6 @@ rows are used.
 | Reactive mask cover | A particle writes its alpha; an additive one its brightness times its alpha | [upscaling](upscaling.md#reactive-mask) |
 | Cell music in the music list | The cell's music type sits below every scripted, combat, and special type, whatever its priority | [music](../audio/music.md#crossfades) |
 | Music duck ramp | Ducking and unducking ramp the gain linearly over 1 s and 4 s, not linearly in dB | [music](../audio/music.md#crossfades) |
-| Nested music palettes | A child palette's children join the outer palette's layer; nesting stops at 4 levels | [music](../audio/music.md#playlists) |
 | Precipitation box placement | Particles fixed in the world, wrapped into the box ahead of the camera; centre offset turned in the ground plane; rain streak twice size X wide, longer by size Y at each end; snow half size the mean of X and Y; a record in both weathers of a change drawn once at the larger density | [precipitation](../sky/precipitation.md#the-box) |
 | Strip particle order | One band through the particles in birth order | [particles](particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](particles.md#mesh-particles) |

@@ -29,6 +29,14 @@ struct XWMFileTests {
         #expect(file.isPacketTableConsistent)
     }
 
+    /// Each packet holds 40960 bytes, 10240 frames, or 0.232 s.
+    @Test("a time finds the packet that holds it")
+    func packetOfATime() throws {
+        let file = try XWMFile(data: XWMFixture.file(packetCount: 3))
+        let times = [-1, 0, 0.23, 0.24, 0.5, 9]
+        #expect(times.map { file.packetIndex(atSeconds: $0) } == [0, 0, 0, 1, 2, 3])
+    }
+
     @Test("declared duration comes from the last dpds entry")
     func declaredDuration() throws {
         let file = try XWMFile(data: XWMFixture.file(packetCount: 4))

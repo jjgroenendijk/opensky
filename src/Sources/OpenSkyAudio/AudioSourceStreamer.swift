@@ -37,7 +37,7 @@ nonisolated public final class AudioSourceStreamer: Sendable {
     private let downmixToMono: Bool
     /// The per-cell ambient bed rewinds at end of file, so it never finishes.
     private let loops: Bool
-    private let state = Mutex(DecodeState())
+    private let state: Mutex<DecodeState>
     /// Polled by the main actor each audio tick.
     private let finished = Mutex(false)
 
@@ -49,6 +49,7 @@ nonisolated public final class AudioSourceStreamer: Sendable {
     ///   - node: the player this streamer feeds. The engine attaches it.
     ///   - format: the node's connection format, mono for positional sources.
     ///   - downmixToMono: the environment node plays stereo flat, unpositioned.
+    ///   - startPacket: the first packet played; a looping stream still rewinds to 0.
     ///   - queue: the engine's shared serial decode queue.
     public init(
         file: XWMFile,
@@ -56,6 +57,7 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         format: AVAudioFormat,
         downmixToMono: Bool,
         loops: Bool = false,
+        startPacket: Int = 0,
         queue: DispatchQueue
     ) {
         self.file = file
@@ -64,6 +66,7 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         self.downmixToMono = downmixToMono
         self.loops = loops
         self.queue = queue
+        state = Mutex(DecodeState(nextPacketIndex: startPacket))
     }
 
     /// Starts decoding on the decode queue. The caller starts the player node.

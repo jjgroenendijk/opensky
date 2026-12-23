@@ -49,10 +49,6 @@ does not interrupt the fight music. A load order with no combat playlist keeps t
 says why. The `MUSCombat` prefix has the same limits as the town prefix. See
 [combat](../combat/loop.md).
 
-### Scripted music
-
-A type without `PNAM` ranks as 100, the lowest; that default is OpenSky's choice.
-
 ### Special music
 
 | Tag | OpenSky starts it |
@@ -67,8 +63,9 @@ OpenSky already runs `MusicType.Add()` for scripts.
 
 ## Playlists
 
-OpenSky reads nesting at most 4 levels deep, so a palette that names itself stops instead of
-looping.
+A palette keeps only the FormIDs of its children. The director looks a child up when it starts, so
+nesting has no limit. The game would start a palette that names itself without end. OpenSky never
+picks a child that is the palette itself or one of the palettes around it.
 
 A silent track without a positive `FLTV` has nothing to play and is dropped. So is a single track
 whose file name breaks the `music\` path rules. The rest keep their order. A playlist that loses
@@ -77,9 +74,11 @@ not checked here, because selection reads no files. A missing file fails later, 
 
 Order:
 
-OpenSky picks the same way, with SplitMix64. A cycling type keeps one fixed order: `TNAM` order with
-`Maintain Track Order`, else a Fisher-Yates shuffle seeded by an FNV-1a hash of the interior flag,
-the three links, and the cell.
+OpenSky picks by the game's rules, with one SplitMix64 stream for all music. Each new context mixes
+an FNV-1a hash of its links and its cell into the stream, so the same walk gives the same picks. The
+director keeps the rest of a type's play order, its last track, and the last child of each palette
+layer until the session ends. The conditions of a track run with the player as subject, at the moment
+of the pick. A track whose file did not load is not picked again.
 
 OpenSky follows `Ducks Current Track` and `Does Not Queue` as the game does
 ([the game's music list](../../skyrim/audio/music.md#the-games-music-list)).
@@ -110,6 +109,10 @@ music's own frame time, which runs on in menus. Turning music off with the toggl
 instead of fading. `openskycli game state music` shows the `ducked` types, the `layers` that sound,
 and the `stopping` tracks.
 
+A stream cannot seek. So a loop or a jump to a cue point starts a second source at the new place,
+with the gain and the fade of the first, and stops the first. An `.xwm` file starts at the packet that
+holds the time, which is at most one packet (about 46 ms) early.
+
 ## Lifetime
 
 Music sources have no position. The engine leaves them out of the cell purge. So the director
@@ -125,8 +128,9 @@ The director follows the same rules as the sound effects director:
 
 The next track starts from the per-frame tick. The audio engine removes a stream that reached
 its end, and the director notices this in the same frame. Sources fading out in a crossfade are
-tracked apart, so a fading track that ends is not mistaken for the current one. A repeating
-selection asks the engine to loop, so it never reaches this step.
+tracked apart, so a fading track that ends is not mistaken for the current one. A lone
+track that nothing can keep from its next pick loops in the engine, without a gap, so it never reaches
+this step.
 
 ## Failures
 
@@ -135,7 +139,7 @@ Nothing throws to the caller. Each failure gives silence plus a reason in the mu
 - no music data: silence, no error;
 - a link that does not resolve: the chain goes on;
 - a playlist with no playable track: silence, and the `MUSC` is still named;
-- a track whose file does not load: it is skipped for the next one, at most once per track. If
+- a track whose file does not load: the next pick leaves it out. If
   every track fails, silence, with the last load error;
 - the audio engine is not running: the selection is kept and starts when the engine does.
 

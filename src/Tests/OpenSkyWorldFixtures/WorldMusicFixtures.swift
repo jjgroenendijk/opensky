@@ -64,6 +64,10 @@ public enum MusicFixture {
         public var finale: String?
         /// FNAM cue points in seconds.
         public var cuePoints: [Float] = []
+        /// LNAM: the seconds between which the track loops once.
+        public var loop: ClosedRange<Float>?
+        /// CTDA function indices, one condition each.
+        public var conditions: [UInt16] = []
 
         public init(
             formID: UInt32,
@@ -110,6 +114,16 @@ public enum MusicFixture {
             var fnam = Data()
             track.cuePoints.forEach { fnam.appendFloat32($0) }
             fields += ESMFixture.field("FNAM", fnam)
+        }
+        if let loop = track.loop {
+            var lnam = Data()
+            lnam.appendFloat32(loop.lowerBound)
+            lnam.appendFloat32(loop.upperBound)
+            lnam.appendUInt32(1)
+            fields += ESMFixture.field("LNAM", lnam)
+        }
+        for function in track.conditions {
+            fields += QuestFixture.condition(functionIndex: function)
         }
         if !track.children.isEmpty {
             fields += ESMFixture.field(
@@ -305,6 +319,17 @@ public enum MusicDirectorFixture {
                 return XWMFixture.file(packetCount: 2)
             }
         )
+    }
+
+    /// Renders offline, which moves the playback clock on.
+    public static func render(_ engine: WorldAudioEngine, seconds: Double) throws {
+        let format = engine.engine.manualRenderingFormat
+        let chunk = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096))
+        var frames = Int(seconds * format.sampleRate)
+        while frames > 0 {
+            _ = try engine.engine.renderOffline(AVAudioFrameCount(min(frames, 4096)), to: chunk)
+            frames -= 4096
+        }
     }
 
     /// Ids of the music sources the engine currently holds, in start order.

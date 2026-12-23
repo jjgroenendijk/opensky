@@ -52,7 +52,8 @@ struct WorldMusicDirectorTests {
         director.pauseMusic()
         director.pauseMusic()
         engine.advanceFades(deltaTime: 0.25)
-        #expect(engine.fadeGain(of: playing) == 0.5)
+        let halfway = try #require(engine.fadeGain(of: playing))
+        #expect(abs(halfway - 0.1) < 0.001, "half of the way to -40 dB")
         engine.advanceFades(deltaTime: 0.25)
         #expect(MusicDirectorFixture.musicSourceIDs(engine).isEmpty)
         #expect(director.currentStateName == "exploration")
@@ -97,7 +98,7 @@ struct WorldMusicDirectorTests {
 
         engine.advanceFades(deltaTime: 2)
         let outgoingGain = try #require(engine.fadeGain(of: outgoing))
-        #expect(abs(outgoingGain - 0.5) < 0.05)
+        #expect(abs(outgoingGain - 0.1) < 0.001, "half of the way to -40 dB")
         engine.advanceFades(deltaTime: 2.1)
         #expect(!engine.sources.contains { $0.id == outgoing })
         #expect(director.currentStateName == "town")
@@ -120,11 +121,12 @@ struct WorldMusicDirectorTests {
             .compactMap { id in engine.sources.first { $0.id == id }?.name }
         #expect(names == ["music\\explore\\b.xwm"])
 
-        // End of list wraps back to the first track.
+        // No track is left in the play order, so the type stays silent on top.
         let second = try #require(engine.sources.first)
         engine.stopSource(id: second.id)
         director.tick(deltaTime: 1.0 / 60)
-        #expect(director.currentTrackName == "music\\explore\\a.xwm")
+        #expect(engine.sources.isEmpty)
+        #expect(director.currentStateName == "exploration")
     }
 
     @Test func aRepeatingSelectionLoopsInTheEngineInsteadOfAdvancing() throws {
@@ -165,7 +167,7 @@ struct WorldMusicDirectorTests {
         #expect(director.currentMusicDescription == "none")
 
         director.musicEnabled = true
-        #expect(director.currentTrackName == "music\\explore\\a.xwm")
+        #expect(director.currentTrackName == "music\\explore\\b.xwm", "the rest of the order")
     }
 
     @Test func aContextArrivingWhileDisabledStartsOnEnable() throws {

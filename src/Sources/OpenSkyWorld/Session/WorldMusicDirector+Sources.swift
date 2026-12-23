@@ -105,8 +105,8 @@ extension WorldMusicDirector {
     /// Starts one file as a non-positional music source at full volume. A failure
     /// sets `lastMusicError`. The source is named after the file that loaded.
     func startSource(for track: PlayableMusicTrack, loops: Bool) -> TrackStart {
+        guard let path = track.path else { return .failed }
         do {
-            guard let path = track.path else { return .failed }
             guard let file = try loadTrack(path) else { return .waiting }
             let id = try engine.playNonPositional(
                 asset: file.asset,
@@ -117,7 +117,7 @@ extension WorldMusicDirector {
             return .started(id)
         } catch {
             let refusal = MusicRefusal.trackFailed(
-                path: track.path ?? "", reason: String(describing: error)
+                path: path, reason: String(describing: error)
             )
             lastMusicRefusal = refusal
             let reason = refusal.text
@@ -126,9 +126,18 @@ extension WorldMusicDirector {
         }
     }
 
+    private func loadTrack(_ path: String) throws -> MusicTrackAsset? {
+        do {
+            return try loadedTrack(path)
+        } catch {
+            failedPaths.insert(path)
+            throw error
+        }
+    }
+
     /// The track when it is loaded, nil while it loads. A started track is forgotten,
     /// because a music file is large and plays for minutes.
-    private func loadTrack(_ path: String) throws -> MusicTrackAsset? {
+    private func loadedTrack(_ path: String) throws -> MusicTrackAsset? {
         switch trackSource {
         case let .immediate(load):
             let file = try MusicRecordStore.loadAudioFile(at: path, load: load)
