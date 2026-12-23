@@ -46,8 +46,8 @@ picked if it ended ([the game's music list](#the-games-music-list)).
 Scripts add music with `MusicType.Add()` and take it away with `MusicType.Remove()`. The game
 keeps every type in one priority list ([the game's music list](#the-games-music-list)). The
 type with the best `MUSC` priority (`PNAM`, 1 is the best) plays over the cell's music. On a tie
-the entry already on top keeps playing; a newer one does not win. A type without `PNAM` ranks
-as 100, the lowest. A cell change only updates what the list
+the entry already on top keeps playing; a newer one does not win. A type without `PNAM` has
+priority 50; every vanilla `MUSC` has a `PNAM`. A cell change only updates what the list
 returns to. Removing the playing type plays the next top, or the cell's music when the list is
 empty. Combat is priority 2 in the same list, so a priority 1 type plays over combat. The list
 is not saved. An interface sound name that names a `MUSC` adds that type to the same stack
@@ -142,16 +142,36 @@ The wiki says a palette's layers play "simultaneously", and the game does so
 
 Order:
 
-In the game, without `Cycle Tracks` each pick is random among the tracks whose conditions pass,
-and leaves out the track that just played when the type has more than one track. With
-`Cycle Tracks` the type uses a play order, shuffled, or in `TNAM` order with `Maintain Track
-Order`. The order is built again only when the type is (re)started from the list and the order is
-empty. So a cycling type that stays on top goes silent after it has used every eligible track.
+Each pick tests the conditions of the tracks at that moment.
+
+**Without `Cycle Tracks`** the pick is random among the tracks whose conditions pass, without the
+track that just played. When nothing else passes, the track that just played is tested, and plays
+again if it passes. So a one-track type repeats. In a new game session the first `TNAM` track counts
+as the one that just played, so it plays first only when no other track passes.
+
+**With `Cycle Tracks`** the type uses a play order:
+
+- The order holds all tracks, whatever their conditions. It is shuffled evenly, or stays in `TNAM`
+  order with `Maintain Track Order`.
+- Each pick takes the first track of the order that passes, and only that track leaves the order.
+  Tracks that fail stay in their place for a later pick.
+- What is left of the order survives when the type stops, leaves the list, and comes back. A new
+  order is built only when the type starts from the list and the order is empty.
+- A new order leaves nothing out, so its first track can be the one that just played.
+
+Example: the order is A, B, C, and A fails. The first pick is B. If A passes at the next pick, A
+plays, and C is last.
+
+A type that finds no track is silent until it is started again. It keeps its place on top, and the
+types below it do not play. A condition that starts to pass later changes nothing until another type
+has had the top, or a script removes the type and adds it again. So a cycling type that stays on top
+goes silent when no track left in its order passes, even when a used track would pass.
+
 What happens at the end of a track:
 
-- `Plays One Selection` (`0x0001`), and every special moment: play one track, then leave the list.
-- `Cycle Tracks` (`0x0004`): the next track of the order.
-- Neither flag: a random pick, without the track that just played; a one-track type repeats.
+- `Plays One Selection` (`0x0001`), and every special moment: leave the list. When no track could
+  play, the type does not leave the list; it stays on top and is silent.
+- Any other type: pick again.
 
 ## Finding the shipped file
 
@@ -222,16 +242,22 @@ selection" type ends, it is removed from the list, and the next top entry plays.
   layer.
 - When the palette starts, each layer picks one child. The pick is random among the children
   whose conditions pass, with the player as subject and target; a child with no conditions
-  always passes. With more than one child, the child that just played is left out. When a child
-  ends, its layer picks again at once. If no child passes, the layer stays silent and tries again
-  on each update.
+  always passes. With more than one child, the child that just played is left out, also when no
+  other child passes. When a child ends, its layer picks again at once. If it finds none, the layer
+  stays silent and tries again on each update.
+- When the palette starts again, a layer also leaves out its last child of the run before. If it
+  finds none, it forgets that child, so the next update can pick it.
 - `FLTV` and `DNAM` belong to the whole palette. On load, `DNAM` is cut down to `FLTV`. Time is
   real clock time from the palette's start, without paused time. At `FLTV` − `DNAM` the palette
   asks every playing child to stop, with a fade of `DNAM` seconds, and starts no new child. At
   `FLTV` it is over. With `FLTV` 0 or missing, it ends almost at once.
-- A child palette runs by its own `FLTV` and `DNAM`. A child silent track holds its layer silent
-  for its own `FLTV`. A child single track with cue points, when stopped, follows the cue point
-  stop, but a stopping palette no longer updates its children, so that stop may never finish.
+- A child palette runs by its own `FLTV` and `DNAM`, until the outer palette stops. Then its
+  children fade over the outer `DNAM`, and its own clock no longer counts. Children that already
+  fade keep their fade.
+- A child silent track holds its layer silent for its own `FLTV`.
+- At the outer `FLTV` nothing is cut. A child without cue points has faded out by then. A child
+  single track with cue points gets no cue point stop and no finale: it plays on to the end of its
+  file, also under the next music.
 - Only `FLTV` running out ends a palette. A stop request fades its children, but the palette
   reports done only when `FLTV` has passed. So a palette stopped early leaves the list waiting,
   silent, until its full `FLTV` is up.
@@ -249,7 +275,8 @@ music; it pauses only on its pause event, such as the game window losing focus.
 - A track without cue points fades over the larger of its type's `WNAM` and 4 s.
 - A track with cue points (`FNAM`) waits for the first cue point after its position, until
   playback is within 50 ms of it. With a `BNAM` finale, the main file fades out over 6 s and the
-  finale fades in from its start over 3 s; both are INI defaults. Without one, playback jumps to
+  finale rises from -40 dB to its full level over 3 s, in a straight line in dB; both times are
+  INI defaults. Without one, playback jumps to
   the last cue point and plays on. The track is done when the main file stops, so the next type
   can start while the finale still sounds.
 - With no cue point after the position, the track plays on to its end.
