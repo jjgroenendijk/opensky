@@ -114,16 +114,17 @@ extension MenuWorldTeleportsAdapter {
     }
 
     /// `MoveTo` on the player: the call only stores the place. Without a `heading` the
-    /// player keeps the present one.
+    /// player keeps the present one. `seat` is the target, unless it is disabled.
     func movePlayerNextFrame(
-        to target: ReferenceKey?, at feet: SIMD3<Float>, in cell: CellSceneLocation,
-        worldspace: String?, heading: Float?
+        to placed: ReferencePlacement, offset: SIMD3<Float>, heading: Float?, seat: ReferenceKey?
     ) {
+        guard let cell = placed.location else { return }
+        let feet = placed.state.transform.position + offset
         let yaw = heading.map { CombatActorObservation.heading(fromYaw: $0) }
             ?? game.gameSession?.freeFlyCamera.yaw ?? 0
         state.scriptMove = ScriptMove(
-            place: SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: worldspace),
-            target: target, frame: game.simulationClock.frame
+            place: SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: placed.worldspace),
+            target: seat, frame: game.simulationClock.frame
         )
         installStartTicker()
     }

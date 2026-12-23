@@ -2,6 +2,7 @@
 // "Run Once" quest keeps its scripts, and `Quest.Reset` in its four cases.
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsPEX
 import OpenSkyFormatsTesting
@@ -190,8 +191,8 @@ struct PapyrusWorldQuestRunTests {
 
     /// A shut-down fragment that starts its own quest and waits for the answer waits for ever.
     @Test func aShutDownFragmentThatWaitsHoldsTheStop() throws {
-        let session = PapyrusQuestFixture.session(
-            quest: try PapyrusQuestFixture.quest(fragments: [
+        let session = try PapyrusQuestFixture.session(
+            quest: PapyrusQuestFixture.quest(fragments: [
                 Self.fragment(PapyrusQuestFixture.shutDownStage, "Fragment_0")
             ]),
             objects: PapyrusQuestFixture.objects(fragmentFunctions: [
@@ -212,5 +213,39 @@ struct PapyrusWorldQuestRunTests {
         #expect(try PapyrusQuestFixture.state(session).awaitsStop)
         #expect(try session.bridge.questScripts
             .requestQuestStart(for: Self.questKey, stage: nil) == .answered(false))
+    }
+
+    /// A shut-down fragment starts its own quest. The quest holds no alias and its fill
+    /// fails, so the call answers false and the stop can end.
+    @Test func aHopelessStartDuringAStopAnswersFalse() throws {
+        let startThenNote = PexFixture.runtimeFunction(instructions: [
+            PapyrusTestSupport.instruction(
+                .callMethod, .identifier("Start"), .identifier("self"),
+                .identifier("::nonevar"), .integer(0)
+            )
+        ] + PapyrusWorldFixture.probeBody(note: "end").instructions)
+        for (aliases, ends) in [
+            (Data(), false),
+            (QuestFixture.alias(id: 0, name: "Victim", fill: QuestFixture.word(
+                "ALFE", FourCC("KILL").rawValue
+            )), true)
+        ] {
+            let session = try PapyrusQuestFixture.session(
+                quest: PapyrusQuestFixture.quest(
+                    fragments: [Self.fragment(PapyrusQuestFixture.shutDownStage, "Fragment_0")],
+                    aliases: aliases
+                ),
+                objects: PapyrusQuestFixture.objects(
+                    fragmentFunctions: [("Fragment_0", startThenNote)]
+                )
+            )
+            PapyrusWorldFixture.drain(session.world)
+            try session.bridge.stopQuest(for: Self.questKey)
+            for _ in 0 ..< 10 {
+                session.world.scriptEvents.stepFixed()
+            }
+            #expect(session.dispatch.notes.contains("end") == ends)
+            #expect(try PapyrusQuestFixture.state(session).awaitsStop == !ends)
+        }
     }
 }

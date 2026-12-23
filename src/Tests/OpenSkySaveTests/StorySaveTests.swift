@@ -1,11 +1,12 @@
 // SCNS, SCNP, SCNG, SMQS, SMNS, SMST, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused
-// scene, a story-manager start record, the story events that wait, an exclusive branch, the misc stats, and an untracked
+// scene, a story-manager start record, the story events that wait, an exclusive branch, the misc
+// stats, and an untracked
 // quest come back as they were; an untouched session writes none.
 
 import Foundation
 import OpenSkyConditions
-import OpenSkyFormatsCore
 @testable import OpenSkyDialogueInterface
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyQuestsInterface
@@ -77,7 +78,11 @@ struct StorySaveTests {
                 ),
                 OpenSkySaveFixture.entry(key: quest, cell: nil, components: [questState.erased]),
                 OpenSkySaveFixture.entry(key: speaker, cell: nil, components: [branchState.erased]),
-                OpenSkySaveFixture.entry(key: .player, cell: nil, components: [stats.erased, storyState.erased]),
+                OpenSkySaveFixture.entry(
+                    key: .player,
+                    cell: nil,
+                    components: [stats.erased, storyState.erased]
+                ),
                 OpenSkySaveFixture.entry(
                     key: untracked, cell: nil,
                     components: [QuestTrackingState(isTracked: false).erased]

@@ -400,7 +400,8 @@ extension FurnitureCoordinatorTests {
 
     /// An instant use tells the world to skip the walk and the entry clip.
     @Test func anInstantUseMarksTheOccupancy() throws {
-        let furniture = FurnitureCoordinator(world: world())
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
         #expect(try furniture.use(bench, by: .player, instantly: true).get().isInstant)
         #expect(try !furniture.use(farChair, by: farmer).get().isInstant)
     }

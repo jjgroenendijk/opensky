@@ -118,7 +118,7 @@ struct StoryManagerTests {
     @Test func aRunningQuestIsRejectedWithItsReason() throws {
         let store = WorldStateStore()
         let runtime = try Self.runtime(store, story: Self.story())
-        try runtime.quests.startQuest(Self.first)
+        try runtime.quests.startQuest(Self.first, event: Self.kill)
         let walk = runtime.fire(Self.kill)
         #expect(walk.steps.map(\.outcome).contains(.questRejected(Self.first, .alreadyRunning)))
         #expect(walk.startedQuests == [Self.second])

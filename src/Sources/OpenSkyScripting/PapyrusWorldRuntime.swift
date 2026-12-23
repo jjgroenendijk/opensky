@@ -134,8 +134,7 @@ public final class PapyrusWorldRuntime {
     var questRestarts: Set<ReferenceKey> = []
     /// Stopping quests a script asked to start, for the queue of the next step.
     var stoppingStartRequests: Set<ReferenceKey> = []
-    /// Cells that were attached when a load replaced the session. Their next attach counts
-    /// as the first one.
+    /// Cells attached when a load replaced the session. Their next attach is a first one.
     var cellsToReattach: Set<CellSceneLocation> = []
     /// Alias scripts of a stopped quest. Its aliases are empty, so they hear no event of the
     /// reference they sat on, but other scripts still read them.

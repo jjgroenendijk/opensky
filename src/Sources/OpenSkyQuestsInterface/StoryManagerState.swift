@@ -5,7 +5,7 @@ public import OpenSkyConditions
 public import OpenSkyWorldState
 
 /// One event in the story queue, by the number that a waiting script knows it by.
-nonisolated public struct QueuedStoryEvent: Hashable, Sendable {
+nonisolated public struct QueuedStoryEvent: Equatable, Sendable {
     public var number: UInt64
     public var event: StoryEventData
 
@@ -13,14 +13,10 @@ nonisolated public struct QueuedStoryEvent: Hashable, Sendable {
         self.number = number
         self.event = event
     }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(number)
-    }
 }
 
 /// Stored on the player, so a new game clears it with the rest of the world.
-nonisolated public struct StoryManagerState: WorldStateComponent, Hashable, Sendable {
+nonisolated public struct StoryManagerState: WorldStateComponent, Equatable, Sendable {
     /// `AFAV` events, which go before every other event. Oldest first.
     public var priorityEvents: [QueuedStoryEvent] = []
     public var events: [QueuedStoryEvent] = []

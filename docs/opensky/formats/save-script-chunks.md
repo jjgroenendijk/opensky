@@ -36,8 +36,9 @@ variable and a waiting call, is still one array after the load. An object that i
 ## PFRG: quest fragments that wait
 
 A quest start and a quest stop
-[wait for their stage fragments](../../skyrim/quests/start-and-stop.md). Each fragment has a number, its ticket. A call waits for the tickets of its own fragments. The chunk
-is left out when no fragment waits and no call waits for one.
+[wait for their stage fragments](../../skyrim/quests/start-and-stop.md). Each fragment has a number,
+its ticket. A call waits for the tickets of its own fragments. The chunk is left out when no
+fragment waits and no call waits for one.
 
 A uint32 count of marked calls, then per call:
 

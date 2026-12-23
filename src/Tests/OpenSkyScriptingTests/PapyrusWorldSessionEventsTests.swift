@@ -103,7 +103,8 @@ struct PapyrusWorldSessionEventsTests {
         let fake = FakePlayerWorld()
         let coordinator = ScriptCoordinator(world: fake, runtime: world, bridge: nil)
 
-        coordinator.restore(instances: [], timers: [])
+        // The load makes the scripts of the save again, the player's own included.
+        coordinator.restore(instances: world.lifecycle.instanceStates(), timers: [])
         fake.playerLocation = .some(nil)
         coordinator.advance(delta: 0)
         Fixture.drain(world)

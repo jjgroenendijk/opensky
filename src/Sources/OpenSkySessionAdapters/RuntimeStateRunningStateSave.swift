@@ -44,6 +44,14 @@ public enum RuntimeStateRunningStateSave {
         }
     }
 
+    /// A save is always from after the start-game pass, so one that keeps no mark gets it.
+    static func markStartGamePass(in store: any WorldStateStorePort) {
+        guard store.component(StoryManagerState.self, for: .player) == nil else { return }
+        var state = StoryManagerState()
+        state.isNewGamePassDone = true
+        store.set(state, for: .player)
+    }
+
     /// Moves each loaded scene's times to the clock of this session.
     static func rebaseScenes(to now: Double, in store: any WorldStateStorePort) {
         for (key, scene) in scenes(in: store) {
