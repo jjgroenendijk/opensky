@@ -72,8 +72,9 @@ nonisolated struct NavigationPathRequest {
         let points = graph.edgePoints(
             round: query.target, connectedTo: query.isCombat ? start.triangle.navmesh : nil
         )
-        if isShortWalk(from: start, to: points.first?.projection),
-           let walk = directWalk(within: .infinity)
+        if
+            isShortWalk(from: start, to: points.first?.projection),
+            let walk = directWalk(within: .infinity)
         {
             return walk
         }
@@ -289,7 +290,7 @@ nonisolated extension NavigationPath {
 
     /// The walk over the ground to the first point of the path.
     func starting(at point: SIMD3<Float>) -> NavigationPath {
-        rebuilt([point] + waypoints, shift: 1)
+        waypoints.first == point ? self : rebuilt([point] + waypoints, shift: 1)
     }
 
     /// The walk over the ground from the last point of the path. A partial path stops short

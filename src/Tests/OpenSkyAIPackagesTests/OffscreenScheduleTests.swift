@@ -224,7 +224,7 @@ struct OffscreenScheduleTests {
 }
 
 extension OffscreenScheduleTests {
-    /// A wait stops a standing eater's idle and makes the placed actor pick again.
+    /// The placement of a new game makes the actor pick again.
     @Test func aPlacementMakesASandboxingActorPickAgain() throws {
         let (coordinator, world) = try Self.coordinator(packages: [0x105])
         let loaded = PackageRuntimeFixture.key(0x501)
@@ -244,6 +244,6 @@ extension OffscreenScheduleTests {
         coordinator.advance()
         #expect(world.offscreenMoves.map(\.actor) == [loaded])
         #expect(world.sandboxRequests.count == requests + 1)
-        #expect(world.endedActivities == [.eatStanding, .eatStanding])
+        #expect(world.endedActivities == [.eatStanding])
     }
 }

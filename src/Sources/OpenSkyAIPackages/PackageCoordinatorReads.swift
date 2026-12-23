@@ -28,7 +28,7 @@ extension ActorPackageRuntime {
             && package.package.general.isCombatOverride
     }
 
-    func mustComplete(_ package: ResolvedPackage) -> Bool {
+    nonisolated func mustComplete(_ package: ResolvedPackage) -> Bool {
         package.package.general.flags.contains(.mustComplete)
     }
 

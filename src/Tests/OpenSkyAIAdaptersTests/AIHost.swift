@@ -38,6 +38,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeMagic = FakeMagicPort()
+    let fakeMenuScreens = FakeMenuScreensPort()
     let fakeMagicWorld = FakeMagicWorldPort()
     let fakeNpcAnimation = FakeNPCAnimationPort()
     let fakePackages = FakePackagePort()
@@ -56,6 +57,10 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     var gameSession: (any GameSessionPort)?
     var renderer: (any RendererPort)?
     var aiRecords: (any AIRecordsPort)?
+
+    var menuScreens: any MenuScreensPort {
+        fakeMenuScreens
+    }
 
     var actorGraphWorld: any ActorGraphWorldPort {
         fakeActorGraphWorld

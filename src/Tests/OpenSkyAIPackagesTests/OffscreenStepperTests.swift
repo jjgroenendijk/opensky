@@ -96,9 +96,11 @@ struct OffscreenBench {
 
     /// One update after `elapsed` real seconds. The actor walks 100 units a second.
     @discardableResult
-    mutating func update(after elapsed: Float = 1) -> OffscreenEnd? {
+    mutating func update(
+        after elapsed: Float = 1, skip: PackageTimeSkip? = nil
+    ) -> OffscreenEnd? {
         var stepper = OffscreenStepper(
-            world: world, session: session, elapsed: elapsed, speed: 100, walk: walk
+            world: world, session: session, elapsed: elapsed, speed: 100, walk: walk, skip: skip
         )
         stepper.objectLists = objectLists
         let end = stepper.step(&machine, leaf: leaf)

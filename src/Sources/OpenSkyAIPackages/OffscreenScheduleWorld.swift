@@ -2,7 +2,7 @@
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 /// A persistent actor with packages and the place it stands now.
@@ -103,6 +103,15 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     func offscreenStopwatch() -> () -> Double
     /// Brings back each dead persistent actor whose respawn time passed.
     func respawnOffscreenActors(gameSeconds: Double)
+    /// Walks each loaded actor on along the path it has, with no collision.
+    func skipLoadedWalks(seconds: Float)
+    /// Ends the walk of a loaded actor and puts it on the navmesh, at a random point of
+    /// `spread` or at the nearest one, clear of the others. False when it finds no point.
+    func placeOnNavmesh(
+        _ actor: ReferenceKey, spread: NavigationSpread?, heading: Float?
+    ) -> Bool
+    /// An actor reached the player in a rest, which ends the rest.
+    func stopPlayerRest()
     /// The process level of an actor no loaded cell holds: Middle-low or Low.
     func offscreenLevel(of actor: OffscreenActor) -> AIProcessLevel
 }
@@ -113,6 +122,16 @@ extension OffscreenScheduleWorld {
     }
 
     public func respawnOffscreenActors(gameSeconds _: Double) {}
+
+    public func stopPlayerRest() {}
+
+    public func skipLoadedWalks(seconds _: Float) {}
+
+    public func placeOnNavmesh(
+        _: ReferenceKey, spread _: NavigationSpread?, heading _: Float?
+    ) -> Bool {
+        false
+    }
 
     /// A session without a clock never runs over its budget.
     public func offscreenStopwatch() -> () -> Double {

@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Actors outside the loaded area
-description: How OpenSky keeps actors on their package schedules while their cell is not loaded - the low-level pass, the placement at a new game, a Wait, and a Sleep.
+description: How OpenSky keeps actors on their package schedules while their cell is not loaded - the low-level pass, the steps of a rest and a fast travel, and the placement on the navmesh.
 tags: [engine, ai, packages, streaming]
 ---
 
@@ -45,23 +45,35 @@ comes back at once. An actor in a cell that a script flagged for a reset waits f
 Outdoors the persistent cell of the last worldspace counts as loaded, also while the player is in
 an interior. The streamer keeps the name of that worldspace.
 
+## Time skips
+
+The [rules of the game](../../skyrim/actors/unloaded-actors.md#time-skips) for a Wait, a Sleep, and
+a fast travel run in `PackageCoordinator+TimeSkips.swift`. In each step of 900 game seconds:
+
+1. The loaded actors walk on along the paths they have. They run no package.
+2. The middle-low actors update. The low actors update at each full hour.
+3. All paths these actors asked for are searched, without a time budget, so the next step uses them.
+
+An actor keeps its level for the whole rest. At the first update after the rest every actor picks
+its package, and then the respawns by time run. A fast travel updates each level once, with the real
+seconds of the trip.
+
+OpenSky has no middle-high level, so that part of the rules does nothing here.
+
 ## Placement
 
-A new game, a Wait, and a Sleep put every such actor straight at the place of its package, one in
-a loaded cell too. The place is that of the package's first input that names one: a location, or a
-target that is one reference, such as the seat of a sit package. An actor already inside the place
-stays. The placement runs at the first update after the new hour is set. Two examples:
+An actor is put on the navmesh when it comes into the loaded area, at the end of a rest, and at a new
+game ([the rules](../../skyrim/actors/unloaded-actors.md#arriving-in-the-loaded-area)). The place is
+read before the package of the actor runs, because a Travel step that starts inside its place ends at
+once. The random points have a fixed seed from the clock and the actor, so the same save gives the
+same places.
 
-- A new game in Riverwood at midday shows the blacksmith at his forge.
-- After a Wait from 06:00 to 10:00 in the Riften market, the stall owners stand at their stalls.
+The placement leaves an actor alone when it sits, flies, fights, is dead or down, talks, rides,
+follows a command, or runs a scene's package. A loaded save places nobody.
 
-The placement leaves an actor alone when it fights, is dead, talks, rides, follows a command,
-or runs a scene's package. A package that names the player as its place, such as a follower's,
-moves nobody.
-
-An actor that is not persistent is placed the same way once, when its cell loads. The Riften
-guards are such actors: the data places them together in one area, and each one starts at its
-post when the city loads.
+An actor that is not persistent is put straight at the place of its package once, when its cell
+loads. The Riften guards are such actors: the data places them together in one area, and each one
+starts at its post when the city loads.
 
 A quest alias's packages go before the actor's own, as for a loaded actor.
 

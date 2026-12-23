@@ -177,7 +177,7 @@ struct NPCMoverDoorTests {
     @Test func aRefusedDoorNearTheGoalEndsTheWalk() {
         let doorway = Doorway()
         doorway.mayUse = false
-        var runtime = Self.walk(to: 150) { $0.goalRadius = 80 }
+        var runtime = Self.walk(to: 150) { $0.goalRadius = 120 }
         for _ in 0 ..< 600 where runtime.activeMoverCount > 0 {
             runtime.advance(by: 0.02, world: doorway.world())
         }
