@@ -86,7 +86,8 @@ a blocked share above 0. So one hit can stagger the target and then make it play
 - Any other hit staggers on a roll: a whole number from 0 to 99 below `iStaggerAttackChance`, 50.
 - The hit's critical flag shows the "critical strike" message, and its sneak attack flag the
   "sneak attack" message.
-- How long a recoil or a block hit holds the actor was not found.
+- A recoil ends at the animation event `recoilStop`, so the clip decides how long it lasts. How long
+  a block hit holds the actor was not found.
 
 ## Stagger magnitude
 
