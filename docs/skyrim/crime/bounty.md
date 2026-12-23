@@ -48,17 +48,18 @@ lives there. A door in the same house does not.
 ### What is a theft
 
 - **From a container.** Only the container's own verdict counts, tested once when it opens. When the
-  player may not take from it, each copy without an owner gets the container's owner as its mark, but
-  gold and ammunition do not. One theft is reported for the total when the menu closes. Putting an
-  item back does not lower the total. When the player may take from it, nothing in it is a theft,
+  player may not take from it, each copy without an owner gets the container's owner as its mark,
+  but gold and ammunition do not. One theft is reported for the total when the menu closes. Putting
+  an item back does not lower the total. When the player may take from it, nothing in it is a theft,
   also an item that is marked as somebody else's.
-- **From the world.** The player may take a thing that is the player's own, that belongs to a faction
-  the player is in, or that a friend in the owner faction allows. An allowed take removes the owner.
+- **From the world.** The player may take a thing that is the player's own, that belongs to a
+  faction the player is in, or that a friend in the owner faction allows. An allowed take removes
+  the owner.
 - **From a dead body.** It is never a theft. The item keeps its mark.
 - **An owned plant.** Harvesting is a theft. A plain ingredient gets the plant's owner as its mark
   and gives one report. A leveled harvest gives one report for each item, and no mark.
-- **By a follower.** The item gets no mark, and the player is charged. Another NPC that takes a thing
-  that is not its own keeps the mark, and no crime is reported.
+- **By a follower.** The item gets no mark, and the player is charged. Another NPC that takes a
+  thing that is not its own keeps the mark, and no crime is reported.
 
 A loaded victim that sees a theft can warn the player instead of adding a bounty, when the player is
 in no scene. That happens at most twice in one game. A second theft on the same day is a full crime
@@ -84,14 +85,19 @@ faction the NPC is in at that moment. The **lowest** friendly rank present in th
 So a faction with one Friend and one Lover allows 25 gold. An item worth more is theft as before.
 
 For a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of `Skyrim.esm`
-that says Friend or higher counts, and so does a change by a script. No record means acquaintance, 0.
-For a thing owned by an NPC, friendship does not help: taking it is theft.
+that says Friend or higher counts, and so does a change by a script. No record means acquaintance,
+0. For a thing owned by an NPC, friendship does not help: taking it is theft.
 
 Becoming friends does not forgive an earlier theft. Nothing is rewritten when a rank changes, and no
 bounty goes. But the game tests "stolen" each time it shows an item
 ([owners of a copy](../items/item-copies.md#owners)). So once a friend in the owning faction covers
 the value, the copies of that faction stop showing as stolen. They keep the owner mark, and show as
 stolen again when the friendship is lost.
+
+### A jail escape
+
+An escape is only a price that is added to the bounty. The game makes no crime for it, so no witness
+reports it, and no guard [takes it](reports.md#the-crimes-a-guard-takes).
 
 ## Which crime faction answers for a place
 
@@ -164,9 +170,9 @@ default: the game never reads `iCrimeGoldWerewolf`, so the price stays the one i
 
 A theft costs at least 1 gold when the multiplier is not 0. A `CRVA` that is too short to hold a
 value gives 0 for it. So a 12-byte `CRVA` has a steal multiplier of 0, and a theft costs 0. Such a
-faction also cannot be chosen as the faction of a witness that charges a theft. A faction with no `CRVA`
-charges 0 for every crime, a pickpocket too, but the crime is still counted. Such a faction still
-arrests and attacks on sight. In vanilla only `MS08AlikrFaction` has no `CRVA`.
+faction also cannot be chosen as the faction of a witness that charges a theft. A faction with no
+`CRVA` charges 0 for every crime, a pickpocket too, but the crime is still counted. Such a faction
+still arrests and attacks on sight. In vanilla only `MS08AlikrFaction` has no `CRVA`.
 
 Faction flags control the charge. `trackCrime` must be set. The ignore bit for the crime
 (`ignoreStealing`, `ignoreAssault`, `ignoreMurder`, `ignoreTrespass`) must be clear. A faction
@@ -326,8 +332,8 @@ cannot wait or sleep there. It has no timer, and it goes in one of these ways:
 - The warning package ends.
 - The last owner in the cell leaves it. The owner's doors are locked and the mark goes. An owner is
   an NPC that owns the cell, or that is in the cell's owner list.
-- An owned load door of the cell is locked or unlocked by its owner, or by a script or the console as
-  the owner. This clears both cells of the door.
+- An owned load door of the cell is locked or unlocked by its owner, or by a script or the console
+  as the owner. This clears both cells of the door.
 
 An owner that still sees a stranger unlocks the doors first and sets the mark after that. So the
 mark stays until the stranger is gone.
