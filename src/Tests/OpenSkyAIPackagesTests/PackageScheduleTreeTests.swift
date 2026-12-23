@@ -52,17 +52,18 @@ struct PackageScheduleTreeTests {
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "GoToWork")
     }
 
-    /// A kind without a known rule fails, and its tree starts again.
-    @Test func aWalkThatGaveUpStartsAgainAfterTheWait() throws {
+    /// The actor stands in its area, so its idle time runs out first.
+    @Test func aWanderThatGaveUpWalksToANewPoint() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x615)
+        world.feet = FakePackageWorld.place
+        world.placeRadius = 500
         coordinator.advance()
         coordinator.movementSettled(actor: Self.guardKey, reason: .giveUp)
-        coordinator.advance(by: 4)
+        coordinator.advance(by: 0.5)
         #expect(world.moves.count == 1)
-        coordinator.advance(by: 7)
-        coordinator.advance(by: 0.1)
+        coordinator.advance(by: 0.6)
         #expect(world.moves.count == 2)
-        #expect(coordinator.failedWalkSeconds.isEmpty)
+        #expect(world.moves.first != world.moves.last)
     }
 
     @Test func treesStartedInOneAdvanceShareOneConditionContext() throws {

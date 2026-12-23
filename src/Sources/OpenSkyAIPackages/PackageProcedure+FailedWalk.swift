@@ -2,6 +2,7 @@
 // (docs/skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
 
 import OpenSkyWorldInterface
+import simd
 
 nonisolated extension PackageProcedureMachine {
     /// The length of the game's blocked wait, in game hours.
@@ -13,7 +14,7 @@ nonisolated extension PackageProcedureMachine {
     /// not known fails.
     var stateAfterFailedWalk: PackageProcedureState {
         switch kind {
-        case .travel, .sleep, .sit:
+        case .travel, .sleep, .sit, .wander:
             .blocked(untilHours: nil)
         case .escort:
             .waiting
@@ -33,6 +34,19 @@ nonisolated extension PackageProcedureMachine {
             return true
         }
         return false
+    }
+
+    /// A Wander inside its area picks a new point when its idle time runs out. Outside it asks
+    /// for the same walk again.
+    mutating func wanderAfterFailedWalk(feet: SIMD3<Float>?) -> [PackageProcedureCommand] {
+        let isInside = feet.map {
+            !place.isElsewhere && simd_length(SIMD2($0.x - center.x, $0.y - center.y)) <= radius
+        } ?? true
+        guard !isInside, let lastGoal else {
+            state = .idleStop(secondsRemaining: Self.wanderIdleSeconds)
+            return []
+        }
+        return move(to: lastGoal)
     }
 
     /// Ends the blocked wait. The walk goes to where the target is now.
