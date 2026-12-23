@@ -11,6 +11,7 @@ nonisolated public final class FakeFaceMorphPort: FaceMorphPort {
     public var showEmotionCalls: [ShowEmotionCall] = []
     public var setSceneEmotionCalls: [SetSceneEmotionCall] = []
     public var tickCalls: [Float] = []
+    public var tickInMenuCalls: [(actor: FormID, seconds: Float)] = []
 
     public init() {}
 }
@@ -84,5 +85,9 @@ nonisolated extension FakeFaceMorphPort {
 
     public func tick(now: Float) {
         tickCalls.append(now)
+    }
+
+    public func tickInMenu(_ actor: FormID, seconds: Float) {
+        tickInMenuCalls.append((actor: actor, seconds: seconds))
     }
 }

@@ -20,8 +20,10 @@ struct RaceMenuCameraTests {
         #expect(near((flat * flat).sum().squareRoot(), 56.25))
         #expect(near(pose.eye.z, 116))
         #expect(pose.eye.x > 0)
-        // Looks back at the player, turned the extra 10 degrees.
-        #expect(near(pose.yaw, .pi - 10 * .pi / 180))
+        // Stands straight in front, looks back, then turns 10 degrees counter-clockwise, so
+        // the player sits right of the centre.
+        #expect(near(pose.eye.y, 0))
+        #expect(near(pose.yaw, .pi + 10 * .pi / 180))
         // The aim lands above the middle of the screen, so the view tilts down.
         #expect(pose.pitch < 0)
     }
@@ -77,5 +79,34 @@ struct RaceMenuCameraTests {
         #expect(focus.fixedPose == shot)
         #expect(focus.headPosition == shot.lookAt)
         #expect(focus.viewpoint == nil)
+    }
+
+    /// A tab change glides 1 s, and a reloaded model snaps the camera to its framing.
+    @Test func aShotGlidesBetweenFramingsAndSnapsAfterAReload() {
+        let player = RaceMenuCamera.Pose(eye: SIMD3(-100, 0, 120), yaw: 0, pitch: 0)
+        var shot = RaceMenuShot(from: player, framing: .face, modelReloads: 0, at: 0)
+        let face = RaceMenuCamera.pose(.face, subject: subject)
+        let body = RaceMenuCamera.pose(.body, subject: subject)
+        shot.show(.face, of: subject, modelReloads: 0, at: 0)
+        #expect(shot.lastPose == player)
+        shot.show(.face, of: subject, modelReloads: 0, at: 1)
+        #expect(near(shot.lastPose.eye.x, face.eye.x))
+        shot.show(.body, of: subject, modelReloads: 0, at: 2)
+        #expect(near(shot.lastPose.eye.x, face.eye.x), "the glide starts where the camera is")
+        shot.show(.body, of: subject, modelReloads: 1, at: 2.1)
+        #expect(shot.lastPose == body, "no glide after a reload")
+        #expect(shot.facingYaw == 0)
+    }
+
+    @Test func aShotGoesBackToTheStoredPoseIn1Second() {
+        let player = RaceMenuCamera.Pose(eye: SIMD3(-100, 0, 120), yaw: 0, pitch: 0)
+        var shot = RaceMenuShot(from: player, framing: .body, modelReloads: 0, at: 0)
+        shot.show(.body, of: subject, modelReloads: 0, at: 1)
+        let start = shot.lastPose
+        #expect(shot.goBack(to: player, at: 5) == true)
+        #expect(near(shot.lastPose.eye.x, start.eye.x))
+        #expect(shot.goBack(to: player, at: 5.5) == true)
+        #expect(near(shot.lastPose.eye.x, (start.eye.x + player.eye.x) / 2, 0.1))
+        #expect(shot.goBack(to: player, at: 6) == false)
     }
 }

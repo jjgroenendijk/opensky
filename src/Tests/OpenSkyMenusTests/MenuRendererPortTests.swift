@@ -21,11 +21,13 @@ final class ImmediateMovies: MenuMovieLoading {
         true
     }
 
-    init() throws {
-        scene = try SWFMovieScene(
+    init(nameCharacters: String? = nil) throws {
+        var scene = try SWFMovieScene(
             movie: SWFDisplayFixture
                 .movie(tags: [SWFDisplayFixture.showFrameTag])
         )
+        scene.validNameCharacters = nameCharacters
+        self.scene = scene
     }
 
     func request(

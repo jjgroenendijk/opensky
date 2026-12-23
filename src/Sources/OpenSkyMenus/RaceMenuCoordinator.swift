@@ -67,6 +67,10 @@ public final class RaceMenuCoordinator {
     public internal(set) var isAskingDone = false
     /// The name field waits for the race menu movie to be on screen again.
     var namesFieldPending = false
+    /// The menu is confirmed and fades out; it closes when the camera is back.
+    public internal(set) var isClosing = false
+    /// How often a race or sex change reloaded the player's model since the menu opened.
+    public internal(set) var modelReloads = 0
     /// The face shot, or the whole body after the movie's `ZoomPC(false)`.
     public internal(set) var isZoomedIn = true
     public internal(set) var lastResult: String?
@@ -137,6 +141,8 @@ public final class RaceMenuCoordinator {
         isEditingName = false
         isNamingToFinish = false
         isAskingDone = false
+        isClosing = false
+        modelReloads = 0
         // The limited menu opens on the body framing.
         isZoomedIn = !limited
         menuMode.inputConsumer = world.menuInputConsumer
@@ -148,6 +154,7 @@ public final class RaceMenuCoordinator {
     }
 
     public func route(_ event: MenuInputEvent) {
+        guard !isClosing else { return }
         if isNamingToFinish {
             routeFinishingName(event)
             return
@@ -235,6 +242,7 @@ public final class RaceMenuCoordinator {
         isEditingName = false
         isNamingToFinish = false
         isAskingDone = false
+        isClosing = false
         menuMode.dismiss(Self.identifier)
         world?.applyPlayerIdentity(model.identity)
         world?.putBackAfterRaceMenu(takenOff)
@@ -288,7 +296,8 @@ public final class RaceMenuCoordinator {
                 isLoaded: movieLoaded,
                 error: movieError
             ),
-            doneStep: isAskingDone ? "question" : isNamingToFinish ? "name" : nil
+            doneStep: isAskingDone ? "question" : isNamingToFinish ? "name"
+                : isClosing ? "closing" : nil
         )
     }
 }
