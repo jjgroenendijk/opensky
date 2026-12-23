@@ -1,6 +1,6 @@
 // Shape-level hits, as Flash routes the mouse and as `hitTest(x, y, true)` tests: a
-// shape on its fill and stroke triangles, a clip through any visible child. Text and
-// buttons keep their box.
+// shape on its fill and stroke triangles, a clip through any visible child, a button
+// through its HitTest records, and text on its box.
 
 import Foundation
 import simd
@@ -61,8 +61,8 @@ extension SWFMovieRuntime {
             case .staticText, .editText:
                 return owner.containsLocally(node, localPoint: localPoint)
             case .clip:
-                if node.isButton {
-                    return owner.containsLocally(node, localPoint: localPoint)
+                if node.isButton, let button = node.characterId {
+                    return owner.movie.hits(button, at: localPoint, meshes: hitMeshes)
                 }
                 guard remainingDepth > 0 else {
                     return false
