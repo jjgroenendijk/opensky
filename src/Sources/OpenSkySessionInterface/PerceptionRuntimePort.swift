@@ -13,6 +13,9 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// As `detects`, but a value of 0 is enough.
     func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
+    /// How long ago `observer` last detected an NPC `target`: 0 while it does, and infinity
+    /// when it did not lately. Nil until the check this asks for has run.
+    func secondsSinceDetected(_ target: ReferenceKey, by observer: ReferenceKey) -> Float?
     /// The pairs that wait for a check.
     var askedActorPairs: Set<DetectionPairKey> { get }
     var settings: DetectionSettings { get }

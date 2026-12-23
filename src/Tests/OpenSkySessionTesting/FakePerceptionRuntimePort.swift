@@ -18,6 +18,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var detectsResult = false
     public var noticesCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var noticesResult = false
+    public var secondsSinceDetectedCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var secondsSinceDetectedResult: Float?
     public var askedActorPairs: Set<DetectionPairKey> = []
     public var settingsValue: DetectionSettings?
     public var stateCalls: [(observer: ReferenceKey, target: ReferenceKey)] = []
@@ -83,6 +85,11 @@ nonisolated extension FakePerceptionRuntimePort {
     public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
         noticesCalls.append((target: target, observer: observer))
         return noticesResult
+    }
+
+    public func secondsSinceDetected(_ target: ReferenceKey, by observer: ReferenceKey) -> Float? {
+        secondsSinceDetectedCalls.append((target: target, observer: observer))
+        return secondsSinceDetectedResult
     }
 
     public var settings: DetectionSettings {

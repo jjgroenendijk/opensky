@@ -109,6 +109,7 @@ extension InventoryPickpocketAdapter {
 
     public func revealPlayer(to observer: ReferenceKey) {
         game.perception.runtime?.reveal(.player, to: observer)
+        game.perception.runtime?.reveal(observer, to: .player)
     }
 
     public func applyPlacedPoison(_ poison: FormID, on target: ReferenceKey) -> Bool {

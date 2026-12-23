@@ -64,4 +64,38 @@ struct PerceptionActorRecordsTests {
         advance(seconds: 2.5)
         #expect(runtime.askedActorPairs.isEmpty)
     }
+
+    @Test func theTimeSinceTheLastDetectionNeedsACheckThatRan() {
+        #expect(runtime.secondsSinceDetected(other, by: watcher) == nil)
+        advance(seconds: 0.5)
+        #expect(runtime.secondsSinceDetected(other, by: watcher) == 0)
+
+        world.targets = [PerceptionTarget(key: other, feet: SIMD3(100_000, 0, 0))]
+        advance(seconds: 1.5)
+        _ = runtime.secondsSinceDetected(other, by: watcher)
+        advance(seconds: 0.5)
+        let lost = runtime.secondsSinceDetected(other, by: watcher) ?? 0
+        #expect(lost > 1 && lost < 3)
+    }
+
+    @Test func anActorNeverSeenWasNotDetectedLately() {
+        world.targets = [PerceptionTarget(key: other, feet: SIMD3(100_000, 0, 0))]
+        _ = runtime.secondsSinceDetected(other, by: watcher)
+        advance(seconds: 0.5)
+        #expect(runtime.secondsSinceDetected(other, by: watcher) == .infinity)
+    }
+
+    /// No pass checks what the player detects, so the answer lasts as long as a record.
+    @Test func aRevealToThePlayerAnswersForTwoSeconds() {
+        advance(seconds: 0.5)
+        #expect(runtime.resolution().pair(observer: .player, target: watcher) == nil)
+        runtime.reveal(watcher, to: .player)
+        #expect(runtime.detects(watcher, by: .player))
+        #expect(runtime.resolution().pair(observer: .player, target: watcher)?.isDetected == true)
+        advance(seconds: 1.5)
+        #expect(runtime.resolution().pair(observer: .player, target: watcher)?.isDetected == true)
+        advance(seconds: 1)
+        #expect(runtime.resolution().pair(observer: .player, target: watcher) == nil)
+        #expect(!runtime.detects(watcher, by: .player))
+    }
 }
