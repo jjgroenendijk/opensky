@@ -11,7 +11,9 @@ extension Renderer {
     /// `deltaTime`.
     public func updateAnimations(deltaTime: Float, frameTime: Float? = nil) {
         animationTime += max(deltaTime, 0)
-        treeClock.advance(worldTime: deltaTime, frameTime: frameTime ?? deltaTime)
+        if !frameInput.isSceneComplex {
+            treeClock.advance(worldTime: deltaTime, frameTime: frameTime ?? deltaTime)
+        }
         skyClouds?.drift.advance(
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )

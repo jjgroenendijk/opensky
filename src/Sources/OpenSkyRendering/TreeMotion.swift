@@ -3,6 +3,9 @@
 
 public import OpenSkyFormatsESM
 
+/// `DrawUniforms.treeBoneAmplitude` and `treeBoneFrequency` of one draw.
+public typealias TreeBoneUniforms = (amplitude: SIMD4<Float>, frequency: SIMD4<Float>)
+
 nonisolated public struct TreeMotion: Equatable, Sendable {
     public var leafAmplitude: Float
     public var leafFrequency: Float
@@ -33,7 +36,7 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
     /// when the bones move. A tree whose amplitudes are all 0 keeps its bones still.
     public static func boneUniforms(
         _ motion: TreeMotion?, skinned: Bool
-    ) -> (amplitude: SIMD4<Float>, frequency: SIMD4<Float>) {
+    ) -> TreeBoneUniforms {
         guard skinned, let motion, motion.boneAmplitude != .zero else { return (.zero, .zero) }
         return (SIMD4(motion.boneAmplitude, 1), SIMD4(motion.boneFrequency, 0))
     }

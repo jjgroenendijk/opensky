@@ -31,6 +31,9 @@ node tree: the nearest node above it that is also a bone of the skin. OpenSky's 
   0 to 1.5 ms, and stands still on the others. The trees cost no CPU time, because the GPU turns
   the bones, so the budget never runs out part way through the trees.
 
+The shadow pass turns the bones with the same clock, so a shadow moves with its branch. In a
+[complex scene](../../skyrim/formats/body-parts.md#blood-around-a-hit) the clock stands still.
+
 The motion vectors for upscaling turn the bones and move the leaves with last frame's tree clock,
 so a swaying branch carries its own motion.
 
