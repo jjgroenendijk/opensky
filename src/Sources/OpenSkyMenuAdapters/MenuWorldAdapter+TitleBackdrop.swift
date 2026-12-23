@@ -36,10 +36,14 @@ final class MenuTitleBackdrop {
         self.game = game
     }
 
+    /// The scene ends when the load starts, so a loading screen that already covers the
+    /// view keeps its own scene.
     func showTitleBackdrop(_ shown: Bool) {
         isWanted = shown
         isPlaced = false
-        guard let renderer = game.renderer else { return }
+        guard let renderer = game.renderer, shown || !game.loadingScreens.isCovering else {
+            return
+        }
         place(shown ? backdrop(renderer: renderer) : nil, renderer: renderer)
     }
 

@@ -76,6 +76,28 @@ struct TitleMenuLoadBridgeTests {
         #expect(calls == ["onFillCharacterListComplete(1)", "onSaveLoadBatchComplete(3)"])
     }
 
+    /// Continue needs a save of the game's own; Load also takes an imported one.
+    @Test func afterADeleteTheMovieHearsWhichRowsAreLeft() throws {
+        let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
+        var calls: [[AS2Value]] = []
+        AS2Runtime.method(
+            runtime.runtime, on: runtime.root.object, name: "OnDeleteSaveUISanityCheck"
+        ) { context in
+            calls.append(context.arguments)
+            return .undefined
+        }
+        let imported = SaveSlotRow(
+            slot: "I", title: "I", detail: "", savedAt: Date(), isImport: true
+        )
+        TitleMenuLoadBridge.publishSavesLeft(Self.rows, runtime: runtime)
+        TitleMenuLoadBridge.publishSavesLeft([imported], runtime: runtime)
+        TitleMenuLoadBridge.publishSavesLeft([], runtime: runtime)
+        #expect(calls == [
+            [.boolean(true), .boolean(true)], [.boolean(false), .boolean(true)],
+            [.boolean(false), .boolean(false)]
+        ])
+    }
+
     @Test func thePictureScalesToTheSlotAndFallsBackToGrey() {
         let red = SaveSlotPicture(width: 2, height: 1, rgba: Data([255, 0, 0, 255, 0, 0, 255, 255]))
         let scaled = [UInt8](TitleMenuLoadBridge.screenshotPixels(red))

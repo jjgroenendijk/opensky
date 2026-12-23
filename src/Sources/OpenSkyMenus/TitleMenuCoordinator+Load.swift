@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsSWF
+import OpenSkyGameData
 import OpenSkyMenusInterface
 import OpenSkyRendering
 
@@ -84,7 +85,7 @@ extension TitleMenuCoordinator {
             guard let row = loadListRow(index) else { return }
             load(row.slot)
         case .delete:
-            lastResult = "Delete: use the System menu"
+            deleteFromMovie(index: index)
         case .back, .stopLoading:
             break
         }
@@ -92,5 +93,40 @@ extension TitleMenuCoordinator {
 
     private func loadListRow(_ index: Int?) -> SaveSlotRow? {
         index.flatMap { loadListRows.indices.contains($0) ? loadListRows[$0] : nil }
+    }
+
+    /// The movie asked its own question and took the row out of its list, so the rows
+    /// kept here lose it too. An import is a Skyrim save, which is never deleted.
+    private func deleteFromMovie(index: Int?) {
+        guard let row = loadListRow(index) else { return }
+        loadListRows.removeAll { $0.slot == row.slot }
+        guard !row.isImport else { return }
+        deleteSave(slot: row.slot)
+    }
+
+    /// Deletes the save, then tells the movie which of Continue and Load are left.
+    func deleteSave(slot: String) {
+        guard let saves, deleteWork == nil else { return }
+        deleteWork = Task {
+            do {
+                try await saves.deleteSave(slot: slot)
+                let rows = await saves.refreshSaveRows()
+                self.loadPage?.replaceRows(rows)
+                self.publishSavesLeft(rows)
+                self.lastResult = saves.saveTexts.deleted
+            } catch {
+                self.lastResult = "Delete failed: \(error)"
+            }
+            self.deleteWork = nil
+        }
+    }
+
+    private func publishSavesLeft(_ rows: [SaveSlotRow]) {
+        guard movieLoaded, let renderer = world?.renderer else { return }
+        attempt {
+            try renderer.updateSWFRuntime {
+                TitleMenuLoadBridge.publishSavesLeft(rows, runtime: $0)
+            }
+        }
     }
 }

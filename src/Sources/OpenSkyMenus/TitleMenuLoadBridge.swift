@@ -127,6 +127,14 @@ nonisolated public enum TitleMenuLoadBridge: Sendable {
         runtime.callMovie("__set__selectedIndex", atPath: listPath, arguments: [.integer(0)])
     }
 
+    /// After a delete: `OnDeleteSaveUISanityCheck(hasRecentSave, canLoadGame)` takes the
+    /// Continue row away without a save to continue, and greys Load without any save.
+    static func publishSavesLeft(_ rows: [SaveSlotRow], runtime: SWFMovieRuntime) {
+        runtime.callMovie("OnDeleteSaveUISanityCheck", arguments: [
+            .boolean(rows.contains { !$0.isImport }), .boolean(!rows.isEmpty)
+        ])
+    }
+
     static func entry(index: Int, row: SaveSlotRow) -> [String: AS2Value] {
         let date = row.savedAt.formatted(date: .abbreviated, time: .shortened)
         return [
