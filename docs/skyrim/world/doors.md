@@ -27,8 +27,9 @@ door, and the [local map](../ui/local-map.md#door-markers) use the same steps:
 Neither the door's base name nor a name set on it by an alias or a script is ever in the prompt. An
 ordinary door does show that name: the set one, else the base name.
 
-The prompt is "Open", a new line, and the destination. For a locked door the player has no right to
-enter, it is "Unlock", the destination, and the lock level. An inaccessible door shows no prompt.
+The prompt is "Open", a new line, and the destination, also when the load door stands open. An
+ordinary door shows "Close" while it is open or opening. For a locked door the player has no right
+to enter, it is "Unlock", the destination, and the lock level. An inaccessible door shows no prompt.
 
 The door's own names still decide whether it works:
 
@@ -70,7 +71,27 @@ player input is dropped, so the player cannot use the door again during the fade
 The wait has no time-out. When the "Open" sequence never ends, there is no fade and no move.
 Examples are a sequence that loops, and a door that is disabled or unloaded while it opens.
 
-A load door that is already open only closes when it is used. It moves nobody.
+### The open state of a load door
+
+| Moment of a normal use | `GetOpenState` | In a save |
+| --- | --- | --- |
+| Before the use | 3, closed | Closed |
+| While it opens | 2, opening | Open |
+| From the start of the closing | 4, closing | Closed |
+| After it | 3, closed | Closed |
+
+`GetOpenState` also gives 1 for an open door and 0 for something that is not a door.
+
+A script's `SetOpen` acts only when the state differs. It plays the door's animation and never
+starts the fade or a move. The door then stays open, and most likely a save keeps it open.
+
+When the player uses a load door that is already open, it only closes, and the player does not move.
+The lock is tested first, as for any use. The door's open sound plays, with the "Close" animation
+and its own sounds, and `OnClose` comes at the end of the animation. It is no crime. An NPC that
+uses an open load door closes it too, but [goes through](../ai/npc-door-travel.md#at-the-door).
+
+Example: a script opens a load door with `SetOpen`. The prompt still says "Open". The first use by
+the player closes the door, and the second one opens it and moves the player.
 
 Of 221 vanilla door models, 183 have both sequences. All of those play once, typically in 0.6 to
 1.33 s. The other 38 fade at once: 33 have no animation, 4 have only a behaviour graph, and 1 has a
@@ -129,7 +150,8 @@ so the visible doors cannot be used. Both automatic doors have the enable parent
 (`dunCGPostMajorClutterMarker`) with the opposite flag, so they go away when the marker is enabled
 after the quest.
 
-An NPC uses an automatic door at 250 units and fades out within 150 units of it, on its own path
+An NPC with an automatic door on its path fades out from 150 units before it and uses the door when
+it arrives
 ([NPC door travel](../ai/npc-door-travel.md#at-the-door)). A loaded NPC that goes through any door
 fades its body out over 0.5 s, then moves. An NPC that is not loaded moves at once. A door with
 the `FNAM` "Minimal Use" flag (0x08) is left out of an NPC's path when another way exists. The
