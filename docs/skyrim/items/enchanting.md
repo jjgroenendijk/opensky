@@ -99,8 +99,9 @@ within 1 and the maximum. When the maximum changes, the chosen value jumps to th
 
 The soul's share is its value over a grand soul's 3000. For apparel the magnitude is the maximum
 times that share, at least 1. For a weapon the soul does not change the slider; it only gives the
-charge. Before a gem is chosen, the menu previews with the largest soul among the listed gems. The
-UESP rule that a tiny soul lowers a weapon's maximum was not found in the game program.
+charge. Before a gem is chosen, the menu previews with the largest soul among the listed gems. These
+are all carried gems that hold a soul, whichever list is open. A highlighted gem does not count as
+chosen. UESP says that a tiny soul lowers a weapon's maximum; the game has no such rule.
 
 Charge and uses:
 
@@ -109,6 +110,8 @@ total charge = soul value, through Mod Soul Gem Enchanting, at least 0
 per use      = 3 x (sum of base cost x chosen / maximum)^1.1 x (1 - sqrt(skill / 200))
 uses shown   = floor(total charge / per use)
 ```
+
+The number of uses prints only while the slider is open.
 
 The base cost is the `ENIT` cost under the manual cost flag, else the sum of the effect costs, then
 Mod Spell Cost. The cost follows the chosen share of the maximum, so a perk that raises the maximum
@@ -121,6 +124,11 @@ The made item's gold value:
 apparel: item value + enchantment cost, rounded half up
 weapon:  item value + 0.12 x charge + 8 x enchantment cost, fraction dropped
 ```
+
+The item value is the record's value with [tempering](barter.md) and without any enchantment. The
+enchantment cost is the stored per-use cost, for apparel too, so its fraction is dropped already.
+Example: at Enchanting 15, apparel of 100 gold with a base cost of 11.33 and a grand soul is worth
+`100 + 31 = 131`.
 
 Example: a 25 gold sword, Fire Damage with base magnitude 10, Enchanting 15, no perks, a grand
 soul. The base cost is `0.9 x 10^1.1 = 11.33`. The maximum is 10, so the slider runs 1 to 10 in
