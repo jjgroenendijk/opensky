@@ -143,7 +143,9 @@ change fragment runs, a walk it started stops, and the new tree starts with its 
 A scene or alias package wins over the schedule while it holds the actor. When it lets go, the
 schedule picks again and the new tree starts from its root.
 
-The actor's own tree waits, and a new one starts after the wait:
+The actor's own tree waits, and a new one starts after the wait. An Acquire is the exception: after
+a fight it goes on with the same item
+([taking](../../skyrim/ai/find-procedure.md#taking-what-it-found)). The tree waits:
 
 - while a conversation or an arrest holds the actor,
 - while the actor fights. In combat a combat package normally replaces the chosen package. A

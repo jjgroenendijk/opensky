@@ -124,7 +124,7 @@ struct AcquireProcedureTests {
         var killer = Self.machine([Self.held(.carried)], rules: .init(kills: true))
         #expect(killer.start() == [.act(.attack(Self.holder))])
         #expect(killer.handle(.acted(.done)).isEmpty)
-        #expect(killer.state == .waiting, "the fight replaces the package")
+        #expect(killer.handle(.tick(0)) == [.act(.attack(Self.holder))], "no wait, no time limit")
         var honest = Self.machine([Self.held(.owned)])
         #expect(honest.start().isEmpty)
         #expect(honest.state == .failed)

@@ -460,12 +460,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .rewalking(point):
             return move(to: point)
         case .waiting:
-            guard let left = timer else { return [] }
-            timer = left - delta
-            if left - delta <= 0 {
-                state = .complete
-            }
-            return []
+            return handleWait(delta)
         default:
             return []
         }

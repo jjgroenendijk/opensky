@@ -70,10 +70,21 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
         inputs.ownEnergy = leaf.kind == .sandbox ? world.packageActorEnergy(actor) : nil
         var result = inputs.build(resolver: self)
         result.setup.guardWarnings = guardWarnings
+        result.setup.finds = result.setup.finds.map(current)
         result.setup.startsElsewhere = !SceneSpace.match(
             result.setup.placeSpace, world.packageActorSpace(actor)
         )
         return result
+    }
+
+    /// A holder that died since the Find is a body the actor may search.
+    private func current(_ find: PackageFind) -> PackageFind {
+        var find = find
+        let isOnActor = find.place == .carried || find.place == .worn
+        if isOnActor, world.packageActorActivity(find.reference) == .dead {
+            find.place = .openHolder
+        }
+        return find
     }
 
     func senses(watching watched: ReferenceKey) -> PackageSenses? {

@@ -73,7 +73,8 @@ extension PackageCoordinator {
         }
         leaveExecution(of: actor)
         let fromSchedule = runtime.hold(for: actor) == nil
-        let kept = offscreen.release(actor, package: current.package.formID)
+        let paused = resumedSteps(of: actor, package: current.package.formID)
+        let kept = offscreen.release(actor, package: current.package.formID) ?? paused
         var execution = kept ?? PackageOverrideExecution(
             package: current, fromSchedule: fromSchedule, speeds: settings.speeds
         )
@@ -162,7 +163,13 @@ extension PackageCoordinator {
         } else {
             world?.unseatPackageActor(actor, from: execution.seat)
         }
-        if let package = attempt({ try store?.resolve(execution.package).package }) {
+        if !pausesSteps(of: actor, execution) {
+            reportChange(of: execution.package, actor: actor)
+        }
+    }
+
+    func reportChange(of package: FormID, actor: ReferenceKey) {
+        if let package = attempt({ try store?.resolve(package).package }) {
             world?.reportProcedure(.change, actor: actor, package: package)
         }
     }

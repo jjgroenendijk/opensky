@@ -287,6 +287,18 @@ nonisolated extension PackageProcedureMachine {
         return [.pace(gait)] + move(to: target)
     }
 
+    mutating func handleWait(_ delta: Float) -> [PackageProcedureCommand] {
+        if kind == .acquire {
+            return acquire(from: targetIndex)
+        }
+        guard let left = timer else { return [] }
+        timer = left - delta
+        if left - delta <= 0 {
+            state = .complete
+        }
+        return []
+    }
+
     static func followGait(distance: Float, targetGait: LocomotionGait?) -> LocomotionGait? {
         switch targetGait {
         case .sneak: .sneak
