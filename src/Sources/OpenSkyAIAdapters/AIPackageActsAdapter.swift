@@ -28,7 +28,6 @@ public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var headTracking: any HeadTrackingPort { get }
     var inventory: any InventoryPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
-    var packages: any PackagePort { get }
     var scripts: any ScriptPort { get }
     var storyWorld: any StoryWorldPort { get }
     var streamer: any CellStreamerPort { get }
@@ -142,12 +141,6 @@ extension AIPackageActsAdapter {
     public static let drawWeaponEvent = "WeapEquip"
     public static let sheatheWeaponEvent = "Unequip"
 
-    /// An actor whose combat override package runs is held out of the fight, so it
-    /// still counts as fighting while it stays hostile.
-    public func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
-        Situations(game: game).packageSituations(of: actors)
-    }
-
     public func say(
         _ topic: FormID?, speaker: ReferenceKey, to target: ReferenceKey?
     ) -> PackageActionResult {
@@ -246,28 +239,5 @@ extension AIPackageActsAdapter.Speech {
         game.streamer.releaseActorFacing(guardKey)
         game.headTracking.clearLook(.exact, for: guardKey)
         return .done
-    }
-}
-
-extension AIPackageActsAdapter {
-    /// What each package actor's surroundings hold: the dead, and those who fight.
-    struct Situations {
-        let game: any AIPackageActsHost
-
-        /// An actor whose combat override package runs is held out of the fight, so it
-        /// still counts as fighting while it stays hostile.
-        func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
-            let loop = game.combat.loop
-            let observations = game.actorWorld.combatActors().map { actor in
-                let engaged = loop?.phase(of: actor.key)?.isEngaged == true
-                let held = game.packages.runtime?.source(for: actor.key) == .situation(.combat)
-                    && game.combat.combatHostility(of: actor.key) == .hostile
-                return PackageSituationObservation(
-                    key: actor.key, position: actor.feet, isDead: actor.isDead,
-                    isFighting: !actor.isDead && (engaged || held)
-                )
-            }
-            return PackageSituationScan.situations(of: actors, observations: observations)
-        }
     }
 }

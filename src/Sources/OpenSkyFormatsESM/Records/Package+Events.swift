@@ -5,6 +5,10 @@ import Foundation
 public import OpenSkyFormatsCore
 
 nonisolated extension Package {
+    /// `PKDT` interrupt flags (docs/skyrim/formats/packages.md): observe combat, greet corpse.
+    public static let watchesFightsFlag: UInt16 = 0x04
+    public static let greetsCorpsesFlag: UInt16 = 0x08
+
     public enum EventKind: Equatable, Sendable {
         case begin
         case end

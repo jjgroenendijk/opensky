@@ -36,14 +36,15 @@ nonisolated public struct PackageSituationObservation: Equatable, Sendable {
     }
 }
 
-/// Which situation each actor is in, from where the others stand. The radii are
-/// OpenSky's: the wiki names the behaviours but not their ranges.
+/// Which situation each actor is in, from where the others stand and whom it reacts to
+/// (docs/skyrim/dialogue/watching-and-bodies.md#override-packages).
 nonisolated public enum PackageSituationScan {
-    public static let spectatorRadius: Float = 2048
-    public static let deadBodyRadius: Float = 1024
+    public static let spectatorRadius: Float = 2000
+    public static let deadBodyRadius: Float = 400
 
     public static func situations(
-        of actors: [ReferenceKey], observations: [PackageSituationObservation]
+        of actors: [ReferenceKey], observations: [PackageSituationObservation],
+        reacts: (_ actor: ReferenceKey, _ other: ReferenceKey, PackageSituation) -> Bool
     ) -> [ReferenceKey: PackageSituation] {
         let byKey = Dictionary(
             observations.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first }
@@ -57,6 +58,7 @@ nonisolated public enum PackageSituationScan {
                 observations.contains(where: {
                     $0.key != actor && $0.isFighting && !$0.isDead
                         && simd_distance($0.position, seen.position) <= spectatorRadius
+                        && reacts(actor, $0.key, .spectator)
                 })
             {
                 result[actor] = .spectator
@@ -64,6 +66,7 @@ nonisolated public enum PackageSituationScan {
                 observations.contains(where: {
                     $0.key != actor && $0.isDead
                         && simd_distance($0.position, seen.position) <= deadBodyRadius
+                        && reacts(actor, $0.key, .observeDeadBody)
                 })
             {
                 result[actor] = .observeDeadBody

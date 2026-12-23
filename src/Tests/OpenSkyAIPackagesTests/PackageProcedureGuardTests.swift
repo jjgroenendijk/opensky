@@ -250,12 +250,16 @@ struct PackageProcedureGuardTests {
         let far = ReferenceKey.plugin(name: "skyrim.esm", objectID: 5)
         let observations = [
             observe(fighter, at: 0, fighting: true), observe(watcher, at: 1000),
-            observe(mourner, at: 9000), observe(body, at: 9500, dead: true),
+            observe(mourner, at: 9000), observe(body, at: 9300, dead: true),
             observe(far, at: 50000)
         ]
         let situations = PackageSituationScan.situations(
             of: [fighter, watcher, mourner, body, far], observations: observations
-        )
+        ) { _, _, _ in true }
         #expect(situations == [fighter: .combat, watcher: .spectator, mourner: .observeDeadBody])
+        let blind = PackageSituationScan.situations(
+            of: [fighter, watcher, mourner], observations: observations
+        ) { _, _, _ in false }
+        #expect(blind == [fighter: .combat])
     }
 }

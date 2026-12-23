@@ -133,6 +133,9 @@ extension StorySocialSearchAdapter {
             social.isMoving = game.streamer.isActorWalking(actor.key)
             social.posture = Self.posture(of: seats[actor.key])
             social.isChangingSeat = seatChangers.contains(actor.key)
+            if case let .situation(own) = game.packages.runtime?.source(for: actor.key) {
+                social.ownReaction = own
+            }
             social.startsDead = actor.isDead
                 && game.streamer.referenceEntry(key: actor.key)?.placedActor?.startsDead == true
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
