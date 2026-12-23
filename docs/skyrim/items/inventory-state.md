@@ -43,6 +43,11 @@ of a kind that can have no world object. An item whose record names no model sti
 - `EquipItem` gives the actor one copy first when it holds none. This is the one place an item is
   equipped "from nowhere". The wiki page says the game does the same, and the opening relies on
   it: stage 10 of `MQ101` removes all the player's items, then equips the prisoner clothes.
+- `EquipItem` on an item that is already worn changes only the lock. Otherwise it takes a plain copy
+  first, and then the first separate copy that is not worn. A plain copy has
+  [no script instance](../scripting/script-lifetime.md#stacks), so no script on the item hears
+  `OnEquipped`. The script log errors are "Cannot equip a None item" and "has no 3d and cannot be
+  equipped".
 - `RemoveAllItems` has [rules of its own](#what-removeallitems-does).
 
 ### What AddItem accepts
@@ -76,14 +81,17 @@ moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Che
 - A placed reference: the count becomes 1 with a warning. Only the stack that came from that
   reference goes. When the container has none, nothing happens.
 - A form list: up to `count` of each form in it.
-- A leveled item: from a container, up to `count` of what that same leveled entry put there, when the
-  container's record names the list. When the list made several types, only the last one found goes.
-  From an actor the call is refused.
-- A base form: plain stacks go first. A worn piece is unequipped.
+- A leveled item: from a container, up to `count` of what that same leveled entry put there, when
+  the container's record names the list. When the list made several types, only the last one found
+  goes. From an actor the call is refused.
+- A base form: plain copies go first. Then come the separate copies, the newest first. For the
+  player, a worn copy is passed over while there are enough other copies. Otherwise it is unequipped
+  and taken. A drop and a sale by a script or by code most likely use the same order. In a menu the
+  player picks the row.
 
-Items that move to another container keep their owner, enchantment, and quest item status. Gold keeps
-its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that the
-player's own base record owns loses its owner when it enters the player's inventory. Without
+Items that move to another container keep their owner, enchantment, and quest item status. Gold
+keeps its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that
+the player's own base record owns loses its owner when it enters the player's inventory. Without
 another container the items are destroyed.
 
 Nothing cleans the owners of the player's gold later. Gold [stolen from a
@@ -96,8 +104,8 @@ sent.
 
 ### What RemoveAllItems does
 
-It moves everything the holder has, worn outfit pieces too. Without a target the items are destroyed.
-These items stay:
+It moves everything the holder has, worn outfit pieces too. Without a target the items are
+destroyed. These items stay:
 
 - an item that is not playable;
 - a bound weapon that an NPC was given later;
@@ -126,8 +134,9 @@ cell loads again, it wears a new uniform, and the old one is still in the chest.
 | `AddItem` | One that can never be placed, such as a spell or a faction | Script log: "cannot be added to an object's inventory" |
 | `AddItem` | One that can be placed but is no item, such as a static | No message; a raw entry goes in. Inside a form list it is skipped |
 | `AddItem` | A placed reference whose base cannot be carried | Script log: "cannot be put into a container" |
-| `RemoveItem` | Any form that is no item | Script log: "is not a valid inventory item" |
-| Both | `None` | Script log: "Cannot add a None item to a container" |
+| `RemoveItem` | Any form that is no item | Script log: "is not a valid inventory item" or "is not a valid inventory item or form list" |
+| `RemoveItem` | `None` | Script log: "None is not a valid inventory item" |
+| `AddItem` | `None` | Script log: "Cannot add a None item to a container" |
 
 ### Outfits
 
@@ -147,11 +156,11 @@ An outfit puts a mark on each copy it makes. The mark names the outfit. `SetOutf
 
 Other actors with the same base use the new outfit when they next choose one.
 
-With `abSleepOutfit` set, the outfit is stored as the sleep outfit, and the same steps put its pieces
-on at once. The Creation
-Kit wiki says the Sleep Outfit field is "Not used" (<https://ck.uesp.net/wiki/Inventory_Tab>), and
-that the package flag that wore it "was removed from the final game"
-(<https://ck.uesp.net/wiki/Package_Flags>). A save still stores it (`CHANGE_NPC_SLEEP_OUTFIT`).
+With `abSleepOutfit` set, the outfit is stored as the sleep outfit, and the same steps put its
+pieces on at once. The Creation Kit wiki says the Sleep Outfit field is "Not used"
+(<https://ck.uesp.net/wiki/Inventory_Tab>), and that the package flag that wore it "was removed from
+the final game" (<https://ck.uesp.net/wiki/Package_Flags>). A save still stores it
+(`CHANGE_NPC_SLEEP_OUTFIT`).
 
 The default outfit goes back on the next time the game chooses the actor's gear. That choice takes
 everything off, puts the default outfit on, and then picks the other gear. It never picks the sleep

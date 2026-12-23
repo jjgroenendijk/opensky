@@ -14,8 +14,7 @@ to the backing variables named in the [PEX](pex.md) file.
 
 Sources:
 
-- [xEdit dev-4.1.6
-  `wbDefinitionsTES5.pas`](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.6/Core/wbDefinitionsTES5.pas),
+- [xEdit dev-4.1.6 `wbDefinitionsTES5.pas`](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.6/Core/wbDefinitionsTES5.pas),
   mainly `wbScriptPropertyObject`, `wbScriptEntry`, `wbVMAD`, and the five fragment variants.
 - [UESP, VMAD Field](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VMAD_Field), for
   the version-dependent flag bytes and when arrays exist.
@@ -91,16 +90,23 @@ Strings have no encoding marker. Vanilla names are ASCII.
 
 An item in a container has no reference, but its base scripts still run:
 
-- Each scripted stack in an inventory gets a unique number from 1 to 65535 and a script instance,
-  made from the base scripts. The items from the record of a container or an actor get one instance
-  per unit, and one `AddItem` makes one instance for all its units.
+- A scripted item in an inventory gets a number from 1 to 65535 and a script instance, made from the
+  base scripts. The game takes the lowest number that is free in that container, so two chests can
+  both have a number 1. The items from the record of a container or an actor get one instance per
+  unit. What one `AddItem` of several units makes is
+  [not settled](../scripting/script-lifetime.md#stacks).
+- A holder that was never loaded or opened has no numbers and no instances.
+- `self` has
+  [no real reference behind it](../scripting/script-lifetime.md#what-self-is-in-an-inventory),
+  except for an item from a persistent reference.
 - The instance moves with the item at a pick-up, between containers, and at a drop, and it keeps its
   state. The item gets a new number at each move to another holder. [Script instance
   lifetime](../scripting/script-lifetime.md#a-scripted-item) gives the events and what a split does.
 - `OnContainerChanged` goes to that instance, and to the world reference when there is one.
 - `OnItemAdded` and `OnItemRemoved` go to the containers.
 - `OnObjectEquipped` and `OnObjectUnequipped` go to the actor.
-- `OnEquipped` and `OnUnequipped`, with the actor as `akActor`, go to the item's instance.
+- `OnEquipped` and `OnUnequipped`, with the actor as `akActor`, go to the item's instance, and to
+  the placed reference behind it when there is one. `OnSell` goes to the item's instance only.
 
 A placed `LIGH` is an ordinary reference and gets `OnInit`, `OnLoad`, `OnUnload`,
 `OnCellAttach`, and `OnCellDetach`. A torch in an inventory follows the rules above. On the

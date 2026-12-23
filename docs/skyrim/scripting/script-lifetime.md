@@ -109,7 +109,8 @@ The variables go back to their defaults, the properties are set again, and `OnIn
 
 A scripted item has one instance, and the instance moves with it: from the reference in the world to
 the inventory, between holders, and back to a reference at a drop. Its variables, state, timers, and
-filters go with it.
+filters go with it. In an inventory the copy has a [number](../formats/vmad.md#inventory-items), and
+the instance belongs to that number.
 
 | Action | What happens, in order |
 | --- | --- |
@@ -123,16 +124,62 @@ filters go with it.
 A script on the item does not keep the item's reference alive after a pick-up. A running update
 timer does, and so does a script variable that holds the reference.
 
+- `AddItem` of a placed reference keeps the instance too. Its registrations and its line of sight
+  checks move along.
+- Tempering or enchanting most likely keeps the state, because only adding and removing change a
+  number.
+- Which copy a crafting recipe takes when it uses up an item is not known.
+- A save keeps the number on the item and the state of the instance.
+
+### When the instance is made
+
+The instance is made when the copy gets its number, and `OnInit` follows as for every new script.
+One step of the game gives a number to each single copy of a scripted item that has none. It runs
+when the inventory of a holder is first set up, and when the holder loads.
+
+| Case | Result |
+| --- | --- |
+| Contents of a record, leveled lists, merchant chests | All copies get numbers when the step runs for the holder |
+| The outfit of `SetOutfit`, and items given at death | The step runs right after |
+| `AddItem` of 1 | The copy gets its number at once |
+| `AddItem` of several | [Not settled](#stacks) |
+| A holder that was never loaded or opened | No numbers and no instances |
+
+When all numbers of a container are used, a new copy most likely gets none, so it has no instance of
+its own. No error text is known.
+
+### What self is in an inventory
+
+`self` is an `ObjectReference` that stands for "copy number N in container C".
+
+- Its variables, properties, own functions, and registrations work.
+- When the item came from a **persistent** placed reference, that reference still exists, hidden.
+  The `ObjectReference` functions work on it.
+- For every other item there is no reference. The call returns `None`, 0, or false, and the script
+  log says "Unable to call <function> - no native object bound to the script object, or object is of
+  incorrect type".
+
+Example: a ring that came by `AddItem(RingBase)` calls `self.GetBaseObject()` in `OnEquipped`. The
+result is `None`, and the log gets the line above.
+
 ### Stacks
 
 - The items from the record of a container or an actor get one stack and one instance per scripted
   unit.
-- One `AddItem` of several units makes one stack with one instance for all of them. A later
-  `AddItem` of the same base never joins that stack. It makes its own stack, with its own instance
-  and `OnInit`. Items without a script join as normal.
-- Units with different instances never join into one stack.
+- Units with different instances never join into one stack. Plain copies, with no number, stay in
+  the plain stack.
 
-What happens to a stack of several units with one instance:
+**`AddItem` of several units** is not settled. There are two accounts, and neither is confirmed in
+the running game:
+
+1. **One number.** The call makes one stack with one instance for all units. A later `AddItem` of
+   the same base never joins that stack. It makes its own stack, with its own instance and `OnInit`.
+2. **One number for each copy.** A stack never shares a number. `AddItem` of 5 makes one numbered
+   copy at once and four plain ones. The four get numbers of their own the next time the step above
+   runs. Only the copy that gets a number leaves the plain stack.
+
+Items without a script join as normal in both. By the first account, this happens to a stack of
+several units with one instance:
 
 | What happens | Who keeps the instance | The other units |
 | --- | --- | --- |
@@ -148,3 +195,5 @@ instance and `OnInit`.
 
 The game sets up the items from the record again when the holder's 3D loads, and it then counts a
 scripted stack as one unit. What this does to an `AddItem` stack of several units is not known.
+
+By the second account a plain copy has no instance, so nobody hears `OnEquipped` for it.
