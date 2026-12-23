@@ -1,8 +1,8 @@
 ---
 type: File Format
 title: SWF fonts and text
-description: DefineFont2/3, the font companion tags, DefineText and DefineEditText, glyph paths,
-  and the Scaleform fontconfig.txt mapping.
+description: DefineFont2/3, the font companion tags, DefineText and DefineEditText, the Scaleform
+  fontconfig.txt mapping, HTML text, kerning, made bold and italic, and how a glyph is drawn.
 tags: [format, swf, ui, font, text, scaleform]
 ---
 
@@ -139,9 +139,63 @@ kerning>`, `<b>`, and `<img>`.
   shows it, but not for the last `</p>`.
 - `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, and numeric entities such as `&#65;`
   decode to their characters. An unknown one stays as written.
-- `<img>` draws a bitmap in the line. It takes `src`, `id`, `width`, `height`, `vspace`,
-  `hspace`, and `align`.
+- `<img>` draws a bitmap in the line ([its place](../ui/as2-display-runtime.md#text)). It uses
+  `src`, `id`, `width`, `height`, and `vspace`, which moves the bitmap up or down. The game reads
+  `hspace` and `align` but never uses them.
 - Vanilla picks a bold font through `face`.
+
+### Kerning
+
+Kerning moves two neighbour letters closer together or further apart, by a value the font stores
+for that pair.
+
+- Each run of text has its own kerning setting. It is off by default, and a text field's own
+  definition does not turn it on. So without an attribute no pairs are used.
+- `kerning='1'`, or any whole number above 0, turns the pairs on. `kerning='0'` turns them off.
+- A `<font>` without the attribute keeps the setting of the text around it. So does a negative
+  number, or a value that is not a number.
+- The pair value times the font scale is added between the two letters, together with the letter
+  spacing. An image between two letters breaks the pair.
+
+## Made bold and italic
+
+For bold or italic text the game first looks for the font in that exact style. When that style is
+missing, it takes the plain style and changes the shapes:
+
+- Bold makes the outline wider, sideways only, by 0.055 × font size in total. That is 0.0275 × font
+  size on each side.
+- Italic slants the glyph by 0.28 radians, about 16 degrees. A point moves sideways by 0.2875 × its
+  height.
+
+Example: made bold at size 20 is 1.1 pixels wider, 0.55 on each side.
+
+## Drawing a glyph
+
+A glyph is drawn from a picture in the glyph cache or from its own shape. The size on screen
+decides. This size is the text height on the render target, measured at right angles to the
+baseline. A turn, a slant, or a sideways stretch does not change it.
+
+| Size on screen | Drawn from |
+| --- | --- |
+| Below 92 pixels | An upright picture in the cache, drawn with the text's full matrix |
+| 92 pixels or more | The glyph's shape, with the text's full matrix |
+
+So small text that is turned, slanted, or stretched is a turned, slanted, or stretched picture. The
+picture is as high as the glyph's own bounds at that size, rounded outward.
+
+There are two exceptions. Text with a blur, a shadow, or a glow always uses pictures, made smaller
+to fit. When the cache is full, a glyph is drawn from its shape. The cache is one texture of
+2048 × 2048 with 8 bits a pixel.
+
+The size of the picture depends on the text field's anti-aliasing setting:
+
+- Text set for readability uses a picture at the exact size, rounded to a whole pixel. It snaps to
+  whole pixels on the screen only when it is upright.
+- Other text takes its size plus a quarter, and rounds up to the next of these sizes: 2, 4, 6, 8,
+  12, 16, 18, 22, 26, 32, 36, 40, 45, 50, 56, 64, 72, 80, 90, 108, 128, 147, 168, 194, 222, 256. The
+  picture is then scaled to the real size.
+
+Example: other text 30 pixels high gives 37.5, so its picture is made at 40 and drawn smaller.
 
 ## Vanilla fonts and text
 

@@ -124,9 +124,10 @@ camera height is linear in `t`:
 
 - `ground` follows the land straight under the camera: the first hit of a ray cast down onto
   the LOD land, else the land height. Each frame it moves `clamp(4 * dt, 0, 1)` of the way to the
-  new reading, with `dt` the frame time capped at 0.033 s. When it changes, `t` changes the
-  other way, so the camera keeps its height. `t` does not go below 0, and it goes above 1 only
-  through this.
+  new reading, with `dt` the frame time capped at 0.033 s. At each opening it starts at the first
+  reading under the camera's start place, not at 0 and not at the last opening's value. When it
+  changes, `t` changes the other way, so the camera keeps its height. `t` does not go below 0, and
+  it goes above 1 only through this.
 - Each frame the zoom inputs are added up, and `t` drops by the sum times `fMapWorldZoomSpeed`.
   Zoom In counts as positive. Each input is already scaled by the real frame time, which runs
   while the game is paused:
@@ -169,9 +170,7 @@ frame time is capped at 0.033 s, so all turning is slower on longer frames.
 
 These inputs pan the map. Panning follows the yaw, so up is always up on the screen:
 
-- The mouse cursor at the edge of the screen. The sideways part grows from 0 at 90 % of the way from
-  the centre to the side edge, to full at the edge. The up and down part works only with the cursor
-  exactly at the top or bottom edge. The direction goes from the screen centre to the cursor.
+- The mouse cursor at the edge of the screen ([edge pan](#edge-pan)).
 - The left stick. It moves the cursor. The map pans only while the cursor is in the edge zone and
   the stick pushes outward. The direction and amount of the stick then set the pan.
 - The player's own forward, back, strafe left, and strafe right keys. Each held key adds 0.02 of
@@ -179,6 +178,32 @@ These inputs pan the map. Panning follows the yaw, so up is always up on the scr
 
 The total input of a frame is cut to a length of 1. The frame time of panning is not capped at
 0.033 s. The world map has no drag; only the local map has it.
+
+#### Edge pan
+
+The direction goes from the centre of the cursor area to the cursor, and is made 1 long. It is
+measured in screen units, the same on both axes. Each part of it is then multiplied by its own
+growth value:
+
+- **Sideways:** 0 at 90 % of the way from the centre to the side edge, rising in a straight line to
+  1 at the edge.
+- **Up and down:** 1 only when the cursor is exactly at the top or bottom edge. Everywhere else it
+  is 0, also between 90 % and the edge.
+
+The result is multiplied by the pan speed and the frame time.
+
+Example: the cursor is at the right edge, three quarters of the way up. The map pans only sideways.
+It pans slower than with the cursor at the middle of that edge, because the sideways part of the
+direction is below 1. On a 16:9 screen it is about 0.92.
+
+#### Cursor speed
+
+The cursor starts in the centre of the screen. It stays inside the screen minus the safe zone.
+
+- **Left stick:** 666.7 units a second at full stick on a screen 1280 wide. The speed scales with
+  the stick's value and with the screen width ÷ 1280. The cursor crosses half of the screen in about
+  0.96 s. In other menus the stick moves the cursor at half this speed, about 333 units a second.
+- **Mouse:** the mouse counts × the screen width ÷ 1280.
 
 ### Map clouds
 

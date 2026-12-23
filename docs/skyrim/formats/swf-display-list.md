@@ -2,7 +2,7 @@
 type: File Format
 title: SWF display list
 description: PlaceObject 1-3, RemoveObject, MATRIX and CXFORM, clip layers, DefineSprite,
-  FrameLabel, ExportAssets, ImportAssets, and the tags that load other movies.
+  FrameLabel, filters, blend modes, ExportAssets, ImportAssets, and loading other movies.
 tags: [format, swf, ui, scaleform]
 ---
 
@@ -60,6 +60,35 @@ size) (spec pp. 42-47).
 The flags byte of a drop shadow, MSB to LSB: `InnerShadow`, `Knockout`, `CompositeSource`, then
 `Passes` UB[5]. A glow has `InnerGlow`, `Knockout`, `CompositeSource`, and `Passes` the same way.
 `Angle` is in radians and the blur and distance in pixels.
+
+### Filters the game draws
+
+- The game draws blur, drop shadow, glow, bevel, and colour matrix. It does not draw gradient glow,
+  gradient bevel, or convolution.
+- Blur is drawn only when `BlurX` or `BlurY` is above 1.
+- An object keeps at most 4 filters.
+- `Passes` runs from 1 to 15, and 0 counts as 1.
+- Drop shadow, glow, and bevel follow the inner, knockout, and hide-object flags.
+- On a text field only blur, drop shadow, and glow work. The first shadow or glow is used. A glow
+  after a shadow adds only its colour and its blur size.
+
+## Blend modes
+
+A blend mode says how an object's colour mixes with the picture behind it.
+
+| `BlendMode` | Result in the game |
+| --- | --- |
+| Normal, layer | Normal alpha |
+| Multiply | Multiplies, with the source faded to white by its alpha |
+| Lighten | The larger value; the alpha does not weigh it |
+| Darken | The smaller value, with the source faded to white by its alpha |
+| Add | Background + source × alpha |
+| Subtract | Background − source × alpha |
+| Screen, difference, invert, overlay, hard light, or an unknown value | The same as normal |
+| Alpha, erase | Nothing is drawn |
+
+Example: a lighten object that is almost transparent still brightens the picture as much as an
+opaque one.
 
 ## Place rules
 
