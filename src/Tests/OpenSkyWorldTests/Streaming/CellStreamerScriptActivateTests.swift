@@ -3,7 +3,7 @@
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyWorld
+@testable import OpenSkyWorld
 import OpenSkyWorldFixtures
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
@@ -30,6 +30,20 @@ struct CellStreamerScriptActivateTests {
         #expect(events.isEmpty)
         #expect(streamer.residents.scriptActivate(target, defaultProcessingOnly: true))
         #expect(events == [true])
+    }
+
+    /// Only the use key reports a failed press, not a script.
+    @Test func aPressWithoutATargetFails() {
+        var failures: [ActivationRefusal?] = []
+        streamer.activationGate.onFailedPress = { failures.append($0?.refusal) }
+        streamer.residents.activateInteractionTarget()
+        #expect(failures == [nil])
+
+        streamer.activationGate.register(.lock) { _ in .locked(level: 25, key: nil) }
+        streamer.residents.activate(target)
+        #expect(failures.count == 1)
+        CellStreamer.Activation(streamer: streamer, isPress: true).activate(target)
+        #expect(failures == [nil, .locked(level: 25, key: nil)])
     }
 
     /// The perk choice menu belongs to the use key alone.

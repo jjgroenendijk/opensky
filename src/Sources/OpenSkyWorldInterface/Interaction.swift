@@ -253,20 +253,24 @@ nonisolated public enum ActivationRefusal: Equatable, Sendable {
     case beastForm
     /// A refusal the HUD shows as this notice, such as that of a used chair.
     case notice(String)
-    /// The target's own use does nothing and shows nothing, such as a fleeing actor's.
+    /// The target refuses its own use without a notice, such as a paralysed actor.
     case refusedUse
+    /// The target's own use does nothing, without a sound, such as that of an actor in combat.
+    case nothing
     /// A script blocked the activation.
     case blocked
-    /// The use does nothing and shows nothing, such as on a stuck projectile that
-    /// cannot be picked up.
+    /// Refused before `OnActivate`: a destroyed or nameless target, an inaccessible door, or
+    /// one that only its activate parent opens.
     case inert
+    /// A stuck projectile that cannot be picked up.
+    case stuckProjectile
 
     /// Whether the press got as far as `OnActivate`, which comes before the object's own use
     /// (docs/skyrim/world/interaction.md#refused-activations).
     public var sendsActivate: Bool {
         switch self {
-        case .locked, .unlocked, .notice, .refusedUse, .blocked: true
-        case .filteredByPerk, .mounted, .beastForm, .inert: false
+        case .locked, .unlocked, .notice, .refusedUse, .nothing, .blocked: true
+        case .filteredByPerk, .mounted, .beastForm, .inert, .stuckProjectile: false
         }
     }
 }

@@ -159,6 +159,7 @@ struct GameSessionScopeBuild {
         connectLoadDoors()
         scope.streamer.events.onRandomDoorLeadsNowhere = { [weak scope] in
             _ = scope?.messages.postWorldNotice(.randomDoorLeadsNowhere)
+            scope?.activationRefusals.playFailedSound()
         }
         let input = scope.cameraInput
         gameSession.frameSteps.register(.streaming) { [weak scope, weak gameSession] _ in

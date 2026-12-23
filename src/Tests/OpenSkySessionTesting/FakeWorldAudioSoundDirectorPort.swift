@@ -18,6 +18,7 @@ nonisolated public final class FakeWorldAudioSoundDirectorPort: WorldAudioSoundD
     public var isAcousticSpaceResult = false
     public var isScriptSoundPlayingCalls: [Int32] = []
     public var isScriptSoundPlayingResult = false
+    public var playInterfaceSoundCalls: [FormID] = []
     public var playSplashSoundCalls: [PlaySplashSoundCall] = []
     public var playSplashSoundResult = false
     public var playAnimationSoundCalls: [PlayAnimationSoundCall] = []
@@ -148,6 +149,10 @@ nonisolated extension FakeWorldAudioSoundDirectorPort {
     public func isScriptSoundPlaying(_ id: Int32) -> Bool {
         isScriptSoundPlayingCalls.append(id)
         return isScriptSoundPlayingResult
+    }
+
+    public func playInterfaceSound(formID: FormID) {
+        playInterfaceSoundCalls.append(formID)
     }
 
     @discardableResult

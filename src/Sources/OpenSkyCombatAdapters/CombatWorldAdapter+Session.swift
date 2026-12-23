@@ -62,7 +62,7 @@ extension CombatFrameSteps {
         if let sound = use.disableSound {
             motion.playSound(sound, at: use.position)
         }
-        return use.allowsPickUp ? nil : .inert
+        return use.allowsPickUp ? nil : .stuckProjectile
     }
 }
 
