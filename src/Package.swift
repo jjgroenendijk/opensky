@@ -1540,7 +1540,8 @@ targets += composition(
         "OpenSkyMagicInterface", "OpenSkyMenusInterface", "OpenSkyPerceptionInterface",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuests", "OpenSkyQuestsInterface",
         "OpenSkyRendering", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
-        "OpenSkySessionTesting", "OpenSkyWorldInterface", "OpenSkyWorldState"
+        "OpenSkySessionTesting", "OpenSkyWorldInterface", "OpenSkyWorldState",
+        "OpenSkyWorldTesting"
     ]
 )
 

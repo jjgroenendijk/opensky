@@ -85,6 +85,11 @@ nonisolated public struct FurnitureConditionResolution: ConditionResolution {
         self.isAvailable = isAvailable
     }
 
+    /// The actor lies in a bed; one that lies down or gets up is not asleep.
+    public func isAsleep(_ actor: ReferenceKey) -> Bool {
+        uses[actor].map { $0.isRest && $0.sitState == .sitting } ?? false
+    }
+
     /// The furniture the actor uses, or else the one its sit step recorded.
     public func recorded(_ actor: ReferenceKey) -> FurnitureUse? {
         uses[actor] ?? records[actor]

@@ -18,7 +18,8 @@ public enum PackageRuntimeFixture {
         dataInputs: [Package.DataInput] = [],
         flags: Package.GeneralFlags = [],
         kind: Package.Kind = .package,
-        interruptOverride: UInt8 = 0
+        interruptOverride: UInt8 = 0,
+        interruptFlags: UInt16 = 0
     ) throws -> Package {
         var conditions = ConditionList()
         if let condition {
@@ -32,7 +33,7 @@ public enum PackageRuntimeFixture {
                 kind: kind,
                 interruptOverride: interruptOverride,
                 preferredSpeed: .walk,
-                interruptFlags: 0
+                interruptFlags: interruptFlags
             ),
             schedule: schedule,
             conditions: conditions,

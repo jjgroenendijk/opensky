@@ -48,9 +48,6 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     /// `fAIMinGreetingDistance`: a hello needs the player this close. Not in `Skyrim.esm`;
     /// the CK wiki table value.
     public var greetingDistance: Float = 150
-    /// `fAIInDialogueModeWithPlayerDistance`: "Maximum Distance from which NPCs will talk to the
-    /// player". A witness comments on the player's actions only this close.
-    public var playerCommentDistance: Float = 500
     /// `fCombatDialogueAttackMinElapsedTime` and `...Max...`: the attack and hit line window.
     public var attackLineMinSeconds: Float = 5
     public var attackLineMaxSeconds: Float = 10
@@ -74,9 +71,8 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     /// `fIdleChatterCommentTimer` and `...Max`: the wait between two idle comments.
     public var idleChatterMinSeconds: Float = 10
     public var idleChatterMaxSeconds: Float = 20
-    /// `fCommentOnPlayerActionsTimer` and `fCommentOnPlayerKnockingThings`.
+    /// `fCommentOnPlayerActionsTimer`: one wait for every act of the player and every NPC.
     public var playerActionCommentSeconds: Float = 20
-    public var knockOverCommentSeconds: Float = 40
     /// `fBumpReactionSmallWaitTimer`: the wait before a bumped NPC speaks again.
     public var bumpLineSeconds: Float = 3
     /// `fSpeechDelay`: the pause before a line said outside a conversation starts.
@@ -157,8 +153,7 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
             window(attackLineMinSeconds, attackLineMaxSeconds, unit: unit)
         case .combatTaunt: window(tauntMinSeconds, tauntMaxSeconds, unit: unit)
         case .idleChatter: window(idleChatterMinSeconds, idleChatterMaxSeconds, unit: unit)
-        case .playerAction: finite(playerActionCommentSeconds)
-        case .knockOver: finite(knockOverCommentSeconds)
+        case .playerAction, .knockOver: finite(playerActionCommentSeconds)
         case .bump: finite(bumpLineSeconds)
         case .voicePower: 0
         }

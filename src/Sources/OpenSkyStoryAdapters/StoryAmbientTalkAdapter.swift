@@ -125,50 +125,6 @@ extension StoryAmbientTalkAdapter {
         return witness
     }
 
-    /// How far from the player an NPC still reacts with an idle.
-    static let reactionDistance: Float = 400
-
-    /// The player's actions that make an NPC pick a reaction idle, by their line subtype.
-    static let reactionActions: [FourCC: ReactionPlayerAction] = [
-        "SWMW": .swing, "PCPS": .projectileSpell, "FIWE": .bowShot
-    ]
-
-    /// Every calm NPC near the player that notices it picks a reaction idle.
-    private func reactToPlayer(_ line: NPCSpeechLine) {
-        guard
-            case let .playerAction(subtype) = line, let action = Self.reactionActions[subtype],
-            let frame = ambientSpeechFrame(now: sceneCast.sceneSeconds)
-        else { return }
-        let living = Set(game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key))
-        for witness in frame.speakers
-            where living.contains(witness.key) && witness.seesPlayer && !witness.isFighting
-            && witness.distanceToPlayer <= Self.reactionDistance
-        {
-            game.idleWorld.idles.react(to: ReactionMomentResolution(
-                actor: witness.key, action: action
-            ))
-        }
-    }
-
-    /// The NPCs near the player react to `line`, such as a shout or a bow shot, and one
-    /// witness comments on it.
-    public func commentOnPlayer(_ line: NPCSpeechLine) {
-        reactToPlayer(line)
-        guard
-            game.dialogue.isSharedReady(line, now: sceneCast.sceneSeconds),
-            let frame = ambientSpeechFrame(now: sceneCast.sceneSeconds)
-        else { return }
-        if
-            let said = game.dialogue.commentOnPlayer(
-                line,
-                witnesses: frame.speakers,
-                now: frame.now
-            )
-        {
-            sayAmbient(said)
-        }
-    }
-
     /// `speaker` says its line of `line`'s subtype now, if its wait allows.
     public func sayOwnLine(_ line: NPCSpeechLine, speaker: ReferenceKey) {
         guard let info = game.dialogue.npcLine(line, speaker: speaker, now: sceneCast.sceneSeconds)
@@ -198,7 +154,7 @@ extension StoryAmbientTalkAdapter {
         return seconds
     }
 
-    private func sayAmbient(_ line: AmbientLine) {
+    func sayAmbient(_ line: AmbientLine) {
         guard let info = game.dialogue.runtime?.dialogue.info(line.info) else { return }
         let seconds = sceneLines.lineDuration(of: info, speaker: line.speaker) ?? SceneLine
             .defaultSeconds

@@ -14,9 +14,7 @@ public protocol DialoguePort: AnyObject {
     var detectionRecords: [ReferenceKey: DetectionRecord] { get }
     func combatLine(_ line: NPCSpeechLine, speaker: ReferenceKey, now: Double) -> FormID?
     func commentOnPlayer(
-        _ line: NPCSpeechLine,
-        witnesses: [AmbientSpeaker],
-        now: Double
+        _ line: NPCSpeechLine, speaker: ReferenceKey, now: Double
     ) -> AmbientLine?
     var conversationSpeaker: ReferenceKey? { get }
     func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID?
