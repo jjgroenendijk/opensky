@@ -7,9 +7,13 @@ import Testing
 
 struct ActorDoorRuleTests {
     private static func passes(
-        _ facts: ActorDoorFacts, inCombat: Bool = false, owns: Bool = false, carries: Bool = false
+        _ facts: ActorDoorFacts, isSearching: Bool = false, forcesLocks: Bool = false,
+        owns: Bool = false, carries: Bool = false
     ) -> Bool {
-        ActorDoorRule.mayPass(facts, inCombat: inCombat, owns: { owns }, carries: { _ in carries })
+        ActorDoorRule.mayPass(
+            facts, isSearching: isSearching, forcesLocks: forcesLocks,
+            owns: { owns }, carries: { _ in carries }
+        )
     }
 
     @Test func anOwnerPassesALockedDoorWithoutItsKey() {
@@ -19,6 +23,17 @@ struct ActorDoorRuleTests {
         #expect(!Self.passes(door))
         #expect(Self.passes(door, owns: true))
         #expect(Self.passes(door, carries: true))
+    }
+
+    /// A guard on the alarm package opens a master lock, and no lock that needs a key.
+    @Test func aGuardThatAnswersAnAlarmForcesLocks() {
+        var door = ActorDoorFacts()
+        door.isLocked = true
+        door.lockLevel = 254
+        #expect(!Self.passes(door))
+        #expect(Self.passes(door, forcesLocks: true))
+        door.lockLevel = 255
+        #expect(!Self.passes(door, forcesLocks: true))
     }
 
     @Test func anInaccessibleDoorAndADisabledReferenceAreRefused() {
@@ -33,15 +48,15 @@ struct ActorDoorRuleTests {
         #expect(!Self.passes(gate))
     }
 
-    @Test func aCombatPathRefusesObstaclesAndDoorsClosedInCombat() {
+    @Test func aSearchForALostTargetRefusesObstaclesAndDoorsClosedInCombat() {
         var gate = ActorDoorFacts()
         gate.isDoor = false
         #expect(Self.passes(gate))
-        #expect(!Self.passes(gate, inCombat: true))
+        #expect(!Self.passes(gate, isSearching: true))
         var door = ActorDoorFacts()
-        #expect(Self.passes(door, inCombat: true))
+        #expect(Self.passes(door, isSearching: true))
         door.isClosedInCombat = true
         #expect(Self.passes(door))
-        #expect(!Self.passes(door, inCombat: true, owns: true))
+        #expect(!Self.passes(door, isSearching: true, owns: true))
     }
 }

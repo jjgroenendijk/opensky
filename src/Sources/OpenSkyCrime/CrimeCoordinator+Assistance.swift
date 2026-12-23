@@ -27,6 +27,10 @@ extension CrimeCoordinator {
         policedFaction(of: key) != nil
     }
 
+    public func answersAlarmAsGuard(_ key: ReferenceKey) -> Bool {
+        alarm.witnesses[key] != nil && isGuard(key)
+    }
+
     /// A guard attacks the player on sight past its faction's bounty line. Anyone else
     /// does while its crime faction counts the player as an enemy, or once the crimes it
     /// saw add up to `knownCrimeAttackGold`.

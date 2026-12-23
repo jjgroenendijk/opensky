@@ -281,12 +281,38 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
     }
 
     func flagOpenDoors() {
-        let open = CellSequenceDoor.openObstacles(of: sequenceDoors()) { [doors] in
-            doors.openStateCode(of: $0)
-        }
+        let open = game.streamer.navigationDoorPieces.filter { door, _ in isNotClosed(door) }
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { door, pieces in
+                NavigationDoorObstacle(
+                    door: door, pieces: pieces, isMinimalUse: isMinimalUse(door)
+                )
+            }
         if game.streamer.navigationDoorObstacles != open {
             game.streamer.navigationDoorObstacles = open
         }
+    }
+
+    /// Open or moving.
+    private func isNotClosed(_ door: FormID) -> Bool {
+        openState(of: door) != SequenceDoorMotion.Phase.closed.openStateCode
+    }
+
+    /// The `GetOpenState` code of a door. One without sequences has only its saved state.
+    public func openState(of door: FormID) -> Int32 {
+        doors.openStateCode(of: door.rawValue) ?? {
+            let isOpen = game.streamer.referenceEntry(formID: door).map {
+                game.worldState.resolvedState(for: $0).activation.isOpen
+            }
+            let phase: SequenceDoorMotion.Phase = isOpen == true ? .open : .closed
+            return phase.openStateCode
+        }()
+    }
+
+    private func isMinimalUse(_ door: FormID) -> Bool {
+        game.streamer.referenceEntry(formID: door)?.placedReference.flatMap {
+            game.streamer.placedRecords?.doorBase($0.base)
+        }?.isMinimalUseDoor == true
     }
 
     /// A door disabled while it opened moves nobody.

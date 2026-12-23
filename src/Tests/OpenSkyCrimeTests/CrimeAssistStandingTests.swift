@@ -36,6 +36,9 @@ struct CrimeAssistStandingTests {
             by: .player
         )
         #expect(coordinator.alarm.answering[.player] == [Self.guardKey])
+        #expect(coordinator.answersAlarmAsGuard(Self.guardKey))
+        #expect(!coordinator.answersAlarmAsGuard(Self.owner), "a witness, but no guard")
+        #expect(!coordinator.answersAlarmAsGuard(Self.stranger))
         #expect(coordinator.assistStanding(of: .player, judgedBy: Self.stranger) == .criminal)
     }
 

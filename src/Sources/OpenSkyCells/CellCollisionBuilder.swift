@@ -35,6 +35,8 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public var isAttached = false
     /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
     public var isNavmeshObstacle = false
+    /// A door that is no load door and no sliding door: its bodies cut while it is not closed.
+    public var isCuttingDoor = false
 
     public init(
         reference: FormID,
@@ -62,6 +64,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     public var dynamicBodies: [DynamicBodyPlacement] = []
     public var stats = StaticCollisionStats()
     public var navigationObstacles: [NavigationObstaclePiece] = []
+    public var doorPieces: [NavigationObstaclePiece] = []
     /// The box around the bodies fixed in place.
     public var fixedBodyBounds: ModelBounds?
 
@@ -250,6 +253,10 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             placement.isAttached = ref.details.links["XATR"] != nil
             placement.hasScriptedMotion = motionTypes[ref.formID] != nil
             placement.isNavmeshObstacle = base.isNavmeshObstacle
+            placement.isCuttingDoor = ref.teleportDestination == nil
+                && modelBaseIndex[ref.base.rawValue].map {
+                    $0.recordType == "DOOR" && !$0.isSlidingDoor
+                } == true
             return placement
         }
     }
@@ -359,6 +366,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             location: location, shapes: accumulator.shapes, stats: stats, buildDurationMS: duration
         )
         collision.navigationObstacles = accumulator.navigationObstacles
+        collision.doorPieces = accumulator.doorPieces
         collision.fixedBodyBounds = accumulator.fixedBodyBounds
         return CellCollisionProducts(collision: collision, dynamicBodies: accumulator.dynamicBodies)
     }
