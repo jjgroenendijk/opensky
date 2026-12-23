@@ -31,6 +31,27 @@ One line is not an event. `BackupResponse : ActorResponse` in the player's file 
 that answers every event the player's file lacks. So the player uses its own action for the
 events it lists and the actor's action for the rest.
 
+## Action names
+
+Most actions are named after their event, with `Handler` at the end: `HitFrame` asks for
+`HitFrameHandler`. These differ:
+
+| Event | Action |
+| --- | --- |
+| `weaponSwing`, `weaponLeftSwing` | `WeaponRightSwingHandler`, `WeaponLeftSwingHandler` |
+| `BeginWeaponDraw`, `BeginWeaponSheathe` | `WeaponBeginDrawRightHandler`, `WeaponBeginSheatheRightHandler` |
+| `weaponDraw`, `weaponSheathe` | `RightHandWeaponDrawHandler`, `RightHandWeaponSheatheHandler` |
+| `preHitFrame` | `AnticipateAttackHandler` |
+| `bashStop`, `staggerStop` | `AttackStopHandler`, `StaggeredStopHandler` |
+| `AttackWinStartLeft`, `AttackWinEndLeft` | `AttackWinStartHandler`, `AttackWinEndHandler` |
+| `MLh_SpellFire_Event`, `MRh_SpellFire_Event` | `LeftHandSpellFireHandler`, `RightHandSpellFireHandler` |
+| `Voice_SpellFire_Event` | `VoiceSpellFireHandler` |
+| `bowReset` | `ArrowDetachHandler` |
+| `ActivationDone` | `ActionActivateDoneHandler` |
+| `AddRagdollToWorld` | `AddRagdollHandler` |
+| `AnimObjLoad`, `AnimObjDraw` | `AnimationObjectLoadHandler`, `AnimationObjectDrawHandler` |
+| `ZeroOutCameraPitch` (player file) | `ZeroPitchHandler` |
+
 ## The furniture and flight lines
 
 | Event | Actor file | Player file |
