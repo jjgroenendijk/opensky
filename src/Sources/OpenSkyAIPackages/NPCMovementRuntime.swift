@@ -58,6 +58,8 @@ public struct NPCMovementWorld {
     public var detectsPlayer: (ReferenceKey) -> Bool = { _ in true }
     /// The open navmesh edges near a point, within a flat radius.
     public var openEdges: (SIMD3<Float>, Float) -> [VelocityObstacleEdge] = { _, _ in [] }
+    /// The navmesh whose triangle holds a point, nil off the navmesh.
+    public var navmeshAt: (SIMD3<Float>) -> FormID? = { _ in nil }
     /// The Path Start idles a walker may play instead of a turn in place; nil turns.
     public var startMoves: NPCStartMoveHooks?
 
@@ -143,6 +145,8 @@ public struct NPCMovementRuntime {
     /// Pushes this step gave characters that neither walk nor slide, such as the player and
     /// standing actors, for the world to hand on (`takeCharacterPushes`).
     var pendingCharacterPushes: [NPCCharacterPush] = []
+    /// How the navmesh walks of this step ended, until `takePathOutcomes` hands them on.
+    var pathOutcomes: [(actor: ReferenceKey, outcome: NPCPathOutcome)] = []
 
     /// The turn rate each new mover and turn on the spot gets: `fActorDefaultTurningSpeed`.
     public var turnRate = MovementSpeedSettings.vanilla.defaultTurnRate
@@ -274,6 +278,7 @@ public struct NPCMovementRuntime {
             let outcome = mover.advance(by: step, world: world, neighbours: near)
             publish(outcome.emissions, actor: key)
             if outcome.isFinished {
+                notePathOutcome(of: mover)
                 parked[key] = NPCParkedMovement(mover, readout: mover.readout)
                 movers.removeValue(forKey: key)
                 moverClocks.remove(key)

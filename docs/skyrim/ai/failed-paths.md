@@ -52,6 +52,11 @@ flowchart TD
     F -- no --> H[The path fails]
 ```
 
+The goal and its radius count only on the last leg of a complete path. With a load door ahead, or on
+an incomplete path, the check tests the end of the present leg instead, with a radius of 10 units. At
+a door the walker then goes through it. The end of an incomplete path is a failure, however near the
+goal is.
+
 The avoid zone is a sphere with the walker's radius and the cost `fDefaultAvoidNodeCost` (32). Its
 centre is one walker radius beyond the wanted place, in the 3D direction from the real place to the
 wanted place. It goes into the next request only. The walker's place also joins the [stuck
@@ -73,7 +78,7 @@ The game counts path failures per actor. Each of these is a failure:
 - the walker is [stuck](#the-stuck-check), and the path fails;
 - the walker is [off its path](navigation.md#off-the-path), and no new request can start;
 - other actors blocked the walker for more than 1 s;
-- the walker reached the end of an incomplete path, outside the goal radius.
+- the walker reached the end of an incomplete path.
 
 A partial path most likely does not count while it is walked. A combat request does not count.
 
@@ -84,10 +89,11 @@ interior cell. Otherwise the count starts again at 1. The count goes back to 0:
 - when a path is completed. Getting a new path is not enough;
 - when a request that does not count failures fails, such as a combat request;
 - when the actor is in dialogue with the player;
-- when the fallback has finished.
+- when the actor unloads;
+- when both searches of the [fallback](#the-fallback) are finished, whatever they found.
 
-The count is saved. Most likely a change of package does not clear it, and a change of cell does so
-only through the test of the place.
+The count is saved. A change of package does not clear it, and a fight alone does not either. A
+change of cell clears it only through the test of the place.
 
 ## The fallback
 
@@ -95,21 +101,22 @@ At `iWarpMaxPathFailureCount` (3) or more failures the game runs two searches in
 
 | | Path A | Path B |
 | --- | --- | --- |
-| From, to | From the goal to the actor | From the actor to the goal |
+| From, to | From the goal to the actor | From the start of the failed request to its goal |
 | Radius | The actor's own | 5, a very thin actor |
 | Avoid zones | Up to 32 other actors within 512 units, each with its own radius and a cost of the same number | None |
-| Partial path | Allowed | As in the request that failed |
+| Partial path | Allowed | Counts as no path |
 
-The goal of path A is the end of the present leg of the failed path, when that path has one.
-Otherwise it is the goal of the request, which must lie on a navmesh triangle. If it does not, there
-is no fallback.
+The goal is the goal of the request, also when the failed path was incomplete. When a load door was
+still ahead, path A starts at that door instead. The start of path A must lie on a loaded navmesh
+triangle, which a goal in another cell normally does not. Without a triangle no search runs. The
+count then stays at 3 or more, and the game tries again at the next failure.
 
 ```mermaid
 flowchart TD
     A[Both searches are finished] --> B{"Path B works, and the actor stands on a triangle?"}
     B -- yes --> C[No move; the count goes back to 0]
     B -- no --> D{"Path A gave a path, also a partial one?"}
-    D -- no --> E[Nothing; the procedure asks again as before]
+    D -- no --> E[No move; the count goes back to 0]
     D -- yes --> F["Target: 100 units along path A, from its end near the actor towards the goal, at navmesh height"]
     F --> G{"No path runs, and 5 s are over or nobody can see it?"}
     G -- no --> G
@@ -124,8 +131,22 @@ left, right, top, or bottom edge, or beyond the far depth. There is one odd case
 the lower half of the picture also counts as off the camera. A point behind the camera most likely
 counts as seen.
 
-The actor keeps its facing, and a mount and its rider move together. The count and the window of the
-stuck check are cleared, and the procedure asks for a new path. Combat walks, static paths, and
+While the move waits, these things happen:
+
+| Event | Effect |
+| --- | --- |
+| A later path is completed, or a combat request fails | The move is dropped |
+| The actor is in dialogue with the player, or unloads | The move is dropped |
+| The actor is dead, knocked down, unconscious, or getting up | The move waits, and the 5 s stand still |
+| It rides a mount, or plays a paired animation | The same |
+| A later path fails, a fight starts, or the package changes | Nothing |
+
+A save keeps the target and the time that is left, and a load goes on with them. Searches that still
+run are not saved.
+
+The actor keeps its facing, and a mount and its rider move together. A seated actor leaves its seat
+at once, with no exit clip. The count and the window of the stuck check are cleared, and the
+procedure asks for a new path. Combat walks, static paths, and
 actors in dialogue with the player get no fallback. Followers and actors in a scene most likely do.
 
 Example: a guard fails three times at a fallen log. The thin path B is blocked too, and path A comes

@@ -22,7 +22,8 @@ extension CellNPCMovers {
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
         walkRunBlend: Float? = nil, targetSpace: NavigationTargetSpace? = nil,
         isCombat: Bool = false,
-        endTolerance: Float? = nil
+        endTolerance: Float? = nil,
+        goalRadius: PackageGoalRadius? = nil
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -46,14 +47,28 @@ extension CellNPCMovers {
             )
         var query = pathQuery(for: actor, from: standing.position, to: point)
         query.targetSpace = targetSpace
+        let body = moverBody(actor, scale: standing.scale)
+        query.goalRadius = body.goalRadius(goalRadius)
+        if staticVia == nil, let zone = streamer.npcMovementState.pathFailures.takeZone(of: actor) {
+            query.avoidZones.append(zone)
+        }
         let planned = isCombat && staticVia == nil ? combatPath(query, within: endTolerance)
             : plannedPath(query, staticVia: staticVia)
         let path: NavigationPath
         switch planned {
         case let .path(found): path = found
-        case let .miss(reason): return .noPath(reason)
+        case let .miss(reason):
+            if staticVia == nil {
+                var failure = NPCPathFailure(
+                    cause: .noPath, feet: standing.position,
+                    cell: streamer.residents.cellLocation(of: actor), goal: point,
+                    isCombat: isCombat
+                )
+                failure.targetSpace = targetSpace
+                notePathOutcome(of: actor, .failed(failure))
+            }
+            return .noPath(reason)
         }
-        let body = moverBody(actor, scale: standing.scale)
         var start = NPCMoveStart(
             actor: actor,
             formID: entry.formID,
@@ -70,6 +85,8 @@ extension CellNPCMovers {
         start.water = query.water
         start.doors = query.doors
         start.targetSpace = targetSpace
+        start.goal = point
+        start.goalRadius = query.goalRadius
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.longBody = body.longBody
@@ -81,12 +98,21 @@ extension CellNPCMovers {
         return started ? .started : .moverCapReached
     }
 
-    private struct MoverBody {
+    struct MoverBody {
         var capsule: PlayerCapsule
         var configuration: PlayerMovementConfiguration
         var longBody: LongBodyShape?
         var heightScale: Float
         var halfSize: SIMD2<Float>?
+
+        func goalRadius(_ wanted: PackageGoalRadius?) -> Float {
+            let units: Float = switch wanted {
+            case let .units(radius)?: radius
+            case let .bodyRadii(count)?: count * capsule.radius
+            case nil: 0
+            }
+            return units > 0 ? units : NavigationPathQuery.actorGoalRadius
+        }
     }
 
     /// The actor's own character body for the trigger test: its long body, else its capsule.
@@ -98,7 +124,7 @@ extension CellNPCMovers {
         return .upright(body.capsule, feet: actor.feet)
     }
 
-    private func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {
+    func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
         let size = scale * height
@@ -141,7 +167,13 @@ extension CellNPCMovers {
 
     func advanceNPCMovement(frameTime: Float) {
         bindNPCMovementCallbacks()
-        holdingRests { MoverFrame(streamer: streamer).advance(frameTime: frameTime) }
+        holdingRests {
+            MoverFrame(streamer: streamer).advance(frameTime: frameTime)
+            for (actor, outcome) in streamer.actors.npcMovement.takePathOutcomes() {
+                notePathOutcome(of: actor, outcome)
+            }
+        }
+        advancePathFallbacks(frameTime: frameTime)
         bakeBuiltRests()
         streamer.actors.onNPCPosesChanged?(streamer.actors.npcMovement.instanceDeltas())
     }
@@ -202,7 +234,7 @@ extension CellNPCMovers {
         return streamer.navigationState.graph.cell(at: position)
     }
 
-    private func deliverRest(_ persistence: NPCMovementPersistence) {
+    func deliverRest(_ persistence: NPCMovementPersistence) {
         streamer.npcMovementState.recordingRest = persistence
         streamer.actors.onNPCMovementPersist?(persistence)
         streamer.npcMovementState.recordingRest = nil
@@ -298,6 +330,9 @@ extension CellNPCMovers {
             world.viewerForward = streamer.viewerForward
             world.navmeshNormal = { [weak streamer] point in
                 streamer?.navigation.groundNormal(under: point)
+            }
+            world.navmeshAt = { [weak streamer] point in
+                streamer?.navigationState.graph.triangle(holding: point)?.navmesh
             }
             world.isPushable = { [weak streamer] actor in
                 lookups.isPushable(actor) { streamer?.npcMovementState.isPushable?($0) ?? true }

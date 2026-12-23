@@ -162,6 +162,7 @@ chunk cannot read into the next.
 | `HRVD` | game day of each timed harvest | below |
 | `LOCK` | changed locks | below |
 | `RLOC` | references moved into another cell | below |
+| `PTHF` | failed paths of an actor at one spot, and the move that waits | below |
 | `RMOT` | motion types scripts set | below |
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |
@@ -197,6 +198,13 @@ string. The string is empty for an interior. A city world and Tamriel share grid
 so an exterior cell needs its worldspace. The target cell is never absent. A reference
 moved back to its plugin cell writes no entry. See
 [reference identity](../core/reference-identity.md).
+
+`PTHF` is a uint32 entry count, then per actor: the key, the cell, the number of failures as a byte,
+the place of the last one as three float32, and a space byte. The byte is 0 for an unknown space, 1
+for an interior, which a uint32 cell FormID follows, and 2 for a worldspace, which its editor ID as
+a string follows. Then a move byte follows: 0 for none, or 1 with five float32, the point, the
+radius of the body, and the seconds the move has waited. See
+[when a path fails](../../skyrim/ai/failed-paths.md#counting-failures).
 
 `RMOT` is a uint32 entry count, then per reference: the key, the cell, and a motion byte, 1
 for dynamic, 4 for keyframed, or 5 for fixed. Any other byte fails the load. A reference no

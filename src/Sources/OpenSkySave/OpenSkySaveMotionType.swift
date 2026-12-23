@@ -67,6 +67,8 @@ nonisolated extension OpenSkySaveDecoder {
         switch tag {
         case OpenSkySaveFormat.ChunkTag.relocations:
             body.side.relocations = try OpenSkySaveRelocationDecoder.decodeRelocations(payload)
+        case OpenSkySaveFormat.ChunkTag.pathFailures:
+            body.side.pathFailures = try OpenSkySavePathFailures.decode(payload)
         case OpenSkySaveFormat.ChunkTag.motionTypes:
             body.side.motionTypes = try OpenSkySaveMotionTypeDecoder.decodeMotionTypes(payload)
         case OpenSkySaveFormat.ChunkTag.damageModels:

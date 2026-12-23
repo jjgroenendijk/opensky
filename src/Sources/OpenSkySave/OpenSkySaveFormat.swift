@@ -167,6 +167,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let locks = "LOCK"
         /// References moved into another cell, and the cell that draws them.
         static let relocations = "RLOC"
+        /// How often an actor's path failed at one spot.
+        static let pathFailures = "PTHF"
         /// Motion types scripts set with `SetMotionType`.
         static let motionTypes = "RMOT"
         /// Models destruction stages swapped in.

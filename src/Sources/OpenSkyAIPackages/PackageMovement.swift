@@ -97,16 +97,22 @@ final class PackageMovement {
             return
         }
         turnedAway = turnedAway || requestsLeft <= 0
+        var move = PackageMove(
+            walker, to: point,
+            direct: execution?.isDirect ?? false,
+            via: Array(points.dropLast()),
+            gait: paces[actor]?.gait ?? execution?.gait,
+            walkRunBlend: paces[actor] == nil ? execution?.walkRunBlend : nil
+        )
+        if
+            let runner = execution?.runner, let node = runner.mover,
+            let machine = runner.running[node]?.machine, machine.lastGoal == point
+        {
+            move.goalRadius = machine.goalRadius
+        }
         let result = world.map { world in
             requestsLeft > 0 && world.packageMoverHasRoom(for: walker)
-                ? world.movePackageActor(PackageMove(
-                    walker, to: point,
-                    direct: execution?.isDirect ?? false,
-                    via: Array(points.dropLast()),
-                    gait: paces[actor]?.gait ?? execution?.gait,
-                    walkRunBlend: paces[actor] == nil ? execution?.walkRunBlend : nil
-                ))
-                : .busy
+                ? world.movePackageActor(move) : .busy
         }
         if result == .busy {
             let ticket = waiting[actor]?.ticket ?? nextTicket

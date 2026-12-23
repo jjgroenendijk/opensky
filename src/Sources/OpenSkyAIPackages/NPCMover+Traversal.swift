@@ -224,7 +224,7 @@ extension NPCMover {
             NPCPathOptions(
                 opensDoors: owner.opensDoors, avoidsRoads: owner.avoidsRoads,
                 water: owner.water, doors: owner.doors, avoidZones: zones,
-                targetSpace: owner.targetSpace
+                targetSpace: owner.targetSpace, goalRadius: owner.goalRadius
             )
         }
 

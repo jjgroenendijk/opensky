@@ -319,6 +319,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
     ) -> [WorldStateSnapshotEntry] {
         var entries = OpenSkySaveDeltaMerge.merge(body.side.locks, into: merged)
         entries = OpenSkySaveDeltaMerge.merge(body.side.relocations, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(body.side.pathFailures, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.motionTypes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.damageModels, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.doorLinks, into: entries)

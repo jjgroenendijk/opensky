@@ -10,12 +10,20 @@ nonisolated public struct NPCRaceRamp: Equatable, Sendable {
     /// The heading controller the race's angular acceleration drives.
     public internal(set) var turnController = AngleController()
 
-    /// The most speed a frame of `times` takes off, per second. `run` is the run speed.
+    /// The most speed a second of `times` takes off. `run` is the run speed.
     func deceleration(_ times: MovementRamp, run: Float) -> Float {
-        VelocityRamp.Limits.race(
+        rates(times, run: run).deceleration
+    }
+
+    /// The most speed a second of `times` adds and takes off.
+    func rates(
+        _ times: MovementRamp, run: Float
+    ) -> (acceleration: Float, deceleration: Float) {
+        let limits = VelocityRamp.Limits.race(
             accelerationTime: times.accelerationTime, decelerationTime: times.decelerationTime,
             reference: max(run, speed), turnRate: 0
-        ).deceleration
+        )
+        return (limits.acceleration, limits.deceleration)
     }
 
     /// One step toward `target` from heading `yaw`. `rates.turn` is the fastest turn in

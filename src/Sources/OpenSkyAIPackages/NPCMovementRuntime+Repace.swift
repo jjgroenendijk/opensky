@@ -15,7 +15,7 @@ extension NPCMovementRuntime {
     ) -> Bool {
         guard
             let mover = movers[actor], mover.state == .moving,
-            simd_distance(mover.path.target, target) <= NPCMover.waypointTolerance
+            simd_distance(mover.requestedGoal, target) <= NPCMover.waypointTolerance
         else { return false }
         movers[actor]?.preferredGait = gait
         movers[actor]?.walkRunBlend = walkRunBlend

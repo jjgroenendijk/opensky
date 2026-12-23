@@ -27,6 +27,10 @@ public struct NPCMoveStart {
     public var doors = NavigationDoorRules()
     /// The interior cell of the goal, when the walk may lead through load doors.
     public var targetSpace: NavigationTargetSpace?
+    /// The point the walk was asked for; nil when the path's own target is that point.
+    public var goal: SIMD3<Float>?
+    /// How near to the goal counts as there.
+    public var goalRadius = NavigationPathQuery.actorGoalRadius
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.

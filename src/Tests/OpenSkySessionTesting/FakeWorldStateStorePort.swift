@@ -33,6 +33,7 @@ nonisolated public final class FakeWorldStateStorePort: WorldStateStorePort {
     public var resolvedStateCalls: [RuntimeReferenceEntry] = []
     public var resolvedStateResult: ReferenceState?
     public var restoreCalls: [WorldStateSnapshot] = []
+    public var restoreCount = 0
     public var revisionCalls: [[WorldStateComponentKind]] = []
     public var revisionResult: UInt64 = 0
     public var setCalls: [SetCall] = []
