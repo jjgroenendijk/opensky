@@ -33,10 +33,6 @@ public final class CellStreamerDoorState {
         triggerOccupancy.volumes(holding: .player)
     }
 
-    /// Feet position of the previous walk-mode trigger test, so a frame that
-    /// moved further than a capsule radius can be swept rather than sampled
-    /// only at its destination. Nil outside walk mode.
-    var lastTriggerFeetPosition: SIMD3<Float>?
     /// Last frame's distance from the player to each automatic door. A door with no
     /// entry is new this frame, so arriving near it does not send the player back.
     public var automaticDoorDistances: [FormID: Float] = [:]

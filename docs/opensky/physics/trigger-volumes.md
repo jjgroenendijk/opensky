@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Trigger volumes
-description: How OpenSky builds trigger volumes from NIF trigger bodies and XPRM primitives, tests actors with a capsule, sends enter and leave events once per frame, and sends leave events on cell unload.
+description: How OpenSky builds trigger volumes from NIF phantoms and XPRM primitives, tests actors with their own bodies, sends enter and leave events once per frame, and sends leave events on cell unload.
 tags: [engine, world, collision, triggers, papyrus, streaming]
 ---
 
@@ -12,7 +12,8 @@ trigger set beside its [static collision](collision-world.md).
 
 ## Two sources
 
-The count of filtered bodies still counts every body that is not solid, triggers included.
+The count of filtered bodies counts every body that is not solid, phantoms included. When no
+`COLL` record is loaded, a phantom is a trigger only on layer 12.
 
 The mesh pass runs after the solid build, over the same placements, and reads models from the
 same cache. Nothing decodes twice. Exterior and interior builds both return the solid set and
@@ -40,7 +41,9 @@ convention ([coordinates](../decisions/coordinates.md)).
 Each actor is tested by its own body. A human is one upright capsule. A long body, such as a
 horse, is the body capsule along its long axis and the two end capsules that reach the ground
 ([character shapes](character-shapes.md#long-bodies)). The broad phase uses the body's world box,
-grown by 14 units, and the same kind of tree as the solid set. A box with no rotation, outside
+grown by 14 units and stretched by the planned move, and the same kind of tree as the solid set.
+The planned move is the velocity that the walk controller wanted in its last step, before an edge or
+a wall held it, over 1/60 s. A box with no rotation, outside
 layer 23, then only compares its world box with that grown box, as the game does. Every other
 volume takes a test per shape and per capsule, which answers yes or no. It needs no contact
 normal or depth, so it is simpler than the solid capsule collider:
@@ -50,9 +53,12 @@ normal or depth, so it is simpler than the solid capsule collider:
 | `box` | The capsule segment moves into box space. The closest point pair is found by projecting back and forth, and both points go back to world space before measuring | Exact for rotation, translation, and uniform scale, which a `REFR` matrix has. Approximate for uneven scale |
 | `sphere` | Segment to center distance against capsule radius plus scaled sphere radius | Exact |
 | `capsule` | Segment to segment distance against the two radii | Exact |
+| Hull | Segment to triangle distance for each face, or the segment starts inside every face | Exact |
+| Triangle mesh | Segment to triangle distance for each triangle | Exact. The inside of a closed mesh is not inside |
 
 The test uses a tolerance of 0.02 units, like the solid collider, so a capsule that touches a
-surface also counts as inside a trigger at the same place.
+surface also counts as inside a trigger at the same place. A primitive adds the game's margin of
+about 7 units. Acoustic spaces use the same test without this margin.
 
 ## Enter and leave
 
@@ -66,8 +72,7 @@ Each loaded volume keeps the list of actors inside it and one first in, first ou
 events, as in the game. Each frame, for each volume:
 
 - an actor inside that is not on the list enters, whether it walks, stands, or rides;
-- an actor on the list that is no longer inside leaves;
-- an actor that crossed the volume during the frame without ending inside enters and leaves.
+- an actor on the list that is no longer inside leaves.
 
 The new events of a volume join its queue in that order, each group sorted by `ReferenceKey`.
 Then each volume sends the event at the front of its queue, at most one per frame. Nothing is
@@ -82,16 +87,15 @@ enter on that frame and the rider's on the next.
 A volume a script disables leaves the loaded set when its cell is rebuilt. It forgets its list
 and its queue and sends nothing. When it comes back, every actor standing in it enters again.
 
-The crossing test uses sample poses about one capsule radius apart, at most 16, without the two
-end points. A normal walking frame moves much less than a radius, so it has no samples.
+Only the place of the body at the end of the frame counts. A body that crosses a volume within one
+frame sends nothing, as in the game.
 
 The fly camera has no body. Leaving walk mode freezes the player on the lists it is on.
 Switching to fly inside a volume is not a leave the player made. The leave fires on the first
 walk-mode frame that finds the capsule outside.
 
-Only the player's move is swept. An NPC is tested where it is drawn at each frame, with no
-samples between frames. The opening's Alduin sets a quest stage this way when he flies through a
-trigger on his way to Helgen.
+An NPC is tested where it is drawn at each frame. The opening's Alduin sets a quest stage this way
+when he flies through a trigger on his way to Helgen.
 
 ## Cell unload
 

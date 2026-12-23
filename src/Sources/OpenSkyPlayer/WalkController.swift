@@ -81,6 +81,8 @@ nonisolated public struct WalkController: Sendable {
     var wedgedAt: SIMD3<Float>?
     /// The ground under the feet came from the ground search, not from a contact.
     var isGroundedByProbe = false
+    /// The velocity the last step planned, before an edge or a wall held it.
+    public internal(set) var plannedVelocity = SIMD3<Float>()
     /// The last fall that ended on the ground and nobody took yet.
     public internal(set) var landing: WalkLanding?
 
@@ -124,6 +126,7 @@ nonisolated public struct WalkController: Sendable {
         secondsWedged = 0
         wedgedAt = nil
         isGroundedByProbe = false
+        plannedVelocity = SIMD3<Float>()
     }
 
     /// Integrates look once per frame, then translation through fixed 120 Hz
@@ -181,6 +184,7 @@ nonisolated public struct WalkController: Sendable {
         let currentXY = SIMD2<Float>(currentPosition.x, currentPosition.y)
         var candidateXY = currentXY + airControlled(plan, dt: dt) * dt + pushStep(dt: dt)
         let planned = candidateXY
+        plannedVelocity = SIMD3((planned - currentXY) / dt, verticalVelocity)
         holdAtEdge(&candidateXY, from: currentXY)
         let afterEdge = candidateXY
         wallOffSteepTerrain(&candidateXY, from: currentPosition, sampleGround: sampleGround)

@@ -1,6 +1,6 @@
 // Per-cell trigger volumes, kept apart from the static collision hot path.
-// Two sources feed one `TriggerVolumeSet`: SkyrimLayer 12 bodies in placed NIFs,
-// which the static build drops, and `XPRM` primitives on the REFR itself
+// Two sources feed one `TriggerVolumeSet`: shape phantoms in placed NIFs, which the
+// static build drops, and `XPRM` primitives on the REFR itself
 // (docs/skyrim/formats/placed-references.md). Both run in the same build-queue call.
 
 import Foundation
@@ -100,9 +100,7 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
     // MARK: - XPRM primitives
 
     /// Volumes authored on the REFR as an `XPRM` primitive. The game builds a primitive at
-    /// scale 1 and ignores `XSCL`. A box whose own angles are all 0 takes the plain box test,
-    /// except on layer 23 (`L_PROJECTILEZONE`)
-    /// (docs/skyrim/physics/trigger-volumes.md#the-games-test).
+    /// scale 1 and ignores `XSCL` (docs/skyrim/physics/trigger-volumes.md#the-games-test).
     nonisolated private func primitiveTriggerVolumes(
         refs: [PlacedReference],
         keys: [FormID: ReferenceKey],
@@ -114,7 +112,7 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
             guard let primitive = ref.primitive else { continue }
             // A room marker's box is occlusion data, like a portal box.
             guard
-                ref.details.room == nil, let geometry = Self.triggerGeometry(of: primitive),
+                ref.details.room == nil, primitive.type == .box || primitive.type == .sphere,
                 roles.role(ofLayer: ref.details.collisionLayer) == .trigger
             else {
                 stats.excludedPrimitiveCount += 1
@@ -124,26 +122,45 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 stats.unkeyedReferenceCount += 1
                 continue
             }
-            let placed = TriggerVolume.placed(
-                reference: key,
-                formID: ref.formID,
-                transform: MatrixMath.placement(
-                    position: ref.placement.position,
-                    rotation: ref.placement.rotation,
-                    scale: 1
-                ),
-                geometry: geometry
-            )
-            guard var placed else {
+            guard let placed = Self.volume(of: primitive, on: ref, key: key) else {
                 stats.degenerateVolumeCount += 1
                 continue
             }
-            placed.isAxisAligned = primitive.type == .box && ref.placement.rotation == .zero
-                && ref.details.collisionLayer != Self.projectileZoneLayer
             volumes.append(placed)
             stats.primitiveVolumeCount += 1
         }
         return volumes
+    }
+
+    /// A box whose own angles are all 0 takes the plain box test, except on layer 23, and one
+    /// with an empty side makes no volume. On the exact test an empty shape becomes a sphere
+    /// of radius 1.
+    nonisolated private static func volume(
+        of primitive: PlacedReference.Primitive, on ref: PlacedReference, key: ReferenceKey
+    ) -> TriggerVolume? {
+        let isPlainBox = primitive.type == .box && ref.placement.rotation == .zero
+            && ref.details.collisionLayer != projectileZoneLayer
+        let size = primitive.halfExtents
+        let geometry: NIFCollisionGeometry
+        if isPlainBox {
+            guard simd_abs(size).min() > 1e-7 else { return nil }
+            geometry = .box(halfExtents: simd_abs(size))
+        } else if primitive.type == .box, size.min() > 0 {
+            geometry = .box(halfExtents: size)
+        } else {
+            geometry = .sphere(radius: primitive.type == .sphere && size.x > 0 ? size.x : 1)
+        }
+        var volume = TriggerVolume.placed(
+            reference: key,
+            formID: ref.formID,
+            transform: MatrixMath.placement(
+                position: ref.placement.position, rotation: ref.placement.rotation, scale: 1
+            ),
+            geometry: geometry
+        )
+        volume?.isAxisAligned = isPlainBox
+        volume?.margin = isPlainBox ? 0 : TriggerVolume.primitiveMargin
+        return volume
     }
 
     /// `L_PROJECTILEZONE`, whose boxes always take the exact test.
@@ -207,29 +224,32 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
         }
     }
 
-    // MARK: - Layer 12 NIF bodies
+    // MARK: - Phantoms of placed NIFs
 
-    /// Trigger volumes from the SkyrimLayer 12 bodies of the cell's placed
-    /// NIFs. Models come from the same build-queue-confined
-    /// `NIFCollisionLibrary` cache the static build already populated, so this
-    /// pass decodes nothing a second time.
+    /// Trigger volumes from the shape phantoms of the cell's placed NIFs whose layer is a
+    /// trigger. A rigid body on the trigger layer sends no event. The models come from the
+    /// `NIFCollisionLibrary` cache that the static build filled.
     nonisolated private func meshTriggerVolumes(
         refs: [PlacedReference],
         keys: [FormID: ReferenceKey],
         stats: inout TriggerVolumeStats
     ) -> [TriggerVolume] {
         guard let collisionModels = owner.collisionModels else { return [] }
+        let roles = owner.modelIndex.collisionLayerRolesBuildingIfNeeded()
+        let isTrigger = { (body: NIFCollisionBody) in
+            body.phantomLayer.map(roles.isTrigger(phantomLayer:)) ?? false
+        }
         var volumes: [TriggerVolume] = []
         for placement in owner.collisionBuilder.resolveCollisionPlacements(refs: refs) {
             // The static pass already counted this model's load failure.
             guard
                 let model = attempt({ try collisionModels.model(path: placement.modelPath) }),
-                model.bodies.contains(where: \.isTriggerVolume) else { continue }
+                model.bodies.contains(where: isTrigger) else { continue }
             guard let key = keys[placement.reference] else {
                 stats.unkeyedReferenceCount += 1
                 continue
             }
-            for body in model.bodies where body.isTriggerVolume {
+            for body in model.bodies where isTrigger(body) {
                 for shape in body.shapes {
                     let placed = TriggerVolume.placed(
                         reference: key,

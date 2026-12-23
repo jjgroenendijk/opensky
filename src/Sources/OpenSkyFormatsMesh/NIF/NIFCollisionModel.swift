@@ -38,13 +38,6 @@ nonisolated public struct NIFCollisionFilter: Equatable, Sendable, BitwiseCopyab
     var bipedPart: UInt8? {
         Self.bipedLayers.contains(layer) ? flags & Self.bipedPartMask : nil
     }
-
-    /// SkyrimLayer 12 (`SKYL_TRIGGER`) specifically. Not the negation of
-    /// `isPlayerSolid`: layer 15 and the `No Collision` flag also fail that
-    /// test without naming a trigger.
-    var isTriggerVolume: Bool {
-        layer == 12
-    }
 }
 
 /// Which collision-object class carried the body. Static world geometry hangs
@@ -143,12 +136,9 @@ nonisolated public struct NIFCollisionBody: Sendable {
             && rigidBodyResponse == 1
     }
 
-    /// A body either of whose duplicate Havok filters names SkyrimLayer 12.
-    /// Either filter is enough because vanilla trigger bodies are inconsistent
-    /// about which of the two copies carries the layer. Such a body is never
-    /// player-solid, so trigger routing and solid collision stay disjoint.
-    public var isTriggerVolume: Bool {
-        worldFilter.isTriggerVolume || rigidBodyFilter.isTriggerVolume
+    /// The layer of a shape phantom, the only kind of mesh body that sends trigger events.
+    public var phantomLayer: UInt32? {
+        carrier == .shapePhantom ? UInt32(worldFilter.layer) : nil
     }
 
     /// Which `BipedPart` this body is, from whichever of the two filters names a

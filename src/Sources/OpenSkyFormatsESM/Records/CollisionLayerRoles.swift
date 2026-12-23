@@ -16,6 +16,10 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
 
     /// The `COLL` index of `L_CHARCONTROLLER`, the layer an actor moves on.
     static let characterControllerIndex: UInt32 = 30
+    static let triggerIndex: UInt32 = 12
+    /// `L_UNIDENTIFIED`. The game's own table says that nothing collides with it, although
+    /// its `COLL` record says that characters do.
+    static let unidentifiedIndex: UInt32 = 0
 
     private let triggers: Set<UInt32>
     private let solids: Set<UInt32>
@@ -38,7 +42,8 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
         let blocking = Set(character?.collidesWith ?? [])
         self.init(
             triggers: Set(layers.filter { $0.flags.contains(.triggerVolume) }.compactMap(\.index)),
-            solids: Set(layers.filter { blocking.contains($0.formID) }.compactMap(\.index)),
+            solids: Set(layers.filter { blocking.contains($0.formID) }.compactMap(\.index))
+                .subtracting([Self.unidentifiedIndex]),
             navmeshCutters: Set(
                 layers.filter { $0.flags.contains(.navmeshObstacle) }.compactMap(\.index)
             )
@@ -55,6 +60,12 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
     /// A body on this layer of an obstacle reference cuts the navmesh.
     public func cutsNavmesh(layer index: UInt32) -> Bool {
         navmeshCutters.contains(index)
+    }
+
+    /// Whether a mesh phantom on this layer sends trigger events. With no layers loaded,
+    /// only `L_TRIGGER` does.
+    public func isTrigger(phantomLayer index: UInt32) -> Bool {
+        self == .empty ? index == Self.triggerIndex : triggers.contains(index)
     }
 
     /// No `XTRI`, or no layers loaded, keeps the primitive a trigger.

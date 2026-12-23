@@ -68,6 +68,36 @@ extension CellSceneBuilderTests {
         let volumes = scene.triggerVolumes.volumes
         #expect(volumes.count == 2)
         #expect(volumes.allSatisfy { !$0.isAxisAligned })
+        #expect(volumes.allSatisfy { $0.margin == TriggerVolume.primitiveMargin })
+    }
+
+    /// The plain box test has no empty box, and the exact test makes a small sphere of it.
+    @Test(.enabled(if: Self.hasDevice)) func anEmptyPrimitiveIsNoVolumeOrASmallSphere() throws {
+        func ref(
+            _ formID: UInt32, _ size: SIMD3<Float>, turned: Float = 0,
+            type: PlacedReference.PrimitiveType = .box
+        ) -> Data {
+            primitiveRefrRecord(
+                formID: formID, base: 0x100, rotation: SIMD3(0, 0, turned),
+                primitive: PrimitiveFixture(halfExtents: size, type: type)
+            )
+        }
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: ref(0x200, SIMD3(10, 0, 30)) + ref(0x201, SIMD3(-10, 20, 30))
+                + ref(0x202, SIMD3(10, 0, 30), turned: 0.5)
+                + ref(0x203, .zero, type: .sphere),
+            statRecords: statRecord(formID: 0x100, modelPath: nil)
+        ))
+        let triggers = scene.triggerVolumes
+        #expect(triggers.stats.degenerateVolumeCount == 1)
+        #expect(triggers.volumes.map(\.formID) == [FormID(0x201), FormID(0x202), FormID(0x203)])
+        let first = try #require(triggers.volumes.first?.bounds)
+        #expect(first.max - first.min == SIMD3(20, 40, 60), "a negative side counts by its size")
+        let radii = triggers.volumes.dropFirst().map { volume -> Float? in
+            guard case let .sphere(radius) = volume.geometry else { return nil }
+            return radius
+        }
+        #expect(radii == [1, 1])
     }
 
     @Test(.enabled(if: Self.hasDevice)) func placesPrimitiveSphereWithTheStoredRadius() throws {
@@ -155,10 +185,10 @@ extension CellSceneBuilderTests {
         #expect(scene.staticCollision.stats.shapeCount == 1)
     }
 
-    // MARK: - Layer 12 NIF bodies
+    // MARK: - Phantoms of placed NIFs
 
     @Test(.enabled(if: Self.hasDevice))
-    func routesLayerTwelveBodiesOutOfStaticCollision() throws {
+    func routesPhantomsOutOfStaticCollision() throws {
         try writeLooseFile("meshes/arch/solid.nif", collisionRenderNIF())
         try writeLooseFile("meshes/arch/trigger.nif", triggerCollisionNIF())
         let scene = try build(pluginData: plugin(
@@ -181,19 +211,16 @@ extension CellSceneBuilderTests {
     }
 
     @Test(.enabled(if: Self.hasDevice))
-    func keepsFilteredBodyCountUnchangedForTriggerBodies() throws {
-        try writeLooseFile("meshes/arch/trigger.nif", triggerCollisionNIF())
+    func aRigidBodyOnTheTriggerLayerIsFilteredAndSendsNothing() throws {
+        try writeLooseFile("meshes/arch/trigger.nif", triggerRigidBodyNIF())
         let scene = try build(pluginData: plugin(
             temporaryRefs: refrRecord(formID: 0x201, base: 0x101),
             statRecords: statRecord(formID: 0x101, modelPath: "arch\\trigger.nif")
         ))
-        // A trigger body is still a non-player-solid body, so it keeps
-        // counting as filtered exactly as it did before it was collected —
-        // the CLI grid acceptance asserts on this number.
         #expect(scene.staticCollision.stats.bodyCount == 1)
         #expect(scene.staticCollision.stats.filteredBodyCount == 1)
         #expect(scene.staticCollision.stats.shapeCount == 0)
-        #expect(scene.triggerVolumes.stats.meshVolumeCount == 1)
+        #expect(scene.triggerVolumes.volumes.isEmpty)
     }
 
     // MARK: - Fixtures
@@ -241,9 +268,22 @@ extension CellSceneBuilderTests {
         return ESMFixture.record("REFR", formID: formID, data: fields)
     }
 
-    /// Collision-only NIF whose single rigid body sits on SkyrimLayer 12, the
-    /// trigger layer, in both duplicate Havok filters.
+    /// Collision-only NIF with one shape phantom on SkyrimLayer 12, the trigger layer.
     func triggerCollisionNIF() -> Data {
+        NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(collisionRef: 1)
+            )),
+            .init("bhkSPCollisionObject", NIFCollisionFixture.collisionObject(body: 2)),
+            .init("bhkSimpleShapePhantom", NIFBlockFixture.shapePhantom(
+                shape: 3, layer: 12, translation: .zero
+            )),
+            .init("bhkSphereShape", NIFCollisionFixture.sphere(radius: 1))
+        ])
+    }
+
+    /// As `triggerCollisionNIF`, with a rigid body in the phantom's place.
+    func triggerRigidBodyNIF() -> Data {
         NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(
                 prefix: NIFFixture.avObjectPrefix(collisionRef: 1)

@@ -290,7 +290,8 @@ struct GameSessionScopeBuild {
         guard gameSession.movementMode.isPlayerControlled else { return nil }
         return PlayerCapsuleState(
             capsule: gameSession.walkController.capsule,
-            feetPosition: gameSession.walkController.feetPosition
+            feetPosition: gameSession.walkController.feetPosition,
+            plannedVelocity: gameSession.walkController.plannedVelocity
         )
     }
 

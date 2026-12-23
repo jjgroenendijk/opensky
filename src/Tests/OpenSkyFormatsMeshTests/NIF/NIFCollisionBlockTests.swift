@@ -26,7 +26,7 @@ struct NIFCollisionBlockTests {
         #expect(model.decodeFailures.isEmpty)
         let body = try #require(model.bodies.first)
         #expect(body.carrier == .shapePhantom)
-        #expect(body.isTriggerVolume)
+        #expect(body.phantomLayer == 12)
         #expect(!body.isPlayerSolid)
         #expect(body.dynamics.mass == 0)
         #expect(abs(body.transform.columns.3.z - scale) < 1e-3)

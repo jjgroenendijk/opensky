@@ -47,6 +47,33 @@ struct TriggerBodyTests {
         #expect(!far.intersects(plain))
     }
 
+    /// Only the box test looks ahead along the move of one physics step.
+    @Test func aPlannedMoveReachesABoxWithNoRotation() throws {
+        let capsule = PlayerCapsule.standard
+        var box = try #require(Self.box(at: SIMD3(0, 0, 50), halfExtents: SIMD3(1, 100, 100)))
+        box.isAxisAligned = true
+        // 30 units of gap: 14 of margin, and the rest from a move at 1200 units a second.
+        let body = TriggerBody.upright(capsule, feet: SIMD3(1 + capsule.radius + 30, 0, 0))
+        #expect(!body.intersects(box))
+        let toward = body.planning(SIMD3(-1200, 0, 0))
+        #expect(abs(toward.plannedMove.x + 20) < 0.001)
+        #expect(toward.intersects(box))
+        #expect(!body.planning(SIMD3(1200, 0, 0)).intersects(box))
+        box.isAxisAligned = false
+        #expect(!toward.intersects(box), "the exact test looks at the place only")
+    }
+
+    @Test func aPrimitiveOnTheExactTestHasAMarginOfSevenUnits() throws {
+        let capsule = PlayerCapsule.standard
+        var box = try #require(Self.box(at: SIMD3(0, 0, 50), halfExtents: SIMD3(100, 100, 100)))
+        let near = TriggerBody.upright(capsule, feet: SIMD3(100 + capsule.radius + 5, 0, 0))
+        let far = TriggerBody.upright(capsule, feet: SIMD3(100 + capsule.radius + 9, 0, 0))
+        #expect(!near.intersects(box))
+        box.margin = TriggerVolume.primitiveMargin
+        #expect(near.intersects(box))
+        #expect(!far.intersects(box))
+    }
+
     @Test func aTurnedBoxUsesTheExactTest() throws {
         let box = try #require(Self.box(
             at: SIMD3(0, 0, 50), halfExtents: SIMD3(100, 20, 100), turned: .pi / 4

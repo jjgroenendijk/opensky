@@ -161,25 +161,47 @@ struct TriggerVolumeWorldTests {
         #expect(set.volumes(intersecting: capsule, at: SIMD3(0, 400, 0)).isEmpty)
     }
 
-    @Test func triangleSoupFallsBackToItsConservativeWorldBox() throws {
-        // One right triangle filling half of a wide, flat square. The capsule
-        // sits in the empty half: the documented AABB approximation reports a
-        // hit even though no triangle is near, which is the intended
-        // conservative behaviour for a mesh trigger.
-        let vertices: [SIMD3<Float>] = [
-            SIMD3(-256, -256, 0), SIMD3(256, -256, 0), SIMD3(-256, 256, 0)
-        ]
+    private func meshVolume(_ geometry: NIFCollisionGeometry) throws -> TriggerVolumeSet {
         let volume = try #require(TriggerVolume.placed(
             reference: .plugin(name: "trigger.esm", objectID: 1),
             formID: FormID(1),
             transform: matrix_identity_float4x4,
-            geometry: .triangleSoup(vertices: vertices, indices: [0, 1, 2])
+            geometry: geometry
         ))
-        #expect(volume.bounds.min.x == -256)
-        #expect(volume.bounds.max.y == 256)
-        let set = TriggerVolumeSet(location: nil, volumes: [volume])
-        #expect(set.volumes(intersecting: capsule, at: SIMD3(200, 200, 0)).count == 1)
-        #expect(set.volumes(intersecting: capsule, at: SIMD3(2000, 2000, 0)).isEmpty)
+        return TriggerVolumeSet(location: nil, volumes: [volume])
+    }
+
+    @Test func aTriangleMeshIsOnlyItsSurface() throws {
+        // One right triangle over half of a wide, flat square at chest height.
+        let vertices: [SIMD3<Float>] = [
+            SIMD3(-256, -256, 64), SIMD3(256, -256, 64), SIMD3(-256, 256, 64)
+        ]
+        let set = try meshVolume(.triangleSoup(vertices: vertices, indices: [0, 1, 2]))
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(-100, -100, 0)).count == 1)
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(200, 200, 0)).isEmpty, "empty corner")
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(-100, -100, 90)).isEmpty, "above it")
+    }
+
+    /// A tetrahedron of 600 units, with one face wound the other way.
+    private static let hull: NIFCollisionGeometry = .convexVertices(
+        vertices: [SIMD3(0, 0, -50), SIMD3(600, 0, -50), SIMD3(0, 600, -50), SIMD3(0, 0, 550)],
+        hullIndices: [0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]
+    )
+
+    @Test func aHullIsSolidAndItsEmptyCornerIsOutside() throws {
+        let set = try meshVolume(Self.hull)
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(120, 120, 0)).count == 1, "inside")
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(-10, 100, 0)).count == 1, "a face")
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(500, 500, 0)).isEmpty, "empty corner")
+    }
+
+    @Test func aFlatHullHasNoInside() throws {
+        let flat = NIFCollisionGeometry.convexVertices(
+            vertices: [SIMD3(0, 0, 0), SIMD3(600, 0, 0), SIMD3(0, 600, 0)], hullIndices: [0, 1, 2]
+        )
+        let set = try meshVolume(flat)
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(100, 100, 0)).count == 1)
+        #expect(set.volumes(intersecting: capsule, at: SIMD3(590, 590, 0)).isEmpty)
     }
 
     @Test func degenerateGeometryProducesNoVolume() {

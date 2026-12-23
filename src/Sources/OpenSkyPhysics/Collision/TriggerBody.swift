@@ -9,6 +9,8 @@ nonisolated public struct TriggerBody: Sendable {
     public let parts: [TriggerCapsuleQuery]
     /// The world box round every part.
     public let bounds: ModelBounds
+    /// The way the body's controller plans to go in one physics step of the game.
+    public var plannedMove = SIMD3<Float>()
 
     public init(parts: [TriggerCapsuleQuery]) {
         self.parts = parts
@@ -41,20 +43,32 @@ nonisolated public struct TriggerBody: Sendable {
     /// How far the game grows an actor's box for a box with no rotation: about 0.2 Havok units.
     public static let boxMargin: Float = 14
 
-    /// The box to look for volumes in: the body's box with the margin on every side.
+    /// Seconds of one physics step of the game (docs/skyrim/world/cart-tow-rig.md).
+    public static let gameStepSeconds: Float = 1.0 / 60
+
+    /// The box to look for volumes in: the body's box with the margin on every side,
+    /// stretched along the planned move.
     public var searchBounds: ModelBounds {
-        let margin = SIMD3<Float>(repeating: Self.boxMargin)
-        return ModelBounds(min: bounds.min - margin, max: bounds.max + margin)
+        let grown = bounds.grown(by: Self.boxMargin)
+        return grown.union(ModelBounds(min: grown.min + plannedMove, max: grown.max + plannedMove))
+    }
+
+    /// This body with the move that `velocity`, in units per second, makes in one step.
+    public func planning(_ velocity: SIMD3<Float>) -> TriggerBody {
+        var body = self
+        body.plannedMove = velocity * Self.gameStepSeconds
+        return body
     }
 
     /// True when the body meets `volume`. A box with no rotation only compares its world box
-    /// with the body's box grown by `boxMargin`, as the game does.
+    /// with `searchBounds`, as the game does. The exact test ignores the planned move.
     public func intersects(_ volume: TriggerVolume) -> Bool {
         if volume.isAxisAligned {
             return volume.bounds.overlaps(searchBounds)
         }
-        guard volume.bounds.overlaps(bounds) else { return false }
-        return parts.contains { $0.bounds.overlaps(volume.bounds) && $0.intersects(volume) }
+        let near = volume.bounds.grown(by: volume.margin)
+        guard near.overlaps(bounds) else { return false }
+        return parts.contains { $0.bounds.overlaps(near) && $0.intersects(volume) }
     }
 }
 
@@ -71,5 +85,12 @@ nonisolated public struct TriggerActorPose: Equatable, Sendable {
         self.feet = feet
         self.yaw = yaw
         self.scale = scale
+    }
+}
+
+nonisolated extension ModelBounds {
+    fileprivate func grown(by margin: Float) -> ModelBounds {
+        let reach = SIMD3<Float>(repeating: margin)
+        return ModelBounds(min: min - reach, max: max + reach)
     }
 }

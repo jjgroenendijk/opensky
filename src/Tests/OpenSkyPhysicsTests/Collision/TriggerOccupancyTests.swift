@@ -38,14 +38,6 @@ struct TriggerOccupancyTests {
             .isEmpty)
     }
 
-    @Test func anActorThatCrossesInOneFrameEntersAndLeaves() {
-        var occupancy = TriggerOccupancy()
-        _ = occupancy.update(checked: [box], inside: [:], crossed: [box: [.player]])
-        let leave = occupancy.update(checked: [box], inside: [:])
-        #expect(leave == [TriggerTransitionEvent(reference: box, phase: .leave)])
-        #expect(occupancy.volumes(holding: .player).isEmpty)
-    }
-
     @Test func theMountAndItsRiderEachEnterByThemselves() {
         var occupancy = TriggerOccupancy()
         _ = occupancy.update(checked: [box], inside: [box: [horse, rider]])

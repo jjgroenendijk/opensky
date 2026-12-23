@@ -11,9 +11,16 @@ nonisolated public struct PlayerCapsuleState: Equatable, Sendable {
     public let capsule: PlayerCapsule
     /// Capsule bottom in world space, as advanced by `WalkController`.
     public let feetPosition: SIMD3<Float>
+    /// The velocity `WalkController` planned in its last step.
+    public let plannedVelocity: SIMD3<Float>
 
-    public init(capsule: PlayerCapsule = .standard, feetPosition: SIMD3<Float>) {
+    public init(
+        capsule: PlayerCapsule = .standard,
+        feetPosition: SIMD3<Float>,
+        plannedVelocity: SIMD3<Float> = SIMD3()
+    ) {
         self.capsule = capsule
         self.feetPosition = feetPosition
+        self.plannedVelocity = plannedVelocity
     }
 }
