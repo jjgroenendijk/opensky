@@ -21,6 +21,9 @@ Every name here came from the behavior census over the local install
 | Raised when health reaches zero | `bleedOutStart`, `DeathAnim` |
 | Watched for as the hand-off | `AddRagdollToWorld`, `NPCAddRagdollToWorld`, `Ragdoll`, `RagdollInstant` |
 
+Death does not stop the graph ([when a graph
+stops](../animation/actor-state-graph.md#when-a-graph-stops)).
+
 The game keeps the pose of each bone of a corpse: it captures each body's pose from the live ragdoll
 in the same form as a placed reference's `XRGD` ([placed
 references](../formats/placed-references.md)).
@@ -94,43 +97,134 @@ throw, and the blood. The decapitation armour is still put on.
 
 ## Bleedout
 
-An essential actor does not die. When its health falls below its bleedout threshold, or reaches
-zero, it kneels in bleedout instead (Creation Kit wiki [Class](https://ck.uesp.net/wiki/Class)).
-The threshold is in health points:
+An actor in bleedout kneels or lies on the ground. There are two states that look alike and follow
+different rules: plain bleedout, and a down state for an essential actor. (The Creation Kit wiki
+names the threshold on its [Class](https://ck.uesp.net/wiki/Class) page.)
 
-- with `ACBS` flag `0x40000`: the signed `ACBS` bleedout override, a plain number of points;
-- otherwise: the class's bleedout default times the actor's permanent maximum Health. An NPC
-  with no class uses `fBleedoutDefault`, 0.20 by default; `Skyrim.esm` sets 0.15.
+| | Plain bleedout | Essential actor down |
+| --- | --- | --- |
+| Who | Any actor that is not essential, also a protected one | An essential actor, the player too when essential |
+| When | A hit leaves `Health` above 0 but low enough (below) | `Health` would reach 0, not at the threshold |
+| Never | The player, or a dead, sitting, sleeping, unloaded, or reanimated actor | An unconscious or restrained actor: it gets 30% of its maximum `Health` instead |
+| The fight | Goes on. It stays on its foes' target lists | Its combat stops, and it [leaves the lists](../combat/detection-dialogue.md#when-a-group-drops-a-target) |
+| Potions | [Healing potions](../combat/npc-potions.md) work | It can use no item |
+| Attack, block, cast | Ordered, but a human body does nothing | No |
+| Flight | The flee test does not name this state | It counts as fleeing but lies still |
+| Movement | It crawls and turns | None |
+| Death | At 0 `Health` it dies, and the last attacker is the killer. A protected one: see below | It cannot be killed |
 
-Example: a class default of 0.1 and 300 maximum Health give a threshold of 30 points.
-
-A protected actor does the same, unless the player dealt the last blow. A kneeling actor
-leaves combat, and its scripts get `OnEnterBleedout()`. A script's
-`SetEssential` or `SetProtected` wins over the base flag. After `fEssentialDeathTime` seconds the
-actor stands up with full health (UESP "Skyrim:Essential NPCs" and "Skyrim:Protected NPCs").
-While it kneels, health comes back at `threshold / fBleedoutRate` points per second, so
-`fBleedoutRate` (15) is the seconds to refill to the threshold. The time left is
-`max(0, (threshold - health) / threshold * fBleedoutRate)`. The other settings are
-`fBleedoutMin` (5), `fBleedoutRecover` (0.05), and `fEssentialDeathTime` (20 seconds).
-Sources for the events: the Creation Kit wiki pages
+A protected actor whose `Health` reaches 0 goes down like an essential one, unless the player dealt
+the last blow: then it dies (UESP "Skyrim:Protected NPCs"). A script's `SetEssential` or
+`SetProtected` wins over the base flag. The scripts of an actor that goes down get
+`OnEnterBleedout()`. `SetNoBleedoutRecovery(true)` stops the recovery and keeps the actor down until
+a script clears it. The sources for the events are the Creation Kit wiki pages
 [OnEnterBleedout](https://ck.uesp.net/wiki/OnEnterBleedout_-_Actor) and
 [StartDeferredKill](https://ck.uesp.net/wiki/StartDeferredKill_-_Actor).
 
-`SetNoBleedoutRecovery(true)` keeps a kneeling actor down until a script clears it.
+### The threshold
+
+The threshold also sets how fast `Health` comes back. It is in health points:
+
+- with `ACBS` flag `0x40000`: the signed `ACBS` bleedout override, a plain number of points. 396
+  vanilla records use it: 387 have 0, which means never, and 9 have 50;
+- otherwise: the class's bleedout default times the actor's permanent maximum Health. An NPC
+  with no class uses `fBleedoutDefault`, 0.20 by default; `Skyrim.esm` sets 0.15.
+
+Example: a class default of 0.1 and 300 maximum `Health` give a threshold of 30 points.
+
+| Class value | Vanilla classes | `NPC_` records |
+| --- | --- | --- |
+| 0.1 | 131 | 5,703 |
+| 0.25 | 10 | 340 |
+| 0 (never) | 16 | 361 |
+| 0.5 | 1 | 41 |
+| 0.01 | 1 | 17 |
+
+The classes with 0 are dragon priest, falmer, falmer shaman, dragon, frostbite spider, dwarven
+centurion, dwarven sphere, dwarven spider, giant, mudcrab, bear, horse, gargoyle, Miraak, seeker,
+and ash guardian.
+
+### Plain bleedout
+
+The time down is `(threshold - health) / threshold * fBleedoutRate`, with `fBleedoutRate` 15 s. The
+state starts only when that time is at least `fBleedoutMin`
+(5 s). So `Health` must be at or below two thirds of the threshold, and the time is 5 to 15 s. There
+is no chance roll.
+
+Example: a bandit with 100 `Health` and the class value 0.1 has a threshold of 10. It goes down when
+a hit leaves it with more than 0 and at most 6.67 `Health`.
+
+It ends in one of these ways:
+
+- The time runs out. The NPC stands up with the `Health` it has.
+- Healing brings its `Health` up to the threshold.
+- A hit brings its `Health` to 0, and it dies.
+
+What a player sees on a human body: going down breaks off a running swing or cast. The NPC crawls at
+20 units a second forward, 16.5 back, and 22 sideways, and walk and run are the same. Attack, block,
+and spell orders do nothing. It can still be hit, but it does not stagger, draw, or sheathe. The
+player has special kill moves for a target in bleedout. Other creatures were not checked.
+
+### Essential actor down
+
+`Health` comes back at `threshold / fBleedoutRate` points each second. `fBleedoutRate` is 15, so
+that is the number of seconds to refill to the threshold. These change the rate:
+
+- In combat it is multiplied by the actor's combat health regeneration value. A value of 0 counts as
+  0.75.
+- Perks for health regeneration, and `HealRateMult` divided by 100, multiply it too.
+- An essential or protected NPC out of combat gets 5 points a second more, a number built into the
+  program. The player never does.
+
+`Health` while down is never below -30, which is built in.
+
+The actor stands up when its `Health` is 1 or more. An NPC can also stand up earlier, by a timer of
+`fEssentialDeathTime` (20 s in `Skyrim.esm`). It gets the timer only when it was fighting the
+player, or was hostile to the player, as it went down. When the timer ends, its own combat stops.
+
+The `Health` after that is about 1 for the player, and for an NPC without the timer. For an NPC with
+the timer it is not certain. Either it is full, also when `Health` reaches 1 before the timer ends,
+or it is only raised to 1 when it is lower. UESP "Skyrim:Essential NPCs" says full health.
+
+Example: a player with 300 maximum `Health` has a threshold of 30, so 2 points come back each
+second. From -9 to 1 takes 5 seconds out of combat.
+
+`fBleedoutRecover` is 0.05. How these rules use it is not known.
+
+### Deferred kills and teammates
 
 `StartDeferredKill` holds the death of an actor at zero health. The actor stays alive until a
 script calls `EndDeferredKill`; the next zero-health frame after that kills it.
 
-When a teammate kneels,
-the HUD shows its name and `sEssentialCharacterDown`.
+When a teammate goes down, the HUD shows its name and `sEssentialCharacterDown`.
 
 ## Player death
 
-At zero health an essential player kneels in bleedout with the rules above, and the HUD shows
-`sBleedingOutMessage`. Hits on the kneeling player are multiplied by
-`fCombatPlayerBleedoutHealthDamageMult`. Any other player dies: every control locks, the HUD shows
-`sMiscPlayerDeadMessage`, and `fPlayerDeathReloadTime` seconds later the newest save loads. With
-no save, a message box offers `sMiscPlayerDeadLoadOption` and `sMiscPlayerDeadMenuOption`.
+At zero health an essential player kneels in [bleedout](#bleedout):
+
+1. The current action stops, and the player counts as down.
+2. `bleedOutStart` goes to both graphs of the player. In third person a fall clip plays, then the
+   kneeling state, with `iState` 5. The first-person graph has a bleedout state, but no tag for
+   `iState`. The game writes no graph variable for this.
+3. `OnEnterBleedout` is sent.
+4. Health starts to come back.
+5. The camera goes to a special third-person view, also from first person, and the HUD shows
+   `sBleedingOutMessage`.
+
+The camera stands 200 units from the player and looks down 30 degrees, from a random side. When that
+side is blocked, it tries the next quarter turn, up to four. The mouse does not move it. Other
+sounds are lowered, and a slow-time loop plays.
+
+When health is back to 1 or more, or a script restores it, the normal state returns. `bleedOutStop`
+is sent, unless the player lies as a ragdoll. The camera goes back to the old view in 0.5 seconds.
+When the body loads while the player is already down, `bleedOutStart` is sent again.
+
+Hits on the kneeling player are multiplied by `fCombatPlayerBleedoutHealthDamageMult`. It is 0 in
+`Skyrim.esm`, so they do nothing.
+
+Any other player dies: every control locks, the HUD shows `sMiscPlayerDeadMessage`, and
+`fPlayerDeathReloadTime` seconds later the newest save loads. With no save, a message box offers
+`sMiscPlayerDeadLoadOption` and `sMiscPlayerDeadMenuOption`.
 
 ## Knockdown
 
@@ -151,12 +245,16 @@ through one path: a melee or explosion knockdown ([impulses](impulses.md)),
 - The graph takes `RagdollInstant`, which enters its `FullyRagdoll` state, and the movement
   runtime holds the actor where it fell. A knocked-down actor does not fight.
 - It gets up when the faster of its pelvis and spine moves slower than 0.025 m²/s² in Havok units
-  (about 11 units a second), or after `fExplosionKnockStateExplodeDownTime` (15) seconds.
+  (about 11 units a second), or after `fExplosionKnockStateExplodeDownTime` (15) seconds. The 15
+  seconds count from the moment the ragdoll has taken over, not from the hit.
 - To get up, it stands over its pelvis, on its lowest body, and faces from its pelvis to its neck.
   The graph takes `GetUpStart`, which enters `GetUpFromRagdoll`. Its `iGetUpType` pose matcher
   picks 1 on land and 2 in water ([actor state graph](../animation/actor-state-graph.md)).
 - The ragdoll pose fades into the get-up clip over the `hkbGetUpModifier` duration, or over
   1 second when the graph runs none. Then the ragdoll ends and the hold lets the actor go.
+- The clip sends `GetUpEnd`, and the knock state ends in the same or the next frame. The state
+  numbers are on [actor
+  states](../scripting/condition-functions-states.md#knock-state-recoil-stagger-and-bleedout).
 - An actor that dies while down stays a corpse.
 
 ## Paralysis
