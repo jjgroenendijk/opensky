@@ -235,17 +235,10 @@ empty `HTID` clears its head tracking.
 
 Between NPCs a line starts at once, whatever way the speaker faces. The head looks at the listener
 from the start of the line. Without `0x8000` only the head turns. With it the body turns too, once
-the listener is [out of the head's reach](../animation/head-tracking.md#the-reach-of-the-head): it
-starts above 95 degrees and stops within 5 degrees of the listener. Example: a listener 90 degrees
-to the side moves only the head. One 120 degrees to the side turns the body as well.
-
-The body does not turn when the speaker:
-
-- is the player, has no loaded body, or has a race with `DATA` flag `0x1000`;
-- sits, lies, or uses furniture, follows a path, or is in combat;
-- has no look target, or only its default one;
-- is in the player's dialogue menu, and the listener is not the player;
-- runs one of some package types, such as sleep and "use item at". The full list is not known.
+the listener is [out of the head's reach](../animation/head-tracking.md#the-reach-of-the-head).
+Example: a listener 90 degrees to the side moves only the head. One 120 degrees to the side turns
+the body as well. A speaker that sits, walks, or runs some packages [does not turn its
+body](../animation/body-turn.md#when-the-body-does-not-turn).
 
 A line can wait only while its speaker still holds the player as its dialogue target, for example
 from a greeting that has not ended. The test then uses the player, not the listener:
