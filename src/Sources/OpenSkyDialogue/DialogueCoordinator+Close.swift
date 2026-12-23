@@ -26,7 +26,7 @@ extension DialogueCoordinator {
                 wait: speechTimers.wait(after: .hello, unit: 0)
             )
         }
-        unfinishedSpeaker = close == .leaving && walkAway == nil && followUp != nil ? speaker : nil
+        unheardResponse = openResponse
         endConversation()
         if close == .leaving {
             dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
@@ -52,10 +52,7 @@ extension DialogueCoordinator {
     /// The voice of `speaker` ended outside the menu and nothing follows it, so it stands no
     /// longer. The end of the response the menu closed in sets the countdown again.
     public func lineEnded(by speaker: ReferenceKey) -> [DialogueCommand] {
-        if unfinishedSpeaker == speaker {
-            unfinishedSpeaker = nil
-            dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
-        }
+        runUnheardScript(of: speaker)
         return endStays(of: [speaker])
     }
 

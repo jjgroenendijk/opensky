@@ -161,7 +161,9 @@ extension StoryWorldAdapter {
 
     public func sceneActorStatus(_ actor: ReferenceKey) -> SceneActorStatus {
         var status = sceneCast.sceneActorStatus(actor)
-            .union(frames.conversationPairs.fitness(of: actor))
+        if !status.contains(.dead) {
+            status.formUnion(frames.conversationPairs.fitness(of: actor))
+        }
         if sceneLines.isFarFromPlayer(actor) {
             status.insert(.farFromPlayer)
         }

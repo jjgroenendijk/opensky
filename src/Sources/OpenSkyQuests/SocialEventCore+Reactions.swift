@@ -36,7 +36,7 @@ nonisolated extension SocialEventCore {
                 finder.key, settings: timing.settings, state: &state
             )
             commands.append(.reportStoryEvent(event("DEAD", finder.key, body.key)))
-            guard finder.ownReaction != .observeDeadBody else { continue }
+            guard !finder.runsOwnBodyVisit else { continue }
             state.finders[finder.key] = SocialFinder(body: body.key, startedAt: now)
             if finder.posture != .standing {
                 commands.append(.standUp(finder.key))

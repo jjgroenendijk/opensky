@@ -47,6 +47,10 @@ public protocol DialoguePort: AnyObject {
     var countdownRanOut: Bool { get }
     var dialogueMode: DialogueModeState { get }
     func advanceDialogueMode(now: Double) -> [DialogueCommand]
+    /// Runs the end script of the response whose last part ended, once. True while it is not over.
+    func waitsForEndScript() -> Bool
+    /// The voice of the response the menu closed in is cut, or was silent.
+    func voiceCut(of speaker: ReferenceKey, partsLeft: Int)
     func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd
     func forcedGoodbye(for speaker: ReferenceKey) -> FormID?
     /// The response a force greet opens with, stored as the opening of the conversation, or

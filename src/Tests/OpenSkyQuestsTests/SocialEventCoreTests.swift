@@ -353,12 +353,13 @@ extension SocialEventCoreTests {
     @Test func anActorWithItsOwnPackagesNeitherWatchesNorWalksToABody() {
         var state = SocialState()
         var prisoner = actor(first, x: 0, flags: 0x0C)
-        prisoner.ownReaction = .spectator
+        prisoner.runsOwnWatch = true
         let fighter = actor(second, x: 300, isInCombat: true)
         #expect(!pass([prisoner, fighter], now: 0, state: &state).contains(.hold(first)))
         #expect(state.spectators.isEmpty)
-        prisoner.ownReaction = .observeDeadBody
-        let found = pass([prisoner, actor(third, x: 300, isDead: true)], now: 0, state: &state)
+        prisoner.runsOwnWatch = false
+        prisoner.runsOwnBodyVisit = true
+        let found = pass([prisoner, actor(third, x: 300, isDead: true)], now: 10, state: &state)
         #expect(events(found) == ["DEAD"])
         #expect(state.finders.isEmpty)
     }

@@ -68,16 +68,18 @@ The marks of "do all before repeating" are not part of it. `DialogueCoordinator`
 
 ## Choosing a response
 
-Choosing does three things, in this order:
+The menu says a response in two halves ([the
+rules](../../skyrim/dialogue/response-scripts.md)):
 
-1. It writes said-state first, so a result script that selects again sees its own line as said.
-2. It sends the result script fragments, begin before end.
-3. It selects the follow-up topics from the response's `TCLT` links, with the same rules as the
-   offered list.
+1. `choose` writes said-state, so a script that selects again sees its own line as said. Then it
+   sends the begin script.
+2. After the last part `waitsForEndScript` writes the time again and sends the end script, once. The
+   menu asks it each frame and does nothing else until the script is over.
+3. `finishResponse` selects the topics of the response's `TCLT` links, or else the general list. A
+   stage that the end script set counts in their conditions.
 
-Step 3 runs after the fragments are queued, not after they run. Script events go through one
-queue on a later tick. So a dialogue branch that depends on a stage its own result just set sees
-the world before the result. The quest page describes the same gap for `SetStage`.
+When the menu closes while the voice goes on, the coordinator keeps the response. `lineEnded` or
+`voiceCut` then sends its end script.
 
 The result also carries the goodbye flag ("this response ends the conversation") and a count of
 fragments nothing ran. So a declared fragment that did not run shows as a number, not silence.

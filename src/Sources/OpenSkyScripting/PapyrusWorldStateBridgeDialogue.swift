@@ -35,6 +35,16 @@ extension PapyrusWorldStateBridge {
             )
         }
 
+        public func isTopicInfoFragmentRunning(
+            of info: TopicInfo, key: ReferenceKey, phase: TopicInfoFragmentPhase
+        ) -> Bool {
+            guard let fragment = info.script.infoFragments?.fragment(phase) else { return false }
+            return bridge?.world?.fragmentRuns.isFragmentRunning(
+                PapyrusInstanceKey(reference: key, scriptName: fragment.scriptName),
+                functionName: fragment.functionName
+            ) ?? false
+        }
+
         @discardableResult
         public func runSceneFragment(
             of scene: Scene,
@@ -54,7 +64,7 @@ extension PapyrusWorldStateBridge {
         public func isSceneFragmentRunning(
             key: ReferenceKey, scriptName: String, functionName: String
         ) -> Bool {
-            bridge?.world?.fragmentRuns.isSceneFragmentRunning(
+            bridge?.world?.fragmentRuns.isFragmentRunning(
                 PapyrusInstanceKey(reference: key, scriptName: scriptName),
                 functionName: functionName
             ) ?? false
