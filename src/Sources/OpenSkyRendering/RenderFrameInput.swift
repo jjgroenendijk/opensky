@@ -21,6 +21,8 @@ public struct RenderFrameInput {
     /// Widens the horizontal view by this much at the drawable's aspect, as a menu's
     /// camera does.
     public var extraHorizontalFOVRadians: Float = 0
+    /// No tree moves in a complex scene (docs/skyrim/world/trees.md#bones).
+    public var isSceneComplex = false
     /// A straight-down view's width in units, drawn without perspective, fog, or
     /// shadows, as the local map is. Nil keeps the perspective view.
     public var orthographicWidth: Float?

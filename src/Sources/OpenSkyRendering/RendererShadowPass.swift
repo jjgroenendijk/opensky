@@ -430,8 +430,9 @@ extension Renderer {
             let uniformOffset = writeShadowDrawUniforms(
                 state: state,
                 lightViewProjection: context.cascade.viewProjection,
-                modelMatrix: matrix_identity_float4x4,
-                material: group.material
+                caster: ShadowCaster(
+                    material: group.material, bones: group.treeBones, treeClock: treeClock.seconds
+                )
             )
         else { return }
         state.drawCursor += 1
@@ -449,7 +450,7 @@ extension Renderer {
             index: BufferIndex.instanceTransforms.rawValue
         )
         if group.mesh.isSkinned {
-            bindShadowSkinning(for: group.mesh, slot: state.slot)
+            bindSkinningBuffers(for: group.mesh, slot: state.slot)
         }
         bindShadowMorph(group.faceMorph, slot: state.slot)
         if pass.alphaTested {
@@ -482,8 +483,7 @@ extension Renderer {
                 let uniformOffset = writeShadowDrawUniforms(
                     state: state,
                     lightViewProjection: context.cascade.viewProjection,
-                    modelMatrix: item.modelMatrix,
-                    material: item.material
+                    caster: ShadowCaster(modelMatrix: item.modelMatrix, material: item.material)
                 )
             else { return }
             state.drawCursor += 1
@@ -525,22 +525,6 @@ extension Renderer {
         return commandBuffer.makeRenderCommandEncoder(descriptor: descriptor)
     }
 
-    private func bindShadowSkinning(for mesh: RenderMesh, slot: Int) {
-        guard
-            let skinning = mesh.skinningBuffer,
-            let matrices = mesh.boneMatrixBuffer
-        else { return }
-        argumentTable.setAddress(
-            skinning.gpuAddress,
-            index: BufferIndex.skinningAttributes.rawValue
-        )
-        argumentTable.setAddress(
-            matrices.gpuAddress + UInt64(mesh.boneMatrixOffset(slot: slot)),
-            index: BufferIndex.boneMatrices.rawValue
-        )
-        prepareBoneMatricesOnce(for: mesh, slot: slot)
-    }
-
     /// A cutout keeps its holes in the shadow, skinned or not.
     private func shadowPipeline(
         group: DrawGroup,
@@ -563,21 +547,14 @@ extension Renderer {
     private func writeShadowDrawUniforms(
         state: ShadowPassState,
         lightViewProjection: float4x4,
-        modelMatrix: float4x4,
-        material: RenderMaterial
+        caster: ShadowCaster
     ) -> Int? {
         let (slot, draw) = (state.slot, state.drawCursor)
         let buffer = state.rings?.draws ?? shadowDrawUniformBuffer
         let capacity = state.rings?.drawLimit ?? Self.shadowDrawCapacity(drawUniformSlotCapacity)
         guard draw < capacity else { return nil }
         let offset = Self.alignedDrawUniformsSize * (slot * capacity + draw)
-        var uniforms = ShadowDrawUniforms(
-            lightViewProjection: lightViewProjection,
-            modelMatrix: modelMatrix,
-            uvOffset: material.uvOffset,
-            uvScale: material.uvScale,
-            alphaThreshold: material.alphaTestThreshold ?? 0
-        )
+        var uniforms = caster.uniforms(lightViewProjection: lightViewProjection)
         unsafe buffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<ShadowDrawUniforms>.size)
         return offset
