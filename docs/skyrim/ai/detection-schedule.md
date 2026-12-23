@@ -17,8 +17,7 @@ when that check runs.
   [dialogue mode](../dialogue/mode.md).
 - A pass runs when the real time since the actor's last pass is over its interval. The next
   interval is random between `fDetectionUpdateTimeMin` (1 second) and `fDetectionUpdateTimeMax`
-  (2 seconds). In a complex scene it is between 2.5 and 5 seconds. A scene is most likely complex
-  with more than `iAINumberActorsComplexScene` (20) actors in the high process level.
+  (2 seconds). In a [complex scene](#complex-scenes) it is between 2.5 and 5 seconds.
 - `iUpdateDetectionsAllowedPerFrame` (100) limits the checks in one frame. Each observer and
   target pair counts as one. Once the limit is reached, no new pass starts, and the actor tries
   again on the next frame.
@@ -34,7 +33,27 @@ when that check runs.
   `fPlayerDetectActorValue`, `fSneakStealthBoyMult`, and `fSneakNoticeMin` are never read. The aggro
   radius rule is in [combat behaviour](aggro-radius.md).
 
-A pair's check then repeats at an interval that depends on who asks:
+### Complex scenes
+
+A scene is complex when at least one reference of the default object "Complex Scene Object" is
+loaded in an attached cell. In vanilla this is the static `ComplexSceneMARKER` (`0001C035`), and
+`Skyrim.esm` has five references of it: `0009A781`, `000D6C31`, `000D6C32`, `000D6C33`, and
+`000D6C34`. The references are counted every frame. The number of actors plays no part, and nothing
+reads `iAINumberActorsComplexScene` (20). A console command about complex scenes reports the count.
+
+These things also change in a complex scene:
+
+- An actor waits 3 s between idles, not 0.1 s.
+- Idle chatter is off.
+- Actors and items may fade by other distance factors.
+- Physics runs at most one step of 1/30 s for each update.
+- Blood and hit effects that are far away are left out.
+- Extra dead bodies are removed sooner.
+- Some particles and decals are skipped.
+
+## How often a pair is checked
+
+A pair's check repeats at an interval that depends on who asks:
 
 | Who asks | Interval | A stored result is reused when younger than |
 | --- | --- | --- |
