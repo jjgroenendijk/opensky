@@ -1,5 +1,6 @@
 // What the tree does after a procedure ends: the next child of a sequence, the end
-// of a simultaneous branch, and the end or restart of the whole tree.
+// of a simultaneous branch, and the end or restart of the whole tree
+// (docs/skyrim/ai/package-schedules.md#a-step-that-fails).
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
@@ -13,7 +14,8 @@ nonisolated extension PackageTreeRunner {
         switch leaf.machine.state {
         case .complete: return true
         case .failed: return false
-        case .seated where leaf.leaf.completesPackage || hasLaterSequenceStep(node): return true
+        case .seated where leaf.leaf.completesPackage || hasLaterSequenceStep(node)
+            || isAwaitedWithOthers(node): return true
         // An Activate is done once the actor sits in its furniture target.
         case .seated where leaf.machine.kind == .activate: return true
         default: return nil
@@ -28,6 +30,11 @@ nonisolated extension PackageTreeRunner {
         return tree.nodes[parent].children.last != node
     }
 
+    /// Its simultaneous branch ends only once this step is finished too, as in the Eat template.
+    private func isAwaitedWithOthers(_ node: Int) -> Bool {
+        tree.nodes[node].parent.map { tree.nodes[$0].waitsForAll } ?? false
+    }
+
     @MainActor
     mutating func settle(_ node: Int, host: inout some PackageTreeHost) {
         guard let leaf = running[node] else { return }
@@ -35,7 +42,47 @@ nonisolated extension PackageTreeRunner {
         guard let success = finished(node) else { return }
         retire(node)
         completed = completed || (success && leaf.leaf.completesPackage)
-        propagate(from: node, success: success, host: &host)
+        propagate(from: node, success ? .succeeded : fail(node, host: &host), host: &host)
+    }
+
+    /// A failed step with something after it is passed. Any other runs again in the next
+    /// update, and the steps beside it go on.
+    @MainActor
+    mutating func fail(_ node: Int, host: inout some PackageTreeHost) -> Entry {
+        guard !isFollowed(node, host: &host) else { return .failed }
+        retries.insert(node)
+        return .running
+    }
+
+    /// Whether the tree goes on after `node`: with a later step, or with a repeat.
+    @MainActor
+    private func isFollowed(_ node: Int, host: inout some PackageTreeHost) -> Bool {
+        var child = node
+        while let parent = tree.nodes[child].parent {
+            let branch = tree.nodes[parent]
+            switch branch.content {
+            case .branch(.sequence):
+                let later = branch.children.drop { $0 != child }.dropFirst()
+                if later.contains(where: { isValid($0, host: &host) }) {
+                    return true
+                }
+            case .branch(.simultaneous) where branch.waitsForAll:
+                guard live[parent]?.subtracting([child]).isEmpty != false else { return false }
+            default:
+                break
+            }
+            if branch.repeats, branch.content != .branch(.simultaneous) {
+                return true
+            }
+            child = parent
+        }
+        return false
+    }
+
+    @MainActor
+    private func isValid(_ node: Int, host: inout some PackageTreeHost) -> Bool {
+        let conditions = tree.nodes[node].conditions
+        return conditions.isEmpty || host.passes(conditions)
     }
 
     /// Drops a finished procedure. A find hands what it found to its object list.
@@ -45,7 +92,6 @@ nonisolated extension PackageTreeRunner {
         if leaf.machine.kind == .travel, leaf.machine.state == .complete {
             travelsEnded += 1
         }
-        lacksPlace = lacksPlace || leaf.machine.place.isLost
         finishedSeats[node] = leaf.machine.sandbox.seat ?? leaf.setup.seat
         if mover == node {
             mover = nil
@@ -60,18 +106,22 @@ nonisolated extension PackageTreeRunner {
         }
     }
 
-    /// Starts the steps and repeats that waited for this update.
+    /// Starts the steps and repeats that waited for this update, and the failed steps again.
     @MainActor
     mutating func goOn(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
+        let failed = retries.sorted()
         for node in pending.keys.sorted() {
             guard let first = pending.removeValue(forKey: node) else { continue }
-            let entry = run(node, from: first, host: &host)
-            if entry == .succeeded, restarts(node) {
-                continue
+            let entry = finish(node, run(node, from: first, host: &host), host: &host)
+            propagate(from: node, entry, host: &host)
+        }
+        for node in failed {
+            guard retries.remove(node) != nil else { continue }
+            let entry = enter(node, host: &host)
+            if entry == .skipped {
+                retries.insert(node)
             }
-            if entry != .running {
-                propagate(from: node, success: entry == .succeeded, host: &host)
-            }
+            propagate(from: node, entry, host: &host)
         }
         return drain()
     }
@@ -87,10 +137,11 @@ nonisolated extension PackageTreeRunner {
     }
 
     /// True when the sequence `node` runs what follows `child` in the next update. Only a
-    /// Find goes on at once (docs/skyrim/ai/package-schedules.md#procedure-tree).
-    mutating func waitsAfter(_ child: Int, in node: Int) -> Bool {
+    /// Find that succeeds goes on at once (docs/skyrim/ai/package-schedules.md#procedure-tree).
+    mutating func waitsAfter(_ child: Int, in node: Int, failed: Bool) -> Bool {
         let next = (cursors[node] ?? 0) + 1
-        guard next < tree.nodes[node].children.count, !isFind(child) else { return false }
+        guard next < tree.nodes[node].children.count, failed || !isFind(child)
+        else { return false }
         pending[node] = next
         return true
     }
@@ -100,37 +151,35 @@ nonisolated extension PackageTreeRunner {
         return leaf.kind == .find
     }
 
+    /// Moves the tree on from a finished node.
     @MainActor
     private mutating func propagate(
-        from node: Int, success: Bool, host: inout some PackageTreeHost
+        from node: Int, _ result: Entry, host: inout some PackageTreeHost
     ) {
+        guard result == .succeeded || result == .failed else { return }
         var child = node
-        var succeeded = success
         while let parent = tree.nodes[child].parent {
             switch tree.nodes[parent].content {
-            case .branch(.sequence) where succeeded:
-                guard !waitsAfter(child, in: parent) else { return }
+            case .branch(.sequence):
+                let failed = child == node && result == .failed
+                guard !waitsAfter(child, in: parent, failed: failed) else { return }
                 let next = advanceSequence(
                     parent, from: (cursors[parent] ?? 0) + 1, host: &host
                 )
                 guard next != .running else { return }
-                succeeded = next == .succeeded
             case .branch(.simultaneous):
-                if succeeded {
-                    stopSubtree(of: parent)
-                } else {
-                    live[parent]?.remove(child)
-                    guard live[parent]?.isEmpty != false else { return }
+                live[parent]?.remove(child)
+                if tree.nodes[parent].waitsForAll, live[parent]?.isEmpty == false {
+                    return
                 }
+                stopSubtree(of: parent)
             default:
                 break
             }
-            if succeeded, restarts(parent) {
-                return
-            }
+            guard !restarts(parent) else { return }
             child = parent
         }
-        outcome = succeeded ? .succeeded : .failed
+        hasEnded = true
     }
 
     /// Stops every procedure below `node`, as a simultaneous branch does when one child ends.
@@ -146,6 +195,7 @@ nonisolated extension PackageTreeRunner {
         for branch in pending.keys where isDescendant(branch, of: node) {
             pending[branch] = nil
         }
+        retries = retries.filter { !isDescendant($0, of: node) }
     }
 
     private func isDescendant(_ node: Int, of ancestor: Int) -> Bool {

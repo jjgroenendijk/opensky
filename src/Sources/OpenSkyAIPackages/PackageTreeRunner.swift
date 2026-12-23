@@ -1,7 +1,9 @@
 // Runs a package's procedure tree: which procedures run now, and what runs after one
 // ends. Branch rules from the Creation Kit wiki page "Category:Package Templates":
 // a sequence runs its children in order, a stacked branch its first valid child, a
-// random branch one valid child, and a simultaneous branch all of them until one ends.
+// random branch one valid child, and a simultaneous branch all of them until one ends, or
+// until all have. A failed step is finished like any other
+// (docs/skyrim/ai/package-schedules.md#a-step-that-fails).
 
 public import OpenSkyConditions
 import OpenSkyFormatsESM
@@ -36,14 +38,10 @@ nonisolated public struct PackageRunningLeaf: Equatable, Sendable {
 }
 
 nonisolated public struct PackageTreeRunner: Equatable, Sendable {
-    enum Outcome: Equatable, Sendable {
-        case succeeded
-        case failed
-    }
-
     enum Entry: Equatable {
         case running
         case succeeded
+        /// It failed, and something after it goes on.
         case failed
         case skipped
     }
@@ -65,14 +63,14 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var lapped = false
     /// The branches that go on in the next update, with the child each one starts at.
     var pending: [Int: Int] = [:]
+    /// The failed steps with nothing after them. Each runs again in the next update.
+    var retries: Set<Int> = []
     /// The children a repeating random branch ran since its last shuffle.
     var drawn: [Int: Set<Int>] = [:]
     /// Travel steps that ended with success.
     var travelsEnded = 0
-    /// Set once the tree stopped for good.
-    var outcome: Outcome?
-    /// A procedure failed because the linked reference of its place is not there.
-    var lacksPlace = false
+    /// The tree stopped for good.
+    var hasEnded = false
     /// The last procedure that ended, for the readout once nothing runs.
     var lastFinished: PackageProcedureMachine?
     /// The seats of ended procedures, by node. A sit that completes its package ends
@@ -103,35 +101,23 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
 
     @MainActor
     mutating func start(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
-        guard running.isEmpty, outcome == nil, !tree.nodes.isEmpty else { return [] }
-        let entry = enter(0, host: &host)
-        if entry != .running {
-            outcome = entry == .succeeded ? .succeeded : .failed
+        guard running.isEmpty, !goesOn, !hasEnded, !tree.nodes.isEmpty else { return [] }
+        switch enter(0, host: &host) {
+        case .running: break
+        case .skipped: retries.insert(0)
+        case .succeeded, .failed: hasEnded = true
         }
         return drain()
     }
 
-    /// The tree failed for want of a place, so it is not over: it starts again at each
-    /// update until the place is there (docs/skyrim/ai/package-schedules.md).
-    var awaitsPlace: Bool {
-        outcome == .failed && lacksPlace
-    }
-
-    var hasEnded: Bool {
-        outcome != nil && !awaitsPlace
+    /// A step, a repeat, or a failed step waits for the next update.
+    var goesOn: Bool {
+        !pending.isEmpty || !retries.isEmpty
     }
 
     /// Nothing is left that holds a "Must Complete" package.
     var isOver: Bool {
         completed || hasEnded
-    }
-
-    @MainActor
-    mutating func retryPlace(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
-        guard awaitsPlace else { return [] }
-        lacksPlace = false
-        outcome = nil
-        return start(host: &host)
     }
 
     /// Feeds one event to one running procedure, then moves the tree on.
@@ -158,11 +144,23 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     mutating func enter(_ node: Int, host: inout some PackageTreeHost) -> Entry {
         let entry = tree.nodes[node]
         guard entry.conditions.isEmpty || host.passes(entry.conditions) else { return .skipped }
-        if case let .procedure(leaf) = entry.content {
-            return enterLeaf(leaf, host: &host)
+        let result = if case let .procedure(leaf) = entry.content {
+            enterLeaf(leaf, host: &host)
+        } else {
+            run(node, from: 0, host: &host)
         }
-        let result = run(node, from: 0, host: &host)
-        return result == .succeeded && restarts(node) ? .running : result
+        return finish(node, result, host: &host)
+    }
+
+    /// What a node that ended means for the tree: it may start again, now or as a failed step
+    /// with nothing after it.
+    @MainActor
+    mutating func finish(_ node: Int, _ result: Entry, host: inout some PackageTreeHost) -> Entry {
+        switch result {
+        case .running, .skipped: result
+        case .succeeded: restarts(node) ? .running : .succeeded
+        case .failed: restarts(node) ? .running : fail(node, host: &host)
+        }
     }
 
     /// Runs a branch. A sequence starts at its child `first`.
@@ -212,17 +210,18 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         _ node: Int, from first: Int, host: inout some PackageTreeHost
     ) -> Entry {
         let children = tree.nodes[node].children
+        var hasRun = first > 0
         for offset in children.indices.dropFirst(first) {
             cursors[node] = offset
             let result = enter(children[offset], host: &host)
-            if result == .running || result == .failed {
-                return result
-            }
-            if result == .succeeded, waitsAfter(children[offset], in: node) {
+            guard result != .running else { return .running }
+            guard result != .skipped else { continue }
+            hasRun = true
+            if waitsAfter(children[offset], in: node, failed: result == .failed) {
                 return .running
             }
         }
-        return .succeeded
+        return hasRun ? .succeeded : .failed
     }
 
     /// A repeating random branch runs each child once before it shuffles again.
@@ -249,19 +248,22 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     private mutating func enterSimultaneous(
         _ node: Int, host: inout some PackageTreeHost
     ) -> Entry {
-        live[node] = []
-        for child in tree.nodes[node].children {
-            switch enter(child, host: &host) {
-            case .running:
-                live[node, default: []].insert(child)
-            case .succeeded:
+        let children = tree.nodes[node].children
+        live[node] = Set(children)
+        var hasRun = false
+        for child in children {
+            let result = enter(child, host: &host)
+            guard result != .running else { continue }
+            live[node]?.remove(child)
+            guard result != .skipped else { continue }
+            hasRun = true
+            if !tree.nodes[node].waitsForAll {
                 stopSubtree(of: node)
                 return .succeeded
-            case .failed, .skipped:
-                continue
             }
         }
-        return live[node]?.isEmpty == false ? .running : .failed
+        guard live[node]?.isEmpty == true else { return .running }
+        return hasRun ? .succeeded : .failed
     }
 
     mutating func collect(_ produced: [PackageProcedureCommand], from node: Int) {

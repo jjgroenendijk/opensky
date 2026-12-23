@@ -10,9 +10,6 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PackageCoordinator {
-    /// A package whose walk gave up starts again after this wait
-    /// (docs/opensky/unverified-values.md).
-    static let failedWalkRetrySeconds: Float = 10
     /// The game runs up to 20 steps of a tree in one update
     /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     static let maxStepDepth = 20
@@ -33,24 +30,6 @@ extension PackageCoordinator {
         // In place: a copy taken out and written back copies the whole tree state.
         let commands = executions[actor]?.runner.handle(event, leaf: leaf, host: &session) ?? []
         apply(commands, actor: actor, endedBefore: before)
-    }
-
-    /// True when the actor's package failed on a walk that gave up, and the wait before
-    /// the package starts again has passed. The tree is dropped, so the next pass over
-    /// the schedule starts it anew.
-    func retriesFailedWalk(_ actor: ReferenceKey, by delta: Float) -> Bool {
-        guard let waited = failedWalkSeconds[actor] else { return false }
-        guard executions[actor]?.runner.outcome == .failed else {
-            failedWalkSeconds[actor] = nil
-            return false
-        }
-        guard waited + delta >= Self.failedWalkRetrySeconds else {
-            failedWalkSeconds[actor] = waited + delta
-            return false
-        }
-        failedWalkSeconds[actor] = nil
-        leaveExecution(of: actor)
-        return true
     }
 
     /// Senses then ticks every running procedure of the actor, in node order.
@@ -91,13 +70,9 @@ extension PackageCoordinator {
                 host.step(actor, with: held.event, leaf: held.leaf)
             }
             host.turnToSeat(actor)
-            retryPlace(of: actor)
             guard
-                !host.retriesFailedWalk(actor, by: delta), let execution = host.executions[actor],
-                let session = host.session(for: actor)
-            else {
-                return
-            }
+                let execution = host.executions[actor], let session = host.session(for: actor)
+            else { return }
             let hours = world?.packageClock.map { $0.totalGameSeconds / GameClock.secondsPerHour }
             for leaf in execution.runner.runningNodes {
                 if let pursuing = host.executions[actor]?.pursuingLeaf, pursuing != leaf {
@@ -172,15 +147,6 @@ extension PackageCoordinator {
                 let point = host.world?.packageActorPosition(target)
             else { return }
             host.step(actor, with: .targetMoved(point), leaf: leaf)
-        }
-
-        private func retryPlace(of actor: ReferenceKey) {
-            guard
-                let execution = host.executions[actor], execution.runner.awaitsPlace,
-                var session = host.session(for: actor)
-            else { return }
-            let commands = host.executions[actor]?.runner.retryPlace(host: &session) ?? []
-            apply(commands, actor: actor, endedBefore: execution.isDone)
         }
 
         /// Turns the actor to the target of its Activate; true once it faces it.

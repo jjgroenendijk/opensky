@@ -150,7 +150,7 @@ struct OffscreenStepperTests {
     @Test func aTravelWithoutItsReferenceWaitsForIt() {
         var bench = Bench(.travel, [Bench.near(0x799)])
         bench.start()
-        #expect(bench.update() == .lostPlace)
+        #expect(bench.update() == .failure)
         var start = Bench(.travel, [.location(Package.Location(rawKind: 2, value: 0, radius: 0))])
         start.start(at: Bench.outside(90))
         #expect(start.update() == .success, "within 100 units of the package's start")

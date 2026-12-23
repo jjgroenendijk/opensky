@@ -59,7 +59,7 @@ nonisolated extension PackageProcedureMachine {
             return []
         }
         if setup.lacksPlace {
-            failWithoutPlace()
+            state = .failed
             return []
         }
         if kind == .activate || kind == .acquire, activationsLeft <= 0 {

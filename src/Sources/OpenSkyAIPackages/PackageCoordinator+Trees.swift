@@ -20,7 +20,7 @@ extension PackageCoordinator {
     func advanceTrees(by delta: Float) {
         movement.beginFrame()
         let ridden = Set(mounts.values)
-        let waiting = Set(executions.filter { !$0.value.runner.pending.isEmpty }.keys)
+        let waiting = Set(executions.filter(\.value.runner.goesOn).keys)
         let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
             guard ridden.contains(actor) else {
@@ -43,7 +43,7 @@ extension PackageCoordinator {
         }
     }
 
-    /// Starts the steps of the actor's tree that waited for this update.
+    /// Starts the steps of the actor's tree that waited for this update, and its failed ones.
     private func goOn(_ actor: ReferenceKey) {
         guard let before = executions[actor]?.isDone, var session = session(for: actor) else {
             return
@@ -176,8 +176,7 @@ extension PackageCoordinator {
         }
     }
 
-    /// What only a loaded actor has ends when its cell unloads. The wait after a failed walk
-    /// goes on, because the failed tree comes back with the actor.
+    /// What only a loaded actor has ends when its cell unloads.
     func endTransientSteps(of actor: ReferenceKey) {
         movement.forget(actor)
         movement.drop(actor)

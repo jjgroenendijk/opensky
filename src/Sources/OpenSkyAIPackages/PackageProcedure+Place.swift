@@ -15,8 +15,6 @@ nonisolated struct PackagePlaceProgress: Equatable, Sendable {
     var secondsLeft: Float?
     /// The centre changed along its chain, and the actor was not checked against it yet.
     var isNew = false
-    /// The linked reference of the place is missing or gone, so the procedure failed.
-    var isLost = false
     /// The actor stands in another cell or worldspace than the place, where no distance
     /// to it means anything.
     var isElsewhere = false
@@ -102,13 +100,8 @@ nonisolated extension PackageProcedureMachine {
         if let warnedIntruder {
             commands.append(.act(.endWarning(warnedIntruder, sheathes: true)))
         }
-        failWithoutPlace()
-        return commands
-    }
-
-    mutating func failWithoutPlace() {
-        place.isLost = true
         state = .failed
+        return commands
     }
 
     /// Asks for the next reference of the centre's chain.

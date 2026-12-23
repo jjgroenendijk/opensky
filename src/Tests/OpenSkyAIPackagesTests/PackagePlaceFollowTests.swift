@@ -105,7 +105,6 @@ struct PackagePlaceFollowTests {
         var missing = PackageProcedureMachine(setup: setup)
         #expect(missing.start().isEmpty)
         #expect(missing.state == .failed)
-        #expect(missing.place.isLost)
 
         var gone = Self.travel(to: .other)
         #expect(gone.handle(.placeLost) == [.stop])

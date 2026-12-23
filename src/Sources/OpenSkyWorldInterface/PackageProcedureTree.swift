@@ -7,6 +7,8 @@ nonisolated public struct PackageProcedureTree: Equatable, Sendable {
         public let conditions: [Condition]
         /// `PRCB` flag bit 0: start again when done.
         public let repeats: Bool
+        /// `PRCB` flag bit 1: a simultaneous branch is done when all its children are.
+        public let waitsForAll: Bool
         public var children: [Int] = []
         public let parent: Int?
 
@@ -15,11 +17,13 @@ nonisolated public struct PackageProcedureTree: Equatable, Sendable {
             conditions: [Condition],
             repeats: Bool,
             children: [Int] = [],
-            parent: Int?
+            parent: Int?,
+            waitsForAll: Bool = false
         ) {
             self.content = content
             self.conditions = conditions
             self.repeats = repeats
+            self.waitsForAll = waitsForAll
             self.children = children
             self.parent = parent
         }
@@ -32,7 +36,7 @@ nonisolated public struct PackageProcedureTree: Equatable, Sendable {
         case stacked = "Stacked"
         /// Runs one child with true conditions, picked at random.
         case random = "Random"
-        /// Runs every child at once and is done when any child is.
+        /// Runs every child at once and is done when any child is, or when all are.
         case simultaneous = "Simultaneous"
     }
 

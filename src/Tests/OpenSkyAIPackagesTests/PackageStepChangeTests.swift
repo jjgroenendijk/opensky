@@ -166,8 +166,7 @@ struct PackageStepChangeTests {
         coordinator.advance(by: 0.1)
     }
 
-    /// The failed tree comes back with its actor, so its wait stays.
-    @Test func anActorThatLeavesKeepsOnlyWhatComesBackWithIt() throws {
+    @Test func anActorThatLeavesDropsWhatOnlyALoadedActorHas() throws {
         let coordinator = try travel()
         coordinator.advance()
         let use = PackageWeaponUse(weapon: nil, target: Self.holder)
@@ -175,14 +174,12 @@ struct PackageStepChangeTests {
         coordinator.pursuits = [PackagePursuit(actor: Self.actor, target: Self.holder)]
         coordinator.movement.paces[Self.actor] = PackagePace(gait: .sneak, leaf: 0)
         coordinator.pausedSteps[Self.actor] = coordinator.executions[Self.actor]
-        coordinator.failedWalkSeconds[Self.actor] = 1
         coordinator.endTransientSteps(of: Self.actor)
         #expect(coordinator.weaponUses.isEmpty)
         #expect(world.actions.contains(.endWeaponUse(use)))
         #expect(coordinator.pursuits.isEmpty)
         #expect(coordinator.movement.paces.isEmpty)
         #expect(coordinator.pausedSteps.isEmpty)
-        #expect(coordinator.failedWalkSeconds == [Self.actor: 1])
     }
 
     /// Without the new session a short absence is a cell handoff.

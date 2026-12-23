@@ -10,8 +10,6 @@ import OpenSkyWorldInterface
 nonisolated enum OffscreenEnd: Equatable, Sendable {
     case success
     case failure
-    /// Its place is not there, so the tree tries again until it is.
-    case lostPlace
 }
 
 /// One update of one actor's procedures. It moves the actor in `session` and spends the real
@@ -158,7 +156,7 @@ struct OffscreenStepper {
     /// is where the actor stands, as in the full version.
     private func withoutPlace(_ leaf: PackageProcedureLeaf) -> OffscreenEnd {
         let kind = session.location(of: leaf)?.kind
-        return kind == .nearReference || kind == .nearLinkedReference ? .lostPlace : .success
+        return kind == .nearReference || kind == .nearLinkedReference ? .failure : .success
     }
 
     /// A whole cell is no radius to stop at.
@@ -170,7 +168,7 @@ struct OffscreenStepper {
         _ machine: PackageProcedureMachine, leaf: PackageProcedureLeaf
     ) -> OffscreenEnd? {
         guard let place = session.place(of: leaf, objectLists: objectLists) else {
-            return withoutPlace(leaf) == .lostPlace ? .lostPlace : nil
+            return withoutPlace(leaf) == .failure ? .failure : nil
         }
         var centre = place
         // The centre may have moved on along its chain while the actor was loaded.
