@@ -138,6 +138,7 @@ struct StoryWorldTests {
         host.fakeStoryManager.runSessionStartResult = SessionStartReport()
         adapter.rerunSessionStart()
         #expect(host.fakePackages.placeActorsAtPackagePlacesCallCount == 1)
+        #expect(host.fakeDialogue.endCommentWaitCallCount == 1)
     }
 
     @Test func scenesStartStopAndAnswerThroughTheScenePort() {

@@ -21,6 +21,7 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var commentOnPlayerCalls: [CommentOnPlayerCall] = []
     public var commentOnPlayerResult: AmbientLine?
     public var conversationSpeaker: ReferenceKey?
+    public var endCommentWaitCallCount = 0
     public var favorLineCalls: [(subtype: FourCC, speaker: ReferenceKey)] = []
     public var favorLineResult: FormID?
     public var focusCalls: [(speaker: ReferenceKey, playerEye: SIMD3<Float>)] = []
@@ -147,6 +148,10 @@ nonisolated extension FakeDialoguePort {
     ) -> AmbientLine? {
         commentOnPlayerCalls.append(CommentOnPlayerCall(line: line, speaker: speaker, now: now))
         return commentOnPlayerResult
+    }
+
+    public func endCommentWait() {
+        endCommentWaitCallCount += 1
     }
 
     public func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID? {

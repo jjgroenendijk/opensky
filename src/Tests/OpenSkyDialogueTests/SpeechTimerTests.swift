@@ -56,8 +56,8 @@ struct SpeechTimerTests {
         #expect(clock.isReady(.forceGreeting, speaker: guardKey, now: 13))
         #expect(clock.isReady(.combatAttack, speaker: guardKey, now: 11))
         #expect(clock.isReady(.forceGreeting, speaker: bandit, now: 11))
-        clock.reset()
-        #expect(clock.isReady(.forceGreeting, speaker: guardKey, now: 11))
+        clock.endCommentWait()
+        #expect(!clock.isReady(.forceGreeting, speaker: guardKey, now: 11))
     }
 
     @Test func aNegativeWaitDoesNotMoveTheClockBack() {

@@ -16,6 +16,7 @@ import OpenSkyWorldState
 /// What `RuntimeStateRunningStateSave` reads from the session.
 @MainActor
 public protocol RuntimeStateRunningStateHost: AnyObject, SendableMetatype {
+    var dialogue: any DialoguePort { get }
     var idleWorld: any IdleWorldPort { get }
     var scripts: any ScriptPort { get }
     var storyManager: any StoryManagerPort { get }
@@ -70,6 +71,7 @@ public enum RuntimeStateRunningStateSave {
             saved: social, now: game.storyWorld.sceneSeconds
         ))
         rebaseScenes(to: game.storyWorld.sceneSeconds, in: store)
+        game.dialogue.endCommentWait()
         clearCriticalStages(in: store)
     }
 

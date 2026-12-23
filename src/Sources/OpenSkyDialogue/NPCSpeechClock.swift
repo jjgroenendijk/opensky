@@ -46,7 +46,8 @@ nonisolated public struct NPCSpeechClock: Equatable, Sendable {
         }
     }
 
-    public mutating func reset() {
-        readyAt = [:]
+    /// The next act of the player gets a comment without a wait.
+    public mutating func endCommentWait() {
+        readyAt[.playerComment] = nil
     }
 }
