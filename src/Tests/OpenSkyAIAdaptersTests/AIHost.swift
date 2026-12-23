@@ -12,7 +12,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     AIPackageFoodHost, AIPackageGreetHost, AIPackageWeaponHost,
     AINavigationHost,
     AIPackageActsHost,
-    AIPackageShoutHost,
+    AIPackageShoutHost, AIPackageSituationsHost,
     AIPackageMovesHost, AIPackageStateHost, AIPerceptionSenseHost, AISeatingHost, AIWorldHost,
     FollowerCommandTasksHost, FollowerCommandWorldHost, OwnerDoorLocksHost
 {

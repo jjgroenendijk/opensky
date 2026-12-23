@@ -22,6 +22,7 @@ public final class AIWorlds {
     let packageState: AIPackageStateAdapter
     let packageFood: AIPackageFoodAdapter
     let packageActs: AIPackageActsAdapter
+    let situations: AIPackageSituationsAdapter
     let guards: AIGuardAdapter
     let offscreenHomes = OffscreenHomeCache()
 
@@ -33,6 +34,7 @@ public final class AIWorlds {
         packageState = adapter.packageState
         packageFood = adapter.packageFood
         packageActs = adapter.packageActs
+        situations = adapter.frames.situations
         guards = adapter.guards
     }
 
