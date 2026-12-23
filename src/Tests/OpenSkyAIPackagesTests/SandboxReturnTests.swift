@@ -105,9 +105,8 @@ struct SandboxReturnTests {
             == [.endActivity(.wandering), .seekActivities(machine.seatRequest)])
         #expect(machine.handle(.activitiesOffered([])) == [.move(to: [2000, 0, 0])])
         #expect(machine.sandbox.returnsToCentre)
-        // A walk that fails gives one activity where the actor stands.
         _ = machine.handle(.movementFailed)
-        #expect(machine.state == .sandboxing(.wandering))
         #expect(machine.handle(.clock(hours: 10, feet: .zero)).isEmpty)
+        #expect(machine.handle(.clock(hours: 10.03, feet: .zero)) == [.move(to: [2000, 0, 0])])
     }
 }
