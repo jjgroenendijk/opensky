@@ -148,7 +148,12 @@ flowchart TD
 - The marks live in memory only, and a save does not hold them. Only the "said" mark is saved. A
   load in the same session does not clear the marks, so the round goes on. After a restart of the
   game the round starts again.
-- The responses of a quest that stops are freed, which most likely starts a new round too.
+- A quest that stops frees its responses, and its topics start a new round when it starts again.
+  - It frees them only when the player is in no conversation with a line of the quest, no actor at
+    the High level says one, and the quest has no waiting events. Until then the game tries again
+    later. A quest that starts again before that keeps its round.
+  - A quest with "Start Game Enabled" and the topics of one special subtype, number 90, are never
+    freed, so their rounds go on.
 - A response record whose flags hold the bit `0x8000` starts as marked.
 
 Where the conversation is inside a branch is not stored. `Skyrim.esm` has zero `INFO` records with a

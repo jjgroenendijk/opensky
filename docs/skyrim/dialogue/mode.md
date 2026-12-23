@@ -9,7 +9,7 @@ tags: [game, dialogue, ai, packages]
 
 Each actor has a dialogue countdown in seconds. It says how long the actor counts as in conversation
 with the player. It does not hold the NPC in place after a conversation: after a goodbye the NPC
-goes back to its package at once, and after any other close it stands for about 5 seconds.
+goes back to its package at once, and after any other close it stands for at most 5 seconds.
 
 ## The countdown
 
@@ -53,8 +53,9 @@ this order:
 3. The dialogue emotion on the speaker's face clears.
 4. The speaker evaluates its packages at once.
 5. The speaker's scene, if it has one, is told that the dialogue is over.
-6. When the last line is still playing, the speaker stays the last speaker, and the response's end
-   script waits until that line ends. Otherwise the end script runs now.
+6. When the response was not finished and its line still plays, the speaker stays the last speaker,
+   and the response's end script waits until that line ends or is cut. Otherwise the end script runs
+   now. After a skip on the last part it has run already, and there is no last speaker.
 7. The last words, by the way it closed:
    - The response has a walk-away topic and is not a goodbye: the voice is cut, and the walk-away
      line plays.
@@ -64,12 +65,13 @@ this order:
 8. A speaker that is not in combat evaluates its packages again.
 9. Only when the close was not a goodbye: the speaker gets a short package made by the game, and its
    countdown is set to 5 seconds. The package follows the player only when the player is farther
-   than 3000 units, so in practice the speaker stands still.
+   than 3000 units, so in practice the speaker stands still. It ends as described in [the
+   stand](#the-stand-after-a-close).
 10. The menu hides.
 
 | Case | Countdown | The speaker's own packages | Mark "talking with the player" |
 | --- | --- | --- | --- |
-| Goodbye line | Kept, up to 60 seconds | At once | Clears |
+| Goodbye line | Kept, up to 60 seconds. 5 seconds from the moment a voice with a waiting end script ends | At once | Clears |
 | Back key | Set to 5 seconds | After the 5 second package | Clears |
 | The player walks away | No change: the menu stays open | No change | No change |
 | The player is moved (a door, `MoveTo`, jail) | 5 seconds, as with the back key | After the 5 second package | Clears |
@@ -78,8 +80,8 @@ this order:
 What the player sees:
 
 - **After a goodbye**, the NPC goes back to its package at once. It does not wait for its countdown.
-- **After the back key**, the NPC finishes its line, perhaps says a parting line, stands for about 5
-  seconds, and then goes on.
+- **After the back key**, the NPC finishes its line and perhaps says a parting line. It stands for at
+  most 5 seconds, and then goes on.
 
 The countdown that is left after a goodbye still has two effects. The NPC cannot join a random
 conversation until it is 0. Tests for "in conversation with the player" stay true.
@@ -97,6 +99,53 @@ stateDiagram-v2
     Talking --> Talking: a line starts / countdown = 60 s
     Talking --> Standing: silent until the countdown is below 0
 ```
+
+### The stand after a close
+
+The stand and the countdown are one timer. The stand ends when the countdown falls below 0. It does
+not wait for a line, so an NPC with a longer line goes back to its package while it still talks.
+These events end the stand earlier:
+
+- The speaker ends a line outside the menu and nothing follows it. This holds for the last response,
+  the walk-away line, and the `GBYE` line. A line that is cut does not end the stand.
+- A bump, combat, or a scene's package action.
+- A fight to watch, or a body that the NPC finds.
+- A script's `EvaluatePackage`.
+- The NPC leaves the High level.
+
+When a response's end script still waited, the end of its voice also sets the countdown to 5 seconds
+again. The stand is not renewed.
+
+A player who activates the standing NPC again adds 60 seconds to the countdown. The next close then
+removes the stand, or starts a new one after the back key.
+
+### The voice after a close
+
+The close itself cuts no voice. Only a walk-away line does.
+
+| Close | The line that plays | The `GBYE` line |
+| --- | --- | --- |
+| A goodbye heard to its end | None is left | None |
+| A goodbye, skipped on its last part | Goes on to its end | None |
+| The back key, without a walk-away topic | The current part goes on to its end | Said after that part |
+| The back key, with a walk-away topic | Cut. The walk-away line plays | None |
+| The player is moved, or another NPC takes over | As with the back key | As with the back key |
+| The speaker dies, unloads, or leaves the High level | Cut by that event | Waiting lines are dropped |
+
+Parts of the response that were not started are not said. The end script still runs when the current
+part ends or is cut. It is lost only when the close comes between two parts, or after the speaker's
+death or unload, and more than one part was left.
+
+### Another menu over the conversation
+
+The barter, gift, container, follower item, training, and journal menus do not close the
+conversation. They pause the game, and the dialogue menu is hidden until no pausing menu is left. No
+step of the list above runs, and the countdown stands still.
+
+When a barter, gift, or container menu closes, the speaker's line is cut and the conversation goes on
+with the next part. Opening the journal does the same. Closing the training menu does not. A goodbye
+response closes the dialogue menu later in the normal way. The training menu closes together with the
+dialogue menu.
 
 ### The last speaker
 

@@ -16,9 +16,13 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
 - Sequence runs its children in order. After its last child it reports success.
 - Stacked runs the first child whose conditions are true.
 - Random runs one child with true conditions, picked at random.
-- Simultaneous runs all its children at once. It ends when any child is finished. With flag 2 in
-  `PRCB` it ends when all of them are finished in the same update. `SitTarget`, `Sit`, and `Eat` use
-  that flag. The branch never reports a failure.
+- Simultaneous runs its children in list order at each update. It ends when a child is finished, and
+  a failed child counts as finished. In that update the children after it do not run. With flag 2 in
+  `PRCB` all children run, and it ends when all of them are finished in the same update. `SitTarget`,
+  `Sit`, and `Eat` use that flag. The branch never reports a failure.
+  - Every 3 s the conditions of the children are tested again. A child that turned false drops out,
+    and a child that turned true joins with a new state.
+  - When a child changes the actor's package, the other children do not run in that update.
 - A Sequence, Stacked, or Random whose `PRCB` repeat flag is set starts again when it succeeds, and
   reports no success. A repeating Random shuffles its children again once all of them were used. No
   repeat was seen for Simultaneous.
@@ -44,6 +48,13 @@ every process level, in and outside scenes.
 
 Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one update
 later and never casts. A package with only that UseMagic casts as soon as the alias is filled.
+
+### A last branch that is Simultaneous
+
+A Simultaneous at the end of the tree, or as the last child of a Sequence without a repeat flag, runs
+again as a whole in the next update. Its children keep their state: nothing starts again, and a
+finished child is not skipped. The rules for one update stay the same. So with flag 0 the children
+before the first finished child go on, and those after it do not run.
 
 ## A repeat of the last step
 

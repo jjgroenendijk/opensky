@@ -95,10 +95,14 @@ These cut a line:
   line can come from a hello, idle chatter, a script's `Say`, or another scene. The lines of one
   scene do not cut each other, because an action ends only after its speech timer ends
   ([scene actions](../dialogue/scenes.md#actions)).
-- In the dialogue menu: closing the menu, picking a topic while the actor speaks, and a plain
-  skip in the middle of a topic while the speaker talks. That cut moves the menu to the next
-  response. A skip on the last response does not stop the voice: it plays to its end, until the
-  player picks a topic, or until the menu closes.
+- In the dialogue menu: picking a topic while the actor speaks, a close that starts a walk-away
+  line, and a plain skip in the middle of a topic while the speaker talks. That last cut moves the
+  menu to the next response. A skip on the last response does not stop the voice. It plays to its
+  end, also after the menu has closed, unless the player picks a topic or a walk-away line starts.
+
+Any other close of the menu cuts nothing: the voice finishes the current part
+([the voice after a close](../dialogue/mode.md#the-voice-after-a-close)). The death of the speaker
+and its drop from the High level do cut the line.
 
 A line from the AI, such as a hello, a combat bark, or a detection line, is dropped when its
 actor is still talking or its voice still loads. Nothing is queued, and no kind of line has

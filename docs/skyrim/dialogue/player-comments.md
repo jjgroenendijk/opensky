@@ -100,7 +100,8 @@ too, it is silent. No other NPC is tried.
 While the player is in any conversation, the chosen NPC says nothing.
 
 After the line starts, the [greeting timers](speech-timers.md) are set as after a hello. An NPC that
-is free and does not sit then stops, and stays with the player for about 5 seconds. A walking NPC
+is free and does not sit then stops, and stays with the player for at most 5 seconds. It goes on at
+once when its line ends earlier. A walking NPC
 goes on when the `INFO` has the flag "can move while greeting".
 
 ## The wait

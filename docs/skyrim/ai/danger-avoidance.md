@@ -132,5 +132,5 @@ radius set by the source's weapon. A higher level replaces a lower one, never th
 | None | unchanged | unchanged |
 
 What the onlooker then does is in
-[random conversations](../dialogue/random-conversations.md#what-a-watcher-does): it head-tracks the
+[watching a fight](../dialogue/watching-and-bodies.md#what-a-watcher-does): it head-tracks the
 fight, says the ObserveCombat line, and steps away.

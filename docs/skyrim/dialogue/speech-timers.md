@@ -34,6 +34,29 @@ describes the first three.
 | `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts, [set to 0](conversation-scenes.md#the-gap) when one ends. It has no link to "Repeat while true" ([scenes](scenes.md)) |
 | `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
 
+## What a load does
+
+A load first sets everything to 0. Then it writes the values of the save.
+
+| Value of one actor | After a load |
+| --- | --- |
+| Conversation countdown, `fAIGreetingTimer` wait | From the save |
+| `fAIExclusiveGreetingTimer` wait | 0. It is not in the save |
+| Idle chatter, social, and recent-partner timers | From the save |
+| Waiting request, "in a conversation" mark, time of the last conversation step | From the save |
+| List of recent partners | Empty |
+| Delay and wait of a small bump | From the save, and the time left goes on |
+
+An actor without High level data in the save starts with 0 or "none" for all of them.
+
+| Value of the whole game | After a load |
+| --- | --- |
+| The 20 s wait after a comment on the player | 0, so a comment can come at once |
+| The gap between two conversation scenes | From the save, with the scene. Else 0 |
+| The menu's speaker, the last speaker, and an end script that waits | Cleared. That script never runs |
+
+Whether a save holds the waits for combat lines was not found.
+
 ## Pursuit lines
 
 Two packages that the game makes itself use `fAIForceGreetingTimer`: the pursuit after a crime and
