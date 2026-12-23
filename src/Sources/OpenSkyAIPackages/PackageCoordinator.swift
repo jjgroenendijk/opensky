@@ -48,6 +48,10 @@ public protocol PackageWorld: AnyObject {
     ) -> PackagePlace?
     /// What the reference of a package place is.
     func packageReferenceKind(_ reference: ReferenceKey) -> PackagePlaceReference.Kind
+    /// What a light or a map marker adds to the reach of an Activate.
+    func packageExtraReach(of reference: ReferenceKey) -> Float
+    /// Sends the actor's activate action at `target` to its animation.
+    func packageActorPlaysActivate(_ actor: ReferenceKey, at target: ReferenceKey)
     /// The next reference along the link without a keyword. Nil at the end of the chain.
     func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep?
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult

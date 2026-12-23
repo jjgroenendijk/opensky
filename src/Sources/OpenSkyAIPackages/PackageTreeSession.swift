@@ -97,6 +97,13 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
         world.packageReferenceKind(reference)
     }
 
+    func activateTarget(_ reference: ReferenceKey) -> PackageActivateTarget? {
+        reference == actor ? nil : PackageActivateTarget(
+            isActor: kind(of: reference) == .actor,
+            extraReach: world.packageExtraReach(of: reference)
+        )
+    }
+
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]? {
         world.packagePatrolPath(from: start, actor: actor, aliasQuest: aliasQuest)
     }

@@ -60,8 +60,11 @@ extension OffscreenStepper {
             if key == session.actor.key {
                 machine.activations += 1
             } else if let target = world.offscreenTarget(key), !target.isGone {
-                guard isInReach(target.place) else {
-                    go(to: target.place, within: PackageProcedureMachine.activateReach)
+                let extra = world.packageExtraReach(of: key)
+                guard isInReach(target.place, extra: extra) else {
+                    go(
+                        to: target.place, within: PackageProcedureMachine.activateReach + extra
+                    )
                     return nil
                 }
                 switch use(key, target: target, isNamed: isNamed(leaf)) {
@@ -107,15 +110,15 @@ extension OffscreenStepper {
 
     /// The step names its target itself; a Find's list holds what carries a wanted object.
     private func isNamed(_ leaf: PackageProcedureLeaf) -> Bool {
-        leaf.inputIndexes.first.flatMap { $0 }.flatMap { objectLists[$0] } == nil
+        leaf.inputIndexes.first.flatMap(\.self).flatMap { objectLists[$0] } == nil
     }
 
-    private func isInReach(_ place: OffscreenPlace) -> Bool {
+    private func isInReach(_ place: OffscreenPlace, extra: Float) -> Bool {
         guard here.space == place.space else { return false }
         let offset = here.point - place.point
         return (offset.x * offset.x + offset.y * offset.y).squareRoot()
-            <= PackageProcedureMachine.activateReach
-            && abs(offset.z) <= PackageProcedureMachine.activateHeight
+            <= PackageProcedureMachine.activateReach + extra
+            && abs(offset.z) <= PackageProcedureMachine.activateHeight + extra
     }
 
     // MARK: - Find, speech, and doors

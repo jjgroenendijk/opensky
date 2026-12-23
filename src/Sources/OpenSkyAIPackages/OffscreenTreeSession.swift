@@ -145,6 +145,13 @@ struct OffscreenTreeSession: PackageTreeHost, PackageInputResolving {
         world.packageReferenceKind(reference)
     }
 
+    func activateTarget(_ reference: ReferenceKey) -> PackageActivateTarget? {
+        reference == actor.key ? nil : PackageActivateTarget(
+            isActor: kind(of: reference) == .actor,
+            extraReach: world.packageExtraReach(of: reference)
+        )
+    }
+
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]? {
         world.offscreenPatrol(from: start, actor: actor).map(\.place.point)
     }

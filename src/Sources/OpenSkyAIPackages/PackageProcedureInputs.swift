@@ -15,6 +15,8 @@ protocol PackageInputResolving {
     func reference(of target: Package.Target) -> ReferenceKey?
     func position(of reference: ReferenceKey) -> SIMD3<Float>?
     func kind(of reference: ReferenceKey) -> PackagePlaceReference.Kind
+    /// What an Activate must know of `reference`, or nil for the actor itself.
+    func activateTarget(_ reference: ReferenceKey) -> PackageActivateTarget?
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]?
     func seat(in furniture: ReferenceKey, animation: UInt16) -> PackageSeat?
     /// Whether the actor already sits in `seat`, so a sit there needs no walk.
@@ -24,6 +26,10 @@ protocol PackageInputResolving {
 extension PackageInputResolving {
     func kind(of _: ReferenceKey) -> PackagePlaceReference.Kind {
         .other
+    }
+
+    func activateTarget(_: ReferenceKey) -> PackageActivateTarget? {
+        PackageActivateTarget()
     }
 
     func sitsIn(_: PackageSeat) -> Bool {

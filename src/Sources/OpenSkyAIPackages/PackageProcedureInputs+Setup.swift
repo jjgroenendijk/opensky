@@ -49,6 +49,9 @@ extension PackageProcedureInputs {
         if targets.count > 1 {
             setup.targetPoints = targets.map(resolver.position(of:))
         }
+        if leaf.kind == .activate {
+            setup.activateTargets = targets.map(resolver.activateTarget)
+        }
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
         setup.selector = target(at: parameters.selector)

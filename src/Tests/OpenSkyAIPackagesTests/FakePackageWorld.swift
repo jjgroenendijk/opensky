@@ -87,6 +87,18 @@ final class FakePackageWorld: PackageWorld {
         referenceKinds[reference] ?? .other
     }
 
+    /// What each reference adds to the reach of an Activate, and the activate actions played.
+    var extraReaches: [ReferenceKey: Float] = [:]
+    private(set) var activateActions: [ReferenceKey] = []
+
+    func packageExtraReach(of reference: ReferenceKey) -> Float {
+        extraReaches[reference] ?? 0
+    }
+
+    func packageActorPlaysActivate(_: ReferenceKey, at target: ReferenceKey) {
+        activateActions.append(target)
+    }
+
     func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
         spaces[actor]
     }
