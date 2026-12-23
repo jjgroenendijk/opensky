@@ -74,7 +74,8 @@ extension PackageCoordinator {
         offscreen.reset()
     }
 
-    /// The actor's walk ends. A seat it sits in waits for its next package.
+    /// The actor's walk ends. A seat it sits in waits for its next package, and one it only
+    /// reserved is free again.
     private func dropSteps(of actor: ReferenceKey) {
         let execution = executions.removeValue(forKey: actor)
         endTransientSteps(of: actor)
@@ -86,6 +87,9 @@ extension PackageCoordinator {
         }
         if let seat = execution.seat, world?.packageActorSeat(actor) == seat {
             keptSeats[actor] = seat
+            world?.unseatPackageActor(actor, from: nil)
+        } else {
+            world?.unseatPackageActor(actor, from: execution.seat)
         }
     }
 
