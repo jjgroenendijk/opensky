@@ -98,8 +98,9 @@ Each frame a loose body inside a box, near enough to the player, floats:
    f = 0.5, B × (f − 0.5) × 4 up to 0.75, and full B above.
 4. Gravity is cancelled, and B × mass × gravity pushes up. A body with B = 0 hangs still, and
    one with B < 0 sinks.
-5. Damping: the vertical speed × e^(−4dt), except for a floating body near the surface that
-   barely moves; the horizontal speed × e^(−2dt) above 2 H/s; the spin × e^(−0.75dt).
+5. Damping: the vertical speed × e^(−4dt); the horizontal speed × e^(−2dt) above 2 H/s; the
+   spin × e^(−0.75dt). The vertical damping is skipped when 0 < f < 1.2, B > 0, and the vertical
+   speed before this frame's forces is under 1.0 H/s (about 70 units per second), up or down.
 6. A current pulls each non-zero axis of the velocity toward it: v moves by (current − v) × dt.
 
 So a cup dropped in a river comes up, then drifts downstream at the river's speed.

@@ -113,9 +113,43 @@ What the game does with them:
   otherwise; with no struck material it is destroyed.
 - The placement radius is read only by blood spray and blood on the ground or a wall: it is the
   divisor of the decal spacing rule, and 0 or less turns the rule off. Projectile and script
-  decals use 16. The sound level has no reader.
+  decals use 16.
+- The sound level is read when a projectile hits. It makes a sound event at the impact point for
+  the shooter ([detection events](../ai/detection-events.md)).
 
 The decal rules are on the [impacts and decals](../rendering/decals.md) page.
+
+### A melee weapon on a wall or an object
+
+The game tests the world at each `HitFrame` event of a swing, and only when no actor was in reach or
+the one in reach is a ghost. A clip with two such events tests twice. A dead attacker tests nothing.
+The rule is the same for the player and NPCs, in first and third person.
+
+A ball with a radius of 12 units moves along a straight line, and only the nearest hit counts. The
+actor's scale does not change the length:
+
+| Weapon | Length |
+| --- | --- |
+| Bare hands | 64 |
+| Two-handed sword, axe, or hammer | 112 |
+| Every other weapon, and a bash with no weapon record | 150 |
+
+- An NPC's line starts at eye height above its feet and is flat along its heading. The player's
+  line starts at the first-person camera and follows the heading and the pitch.
+- The ball meets statics, clutter, weapons, projectiles, trees, props, ground, traps, debris,
+  portals, and actors. It does not meet water, spells, or the attacker's own body.
+- When the nearest hit is an actor, no wall impact plays. The player can hit that actor. An NPC hits
+  it only when it is its combat target.
+- The impact comes from the weapon's `INAM` set, by the material of the struck part, or on land of
+  the land texture there. Bare hands use the set of the default Unarmed weapon. A bash uses the bash
+  set of the item that bashes, else the Unarmed weapon's set. No set or no entry plays nothing.
+- The decal always comes. The particle does not come from the Unarmed fallback, nor on a frame of
+  0.043 s or longer. The sound does not come on such a frame, nor from far away.
+- The object gets its `OnHit` event and destruction damage. A loose object is pushed by
+  750 x min(weapon weight + 3, 5). Below a mass of 15 the push is multiplied by mass / 15, and for a
+  body part by 5.
+- The hit does not stop the swing, and it makes no detection event. Each swing, hit or miss, sets
+  the attacker's sound level to that of the weapon. Bare hands use the attacker's own level.
 
 ## ARMA SNDD
 

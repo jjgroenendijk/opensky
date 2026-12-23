@@ -138,16 +138,47 @@ camera height is linear in `t`:
 - At either end the zoom stops. Zooming never switches to the local map; only the local map
   key does.
 - Pan speed goes linearly from `fMapWorldMinPanSpeed` to `fMapWorldMaxPanSpeed` as `t` goes from
-  0 to 1.
+  0 to 1. It is in game units per second at full input.
 - The pitch moves softly within 30 degrees of the `MNAM` initial pitch, half of the range from
   `fMapWorldMinPitch` to `fMapWorldMaxPitch`. A look step that moves further out is scaled by
   `1 - |offset| / 30`, in degrees. The yaw has a soft limit of 40 degrees each way, half of
-  `fMapWorldYawRange`.
+  `fMapWorldYawRange`, measured from north. Its outward step is scaled by `1 - |offset| / 40`. A step
+  back towards the middle has its full size. The yaw has no hard limit; the pitch stops at 90
+  degrees up and down.
 
 The install's control map binds the map's Zoom In to the right trigger and the wheel up, and
 Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
 zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from
 its raw value 0 to 255, and 0 below 12.75.
+
+### Turning and panning
+
+The mouse turns the camera while the right button is held. The cursor jumps to the middle of the
+screen when the button goes down and when it goes up. On a gamepad the right stick turns it. No key
+turns it. The mouse sensitivity, stick sensitivity, and invert Y settings count. Mouse or stick down
+looks down.
+
+| Input | Yaw | Pitch |
+| --- | --- | --- |
+| One mouse count at sensitivity 0.0125 | 0.043 degrees | 1.83 degrees × frame time |
+| Full stick at sensitivity 0.6667 | About 58 degrees a second | 32 degrees a second × (frame time × 30) |
+
+So the mouse yaw does not depend on the frame rate, and the pitch does: 0.030 degrees a count at 60
+frames a second and 0.061 at 30. The stick's second frame time is capped at 0.05 s. The camera's own
+frame time is capped at 0.033 s, so all turning is slower on longer frames.
+
+These inputs pan the map. Panning follows the yaw, so up is always up on the screen:
+
+- The mouse cursor at the edge of the screen. The sideways part grows from 0 at 90 % of the way from
+  the centre to the side edge, to full at the edge. The up and down part works only with the cursor
+  exactly at the top or bottom edge. The direction goes from the screen centre to the cursor.
+- The left stick. It moves the cursor. The map pans only while the cursor is in the edge zone and
+  the stick pushes outward. The direction and amount of the stick then set the pan.
+- The player's own forward, back, strafe left, and strafe right keys. Each held key adds 0.02 of
+  the pan speed per frame, 1200 to 1500 units, whatever the frame rate.
+
+The total input of a frame is cut to a length of 1. The frame time of panning is not capped at
+0.033 s. The world map has no drag; only the local map has it.
 
 ### Map clouds
 

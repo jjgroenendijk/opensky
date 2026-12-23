@@ -34,22 +34,39 @@ holding fades out over 8 s, and a region loop fades in over 6 s; both are `[Audi
 ## Region sounds
 
 Each `RDSA` entry holds a sound, a set of weather flags, and a chance
-([region records](../formats/weather.md#regn)). The sound's `SNDR` decides how the entry plays:
+([region records](../formats/weather.md#regn)). The chance decides how the entry plays: with a chance
+of 1 or more it is a loop that is kept playing, and below 1 it is a one-shot. The `LNAM` of the
+sound's `SNDR` does not decide it.
 
-- `LNAM` asks for a loop or an envelope: the entry is a loop. It plays without a break while it
-  may play. The stream rewinds at the end of the file instead of finishing.
-- Any other `LNAM`, or none: the entry is a one-shot. Every 1 to 5 seconds the game rolls.
-  It checks the one-shots in record order, and the first whose chance hits plays once.
+The game checks the entries when more than 500 ms of real time has passed since the last check.
+It goes through them in list order. A one-shot gets a random number from 0 to 1, and it starts
+when the number is at most chance × 0.5. At most one new sound starts in a check, and loops count
+too. The limit is an INI value, 1 by default.
 
 An entry may play when the current weather is in its weather flags and its `SNDR` conditions
 pass with the player as subject. No flags means all weather. Indoors there is no weather, so
-every entry may play. The loops are checked every 500 ms, so a weather change starts or stops
-a loop within half a second. A loop that may no longer play fades out over 8 s, or over 300 ms
-when no sound may play any more. A region loop fades in over 6 s. A loop of an old bed stops at
-once.
+every entry may play. A weather change starts or stops a loop at the next check. A loop fades in over
+6 s. A loop that may no longer play fades out over 8 s, or over 300 ms when no sound may play any
+more.
+
+A one-shot is placed around the listener: x plus or minus a random 100 to 650 units, y plus or minus
+exactly 100 units, and z plus 256 units.
 
 Example: the Helgen road region has a wind loop and a gust with chance 0.07. The wind plays the
-whole time. The gust plays about once a minute, not as a second loop.
+whole time. The gust starts in 3.5 % of the checks, about once in 14 s.
+
+### Several regions
+
+The game makes the list of entries only when the player enters a new cell. It takes the regions of
+that cell's region list that hold the player's place at that moment and belong to the same
+worldspace, in the order of the cell's list:
+
+- Without an override flag, the entries of all these regions are added. A sound that two regions
+  name is in the list twice and is rolled twice.
+- The first region with the override flag replaces everything collected so far. After it, only an
+  override region with a strictly higher priority replaces the list. An equal priority keeps the
+  first, and a region without the flag adds nothing more.
+- The region of an acoustic space replaces the whole list.
 
 ## Sound resolution
 

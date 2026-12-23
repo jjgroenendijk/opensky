@@ -19,7 +19,9 @@ fields are on [world records](../formats/world-records.md#cell) and
 | Full sky | An exterior cell; an interior with `0x80` and `0x100` |
 
 `0x100` (use sky lighting) without `0x80` (show sky) changes nothing. An interior with both flags
-inside a worldspace that has `LTMP` follows the worldspace rule below.
+follows the worldspace rule below, with the worldspace in which the player was last outdoors: that
+worldspace itself, not its parent. When there is none, the interior gets the full sky. This is so
+after a load of a save made inside it, or in a new game. The mode is picked once, on entering.
 
 ```mermaid
 flowchart TD
@@ -103,6 +105,6 @@ comes from the region list of the [weather runtime](weather.md#region-changes):
 An interior whose region differs from the outdoor one rolls a new weather by the normal rules:
 the forced weather, the volatility timer, and a transition.
 
-Example: `LabyrinthianMaze` sets `0x80` and `0x100`, the only cell with `0x100`, so it shows the
-full weather, with rain and the sun. The 271 interiors with `0x80` alone show the sky dome lit by
-their own `XCLL`.
+Example: `LabyrinthianMaze` sets `0x80` and `0x100`, the only cell with `0x100`. After a worldspace
+without `LTMP` it shows the full weather, with rain and the sun. The 271 interiors with `0x80` alone
+show the sky dome lit by their own `XCLL`.

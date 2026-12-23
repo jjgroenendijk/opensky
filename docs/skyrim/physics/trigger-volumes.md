@@ -76,6 +76,8 @@ each end ([character shapes](character-shapes.md#long-bodies)).
 | --- | --- |
 | A box with any rotation, or a sphere | The exact shape test of the body against the oriented box or the sphere, with a margin of about 0.1 Havok units (about 7 units) |
 | A box with no rotation at all | Only an overlap of the two axis-aligned bounding boxes |
+| A convex shape in a mesh | The bounding boxes first, then the exact test of the body against the shape |
+| A triangle mesh | The bounding boxes first, then the body against each triangle, so the mesh is a surface |
 
 "No rotation" means the reference's own three `DATA` angles are all exactly 0 (or -0); the
 parent's rotation plays no part. Even a tiny angle gives the exact test. A sphere never uses the
@@ -117,6 +119,9 @@ When it runs:
 
 - Once per world physics update, after all the physics steps of the frame. It does not run while
   the game is paused or time is stopped.
+- Only the place of the body at that moment counts. Nothing sweeps along the way it took, so a body
+  that crosses a thin turned box, a sphere, or a mesh in one frame sends no enter and no leave. The
+  exception is a box with no rotation, because the actor's box is stretched along its planned move.
 - Each volume keeps one first in, first out queue for its enters and leaves together, and sends
   the event at its front once per frame. A cell unload is the exception: it sends all of them at
   once. Nothing cancels: an actor that enters and leaves before its enter is sent gets both, in
