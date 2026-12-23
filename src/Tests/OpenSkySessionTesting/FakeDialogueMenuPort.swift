@@ -9,6 +9,8 @@ nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
     public typealias DialogueMenuModel = FakeDialogueMenuModelPort
     public var beginCalls: [ReferenceKey] = []
     public var forceGreetCalls: [(speaker: ReferenceKey, topic: Package.GreetingTopic?)] = []
+    public var heldSpeaker: ReferenceKey?
+    public var retryHeldConversationCalls: [Float?] = []
     public var closeCallCount = 0
     public var isOpen = false
     public var model: DialogueMenuModel = FakeDialogueMenuModelPort()
@@ -27,6 +29,10 @@ nonisolated extension FakeDialogueMenuPort {
 
     public func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?) {
         forceGreetCalls.append((speaker: speaker, topic: topic))
+    }
+
+    public func retryHeldConversation(playerDistance: Float?) {
+        retryHeldConversationCalls.append(playerDistance)
     }
 
     public func close() {

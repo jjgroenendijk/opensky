@@ -57,6 +57,7 @@ final class DialogueMenuController {
     unowned let game: any DialogueMenuHost
     var model: OpenSkyMenus.DialogueMenuModel = .empty
     var isOpen = false
+    private(set) var held: HeldConversation?
     let movie: MenuMovieSession
 
     let speechHost: any DialogueMenuSpeechHost
@@ -96,6 +97,19 @@ final class DialogueMenuController {
 
     func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?) {
         Opening(owner: self).begin(with: speaker, topic: topic)
+    }
+
+    var heldSpeaker: ReferenceKey? {
+        held?.speaker
+    }
+
+    func retryHeldConversation(playerDistance: Float?) {
+        guard !isOpen, let held else { return }
+        guard held.lasts(playerDistance: playerDistance) else {
+            self.held = nil
+            return
+        }
+        Opening(owner: self).begin(with: held.speaker, topic: held.topic)
     }
 
     func openFromCrosshair() {
@@ -216,7 +230,7 @@ extension DialogueMenuController {
 
         func begin(with speaker: ReferenceKey, topic: Package.GreetingTopic?) {
             let game = owner.game
-            guard !owner.isOpen else { return }
+            guard !owner.isOpen, !waitsForSeat(speaker, topic: topic) else { return }
             let forced = topic.flatMap { owner.dialogue.forcedGreeting($0, speaker: speaker) }
             if forced == nil, let goodbye = owner.dialogue.forcedGoodbye(for: speaker) {
                 game.storyWorld.say(goodbye, speaker: speaker)
@@ -227,7 +241,6 @@ extension DialogueMenuController {
             guard let runtime = owner.dialogue.begin(with: speaker) else { return }
             let resumes = forced == nil && !continues && owner.dialogue
                 .resumesConversation(with: speaker)
-            game.furniture.greet(speaker)
             game.magic.archetypeActions.breakConcealment(of: speaker)
             owner.model = DialogueMenuModel.build(
                 speaker: speaker,
@@ -256,6 +269,21 @@ extension DialogueMenuController {
             // The first frame under the menu is already the conversation's shot.
             game.dialogueCamera.refreshFocus()
             owner.speech.startMovie()
+        }
+
+        /// A speaker in furniture marked Must Exit To Talk gets up first.
+        private func waitsForSeat(
+            _ speaker: ReferenceKey, topic: Package.GreetingTopic?
+        ) -> Bool {
+            let furniture = owner.game.furniture
+            let getsUp = owner.heldSpeaker == speaker && furniture.isLeavingSeat(speaker)
+            guard getsUp || furniture.greet(speaker) else {
+                owner.held = nil
+                return false
+            }
+            owner.held = HeldConversation(speaker: speaker, topic: topic)
+            owner.dialogue.lastOutcome = "the speaker gets up first"
+            return true
         }
     }
 }

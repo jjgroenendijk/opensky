@@ -41,6 +41,22 @@ struct AIPackageGreetAndStanceTests {
         #expect(host.fakeDialogueMenu.closeCallCount == 0)
     }
 
+    /// The actor waits while the player works at a bench or rides a flying mount.
+    @Test func aForcedGreetingWaitsForTheBenchAndTheFlyingMount() {
+        let greet = PackageAction.forceGreet(topic: nil)
+        func asks() -> PackageActionResult {
+            adapter.worlds.packageAction(greet, actor: Self.actor)
+        }
+        host.fakeInventory.isCrafting = true
+        #expect(asks() == .retry(afterSeconds: 0))
+        host.fakeInventory.isCrafting = false
+        let dragon = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        host.fakeMountWorld.flyingMounts = [dragon]
+        #expect(asks() == .retry(afterSeconds: 0))
+        host.fakeMountWorld.flyingMounts = []
+        #expect(asks() == .done)
+    }
+
     /// Both weapons and the shield leave the hands; with no fight loop no best weapon is given.
     @Test func emptyHandsTakesOffTheWeaponsAndTheShield() {
         let items = FakeInventoryScriptItemsPort()

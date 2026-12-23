@@ -8,6 +8,10 @@ public protocol DialogueMenuPort: AnyObject {
     /// Opens the conversation with `topic`, or with the speaker's normal greeting when it is
     /// nil or has no response that passes.
     func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?)
+    /// The actor that gets up from its seat before its conversation opens.
+    var heldSpeaker: ReferenceKey? { get }
+    /// Tries the held conversation again, or drops it when the player is too far away.
+    func retryHeldConversation(playerDistance: Float?)
     func close()
     var isOpen: Bool { get }
     var model: DialogueMenuModel { get }
