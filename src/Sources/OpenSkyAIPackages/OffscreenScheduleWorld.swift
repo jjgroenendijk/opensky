@@ -121,18 +121,6 @@ extension OffscreenScheduleWorld {
         GameClock.defaultTimescale
     }
 
-    public func respawnOffscreenActors(gameSeconds _: Double) {}
-
-    public func stopPlayerRest() {}
-
-    public func skipLoadedWalks(seconds _: Float) {}
-
-    public func placeOnNavmesh(
-        _: ReferenceKey, spread _: NavigationSpread?, heading _: Float?
-    ) -> Bool {
-        false
-    }
-
     /// A session without a clock never runs over its budget.
     public func offscreenStopwatch() -> () -> Double {
         { 0 }

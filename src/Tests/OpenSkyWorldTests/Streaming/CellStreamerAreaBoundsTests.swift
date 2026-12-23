@@ -23,12 +23,13 @@ struct CellStreamerAreaBoundsTests {
 
     private static func scene(
         location: CellSceneLocation? = nil, fixedBodies: ModelBounds?, landHeight: Float? = nil,
-        hasLandscape: Bool = true
+        hasLandscape: Bool = true, doorPieces: [NavigationObstaclePiece] = []
     ) throws -> CellScene {
         var collision = StaticCollisionSet(
             location: location, shapes: [], stats: StaticCollisionStats()
         )
         collision.fixedBodyBounds = fixedBodies
+        collision.doorPieces = doorPieces
         let land = try landHeight.map { height in
             try #require(TerrainHeightField(
                 coordinate: CellCoordinate(x: 0, y: 0),
@@ -76,6 +77,22 @@ struct CellStreamerAreaBoundsTests {
         streamer.update(cameraPosition: camera)
         #expect(streamer.areaBounds.land?.max == SIMD3(4096, 4096, 7))
         #expect(streamer.areaBounds.fixedBodies == Self.box(10))
+    }
+
+    /// The leaves of a double door are two pieces of one reference.
+    @Test func theDoorPiecesOfTheLoadedCellsAreGroupedByDoor() throws {
+        let streamer = CellStreamerFixture.makeStreamer(runner: ManualCellBuildRunner())
+        #expect(streamer.navigationDoorPieces.isEmpty)
+        let pieces = [FormID(0x20), FormID(0x20), FormID(0x21)].map {
+            NavigationObstaclePiece(
+                reference: $0, bounds: Self.box(10), transform: matrix_identity_float4x4
+            )
+        }
+        streamer.interiorScene = try Self.scene(
+            location: .interior(FormID(0x10)), fixedBodies: nil, doorPieces: pieces
+        )
+        let doors = streamer.navigationDoorPieces
+        #expect(doors.mapValues(\.count) == [FormID(0x20): 2, FormID(0x21): 1])
     }
 
     /// The land of a "no landscape" world collides and does not count here.

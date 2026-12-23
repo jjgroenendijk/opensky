@@ -230,6 +230,28 @@ extension PapyrusNativeActorResetTests {
         #expect(actor.transform?.position == Self.goal)
     }
 
+    /// The walk of an NPC through a load door fades its body by the same two calls.
+    @Test func theBridgeHandsAFadeToTheSession() throws {
+        let actor = try Actor()
+        let bridge = actor.session.bridge
+        #expect(!bridge.fadeBodyOut(actor.key, seconds: 1) {})
+        bridge.fadeBodyBackIn(actor.key)
+        var faded: [Float] = []
+        var turned: [ReferenceKey] = []
+        bridge.natives.actor.fadeOutBody = { _, seconds, finish in
+            faded.append(seconds)
+            finish()
+            return true
+        }
+        bridge.natives.actor.fadeBodyBackIn = { turned.append($0) }
+        var isFinished = false
+        #expect(bridge.fadeBodyOut(actor.key, seconds: 0.5) { isFinished = true })
+        bridge.fadeBodyBackIn(actor.key)
+        #expect(faded == [0.5])
+        #expect(isFinished)
+        #expect(turned == [actor.key])
+    }
+
     /// Without a target a second `Reset` works at once, and the fade turns round.
     @Test func aResetWithoutATargetTurnsTheFadeRound() throws {
         let actor = try Actor()
