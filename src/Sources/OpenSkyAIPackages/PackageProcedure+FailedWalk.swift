@@ -10,8 +10,8 @@ nonisolated extension PackageProcedureMachine {
     /// An escort asks for a walk at most once in this many seconds.
     static let escortWalkSeconds: Float = 1
 
-    /// The state of a procedure that is neither a Sandbox nor an Acquire. A kind whose rule is
-    /// not known fails.
+    /// The state of a procedure that is neither a Sandbox nor an Acquire. A kind without a rule
+    /// of its own fails, so its step runs again in the next update.
     var stateAfterFailedWalk: PackageProcedureState {
         switch kind {
         case .travel, .sleep, .sit, .wander:

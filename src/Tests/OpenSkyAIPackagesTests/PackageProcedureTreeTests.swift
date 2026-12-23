@@ -16,9 +16,10 @@ struct FakeTreeHost: PackageTreeHost {
     static let failing: UInt16 = 999
     /// How many things an Acquire wants.
     var wanted = 1
+    var passesAll = false
 
     func passes(_ conditions: [Condition]) -> Bool {
-        !conditions.contains { $0.functionIndex == Self.failing }
+        passesAll || !conditions.contains { $0.functionIndex == Self.failing }
     }
 
     func setup(
@@ -119,7 +120,7 @@ struct PackageProcedureTreeTests {
         #expect(runner.goOn(host: &host)
             == [.init(leaf: 2, command: .move(to: SIMD3(2, 0, 0)))])
         _ = runner.handle(.arrived, leaf: 2, host: &host)
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
         #expect(runner.packageEnded)
     }
 
@@ -166,7 +167,8 @@ struct PackageProcedureTreeTests {
         }
     }
 
-    /// A failed child leaves the others running; the first success ends the branch.
+    /// A failed child with nothing after its branch leaves the others running; the first
+    /// success ends the branch.
     @Test func aSimultaneousBranchEndsWhenOneChildSucceeds() throws {
         var runner = try Self.runner([
             Self.branch("Simultaneous", children: 3),
@@ -179,10 +181,10 @@ struct PackageProcedureTreeTests {
         #expect(runner.runningNodes == [1, 2, 3])
         _ = runner.handle(.movementFailed, leaf: 2, host: &host)
         #expect(runner.runningNodes == [1, 3])
-        #expect(runner.outcome == nil)
+        #expect(!runner.hasEnded)
         _ = runner.handle(.arrived, leaf: 3, host: &host)
         #expect(runner.runningNodes.isEmpty)
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
     }
 
     @Test func aRepeatingRootStartsAgain() throws {
@@ -196,7 +198,7 @@ struct PackageProcedureTreeTests {
         #expect(runner.goOn(host: &host)
             == [.init(leaf: 1, command: .move(to: SIMD3(1, 0, 0)))])
         #expect(!runner.packageEnded)
-        #expect(runner.outcome == nil)
+        #expect(!runner.hasEnded)
     }
 
     /// The sit ends the package in the step that asks to sit, so the seat outlives it.
@@ -208,7 +210,7 @@ struct PackageProcedureTreeTests {
         var host = FakeTreeHost()
         _ = runner.start(host: &host)
         #expect(runner.handle(.arrived, leaf: 1, host: &host) == [.init(leaf: 1, command: .sit)])
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
         #expect(runner.running[1] == nil)
         #expect(runner.finishedSeats[1] == FakeTreeHost.seat)
     }
@@ -232,7 +234,7 @@ struct PackageProcedureTreeTests {
         _ = lone.start(host: &host)
         _ = lone.handle(.arrived, leaf: 1, host: &host)
         #expect(lone.running[1] != nil)
-        #expect(lone.outcome == nil)
+        #expect(!lone.hasEnded)
     }
 
     /// Find fills its output list, and the acquire after it picks up what was found.
@@ -253,6 +255,6 @@ struct PackageProcedureTreeTests {
         #expect(runner.handle(.tick(1), leaf: 2, host: &host)
             == [.init(leaf: 2, command: .act(.take(find)))])
         _ = runner.handle(.acted(.activated(count: 1)), leaf: 2, host: &host)
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
     }
 }

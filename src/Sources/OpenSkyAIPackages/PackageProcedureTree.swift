@@ -68,7 +68,8 @@ nonisolated extension PackageProcedureTree {
             }
             nodes.append(Node(
                 content: .branch(kind), conditions: branch.conditions,
-                repeats: repeats, parent: parent
+                repeats: repeats, parent: parent,
+                waitsForAll: (branch.rootFlags ?? 0) & 2 != 0
             ))
             for _ in 0 ..< (branch.branchCount ?? 0) {
                 let child = try read(parent: index)

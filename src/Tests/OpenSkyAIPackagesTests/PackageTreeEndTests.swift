@@ -34,7 +34,7 @@ struct PackageTreeEndTests {
             #expect(runner.runningNodes.isEmpty, "the repeat waits for the next update")
             #expect(runner.goOn(host: &host).count == 1)
         }
-        #expect(runner.outcome == nil)
+        #expect(!runner.hasEnded)
     }
 
     @Test mutating func theEndOfATreeDoesNotEndItsPackage() throws {
@@ -43,7 +43,7 @@ struct PackageTreeEndTests {
         ])
         _ = runner.start(host: &host)
         _ = runner.handle(.arrived, leaf: 1, host: &host)
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
         #expect(!runner.packageEnded)
         #expect(runner.isOver)
     }
@@ -99,7 +99,7 @@ struct PackageTreeEndTests {
         #expect(runner.pending == [1: 1])
         _ = runner.handle(.arrived, leaf: 4, host: &host)
         #expect(runner.pending.isEmpty)
-        #expect(runner.outcome == .succeeded)
+        #expect(runner.hasEnded)
         #expect(runner.goOn(host: &host).isEmpty)
     }
 
@@ -121,7 +121,7 @@ struct PackageTreeEndTests {
         _ = plain.start(host: &host)
         _ = plain.handle(.arrived, leaf: 1, host: &host)
         _ = plain.goOn(host: &host)
-        #expect(plain.outcome == .succeeded)
+        #expect(plain.hasEnded)
     }
 
     /// An Acquire goes on at its present entry with what it took, and an attack with its barrage.

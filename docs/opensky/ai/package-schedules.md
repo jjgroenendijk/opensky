@@ -109,8 +109,7 @@ unloaded leaves the place where it was last.
 A walk over an exterior cell whose terrain is not loaded slides along its path line instead of
 falling. Without this, an actor ahead of the loaded area falls through the world.
 
-A movement failure ends a walking machine as failed. An unsupported procedure also fails, on
-purpose.
+An unsupported procedure fails, on purpose. No package of the vanilla plugins has one.
 Random points are even over the area (the radius is `sqrt` of a random number), and use the same
 seeded generator as conditions.
 
@@ -119,9 +118,10 @@ seeded generator as conditions.
 OpenSky rebuilds the tree from the flat list and runs it.
 
 The next step of a Sequence and each repeat start on the actor's next update, and only a Find goes
-on at once. The package ends at the first success of a step with `FNAM`, and its tree runs on ([when
-a package ends](../../skyrim/ai/package-schedules.md#when-a-package-ends)). A scene action waits for
-that end.
+on at once. A failed step that nothing follows is kept in `retries` and runs again on the next
+update, while the steps beside it go on. The package ends at the first success of a step with
+`FNAM`, and its tree runs on ([when a package
+ends](../../skyrim/ai/package-schedules.md#when-a-package-ends)). A scene action waits for that end.
 
 An act that the world finishes at once feeds its result back in the same call. One actor goes at
 most 20 results deep in one call. A deeper result waits for the actor's next tick.
@@ -162,8 +162,9 @@ again, and the marker's idles play.
 
 After a walk that gave up, most procedures ask for it again by the [rule of their
 kind](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails). `PackageProcedure+FailedWalk.swift`
-holds the rules. The blocked wait counts game hours on the world clock. Any other kind fails, and a
-failed tree starts again from its root after 10 s.
+holds the rules. The blocked wait counts game hours on the world clock. A Wander counts as near its
+area when the actor stands inside the radius. Any other kind fails, and its step then follows the
+rule of [a step that fails](../../skyrim/ai/package-schedules.md#a-step-that-fails).
 
 A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
 such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.
@@ -179,11 +180,11 @@ it holds one, the selector picks once from the action's packages, and makes no p
 the scene package of an unloaded actor. The package and its steps go with the actor when its cell loads
 or unloads.
 
-A procedure's place is the package's first location input (`PLDT`). OpenSky can place these kinds:
 In a fight the steps of a scene package wait, and they go on after it. A save does not hold the
 package. A load and a new game take every package away, and a scene that is still running gives its
 package again.
 
+A procedure's place is the package's first location input (`PLDT`). OpenSky can place these kinds:
 near a reference, in a cell (the cell reference), a reference alias of the scene's quest, a location
 alias (the marker of its location), near the actor itself, where the package started, the actor's
 editor location, and near the reference that another data input names. The `move` command goes to

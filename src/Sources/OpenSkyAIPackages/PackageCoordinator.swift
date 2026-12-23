@@ -234,8 +234,6 @@ public final class PackageCoordinator {
     var instantEntries = PackageInstantEntries()
     /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
-    /// Seconds since a walk of the actor gave up.
-    var failedWalkSeconds: [ReferenceKey: Float] = [:]
     /// Where each actor stood when its current package was picked.
     var packageStarts: [ReferenceKey: PackageStart] = [:]
 
@@ -335,9 +333,6 @@ public final class PackageCoordinator {
         let rider = mounts.first { $0.value == actor }?.key ?? actor
         guard !commandedActors.contains(rider), let mover = executions[rider]?.runner.mover
         else { return }
-        if event == .movementFailed {
-            failedWalkSeconds[rider] = 0
-        }
         let atMarker = event == .arrived && arrivesAtIdleMarker(rider, leaf: mover)
         step(rider, with: atMarker ? .arrivedAtIdleMarker : event, leaf: mover)
     }

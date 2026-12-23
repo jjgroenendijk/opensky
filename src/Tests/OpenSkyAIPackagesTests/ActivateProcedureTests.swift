@@ -107,7 +107,7 @@ struct ActivateProcedureTests {
         #expect(after.isEmpty)
         #expect(Self.commands(runner.goOn(host: &host)) == walk, "one use in each update")
         #expect(!runner.packageEnded, "a repeat never ends the package")
-        #expect(runner.outcome == nil)
+        #expect(!runner.hasEnded)
     }
 
     /// The use of furniture counts only once the actor sits.

@@ -62,10 +62,10 @@ struct PackageLinkedPlaceTests {
         coordinator.advance(by: 0.1)
         world.missing = [Self.post]
         coordinator.advance(by: 0.1)
-        #expect(coordinator.executions[Self.actor]?.runner.awaitsPlace == false)
+        #expect(coordinator.executions[Self.actor]?.runner.goesOn == false)
         world.linkedPlace = nil
         coordinator.advance(by: 0.1)
-        #expect(coordinator.executions[Self.actor]?.runner.awaitsPlace == true)
+        #expect(coordinator.executions[Self.actor]?.runner.goesOn == true)
         #expect(world.stops == [Self.actor])
     }
 }

@@ -95,7 +95,7 @@ struct OffscreenScheduleTests {
             Self.update(coordinator, world)
             #expect(world.offscreenMoves.map(\.place.point) == [FakePackageWorld.place])
             #expect(world.seatings.isEmpty)
-            #expect(coordinator.offscreen.runs[Self.actor]?.execution.runner.outcome == nil)
+            #expect(coordinator.offscreen.runs[Self.actor]?.execution.runner.hasEnded == false)
         }
     }
 

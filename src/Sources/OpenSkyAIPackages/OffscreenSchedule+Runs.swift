@@ -95,7 +95,6 @@ extension OffscreenSchedule {
     ) -> OffscreenRun {
         let actor = session.actor
         if var run = runs[actor.key], run.execution.package == package.package.formID {
-            _ = run.execution.runner.retryPlace(host: &session)
             _ = run.execution.runner.goOn(host: &session)
             return run
         }
@@ -238,7 +237,6 @@ extension OffscreenStepper {
             case nil: break
             case .success?: leaf.machine.state = .complete
             case .failure?: leaf.machine.state = .failed
-            case .lostPlace?: leaf.machine.failWithoutPlace()
             }
             runner.running[node] = leaf
             runner.settle(node, host: &session)
