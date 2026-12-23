@@ -33,6 +33,18 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
         }
     }
 
+    /// The references to the `LMHP` default object.
+    nonisolated func localMapHidePlanes(refs: [PlacedReference]) -> [LocalMapHidePlane] {
+        let records = owner.recordIndex.loadOrderRecords(of: "DOBJ") { record, _ in
+            try DefaultObjects(record: record)
+        }
+        let plane = records.values.compactMap { $0.entry(tag: "LMHP")?.object }
+            .first { !$0.isNull }
+        guard let plane else { return [] }
+        return refs.filter { $0.base == plane }
+            .map { LocalMapHidePlane(placement: $0.placement, scale: $0.scale) }
+    }
+
     /// Retains named use-key targets beside collision geometry. Every
     /// interaction-capable base uses the generic activation action except
     /// doors, whose typed open action can additionally drive XTEL.

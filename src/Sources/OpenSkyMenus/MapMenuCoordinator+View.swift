@@ -126,13 +126,48 @@ extension MapMenuCoordinator {
         return PlayerMarkerRule.target(focus: place, cameraHeight: height, nearest: selected)
     }
 
-    /// The marker nearest the cursor.
+    /// The marker nearest the cursor, or a door of the local map, which has no location markers.
     func refreshSelection() {
         guard let world else { return }
+        selectedDoor = nearestDoor()
+        guard localCamera == nil else {
+            selected = nil
+            return
+        }
         let center = pointedPlace.map { SIMD3($0, 0) } ?? world.playerPosition ?? .zero
-        let flat = { (site: MapMarkerSite) in SIMD3(site.position.x, site.position.y, 0) }
+        let reach = { (position: SIMD3<Float>) in
+            simd_distance_squared(SIMD2(position.x, position.y), SIMD2(center.x, center.y))
+        }
         selected = MapMarkerRules.shown(world.mapMarkerSites(), around: center).min {
-            simd_distance_squared(flat($0), center) < simd_distance_squared(flat($1), center)
+            reach($0.position) < reach($1.position)
+        }
+    }
+
+    /// `fMapLocalMarkerSelectionDist`: a limit on the squared distance from the cursor, where x
+    /// is a share of the map's width and y a share of its height
+    /// (docs/skyrim/ui/local-map.md#door-markers).
+    static let doorSelectionLimit: Float = 0.03
+
+    private func nearestDoor() -> LocalMapDoor? {
+        guard let local = localCamera, let cursor = pointedPlace else { return nil }
+        let right = SIMD2(local.up.y, -local.up.x)
+        let reach = { (door: LocalMapDoor) in
+            let step = SIMD2(door.position.x, door.position.y) - cursor
+            let height = local.width / self.viewInput.aspectRatio
+            return simd_length_squared(SIMD2(
+                simd_dot(step, right) / local.width, simd_dot(step, local.up) / height
+            ))
+        }
+        return localDoors.min { reach($0) < reach($1) }
+            .flatMap { reach($0) < Self.doorSelectionLimit ? $0 : nil }
+    }
+
+    /// Finds the doors inside the bounds of the local map that opens.
+    func showLocalDoors() {
+        guard let world, let camera = localCamera else { return }
+        localDoors = world.localMapDoors.filter { door in
+            let place = SIMD2(door.position.x, door.position.y)
+            return simd_clamp(place, camera.minimum, camera.maximum) == place
         }
     }
 

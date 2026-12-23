@@ -194,7 +194,8 @@ extension AgentScreensAdapter {
                 [
                     "centre": .array([.init(view.centre.x), .init(view.centre.y)]),
                     "width": .init(view.width), "zoom": .init(view.zoom),
-                    "northDegrees": .init(MatrixMath.degrees(fromRadians: view.north))
+                    "northDegrees": .init(MatrixMath.degrees(fromRadians: view.north)),
+                    "doors": .array(game.mapMenu.snapshot.localDoors.map { .string($0) })
                 ]
             } ?? .null
         ]

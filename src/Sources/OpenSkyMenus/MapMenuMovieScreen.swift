@@ -27,6 +27,8 @@ public final class MapMenuMovieScreen {
     private var sites: [MapMarkerSite] = []
     /// The custom marker the movie holds after the sites, so a change rebuilds the list.
     private var shownPlayerMarker: SIMD3<Float>?
+    /// The doors the movie holds between the sites and the custom marker.
+    private var shownDoors: [MapMovieMarker] = []
     /// The site whose text the movie holds, so the text is written once per selection.
     private var describedSite: ReferenceKey?
     /// The local map title the movie shows; nil while it shows the world map.
@@ -81,6 +83,7 @@ public final class MapMenuMovieScreen {
         isShown = true
         sites = MapMarkerRules.shown(map.world?.mapMarkerSites() ?? [], around: .zero)
         shownPlayerMarker = map.playerMarker?.position
+        shownDoors = doorMarkers()
         let markers = movieMarkers()
         let date = world?.gameDateText ?? ""
         movie.start(MenuMovie(
@@ -100,18 +103,32 @@ public final class MapMenuMovieScreen {
         wasCovered = false
         sites = []
         shownPlayerMarker = nil
+        shownDoors = []
         describedSite = nil
         shownTitle = nil
         movie.stop()
     }
 
-    /// The sites, then the custom marker when one is placed, then the player's position.
+    /// The local map's doors. One that a quest leads through has the quest's icon.
+    func doorMarkers() -> [MapMovieMarker] {
+        let targets = Set(map.questMarkers.map(\.anchor))
+        return map.localDoors.map { door in
+            MapMovieMarker(
+                name: door.name,
+                iconType: targets.contains(door.key) ? MapMenuMovieBridge.questDoorIconType
+                    : MapMenuMovieBridge.doorIconType,
+                isUndiscovered: false
+            )
+        }
+    }
+
+    /// The sites, the doors, the custom marker when one is placed, and the player's position.
     private func movieMarkers() -> [MapMovieMarker] {
         var markers = sites.map {
             MapMovieMarker(
                 name: $0.name, iconType: Int($0.iconType), isUndiscovered: !$0.state.isDiscovered
             )
-        }
+        } + shownDoors
         if shownPlayerMarker != nil {
             markers.append(MapMovieMarker(
                 name: map.playerMarkerName, iconType: MapMenuMovieBridge.playerSetIconType,
@@ -141,24 +158,47 @@ public final class MapMenuMovieScreen {
         )
     }
 
-    private func refresh(_ runtime: SWFMovieRuntime) {
+    func refresh(_ runtime: SWFMovieRuntime) {
         refreshLocalTitle(runtime)
         let placed = map.playerMarker?.position
-        if placed != shownPlayerMarker {
+        let doors = doorMarkers()
+        if placed != shownPlayerMarker || doors != shownDoors {
             shownPlayerMarker = placed
+            shownDoors = doors
             MapMenuMovieBridge.create(movieMarkers(), runtime: runtime)
         }
         let here = map.mode == .world ? map.world?.mapPlayerPosition : map.world?.playerPosition
-        let points = (sites.map(\.position) + (placed.map { [$0] } ?? []))
-            .map { world?.mapScreenPoint($0) } + [here.flatMap { world?.mapScreenPoint($0) }]
-        let selected = sites.firstIndex { $0.key == map.selected?.key }
-        if let selected, sites[selected].key != describedSite {
-            describedSite = sites[selected].key
-            MapMenuMovieBridge.describe(
-                sites[selected].name, line: clearedLine(of: sites[selected]), runtime: runtime
-            )
+        let places = map.localDoors.map(\.position) + (placed.map { [$0] } ?? [])
+        // The local map shows no location markers.
+        let points = sites.map { map.mode == .world ? world?.mapScreenPoint($0.position) : nil }
+            + places.map { world?.mapScreenPoint($0) }
+            + [here.flatMap { world?.mapScreenPoint($0) }]
+        MapMenuMovieBridge.refresh(
+            points, selected: describeSelected(in: runtime), runtime: runtime
+        )
+    }
+
+    /// Writes the text of a newly selected marker or door, and gives its place in the list.
+    private func describeSelected(in runtime: SWFMovieRuntime) -> Int? {
+        if let door = map.selectedDoor {
+            guard let index = map.localDoors.firstIndex(of: door) else { return nil }
+            describe(door.key, name: door.name, line: nil, runtime: runtime)
+            return sites.count + index
         }
-        MapMenuMovieBridge.refresh(points, selected: selected, runtime: runtime)
+        guard let index = sites.firstIndex(where: { $0.key == map.selected?.key }) else {
+            return nil
+        }
+        let site = sites[index]
+        describe(site.key, name: site.name, line: clearedLine(of: site), runtime: runtime)
+        return index
+    }
+
+    private func describe(
+        _ key: ReferenceKey, name: String, line: String?, runtime: SWFMovieRuntime
+    ) {
+        guard key != describedSite else { return }
+        describedSite = key
+        MapMenuMovieBridge.describe(name, line: line, runtime: runtime)
     }
 
     /// `sCleared` under the name of a location that was cleared, on the world map only.
@@ -170,11 +210,11 @@ public final class MapMenuMovieScreen {
     func handle(_ event: MapMovieEvent) {
         switch event {
         case let .marker(index):
-            if index == sites.count, shownPlayerMarker != nil {
+            if index == sites.count + shownDoors.count, shownPlayerMarker != nil {
                 map.placePlayerMarker()
                 return
             }
-            // The player's own marker is the last one and does nothing when clicked.
+            // A door and the player's own marker, the last one, do nothing when clicked.
             guard sites.indices.contains(index), map.select(key: sites[index].key) else { return }
             map.travelToSelected()
         case .click:

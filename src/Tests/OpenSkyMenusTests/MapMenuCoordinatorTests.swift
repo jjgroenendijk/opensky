@@ -23,6 +23,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     )
     var localMapFog = LocalMapFogState()
     var localMapNorth: Float = 0
+    var localMapDoors: [LocalMapDoor] = []
     var localMapLook: LocalMapLook?
     var fastTravelContext = FastTravelContext()
     var questTargets: [QuestTargetMarker] = []

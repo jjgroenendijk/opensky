@@ -39,5 +39,15 @@ the player's cell each frame and calls `LocalMapMenu.SetTitle(name, cleared)` an
 it changes. The location is the one that [conditions and music](../world/locations.md#cell-link) use.
 The clip's own panel and picture stay hidden, because the renderer draws the map under the movie.
 
+## Door markers
+
+OpenSky lists the doors once, when the local map opens. The list covers the cells that are loaded at
+that moment. The doors stand in the movie's marker list after the map markers. The door nearest
+the cursor is selected when it is in reach, and the movie shows its name. The map's rectangle is the
+whole view in OpenSky, so the reach counts in shares of the view. The location markers stay in the
+movie's list with no place, so they do not show. A press on a door does nothing.
+
+A cell build finds an interior's hide planes among its enabled references.
+
 `openskycli game input scroll <steps>` zooms the open map, and `game state menu` shows the
-local view's `centre`, `width`, `zoom`, and `northDegrees`.
+local view's `centre`, `width`, `zoom`, `northDegrees`, and the names of its `doors`.

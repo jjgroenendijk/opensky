@@ -12,6 +12,7 @@ public import OpenSkyWorldState
 nonisolated public final class FakeCellScenePort: CellScenePort {
     public typealias CellLoadSummary = FakeCellLoadSummaryPort
     public var doors: [PlacedDoor] = []
+    public var localMapHidePlanes: [LocalMapHidePlane] = []
     public var encounterZone: FormID?
     public var interactions: [FormID: PlacedInteraction] = [:]
     public var forbidsWaiting = false

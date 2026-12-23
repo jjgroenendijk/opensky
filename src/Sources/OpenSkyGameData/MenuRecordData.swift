@@ -54,6 +54,8 @@ nonisolated public struct MenuRecordData: Sendable {
     public static let playerBase = FormID(0x7)
     /// The `NorthMarker` static (`Skyrim.esm` 0x000003): its reference turns a local map.
     public static let northMarker = FormID(0x3)
+    /// The built-in marker door (`Skyrim.esm` 0x000004), which no map shows.
+    public static let markerDoor = FormID(0x4)
     /// The menus read every setting that has this prefix, so `openskycli gaps` counts
     /// them as read.
     public static let statsPrefix = "fStats"

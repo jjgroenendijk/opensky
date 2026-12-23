@@ -26,6 +26,8 @@ nonisolated public struct CellScene: Sendable {
     public let bounds: (min: SIMD3<Float>, max: SIMD3<Float>)?
     public let location: CellSceneLocation?
     public let doors: [PlacedDoor]
+    /// An interior's enabled hide planes, which take the local map's door markers away.
+    public internal(set) var localMapHidePlanes: [LocalMapHidePlane] = []
     /// REFR -> resolved record text/action for view-ray interaction.
     public let interactions: [FormID: PlacedInteraction]
     /// XCLR regions; the streamer feeds the center cell's set to the weather runtime.
