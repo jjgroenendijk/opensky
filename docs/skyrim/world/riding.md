@@ -183,8 +183,9 @@ horse's stamina ([HUD](../ui/hud.md)).
 
 ## Rider state
 
-While mounted, the player's `iState` takes `iState_NPCHorse`, or `iState_HorseSprint` while the
-mount sprints.
+While mounted, the rider's `iState` is 60 when the horse stands, walks, or trots. It is 61 in a
+sprint, 62 in a jump or fall, and 63 in water. The same holds for an NPC rider ([how `iState` is
+picked](../animation/actor-state-graph.md#how-the-game-picks-istate)).
 
 In the game the rider's own character body stays in the world while it rides or sits, but it
 touches only trigger volumes. The mount keeps its own long body. So a ridden horse and its rider

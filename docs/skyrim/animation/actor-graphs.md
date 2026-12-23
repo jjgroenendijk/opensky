@@ -39,17 +39,18 @@ changes the heading; while seated the look-down pitch is limited to `fSittingMax
 the player, still in the chopping block, moves 187 units back with the clip's own height
 ([furniture](../world/furniture.md#sitting-down-and-standing-up)).
 
-A standing actor's root motion goes through its character controller, the player and an NPC alike. Each
-frame the motion of every active clip with weight above 0 is weighted and summed, divided by the
-total weight, and scaled by the actor's scale. A mirrored clip negates its X travel and its turn.
-The actor's pitch tilts the travel. The motion over the frame time is the controller's wanted
+A standing actor's root motion goes through its character controller, the player and an NPC alike.
+Each frame the motion of every active clip with weight above 0 is weighted and summed, divided by
+the total weight, and scaled by the actor's scale. A mirrored clip negates its X travel and its
+turn. The actor's pitch tilts the travel. The motion over the frame time is the controller's wanted
 velocity. On the ground the controller lays it along the ground and adds gravity, so the clip's Z
 does not lift or sink the actor: it stays on the collision it stands on, such as a stone platform
 above the terrain. The Z counts only off the ground, as in flight or swimming. An actor that loses
-its footing falls. The graph turns this on and off with the animation events
-`StartAnimationDriven`, `StartMotionDriven`, and `StartAllowRotation`.
+its footing falls. The graph turns this on and off with the animation events `StartAnimationDriven`,
+`StartMotionDriven`, and `StartAllowRotation`.
 
-A rider on a horse does not run a graph. It plays the rider clip of its mount's gait instead.
+A rider on a horse still runs its own graph. The graph runs the horse behaviour, which plays the
+rider clip of the mount's gait ([the values](actor-state-graph.md#how-the-game-picks-istate)).
 
 ## Events and variables
 
@@ -70,6 +71,9 @@ horse on a stone road sounds different from one on snow.
 `PlayAnimationAndWait`, `GetAnimationVariable*`, and `SetAnimationVariable*` reach the actor's
 graph when the reference has no object graph.
 
+The player has two graphs, one for each view. Events and written values go to both. A value is read
+from the graph of the view in use.
+
 An idle on a graph-driven actor is sent as its graph event, and the graph plays it. A held idle
 ends with `IdleForceDefaultState`. No open spec names that event. The human graph of the install
 declares it, next to `WeapEquip` (draw) and `Unequip` (sheathe).
@@ -82,5 +86,10 @@ window for the next attack; bows and crossbows have their own window. The attack
 read `IsEquipping` or `WeapEquip_Out`. So an NPC waits for its draw only while its graph keeps
 `IsAttackReady` false. In the vanilla graphs, a `BSIsActiveModifier` in `1hm_behavior.hkx` writes
 it, and that file runs only once the weapon is out.
+
+The draw is finished when the clip sends the event `weaponDraw`. Then the weapon goes to the hand,
+and the actor counts as "weapon out". The player follows the same rule. When the draw is refused,
+the actor keeps the wish and tries again. When a knockdown comes in the middle, the actor starts the
+draw again after it stands up.
 
 A combat change of the equipped items is allowed only while the graph bool `bEquipOk` is true.

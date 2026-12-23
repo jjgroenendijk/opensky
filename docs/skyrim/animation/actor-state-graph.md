@@ -31,6 +31,11 @@ The game writes 2 when its body is deep in water, else 1:
    ground there, it is 2.
 3. With ground, it is 2 when at least 0.875 of the height is under water at that ground, else 1.
 
+A corpse raised by a Reanimate effect gets 0, and `GetUpBegin` starts. There is no water test. The
+graph then plays `Reanimate.hkx` or `ReanimateFaceDown.hkx`, by how the corpse lies. Each clip is
+5.83 seconds long, and its event `GetUpEnd` comes near 5.58 seconds. A script's `Resurrect` plays no
+get-up clip: the graph is reset to its default state.
+
 Example: a 128-unit actor lying on a lake bed 112 units under the surface gets up swimming.
 
 ## Drawn hands
@@ -138,12 +143,14 @@ hold many such generators, for example `Sprint_iStateGen` and `BleedOut_iStateGe
 
 ## How the game picks `iState`
 
-The rule holds for every actor, the player included: each running tagging generator pushes its
-value with its priority, and the highest
-priority wins. With no tag, `iState` keeps the graph's starting value. The game never writes
-`iState` itself, not during a shot either. The graph's speed sampler reads `iState` as its table
-([speed data](../formats/speed-data.md)), and the movement type whose name matches the `iState_*`
-constant sets the actor's speeds. The tags, read from the install's behaviour files:
+The rule holds for every actor, the player included: each running tagging generator pushes its value
+with its priority, and the highest priority wins. With two tags of the same priority, the newest
+wins. Before the first tag, `iState` keeps the graph's start value. When a tag starts or ends, the
+value of the highest running tag is written. When the last tag ends, `iState` becomes 0, not the
+start value. The start value of the human graph is 0 too. The game never writes `iState` itself, not
+during a shot either. The graph's speed sampler reads `iState` as its table ([speed
+data](../formats/speed-data.md)), and the movement type whose name matches the `iState_*` constant
+sets the actor's speeds. The tags, read from the install's behaviour files:
 
 | Tag | Value | Priority |
 | --- | --- | --- |
@@ -165,8 +172,19 @@ constant sets the actor's speeds. The tags, read from the install's behaviour fi
 | `BleedOut_iStateGen` | 5 (`NPCBleedout`) | 17 |
 | `sneakBowQuickShot_iStateGen` | 2 (`NPCSneaking`) | 22 |
 
-The player's power attacks tag 12, not 14. The horse graph starts at 60 and tags 61 (`HorseSprint`),
-62 (`HorseFall`), and 63 (`HorseSwim`). No tag sets 11 (`NPCHorse`); what sets it is not known.
+The player's power attacks tag 12, not 14. Nothing sets 11 (`NPCHorse`): no behaviour file tags it.
+
+The horse graph starts at 60 and has four tags. A rider, the player or an NPC, runs the horse
+behaviour inside its own graph, in first and third person. So the rider's `iState` has the same four
+values:
+
+| The horse | `iState` of the horse and of the rider |
+| --- | --- |
+| Stands, walks, or trots | 60, a real tag |
+| Sprints | 61 (`HorseSprint`) |
+| Jumps or falls | 62 (`HorseFall`) |
+| Swims | 63 (`HorseSwim`) |
+
 After `DrunkStop` the actor stays drunk until the blend out of `MT_Drunk` ends, because the tagging
 generator runs as long as the old state is blended in. In the vanilla data nothing plays the two
 idles. No `PACK`, `SCEN`, `QUST`, or `NPC_` record names them, and no script in `Skyrim - Misc.bsa`
@@ -177,7 +195,17 @@ game as well. A mod reaches the state with `PlayIdle(IdleDrunkStart)`
 `iState_NPCDrunk` "Sets actor in a drunk state"
 (<https://ck.uesp.net/wiki/List_of_Animation_Variables>).
 
-Whether the game keeps the drunk state in a save, or after the actor's graph reloads, is not known.
+A save keeps the active states, the clip times, and the graph variables of actors at the High [AI
+level](../ai/ai-process-levels.md), and a load restores them. So a nearby drunk actor is most likely
+still drunk after a load. It is no longer drunk when it unloads or falls below the High level.
+
+## When a graph stops
+
+- Death does not stop the graph, as far as was found. It stays as long as the body is loaded. A
+  corpse accepts only the actions for the ragdoll, the get-up, and the graph reset. A corpse that a
+  plugin places dead goes to the ragdoll at once when its body loads.
+- An unload throws the state of the graph away. The next load starts a new graph.
+- A read of a graph variable on an actor that is not loaded gives 0, with no error.
 
 ## How `iCombatStance` is encoded
 
@@ -188,9 +216,20 @@ and `combatStanceStop`.
 ## Outputs the graph publishes
 
 The graph writes these through `BSIsActiveModifier`, a state machine's `isActive` or
-`currentStateId`, a sync variable ([behavior state machines](behavior-state-machines.md)),
-or an expression assignment. Examples: `bAnimationDriven`, `bAllowRotation`, `bEquipOK`,
-`IsRecoiling`, `bIsSynced`, `iSyncIdleLocomotion`.
+`currentStateId`, a sync variable ([behavior state machines](behavior-state-machines.md)), or an
+expression assignment. The game uses only some of them:
+
+| Variable | Use by the game |
+| --- | --- |
+| `bAnimationDriven`, `bAllowRotation` | Read every frame, for the player and NPCs. Both false: the game moves and turns the actor. `bAllowRotation` true: the clip moves it, and the game or the controls turn it. Only `bAnimationDriven` true: the clip moves and turns it |
+| `bEquipOK` | Read only when an NPC changes equipment in combat. False means wait. The graph sets it false in a stagger or a recoil |
+| `IsAttackReady` | Read only by NPC combat |
+| `bIsSynced` | True: the paired animation moves the actor, and every new action is refused |
+| `iSyncIdleLocomotion` | The game writes it: 1 when movement starts, 0 when it stops. It also reads it back, to send a movement start again. It is copied from the mount to the rider |
+| `IsRecoiling`, `IsEquipping`, `IsUnequipping`, `IsStaggering`, `bNoStagger` | Never read by the game. Only the graphs use them |
+
+With only `bAnimationDriven` true, the mouse does not turn the player's body. In third person the
+camera most likely can still go round the player.
 
 ## Variables left unwritten
 

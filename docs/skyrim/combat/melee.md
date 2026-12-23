@@ -17,16 +17,16 @@ tags: [engine, combat, melee, behavior-graph, weapons, damage, gmst]
 | Drawn | The hand node (`Weapon`) |
 | Sheathing | The hand node |
 
-The weapon moves on the clip mark, not on the request. `weaponDraw` starts drawing, and the weapon
-stays where it is. `BeginWeaponDraw` arrives when the hand reaches it, and that frame moves the
-model. Sheathing is the mirror. The node names are on the
+The weapon moves on a clip mark, not on the request. After the request the weapon stays where it
+is. When the equip clip sends `weaponDraw`, the weapon goes to the hand and the draw is finished
+([the draw](../animation/actor-graphs.md#when-an-attack-may-start)). The node names are on the
 [actor resolution](../actors/actor-resolution.md) page.
 
-Not every equip clip has that mark. `1HM_Equip.hkx`, `Bow_Equip.hkx`, and `CrossBow_Equip.hkx` have
-it at time 0.0. `Dag_Equip.hkx`, `Axe_Equip.hkx`, `Mac_Equip.hkx`, `2HC_Equip.hkx`, and
-`2HW_Equip.hkx` have none, and only mark `weaponDraw` in the middle of the clip. So the graph's
-`WeapEquip_Out`, the transition `0_master.hkx` takes into `Weap_Readied_State`, is a second way in,
-and `Unequip_Out` its mirror. A readied spell's clip ends on `Magic_Equip_Out` instead. Its sheathe
+Some equip clips also have the mark `BeginWeaponDraw`. `1HM_Equip.hkx`, `Bow_Equip.hkx`, and
+`CrossBow_Equip.hkx` have it at time 0.0. `Dag_Equip.hkx`, `Axe_Equip.hkx`, `Mac_Equip.hkx`,
+`2HC_Equip.hkx`, and `2HW_Equip.hkx` do not, and only mark `weaponDraw` in the middle of the clip.
+The graph's `WeapEquip_Out` is the transition `0_master.hkx` takes into `Weap_Readied_State`, and
+`Unequip_Out` is its mirror. A readied spell's clip ends on `Magic_Equip_Out` instead. Its sheathe
 ends on `Magic_Unequip_Out`: `Unequip` takes the spell hand straight back to `MT_Behavior_State`,
 with no `BeginWeaponSheathe` or `Unequip_Out`.
 
@@ -76,12 +76,13 @@ A swing hits one target. The CK wiki "Perk Entry Point" page says the game's def
 no combat target, normally the player, hits the actor with the smallest angle from its heading,
 not the nearest one. The `Set Sweep Attack` perk entry point (the Sweep perk) adds every other
 actor in reach and within twice the cone ([the hit cone](attack-data.md#the-hit-cone)). It works for
-an NPC with the perk too. Each extra target gets its own full hit: damage, armour, block, and stagger.
+an NPC with the perk too. Each extra target gets its own full hit: damage, armour, block, and
+stagger.
 
 An NPC in combat hurts only its combat targets. Its hit on any other actor does no damage and no
-stagger, and only the contact effect and sound follow. So a sweeping NPC hurts all its enemies in the
-arc and none of its allies. The player has no such rule: the player's sweep hurts everyone, followers
-too.
+stagger, and only the contact effect and sound follow. So a sweeping NPC hurts all its enemies in
+the arc and none of its allies. The player has no such rule: the player's sweep hurts everyone,
+followers too.
 
 ## Damage
 
