@@ -33,7 +33,8 @@ nonisolated public struct ObjectBounds: Equatable, Sendable {
         0.5 * simd_length(SIMD2(extent.x, extent.y))
     }
 
-    private var extent: SIMD3<Float> {
+    /// The box's full size along each axis.
+    public var extent: SIMD3<Float> {
         SIMD3<Float>(maximum) - SIMD3<Float>(minimum)
     }
 

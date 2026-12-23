@@ -19,6 +19,8 @@ nonisolated public protocol ActorAssetProvider {
     associatedtype Asset
 
     func loadActorSkeleton(path: String) -> Result<Skeleton, ActorAssetFailure>
+    /// The half size of the skeleton file's `BBX` bound; nil when it has none.
+    func boundHalfExtents(of skeleton: Skeleton) -> SIMD3<Float>?
     func loadActorModel(
         path: String,
         skeleton: Skeleton?
@@ -56,6 +58,10 @@ nonisolated public protocol ActorAssetProvider {
 }
 
 nonisolated extension ActorAssetProvider {
+    public func boundHalfExtents(of _: Skeleton) -> SIMD3<Float>? {
+        nil
+    }
+
     /// A provider that cannot cut a model draws all of it.
     public func loadActorAttachment(
         path: String,
@@ -167,13 +173,16 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
                 )
             }
         }
-        return ActorAssembly(
+        var assembly = ActorAssembly(
             actor: actor,
             visual: visual,
             transform: transform,
             models: parts.models,
             skips: parts.skips
         )
+        assembly.bodySize = skeleton.flatMap(provider.boundHalfExtents).map { $0 * 2 }
+            ?? visual.appearance.bounds?.extent
+        return assembly
     }
 
     private func loadSkeleton(

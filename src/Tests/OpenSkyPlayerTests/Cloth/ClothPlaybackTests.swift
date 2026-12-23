@@ -53,7 +53,7 @@ struct ClothPlaybackTests {
         return try ClothPlayback(
             actor: FormID(0x14), bone: "NPC Spine2 [Spn2]", mesh: mesh,
             deltas: FaceMorphBuffer(device: device, simulating: mesh),
-            body: (radius: 16, height: 120)
+            bodySize: SIMD3(44, 28, 145)
         )
     }
 
@@ -88,12 +88,25 @@ struct ClothPlaybackTests {
         #expect(Self.zDelta(cloth.deltas, vertex: 0) == 0, "a pin stays put")
     }
 
-    @Test func theBodyCapsuleTakesTheControllerRadiusAndTheBoundsHeight() {
-        #expect(ClothPlayback.bodyCapsule(bounds: nil) == (18, 128))
-        let wings = ClothPlayback.bodyCapsule(bounds: ModelBounds(
-            min: SIMD3(-120, -10, 0), max: SIMD3(120, 10, 200)
-        ))
-        #expect(wings == (18, 200), "wide wings do not widen the body")
+    /// The Vampire Lord of docs/skyrim/actors/cape-cloth.md, and a body with no box.
+    @Test func theRadiusIsHalfTheLargerSizeAndAtLeast16() {
+        let lord = SIMD3<Float>(44, 28, 145)
+        #expect(abs(ClothPlayback.bodyRadius(size: lord, scale: 1.08) - 23.76) < 0.001)
+        #expect(ClothPlayback.bodyRadius(size: SIMD3(28, 44, 145), scale: 1) == 22)
+        #expect(ClothPlayback.bodyRadius(size: lord, scale: 0.5) == 16)
+        #expect(ClothPlayback.bodyRadius(size: .zero, scale: 1) == 16)
+    }
+
+    @Test(.enabled(if: Self.hasDevice))
+    func theBodyCapsuleKeepsItsFirstRadius() throws {
+        let cloth = try Self.playback(device: #require(Self.device))
+        let first = cloth.bodyCapsule(actorToWorld: matrix_identity_float4x4, scale: 1.08)
+        #expect(abs(first.radius - 23.76) < 0.001)
+        #expect(abs(first.start.z - 23.76) < 0.001)
+        #expect(abs(first.end.z - 182.84) < 0.001)
+        let grown = cloth.bodyCapsule(actorToWorld: matrix_identity_float4x4, scale: 2)
+        #expect(grown.radius == first.radius)
+        #expect(abs(grown.end.z - (290 - 23.76 + 50)) < 0.001)
     }
 
     @Test(.enabled(if: Self.hasDevice))

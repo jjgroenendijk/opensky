@@ -10,6 +10,9 @@ nonisolated public struct ActorAssembly<Asset> {
     public let transform: float4x4
     public let models: [AssembledActorModel<Asset>]
     public let skips: [ActorAssemblySkip]
+    /// The full size of the skeleton's `BBX` box, else of the base record's `OBND`, before
+    /// scale. Worn meshes do not change it.
+    public var bodySize: SIMD3<Float>?
 
     public var isRenderable: Bool {
         !models.isEmpty

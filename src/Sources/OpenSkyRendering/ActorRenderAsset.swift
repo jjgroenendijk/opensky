@@ -12,6 +12,8 @@ nonisolated public enum ActorAssetFailure: Error, Equatable {
 nonisolated public struct ActorSkeletonAsset: Sendable {
     public let pathKey: String
     public let skeleton: NIFSkeleton
+    /// The half size of the file's `BBX` bound; nil when it has none.
+    public var halfExtents: SIMD3<Float>?
 }
 
 nonisolated public struct ActorRenderAsset: Sendable {

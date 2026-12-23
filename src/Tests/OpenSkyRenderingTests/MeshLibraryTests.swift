@@ -295,3 +295,22 @@ struct MeshLibraryTests {
         }
     }
 }
+
+extension MeshLibraryTests {
+    @Test(.enabled(if: Self.hasDevice)) func aSkeletonKeepsTheHalfSizeOfItsBound() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/actors/skeleton.nif", NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(extraDataRefs: [1])
+            )),
+            .init("BSBound", NIFBlockFixture.extraData(
+                NIFBlockFixture.floats([0, 0, 64, 22, 14, 64])
+            ))
+        ]))
+        let library = try library(device: device)
+        for _ in 0 ..< 2 {
+            let skeleton = try library.loadActorSkeleton(path: "actors\\skeleton.nif").get()
+            #expect(library.boundHalfExtents(of: skeleton) == SIMD3(22, 14, 64))
+        }
+    }
+}
