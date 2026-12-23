@@ -27,6 +27,10 @@ nonisolated public struct WorldspaceTree: Sendable {
         formIDs[world]
     }
 
+    public func formID(ignoringCaseOf world: String) -> FormID? {
+        formIDs[world] ?? formIDs.first { $0.key.lowercased() == world.lowercased() }?.value
+    }
+
     /// The parent of the parent, up to the worldspace that has none: a city to Tamriel.
     public func topParent(of world: String) -> String {
         var current = world

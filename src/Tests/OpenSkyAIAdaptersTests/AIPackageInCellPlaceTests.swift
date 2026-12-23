@@ -75,7 +75,7 @@ struct AIPackageInCellPlaceTests {
         #expect(place() == Self.marker)
         let target = adapter.packageMoves.cellPoints.targets[Self.actor]
         #expect(target?.point == Self.marker)
-        #expect(target?.interior == FormID(Self.house))
+        #expect(target?.space == .interior(FormID(Self.house)))
     }
 
     @Test func aWalkerInsideTheCellNeedsNoRouteIn() {

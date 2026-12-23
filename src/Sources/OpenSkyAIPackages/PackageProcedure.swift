@@ -110,9 +110,9 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var placeReference: PackagePlaceReference?
     /// The cell or worldspace of a place that is only a point.
     var placeSpace: SceneSpace?
-    /// The location of a place near a linked reference, which can be read again.
+    /// The location of a place near a reference, which can be read again.
     var linkedPlace: Package.Location?
-    /// The place is near a linked reference, and the actor has no such link in memory.
+    /// The place is near a reference that is not in memory, or a link the actor lacks.
     var lacksPlace = false
     var radius: Float
     /// Patrol points after the first, in walking order.

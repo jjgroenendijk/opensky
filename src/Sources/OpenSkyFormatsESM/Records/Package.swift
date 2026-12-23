@@ -180,8 +180,8 @@ nonisolated public struct Package: Equatable, Sendable {
             TargetKind(rawValue: rawKind)
         }
 
-        /// The place of a target that names one reference, as a location at it: a
-        /// reference itself, or the actor's linked reference with the keyword in `value`.
+        /// The place of a target that names one reference, as a location at it: a reference
+        /// itself, the actor's linked reference with the keyword in `value`, or an alias.
         public var referenceLocation: Location? {
             switch kind {
             case .specificReference where value != 0:
@@ -190,6 +190,8 @@ nonisolated public struct Package: Equatable, Sendable {
                 Location(
                     rawKind: LocationKind.nearLinkedReference.rawValue, value: value, radius: 0
                 )
+            case .referenceAlias:
+                Location(rawKind: LocationKind.referenceAlias.rawValue, value: value, radius: 0)
             default: nil
             }
         }

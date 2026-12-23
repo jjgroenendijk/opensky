@@ -8,6 +8,7 @@ import OpenSkyCells
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
@@ -78,6 +79,14 @@ public struct AIOffscreenScheduleAdapter {
             let keyword = FormID(location.value).nonNull
             return links.first { $0.keyword == keyword }
                 .flatMap { place(ofFormID: $0.ref, radius: radius) }
+        case .referenceAlias:
+            guard let key = aliasReference(location.value, of: actor) else {
+                return actor.place
+            }
+            return place(of: key, radius: radius)
+        case .locationAlias:
+            return aliasMarker(location.value, of: actor).flatMap { place(of: $0, radius: radius) }
+                ?? actor.place
         case .nearEditorLocation:
             return home(of: actor.key).map { OffscreenRoster.editorPlace(of: $0, radius: radius) }
         case .inCell:
@@ -209,8 +218,30 @@ public struct AIOffscreenScheduleAdapter {
         guard
             let bridge = game.scripts.bridge,
             let resolver = bridge.formIDResolver,
-            let key = ReferenceKey.resolve(formID, using: resolver), key != .player,
-            let placement = bridge.placement(of: key),
+            let key = ReferenceKey.resolve(formID, using: resolver)
+        else { return nil }
+        return place(of: key, radius: radius)
+    }
+
+    private func aliasReference(_ alias: UInt32, of actor: OffscreenActor) -> ReferenceKey? {
+        actor.aliasQuest.flatMap {
+            game.scripts.bridge?.questRuntime?.aliasResolution().reference(alias: alias, in: $0)
+        }
+    }
+
+    private func aliasMarker(_ alias: UInt32, of actor: OffscreenActor) -> ReferenceKey? {
+        guard
+            let quest = actor.aliasQuest,
+            let id = game.scripts.bridge?.questRuntime?.aliasResolution()
+                .location(alias: alias, in: quest),
+            let marker = game.aiRecords?.locationStore?.location(id)?.location.worldMarker
+        else { return nil }
+        return game.scripts.bridge?.formIDResolver?.key(of: marker)
+    }
+
+    private func place(of key: ReferenceKey, radius: Float) -> OffscreenPlace? {
+        guard
+            let placement = game.scripts.bridge?.placement(of: key), key.namingPlayer != .player,
             let location = placement.location
         else { return nil }
         return OffscreenPlace(

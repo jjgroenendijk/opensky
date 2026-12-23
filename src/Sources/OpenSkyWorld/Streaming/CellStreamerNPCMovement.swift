@@ -274,12 +274,13 @@ extension CellStreamer.ActorSteps {
     public func moveActor(
         _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
-        walkRunBlend: Float? = nil, targetInterior: FormID? = nil, isCombat: Bool = false,
+        walkRunBlend: Float? = nil, targetSpace: NavigationTargetSpace? = nil,
+        isCombat: Bool = false,
         endTolerance: Float? = nil
     ) -> NPCMoveCommandResult {
         movers.moveActor(
             actor, to: point, staticVia: staticVia, gait: gait, runSlowdown: runSlowdown,
-            walkRunBlend: walkRunBlend, targetInterior: targetInterior, isCombat: isCombat,
+            walkRunBlend: walkRunBlend, targetSpace: targetSpace, isCombat: isCombat,
             endTolerance: endTolerance
         )
     }

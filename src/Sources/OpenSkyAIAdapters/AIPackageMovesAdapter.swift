@@ -55,12 +55,15 @@ public struct AIPackageMovesAdapter {
     }
 }
 
-/// The point of each "in cell" location, and the interior each walker heads for, so its
-/// move asks for a route through load doors.
+/// The point of each "in cell" location, and the other cell or worldspace each walker heads
+/// for, so its move asks for a route through load doors.
 @MainActor
 public final class InCellPointCache {
     var points: [FormID: SIMD3<Float>?] = [:]
-    var targets: [ReferenceKey: (point: SIMD3<Float>, interior: FormID)] = [:]
+    var targets: [ReferenceKey: (point: SIMD3<Float>, space: NavigationTargetSpace)] = [:]
+
+    /// The worldspaces of the load order, read once.
+    var worldspaces: WorldspaceTree?
 
     public init() {}
 }
@@ -133,7 +136,7 @@ extension AIPackageMovesAdapter {
         request.runSlowdown = game.packages.followRunSlowdown(for: actor)
         request.walkRunBlend = move.walkRunBlend
         if let target = cellPoints.targets[actor], target.point == move.point {
-            request.targetInterior = target.interior
+            request.targetSpace = target.space
         }
         let result = game.streamer.actors.moveActor(request)
         game.packages.recordMove(result, for: actor)

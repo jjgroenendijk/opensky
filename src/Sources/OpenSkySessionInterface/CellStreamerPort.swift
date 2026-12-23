@@ -87,8 +87,8 @@ public struct ActorMoveRequest {
     public var gait: LocomotionGait?
     public var runSlowdown: FollowSettings?
     public var walkRunBlend: Float?
-    /// The interior cell of `point`, when it may be another cell than the actor's.
-    public var targetInterior: FormID?
+    /// The interior or worldspace of `point`, when it may be another than the actor's.
+    public var targetSpace: NavigationTargetSpace?
     /// A fighter's move, which may take the slot of a walker that is not fighting.
     public var isCombat = false
     /// A fighter that slows down at its target loses speed at the harder rate.

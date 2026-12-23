@@ -88,8 +88,8 @@ nonisolated extension RuntimeNavigationGraph {
                 return .miss(.startProjection)
             }
             if
-                let interior = query.targetInterior,
-                graph.routes?.nodes[start.triangle.navmesh]?.location != .interior(cell: interior)
+                let space = query.targetSpace,
+                !space.holds(graph.routes?.nodes[start.triangle.navmesh]?.location)
             {
                 return pathToUnloadedGoal(
                     from: start,

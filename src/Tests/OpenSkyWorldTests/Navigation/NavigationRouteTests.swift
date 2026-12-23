@@ -159,12 +159,43 @@ struct NavigationRouteTests {
             start: SIMD3(1, 1, 0), target: SIMD3(5, 5, 0), capsuleRadius: 0,
             projectionRadius: 2
         )
-        query.targetInterior = FormID(0x99)
+        query.targetSpace = .interior(FormID(0x99))
         guard case let .path(path) = graph.findPath(query) else {
             Issue.record("no path")
             return
         }
         #expect(path.doorCrossings.last?.door == FormID(0x10))
         #expect(path.waypoints.last == SIMD3(5, 5, 0))
+    }
+
+    /// A walker in a house with a goal outdoors leaves through the load door.
+    @Test
+    func aGoalInANamedWorldspaceIsReachedFromAHouse() throws {
+        var graph = RuntimeNavigationGraph()
+        try Self.load([0x100], into: &graph)
+        var house = NavmeshRouteNode(
+            navmesh: FormID(0x100), location: .interior(cell: FormID(0x99))
+        )
+        house.doors = [FormID(0x10)]
+        var outside = NavmeshRouteNode(
+            navmesh: FormID(0x101), location: .exterior(world: Self.world, x: 0, y: 0)
+        )
+        outside.centre = SIMD3(300, 300, 0)
+        outside.doors = [FormID(0x11)]
+        graph.routes = NavmeshRouteMap(nodes: [house, outside], doors: [
+            FormID(0x10): NavmeshRouteDoor(position: SIMD3(20, 20, 0), destination: FormID(0x11)),
+            FormID(0x11): NavmeshRouteDoor(position: SIMD3(280, 300, 0), destination: FormID(0x10))
+        ])
+        var query = NavigationPathQuery(
+            start: SIMD3(1, 1, 0), target: SIMD3(320, 310, 0), capsuleRadius: 0,
+            projectionRadius: 2
+        )
+        query.targetSpace = .world(Self.world)
+        guard case let .path(path) = graph.findPath(query) else {
+            Issue.record("no path")
+            return
+        }
+        #expect(path.doorCrossings.last?.door == FormID(0x10))
+        #expect(path.waypoints.last == SIMD3(320, 310, 0))
     }
 }

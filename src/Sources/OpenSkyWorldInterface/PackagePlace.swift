@@ -28,7 +28,8 @@ nonisolated public struct PackagePlace: Equatable, Sendable {
     public let radius: Int32
     /// Nil for a place that is only a point, such as a cell or a package's start.
     public var reference: PackagePlaceReference?
-    /// The cell or worldspace of a place that is only a point. Nil when it is not known.
+    /// The cell or worldspace of a place that is only a point, or of a reference outside
+    /// the actor's own. Nil when it is not known.
     public var space: SceneSpace?
 
     public init(
