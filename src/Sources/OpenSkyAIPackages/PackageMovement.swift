@@ -15,6 +15,12 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
+/// A gait, and the step of the procedure tree that asked for it.
+nonisolated struct PackagePace: Equatable, Sendable {
+    let gait: LocomotionGait
+    let leaf: Int
+}
+
 /// The movement part of `PackageCoordinator`. It holds the world, not the coordinator;
 /// a walk that ends at once reports through `settled`.
 final class PackageMovement {
@@ -23,8 +29,8 @@ final class PackageMovement {
     var waiting: [ReferenceKey: PackagePendingMove] = [:]
     /// Where each flying actor's package sends it.
     var flights: [ReferenceKey: PackageFlight] = [:]
-    /// A follower's gait, which overrides its package's preferred speed.
-    var paces: [ReferenceKey: LocomotionGait] = [:]
+    /// The gait a running step asked for, which overrides the package's preferred speed.
+    var paces: [ReferenceKey: PackagePace] = [:]
     private var nextTicket = 0
     /// A walk that failed, or a flight that is there already.
     var settled: (ReferenceKey, NPCMovementSettleReason) -> Void = { _, _ in }
@@ -76,7 +82,7 @@ final class PackageMovement {
                     walker, to: point,
                     direct: execution?.isDirect ?? false,
                     via: Array(points.dropLast()),
-                    gait: paces[actor] ?? execution?.gait,
+                    gait: paces[actor]?.gait ?? execution?.gait,
                     walkRunBlend: paces[actor] == nil ? execution?.walkRunBlend : nil
                 ))
                 : .busy
