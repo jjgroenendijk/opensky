@@ -59,9 +59,9 @@ script.
 
 ### Invisible Continue
 
-The next response is picked after the end script has finished. The game builds the list and takes the
-first topic that passes. The begin script of that response runs at that moment. A skip on the last
-part cuts the voice, and then the end script runs.
+The next response is picked after the end script has finished. The game builds the list and takes
+the first topic that passes. The begin script of that response runs at that moment. A skip on the
+last part cuts the voice, and then the end script runs.
 
 ### A close of the menu
 
@@ -77,12 +77,13 @@ part cuts the voice, and then the end script runs.
 
 The game marks a response as said together with its begin script: at the choice in the menu, and at
 the start of the line outside it. It sets the mark again together with the end script. The time for
-the reset hours is stored both times, so the hours count from the end of the line. A response without
-scripts gets the mark at the same moments. A [refusal](runtime.md#a-refusal) never gets it.
+the reset hours is stored both times, so the hours count from the end of the line. A response
+without scripts gets the mark at the same moments. A [refusal](runtime.md#a-refusal) never gets it.
 
 ## Outside the menu
 
-Hellos, idle talk, combat lines, scene lines, and `Say` on an actor near the player share these rules:
+Hellos, idle talk, combat lines, scene lines, and `Say` on an actor near the player share these
+rules:
 
 - The begin script runs in the update in which the sound starts, after the voice file has loaded. In
   a response with several parts it runs at the start of each part.
@@ -99,7 +100,8 @@ Hellos, idle talk, combat lines, scene lines, and `Say` on an actor near the pla
 | The speaker unloads or leaves the High level | Has run | Runs, because that cuts the voice |
 | The speaker dies | Has run | Runs, because the death cuts the line. Waiting lines are dropped |
 
-- A speaker that is not an actor runs the begin script at each part and the end script after the last.
+- A speaker that is not an actor runs the begin script at each part and the end script after the
+  last.
 - An NPC that calls out before it force-greets most likely sends the end script at the start of the
   line.
 - `Say` on a dead actor or on one far away has [its own rules](../scripting/papyrus-world-reads.md).

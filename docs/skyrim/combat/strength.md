@@ -144,6 +144,8 @@ A group that targets the player:
 A group that does not target the player, the near-combat check:
 
 - Its music state must be Yes.
+- A member with [Ignore Combat](groups.md#ignore-combat), or one that still holds back because of a
+  No Combat Alert package, does not count as a live member below. Its strength counts in the sum.
 - If music already plays, music is wanted while a live member other than the player is within
   3500 units of the player.
 - If music does not play, the group needs a live member within 2500 units. For the first such

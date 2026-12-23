@@ -130,8 +130,8 @@ flag `abSpeakInPlayersHead` does depends on the actor's
 - The game has no Papyrus function `SayTo`.
 - In a line with several parts the begin fragment runs at [each
   part](../dialogue/response-scripts.md#outside-the-menu).
-- `Say` cuts no speech. When a new line overlaps an old one, the end fragment of the old line does not
-  run. When something else cuts a line, its end fragment does run.
+- `Say` cuts no speech. When a new line overlaps an old one, the end fragment of the old line does
+  not run. When something else cuts a line, its end fragment does run.
   The new line is the actor's current topic, and the speech timer follows it.
 - "Without a place" means the 2D dialogue output of the game's default objects. There is no
   fall-off by distance and no direction. The volume is the full volume of the voice category,

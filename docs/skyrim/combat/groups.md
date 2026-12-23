@@ -135,7 +135,7 @@ target. Its strength and its threat ratio are kept up to date.
 | --- | --- |
 | `GetCombatState` | 1, or 2 while its group searches |
 | `IsInCombat`, `GetCombatTarget` | The normal combat answer |
-| Battle music | Treated as a normal group. This is not confirmed: no test of the flag was seen |
+| Battle music | When the group targets the player, the flag is not tested. Else a member with the flag is passed over in the [test for a member near the player](strength.md#when-battle-music-plays). Its strength still counts |
 | "Cannot wait or fast travel while enemies are near" | It counts. The test looks for a living actor within 2,000 units indoors, or 3,000 outdoors, that lists the player or is hostile to the player. It does not test the flag |
 | `OnCombatStateChanged` | Not known |
 
