@@ -160,9 +160,10 @@ A sandbox procedure does not walk while the idle runtime has sent the actor to a
 ([idles](../animation/idle-runtime.md#marker-claim)). Its walk counts as done, so it waits and asks
 again, and the marker's idles play.
 
-A walk that gave up fails its tree, but a Patrol, a Follow, a KeepAnEyeOn, an Activate, an Acquire,
-and a ForceGreet ask for the walk again ([blocked](navigation.md#blocked-walks)).
-A failed tree starts again from its root after 10 s, so the actor tries the walk again.
+After a walk that gave up, most procedures ask for it again by the [rule of their
+kind](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails). `PackageProcedure+FailedWalk.swift`
+holds the rules. The blocked wait counts game hours on the world clock. Any other kind fails, and a
+failed tree starts again from its root after 10 s.
 
 A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
 such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.

@@ -171,7 +171,7 @@ struct PackageProcedureTreeTests {
         var runner = try Self.runner([
             Self.branch("Simultaneous", children: 3),
             Self.procedure("Wait"),
-            Self.procedure("Travel"),
+            Self.procedure("UseIdleMarker"),
             Self.procedure("Travel")
         ])
         var host = FakeTreeHost()

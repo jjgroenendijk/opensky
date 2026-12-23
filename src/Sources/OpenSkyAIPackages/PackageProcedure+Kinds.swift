@@ -291,6 +291,9 @@ nonisolated extension PackageProcedureMachine {
         if kind == .acquire {
             return acquire(from: targetIndex)
         }
+        if kind == .escort, setup.watched == nil, walkSeconds >= Self.escortWalkSeconds {
+            return move(to: goal)
+        }
         guard let left = timer else { return [] }
         timer = left - delta
         if left - delta <= 0 {
@@ -314,7 +317,7 @@ nonisolated extension PackageProcedureMachine {
             state = .waiting
             return [.stop]
         }
-        if state == .waiting, distance <= limit {
+        if state == .waiting, distance <= limit, walkSeconds >= Self.escortWalkSeconds {
             return move(to: goal)
         }
         return []

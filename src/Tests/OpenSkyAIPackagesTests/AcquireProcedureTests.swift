@@ -92,7 +92,9 @@ struct AcquireProcedureTests {
         _ = machine.start()
         #expect(machine.handle(.movementFailed) == [.pace(nil), .move(to: Self.shelf)])
         #expect(machine.handle(.movementFailed).isEmpty)
-        #expect(machine.handle(.tick(0)) == [.move(to: Self.shelf)], "it asks again")
+        #expect(machine.handle(.clock(hours: 10)).isEmpty)
+        #expect(machine.handle(.clock(hours: 10.01)).isEmpty, "the blocked wait")
+        #expect(machine.handle(.clock(hours: 10.03)) == [.move(to: Self.shelf)], "it asks again")
         for event in [PackageProcedureEvent.arrived, .faced, .tick(1), .acted(.failed)] {
             _ = machine.handle(event)
         }

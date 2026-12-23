@@ -150,6 +150,7 @@ struct PackageProcedureKindTests {
         #expect(machine.start() == [.move(to: goal)])
         let behind = SIMD3<Float>(-500, 0, 0)
         #expect(machine.handle(.sensed(.init(actor: .zero, watched: behind))) == [.stop])
+        _ = machine.handle(.tick(1))
         let close = SIMD3<Float>(-100, 0, 0)
         #expect(machine.handle(.sensed(.init(actor: .zero, watched: close))) == [.move(to: goal)])
     }
