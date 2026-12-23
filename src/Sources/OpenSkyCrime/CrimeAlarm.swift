@@ -17,8 +17,7 @@ nonisolated public struct AlarmCrime: Equatable, Sendable {
     public let victim: ReferenceKey?
     public let gold: Int32
     public let violent: Bool
-    public let stolenItem: FormID?
-    public let stolenCount: Int32
+    public let stolenStacks: [StolenStack]
     /// The guard that took the crime. Then no other guard hears it.
     public internal(set) var takenBy: ReferenceKey?
 
@@ -208,7 +207,7 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
         crimes[id] = AlarmCrime(
             kind: event.kind, criminal: event.perpetrator, faction: faction,
             victim: event.victim, gold: gold, violent: event.kind.isViolent,
-            stolenItem: event.stolenItem, stolenCount: event.stolenCount
+            stolenStacks: event.stolenStacks
         )
         return id
     }

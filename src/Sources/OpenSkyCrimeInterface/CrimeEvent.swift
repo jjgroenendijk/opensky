@@ -68,6 +68,17 @@ nonisolated public enum CrimeKind: String, CaseIterable, Equatable, Sendable, Co
     }
 }
 
+/// Some copies of one item that a theft took.
+nonisolated public struct StolenStack: Equatable, Sendable {
+    public let item: FormID
+    public let count: Int32
+
+    public init(item: FormID, count: Int32) {
+        self.item = item
+        self.count = count
+    }
+}
+
 /// One crime, fully described: who did it, to whom, where, who answers for it,
 /// and whether anybody saw. The caller resolves the crime faction once.
 nonisolated public struct CrimeEvent: Equatable, Sendable {
@@ -98,8 +109,8 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     public var stolenCount: Int32 = 0
     /// True for riding an owned horse, which counts "Horses Stolen" instead.
     public var isHorseTheft = false
-    /// The item a theft took, so a victim can take it back. Nil for a horse.
-    public var stolenItem: FormID?
+    /// What a theft took, so a victim can take it back. Empty for a horse.
+    public var stolenStacks: [StolenStack] = []
 
     public init(
         kind: CrimeKind,

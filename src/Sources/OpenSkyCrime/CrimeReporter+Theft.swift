@@ -21,7 +21,10 @@ extension CrimeReporter {
         let verdict = verdict(on: reference, item: item, by: actor)
         guard verdict.isTheft else { return 0 }
         return runtime.quote(
-            theftEvent((item, count), from: reference, by: actor, owner: verdict.owner)
+            theftEvent(
+                [StolenStack(item: item, count: count)], from: reference, by: actor,
+                owner: verdict.owner
+            )
         )
     }
 
@@ -38,7 +41,20 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        record(theftEvent(stack, from: reference, by: actor, owner: owner))
+        reportContainerTheft(
+            of: [StolenStack(item: stack.item, count: stack.count)], from: reference,
+            owner: owner, by: actor
+        )
+    }
+
+    @discardableResult
+    public func reportContainerTheft(
+        of stacks: [StolenStack],
+        from container: ReferenceKey,
+        owner: ReferenceOwner?,
+        by actor: ReferenceKey
+    ) -> CrimeOutcome {
+        record(theftEvent(stacks, from: container, by: actor, owner: owner))
     }
 
     @discardableResult
@@ -49,7 +65,10 @@ extension CrimeReporter {
         by actor: ReferenceKey
     ) -> CrimeOutcome {
         record(
-            theftEvent(stack, from: reference, by: actor, owner: owner),
+            theftEvent(
+                [StolenStack(item: stack.item, count: stack.count)], from: reference, by: actor,
+                owner: owner
+            ),
             seenBy: stealthTest(owner: owner)
         )
     }
@@ -78,24 +97,25 @@ extension CrimeReporter {
     }
 
     private func theftEvent(
-        _ stack: (item: FormID, count: Int32),
+        _ stacks: [StolenStack],
         from reference: ReferenceKey,
         by actor: ReferenceKey,
         owner: ReferenceOwner?
     ) -> CrimeEvent {
-        let (item, count) = stack
         let cell = world?.crimeCell(of: reference)
-        let unitValue = world?.crimeItemValue(of: item) ?? 0
+        let value = stacks.reduce(Int64(0)) { total, stack in
+            total + (world?.crimeItemValue(of: stack.item) ?? 0) * Int64(max(0, stack.count))
+        }
         var event = CrimeEvent(
             kind: .theft,
             perpetrator: actor,
             victim: owner.map(\.key),
             crimeFaction: world?.crimeFaction(in: cell),
             cell: cell,
-            stolenValue: unitValue * Int64(max(0, count))
+            stolenValue: value
         )
-        event.stolenCount = max(0, count)
-        event.stolenItem = item
+        event.stolenCount = stacks.reduce(0) { $0 + max(0, $1.count) }
+        event.stolenStacks = stacks
         return event
     }
 }
