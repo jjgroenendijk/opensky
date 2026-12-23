@@ -81,20 +81,24 @@ stay -1.
 | No AI data, or no package | 0 |
 | In a scene package | -1 while it runs, 17 when its steps are done |
 | First frame of a fight | As just before the fight: -1, or 17 when the package was already done |
-| Later in a fight | Not certain, see below |
+| Later in a fight | -1 while the package's tree is not finished, see below |
 | Talking with the player | Its own package stays, so -1 |
 | The 5 second stay after a talk | 11, then 17 when done |
 | Dying | The package stays, so -1 or 17 |
 | Dead, when the kill is finished | 0: the package is removed |
 | The player | 0, unless a package drives the player |
 
-In a fight the package is kept, and it can be picked again, but it is not carried out. That gives -1
-or 17. A start by a script gives the same as detection or a hit. But one test of an actor in combat
-gave 0, so the answer in combat is not certain. The start of combat removes a package that the game
-made itself, such as the talk or watching package, but not one that chases a criminal or raises an
-alarm. In combat, 0 is possible for an NPC with no package at all, which is the most likely reason
-for the tested 0. It is also possible for a package made by the game that stays and is in its
-walking step.
+In a fight the package is kept, and it can be picked again, but it is not carried out. So the answer
+stays -1 for the whole fight, for a fighter with a weapon and for a mage alike. It is the same -1 as
+before the fight, so it does not show that an NPC fights. What an NPC answers whose package was
+already done was not tested; the step stays, so it is most likely 17. A start by a script gives the
+same as detection or a hit. The start of combat removes a package that the game made itself, such as
+the talk or watching package, but not one that chases a criminal or raises an alarm. In combat, 0 is
+possible only for an NPC with no package at all, or with a package made by the game that stays and
+is in its walking step.
+
+Example: a bandit that has just appeared answers 21, "get up". It keeps 21 for a moment when its
+fight starts, and then answers -1 while it fights.
 
 The packages that the game makes itself give the other numbers:
 
