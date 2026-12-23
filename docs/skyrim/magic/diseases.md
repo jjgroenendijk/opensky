@@ -74,6 +74,9 @@ and nothing tests the block.
 | A miss that applies the spell with no target | no | no |
 | `Actor.AddSpell`, or a spell or projectile delivered as usual | no | no |
 
+`DoCombatSpellApply` also takes abilities and ordinary spells, with no disease roll
+([the native](../scripting/papyrus-spell-natives.md#docombatspellapply)).
+
 A script that adds a disease with `AddSpell` shows no contracted notice. The chance uses two
 built-in game settings, a base of 0 and a factor of 1.0, as `base + factor × (100 − resist)`;
 `Skyrim.esm` does not change them, so the formula above holds.
