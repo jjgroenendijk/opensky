@@ -71,15 +71,21 @@ level = low + (high − low) × |draw| ^ fSpecialLootWeighting,  draw in −0.5 
 ### Leveled actors
 
 A placed actor's `XLCM` sets its difficulty. The `LVLN` hop in its template chain rolls at the
-encounter level times the difficulty's `fLeveledActorMult` and `fLevelScalingMult`:
+encounter level times the `fLeveledActorMult` setting of the difficulty, with the fraction dropped,
+and at least 1:
 
 | Difficulty | `XLCM` | Multiplier (`Skyrim.esm`) | Rule |
 | --- | --- | --- | --- |
-| Easy | 0 | 0.33 | any entry at or below the level, as if "all levels" were set |
-| Medium | 1 | 0.67 | the normal roll |
-| Hard | 2 | 1 | the normal roll |
-| Very hard | 3 | 1.25 | the normal roll; if it reaches the same entry level as hard, the next entry level up |
-| None | absent | 1 | the normal roll |
+| Easy | 0 | 0.33 | Any entry at or below the level, as if "all levels" were set |
+| Medium | 1 | 0.67 | Only the highest entry level at or below the level |
+| Hard | 2 | 1 | The same as medium |
+| Very hard | 3 | 1.25 | The next entry level above the level, else the highest entry level |
+| None | absent | 1 | The list's own "all levels" flag decides |
+
+For the first four, the rule replaces the "all levels" flag of the list, also in nested lists.
+`fLevelScalingMult` is not a second factor. It counts only in the encounter level of a zone. The
+encounter level, with its zone rules, is on [alias
+fills](../quests/alias-fills.md#create-reference-to-object).
 
 The game makes a new base record for each placed leveled actor, and keeps what it rolled
 until the cell resets.
