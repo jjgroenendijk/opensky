@@ -14,6 +14,7 @@ struct WeakLayerHolder {
 extension HUDCoordinator {
     public func takeLayer(for holder: any MenuLayerHolder) {
         layerHolders.removeAll { $0.holder == nil || $0.holder === holder }
+        layerHolders.last?.holder?.layerCovered()
         layerHolders.append(WeakLayerHolder(holder: holder))
     }
 

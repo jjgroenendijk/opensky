@@ -144,6 +144,7 @@ final class ContainerMenuController {
         if let looted = lootedActor {
             game.ragdoll.containerMenu(on: looted, closing: true)
         }
+        game.dialogueMenu.menuAboveClosed()
     }
 
     /// An open menu closes and reopens, so the stack identifier matches.

@@ -159,8 +159,10 @@ struct DialogueWorldTests {
         adapter.run([
             .suspendPackage(Self.speaker), .resumePackage(Self.speaker), .stopActor(Self.speaker),
             .faceActor(Self.speaker, towards: .zero), .releaseFacing(Self.speaker),
-            .spokeToPlayer(Self.speaker)
+            .letStand(Self.speaker), .endStanding(Self.speaker), .spokeToPlayer(Self.speaker)
         ])
+        #expect(host.fakePackages.standCalls == [Self.speaker])
+        #expect(host.fakePackages.endStandingCalls == [Self.speaker])
         #expect(host.fakePackages.suspendCalls == [Self.speaker])
         #expect(host.fakePackages.resumeCalls == [Self.speaker])
         #expect(host.fakeStreamer.actors.stopActorCalls == [Self.speaker])

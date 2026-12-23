@@ -91,6 +91,7 @@ nonisolated public struct ActorPackageRuntime {
     /// (`forceReevaluate(actor:clock:context:)`).
     public mutating func setSuspended(_ suspended: Bool, actor: ReferenceKey) {
         actors[actor]?.isSuspended = suspended
+        actors[actor]?.isStanding = false
     }
 
     func isSuspended(_ actor: ReferenceKey) -> Bool {
@@ -275,6 +276,8 @@ nonisolated public struct ActorPackageRuntime {
         var lastEvaluationGameSeconds: Double?
         var secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         var isSuspended = false
+        /// It stands for the seconds after a conversation, until `EvaluatePackage` or their end.
+        var isStanding = false
         /// The procedure tree of the current package has ended. A fight keeps it.
         var hasFinished = false
         var override: PackageOverride?
@@ -354,6 +357,16 @@ nonisolated extension ActorPackageRuntime {
 }
 
 nonisolated extension ActorPackageRuntime {
+    /// A held actor now only stands: the next forced pick releases it.
+    mutating func stand(_ actor: ReferenceKey) {
+        actors[actor]?.isSuspended = true
+        actors[actor]?.isStanding = true
+    }
+
+    func isStanding(_ actor: ReferenceKey) -> Bool {
+        actors[actor]?.isStanding ?? false
+    }
+
     /// The first package of `stack` whose schedule and conditions pass. A package of kind 18
     /// or 19 with a template also needs the template's conditions to pass.
     func select(

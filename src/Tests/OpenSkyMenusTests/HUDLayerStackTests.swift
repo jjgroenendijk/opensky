@@ -8,9 +8,14 @@ import Testing
 @MainActor
 private final class Holder: MenuLayerHolder {
     var reclaims = 0
+    var covers = 0
 
     func reclaimLayer() {
         reclaims += 1
+    }
+
+    func layerCovered() {
+        covers += 1
     }
 }
 
@@ -22,6 +27,7 @@ struct HUDLayerStackTests {
         let box = Holder()
         hud.takeLayer(for: menu)
         hud.takeLayer(for: box)
+        #expect(menu.covers == 1)
         hud.release(by: box)
         #expect(menu.reclaims == 1)
         #expect(box.reclaims == 0)

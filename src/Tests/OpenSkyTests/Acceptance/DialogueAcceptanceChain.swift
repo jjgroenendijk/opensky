@@ -101,7 +101,7 @@ final class DialogueAcceptanceChain {
     }
 
     func leaveDialogue() {
-        controller.dialogueMenu.close()
+        controller.dialogueMenu.close(.leaving)
     }
 
     func moveSelection(by delta: Int) {

@@ -39,6 +39,8 @@ public protocol DialoguePort: AnyObject {
     func choose(_ id: FormID, speaker: ReferenceKey) -> DialogueResult<TopicInfo?>
     /// Ends the open conversation and returns the speaker's last words.
     func closeConversation(_ close: ConversationClose) -> DialogueFarewell?
+    /// The voice of `speaker` ended outside the menu and nothing follows it.
+    func lineEnded(by speaker: ReferenceKey) -> [DialogueCommand]
     /// Set while the speaker's voice or face holds the countdown of the open conversation.
     var holdsCountdown: Bool { get set }
     /// The countdown of the open conversation ran out, so its menu closes.

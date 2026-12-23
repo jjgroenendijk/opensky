@@ -58,8 +58,8 @@ final class DialogueMenuController {
     var model: OpenSkyMenus.DialogueMenuModel = .empty
     var isOpen = false
     private(set) var held: HeldConversation?
-    /// The parting line that waits for the end of the speaker's last line.
-    var pendingFarewell: (info: FormID, speaker: ReferenceKey)?
+    /// The speaker whose voice may go on after its menu closed.
+    var parted: PartedSpeaker?
     let movie: MenuMovieSession
 
     let speechHost: any DialogueMenuSpeechHost
@@ -134,7 +134,7 @@ final class DialogueMenuController {
     /// gets the key for its focus art and sounds.
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
-        if case .button(.cancel) = event {
+        if case .button(.cancel) = event, model.state != .greeting {
             speech.close(.leaving)
             return
         }
@@ -154,7 +154,8 @@ final class DialogueMenuController {
         switch event {
         case .move(.up): model.moveSelection(by: -1)
         case .move(.down): model.moveSelection(by: 1)
-        case .button(.accept): advance()
+        // The back key only skips the first greeting (docs/skyrim/ui/dialogue-menu.md).
+        case .button(.accept), .button(.cancel): advance()
         default: break
         }
     }
@@ -188,7 +189,7 @@ extension DialogueMenuController {}
 extension DialogueMenuController {
     func tick(now: Double) {
         guard isOpen else {
-            speech.sayPendingFarewell()
+            speech.followPartedVoice()
             return
         }
         movie.advance(now: now)
@@ -253,6 +254,7 @@ extension DialogueMenuController {
                 greets: forced == nil && !continues && !resumes
             )
             owner.isOpen = true
+            owner.parted = nil
             if let forced {
                 owner.speech.say(forced)
             } else if owner.model.state == .greeting, let info = owner.model.line?.info {

@@ -26,36 +26,41 @@ extension DialogueCoordinator {
                 wait: speechTimers.wait(after: .hello, unit: 0)
             )
         }
+        unfinishedSpeaker = close == .leaving && walkAway == nil && followUp != nil ? speaker : nil
         endConversation()
         if close == .leaving {
             dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
-            stays[speaker] = Self.staySeconds
+            stays.insert(speaker)
         }
         return walkAway.map { DialogueFarewell(info: $0, cutsVoice: true) }
             ?? parting.map { DialogueFarewell(info: $0, cutsVoice: false) }
     }
 
-    /// Lets go of the held actor. It goes back to its package, unless it still stands.
+    /// Lets go of the held actor. It goes back to its package, or first stands.
     public func releaseSpeakerFocus() -> [DialogueCommand] {
         let commands = apply(
             DialogueCore.focus(held: heldSpeaker, speaker: nil), playerEye: .zero
         )
-        return commands.filter { command in
-            guard case let .resumePackage(actor) = command else { return true }
-            return stays[actor] == nil
+        return commands.map { command in
+            guard case let .resumePackage(actor) = command, stays.contains(actor) else {
+                return command
+            }
+            return .letStand(actor)
         }
     }
 
-    /// The speakers whose standing time ended go back to their packages.
-    func advanceStays(by seconds: Float) -> [DialogueCommand] {
-        var ended: [DialogueCommand] = []
-        for speaker in stays.keys.sorted() {
-            let left = (stays[speaker] ?? 0) - seconds
-            stays[speaker] = left > 0 ? left : nil
-            if left <= 0 {
-                ended.append(.resumePackage(speaker))
-            }
+    /// The voice of `speaker` ended outside the menu and nothing follows it, so it stands no
+    /// longer. The end of the response the menu closed in sets the countdown again.
+    public func lineEnded(by speaker: ReferenceKey) -> [DialogueCommand] {
+        if unfinishedSpeaker == speaker {
+            unfinishedSpeaker = nil
+            dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
         }
-        return ended
+        return endStays(of: [speaker])
+    }
+
+    /// The speakers in `ended` stand no longer.
+    func endStays(of ended: [ReferenceKey]) -> [DialogueCommand] {
+        ended.compactMap { stays.remove($0).map(DialogueCommand.endStanding) }
     }
 }
