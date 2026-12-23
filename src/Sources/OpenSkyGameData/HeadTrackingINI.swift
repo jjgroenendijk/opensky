@@ -32,7 +32,7 @@ nonisolated public struct HeadTrackingINI: Equatable, Sendable {
         isDisabled = disabled != 0
         var checks = Float(checksPerFrame)
         read("iUpdateActorsPerFrame", &checks)
-        checksPerFrame = Int(checks)
+        checksPerFrame = Int(min(checks, Float(Int32.max)))
         read("fUpdateDelaySecondsMin", &checkMinimum)
         read("fUpdateDelaySecondsMax", &checkMaximum)
         checkMaximum = max(checkMinimum, checkMaximum)
