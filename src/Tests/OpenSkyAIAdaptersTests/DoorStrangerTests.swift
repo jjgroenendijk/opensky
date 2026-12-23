@@ -147,6 +147,45 @@ struct DoorStrangerTests {
         #expect(locksAtOnce())
     }
 
+    /// Puts an NPC beside the owner in a room the player is not in.
+    private func addNPC(secondsSinceDetected: Float?) throws -> ReferenceKey {
+        host.fakeStreamer.currentCellLocation = nil
+        sight.secondsSinceDetectedResult = secondsSinceDetected
+        host.fakeStreamer.residents.residentReferenceIndexResult = try RuntimeReferenceIndex(
+            entries: [
+                PackageRuntimeFixture.residentActor(0x711, base: 0x710),
+                PackageRuntimeFixture.residentActor(0x722, base: 0x720)
+            ]
+        )
+        return PackageRuntimeFixture.key(0x722)
+    }
+
+    @Test func anNPCThatMayNotStayIsWarnedToo() throws {
+        let npc = try addNPC(secondsSinceDetected: 0)
+        #expect(!locksAtOnce())
+        #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [npc])
+        #expect(sight.secondsSinceDetectedCalls.map(\.target) == [npc])
+        #expect(sight.secondsSinceDetectedCalls.map(\.observer) == [Self.owner])
+    }
+
+    /// The owner waits for the check of the NPC without a word, then locks the doors.
+    @Test func theOwnerWaitsForTheCheckOfAnNPC() throws {
+        _ = try addNPC(secondsSinceDetected: nil)
+        #expect(lockUp() == .retry(afterSeconds: OwnerDoorLocksAdapter.leaveCheckSeconds))
+        #expect(host.fakeStoryWorld.sayTopicCalls.isEmpty)
+        #expect(bridge.updateScriptedStateCalls.isEmpty)
+        sight.secondsSinceDetectedResult = .infinity
+        #expect(locksAtOnce())
+    }
+
+    /// A friend costs no detection check.
+    @Test func anNPCThatMayStayIsNotAskedAbout() throws {
+        _ = try addNPC(secondsSinceDetected: nil)
+        host.fakeCrime.isOwnerOrFriendResult = true
+        #expect(locksAtOnce())
+        #expect(sight.secondsSinceDetectedCalls.isEmpty)
+    }
+
     @Test func aDeadOwnerLocksNothing() {
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
         #expect(lockUp() == .failed)
