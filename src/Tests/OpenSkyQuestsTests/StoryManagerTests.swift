@@ -237,4 +237,12 @@ struct StoryManagerTests {
         #expect(answers == [true, false])
         #expect(coordinator.queuedEventCount == 0)
     }
+
+    /// An alias that takes its reference from an event has nothing to take without one.
+    @Test func aRequiredEventAliasFailsAStartWithoutAnEvent() throws {
+        let quests = try QuestRuntime(store: WorldStateStore(), quests: Self.quests())
+        #expect(throws: QuestError.aliasFillFailed(quest: Self.first, aliases: [0])) {
+            try quests.startQuest(Self.first)
+        }
+    }
 }

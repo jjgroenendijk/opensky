@@ -53,11 +53,9 @@ nonisolated extension QuestAliasFillPass {
     }
 
     private mutating func fillLocationFromEvent(_ alias: Quest.Alias) {
-        guard let event, let member = eventMember(of: alias) else {
-            skipped.note(.unsupportedFillType(alias.fillType))
-            return
-        }
-        guard let location = event.location(member) else {
+        guard
+            let event, let member = eventMember(of: alias), let location = event.location(member)
+        else {
             fail(alias, .unresolvedReference)
             return
         }
