@@ -78,6 +78,9 @@ and a heading.
   paired action. The walk to the point and the activation stay. The game tests the flag on any
   kind of base record. The player never uses the pairing.
 
+No mesh of the game has such a block. None of the 22,761 `.nif` files in the installed archives, those
+of the Creation Club included, holds the name `INT`. So only a mod can use an interaction point.
+
 A furniture target: the actor uses the furniture. The procedure counts one and succeeds as soon as
 the actor is sitting, or sleeping for a bed. It does not keep running while the actor uses the
 furniture. The actor most likely gets up when another step or package needs it to.
