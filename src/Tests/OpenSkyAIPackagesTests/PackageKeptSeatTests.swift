@@ -120,8 +120,30 @@ struct PackageKeptSeatTests {
         #expect(coordinator.keptSeats.isEmpty)
     }
 
+    /// A seat that the old actor only reserved is free, and one it sits in is kept.
+    @Test func aNewSessionFreesASeatThatIsOnlyReserved() throws {
+        let (walking, reserved) = try Self.walkingToTheBlock()
+        let before = reserved.unseats.count
+        walking.sessionReplaced()
+        #expect(reserved.unseats.dropFirst(before) == [nil], "nil frees what is reserved")
+        #expect(walking.keptSeats.isEmpty)
+
+        let (sitting, occupied) = try Self.seatedOnTheBlock()
+        sitting.sessionReplaced()
+        #expect(!occupied.unseats.contains(Self.seat))
+        #expect(sitting.keptSeats == [Self.actor: Self.seat])
+    }
+
     /// The actor walked to the block under the first action and sat down there.
     private static func seatedOnTheBlock() throws -> (PackageCoordinator, FakePackageWorld) {
+        let (coordinator, world) = try walkingToTheBlock()
+        coordinator.movementSettled(actor: actor, reason: .arrival)
+        #expect(world.seatings == [seat])
+        world.occupiedSeat = seat
+        return (coordinator, world)
+    }
+
+    private static func walkingToTheBlock() throws -> (PackageCoordinator, FakePackageWorld) {
         let target = [Package.DataInput(index: 0, type: "PTDA", value: .target(
             Package.Target(rawKind: 0, value: 0x900, countOrDistance: 0)
         ))]
@@ -154,9 +176,6 @@ struct PackageKeptSeatTests {
         coordinator.advance()
         #expect(coordinator.runOverride(firstAction, actor: actor) == .running)
         #expect(world.moves.last == seat.seat.root, "the first action walks to the seat")
-        coordinator.movementSettled(actor: actor, reason: .arrival)
-        #expect(world.seatings == [seat])
-        world.occupiedSeat = seat
         return (coordinator, world)
     }
 
