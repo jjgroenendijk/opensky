@@ -49,12 +49,9 @@ nonisolated extension QuestAliasFillPass {
     }
 
     private mutating func fillFromEvent(_ alias: Quest.Alias) {
-        // A start without an event is not the quest's fault, so it never fails the start.
-        guard let event, let member = eventMember(of: alias) else {
-            skipped.note(.unsupportedFillType(alias.fillType))
-            return
-        }
-        guard let key = event.reference(member) else {
+        guard
+            let event, let member = eventMember(of: alias), let key = event.reference(member)
+        else {
             fail(alias, .unresolvedReference)
             return
         }
