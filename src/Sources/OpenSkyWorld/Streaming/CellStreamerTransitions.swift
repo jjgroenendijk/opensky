@@ -354,6 +354,8 @@ extension CellStreamer.TransitionSteps {
                     to: worldspace, at: transition.destinationPlacement.position
                 )
             }
+            // The region sounds of the arrival cell depend on where the door leads.
+            streamer.viewerPosition = transition.destinationPlacement.position
             let replaced = streamer.composition.setCell(transition.scene, at: coordinate)
             streamer.core.seedResident(coordinate)
             if let previousInterior {

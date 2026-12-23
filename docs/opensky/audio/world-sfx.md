@@ -60,27 +60,22 @@ Cell streaming sends an ambience context whenever it changes:
 The director turns the context into a fixed, ordered list of `SNDR` or `SOUN` FormIDs, by the
 rules on [the Skyrim page](../../skyrim/audio/world-sfx.md).
 
-The new bed is compared with the old one, and only the changes stop or start sources. A scene
-swap sends the context again, so an interior entered twice still refreshes.
-
-## Region sound choices
-
-[WARNING] No open source gives Skyrim's roll interval or the override rule. The interval is
-Morrowind's, from OpenMW's fallback settings (1.0 to 5.0 seconds). The override rule follows the
-Creation Kit region editor, which shows "Override" and "Priority" for each area.
+The streamer sends the context when the player enters a cell. It holds the place of that moment and
+the worldspace, and `AmbienceBed` leaves out each region that does not hold the place. A scene swap
+sends the context again.
 
 ## Bed lifetime
 
 The director keeps two things:
 
-- The wanted bed: what the last context resolved to, playing or not. A new context is compared
-  with it, and turning ambience on again starts it.
+- The wanted bed: what the last context resolved to, playing or not. `RegionSoundScheduler` holds
+  its sounds, and turning ambience on again starts them.
 - The playing sources: the IDs of the loops and one-shots it started. So stopping the bed stops
   only these, and an activation sound keeps playing.
 
-A context change and the ambience toggle take the same path: stop what plays, then start the
-wanted bed if ambience is on and the engine runs. So turning ambience off stops the bed at once.
-Turning it on starts the last bed without waiting for a cell change. A context that arrives while
+A context change only replaces the list. The next check fades the loops that the new list lacks, and
+keeps a loop that both lists hold. Turning ambience off stops the sounds at once. Turning it on
+starts the last bed without waiting for a cell change. A context that arrives while
 ambience is off is kept, not lost. A loop whose file arrives after it was stopped does not start.
 
 The ambience state comes from the live sources, not the wanted bed. Sources the engine already

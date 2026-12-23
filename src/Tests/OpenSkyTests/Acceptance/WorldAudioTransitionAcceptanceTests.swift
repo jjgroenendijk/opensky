@@ -105,6 +105,7 @@ struct WorldAudioTransitionAcceptanceTests {
                 CellStreamerFixture.coordinate(0, 0), with: .success(Self.exteriorScene)
             )
             streamer.update(cameraPosition: CellStreamerFixture.center)
+            settleAmbience()
 
             #expect(sound.currentAmbienceDescription != "none")
             #expect(ambienceNames == ["sound\\fx\\amb\\exterior.xwm"])
@@ -140,6 +141,7 @@ struct WorldAudioTransitionAcceptanceTests {
         func enterTheInterior() throws {
             let exteriorTrack = music.currentTrackName
             streamer.transitions.apply(transition: Self.transition(to: Self.interiorScene))
+            settleAmbience()
 
             #expect(ambienceNames == ["sound\\fx\\amb\\interior.xwm"])
             #expect(music.currentStateName == "interior")
@@ -151,10 +153,17 @@ struct WorldAudioTransitionAcceptanceTests {
         /// playlist return to what the exterior cell selects.
         func returnToTheExterior() throws {
             streamer.transitions.apply(transition: Self.transition(to: Self.exteriorScene))
+            settleAmbience()
 
             #expect(ambienceNames == ["sound\\fx\\amb\\exterior.xwm"])
             #expect(music.currentStateName == "exploration")
             #expect(music.currentTrackName != nil)
+        }
+
+        /// Runs the next check of the region sounds, and the whole fade of the old bed.
+        private func settleAmbience() {
+            sound.tickAmbience(deltaTime: 1)
+            engine.advanceFades(deltaTime: 8)
         }
 
         /// Names of the engine's live ambience sources — what is audible now,

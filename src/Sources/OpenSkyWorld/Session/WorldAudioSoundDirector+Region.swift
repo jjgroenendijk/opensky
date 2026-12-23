@@ -1,5 +1,5 @@
-// Runs `RegionSoundScheduler` commands on the engine. Region sounds have no position,
-// so they play non-positional. See docs/skyrim/audio/world-sfx.md#region-sounds.
+// Runs `RegionSoundScheduler` commands on the engine. A loop has no position; a one-shot plays
+// at a place around the listener. See docs/skyrim/audio/world-sfx.md#region-sounds.
 
 import OpenSkyAudio
 import OpenSkyFormatsCore
@@ -18,7 +18,7 @@ extension WorldAudioSoundDirector {
             .joined(separator: ", ")
     }
 
-    /// Rolls the region one-shots and follows weather and condition changes.
+    /// Checks the region sounds: starts at most one, and fades the loops that may not play.
     public func tickAmbience(deltaTime: Float) {
         guard ambienceEnabled, engine.isRunning else { return }
         let mayPlay = regionSoundGate()
@@ -28,14 +28,9 @@ extension WorldAudioSoundDirector {
         ))
     }
 
-    /// Single path from wanted state to playing state, shared by the context
-    /// change and the control toggle so the two cannot drift apart. The old loops fade
-    /// out over `fadeOut` seconds; 0 stops them at once.
-    func applyAmbienceState(fadeOut: Float = 0) {
-        retireAmbience(fadeOut: fadeOut)
-        guard ambienceEnabled, engine.isRunning else { return }
-        let sounds = desiredBed.entries.compactMap(regionSound)
-        RegionCommands(owner: self).run(regionSounds.replace(sounds, mayPlay: regionSoundGate()))
+    /// Hands the wanted bed to the scheduler, whose next check follows it.
+    func applyDesiredBed() {
+        regionSounds.replace(desiredBed.entries.compactMap(regionSound))
     }
 
     private func regionSound(_ entry: AmbienceBed.Entry) -> RegionSound? {
@@ -43,9 +38,7 @@ extension WorldAudioSoundDirector {
         else {
             return nil
         }
-        return RegionSound(
-            entry: entry, loops: descriptor.playsAsLoop, conditions: descriptor.conditions
-        )
+        return RegionSound(entry: entry, conditions: descriptor.conditions)
     }
 
     /// The weather is read once per decision, not once per sound.
@@ -58,10 +51,11 @@ extension WorldAudioSoundDirector {
     /// A loop whose file arrives after the scheduler stopped it does not start.
     func startRegionSound(_ sound: FormID, loops: Bool) {
         let generation = ambienceGeneration
+        let place = loops ? nil : regionSounds.place(around: engine.listenerWorldPosition)
         playback
             .playResolved(
                 id: sound,
-                at: nil,
+                at: place,
                 kind: "ambience",
                 loops: loops
             ) { [weak self] source in
@@ -81,13 +75,11 @@ extension WorldAudioSoundDirector {
             }
     }
 
-    private func retireAmbience(fadeOut: Float) {
+    /// Stops every ambience sound at once, as turning ambience off does.
+    func retireAmbience() {
         ambienceGeneration += 1
-        _ = regionSounds.stopAll()
-        for sourceID in ambienceLoopSources.values {
-            engine.fadeOutAndStopSource(id: sourceID, overSeconds: fadeOut)
-        }
-        for sourceID in ambienceOneShotSources {
+        regionSounds.stopAll()
+        for sourceID in Array(ambienceLoopSources.values) + ambienceOneShotSources {
             engine.stopSource(id: sourceID)
         }
         ambienceLoopSources.removeAll()
@@ -104,16 +96,11 @@ extension WorldAudioSoundDirector {
 }
 
 extension WorldAudioSoundDirector {
-    /// Stops, fades, and starts the region sounds the scheduler asked for.
+    /// Fades and starts the region sounds the scheduler asked for.
     struct RegionCommands {
         unowned let owner: WorldAudioSoundDirector
 
         func run(_ commands: RegionSoundCommands) {
-            for sound in commands.stopLoops {
-                if let sourceID = owner.ambienceLoopSources.removeValue(forKey: sound) {
-                    owner.engine.stopSource(id: sourceID)
-                }
-            }
             for sound in commands.fadeLoops {
                 if let sourceID = owner.ambienceLoopSources.removeValue(forKey: sound) {
                     owner.engine.fadeOutAndStopSource(
@@ -122,7 +109,7 @@ extension WorldAudioSoundDirector {
                     )
                 }
             }
-            for sound in commands.startLoops {
+            if let sound = commands.startLoop {
                 owner.startRegionSound(sound, loops: true)
             }
             if let sound = commands.oneShot {
