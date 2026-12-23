@@ -27,6 +27,35 @@ extension InventoryCoordinator.ContainerTrade {
         )
     }
 
+    /// The container menu opened on `holder`. What the player takes until `visitEnded` is one
+    /// theft (docs/skyrim/crime/bounty.md#what-is-a-theft).
+    public func visitBegan(on holder: InventoryHolder) {
+        visitEnded()
+        coordinator.containerVisit = coordinator.runtime.map {
+            ContainerSession(runtime: $0, container: holder)
+        }
+    }
+
+    public func visitEnded() {
+        coordinator.containerVisit?.reportTheft()
+        coordinator.containerVisit = nil
+    }
+
+    /// Runs `takes` in the open visit of `container`, which reports its theft when it ends.
+    /// Without one, the theft is reported now.
+    private func taking<Result>(
+        from container: InventoryHolder, in runtime: WorldItemRuntime,
+        _ takes: (ContainerSession) throws -> Result
+    ) rethrows -> (result: Result, bounty: Int32) {
+        if let visit = coordinator.containerVisit, visit.container == container {
+            return try (takes(visit), 0)
+        }
+        let session = ContainerSession(runtime: runtime, container: container)
+        defer { session.reportTheft() }
+        let result = try takes(session)
+        return (result, session.reportTheft())
+    }
+
     /// Plays the container's `QNAM` close sound where it stands, when its menu closes.
     public func menuClosed(on interaction: PlacedInteraction) {
         guard interaction.action == .search, let sound = interaction.sounds?.close else { return }
@@ -51,12 +80,11 @@ extension InventoryCoordinator.ContainerTrade {
         }
         switch transfer {
         case .take:
-            // Through the session, so a single take marks theft the same way
-            // "take all" does.
-            let session = ContainerSession(runtime: runtime, container: container)
-            let bounty = try session.take(item, count: count)
-            reportTaken([InventoryStack(item: item, count: count)], from: session)
-            return .took(item: name, bounty: bounty)
+            let took = try taking(from: container, in: runtime) { session in
+                try session.take(item, count: count)
+                reportTaken([InventoryStack(item: item, count: count)], from: session)
+            }
+            return .took(item: name, bounty: took.bounty)
         case .store:
             try runtime.inventory.transfer(item, count: count, from: .player, to: container)
             return .stored(name)
@@ -89,10 +117,11 @@ extension InventoryCoordinator.ContainerTrade {
     public func takeAll(from container: InventoryHolder) -> ItemActionOutcome {
         guard let runtime = coordinator.runtime else { return .unavailable }
         do {
-            let session = ContainerSession(runtime: runtime, container: container)
-            let moved = try session.takeAll()
-            reportTaken(moved, from: session)
-            return .tookAll(moved)
+            return try .tookAll(taking(from: container, in: runtime) { session in
+                let moved = try session.takeAll()
+                reportTaken(moved, from: session)
+                return moved
+            }.result)
         } catch {
             return .failed(action: "Take all", reason: String(describing: error))
         }
