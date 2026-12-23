@@ -200,6 +200,14 @@ A BUTTONRECORD starts with a flag byte, MSB to LSB: two reserved bits, `HasBlend
 `CharacterId` UI16, `PlaceDepth` UI16, a MATRIX, and a CXFORMWITHALPHA. A filter list and
 a blend mode byte follow when their flags are set.
 
+Inside the button a BUTTONRECORD acts like a PlaceObject tag (spec p. 193). It has no `Ratio`
+field, so a morph shape it places shows its start form, which is ratio 0.
+
+The records with the `HitTest` state are never displayed. They define the button's active area.
+The area need not be a rectangle and need not match what the button draws. The pointer is inside the
+button only when it is inside one of these shapes, and every transition below tests this area
+(spec pp. 193-194). A button with no such record has no active area.
+
 A BUTTONCONDACTION starts with `CondActionSize` UI16 (0 on the last one), then two flag
 bytes, then an action stream. The first byte holds 8 transitions, MSB to LSB:
 `IdleToOverDown`, `OutDownToIdle`, `OutDownToOverDown`, `OverDownToOutDown`,

@@ -116,6 +116,7 @@ Two layout facts the spec leaves open:
 No vanilla movie holds a morph shape, so neither fact is confirmed on the install.
 
 Only timeline placements set a ratio, so the ratios a movie uses are known once it is decoded.
+A button record has no ratio field and shows the start form ([buttons](swf-display-list.md#buttons)).
 
 ## Lossless bitmaps
 
