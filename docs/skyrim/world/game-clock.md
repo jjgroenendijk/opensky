@@ -48,8 +48,24 @@ Months start at 1, as in the Skyrim console. There are no leap years. So a year 
 Days passed counts from 00:00 on the 17th of Last Seed, 4E 201. UESP says only "days passed since
 starting the game".
 
-The weekday counts from the start date, which UESP "Skyrim:Calendar" gives as a Sundas. 0 is
+### The weekday
+
+The weekday is `GameDaysPassed`, cut to a whole number, modulo 7. The date plays no part. 0 is
 Sundas and 6 is Loredas, as `GetDayOfWeek` returns them.
+
+`Skyrim.esm` stores the values `GameDaysPassed` 1, `GameHour` 8, `GameDay` 17, `GameMonth` 7, and
+`GameYear` 201.
+
+The stored `GameDaysPassed` does not last. The clock keeps its own count of whole days, which
+starts at 0. Its first step writes "whole days + hour / 24" into `GameDaysPassed`. So the first
+new game after the program starts begins on 0, a Sundas, as UESP "Skyrim:Calendar" says.
+
+A load takes the whole-day count from the save. A new game after a loaded save does not set the
+count to 0. The way back to the main menu first stores the old count as the new start, and only
+then are the globals reset from the plugins. So the clock shows the 17th of Last Seed, 8:00, but
+`GameDaysPassed` goes on from the old count at its next step. The weekday is then most likely a
+Sundas only by chance. The count is 0 again after the game reloads its data, for example after a
+change of the mods.
 
 ### The date line
 

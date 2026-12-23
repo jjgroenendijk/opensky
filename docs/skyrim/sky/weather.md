@@ -38,6 +38,10 @@ An automatic reroll happens after an interval set by the climate's volatility (`
 byte 4). The Creation Kit wiki page "Climate" (<https://ck.uesp.net/wiki/Climate>) says a higher
 volatility changes the weather more often, but gives no formula.
 
+The game compares the time since the last change with `1 + 22 × (255 − volatility) / 255` game
+hours. A new weather can come only after that time, or in a different region. For `SkyrimClimate`,
+volatility 50, that is 18.7 game hours.
+
 ## Transition duration
 
 A transition takes `0.01 + d / 255 × 0.24` game hours (`fWeatherTransMin` 0.01 and
@@ -46,6 +50,22 @@ A transition takes `0.01 + d / 255 × 0.24` game hours (`fWeatherTransMin` 0.01 
 longest 0.25: 1.8 to 45 real seconds at the default timescale of 20. Most `Skyrim.esm` weathers
 store 125, such as `SkyrimClear`, `SkyrimFog`, `SkyrimCloudy`, and `HelgenAttackWeather`. That is
 0.1276 game hours, 7.7 game minutes, about 23 real seconds.
+
+## After an interior with no sky
+
+An interior with no sky keeps the weather and the progress of its transition as they were. After the
+player goes out, the old values stay until the first sky update. What that update does depends on
+the case:
+
+| Case | First update outside |
+| --- | --- |
+| Same climate, a transition was running | The progress is the game time since it started, divided by its length. After hours this is above 1, so it is cut to 1. The outgoing weather is dropped. No new weather starts in this update; it can come from the next one |
+| Same climate, the transition was over | A new weather can start at once, with a progress near 0 |
+| The outside has another climate | All weathers are cleared, and a new one is there at once, with a progress of 1 |
+
+In the first case, [the condition functions](../scripting/condition-functions.md#weather) answer for
+the incoming weather alone. Example: 5 hours in a cave are not enough for a new weather in the same
+region, because `SkyrimClimate` needs 18.7 hours.
 
 ## The first weather
 
