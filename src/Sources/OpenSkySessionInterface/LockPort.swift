@@ -6,6 +6,8 @@ public import OpenSkyWorldState
 /// What the world adapters use of `LockCoordinator`.
 public protocol LockPort: AnyObject, Sendable {
     func difficulty(of state: ReferenceLockState) -> LockDifficulty
+    /// Whether a Filter Activation perk refuses the reference.
+    func filtersActivation(of reference: FormID) -> Bool
     func gate(_ target: InteractionTarget) -> InventoryResult<ActivationRefusal?>
     func lock(of interaction: PlacedInteraction) -> ResolvedLock?
     var lockpickItem: FormID? { get }

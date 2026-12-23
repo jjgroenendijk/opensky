@@ -2,6 +2,7 @@
 // answers it; a refused press raises a refusal event and nothing else.
 // See docs/skyrim/world/locks.md.
 
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldInterface
 
@@ -12,6 +13,8 @@ public final class ActivationGateSeam {
         step: ActivationGateStep,
         check: (InteractionTarget, _ defaultProcessingOnly: Bool) -> ActivationRefusal?
     )] = []
+    /// Whether a perk's Filter Activation refuses the reference, so the pick passes over it.
+    public var isFiltered: ((FormID) -> Bool)?
     /// Asked after the gate lets a press through. True means the player's perk
     /// choices took the press over, so the target's own action does not run.
     public var perkChoices: ((InteractionTarget) -> Bool)?

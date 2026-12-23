@@ -12,6 +12,7 @@ import Foundation
 @testable import OpenSkyFormatsMesh
 @testable public import OpenSkyGameData
 @testable public import OpenSkyPhysics
+public import OpenSkyRenderCore
 @testable public import OpenSkyRendering
 @testable import OpenSkyTerrain
 @testable public import OpenSkyWorld
@@ -46,7 +47,8 @@ public enum CellStreamerFixture {
         references: RuntimeReferenceIndex = .empty,
         stateSequence: UInt64 = 0,
         dynamicBodies: [DynamicBodyPlacement] = [],
-        navmeshes: [Navmesh] = []
+        navmeshes: [Navmesh] = [],
+        terrainHeightField: TerrainHeightField? = nil
     ) -> CellScene {
         CellScene(
             renderScene: RenderScene(instances: []),
@@ -66,6 +68,7 @@ public enum CellStreamerFixture {
             musicType: musicType,
             worldspaceMusicType: worldspaceMusicType,
             worldspace: worldspace,
+            terrainHeightField: terrainHeightField,
             staticCollision: staticCollision,
             triggerVolumes: triggerVolumes,
             dynamicBodies: dynamicBodies,

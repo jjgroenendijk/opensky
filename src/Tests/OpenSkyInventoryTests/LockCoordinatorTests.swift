@@ -117,6 +117,8 @@ struct LockCoordinatorTests {
         world.filter = 1
         #expect(rig.locks.gate(Self.door(level: .adept)).value == .filteredByPerk)
         #expect(world.filtered.count == 1)
+        #expect(rig.locks.filtersActivation(of: Self.door(level: .adept).interaction.reference))
+        #expect(!rig.locks.filtersActivation(of: FormID(0xFFFF)))
         world.filter = 0
         let refusal = rig.locks.gate(Self.door(level: .adept)).value
         #expect(refusal == .locked(level: 50, key: Self.key))
