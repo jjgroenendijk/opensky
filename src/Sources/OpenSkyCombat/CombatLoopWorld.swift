@@ -260,8 +260,12 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
         _ value: BehaviorVariableValue, named name: String, on actor: ReferenceKey
     )
 
+    /// Whether the NPC's graph took a transition on `event`, which it was sent last. Nil
+    /// until its next update.
+    func combatGraphTook(_ event: String, on actor: ReferenceKey) -> Bool?
+
     /// What the NPC's graph did with the draw or the sheathe it was sent last.
-    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> NPCDrawClip
+    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> WeaponDrawClip
 
     /// True while the actor plays either half of a kill move.
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool

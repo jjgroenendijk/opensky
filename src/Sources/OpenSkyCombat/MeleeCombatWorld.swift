@@ -119,6 +119,12 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     @discardableResult
     func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool
 
+    /// What the player's graph did with the equip or unequip `event` it was sent last.
+    func meleeDrawClip(after event: String) -> WeaponDrawClip
+    /// Whether the player's graph took a transition on `event`, which it was sent last. Nil
+    /// until its next update.
+    func meleeGraphTook(_ event: String) -> Bool?
+
     /// Writes one census-named variable on the player's graph.
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String)
 

@@ -119,7 +119,11 @@ extension NoCasterCombatWorld {
         _: BehaviorVariableValue, named _: String, on _: ReferenceKey
     ) {}
 
-    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> NPCDrawClip {
+    public func combatGraphTook(_: String, on _: ReferenceKey) -> Bool? {
+        false
+    }
+
+    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
         .missing
     }
 

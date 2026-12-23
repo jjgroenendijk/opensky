@@ -196,6 +196,9 @@ struct CombatMotionTests {
     @Test func withoutASessionThePlayerGraphIsUntouched() {
         #expect(!adapter.movement.raisePlayerGraphEvent("attackStart"))
         adapter.movement.writePlayerGraphVariable(.bool(true), named: "IsAttacking")
+        #expect(adapter.motion.actorGraphHandled("attackStart", on: .player) == false)
+        #expect(adapter.motion.actorGraphVariable(named: "IsEquipping", on: .player) == nil)
+        #expect(host.fakeActorGraphs.variableCalls.isEmpty, "the player has its own graph")
     }
 
     @Test func aStuckArrowIsHeldInPlace() {

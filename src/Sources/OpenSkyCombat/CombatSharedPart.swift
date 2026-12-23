@@ -78,9 +78,18 @@ class CombatSharedPart {
             isAccepted,
             [CombatGraphNames.recoilStart, CombatGraphNames.recoilLargeStart].contains(name)
         {
-            shared.melee?.beginRecoil()
+            shared.melee?.beginRecoil(with: name)
         }
         return isAccepted
+    }
+
+    /// What `actor`'s graph, the player's included, did with the equip or unequip `event`.
+    func drawClip(after event: String, of actor: ReferenceKey) -> WeaponDrawClip {
+        let graph = shared.world.movement
+        return CombatGraphNames.drawClip(
+            after: event, isTaken: graph.actorGraphHandled(event, on: actor),
+            flag: { graph.actorGraphVariable(named: $0, on: actor)?.boolValue }
+        )
     }
 
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {

@@ -134,11 +134,17 @@ extension CombatMotionAdapter {
     public func actorGraphVariable(
         named name: String, on key: ReferenceKey
     ) -> BehaviorVariableValue? {
-        game.actorGraphs.variable(named: name, on: key)
+        guard key != .player else {
+            return game.gameSession?.locomotion.graph?.variable(named: name)
+        }
+        return game.actorGraphs.variable(named: name, on: key)
     }
 
     public func actorGraphHandled(_ event: String, on key: ReferenceKey) -> Bool? {
-        game.actorGraphs.handled(event, on: key)
+        guard key != .player else {
+            return game.gameSession?.locomotion.graph?.handledEvent(named: event) ?? false
+        }
+        return game.actorGraphs.handled(event, on: key)
     }
 
     public func writeActorGraphVariable(

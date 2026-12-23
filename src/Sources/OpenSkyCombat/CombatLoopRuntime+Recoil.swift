@@ -4,8 +4,8 @@
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 
-/// What ends an NPC's recoil: the graph's `recoilStop`, or, for a graph that did not take
-/// the event, the end of the stagger phase.
+/// What ends an NPC's recoil: the graph's `recoilStop`, or, for a graph without the event,
+/// the end of the stagger phase.
 nonisolated enum RecoilEnd: Equatable {
     case graphEvent
     case staggerPhase
@@ -26,6 +26,14 @@ extension CombatLoopRuntime {
         let takesEvent = world.raiseCombatEvent(CombatGraphNames.recoilStart, on: key)
         FightSteps(owner: self).noteStagger(of: key, playsClip: !takesEvent)
         recoilers[key] = takesEvent ? .graphEvent : .staggerPhase
+    }
+
+    /// A graph that refused `recoilStart` plays no recoil and sends no `recoilStop`.
+    func dropRefusedRecoils(world: any CombatLoopWorld) {
+        recoilers = recoilers.filter { key, end in
+            end != .graphEvent
+                || world.combatGraphTook(CombatGraphNames.recoilStart, on: key) != false
+        }
     }
 
     /// A stagger replaces a recoil that still plays.

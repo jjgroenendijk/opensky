@@ -171,6 +171,19 @@ struct NPCBashTests {
         #expect(!runtime.isRecoiling(Self.opponent))
     }
 
+    @Test func aRecoilTheGraphRefusesEnds() {
+        let (runtime, world) = CombatLoopFixture.session()
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: 0.5)
+        world.graphActors = [Self.opponent]
+        runtime.startRecoil(of: Self.opponent, world: world)
+        CombatLoopFixture.run(runtime, seconds: 0.1)
+        #expect(runtime.isRecoiling(Self.opponent), "the graph has not answered yet")
+        world.tookEvents[CombatGraphNames.recoilStart] = false
+        CombatLoopFixture.run(runtime, seconds: 0.1)
+        #expect(!runtime.isRecoiling(Self.opponent))
+    }
+
     @Test func aBashWithNoPickGoesBackToTheLoop() {
         let (runtime, world) = CombatLoopFixture.session()
         world.weapons[Self.opponent] = MeleeWeaponProfile(

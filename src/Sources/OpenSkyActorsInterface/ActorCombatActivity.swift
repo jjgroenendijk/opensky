@@ -56,8 +56,8 @@ nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterab
     }
 }
 
-/// What an NPC's graph did with the last draw or sheathe it was sent.
-nonisolated public enum NPCDrawClip: Equatable, Sendable {
+/// What an actor's graph did with the last draw or sheathe it was sent.
+nonisolated public enum WeaponDrawClip: Equatable, Sendable {
     /// The graph has no equip clip, so there is nothing to wait for.
     case missing
     /// The clip plays, or the graph has not updated yet.
@@ -89,7 +89,7 @@ nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
     /// called off turns into a sheathe, and the other way round.
     /// - Returns: true when the graph must be sent the draw or the sheathe now: at its start,
     ///   and again after a refusal.
-    public mutating func advance(wantsDrawn: Bool, clip: NPCDrawClip) -> Bool {
+    public mutating func advance(wantsDrawn: Bool, clip: WeaponDrawClip) -> Bool {
         switch state {
         case .sheathed, .sheathing:
             if wantsDrawn {

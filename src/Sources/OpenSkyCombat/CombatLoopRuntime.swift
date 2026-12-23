@@ -370,6 +370,7 @@ public final class CombatLoopRuntime: CombatControlling {
     private func step() {
         guard let world else { return }
         stepSeconds += Double(Self.fixedStepSeconds)
+        dropRefusedRecoils(world: world)
         let hostility = driveBehaviors(world: world)
         WeaponReadiness(owner: self).stepWeaponChoices(world: world)
         WeaponReadiness(owner: self).stepHandTypes(world: world)

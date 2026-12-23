@@ -23,6 +23,14 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         return attacker
     }
 
+    func meleeDrawClip(after event: String) -> WeaponDrawClip {
+        drawClip(after: event, of: .player)
+    }
+
+    func meleeGraphTook(_ event: String) -> Bool? {
+        shared.world.movement.actorGraphHandled(event, on: .player)
+    }
+
     func meleeAttackMultiplier(handType: CombatHandType) -> Float {
         guard let values = shared.world.actorValues(of: .player) else { return 1 }
         return CombatFortifyBonus.melee(handType: handType, reading: values)
