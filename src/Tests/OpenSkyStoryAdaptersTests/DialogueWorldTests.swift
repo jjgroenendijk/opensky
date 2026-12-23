@@ -46,6 +46,24 @@ struct DialogueWorldTests {
         #expect(host.fakeDialogueMenu.beginCalls == [Self.speaker])
     }
 
+    /// A speaker that gets up from its seat is tried again with the player's distance.
+    @Test func aHeldConversationIsTriedAgain() {
+        adapter.retryHeldConversation(playerFeet: .zero)
+        #expect(host.fakeDialogueMenu.retryHeldConversationCalls.isEmpty)
+        host.fakeDialogueMenu.heldSpeaker = Self.speaker
+        for dead in [false, true] {
+            host.fakeActorWorld.combatActorResult = CombatActorObservation(
+                key: Self.speaker, feet: SIMD3(0, 200, 0), isDead: dead
+            )
+            adapter.retryHeldConversation(playerFeet: .zero)
+        }
+        #expect(host.fakeDialogueMenu.retryHeldConversationCalls == [200, nil])
+        let held = HeldConversation(speaker: Self.speaker, topic: nil)
+        #expect(held.lasts(playerDistance: 300))
+        #expect(!held.lasts(playerDistance: 301))
+        #expect(!held.lasts(playerDistance: nil))
+    }
+
     /// An unloaded or disabled speaker leaves the resident actors; a talking activator,
     /// never resident, keeps its menu.
     @Test(arguments: [false, true])

@@ -84,6 +84,16 @@ extension DialogueWorldAdapter {
         }
     }
 
+    /// A speaker that gets up from its seat first is tried again on each update.
+    public func retryHeldConversation(playerFeet: SIMD3<Float>) {
+        let menu = game.dialogueMenu
+        guard let speaker = menu.heldSpeaker else { return }
+        let actor = hosts.actorWorld.combatActor(key: speaker)
+        menu.retryHeldConversation(playerDistance: actor.flatMap {
+            $0.isDead ? nil : simd_distance($0.feet, playerFeet)
+        })
+    }
+
     /// Runs after the actor systems in the world tick, so the camera reads
     /// this frame's pose.
     private func registerDialogueCamera(stage: SessionStage) {
@@ -92,6 +102,9 @@ extension DialogueWorldAdapter {
         let session = gameSession
         session.worldTick.register(.dialogueCamera) { [weak self, weak game, weak session] delta in
             self?.closeMenuWhenConversationEnds(playerPlacements: session?.playerPlacements ?? 0)
+            if let feet = session?.walkController.feetPosition {
+                self?.retryHeldConversation(playerFeet: feet)
+            }
             game?.dialogueCamera.refreshFocus()
             game?.faceMorphs.tick(now: game?.renderer?.animationTime ?? 0)
             game?.headTracking.tick(deltaTime: delta)

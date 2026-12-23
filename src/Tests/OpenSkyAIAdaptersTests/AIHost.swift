@@ -49,6 +49,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
     let fakeVehicleWorld = FakeVehicleWorldPort()
+    let fakeMountWorld = FakeMountWorldPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var animationClips: ActorClipLoader?
     var gameSession: (any GameSessionPort)?
@@ -125,6 +126,10 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
 
     var idleWorld: any IdleWorldPort {
         fakeIdleWorld
+    }
+
+    var mountWorld: any MountWorldPort {
+        fakeMountWorld
     }
 
     var inventory: any InventoryPort {
