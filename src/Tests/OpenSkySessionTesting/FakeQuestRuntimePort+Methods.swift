@@ -296,6 +296,11 @@ nonisolated extension FakeQuestRuntimePort {
         return prepareStartResult
     }
 
+    public func fillWouldFail(_ id: FormID) -> Bool {
+        fillWouldFailCalls.append(id)
+        return fillWouldFailResult
+    }
+
     @discardableResult
     public func beginStartUp(_ id: FormID) throws -> QuestRuntimeState {
         beginStartUpCalls.append(id)

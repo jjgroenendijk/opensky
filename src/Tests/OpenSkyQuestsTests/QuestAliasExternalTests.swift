@@ -108,4 +108,23 @@ struct QuestAliasExternalTests {
         let missed = QuestAliasFiller.fill(record, resolver: quests.quests.resolver)
         #expect(missed.unfilledRequired == [0])
     }
+
+    /// The source quest holds its aliases from the moment it prepares until its stop ends.
+    @Test func aSourceQuestThatStartsOrStopsGivesItsReference() throws {
+        let quests = try runtime()
+        try quests.queueStart(source, stage: nil)
+        #expect(quests.fillWouldFail(attack))
+        try quests.prepareStart(source, event: nil)
+        #expect(!quests.fillWouldFail(attack))
+        try quests.startQuest(attack)
+        #expect(quests.aliasReference(alias: 3, in: attack) == dragon)
+    }
+
+    @Test func aQuestThatHoldsAnAliasOrIsNoQuestIsNotTried() throws {
+        let quests = try runtime()
+        try quests.startQuest(source)
+        try quests.startQuest(attack)
+        #expect(!quests.fillWouldFail(attack))
+        #expect(!quests.fillWouldFail(FormID(0x0999)))
+    }
 }

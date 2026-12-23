@@ -63,12 +63,7 @@ extension QuestRuntime {
         AliasFill(owner: self).questObjectReferences(exceptOfQuestsHolding: target)
     }
 
-    /// The alias tables of the quests that run now.
-    func runningAliasTables() -> [ReferenceKey: QuestAliasState] {
-        aliasTables()
-            .filter { store.component(QuestRuntimeState.self, for: $0.key)?.isRunning == true }
-    }
-
+    /// The filled aliases of each quest that starts, runs, or stops.
     func aliasTables() -> [ReferenceKey: QuestAliasState] {
         var tables: [ReferenceKey: QuestAliasState] = [:]
         for key in quests.sortedKeys {
@@ -209,8 +204,6 @@ extension QuestRuntime {
             key: ReferenceKey,
             event: StoryEventData?
         ) throws -> QuestAliasFillResult {
-            let locations = owner.locations
-            let quests = owner.quests
             let store = owner.store
             if let existing = store.component(QuestAliasState.self, for: key), !existing.isEmpty {
                 return QuestAliasFillResult(
@@ -226,23 +219,7 @@ extension QuestRuntime {
             case let .failure(error): throw error
             case nil: break
             }
-            let scope = owner.referenceSearch?().map { found in
-                let search = owner.withSavedState(found)
-                return QuestAliasSearchScope(
-                    search: search, questKey: key, quests: quests, otherTables: owner.aliasTables(),
-                    translation: quests.translation(of: quest.formID),
-                    ignoresReserved: owner.aliasFills.isNewGamePass
-                )
-            }
-            let result = QuestAliasFiller.fill(
-                quest,
-                resolver: quests.sourceResolver(of: quest.formID),
-                locations: locations,
-                event: event,
-                scope: scope,
-                translation: quests.translation(of: quest.formID),
-                running: owner.runningAliasTables()
-            )
+            let result = search(quest, key: key, event: event)
             guard result.canStartQuest else {
                 let error = QuestError.aliasFillFailed(
                     quest: quest.formID, aliases: result.unfilledRequired
@@ -258,6 +235,33 @@ extension QuestRuntime {
                 owner.reportAliasData(of: quest, old: .empty, new: filled.state)
             }
             return filled
+        }
+
+        /// Fills every alias as the world is now, and stores nothing. An external alias reads
+        /// another quest in every phase, not only a running one
+        /// (docs/skyrim/quests/alias-fills.md#external-alias-reference).
+        func search(
+            _ quest: Quest, key: ReferenceKey, event: StoryEventData?
+        ) -> QuestAliasFillResult {
+            let quests = owner.quests
+            let tables = owner.aliasTables()
+            let scope = owner.referenceSearch?().map { found in
+                let search = owner.withSavedState(found)
+                return QuestAliasSearchScope(
+                    search: search, questKey: key, quests: quests, otherTables: tables,
+                    translation: quests.translation(of: quest.formID),
+                    ignoresReserved: owner.aliasFills.isNewGamePass
+                )
+            }
+            return QuestAliasFiller.fill(
+                quest,
+                resolver: quests.sourceResolver(of: quest.formID),
+                locations: owner.locations,
+                event: event,
+                scope: scope,
+                translation: quests.translation(of: quest.formID),
+                running: tables
+            )
         }
 
         func withSavedState(_ search: QuestReferenceSearch) -> QuestReferenceSearch {

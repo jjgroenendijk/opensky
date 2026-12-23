@@ -77,6 +77,8 @@ nonisolated public final class FakeQuestRuntimePort: QuestRuntimePort {
     public var prepareStartCalls: [(id: FormID, event: StoryEventData?)] = []
     public var prepareStartError: (any Error)?
     public var prepareStartResult: QuestRuntimeState?
+    public var fillWouldFailCalls: [FormID] = []
+    public var fillWouldFailResult = false
     public var beginStartUpCalls: [FormID] = []
     public var beginStartUpError: (any Error)?
     public var beginStartUpResult: QuestRuntimeState?
