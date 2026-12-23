@@ -49,6 +49,7 @@ extension RaceMenuCoordinator {
 
     /// The cursor drives the movie's lists and sliders, as in the game.
     public func route(_ event: MenuPointerEvent) {
+        guard !isClosing else { return }
         lookPointer(event)
         guard movieLoaded, let renderer = world?.renderer else {
             if event.phase == .pressed {

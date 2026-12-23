@@ -87,7 +87,8 @@ not, the movie closes and the engine rows stay in charge.
 
 ## Camera
 
-OpenSky builds the two framings, the glides, `ZoomPC`, and the body drawn in first person.
+OpenSky builds the two framings, the glides, `ZoomPC`, and the body drawn in first person. The
+third-person base point is the point the player's own camera turns around.
 
 - Opening raises `OffsetBoundStandingPlayerInstant`, stores `LookAtOnGain` and sets it to 0.06,
   and closing puts the stored value back. A race or sex change does it again, as in the game.
@@ -95,7 +96,8 @@ OpenSky builds the two framings, the glides, `ZoomPC`, and the body drawn in fir
   the eye along the model facing turned by the look. The stick is the right stick; a push
   shorter than 0.1 counts as centred and keeps the look. Mouse motion is in view points.
 
-While the menu is open the player's graphs step on the real frame time, as in the game.
+While the menu is open the player's graphs and face step on the real frame time, as in the game.
+Only the player's face gets this time, on top of the animation clock that the pause stops.
 
 `openskycli game state menu` shows `raceMenu.headLook`, the two look values from -1 to 1, while
 the menu is open.

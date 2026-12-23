@@ -57,6 +57,8 @@ public final class FaceMorphCoordinator {
     private var sceneEmotions: [FormID: FaceEmotion] = [:]
     private var faces: [FormID: FaceState] = [:]
     private var lastTick: Float?
+    /// The seconds a paused menu gave a face beside the animation time.
+    private var menuSeconds: [FormID: Float] = [:]
 
     /// `settings` gives the persisted blinking, expression, and eye switches.
     public init(
@@ -139,48 +141,65 @@ public final class FaceMorphCoordinator {
         emotions.mapValues(\.speaking.value)
     }
 
-    private func advanceEmotions(now: Float, elapsed: Float) {
-        for actor in emotions.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-            guard var held = emotions[actor] else { continue }
-            if let until = held.until, until <= now {
-                held.isAfterLine = true
-            }
-            if held.isAfterLine {
-                held.speaking.settle(settings: settings.speakingEmotion)
-            } else {
-                held.speaking.speak(
-                    elapsed: elapsed, settings: settings.speakingEmotion, unit: random
-                )
-            }
-            emotions[actor] = held
+    private func advanceEmotion(of actor: FormID, now: Float, elapsed: Float) {
+        guard var held = emotions[actor] else { return }
+        if let until = held.until, until <= now {
+            held.isAfterLine = true
         }
+        if held.isAfterLine {
+            held.speaking.settle(settings: settings.speakingEmotion)
+        } else {
+            held.speaking.speak(
+                elapsed: elapsed, settings: settings.speakingEmotion, unit: random
+            )
+        }
+        emotions[actor] = held
     }
 
     /// Sets every loaded face's automatic weights for animation time `now`.
     public func tick(now: Float) {
         let elapsed = lastTick.map { max(now - $0, 0) } ?? 0
         lastTick = now
-        advanceEmotions(now: now, elapsed: elapsed)
-        var next: [FormID: FaceState] = [:]
-        for playback in world?.faceMorphPlaybacks ?? [] {
-            let actor = playback.actor
-            var face = faces[actor] ?? FaceState(nextBlink: now + blinkDelay())
-            let held = emotions[actor]
-            let mood = world?.faceMood(of: actor) ?? .calm
-            let goal = dialogueExpressionsEnabled
-                ? FacialMoodRules.goal(mood, speaking: speaking(actor, mood: mood)) : [:]
-            let step = FacialMoodRules.rate(toward: goal) * elapsed
-            face.shown = FacialExpressionCore.ease(face.shown, toward: goal, step: step)
-            let eyes = eyeMovementEnabled ? FacialExpressionCore.eyeWeights(
-                eyeOffset(of: actor, held: held, now: now), settings: settings
-            ) : [:]
-            let blink = automaticBlinkingEnabled ? blinkClosure(of: &face, now: now) : 0
-            playback.setExpressionWeights(
-                FacialExpressionCore.weights(emotion: face.shown, eyes: eyes, blink: blink)
-            )
-            next[actor] = face
+        for actor in emotions.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            advanceEmotion(of: actor, now: now + menuSeconds[actor, default: 0], elapsed: elapsed)
         }
-        faces = next
+        let playbacks = world?.faceMorphPlaybacks ?? []
+        for playback in playbacks {
+            advance(playback, now: now + menuSeconds[playback.actor, default: 0], elapsed: elapsed)
+        }
+        let loaded = Set(playbacks.map(\.actor))
+        faces = faces.filter { loaded.contains($0.key) }
+    }
+
+    /// One paused frame of a menu that keeps the face of `actor` alive, such as the race menu:
+    /// that face gets `seconds` of real time, and every other face stands still.
+    public func tickInMenu(_ actor: FormID, seconds: Float) {
+        guard seconds > 0, let lastTick else { return }
+        menuSeconds[actor, default: 0] += seconds
+        let now = lastTick + menuSeconds[actor, default: 0]
+        advanceEmotion(of: actor, now: now, elapsed: seconds)
+        for playback in world?.faceMorphPlaybacks ?? [] where playback.actor == actor {
+            advance(playback, now: now, elapsed: seconds)
+        }
+    }
+
+    private func advance(_ playback: FaceMorphPlayback, now: Float, elapsed: Float) {
+        let actor = playback.actor
+        var face = faces[actor] ?? FaceState(nextBlink: now + blinkDelay())
+        let held = emotions[actor]
+        let mood = world?.faceMood(of: actor) ?? .calm
+        let goal = dialogueExpressionsEnabled
+            ? FacialMoodRules.goal(mood, speaking: speaking(actor, mood: mood)) : [:]
+        let step = FacialMoodRules.rate(toward: goal) * elapsed
+        face.shown = FacialExpressionCore.ease(face.shown, toward: goal, step: step)
+        let eyes = eyeMovementEnabled ? FacialExpressionCore.eyeWeights(
+            eyeOffset(of: actor, held: held, now: now), settings: settings
+        ) : [:]
+        let blink = automaticBlinkingEnabled ? blinkClosure(of: &face, now: now) : 0
+        playback.setExpressionWeights(
+            FacialExpressionCore.weights(emotion: face.shown, eyes: eyes, blink: blink)
+        )
+        faces[actor] = face
     }
 
     private func blinkDelay() -> Float {

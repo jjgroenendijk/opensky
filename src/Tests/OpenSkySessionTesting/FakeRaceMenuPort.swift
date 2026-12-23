@@ -8,6 +8,9 @@ nonisolated public final class FakeRaceMenuPort: RaceMenuPort {
     public var tickCalls: [Double] = []
     public var isOpen = false
     public var isZoomedIn = false
+    public var isClosing = false
+    public var modelReloads = 0
+    public var finishClosingCallCount = 0
     public var openCalls: [Bool] = []
     public var openResult = false
     public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
@@ -22,6 +25,10 @@ nonisolated public final class FakeRaceMenuPort: RaceMenuPort {
 nonisolated extension FakeRaceMenuPort {
     public func tick(now: Double) {
         tickCalls.append(now)
+    }
+
+    public func finishClosing() {
+        finishClosingCallCount += 1
     }
 
     @discardableResult

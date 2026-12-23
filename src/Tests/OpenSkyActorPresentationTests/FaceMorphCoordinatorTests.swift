@@ -45,4 +45,30 @@ struct FaceMorphCoordinatorTests {
         #expect(snapshot.associationMisses == ["\(FormID(0x51)): no TRI"])
         #expect(snapshot.unknownTargetCount == 1)
     }
+
+    /// The race menu pauses the animation clock, and the player's face still blinks: each
+    /// blink gap asks for one random number.
+    @Test
+    func aMenuGivesOneFaceItsOwnTimeWhileTheOthersStandStill() {
+        let world = World()
+        let player = world.playback.actor
+        let coordinator = FaceMorphCoordinator(world: world)
+        var gaps = 0
+        coordinator.random = {
+            gaps += 1
+            return 0
+        }
+        coordinator.tickInMenu(player, seconds: 1)
+        #expect(gaps == 0, "no face has shown yet")
+        coordinator.tick(now: 5)
+        #expect(gaps == 1)
+        for _ in 0 ..< 3 {
+            coordinator.tick(now: 5)
+            coordinator.tickInMenu(player, seconds: 0.6)
+            coordinator.tickInMenu(FormID(0x99), seconds: 0.6)
+        }
+        #expect(gaps == 2, "a blink began and ended, and the next gap was drawn")
+        coordinator.tick(now: 5.1)
+        #expect(gaps == 2, "the face goes on from the menu's time")
+    }
 }

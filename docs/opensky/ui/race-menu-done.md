@@ -10,4 +10,4 @@ tags: [engine, ui, menu]
 The game's Done flow is on [the Skyrim page](../../skyrim/ui/race-menu-done.md).
 
 `state menu` shows the
-step as `raceMenu.doneStep`: `question` or `name`.
+step as `raceMenu.doneStep`: `question`, `name`, or `closing` while the camera glides back.

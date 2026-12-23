@@ -109,6 +109,11 @@ extension DialogueWorldAdapter {
             }
             game?.dialogueCamera.refreshFocus()
             game?.faceMorphs.tick(now: game?.renderer?.animationTime ?? 0)
+            if let session, session.worldSimPaused, session.menuAnimatesPlayer() {
+                game?.faceMorphs.tickInMenu(
+                    PlayerBody.actorFormID, seconds: session.lastTransitionDelta
+                )
+            }
             game?.headTracking.tick(deltaTime: delta)
         }
         gameSession.renderer.worldOverlaySources

@@ -3,6 +3,7 @@
 import OpenSkyActorsInterface
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsSWF
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMenus
@@ -63,8 +64,10 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
         self
     }
 
+    var port: FakeRendererPort?
+
     var renderer: (any RendererPort)? {
-        nil
+        port
     }
 
     func handleMenuInput(_ event: MenuInputEvent) {}
@@ -105,6 +108,12 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
         self.answer = nil
         answer?(button)
     }
+}
+
+@MainActor
+private final class AnyLayerOwner: MenuLayerOwner {
+    func takeLayer(for _: any MenuLayerHolder) {}
+    func release(by _: any MenuLayerHolder) {}
 }
 
 struct RaceMenuCoordinatorTests {
@@ -188,6 +197,7 @@ struct RaceMenuCoordinatorTests {
         menu.route(.button(.cancel))
         world.pick(0)
         menu.route(.button(.accept))
+        menu.finishClosing()
         #expect(!menu.isOpen)
         #expect(!menuMode.isMenuMode)
         #expect(world.applied.map(\.name) == ["Prisoner", "Ada"], "opening applies the reset look")
@@ -279,6 +289,7 @@ struct RaceMenuCoordinatorTests {
         #expect(menu.snapshot.doneStep == "question")
         world.pick(0)
         menu.route(.button(.accept))
+        menu.finishClosing()
         #expect(!menu.isOpen)
     }
 
@@ -306,6 +317,7 @@ struct RaceMenuCoordinatorTests {
         world.pick(0)
         #expect(menu.type("Ada"))
         menu.route(.button(.accept))
+        menu.finishClosing()
         #expect(!menu.isOpen)
         #expect(world.applied.last?.name == "PrisonerAda")
     }
@@ -326,6 +338,94 @@ extension RaceMenuCoordinatorTests {
         #expect(!menu.namesFieldPending)
     }
 
+    /// The menu stays open, and takes no input, until the camera is back.
+    @Test func aConfirmedMenuClosesWhenTheCameraIsBack() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.finishClosing()
+        menu.open(limited: false)
+        menu.finishClosing()
+        #expect(menu.isOpen, "only a confirmed menu closes with the camera")
+        menu.route(.button(.xButton))
+        world.pick(0)
+        menu.route(.button(.accept))
+        #expect(menu.isOpen && menu.isClosing)
+        #expect(menu.snapshot.doneStep == "closing")
+        #expect(world.closedCount == 0)
+        menu.route(.button(.xButton))
+        menu.route(MenuPointerEvent(.pressed, location: SIMD2(1, 1), viewSize: SIMD2(9, 9)))
+        #expect(world.questions.count == 1)
+        menu.finishClosing()
+        #expect(!menu.isOpen && !menu.isClosing)
+        #expect(world.closedCount == 1)
+    }
+
+    @Test func aRaceOrSexChangeCountsAsAReload() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(limited: false)
+        menu.pendingMovieRequests = [.slider(id: 3, value: 0.5)]
+        menu.applyMovieRequests(renderer: nil)
+        #expect(menu.modelReloads == 0)
+        menu.pendingMovieRequests = [.race(1)]
+        menu.applyMovieRequests(renderer: nil)
+        #expect(menu.modelReloads == 1)
+    }
+
+    /// A movie with the panels the bridge looks for, and their built lists.
+    private static func panelMovie() throws -> SWFMovieRuntime {
+        let clip: (UInt16, [SWFFixture.Tag]) -> SWFFixture.Tag = { id, tags in
+            SWFDisplayFixture.spriteTag(
+                characterId: id, frameCount: 1, tags: tags + [SWFDisplayFixture.showFrameTag]
+            )
+        }
+        let runtime = try SWFRuntimeFixture.started(tags: [
+            clip(1, []),
+            clip(2, [SWFRuntimeFixture.place(1, depth: 1, name: "RaceSexPanelsInstance")]),
+            SWFRuntimeFixture.place(2, depth: 1, name: "RaceSexMenuBaseInstance"),
+            SWFDisplayFixture.showFrameTag
+        ])
+        let panels = try #require(
+            runtime.node(atPath: RaceMenuMovieBridge.panelsPath, from: runtime.root)
+        )
+        panels.object.assign(.boolean(true), for: "_CategoriesList")
+        return runtime
+    }
+
+    /// The font configuration's list is the whole check, spaces and case included. The
+    /// accepted name goes to the movie, which then fades out.
+    @Test func aNameOutsideTheFontsSetIsRefused() throws {
+        let port = try #require(FakeRendererPort())
+        port.startsMenuMovies = true
+        let runtime = try Self.panelMovie()
+        port.swfRuntime = runtime
+        let world = FakeRaceMenuWorld()
+        world.port = port
+        let layers = AnyLayerOwner()
+        let menu = try RaceMenuCoordinator(
+            menuMode: MenuModeController(), movies: ImmediateMovies(nameCharacters: " Aad"),
+            hud: layers, world: world
+        )
+        menu.open(limited: false)
+        #expect(menu.movieLoaded)
+        var sent: [String] = []
+        for name in ["SetNameText", "FadeOut"] {
+            AS2Runtime.method(runtime.runtime, on: runtime.root.object, name: name) { _ in
+                sent.append(name)
+                return .undefined
+            }
+        }
+        menu.isNamingToFinish = true
+        menu.typedName = "Ada!"
+        menu.route(.button(.accept))
+        #expect(!menu.isClosing)
+        menu.typedName = "Ada A"
+        menu.route(.button(.accept))
+        #expect(menu.isClosing)
+        #expect(menu.model?.identity.name == "Ada A")
+        #expect(sent == ["SetNameText", "FadeOut"])
+    }
+
     @Test func theLimitedMenuAsksFinishedWithNoName() {
         let world = FakeRaceMenuWorld()
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
@@ -333,6 +433,8 @@ extension RaceMenuCoordinatorTests {
         menu.route(.button(.xButton))
         #expect(world.questions.map(\.text) == ["Finished?"])
         world.pick(0)
+        #expect(menu.isClosing)
+        menu.finishClosing()
         #expect(!menu.isOpen)
     }
 

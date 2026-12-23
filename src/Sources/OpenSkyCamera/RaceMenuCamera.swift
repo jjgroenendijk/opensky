@@ -70,22 +70,23 @@ nonisolated public enum RaceMenuCamera {
         feet + SIMD3(0, 0, bodyHeight * 0.955)
     }
 
-    /// The extra turn both framings take, about the vertical through the aim point.
-    static let extraTurn: Float = -10 * .pi / 180
+    /// The turn both framings end with: 10 degrees counter-clockwise seen from above, about
+    /// the vertical through the camera, so the player sits right of the screen's centre.
+    static let extraTurn: Float = 10 * .pi / 180
     public static let glideSeconds: Double = 1
 
     /// The camera stands in front of the player at `distance x height / width`, at the
     /// height of the aim point, and tilts so the aim point lands at the framing's screen
-    /// height.
+    /// height. The turn comes after the aim.
     public static func pose(_ framing: Framing, subject: Subject) -> Pose {
         let setting = setting(framing)
         let aim = subject.base - SIMD3(0, 0, setting.aimDrop)
         let distance = setting.distance / max(subject.aspectRatio, 0.01)
-        let outYaw = subject.facingYaw + extraTurn
-        let eye = aim + SIMD3(cosf(outYaw), sinf(outYaw), 0) * distance
+        let facing = SIMD3(cosf(subject.facingYaw), sinf(subject.facingYaw), 0)
+        let eye = aim + facing * distance
         let ndcY = (0.5 - setting.screenY) * 2
         let pitch = -atanf(ndcY * tanf(subject.fieldOfViewY / 2))
-        return Pose(eye: eye, yaw: outYaw + .pi, pitch: pitch)
+        return Pose(eye: eye, yaw: subject.facingYaw + .pi + extraTurn, pitch: pitch)
     }
 
     /// `s = (1 - cos(pi t)) / 2`, with the share of time `t` kept in 0 to 1.
