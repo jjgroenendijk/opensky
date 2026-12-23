@@ -51,6 +51,8 @@ public struct NPCMover {
     var usesVelocityObstacles = false
     /// This step's heading from the velocity-obstacle steering, nil to follow the path.
     var steeredHeading: SIMD2<Float>?
+    /// The open navmesh edges near the walker.
+    var openEdges = NPCOpenEdges()
     /// The actors met on this walk, and when the path was planned round them.
     var avoidance = NPCAvoidanceMemory()
     public var currentCell: CellSceneLocation?
@@ -205,7 +207,10 @@ public struct NPCMover {
         advancePastReachedWaypoints(emissions: &emissions)
         if waypointIndex >= path.waypoints.count {
             endPath(emissions: &emissions)
-        } else if hop == nil, !followsStaticPath, isOffPath {
+        } else if
+            hop == nil, !followsStaticPath,
+            isOffPath || (walked && leavesNavmesh(frameTime: frameTime))
+        {
             leavePath(world: world, emissions: &emissions)
         } else if hop == nil {
             // A static path has no avoidance and no stuck check, and a horse that tows a

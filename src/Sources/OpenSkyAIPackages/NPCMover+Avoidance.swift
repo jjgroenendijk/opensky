@@ -20,10 +20,12 @@ extension NPCMover {
             from: SIMD2(feet.x, feet.y), speed: lastStep.map(\.speed) ?? 0, halfLength: half.y,
             neighbours: neighbours
         )
+        let rank = self.rank(wanting: speed(of: gait))
+        let avoided = watched.filter { rank < Self.rank(of: $0) }
         let zoned = usesVelocityObstacles
-            ? watched.filter(NPCActorAvoidance.isStanding) : watched
+            ? avoided.filter(NPCActorAvoidance.isStanding) : avoided
         let zones = NPCActorAvoidance.zones(round: zoned, feetHeight: feet.z)
-        let blocking = watched.filter {
+        let blocking = avoided.filter {
             NPCActorAvoidance.isInTheWay($0, along: line, halfWidth: half.x)
         }
         avoidance.keepOnly(Set(watched.map(\.key)))

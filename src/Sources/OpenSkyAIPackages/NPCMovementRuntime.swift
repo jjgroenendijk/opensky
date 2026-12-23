@@ -56,8 +56,10 @@ public struct NPCMovementWorld {
     public var usesVelocityObstacles: (ReferenceKey) -> Bool = { _ in false }
     /// True while the actor detects the player, who is an obstacle to it only then.
     public var detectsPlayer: (ReferenceKey) -> Bool = { _ in true }
-    /// The open navmesh edges near a point, within a flat radius.
-    public var openEdges: (SIMD3<Float>, Float) -> [VelocityObstacleEdge] = { _, _ in [] }
+    /// The chains of open navmesh edges within a reach of a point, moved to the walkable
+    /// side by an inset. The walkable side is on the left of each chain.
+    public var openEdgeChains: (SIMD3<Float>, _ reach: Float, _ inset: Float)
+        -> [[SIMD2<Float>]] = { _, _, _ in [] }
     /// The navmesh whose triangle holds a point, nil off the navmesh.
     public var navmeshAt: (SIMD3<Float>) -> FormID? = { _ in nil }
     /// The Path Start idles a walker may play instead of a turn in place; nil turns.

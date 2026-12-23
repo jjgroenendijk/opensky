@@ -12,6 +12,8 @@ import simd
 
 nonisolated public struct RuntimeNavigationTriangle: Sendable {
     public let vertices: NavigationTriangleVertices
+    /// The numbers of the corners in the navmesh's vertex list.
+    let vertexNumbers: SIMD3<UInt16>
     public let centroid: SIMD3<Float>
     public let neighbors: SIMD3<Int16>
     public let flags: NavmeshGeometry.TriangleFlags
@@ -58,6 +60,7 @@ nonisolated public struct RuntimeNavigationMesh: Sendable {
                     second: second,
                     third: third
                 ),
+                vertexNumbers: triangle.vertices,
                 centroid: (first + second + third) / 3,
                 neighbors: triangle.neighbors,
                 flags: triangle.flags,

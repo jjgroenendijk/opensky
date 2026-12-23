@@ -363,9 +363,8 @@ extension CellNPCMovers {
                 streamer?.npcMovementState.detectsPlayer?(actor) ?? true
             }
             world.startMoves = streamer.npcMovementState.startMoves
-            world.openEdges = { [weak streamer] point, radius in
-                streamer?.navigation.openEdges(near: point, within: radius)
-                    .map { VelocityObstacleEdge(start: $0.start, end: $0.end) } ?? []
+            world.openEdgeChains = { [weak streamer] point, reach, inset in
+                streamer?.navigation.openEdgeChains(near: point, reach: reach, inset: inset) ?? []
             }
         }
     }

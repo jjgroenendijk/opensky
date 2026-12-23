@@ -148,8 +148,8 @@ struct CellStreamerNPCMovementTests {
         streamer.actors.npcDetectsPlayer = { _ in false }
         #expect(streamer.actors.npcUsesVelocityObstacles?(Self.actor) == true)
         #expect(streamer.actors.npcDetectsPlayer?(Self.actor) == false)
-        let edges = streamer.navigation.openEdges(near: .zero, within: 10000)
-        #expect(edges.allSatisfy { $0.start != $0.end })
+        let place = SIMD3<Float>(100, 5, 0)
+        #expect(!streamer.navigation.openEdgeChains(near: place, reach: 20, inset: 16).isEmpty)
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
         for _ in 0 ..< 10 {
             streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)

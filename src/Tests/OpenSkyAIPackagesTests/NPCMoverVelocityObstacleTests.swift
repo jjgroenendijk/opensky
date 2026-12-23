@@ -102,4 +102,36 @@ struct NPCMoverVelocityObstacleTests {
         runtime.advance(by: 1 / 60, world: world)
         #expect(runtime.movers[Self.west]?.startTurn == (actorAhead ? .done : .turning))
     }
+
+    /// The size of a body for the steering is its box, not its collision shape, and at least 16.
+    @Test func theObstacleRadiusComesFromTheBox() {
+        var neighbour = NPCNeighbour(key: Self.east, position: .zero, radius: 40)
+        neighbour.halfSize = SIMD2(12, 25)
+        #expect(NPCActorAvoidance.avoidRadius(of: neighbour) == 25)
+        neighbour.isAIMoving = true
+        neighbour.velocity = SIMD2(100, 0)
+        #expect(NPCMover.rank(of: neighbour) == .moving(size: 25, order: 2))
+        neighbour.isDown = true
+        #expect(NPCMover.rank(of: neighbour) == .down)
+    }
+
+    /// A walker whose next step leaves the navmesh asks for a new path, unless the path
+    /// ahead crosses the same edge.
+    @Test(arguments: [false, true])
+    func aWalkerAboutToLeaveTheNavmeshAsksAgain(pathCrosses: Bool) {
+        let target = pathCrosses ? SIMD3<Float>(0, 400, 0) : SIMD3(400, 0, 0)
+        var mover = NPCMover(start: NPCMovementRuntimeTests.start(
+            actor: Self.west, path: NPCMovementRuntimeTests.path(
+                waypoints: [target], target: target
+            )
+        ))
+        mover.usesVelocityObstacles = true
+        mover.openEdges = NPCOpenEdges(chains: [[SIMD2(100, 1), SIMD2(-100, 1)]])
+        var step = NPCMoveStepReadout(speed: 100)
+        step.moved = SIMD3(0, 2, 0)
+        mover.lastStep = step
+        #expect(mover.leavesNavmesh(frameTime: 1 / 60) == !pathCrosses)
+        mover.usesVelocityObstacles = false
+        #expect(!mover.leavesNavmesh(frameTime: 1 / 60))
+    }
 }
