@@ -88,7 +88,7 @@ nonisolated extension PackageProcedureMachine {
         case .keepAnEyeOn:
             return startWatching()
         case .acquire:
-            return acquire()
+            return acquire(from: targetIndex)
         case .wait, .holdPosition:
             state = .waiting
             timer = kind == .wait && setup.seconds > 0 ? setup.seconds : nil

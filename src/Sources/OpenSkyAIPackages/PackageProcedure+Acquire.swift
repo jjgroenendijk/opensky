@@ -36,7 +36,7 @@ nonisolated struct PackageAcquireRules: Equatable, Sendable {
 
 nonisolated extension PackageProcedureMachine {
     /// Goes for the first thing from `first` on that the actor may take.
-    mutating func acquire(from first: Int = 0) -> [PackageProcedureCommand] {
+    mutating func acquire(from first: Int) -> [PackageProcedureCommand] {
         for index in setup.finds.indices.dropFirst(first) where activationsLeft > 0 {
             let find = setup.finds[index]
             guard let way = setup.acquireRules.way(to: find) else { continue }
