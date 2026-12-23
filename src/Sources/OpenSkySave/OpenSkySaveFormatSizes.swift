@@ -55,6 +55,11 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `PCAL` call: the flag byte (1), three empty strings (6), a wake tag (1),
     /// a return tag (1), and a zero frame count (4).
     static let minimumCallEntrySize = 13
+    /// Smallest `PVAR` script: a plugin key with an empty name (7), the effect flag (1), two
+    /// empty strings (4), and a zero variable count (4).
+    static let minimumSavedScriptSize = 16
+    /// Smallest `PVAR` variable: two empty strings (4) and a value tag (1).
+    static let minimumSavedVariableSize = 5
     /// Smallest `PCAL` frame: an empty script name (2), the ordinal (4), the instruction
     /// count (4), the instance flag (1), a return tag (1), the instruction index (4), and
     /// a zero slot count (4).

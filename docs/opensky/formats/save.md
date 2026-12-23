@@ -103,9 +103,11 @@ chunk cannot read into the next.
 | `PSCR` | Papyrus script instance state | world |
 | `PTMR` | pending Papyrus update timers | world |
 | `PCAL` | Papyrus calls that were running or waiting | world |
+| `PVAR` | objects and arrays in script variables, and scripts of magic effects | [script](save-script-chunks.md) |
 | `SCRS` | form changes a script made through natives | world |
 | `INVN` | inventories | world |
 | `SPWN` | spawned references | world |
+| `SPLV` | difficulty of spawned actors | [script](save-script-chunks.md) |
 | `QSTS` | quest running, stages, objectives | world |
 | `QJLG` | journal log entries | world |
 | `QTRK` | quests the journal has shown, and the tracked ones | world |
@@ -114,7 +116,9 @@ chunk cannot read into the next.
 | `SCNS` | playing scenes | world |
 | `SCNP` | paused scenes | world |
 | `SCNG` | steps and pause reasons of playing scenes | world |
-| `SMQS` | quests the story manager started | world |
+| `SMQS` | story-manager starts of older saves | world |
+| `SMNS` | story-manager starts per node | [script](save-script-chunks.md) |
+| `QSEV` | story events of quests that wait to start up | [script](save-script-chunks.md) |
 | `DLBS` | speakers in an exclusive dialogue branch | world |
 | `IDLP` | playing idles | world |
 | `TRNS` | running `TranslateTo` moves | world |

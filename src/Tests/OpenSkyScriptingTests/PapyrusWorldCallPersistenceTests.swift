@@ -145,7 +145,63 @@ struct PapyrusWorldCallPersistenceTests {
         #expect(loaded.world.callStates() == snapshot)
     }
 
+    @Test("objects and arrays in script variables come back, and share the calls' arrays")
+    func scriptVariablesRoundTrip() throws {
+        let saved = try Self.world(onLoad: Self.holderBody)
+        saved.world.scriptEvents.stepFixed()
+        let array = PapyrusArray(elementType: PapyrusType(name: "Int"), elements: [.integer(7)])
+        let ghost = ReferenceKey.plugin(name: "gone.esp", objectID: 5)
+        try Self.set("friend", to: .object(saved.world.objectHandle(for: ghost)), in: saved.world)
+        try Self.set("list", to: .array(array), in: saved.world)
+        try Self.set("same", to: .array(array), in: saved.world)
+        let snapshot = saved.world.callStates()
+        #expect(snapshot.arrays.count == 2)
+        #expect(snapshot.scripts.map(\.script) == [Self.key.scriptName])
+
+        let loaded = try Self.world(onLoad: Self.holderBody, queued: false)
+        loaded.world.lifecycle.restore(instanceStates: saved.world.lifecycle.instanceStates())
+        loaded.world.lifecycle.restore(calls: snapshot)
+        #expect(loaded.world.callStates() == snapshot)
+        guard
+            case let .array(first)? = try Self.value("list", in: loaded.world),
+            case let .array(second)? = try Self.value("same", in: loaded.world)
+        else {
+            Issue.record("the arrays did not come back")
+            return
+        }
+        #expect(first === second)
+        #expect(first.elements == [.integer(7)])
+    }
+
+    @Test("a saved variable of a script that is gone is counted")
+    func aMissingScriptIsCounted() throws {
+        let loaded = try Self.world(onLoad: Self.holderBody, queued: false)
+        var snapshot = PapyrusCallSnapshot()
+        snapshot.scripts = [PapyrusSavedScript(
+            target: .generated(3), script: "ghost",
+            variables: [.init(declaringScript: "ghost", name: "x", value: .integer(1))]
+        )]
+        loaded.world.lifecycle.restore(calls: snapshot)
+        #expect(loaded.world.skips.counts[.unknownSaveScript] == 1)
+    }
+
     // MARK: Fixtures
+
+    private static func set(
+        _ name: String, to value: PapyrusValue, in world: PapyrusWorldRuntime
+    ) throws {
+        let handle = try #require(world.instancesByKey[key])
+        let instance = try #require(world.runtime.instance(for: handle))
+        #expect(instance.setValue(value, named: name, declaredBy: scriptName))
+    }
+
+    private static func value(
+        _ name: String, in world: PapyrusWorldRuntime
+    ) throws -> PapyrusValue? {
+        let handle = try #require(world.instancesByKey[key])
+        return try #require(world.runtime.instance(for: handle))
+            .value(named: name, declaredBy: scriptName)
+    }
 
     private struct World {
         let world: PapyrusWorldRuntime
@@ -227,7 +283,12 @@ struct PapyrusWorldCallPersistenceTests {
     /// unless `queued` is false: the world a save loads into has the same script and no event.
     private static func world(onLoad body: PexFunction, queued: Bool = true) throws -> World {
         let probe = PapyrusWorldProbeDispatch()
-        let script = PapyrusWorldFixture.eventScript(scriptName, events: [("OnLoad", body)])
+        let script = PapyrusWorldFixture.eventScript(
+            scriptName, events: [("OnLoad", body)],
+            variables: [("friend", "ObjectReference"), ("list", "Int[]"), ("same", "Int[]")].map {
+                PexVariable(name: $0.0, typeName: $0.1, userFlags: 0, initialValue: .null)
+            }
+        )
         let world = PapyrusWorldFixture.worldRuntime(
             objects: [script], nativeDispatch: probe, fixedStepSeconds: 1
         )

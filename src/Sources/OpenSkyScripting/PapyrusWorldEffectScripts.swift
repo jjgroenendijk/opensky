@@ -76,7 +76,10 @@ extension PapyrusWorldRuntime.ActiveEffects {
             else { continue }
             world.effectScripts.attach(key, to: run.id)
             world.retiringKeys.remove(key)
-            guard announces else { continue }
+            guard announces else {
+                restoreEffectScript(key, of: run.id)
+                continue
+            }
             world.enqueue(PapyrusScriptEvent(
                 target: key,
                 functionName: PapyrusEngineEvents.onEffectStart,

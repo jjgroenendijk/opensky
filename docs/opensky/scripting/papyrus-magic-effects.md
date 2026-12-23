@@ -40,6 +40,9 @@ For an effect that ended, each instance that served it gets `OnEffectFinish(akTa
 Each run has its own instances, so two runs of one effect on one actor get two instances. An
 instance retires once its queued events have run.
 
+After a load, an effect that still runs gets its instances back with their saved variables and
+state, and with no second `OnInit` or `OnEffectStart`.
+
 Two kinds of effect exist only for their scripts:
 
 - An effect with zero duration is stored and removed in the same step. Its scripts get

@@ -102,8 +102,8 @@ extension PapyrusWorldRuntime.Lifecycle {
     }
 }
 
-/// Turns one waiting call into its saved form.
-private struct PapyrusCallSaver {
+/// Turns waiting calls and script variables into their saved form.
+struct PapyrusCallSaver {
     let world: PapyrusWorldRuntime
     /// Each array the calls hold, at its index in the snapshot.
     private(set) var arrays: [PapyrusArray] = []
@@ -233,6 +233,7 @@ extension PapyrusWorldRuntime.Lifecycle {
                     snapshot.calls.append(state)
                 }
             }
+            snapshot.scripts = saver.savedScripts()
             // An element is never an array, so the list does not grow in this loop.
             for array in saver.arrays {
                 snapshot.arrays.append(PapyrusSavedArray(
@@ -254,6 +255,7 @@ extension PapyrusWorldRuntime.Lifecycle {
                     elements: array.elements.map { owner.runtimeValue($0, arrays: []) }
                 )
             }
+            restore(scripts: snapshot.scripts, arrays: arrays)
             world.heldCallRestores = PapyrusHeldCallRestores(arrays: arrays, calls: snapshot.calls)
             owner.resumeHeldCallRestores()
         }

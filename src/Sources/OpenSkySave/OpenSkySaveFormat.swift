@@ -36,6 +36,9 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         public static let papyrusTimers = "PTMR"
         /// Papyrus calls that were running or waiting, with the arrays they share.
         public static let papyrusCalls = "PCAL"
+        /// Script variables with an object or an array, and the scripts of running magic
+        /// effects. Their arrays are those of `PCAL`.
+        static let papyrusVariables = "PVAR"
         /// Runtime inventories: stacks and equipped set per deviating owner. Kept out of
         /// `RDLT` (an entry whose only component is inventory is omitted there), so older
         /// builds still load the save. The decoder merges both back into one delta.
