@@ -83,6 +83,21 @@ struct IdleSandboxMarkersTests {
         #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area).isEmpty)
     }
 
+    @Test func aSandboxingActorClaimsTheMarkerNextToIt() throws {
+        let idles = try idles()
+        var presence = IdleActorPresence(
+            key: Self.actor, feet: SIMD3(100, 0, 0), procedure: .sandbox, isDead: false
+        )
+        presence.area = Self.area
+        world.actors = [presence]
+        idles.usesIdleMarkers = false
+        idles.advance()
+        #expect(idles.sessions[Self.actor]?.marker == nil)
+        idles.usesIdleMarkers = true
+        idles.advance()
+        #expect(idles.sessions[Self.actor]?.marker?.reference == Self.near)
+    }
+
     @Test func aMarkerThatWasLeftIsKeptForFiveSeconds() throws {
         let idles = try idles()
         let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)

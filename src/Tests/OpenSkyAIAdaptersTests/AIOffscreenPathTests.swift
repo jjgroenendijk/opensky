@@ -10,6 +10,7 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
@@ -32,6 +33,8 @@ struct AIOffscreenPathTests {
     private static let locked: UInt32 = 0x1303
     private static let owned: UInt32 = 0x1304
     private static let closed: UInt32 = 0x1305
+    private static let keyed: UInt32 = 0x1306
+    private static let doorKey: UInt32 = 0x200
 
     init() throws {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty
@@ -108,6 +111,13 @@ struct AIOffscreenPathTests {
                 extraFields: lock + PackageRuntimeFixture.formIDField("XOWN", base)
             )
             + fixtures.refrRecord(formID: closed, base: 0x100)
+            + fixtures.refrRecord(
+                formID: keyed, base: 0x100,
+                extraFields: ESMFixture.field(
+                    "XLOC", Data([25, 0, 0, 0]) + PackageRuntimeFixture.formIDData(doorKey)
+                        + Data(count: 12)
+                )
+            )
         var flags = Data()
         flags.appendUInt16(Cell.Flags.interior.rawValue)
         let cell = ESMFixture.record(
@@ -145,6 +155,26 @@ struct AIOffscreenPathTests {
         #expect(path() == nil)
         host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.closed)
         #expect(path() != nil, "a door without a lock is open to all")
+    }
+
+    @Test func aKeyInTheInventoryOpensTheLock() {
+        host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.keyed)
+        #expect(path() == nil)
+        var context = ConditionContext()
+        context.inventory = InventoryConditionResolution(
+            counts: [Self.actorKey: [FormID(Self.doorKey): 1]]
+        )
+        host.fakeRuntimeState.conditionContextResult = context
+        #expect(path() != nil)
+    }
+
+    /// A loaded reference stands where its cell shows it, in the loaded worldspace.
+    @Test func aLoadedTargetStandsInItsLoadedCell() throws {
+        let field = CellSceneLocation.exterior(CellCoordinate(x: 0, y: 0))
+        host.fakeStreamer.cellLocationResult = field
+        let target = try #require(adapter.worlds.offscreenTarget(Self.key(Self.first)))
+        #expect(target.place.location == field)
+        #expect(target.place.point == SIMD3(5, 6, 7))
     }
 
     @Test func aPlaceHasANavmeshOnlyWhereTheMapHasOne() {
