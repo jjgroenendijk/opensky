@@ -102,6 +102,18 @@ struct CorpseRiseTests {
         #expect(coordinator.deathState(of: Self.actor)?.isDead == true)
     }
 
+    /// A load brings another world: the clip that ran before it lets nobody live there.
+    @Test func aLoadEndsARiseWithoutLife() {
+        world.riseStarts = [.playing]
+        #expect(raise())
+        _ = advance()
+        coordinator.resetForLoad()
+        #expect(!coordinator.isRising(Self.actor))
+        #expect(!coordinator.knockdowns.isKnockedDown(Self.actor))
+        _ = advance(10)
+        #expect(risen.times == 0)
+    }
+
     @Test func onlyALoadedCorpseRises() {
         #expect(!coordinator.raiseCorpse(Self.actor) {})
         #expect(raise())

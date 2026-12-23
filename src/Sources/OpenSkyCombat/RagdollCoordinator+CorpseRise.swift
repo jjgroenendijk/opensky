@@ -51,6 +51,15 @@ extension RagdollCoordinator {
         runtime?.startFall(of: key)
     }
 
+    /// Drops every rise without letting its corpse live.
+    func forgetRises() {
+        for key in corpseRises.keys {
+            knockdowns.remove(key)
+            knockdowns.clearState(of: key)
+        }
+        corpseRises = [:]
+    }
+
     /// Starts the clip of each waiting corpse once its graph takes it, and ends each rise
     /// whose clip is over or whose body unloaded.
     func advanceCorpseRises(delta: Float, runtime: RagdollRuntime) {

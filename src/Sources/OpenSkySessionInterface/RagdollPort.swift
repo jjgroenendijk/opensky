@@ -39,7 +39,7 @@ public protocol RagdollPort: AnyObject {
     func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey)
     var playerDeath: PlayerDeath { get set }
     func publishPoses() -> [RagdollCommand]
-    func resetPlayerDeath()
+    func resetForLoad()
     var runtime: RagdollRuntime? { get }
     @discardableResult func searchCorpse(_ key: ReferenceKey) -> Bool
     @discardableResult func searchNearestCorpse() -> Bool

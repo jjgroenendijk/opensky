@@ -53,7 +53,7 @@ struct MenuNewGameTests {
     @Test func aNewGameBringsADeadPlayerBackAndClosesTheDeathBox() throws {
         try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))
         #expect(host.fakeMessages.closeAllCallCount == 1)
-        #expect(host.fakeRagdoll.resetPlayerDeathCallCount == 1)
+        #expect(host.fakeRagdoll.resetForLoadCallCount == 1)
     }
 
     /// A new game started during the opening ride leaves the carts and the cart HUD behind.

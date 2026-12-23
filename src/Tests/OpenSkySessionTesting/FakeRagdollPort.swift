@@ -41,7 +41,7 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var playerDeath: PlayerDeath = FakePlayerDeathPort()
     public var publishPosesCallCount = 0
     public var publishPosesResult: [RagdollCommand] = []
-    public var resetPlayerDeathCallCount = 0
+    public var resetForLoadCallCount = 0
     public var runtime: RagdollRuntime?
     public var searchCorpseCalls: [ReferenceKey] = []
     public var searchCorpseResult = false
@@ -191,8 +191,8 @@ nonisolated extension FakeRagdollPort {
         return publishPosesResult
     }
 
-    public func resetPlayerDeath() {
-        resetPlayerDeathCallCount += 1
+    public func resetForLoad() {
+        resetForLoadCallCount += 1
     }
 
     @discardableResult
