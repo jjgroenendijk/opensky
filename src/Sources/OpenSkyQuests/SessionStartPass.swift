@@ -14,15 +14,16 @@ extension QuestRuntime {
     /// in an earlier pass. A quest whose aliases do not fill is left stopped.
     public func runSessionStart(starter: (any QuestStarting)?) -> SessionStartReport {
         var report = SessionStartReport()
-        // A save always holds quest states, so only a new game has none before its pass.
-        aliasFills.isNewGamePass = quests.startGameQuests.allSatisfy { id in
-            quests.key(for: id).map {
-                store.component(QuestRuntimeState.self, for: $0) == nil
-            } ?? true
-        }
+        var state = store.component(StoryManagerState.self, for: .player) ?? StoryManagerState()
+        aliasFills.isNewGamePass = !state.isNewGamePassDone
         defer { aliasFills.isNewGamePass = false }
         for id in quests.startGameQuests {
             report.entries.append(sessionStart(id, starter: starter))
+        }
+        if !state.isNewGamePassDone {
+            state = store.component(StoryManagerState.self, for: .player) ?? state
+            state.isNewGamePassDone = true
+            store.set(state, for: .player)
         }
         return report
     }
