@@ -1,0 +1,86 @@
+---
+type: Game Behaviour
+title: NPC potions
+description: Which potions and food an NPC drinks in a fight, when it drinks them, how long it waits, what a player sees and hears, and why an NPC never uses poison.
+tags: [engine, combat, combat-ai, npc, items]
+---
+
+# NPC potions
+
+An NPC in a fight drinks potions from its own inventory. The race needs the `Potion` equip slot.
+Followers and all other NPCs follow the same rules, and a potion from the player is an ordinary
+carried potion.
+
+## Restoring
+
+`Df` is the defensive multiplier of the [combat style](../formats/combat-style.md).
+
+| Value | Drinks below, as a share of the maximum |
+| --- | --- |
+| `Health` | 0.5 × `Df` |
+| `Magicka` | 0.25 + 0.15 × `Df` |
+| `Stamina` | Never: the limit is 0 |
+
+Example: `Df` 0.5 gives 25% `Health` and 32.5% `Magicka`. The same limits start
+healing spells. Nothing reads `iAICombatRestoreHealthPercentage`.
+
+In plain bleedout the test for `Health` always passes, so an NPC with a healing potion can drink it
+there. An essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item.
+
+## Which effects count
+
+A potion is sorted by its best rated effect that has a rule, as a [spell](../ai/ai-spell-use.md) is.
+
+| Effect of the potion | Does an NPC drink it for this effect? |
+| --- | --- |
+| Restore Health, Fortify Health | Yes, below the `Health` limit |
+| Restore Magicka, Fortify Magicka | Yes, below the `Magicka` limit |
+| Invisibility | Always when the NPC flees. Otherwise when the target is more than 1,024 units away and the NPC fights in melee |
+| Armour rating | It has a rule, but no vanilla potion has this effect |
+| Ward, summon, cloak, light, bound weapon, reanimate | They have a rule, but no normal vanilla potion was found with one |
+| Script effect | It has a rule, but its score is 0 in all vanilla records. Whether such a potion is ever drunk is not confirmed |
+| Restore or Fortify Stamina | No. It gets a rating but has no rule for its use |
+| Carry weight, any skill, regeneration of `Health`, `Magicka`, or `Stamina` | No |
+| Resist fire, frost, shock, magic, or poison | No |
+| Cure disease, cure poison, waterbreathing, waterwalking | No |
+| Survival warmth and hunger | No |
+| Poisons | Never |
+
+Food is the same kind of record and passes the same tests. Food that restores `Health` counts: 129
+vanilla records have this effect, and the survival conditions on the effect must pass. Food that
+fortifies `Magicka` counts too, such as Elsweyr Fondue. Food with only `Stamina`, regeneration, or
+hunger does not count.
+
+The best [score](equipment.md#scores) is taken first. The effect's conditions must pass. The NPC
+does not drink an item while this same item record is still active on it. The test is by potion, not
+by effect: two different Restore Health potions do not block each other, and an instant potion never
+blocks itself.
+
+## How often
+
+- The NPC waits 3 s after each drink. It looks again every 0.25 s when it had nothing to drink.
+- After a restore it waits before any other restore, by spell or potion: 15 s for `Health`, 10 s for
+  `Magicka`. The pause starts when the summed restored amount passes (limit + 0.25) × the maximum. A
+  second case also starts this pause, but when it does is not known.
+- The stock is the only other limit.
+
+## What is seen
+
+Drinking needs no free hand and no permission of the animation. It runs beside the movement and the
+attack, so the NPC can drink while it attacks, blocks, casts, or flees. That it can also drink
+during a stagger is not confirmed.
+
+- There is no drinking animation and no message. All effects of the potion start at once on the
+  drinker, and one potion is removed.
+- The potion's own drinking sound does not play for an NPC. Only the player gets it.
+- The magic effect's own hit sound plays at the drinker's body. In vanilla only Restore Health has
+  one: the Restoration healing sound. It also shows the healing glow.
+- Magicka potions, invisibility potions, and food are silent.
+
+## Poison, and drinking outside a fight
+
+An NPC never puts poison on its weapon. Only the player's menu does that. When a script makes an NPC
+equip a poison, nothing happens. A carried poison is never chosen in a fight either.
+
+No rule was found that makes an NPC drink by itself outside a fight. A script or an equip order does
+make it drink.
