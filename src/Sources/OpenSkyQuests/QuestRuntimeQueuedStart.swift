@@ -40,6 +40,14 @@ extension QuestRuntime {
         return try change(id) { $0.preparedForStart(event: event) }
     }
 
+    public func fillWouldFail(_ id: FormID) -> Bool {
+        guard
+            let quest = quests.quest(id), let key = quests.key(for: id),
+            store.component(QuestAliasState.self, for: key)?.isEmpty ?? true
+        else { return false }
+        return !AliasFill(owner: self).search(quest, key: key, event: nil).canStartQuest
+    }
+
     @discardableResult
     public func beginStartUp(_ id: FormID) throws -> QuestRuntimeState {
         let quest = quests.quest(id)

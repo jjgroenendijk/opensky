@@ -146,6 +146,9 @@ public protocol QuestAccess {
     @discardableResult
     func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState
 
+    /// Whether a quest that holds no alias would fail its fill now. Nothing is stored.
+    func fillWouldFail(_ id: FormID) -> Bool
+
     /// Lets the start-up stages of a prepared quest run.
     @discardableResult
     func beginStartUp(_ id: FormID) throws -> QuestRuntimeState
