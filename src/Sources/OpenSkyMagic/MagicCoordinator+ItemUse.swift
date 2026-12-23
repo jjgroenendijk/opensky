@@ -107,6 +107,30 @@ extension MagicCoordinator.ItemUse {
         coordinator.abilityReconciler.reconcileAbilities(on: holder)
     }
 
+    /// The player of a new game knows the lists of its `NPC_` record and that record's race.
+    public func grantPlayerSpells() {
+        coordinator.grantedActors.remove(.player)
+        grantAuthoredSpells(to: .player)
+    }
+
+    /// The player loses the spells, powers, and abilities of `old` and gets those of `new`,
+    /// but keeps what the `NPC_` record gives
+    /// (docs/skyrim/magic/spellcasting.md#where-spells-come-from).
+    public func changePlayerRace(from old: FormID, to new: FormID) {
+        guard
+            old != new, let caster = coordinator.caster,
+            let baselines = coordinator.spellBaselines, let plugin = coordinator.spellPluginName
+        else { return }
+        let resolved = { (spells: [FormID]) in caster.spellbook.resolve(spells, fromPlugin: plugin) }
+        let base = MenuRecordData.playerBase
+        let kept = Set(resolved(baselines.baseline(for: base).actorSpells))
+        for spell in resolved(baselines.raceSpells(of: old, for: base)) where !kept.contains(spell) {
+            caster.spellbook.forget(spell, on: .player)
+        }
+        caster.spellbook.grant(resolved(baselines.raceSpells(of: new, for: base)), to: .player)
+        coordinator.abilityReconciler.reconcileAbilities(on: .player)
+    }
+
     /// The carried items, in FormID order, that `transform` maps to a value.
     func carriedItems<Value>(_ transform: (ItemDefinitionStore, FormID) -> Value?) -> [Value] {
         guard let inventory = coordinator.world.inventory else { return [] }

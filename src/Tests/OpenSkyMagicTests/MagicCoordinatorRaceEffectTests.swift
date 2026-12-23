@@ -3,6 +3,7 @@
 
 import OpenSkyConditions
 import OpenSkyFeaturesTesting
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyMagic
@@ -14,6 +15,46 @@ import Testing
 struct MagicCoordinatorRaceEffectTests {
     private static let nord: UInt32 = 0x0900
     private static let villager: UInt32 = 0x0901
+
+    /// The player starts with the lists of its record and race. A race change swaps only the
+    /// spells of the race.
+    @Test func aRaceChangeKeepsTheSpellsOfThePlayersRecord() throws {
+        typealias Spell = SpellbookFixture.Spell
+        let elf: UInt32 = 0x0902
+        var data = MagicSessionData()
+        let spellbook = try SpellbookFixture.runtime().0
+        data.casting = try MagicCastingData(
+            spellbook: spellbook,
+            values: FixedActorValues(),
+            spellPluginName: SpellbookFixture.pluginName,
+            baselines: ActorSpellFixture.resolver(
+                npcs: [ActorSpellFixture.npc(
+                    formID: MenuRecordData.playerBase.rawValue, race: Self.nord,
+                    spells: [Spell.flames, Spell.healing]
+                )],
+                races: [
+                    ActorSpellFixture.race(
+                        formID: Self.nord, spells: [Spell.dragonskin, Spell.healing]
+                    ),
+                    ActorSpellFixture.race(formID: elf, spells: [Spell.resistFire])
+                ]
+            )
+        )
+        let coordinator = MagicCoordinator(world: FakeMagicWorld(), data: data)
+        func known() -> Set<ReferenceKey> {
+            Set(spellbook.state(of: .player).known)
+        }
+        func keys(_ spells: UInt32...) -> Set<ReferenceKey> {
+            Set(spells.map(SpellbookFixture.key))
+        }
+
+        coordinator.itemUse.grantPlayerSpells()
+        #expect(known() == keys(Spell.flames, Spell.healing, Spell.dragonskin))
+        spellbook.learn(SpellbookFixture.key(Spell.firebolt), on: .player)
+
+        coordinator.itemUse.changePlayerRace(from: FormID(Self.nord), to: FormID(elf))
+        #expect(known() == keys(Spell.flames, Spell.healing, Spell.firebolt, Spell.resistFire))
+    }
 
     /// A race power, such as Dragonskin, shows its look only while it is cast.
     /// Only the race's abilities give a lasting one.

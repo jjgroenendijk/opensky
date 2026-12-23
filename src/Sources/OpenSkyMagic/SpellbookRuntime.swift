@@ -107,18 +107,6 @@ public struct SpellbookRuntime: SpellbookAccess {
         }
     }
 
-    /// Grants the spells the player starts knowing, plus anything `additional`
-    /// names — which is where an actor's own `SPLO` list arrives.
-    ///
-    /// - Returns: how many were not already known.
-    @discardableResult
-    func grantStartSpells(
-        to holder: ActorValueHolder,
-        additional: [ReferenceKey] = []
-    ) -> Int {
-        grant(spells.playerStartSpells.map(\.key) + additional, to: holder)
-    }
-
     /// Teaches a whole list at once, in one write.
     ///
     /// - Returns: how many were not already known.

@@ -120,12 +120,6 @@ nonisolated public enum MagicCore {
             : "Dispelled \(removed) effect(s) on the player."
     }
 
-    static func startSpellsText(granted: Int, held: Int) -> String {
-        granted == 0
-            ? "Every start spell was already known."
-            : "Learned \(granted) start spell(s); \(held) ability effect(s) now running."
-    }
-
     static func readingText(_ reading: SpellTomeReading, book: String) -> String {
         if reading.alreadyRead {
             return "\(book) was already read."

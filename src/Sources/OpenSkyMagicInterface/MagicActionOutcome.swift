@@ -16,7 +16,6 @@ nonisolated public enum MagicEffectActionOutcome: Equatable, Sendable {
 nonisolated public enum CastingActionOutcome: Equatable, Sendable {
     case idle
     case unavailable
-    case learnedStartSpells(granted: Int, held: Int)
     case noTome
     case unresolvedTome(book: String, plugin: String)
     case readTome(SpellTomeReading, book: String)

@@ -87,6 +87,10 @@ public protocol MagicItemUsePort {
     func dispelEffects(on holder: ActorValueHolder, where predicate: (ActiveEffect) -> Bool) -> Int
     @discardableResult func consumeMagicItem(_ item: FormID) -> MagicEffectActionOutcome
     func grantAuthoredSpells(to holder: ActorValueHolder)
+    /// Gives the player of a new game the spell lists of its record and race.
+    func grantPlayerSpells()
+    /// Swaps the race's spells, powers, and abilities for those of the new race.
+    func changePlayerRace(from old: FormID, to new: FormID)
     func hasReadiedSpell(in hand: SpellHand) -> Bool
 }
 

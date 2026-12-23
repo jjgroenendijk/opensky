@@ -29,8 +29,9 @@ A known spell this load order cannot resolve stays known, so removing a plugin d
 The `SPCT` count before an actor's `SPLO` list is not read: counting the entries gives the same
 answer and cannot disagree with the file.
 
-The two start spells are named by editor ID and resolved through the load order. A load order with
-neither grants nothing.
+A new game writes the spells of the player's `NPC_` record and of its race into the spellbook. A
+race change removes the spells of the old race, except those that the `NPC_` record names too, and
+adds those of the new race.
 
 ## Reading a tome
 
@@ -155,10 +156,11 @@ Without a string table, the record's own enum names stay.
 
 ## Skill and cost
 
-An NPC pays `fMagicCasterSkillCostMult × (1 − (skill × fMagicCasterSkillCostBase)^fMagicSkillCostScale)`
-of the base cost. `Skyrim.esm` has no `fMagicCasterSkillCostBase` record, so the program default
-0.005 applies. At skill 0 an NPC pays half, and at skill 100 about 0.146. A staff takes its charge by
-the same formula, unless its enchantment has a manual cost.
+An NPC pays `fMagicCasterSkillCostMult × (1 − (skill ×
+fMagicCasterSkillCostBase)^fMagicSkillCostScale)` of the base cost. `Skyrim.esm` has no
+`fMagicCasterSkillCostBase` record, so the program default 0.005 applies. At skill 0 an NPC pays
+half, and at skill 100 about 0.146. A staff takes its charge by the same formula, unless its
+enchantment has a manual cost.
 
 `SpellCostSettings.skillShare` takes the skill of each effect's own school. An effect whose school
 is not a skill keeps its full cost.

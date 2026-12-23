@@ -67,11 +67,15 @@ nonisolated public struct ActorSpellBaselineResolver: Sendable {
     public func baseline(for base: FormID) -> ActorSpellBaseline {
         guard let resolved = attempt({ try templates.resolveSpells(base: base) })
         else { return .none }
-        let race = resolved.race.value.flatMap { races[$0.rawValue] }
         return ActorSpellBaseline(
             actorSpells: expand(resolved.spells.value, for: base),
-            raceSpells: expand(race?.spells ?? [], for: base)
+            raceSpells: resolved.race.value.map { raceSpells(of: $0, for: base) } ?? []
         )
+    }
+
+    /// The spells `race` gives to an actor of `base`, whatever race its record names.
+    func raceSpells(of race: FormID, for base: FormID) -> [FormID] {
+        expand(races[race.rawValue]?.spells ?? [], for: base)
     }
 
     /// `list` with every entry that names an LVSP replaced by the spells that
@@ -113,7 +117,8 @@ nonisolated public struct ActorSpellBaselineResolver: Sendable {
     ) -> ActorSpellBaseline {
         switch subject {
         case let .actor(base): rolling(roll).baseline(for: base)
-        case .player, .generated: .none
+        case .player: baseline(for: MenuRecordData.playerBase)
+        case .generated: .none
         }
     }
 }

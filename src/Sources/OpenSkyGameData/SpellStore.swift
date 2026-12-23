@@ -124,20 +124,6 @@ nonisolated public struct SpellStore: Sendable {
         records.values.filter { $0.recordType == "SPEL" }
     }
 
-    /// Editor IDs of the spells the player knows before learning anything: "You will
-    /// always know the spells Flames and Healing"
-    /// (<https://en.uesp.net/wiki/Skyrim:Spells>). Named, not derived: vanilla sets
-    /// SPIT "PC Start Spell" only on `PCHealRateCombat` (`CasterRealDataTests`) and
-    /// grants these from a quest script. Editor IDs, so a load order without them
-    /// grants nothing.
-    static let vanillaStartSpellEditorIDs = ["Flames", "Healing"]
-
-    /// The records `vanillaStartSpellEditorIDs` names that this load order
-    /// actually carries, in that order.
-    public var playerStartSpells: [ResolvedSpell] {
-        Self.vanillaStartSpellEditorIDs.compactMap { spell(editorID: $0) }
-    }
-
     var scrolls: [ResolvedSpell] {
         records.values.filter { $0.recordType == "SCRL" }
     }

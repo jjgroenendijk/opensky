@@ -31,6 +31,7 @@ public protocol MenuWorldNewGameHost: AnyObject, SendableMetatype {
     var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
+    var magic: any MagicPort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
     var messages: any MessageCoordinatorPort { get }
     var player: any PlayerPort { get }
@@ -183,6 +184,7 @@ struct NewGameSessionReset {
         game.messages.closeAll()
         teleports.endPlayerDeath()
         game.messages.reloadHelpRecords()
+        game.magic.itemUse.grantPlayerSpells()
         game.storyWorld.rerunSessionStart()
         game.saveGames.resetPlayTime()
         game.player.refreshBody()

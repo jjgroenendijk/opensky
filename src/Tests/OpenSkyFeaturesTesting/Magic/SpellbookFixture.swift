@@ -34,8 +34,7 @@ public enum SpellbookFixture {
         public static let dragonskin: UInt32 = 0x0240
         /// An ability with one timed entry and one zero-duration entry.
         public static let resistFire: UInt32 = 0x0250
-        /// Fire and forget, self, named `Flames` so the load-order lookup
-        /// `SpellStore.vanillaStartSpellEditorIDs` performs finds it.
+        /// Fire and forget, self, named `Flames`.
         public static let flames: UInt32 = 0x0260
         /// Fire and forget, aimed, one hostile fire entry with an area, plus a
         /// point entry: the shape of vanilla `Fireball`.
