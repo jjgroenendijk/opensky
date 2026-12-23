@@ -96,6 +96,22 @@ the list ends before the number is reached, the step fails.
 | On a living actor, worn | Only when killing is allowed. With pickpocketing allowed too, it sneaks and takes it |
 | A container of another faction | Needs pickpocketing or killing allowed. It walks there and takes it, without sneaking |
 
+The step goes to the next entry when it took the item, or when the entry cannot be used: the holder
+or the item is gone or disabled, or the count is 0. The step has no time limit and no count of tries.
+
+A fight for an item stops the steps of the package, at every process level. After the fight:
+
+- The step keeps the holder, the item, and the number still wanted. That the end of combat leaves
+  them as they are, and does not start the package again, is inferred.
+- When the holder is dead, the actor walks to the body and takes the item.
+- When the holder lives, and killing is allowed but not pickpocketing, the step orders the fight
+  again at each update in which it runs. So a new fight starts at the first update after combat.
+- When another package wins the pick, the step is lost, and a later run starts with the full number.
+  This is inferred too.
+
+A change of [process level](ai-process-levels.md#choosing-the-level) keeps the step. Items already
+taken still count, and most likely the step goes on at its present entry.
+
 Example: a cook wants 1 apple, and a barrel 400 units away holds 5. The list has the barrel once,
 with 5 apples. The cook walks into reach, plays the action, waits 1.0 s, and takes all 5.
 
