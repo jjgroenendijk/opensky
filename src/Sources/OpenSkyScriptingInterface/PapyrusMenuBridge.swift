@@ -39,8 +39,10 @@ public protocol PapyrusMenuBridge: AnyObject {
     /// The base record's own `GNAM` gift filter form list.
     func giftFilter(ofBase base: FormID) -> FormID?
     func name(of form: FormID) -> String?
-    /// Moves the player next to `target`, loading its cell when it is not loaded.
-    func movePlayer(to target: ReferenceKey)
+    /// Moves the player to `target` in the next frame, loading its cell when needed. The
+    /// offset follows the world axes. The player looks level, along the heading of `target`
+    /// with `matchesRotation` (docs/skyrim/scripting/papyrus-moveto.md#the-player).
+    func movePlayer(to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool)
     /// Opens the container menu on the actor's inventory, as a follower's trade does.
     func openInventory(of actor: ReferenceKey)
     func showTrainingMenu(trainer: ReferenceKey)

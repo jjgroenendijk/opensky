@@ -78,14 +78,13 @@ OpenSky plays the opening cart ride. The player sits in a cart, in cart mode.
 `debug quest MQ101 75` in the [agent control](../tools/agent-control.md) runs the stage that opens
 the race menu.
 
-`MoveTo` on the player ignores the offset and rotation arguments. A target outside the loaded cells
-is looked up in the worldspace records of `Skyrim.esm`, off the main actor, and its cell loads
-before the player is placed.
+`MoveTo` on the player stores the place of the target with the offset, and the next frame makes the
+move ([rules](../../skyrim/scripting/papyrus-moveto.md#the-player)). The place comes from the
+loaded cells or from the plugins' placements, and the cell of the target loads before the player
+is placed. A short move keeps the loaded cells and places the player at once.
 
-`MoveTo` on any other reference needs that reference and its target in the loaded cells. It
-stores the target's position plus the offsets, and the target's rotation unless
-`abMatchRotation` is false, as a transform change. The reference stays in the cell that owns
-its record, so it draws at the new place only while that cell is loaded.
+`MoveTo` on any other reference writes the position of the target plus the offsets as a transform
+change. When the target stands in another cell, the reference also gets that cell.
 
 The `MQ101` fragment calls were read with the PEX disassembler into
 `.logs/probe-mq101/functions.txt`.

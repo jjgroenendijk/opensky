@@ -1,6 +1,7 @@
 // The Game menu natives reach the menu bridge, and fail without one.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -94,9 +95,11 @@ final class FakeMenuBridge: PapyrusMenuBridge {
         names[form.rawValue]
     }
 
-    func movePlayer(to target: ReferenceKey) {
-        calls.append("move(\(target))")
+    func movePlayer(to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool) {
+        moves.append((target, offset, matchesRotation))
     }
+
+    var moves: [(target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool)] = []
 
     func openInventory(of actor: ReferenceKey) {
         calls.append("inventory(\(actor))")
@@ -290,6 +293,34 @@ struct PapyrusNativeMenusTests {
         #expect(PapyrusWorldFixture.isInvalidArguments(move(fixture.receiver, .float(.infinity))))
         let absent = fixture.handle(PapyrusNativeReferenceFixture.doorID)
         #expect(PapyrusWorldFixture.isInvalidArguments(move(absent, .float(0))))
+    }
+
+    @Test func moveToHandsTheOffsetAndTheRotationOfThePlayerOn() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let menus = FakeMenuBridge()
+        fixture.session.bridge.ports.menus = menus
+        var dismounted: [ReferenceKey] = []
+        fixture.session.bridge.natives.player.dismount = {
+            dismounted.append($0)
+            return true
+        }
+        let player = fixture.session.world.objectHandle(for: .player)
+        let move = { (arguments: [PapyrusValue]) in
+            fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+                "Actor", "MoveTo", receiver: player, arguments: [.object(fixture.receiver)] + arguments
+            ))
+        }
+        #expect(move([]) == .returned(.none))
+        #expect(move([.float(1), .float(2), .float(3), .boolean(false)]) == .returned(.none))
+        #expect(menus.moves.map(\.target) == [fixture.key, fixture.key])
+        #expect(menus.moves.map(\.offset) == [.zero, SIMD3(1, 2, 3)])
+        #expect(menus.moves.map(\.matchesRotation) == [true, false])
+        #expect(dismounted == [.player, .player])
+
+        // A dead player is not moved.
+        fixture.session.worldState.set(ActorDeathState(isDead: true), for: .player)
+        #expect(PapyrusWorldFixture.isInvalidArguments(move([])))
+        #expect(menus.moves.count == 2)
     }
 
     @Test func moveToSendsAnUnloadedReferenceIntoTheTargetCell() throws {

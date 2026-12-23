@@ -23,6 +23,7 @@ public import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 
 /// What `MenuWorldTeleportsAdapter` reads from the session.
 @MainActor
@@ -111,6 +112,46 @@ extension MenuWorldTeleportsAdapter {
         installStartTicker()
     }
 
+    /// `MoveTo` on the player: the call only stores the place. Without a `heading` the
+    /// player keeps the present one.
+    func movePlayerNextFrame(
+        to feet: SIMD3<Float>, in cell: CellSceneLocation, worldspace: String?, heading: Float?
+    ) {
+        let yaw = heading.map { CombatActorObservation.heading(fromYaw: $0) }
+            ?? game.gameSession?.freeFlyCamera.yaw ?? 0
+        state.scriptMove = (
+            SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: worldspace),
+            game.simulationClock.frame
+        )
+        installStartTicker()
+    }
+
+    /// Makes the move a script asked for in an earlier frame. Only a short one shows no
+    /// loading screen (docs/skyrim/scripting/papyrus-moveto.md#the-player).
+    func runScriptMove(from feet: SIMD3<Float>) {
+        guard let move = state.scriptMove, game.simulationClock.frame > move.frame else { return }
+        state.scriptMove = nil
+        let isShort = isShortMove(from: feet, to: move.place)
+        state.coverNextTeleport = !isShort
+        movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
+            try game.agentWorld.moveJob(to: move.place, isShort: isShort)
+        }
+    }
+
+    /// No world is loaded before the first move of a new game, so that move is never short.
+    private func isShortMove(from feet: SIMD3<Float>, to place: SavePlayerPlace) -> Bool {
+        guard state.newGameCoverSince == nil else { return false }
+        guard case .exterior = place.cell else {
+            return game.streamer.interiorScene?.location == place.cell
+        }
+        guard
+            game.streamer.interiorScene == nil,
+            place.worldspace == nil || place.worldspace == game.streamer.worldspaceEditorID
+        else { return false }
+        return simd_distance(SIMD2(feet.x, feet.y), SIMD2(place.feet.x, place.feet.y))
+            <= Self.shortMoveDistance
+    }
+
     /// One console-style change of a new game; a refusal shows as a notification.
     func run(_ command: AgentDebugCommand) {
         do {
@@ -131,10 +172,11 @@ extension MenuWorldTeleportsAdapter {
     private func installStartTicker() {
         guard !state.startTickerInstalled, let gameSession = game.gameSession else { return }
         state.startTickerInstalled = true
-        gameSession.frameSteps.register(.newGameTeleport) { [weak game, state] _ in
+        gameSession.frameSteps.register(.newGameTeleport) { [weak game, state] feet in
             guard let game else { return }
-            MenuWorldTeleportsAdapter(game: game, state: state)
-                .pollNewGameTeleport(now: state.now().timeIntervalSinceReferenceDate)
+            let teleports = MenuWorldTeleportsAdapter(game: game, state: state)
+            teleports.runScriptMove(from: feet)
+            teleports.pollNewGameTeleport(now: state.now().timeIntervalSinceReferenceDate)
         }
     }
 
@@ -211,6 +253,8 @@ extension MenuWorldTeleportsAdapter {
 
 extension MenuWorldTeleportsAdapter {
     static let newGameCoverLimitSeconds = 30.0
+    /// The farthest horizontal `MoveTo` in one worldspace without a loading screen.
+    static let shortMoveDistance: Float = 4096
     /// A stuck build must not trap the player behind the cover.
     static let arrivalCoverLimitSeconds = 90.0
 }

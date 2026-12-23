@@ -61,7 +61,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         resetNow(key, to: target)
     }
 
-    private func isDead(_ key: ReferenceKey) -> Bool {
+    func isDead(_ key: ReferenceKey) -> Bool {
         bridge.worldState.component(ActorDeathState.self, for: key)?.isDead
             ?? (bridge.ports.references?.referenceEntry(key: key)?.placedActor?.startsDead == true)
     }
