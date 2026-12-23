@@ -34,6 +34,8 @@ public protocol PapyrusMenuBridge: AnyObject {
     func shoutWordSlots() -> [ReferenceKey: [ReferenceKey?]]
     /// The base the leveled list chose for this placed actor.
     func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID?
+    /// The NPC a quest alias stores for this actor (docs/skyrim/quests/flags.md#alias-flags).
+    func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID?
     /// The `VTCK` voice type after template inheritance.
     func voiceType(ofBase base: FormID) -> FormID?
     /// The base record's own `GNAM` gift filter form list.

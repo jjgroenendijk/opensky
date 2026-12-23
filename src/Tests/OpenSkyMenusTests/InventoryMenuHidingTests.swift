@@ -88,4 +88,17 @@ struct InventoryMenuHidingTests {
         #expect(fields.first?["soulLVL"] == .string("Klein"))
         #expect(fields.last?["soulLVL"] == nil)
     }
+
+    @Test func aCopyWithItsOwnNameShowsIt() {
+        var quest = ItemCopy()
+        quest.questText = ItemQuestText(message: nil, quest: FormID(0x90), run: 1)
+        let row = InventoryMenuEntry(
+            item: FormID(0x12), name: "Dagger", count: 2, weight: 2, value: 10,
+            isEquipped: false, family: nil
+        )
+        var copies = InventoryMenuCopies()
+        copies.names = [row.item: [quest: "Rusty Dagger"]]
+        let rows = copies.rows(splitting: row, held: [quest, .plain])
+        #expect(Set(rows.map(\.name)) == ["Rusty Dagger", "Dagger"])
+    }
 }

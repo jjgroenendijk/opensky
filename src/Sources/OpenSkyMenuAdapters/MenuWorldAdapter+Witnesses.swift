@@ -131,6 +131,10 @@ extension MenuWorldAdapter {
         scriptMenus.leveledBase(of: actor, base: base)
     }
 
+    public func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID? {
+        scriptMenus.storedNPC(of: actor, base: base)
+    }
+
     public func recordShouts(ofBase base: FormID) -> [ReferenceKey] {
         scriptMenus.recordShouts(ofBase: base)
     }

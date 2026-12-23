@@ -120,7 +120,7 @@ extension QuestRuntime {
         let state = try changeAlias(aliasID, on: id) { state in
             reference.map { state.filling(aliasID, with: $0) } ?? state.clearing(aliasID)
         }
-        storeAliasText(aliasID, of: reference, on: id)
+        storeAliasText(aliasID, storedObject(of: reference), on: id)
         return state
     }
 
@@ -128,9 +128,11 @@ extension QuestRuntime {
     public func forceLocationAlias(
         _ aliasID: UInt32, to location: ResolvedFormID?, on id: FormID
     ) throws -> QuestAliasState {
-        try changeAlias(aliasID, on: id) { state in
+        let state = try changeAlias(aliasID, on: id) { state in
             location.map { state.fillingLocation(aliasID, with: $0) } ?? state.clearing(aliasID)
         }
+        storeAliasText(aliasID, location.flatMap { aliasLocationObject?($0) }, on: id)
+        return state
     }
 
     /// An empty table is stored as no component, like a stopped quest's.

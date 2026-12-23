@@ -34,22 +34,29 @@ extension MessageWorldAdapter {
             )
         }
 
-        /// A name whose `MESG` is gone is not shown, so the base name stays.
         func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
+            game.worldState.component(QuestDisplayName.self, for: reference)
+                .flatMap { text(of: $0, baseName: baseName) }
+        }
+
+        func messageName(_ message: FormID) -> String? {
             guard
-                let name = game.worldState.component(QuestDisplayName.self, for: reference),
-                let quest = game.menuRecords?.questStore?.quest(name.quest)
+                let key = game.scripts.bridge?.referenceKey(forFormID: message),
+                let record = presentation?.messages.record(key)
             else { return nil }
+            return JournalMenuModel.text(
+                record.record.name, kind: .strings,
+                strings: game.journal.strings?.scoped(to: record.sourcePlugin)
+            )
+        }
+
+        /// A name whose `MESG` is gone is not shown, so the base name stays.
+        func text(of name: QuestDisplayName, baseName: String) -> String? {
+            guard let quest = game.menuRecords?.questStore?.quest(name.quest) else { return nil }
             var message: String?
             if let id = name.message {
-                guard
-                    let key = game.scripts.bridge?.referenceKey(forFormID: id),
-                    let record = presentation?.messages.record(key)
-                else { return nil }
-                message = JournalMenuModel.text(
-                    record.record.name, kind: .strings,
-                    strings: game.journal.strings?.scoped(to: record.sourcePlugin)
-                )
+                guard let text = messageName(id) else { return nil }
+                message = text
             }
             let naming = game.journalMenu.currentAliasNaming ?? .none
             return naming.displayText(message: message, baseName: baseName, in: quest)

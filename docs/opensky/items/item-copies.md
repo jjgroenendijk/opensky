@@ -20,7 +20,7 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 | Made enchantment | [Enchanting](enchanting.md) | Item enchantments |
 | Custom name | The enchanter's name field | The inventory rows and the item card |
 | Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
-| Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book |
+| Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book, and the copy's name |
 | Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference; a theft; a drop by a trespasser | The stolen mark of a row, the vendor's refusal, an arrest, and the pick-up of a dropped copy |
 | Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it |
 | Chosen mark | A menu row action | The order below |
@@ -95,3 +95,8 @@ lists show one row per kind of copy (two copies that differ only in their refere
 best first, with the copy's name and value. The best copy's row holds the equipped mark. An action
 on a row acts on that row's copy: OpenSky marks the copy chosen, so an equip wears it, and a move
 takes that copy first. The mark leaves the copy when it moves.
+
+`InventoryItemCards.shownName` builds the name of one copy: the quest's name, else a custom name,
+else the record's name, and then the quality word of a tempered copy, such as "Iron Sword (Fine)".
+The menus take it as a `naming` argument, so the rows and the card always agree. The enchanter's
+list shows the name of the best copy. The prompt of a lying item uses the same rules.

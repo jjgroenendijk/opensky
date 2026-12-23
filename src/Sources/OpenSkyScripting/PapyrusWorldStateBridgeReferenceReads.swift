@@ -37,7 +37,11 @@ extension PapyrusWorldStateBridge.ReferenceReads {
     }
 
     public func baseObject(of key: ReferenceKey) -> FormID? {
-        guard let entry = bridge.ports.references?.referenceEntry(key: key) else { return nil }
+        guard
+            let references = bridge.ports.references,
+            let entry = references.referenceEntry(key: key)
+            ?? references.pluginPlacement(of: key)?.entry
+        else { return nil }
         return entry.placedReference?.base ?? entry.placedActor?.base
     }
 

@@ -107,4 +107,13 @@ struct MagicWorldFactsTests {
         #expect(call?.key == Self.actor)
         #expect(call?.value == 0.8)
     }
+
+    @Test func theEnchanterNamesTheBestCarriedCopy() {
+        let cards = FakeInventoryItemCardsPort()
+        cards.shownNameResult = "Iron Sword (Fine)"
+        host.fakeInventory.itemCards = cards
+        #expect(adapter.carriedName(FormID(0x30)) == "Iron Sword (Fine)")
+        #expect(cards.shownNameCalls.map(\.item) == [FormID(0x30)])
+        #expect(cards.shownNameCalls.map(\.copy) == [.plain])
+    }
 }

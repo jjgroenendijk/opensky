@@ -40,7 +40,24 @@ nonisolated extension QuestAliasNaming {
         return .text(text.prefix(1).uppercased() + text.dropFirst())
     }
 
+    /// Without a qualifier, an alias with an `ALDN` shows its display name, also when it
+    /// stored nothing.
     private func aliasText(name: Substring, subtag: String, in quest: Quest) -> TagResult {
+        if
+            subtag.isEmpty, name.lowercased() != "player",
+            let alias = quest.aliases.first(where: { $0.name?.lowercased() == name.lowercased() }),
+            let message = alias.displayName.flatMap({ displayMessage(quest.formID, $0) })
+        {
+            // A display name that names an alias with a display name ends here.
+            var inner = self
+            inner.displayMessage = { _, _ in nil }
+            return .text(inner.displayText(
+                message: message,
+                baseName: self.name(ofAlias: alias.id, in: quest.formID)
+                    ?? replacementTexts[.invalidTag],
+                in: quest
+            ))
+        }
         guard let fill = fill(named: name.lowercased(), in: quest) else { return .missing }
         switch subtag {
         case "shortname":
@@ -117,6 +134,9 @@ nonisolated extension QuestAliasNaming {
     }
 
     private func fill(named wanted: String, in quest: Quest) -> AliasFill? {
+        if wanted == "player", let player {
+            return player
+        }
         if let alias = quest.aliases.first(where: { $0.name?.lowercased() == wanted }) {
             return name(ofAlias: alias.id, in: quest.formID).map {
                 AliasFill(
@@ -126,7 +146,7 @@ nonisolated extension QuestAliasNaming {
                 )
             }
         }
-        return wanted == "player" ? player : nil
+        return nil
     }
 }
 

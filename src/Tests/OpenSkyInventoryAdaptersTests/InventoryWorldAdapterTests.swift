@@ -11,6 +11,7 @@ import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMenusInterface
 import OpenSkyProgressionInterface
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -284,5 +285,13 @@ struct InventoryWorldAdapterTests {
             adapter.interactions, on: interactions
         )
         #expect(interactions.registeredPhases == [.worldItems])
+    }
+
+    @Test func aCopysQuestNameComesFromTheMessages() {
+        host.fakeMessageWorld.textResult = "Old Cup"
+        let text = ItemQuestText(message: FormID(0x50), quest: FormID(0x90), run: 2)
+        #expect(adapter.questName(text, baseName: "Cup") == "Old Cup")
+        #expect(host.fakeMessageWorld.textCalls.map(\.baseName) == ["Cup"])
+        #expect(host.fakeMessageWorld.textCalls.map(\.name.quest) == [FormID(0x90)])
     }
 }

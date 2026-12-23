@@ -2,6 +2,7 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkyMenusInterface
+public import OpenSkyQuestsInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `MessageWorldPort`.
@@ -13,6 +14,10 @@ nonisolated public final class FakeMessageWorldPort: MessageWorldPort {
     public var messageKeyResult: ReferenceKey?
     public var questDisplayNameCalls: [(reference: ReferenceKey, baseName: String)] = []
     public var questDisplayNameResult: String?
+    public var textCalls: [(name: QuestDisplayName, baseName: String)] = []
+    public var textResult: String?
+    public var displayMessageCalls: [(message: FormID, quest: FormID)] = []
+    public var displayMessageResult: String?
 
     public init() {}
 }
@@ -31,5 +36,15 @@ nonisolated extension FakeMessageWorldPort {
     public func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
         questDisplayNameCalls.append((reference: reference, baseName: baseName))
         return questDisplayNameResult
+    }
+
+    public func text(of name: QuestDisplayName, baseName: String) -> String? {
+        textCalls.append((name: name, baseName: baseName))
+        return textResult
+    }
+
+    public func displayMessage(_ message: FormID, of quest: FormID) -> String? {
+        displayMessageCalls.append((message: message, quest: quest))
+        return displayMessageResult
     }
 }

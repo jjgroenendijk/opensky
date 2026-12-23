@@ -58,7 +58,7 @@ extension StoryWorldAdapter {
         QuestAccessBuilder.questAccess(of: self, store: store, quests: quests, locations: locations)
     }
 
-    /// The base of a reference, with a leveled actor resolved to the base it rolled.
+    /// What a "stores text" alias stores for a reference.
     func aliasBaseObject(of key: ReferenceKey) -> FormID? {
         QuestAccessBuilder(owner: self).aliasBaseObject(of: key)
     }
@@ -245,7 +245,7 @@ extension StoryWorldAdapter {
                 var search = owner?.questReferenceSearch()
                 search?.persistent = persistent
                 if let locations, var limited = search {
-                    StoryWorldAdapter.SearchedCells.limit(
+                    SearchedCells.limit(
                         &limited, locations: locations,
                         residentWorldspace: owner?.socialSearch.game.streamer.residentWorldspace,
                         persistentWorlds: worlds
@@ -275,6 +275,9 @@ extension StoryWorldAdapter {
             runtime.aliasDataChanged = { [weak owner] changes in
                 owner?.giveAliasData(changes)
             }
+            runtime.aliasLocationObject = { [weak owner] location in
+                owner?.game.scripts.bridge?.localFormID(of: ReferenceKey(resolved: location))
+            }
             runtime.aliasBaseObject = { [weak owner] key in
                 owner?.aliasBaseObject(of: key)
             }
@@ -288,12 +291,13 @@ extension StoryWorldAdapter {
             return runtime
         }
 
-        /// The base of a reference, with a leveled actor resolved to the base it rolled.
+        /// The base of a reference, with a leveled actor resolved to the NPC that owns its name.
         func aliasBaseObject(of key: ReferenceKey) -> FormID? {
             guard key != .player else { return MenuRecordData.playerBase }
             let bridge = owner.game.scripts.bridge
             guard let base = bridge?.baseObject(of: key) else { return nil }
-            return bridge?.menus?.leveledBase(of: key, base: base) ?? base
+            guard let menus = bridge?.menus else { return base }
+            return menus.storedNPC(of: key, base: base)
         }
     }
 }

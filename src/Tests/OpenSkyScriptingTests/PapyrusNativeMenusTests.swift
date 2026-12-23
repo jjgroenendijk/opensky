@@ -95,11 +95,21 @@ final class FakeMenuBridge: PapyrusMenuBridge {
         names[form.rawValue]
     }
 
-    func movePlayer(to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool) {
-        moves.append((target, offset, matchesRotation))
+    func storedNPC(of _: ReferenceKey, base: FormID) -> FormID? {
+        base
     }
 
-    var moves: [(target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool)] = []
+    func movePlayer(to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool) {
+        moves.append(Move(target: target, offset: offset, matchesRotation: matchesRotation))
+    }
+
+    struct Move {
+        let target: ReferenceKey
+        let offset: SIMD3<Float>
+        let matchesRotation: Bool
+    }
+
+    var moves: [Move] = []
 
     func openInventory(of actor: ReferenceKey) {
         calls.append("inventory(\(actor))")
@@ -307,7 +317,8 @@ struct PapyrusNativeMenusTests {
         let player = fixture.session.world.objectHandle(for: .player)
         let move = { (arguments: [PapyrusValue]) in
             fixture.registry.invoke(PapyrusWorldFixture.methodCall(
-                "Actor", "MoveTo", receiver: player, arguments: [.object(fixture.receiver)] + arguments
+                "Actor", "MoveTo", receiver: player,
+                arguments: [.object(fixture.receiver)] + arguments
             ))
         }
         #expect(move([]) == .returned(.none))

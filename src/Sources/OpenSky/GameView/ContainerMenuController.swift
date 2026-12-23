@@ -376,18 +376,19 @@ extension ContainerMenuTransfers {
             owner.model = .empty
             return
         }
+        let cards = owner.game.inventory.itemCards
+        let naming: InventoryCopyNaming = { cards.shownName(of: $0, copy: $1) }
         var refreshed = ContainerMenuModel.build(
             container: (container, owner.containerName ?? "Container"),
             mode: owner.mode,
             pricing: owner.game.inventory.containerTrade.barterPricing(with: owner.merchant),
             runtime: inventory,
-            categories: InventoryMenuCategory.tabs(texts: owner.game.inventory.itemCards.menuTexts)
+            categories: InventoryMenuCategory.tabs(texts: cards.menuTexts), naming: naming
         )
         if let own = owner.vendorOwnStock {
             let ownModel = InventoryMenuModel.build(
                 holder: own, runtime: inventory,
-                categories: InventoryMenuCategory
-                    .tabs(texts: owner.game.inventory.itemCards.menuTexts)
+                categories: InventoryMenuCategory.tabs(texts: cards.menuTexts), naming: naming
             )
             refreshed.container = refreshed.container.adding(ownModel.unworn)
         }

@@ -463,6 +463,9 @@ extension InventoryCoordinatorTests {
         var actorValues: [Int32: Float] = [:]
         var holderPlacements: [ReferenceKey: DropPlacement] = [:]
         var itemSounds: [FormID] = []
+        private(set) var sold: [FormID] = []
+        /// The name each quest gives a copy, with the record's name after it.
+        var questNames: [FormID: String] = [:]
         var bounty: Int32 = 0
         var gameDaysPassed: Float?
         var caughtDays: [ReferenceKey: Float] = [:]
@@ -476,6 +479,14 @@ extension InventoryCoordinatorTests {
 
         /// Holding this key frees the quest items for it.
         var questTarget: ReferenceKey?
+
+        func noteItemSold(_ item: FormID) {
+            sold.append(item)
+        }
+
+        func questName(_ text: ItemQuestText, baseName: String) -> String? {
+            questNames[text.quest].map { "\($0) \(baseName)" }
+        }
 
         func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID> {
             if let target, target == questTarget {

@@ -38,6 +38,21 @@ extension InventoryCoordinator.ItemCards {
         return card
     }
 
+    /// See docs/skyrim/ui/journal.md#display-names.
+    public func shownName(of item: FormID, copy: ItemCopy) -> String {
+        let own = coordinator.name(of: item)
+        let name = copy.questText.flatMap { coordinator.world.questName($0, baseName: own) }
+            ?? copy.name ?? own
+        return tempered(name, item: item, level: copy.level)
+    }
+
+    /// `name (Fine)` for a tempered copy.
+    func tempered(_ name: String, item: FormID, level: Int32) -> String {
+        guard level > 0 else { return name }
+        let isWeapon = coordinator.runtime?.inventory.baselines.items.weapon(item) != nil
+        return "\(name) (\(coordinator.texts.tempering.name(level: level, isWeapon: isWeapon)))"
+    }
+
     private func effectLines(of item: FormID, items: ItemDefinitionStore) -> [String] {
         if let ingredient = items.ingredients[item.rawValue] {
             let knowledge = coordinator.alchemyLab.ingredientKnowledge

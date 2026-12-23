@@ -70,13 +70,13 @@ struct StoryAliasDataTests {
         #expect(items.scriptAddItemCalls.isEmpty)
     }
 
-    /// A stored alias object is the reference's base, a leveled actor's rolled base, or the
-    /// player's own base.
+    /// A stored alias object is the reference's base, the NPC that owns a leveled actor's
+    /// name, or the player's own base.
     @Test func anAliasStoresTheBaseObjectOfItsReference() {
         bridge.baseObjectResult = FormID(0x40)
         #expect(adapter.aliasBaseObject(of: Self.reference) == FormID(0x40))
         let menus = FakeMenuWorldPort()
-        menus.leveledBaseResult = FormID(0x41)
+        menus.storedNPCResult = FormID(0x41)
         bridge.menus = menus
         #expect(adapter.aliasBaseObject(of: Self.reference) == FormID(0x41))
         #expect(adapter.aliasBaseObject(of: .player) == FormID(0x7))

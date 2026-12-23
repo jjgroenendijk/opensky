@@ -22,7 +22,7 @@ extension InventoryCoordinator.CraftingBench {
             isPlayerSneaking: coordinator.world.isPlayerSneaking,
             isOpen: coordinator.runtime?.isOpen(interaction) ?? false,
             ownerName: coordinator.world.shownOwner(of: interaction),
-            displayName: coordinator.world.questDisplayName(of: interaction)
+            displayName: temperedName(of: interaction)
         )
         let verb = ActivationPrompt.labelled(
             interaction,
@@ -35,6 +35,17 @@ extension InventoryCoordinator.CraftingBench {
             return labelled
         }
         return labelled.relabelled(label)
+    }
+
+    /// A lying item's quest name, with the quality word when it is tempered; nil when
+    /// it shows its own name.
+    private func temperedName(of interaction: PlacedInteraction) -> String? {
+        let name = coordinator.world.questDisplayName(of: interaction)
+        let level = coordinator.runtime?.temperLevel(of: interaction) ?? 0
+        guard level > 0 else { return name }
+        return coordinator.itemCards.tempered(
+            name ?? interaction.name, item: interaction.base, level: level
+        )
     }
 
     /// Refreshes the prompt, which now reads as harvested.

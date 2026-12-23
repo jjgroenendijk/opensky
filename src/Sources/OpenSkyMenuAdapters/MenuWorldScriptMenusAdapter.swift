@@ -150,10 +150,24 @@ extension MenuWorldScriptMenusAdapter {
     }
 
     public func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID? {
-        guard let templates = game.menuRecords?.actorValueBaselines?.resolver?.templates
+        guard let templates = rolledTemplates(of: actor, base: base) else { return base }
+        return templates.leveledBase(of: base)
+    }
+
+    /// Nil only for an actor whose template chain ends at nothing.
+    public func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID? {
+        guard
+            let templates = rolledTemplates(of: actor, base: base),
+            templates.actors[base.rawValue] != nil
         else { return base }
+        return templates.storedNPC(of: base)
+    }
+
+    private func rolledTemplates(of actor: ReferenceKey, base: FormID) -> ActorTemplateResolver? {
+        guard let templates = game.menuRecords?.actorValueBaselines?.resolver?.templates
+        else { return nil }
         let roll = game.worldState.leveledRoll(of: actor, base: base, with: templates.leveling)
-        return templates.rolling(roll).leveledBase(of: base)
+        return templates.rolling(roll)
     }
 
     public func recordShouts(ofBase base: FormID) -> [ReferenceKey] {
@@ -191,7 +205,20 @@ extension MenuWorldScriptMenusAdapter {
         if form == MenuRecordData.playerBase {
             return skillsRace.playerIdentity?.name
         }
-        return game.mapWorld.text(skillsRace.identityRecords?.name(of: form))
+        if let name = game.mapWorld.text(skillsRace.identityRecords?.name(of: form)) {
+            return name
+        }
+        if let item = game.inventory.runtime?.inventory.baselines.items.definition(form) {
+            return game.mapWorld.text(item.name)
+        }
+        guard
+            let key = game.scripts.bridge?.referenceKey(forFormID: form),
+            case let .plugin(plugin, objectID) = key
+        else { return nil }
+        let location = ResolvedFormID(plugin: plugin, objectID: objectID)
+        return game.mapWorld.text(
+            game.menuRecords?.locationStore?.location(location)?.location.name
+        )
     }
 
     public func movePlayer(

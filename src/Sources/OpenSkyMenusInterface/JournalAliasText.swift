@@ -25,6 +25,8 @@ nonisolated public struct QuestAliasNaming: Sendable {
     public var shortName: @Sendable (FormID, UInt32) -> String? = { _, _ in nil }
     /// The race name of what fills one alias, for `<Alias.Race=...>`.
     public var raceName: @Sendable (FormID, UInt32) -> String? = { _, _ in nil }
+    /// The `FULL` of the `MESG` an alias of this quest has as its display name (`ALDN`).
+    public var displayMessage: @Sendable (FormID, FormID) -> String? = { _, _ in nil }
     /// `<Alias=Player>` works in a quest with no `Player` alias.
     public var player: AliasFill?
     public var pronouns = GameSettingTexts<PronounText>.vanilla

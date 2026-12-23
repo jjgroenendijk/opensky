@@ -20,7 +20,7 @@ extension MagicCoordinator.Enchanter {
         let carried = Set(inventory.inventory(of: .player).stacks.map(\.item))
             .sorted { $0.rawValue < $1.rawValue }
         for item in carried {
-            let entry = EnchanterItem(id: item, name: coordinator.world.itemName(item))
+            let entry = EnchanterItem(id: item, name: coordinator.world.carriedName(item))
             if let profile = coordinator.weaponEnchantments.enchantmentProfile(of: item) {
                 if
                     !profile.isStaff, let base = records.rootBase(of: profile),

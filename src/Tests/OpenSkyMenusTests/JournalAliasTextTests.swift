@@ -48,6 +48,31 @@ struct JournalAliasTextTests {
         )
     }
 
+    /// The display name may hold other tags, and shows also when the alias stored nothing.
+    @Test
+    func anAliasWithADisplayNameShowsItsMessage() throws {
+        let quest = try QuestFixture.quest(
+            fields: QuestFixture.editorID("MGRArniel01") + QuestFixture.general(type: 2)
+                + QuestFixture.marker("ANAM")
+                + QuestFixture.alias(id: 0, name: "ArnielGane")
+                + QuestFixture.alias(id: 1, name: "Cog", extras: QuestFixture.word("ALDN", 0x50))
+                + QuestFixture.alias(
+                    id: 0, name: "Key", extras: QuestFixture.word("ALDN", 0x51)
+                )
+        )
+        var naming = naming
+        naming.displayMessage = { _, message in
+            [FormID(0x50): "<BaseName> of <Alias=ArnielGane>", FormID(0x51): "Old <BaseName>"][
+                message
+            ]
+        }
+        #expect(naming.substituting("<Alias=Key>", in: quest) == "Old Arniel Gane")
+        #expect(naming.substituting("<Alias=Cog>", in: quest) == "[...] of Arniel Gane")
+        #expect(naming.substituting("<Alias.ShortName=Key>", in: quest) == "Arniel Gane")
+        naming.displayMessage = { _, _ in nil }
+        #expect(naming.substituting("<Alias=Key>", in: quest) == "Arniel Gane")
+    }
+
     /// An alias with no fill shows `sInvalidTagString`, as the game does. Naming with
     /// no session behind it leaves the tag as written.
     @Test
@@ -91,8 +116,8 @@ struct JournalAliasTextTests {
         )
         #expect(naming.substituting("<Global.Timer=Timer>", in: quest) == "30 Minutes")
         #expect(naming.substituting("<Global=Missing>", in: quest) == "[...]")
-        #expect(naming.substituting("<Global.Odd=Price>", in: quest) == "")
-        #expect(naming.substituting("<Global.Time=Timer>", in: quest) == "")
+        #expect(naming.substituting("<Global.Odd=Price>", in: quest).isEmpty)
+        #expect(naming.substituting("<Global.Time=Timer>", in: quest).isEmpty)
     }
 
     @Test

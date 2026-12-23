@@ -33,6 +33,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuScreens = FakeMenuScreensPort()
     let fakeMessages = FakeMessageCoordinatorPort()
+    let fakeMessageWorld = FakeMessageWorldPort()
     let fakeMountWorld = FakeMountWorldPort()
     let fakePackages = FakePackagePort()
     let fakePerception = FakePerceptionPort()
@@ -126,6 +127,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var mountWorld: any MountWorldPort {
         fakeMountWorld
+    }
+
+    var messageWorld: any MessageWorldPort {
+        fakeMessageWorld
     }
 
     var messages: any MessageCoordinatorPort {

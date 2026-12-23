@@ -93,6 +93,11 @@ extension MagicWorldFactsAdapter {
         game.inventory.name(of: item)
     }
 
+    public func carriedName(_ item: FormID) -> String {
+        let copy = game.inventory.runtime?.inventory.copies(of: item, in: .player).first
+        return game.inventory.itemCards.shownName(of: item, copy: copy ?? .plain)
+    }
+
     public func conditionText(
         of function: UInt16,
         parameter: UInt32,

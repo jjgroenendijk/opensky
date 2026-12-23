@@ -36,6 +36,8 @@ public struct QuestRuntime: QuestAccess {
     /// The base object of a reference, a leveled actor resolved to its real base. Nil
     /// stores no alias text.
     public var aliasBaseObject: (@MainActor (ReferenceKey) -> FormID?)?
+    /// The load-order FormID of the location a "stores text" alias stores.
+    public var aliasLocationObject: (@MainActor (ResolvedFormID) -> FormID?)?
     /// Copies of this runtime share it, so a run fills once whichever copy asks.
     let aliasFills = QuestAliasFillMemo()
 
