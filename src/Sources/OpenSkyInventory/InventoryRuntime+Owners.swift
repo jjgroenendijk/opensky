@@ -82,7 +82,27 @@ extension InventoryRuntime {
         return StolenSplit(clean: count - foreign - unnamed, stolen: foreign + unnamed)
     }
 
-    /// The copies a use or a seizure takes: stolen ones before honest ones.
+    /// The copies a recipe or a brew uses up: plain ones first, then ones with extra data,
+    /// and a worn copy only when no other is left.
+    func plainCopiesFirst(
+        _ count: Int32, of item: FormID, in holder: InventoryHolder
+    ) -> [ItemCopy] {
+        // The best copy is the worn one.
+        let held = copies(of: item, in: holder)
+        let worn = wornCount(of: item, on: holder)
+        let free = held.dropFirst(worn).reversed()
+        let ordered = free.filter(\.unchosen.isPlain) + free.filter { !$0.unchosen.isPlain }
+            + held.prefix(worn).reversed()
+        return ordered.prefix(Int(max(0, count))).map(\.unchosen)
+    }
+
+    private func wornCount(of item: FormID, on holder: InventoryHolder) -> Int {
+        let state = inventory(of: holder)
+        guard state.equipped.contains(item) else { return 0 }
+        return state.leftHand?.item == item && state.leftHand?.paired == true ? 2 : 1
+    }
+
+    /// The copies a seizure takes: stolen ones before honest ones.
     func stolenCopiesFirst(
         _ count: Int32, of item: FormID, in holder: InventoryHolder
     ) -> [ItemCopy] {

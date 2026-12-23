@@ -105,8 +105,6 @@ marks the item.
 OpenSky starts the favour test from the stolen value for a theft, and from the bounty the crime
 would cost for every other kind. A werewolf change takes no favour test.
 
-Spending the stolen copies first in crafting keeps the honest ones.
-
 The gold owed, the counts, and the stolen mark on goods are on the
 [bounty ledger](bounty-ledger.md) page.
 

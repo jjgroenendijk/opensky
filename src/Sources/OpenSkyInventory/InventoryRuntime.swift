@@ -136,8 +136,8 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     }
 
     /// Removes `consumed` and adds `produced` on one holder in one write, so a
-    /// craft or a harvest is all or nothing. `usingUp` spends stolen copies
-    /// first, so a craft clears the stolen mark of what it uses.
+    /// craft or a harvest is all or nothing. `usingUp` spends plain copies first
+    /// (docs/skyrim/items/alchemy.md#the-order-of-a-brew).
     /// - Throws: the inventory arithmetic errors; nothing is written then.
     @discardableResult
     public func apply(
@@ -150,15 +150,13 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
         var updated = before
         let used = consumed.map { stack in
             usingUp
-                ? stolenCopiesFirst(stack.count, of: stack.item, in: holder)
+                ? plainCopiesFirst(stack.count, of: stack.item, in: holder)
                 : leavingCopies(stack.count, of: stack.item, in: holder)
         }
         for (stack, copies) in zip(consumed, used) {
             updated = try updated.removing(
                 stack.item, count: stack.count, owner: holder.key,
-                split: usingUp
-                    ? before.split(taking: stack.count, of: stack.item, stolenFirst: true)
-                    : split(of: copies, stack.item, in: holder, state: before)
+                split: split(of: copies, stack.item, in: holder, state: before)
             )
         }
         for stack in produced {
