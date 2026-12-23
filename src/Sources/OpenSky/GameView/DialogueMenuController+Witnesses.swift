@@ -18,7 +18,7 @@ import OpenSkyWorldState
 
 /// Witnesses that forward to the narrow parts of `DialogueMenuController`.
 extension DialogueMenuController {
-    func close() {
-        speech.close()
+    func close(_ close: ConversationClose) {
+        speech.close(close)
     }
 }

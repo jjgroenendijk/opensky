@@ -58,6 +58,8 @@ final class DialogueMenuController {
     var model: OpenSkyMenus.DialogueMenuModel = .empty
     var isOpen = false
     private(set) var held: HeldConversation?
+    /// The parting line that waits for the end of the speaker's last line.
+    var pendingFarewell: (info: FormID, speaker: ReferenceKey)?
     let movie: MenuMovieSession
 
     let speechHost: any DialogueMenuSpeechHost
@@ -133,15 +135,7 @@ final class DialogueMenuController {
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
         if case .button(.cancel) = event {
-            let walkAway = model.state == .topicList
-                ? model.speakerKey.flatMap { speaker in
-                    dialogue.walkAway(speaker: speaker).map { ($0, speaker) }
-                }
-                : nil
-            close()
-            if let (info, speaker) = walkAway {
-                game.storyWorld.say(info, speaker: speaker)
-            }
+            speech.close(.leaving)
             return
         }
         if let renderer = movie.loadedRenderer {
@@ -193,8 +187,12 @@ extension DialogueMenuController {}
 
 extension DialogueMenuController {
     func tick(now: Double) {
-        guard isOpen else { return }
+        guard isOpen else {
+            speech.sayPendingFarewell()
+            return
+        }
         movie.advance(now: now)
+        speech.watchCountdown()
     }
 }
 

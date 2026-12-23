@@ -220,7 +220,6 @@ values](rendering/unverified-values.md).
 | Auto-Move end | Pressing Auto-Move again, Forward, or Back ends it | [control map](../skyrim/formats/controlmap.md#the-controls-list) |
 | Mouse button art | Mouse button `n` (0 the left) shows `Mouse<n+1>` | [control map](../skyrim/formats/controlmap.md#the-controls-list) |
 | Inventory menu callbacks | Two not confirmed | [inventory menu](ui/inventory-menu.md) |
-| Topic row prompt of a shared `INFO` | Own `RNAM`, else the shared target's | [dialogue](dialogue/runtime.md) |
 | Follower place after a load door | 64 units apart beside the player | [follower commands](ai/follower-commands.md#load-doors) |
 | External alias and the dead and disabled flags | "Allow Dead" and "Allow Disabled" do not apply | [quest state](quests/state.md#what-does-not-fill-yet) |
 | Projectile model facing and lights | `PROJ` model +Y along the velocity; flight light at full colour; muzzle flash light fades linearly over the flash duration | [spell delivery](magic/spell-delivery.md#what-a-projectile-shows) |

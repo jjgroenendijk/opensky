@@ -79,8 +79,10 @@ extension DialogueWorldAdapter {
         let actor = hosts.actorWorld.combatActor(key: speaker)
         let gone = actor == nil && residentSpeaker == speaker
         residentSpeaker = actor == nil ? nil : speaker
-        if moved || gone || actor?.isDead == true {
-            menu.close()
+        if gone || actor?.isDead == true {
+            menu.close(.dismissed)
+        } else if moved {
+            menu.close(.leaving)
         }
     }
 

@@ -87,13 +87,13 @@ struct DialogueCoordinatorTests {
     /// greets again and restarts the timer.
     @Test func talkingAgainResumesWhileTheGreetingTimerRuns() throws {
         let coordinator = try coordinator(world: world())
-        coordinator.advanceDialogueMode(now: 10)
+        _ = coordinator.advanceDialogueMode(now: 10)
         #expect(!coordinator.resumesConversation(with: speaker))
         #expect(coordinator.greetingMemory.openings[speaker]?.info?.rawValue
             == DialogueRuntimeFixture.greetingInfo)
-        coordinator.advanceDialogueMode(now: 14)
+        _ = coordinator.advanceDialogueMode(now: 14)
         #expect(coordinator.resumesConversation(with: speaker))
-        coordinator.advanceDialogueMode(now: 16)
+        _ = coordinator.advanceDialogueMode(now: 16)
         #expect(!coordinator.resumesConversation(with: speaker))
         #expect(coordinator.resumesConversation(with: speaker))
     }
@@ -106,13 +106,13 @@ struct DialogueCoordinatorTests {
         let opened = try #require(coordinator.begin(with: speaker))
         #expect(opened.context.dialogue.isInDialogueWithPlayer(speaker))
         #expect(coordinator.dialogueMode.countdown(of: speaker) == 60)
-        coordinator.endConversation()
+        #expect(coordinator.closeConversation(.goodbye) == nil)
         #expect(coordinator.dialogueMode.playerCountdown == 0)
-        coordinator.advanceDialogueMode(now: 100)
-        coordinator.advanceDialogueMode(now: 130)
+        _ = coordinator.advanceDialogueMode(now: 100)
+        _ = coordinator.advanceDialogueMode(now: 130)
         let waiting = try #require(coordinator.runtime)
         #expect(waiting.context.dialogue.isInDialogueWithPlayer(speaker))
-        coordinator.advanceDialogueMode(now: 161)
+        _ = coordinator.advanceDialogueMode(now: 161)
         let closed = try #require(coordinator.runtime)
         #expect(!closed.context.dialogue.isInDialogueWithPlayer(speaker))
     }
@@ -178,7 +178,7 @@ struct DialogueCoordinatorTests {
         _ = coordinator.begin(with: speaker)
         _ = coordinator.choose(FormID(DialogueRuntimeFixture.urgentFirstInfo), speaker: speaker)
         world.quests = QuestResolution(defaults: .empty)
-        #expect(coordinator.finishResponse(speaker: speaker) == .close)
+        #expect(coordinator.finishResponse(speaker: speaker) == .close(.leaving))
     }
 
     @Test func anUnknownResponseIsRefusedWithItsFormID() throws {

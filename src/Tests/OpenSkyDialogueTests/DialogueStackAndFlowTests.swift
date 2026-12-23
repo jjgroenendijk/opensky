@@ -103,9 +103,55 @@ struct DialogueStackAndFlowTests {
         for _ in 0 ..< 4 {
             let offer = try #require(offer(runtime, speaker: speaker))
             said.append(offer.info.rawValue)
-            try runtime.choose(offer.info, speaker: speaker)
+            try runtime.chooseInMenu(offer.info, speaker: speaker)
         }
         #expect(said == [0x200, 0x201, 0x202, 0x200])
+    }
+
+    /// Scenes, hellos, and scripts read the marks and set none, so a line can come twice.
+    @Test func aChoiceOutsideTheMenuMarksNothing() throws {
+        let runtime = try roundRuntime(firstFlags: Self.random)
+        for _ in 0 ..< 2 {
+            let offer = try #require(offer(runtime, speaker: speaker))
+            #expect(offer.info.rawValue == 0x200)
+            try runtime.choose(offer.info, speaker: speaker)
+        }
+    }
+
+    /// The flag bit `0x8000` sets a line aside until the first round ends.
+    @Test func aLineCanStartAsMarked() throws {
+        let runtime = try roundRuntime(firstFlags: Self.random | 0x8000)
+        var said: [UInt32] = []
+        for _ in 0 ..< 2 {
+            let offer = try #require(offer(runtime, speaker: speaker))
+            said.append(offer.info.rawValue)
+            try runtime.chooseInMenu(offer.info, speaker: speaker)
+        }
+        #expect(said == [0x201, 0x200])
+    }
+
+    /// The store of a load holds no marks, and the running game keeps its own.
+    @Test func aLoadKeepsTheRound() throws {
+        let runtime = try roundRuntime(firstFlags: Self.random)
+        try runtime.chooseInMenu(FormID(0x200), speaker: speaker)
+        var loaded = try roundRuntime(firstFlags: Self.random)
+        loaded.rounds = runtime.rounds
+        #expect(offer(loaded, speaker: speaker)?.info.rawValue == 0x201)
+    }
+
+    /// Two Random lines in a "do all before repeating" topic; the first left is picked.
+    private func roundRuntime(firstFlags: UInt16) throws -> DialogueRuntime {
+        let infos = Self.info(0x200, flags: firstFlags)
+            + Self.info(0x201, flags: Self.random | Self.randomEnd)
+        var runtime = try DialogueRuntime(
+            store: WorldStateStore(),
+            dialogue: DialogueFixture.store(dialogueChildren: Self.topic(
+                Self.topic, extra: DialogueFixture.topicData(repeatsAll: true), infos: infos
+            )),
+            context: DialogueRuntimeFixture.context().using(.dialogueTests)
+        )
+        runtime.randomPick = { _ in 0 }
+        return runtime
     }
 
     // MARK: - Say Once
@@ -135,6 +181,22 @@ struct DialogueStackAndFlowTests {
             world: world,
             index: DialogueFixture.store(dialogueChildren: dialogue)
         )
+    }
+
+    /// The coordinator builds a runtime for each question, and the round goes on between them.
+    @Test func theMenuGoesThroughTheRound() throws {
+        let coordinator = try coordinator(Self.topic(
+            Self.topic, extra: DialogueFixture.topicData(repeatsAll: true),
+            infos: Self.info(0x200, flags: Self.random)
+                + Self.info(0x201, flags: Self.random | Self.randomEnd)
+        ))
+        _ = coordinator.choose(FormID(0x200), speaker: speaker)
+        for _ in 0 ..< 8 {
+            let runtime = try #require(coordinator.runtime)
+            #expect(offer(runtime, speaker: speaker)?.info.rawValue == 0x201)
+        }
+        _ = coordinator.recordGreeting(FormID(0x201), speaker: speaker)
+        #expect(coordinator.runtime.flatMap { offer($0, speaker: speaker) } != nil)
     }
 
     /// Invisible Continue says the linked line next, with no choice list.

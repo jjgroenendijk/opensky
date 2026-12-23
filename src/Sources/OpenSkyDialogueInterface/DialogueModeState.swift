@@ -39,6 +39,11 @@ nonisolated public struct DialogueModeState: Equatable, Sendable {
         playerCountdown += time
     }
 
+    /// The menu closed without a goodbye, so the actor stands for `time` seconds.
+    public mutating func staysAfterDialogue(_ actor: ReferenceKey, time: Float) {
+        set(time, for: actor)
+    }
+
     /// The start failed, so the actor is not in dialogue mode.
     public mutating func dialogueFailed(with actor: ReferenceKey) {
         set(0, for: actor)

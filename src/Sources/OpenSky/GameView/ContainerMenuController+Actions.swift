@@ -2,6 +2,7 @@
 // container and barter menus. Every refusal lands in `lastActionText` and
 // leaves the world untouched.
 
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
@@ -46,7 +47,7 @@ extension ContainerMenuController {
             }
             return note(found.line)
         }
-        game.dialogueMenu.close()
+        game.dialogueMenu.close(.dismissed)
         close()
         target(partner.holder, name: partner.name, vendor: partner.vendor, merchant: actor)
         vendorOwnStock = partner.ownStock
@@ -58,7 +59,7 @@ extension ContainerMenuController {
     /// The menu opens for an actor with no vendor faction too. The player's side then shows
     /// every item, because no buy and sell list limits it.
     private func openEmptyBarter(with actor: ReferenceKey) {
-        game.dialogueMenu.close()
+        game.dialogueMenu.close(.dismissed)
         close()
         let holder = deals.actorPartner(of: actor)?.holder
             ?? InventoryHolder(key: actor, owner: .actor(base: FormID(0)))
@@ -72,7 +73,7 @@ extension ContainerMenuController {
     /// trade does. The holder is the one a corpse search uses.
     func openInventory(of actor: ReferenceKey) {
         guard let partner = deals.actorPartner(of: actor) else { return }
-        game.dialogueMenu.close()
+        game.dialogueMenu.close(.dismissed)
         close()
         target(partner.holder, name: partner.name)
         teammateTarget = actor

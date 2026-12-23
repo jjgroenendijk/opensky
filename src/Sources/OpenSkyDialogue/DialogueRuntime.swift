@@ -38,6 +38,8 @@ public struct DialogueRuntime: DialogueAccess {
     /// script runtime, in which case the fragments a response declares are
     /// counted as unrun rather than silently dropped.
     public var fragments: (any DialogueFragmentDispatching)?
+    /// The marks of the running game.
+    public var rounds = DialogueRounds()
     /// Picks one of `count` stacked Random responses. Tests fix it.
     var randomPick: @MainActor (Int) -> Int = {
         let stream = RandomStream(seed: 0x5049_434B)
@@ -243,29 +245,6 @@ public struct DialogueRuntime: DialogueAccess {
             info: winner ?? infos.first?.formID ?? FormID(0),
             considered: traces
         )
-    }
-
-    /// "Do all before repeating": Random responses said in this round are set aside.
-    /// When none is left, the round starts again with all of them.
-    private func unusedInRound(_ stack: [Int], in traces: inout [DialogueInfoTrace]) -> [Int] {
-        let used = stack.filter { saidState(of: traces[$0].info).usedInRound }
-        guard !used.isEmpty else { return stack }
-        guard used.count < stack.count else {
-            for index in stack {
-                let info = traces[index].info
-                if let key = dialogue.key(forInfo: info) {
-                    store.set(saidState(of: info).usedInRound(false), for: key)
-                }
-            }
-            return stack
-        }
-        for index in used {
-            let trace = traces[index]
-            traces[index] = DialogueInfoTrace(
-                info: trace.info, outcome: trace.outcome, rejection: .lostRandomPick
-            )
-        }
-        return stack.filter { !used.contains($0) }
     }
 
     /// Keeps one stacked response as the winner and marks the others `.lostRandomPick`.

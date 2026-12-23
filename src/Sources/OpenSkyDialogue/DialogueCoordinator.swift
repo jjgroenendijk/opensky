@@ -49,6 +49,13 @@ public final class DialogueCoordinator {
     var dialogueModeClock: Double?
     /// What each speaker's last conversation opened with, for talking to it again.
     public internal(set) var greetingMemory = DialogueGreetingMemory()
+    /// The seconds each speaker still stands after its conversation closed.
+    var stays: [ReferenceKey: Float] = [:]
+    /// Set while the speaker's voice or face holds the countdown of the open conversation.
+    public var holdsCountdown = false
+    /// The countdown of the open conversation ran out, so its menu closes.
+    public internal(set) var countdownRanOut = false
+    private let rounds = DialogueRounds()
     private var cachedStrings: LocalizedStrings?
     private var stringsResolved = false
 
@@ -81,7 +88,7 @@ public final class DialogueCoordinator {
         guard let index, let quests = world.questStates() else { return nil }
         let speaker = conversationSpeaker
         let talking = dialogueMode.talkingActors
-        return DialogueRuntime(
+        var runtime = DialogueRuntime(
             store: store,
             dialogue: index,
             questStates: quests,
@@ -96,6 +103,8 @@ public final class DialogueCoordinator {
             }
             return context
         }
+        runtime.rounds = rounds
+        return runtime
     }
 
     // MARK: - Conversation
@@ -104,12 +113,14 @@ public final class DialogueCoordinator {
     /// when no conversation can run.
     public func begin(with speaker: ReferenceKey) -> DialogueRuntime? {
         conversationSpeaker = speaker
+        countdownRanOut = false
         guard let runtime else {
             conversationSpeaker = nil
             dialogueMode.dialogueFailed(with: speaker)
             lastOutcome = "no dialogue index loaded"
             return nil
         }
+        stays[speaker] = nil
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
         selection = runtime.topics(for: speaker)
         return runtime
@@ -146,7 +157,7 @@ public final class DialogueCoordinator {
     public func recordGreeting(_ info: FormID, speaker: ReferenceKey) -> [DialogueCommand] {
         guard let runtime else { return [] }
         do {
-            _ = try runtime.choose(info, speaker: speaker)
+            _ = try runtime.chooseInMenu(info, speaker: speaker)
             spokenLine = DialogueSpokenLine(
                 runtime.dialogue.info(info),
                 speaker: speaker,
@@ -172,11 +183,11 @@ public final class DialogueCoordinator {
             return DialogueResult(nil)
         }
         do {
-            let choice = try runtime.choose(id, speaker: speaker)
+            let choice = try runtime.chooseInMenu(id, speaker: speaker)
             selection = choice.next
             followUp = choice
             followInfo = info
-            walkAwayTopic = nil
+            walkAwayTopic = info.walkAwayLineTopic
             lastOutcome = DialogueCore.saidText(info: id, choice: choice)
             spokenLine = DialogueSpokenLine(info, speaker: speaker, greeting: false)
             dialogueMode.lineStarted(by: speaker, time: speechTimers.dialogueModeSeconds)
@@ -201,8 +212,9 @@ public final class DialogueCoordinator {
         followUp = nil
         followInfo = nil
         spokenLine = nil
+        walkAwayTopic = nil
         if follow?.endsConversation == true {
-            return .close
+            return .close(.goodbye)
         }
         if
             let info, info.flags.contains(.invisibleContinue),
@@ -212,15 +224,15 @@ public final class DialogueCoordinator {
         }
         guard let runtime else { return .unchanged }
         if let follow, !follow.next.offers.isEmpty {
-            walkAwayTopic = info?.flags.contains(.walkAway) == true ? info?.walkAwayTopic : nil
+            walkAwayTopic = info?.walkAwayLineTopic
             return .topics(Self.hidingWalkAway(follow.next, of: info))
         }
         guard let speaker else { return .unchanged }
         selection = runtime.topics(for: speaker)
-        return selection.offers.isEmpty ? .close : .topics(selection)
+        return selection.offers.isEmpty ? .close(.leaving) : .topics(selection)
     }
 
-    public func endConversation() {
+    func endConversation() {
         followUp = nil
         followInfo = nil
         walkAwayTopic = nil
@@ -229,6 +241,8 @@ public final class DialogueCoordinator {
             speech.conversationEnded(with: conversationSpeaker)
         }
         conversationSpeaker = nil
+        holdsCountdown = false
+        countdownRanOut = false
         dialogueMode.dialogueEnded()
     }
 
@@ -300,12 +314,7 @@ public final class DialogueCoordinator {
         return apply(DialogueCore.focus(held: heldSpeaker, speaker: speaker), playerEye: playerEye)
     }
 
-    /// Hands the held actor back to its package.
-    public func releaseSpeakerFocus() -> [DialogueCommand] {
-        apply(DialogueCore.focus(held: heldSpeaker, speaker: nil), playerEye: .zero)
-    }
-
-    private func apply(
+    func apply(
         _ step: (held: ReferenceKey?, effects: [DialogueFocusEffect]),
         playerEye: SIMD3<Float>
     ) -> [DialogueCommand] {
@@ -317,6 +326,13 @@ public final class DialogueCoordinator {
             case let .release(actor): [.releaseFacing(actor), .resumePackage(actor)]
             }
         }
+    }
+}
+
+nonisolated extension TopicInfo {
+    /// The topic said when the player backs out of this response, or nil without one.
+    fileprivate var walkAwayLineTopic: FormID? {
+        flags.contains(.walkAway) && !flags.contains(.goodbye) ? walkAwayTopic : nil
     }
 }
 

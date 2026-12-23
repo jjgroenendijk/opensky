@@ -28,6 +28,7 @@ nonisolated public struct TopicInfo: Sendable {
         static let requiresPostProcessing = Flags(rawValue: 1 << 12)
         public static let hasAudioOutputOverride = Flags(rawValue: 1 << 13)
         static let spendsFavorPoints = Flags(rawValue: 1 << 14)
+        public static let startsMarkedInRound = Flags(rawValue: 1 << 15)
     }
 
     public enum FavorLevel: Equatable, Sendable {
