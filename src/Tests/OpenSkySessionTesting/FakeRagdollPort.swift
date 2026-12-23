@@ -26,6 +26,12 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var closestHitNodesCalls: [(key: ReferenceKey, point: SIMD3<Float>)] = []
     public var closestHitNodesResult: [String] = []
     public var dropPlayerBodyCallCount = 0
+    public var raiseCorpseCalls: [ReferenceKey] = []
+    public var raiseCorpseResult = false
+    public var isRisingCalls: [ReferenceKey] = []
+    public var isRisingResult = false
+    public var finishRiseCalls: [ReferenceKey] = []
+    public var cancelRiseCalls: [ReferenceKey] = []
     public var knockDownCalls: [KnockDownCall] = []
     public var knockDownResult = false
     public var knockdowns: KnockdownTracker = FakeKnockdownTrackerPort()
@@ -135,6 +141,24 @@ nonisolated extension FakeRagdollPort {
 
     public func dropPlayerBody() {
         dropPlayerBodyCallCount += 1
+    }
+
+    public func raiseCorpse(_ key: ReferenceKey, risen: @escaping () -> Void) -> Bool {
+        raiseCorpseCalls.append(key)
+        return raiseCorpseResult
+    }
+
+    public func isRising(_ key: ReferenceKey) -> Bool {
+        isRisingCalls.append(key)
+        return isRisingResult
+    }
+
+    public func finishRise(of key: ReferenceKey) {
+        finishRiseCalls.append(key)
+    }
+
+    public func cancelRise(of key: ReferenceKey) {
+        cancelRiseCalls.append(key)
     }
 
     @discardableResult

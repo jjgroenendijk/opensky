@@ -1,5 +1,5 @@
 // The actor-state inputs of one step, written to both graphs through `write(_:to:)`, and
-// the `iState_*` constants read back to encode `iState`.
+// the state each graph reports back.
 
 import Foundation
 import OpenSkyBehavior
@@ -16,16 +16,10 @@ nonisolated extension LocomotionBridge {
     func writeActorState(gait: LocomotionGait) {
         guard isPlayerGraph else { return }
         actorState.swimming = gait == .swim
-        actorState.isDrunk = graph?.isTaggingState(ActorGraphState.npcDrunk.variableName) ?? false
-        actorState.taggedPerkState = ActorGraphState.perkStates.first {
-            graph?.isTaggingState($0.variableName) ?? false
-        }
-        let state = ActorStateGraphCore.state(for: actorState, gait: gait)
         let writes = ActorStateGraphCore.writes(
             actorState,
             sprintAllowed: isSprintAllowed,
-            wantsBlock: meleeIntent.block,
-            stateValue: actorStateConstants[state]
+            wantsBlock: meleeIntent.block
         )
         for (name, value) in writes where name != ActorStateGraphNames.combatStance
             || declaresCombatStance
@@ -33,6 +27,19 @@ nonisolated extension LocomotionBridge {
             write(value, to: name)
         }
         wasCombatStance = actorState.weaponDrawn
+    }
+
+    /// Each graph reports its own tag in `iState`, which picks its speed table. A rider's graph
+    /// runs the horse behaviour, so it takes the horse's values.
+    func noteStateTags() {
+        guard isPlayerGraph else { return }
+        for instance in [graph, firstPersonGraph] {
+            instance?.writeTaggedState(to: ActorStateGraphNames.state)
+        }
+        actorState.isDrunk = graph?.isTaggingState(ActorGraphState.npcDrunk.variableName) ?? false
+        actorState.taggedPerkState = ActorGraphState.perkStates.first {
+            graph?.isTaggingState($0.variableName) ?? false
+        }
     }
 
     /// Only the horse graphs read `iCombatStance`; a character graph is not told it.

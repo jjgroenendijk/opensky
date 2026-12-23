@@ -39,6 +39,12 @@ extension RagdollWorldAdapter {
         recovery.healthFraction(of: key)
     }
 
+    public func startCorpseRise(
+        _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
+    ) -> CorpseRiseStart {
+        recovery.startCorpseRise(key, feet: feet, yaw: yaw)
+    }
+
     public func bleedoutThreshold(of key: ReferenceKey) -> Float? {
         recovery.bleedoutThreshold(of: key)
     }

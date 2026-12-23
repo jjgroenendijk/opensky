@@ -69,6 +69,8 @@ public final class RagdollCoordinator {
     var placedDeathsApplied: Set<ReferenceKey> = []
     /// The record pose the next activation of an actor starts from.
     var storedPoses: [ReferenceKey: RagdollStoredPose] = [:]
+    /// The corpses a Reanimate effect raises, until they live.
+    var corpseRises: [ReferenceKey: CorpseRise] = [:]
 
     public init(store: WorldStateStore, world: any RagdollSessionWorld, data: RagdollSessionData?) {
         self.store = store
@@ -106,6 +108,7 @@ public final class RagdollCoordinator {
         runtime.contactEvent = controls.contactEvent
         runtime.advance(by: delta)
         RagdollDeathEffects(owner: self).advanceSeveredHeads(by: delta)
+        advanceCorpseRises(delta: delta, runtime: runtime)
         return recoveries + murders + advanceKnockdowns(delta: delta, runtime: runtime)
     }
 

@@ -225,13 +225,17 @@ public final class MeleeCombatRuntime {
     /// on every run.
     private func raiseIntentEvents(blocking: Bool) {
         guard let world else { return }
+        guard !world.meleeAttacker.refusesActions else {
+            pendingAttack = false
+            pendingLeftAttack = false
+            pendingToggle = false
+            return
+        }
         drawOnSheathedPress(blockPressed: blocking && !wasBlocking)
         if pendingToggle {
             pendingToggle = false
-            if !world.meleeAttacker.refusesDrawAndSheathe {
-                redraw = nil
-                raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
-            }
+            redraw = nil
+            raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
         } else if
             state.drawState == .drawn, let drawnRightHand,
             drawnRightHand != weapon.handType

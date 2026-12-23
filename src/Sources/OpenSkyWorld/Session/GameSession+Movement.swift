@@ -319,7 +319,6 @@ extension GameSession.MovementSteps {
     /// `.thirdPerson`: the same capsule, the same locomotion bridge, and the
     /// same behavior graph. Only where the eye ends up differs.
     private func advancePlayer(_ frameInput: CameraInput) {
-        session.locomotion.actorState.riding = nil
         session.locomotion.actorState.setCamera(
             position: session.freeFlyCamera.position,
             forward: session.freeFlyCamera.forward,

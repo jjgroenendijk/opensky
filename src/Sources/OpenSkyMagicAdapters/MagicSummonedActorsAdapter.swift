@@ -26,6 +26,7 @@ public protocol MagicSummonedActorsHost: AnyObject, SendableMetatype {
     var magic: any MagicPort { get }
     var perception: any PerceptionPort { get }
     var perks: any PerkPort { get }
+    var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -53,11 +54,26 @@ extension MagicSummonedActorsAdapter {
         Summoning(owner: self).summonActor(base, at: aim, for: caster)
     }
 
+    /// The corpse gets full health and plays its get-up. It lives and joins its caster from
+    /// the clip's end, or at once without a clip
+    /// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == corpse && $0.isDead }),
-            let bridge = game.scripts.bridge,
-            bridge.resurrectActor(corpse) else { return false }
+            game.scripts.bridge != nil, !game.ragdoll.isRising(corpse)
+        else { return false }
+        if
+            let values = game.actorValues.runtime,
+            let holder = game.actorWorld.actorValueHolder(for: corpse)
+        {
+            values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
+        }
+        return game.ragdoll.raiseCorpse(corpse) { _ = live(corpse, for: caster) }
+            || live(corpse, for: caster)
+    }
+
+    func live(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
+        guard game.scripts.bridge?.resurrectActor(corpse) == true else { return false }
         enlist(corpse, for: caster)
         return true
     }
@@ -87,12 +103,14 @@ extension MagicSummonedActorsAdapter {
                 game.streamer.requestRebuild(of: location)
             }
         case .reanimated:
+            game.ragdoll.cancelRise(of: actor.actor)
             _ = game.scripts.bridge?.killActor(actor.actor, killer: nil)
         }
     }
 
+    /// A corpse on its way up still counts as dead, but its command does not end.
     public func isActorDead(_ key: ReferenceKey) -> Bool {
-        game.combat.combatActor(key: key)?.isDead ?? false
+        !game.ragdoll.isRising(key) && game.combat.combatActor(key: key)?.isDead ?? false
     }
 
     /// No wall within `radius` of the spot, tested by a short upward sweep of a sphere

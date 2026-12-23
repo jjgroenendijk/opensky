@@ -335,6 +335,7 @@ nonisolated public final class BehaviorGraphInstance {
         nodeStates = [:]
         activeStates = []
         stateTag = nil
+        nodeMemory.stateTags.forgetStarts()
         gamebryoSequences = []
         pulledEventNames = [:]
         isActive = false
@@ -504,14 +505,12 @@ extension BehaviorGraphInstance {
             owner.reachedThisUpdate = []
             owner.activeStatesThisUpdate = []
             owner.stateTagThisUpdate = nil
+            owner.nodeMemory.stateTags.beginUpdate()
             owner.gamebryoSequencesThisUpdate = []
             owner.synchronizedMarkThisUpdate = nil
             owner.referencedResults = [:]
             owner.pendingClipPhase = nil
             resetEventOutputs()
-            owner.physics.poweredRagdollControls = nil
-            owner.physics.ragdollContactEvent = nil
-            owner.physics.physicsRequests = BehaviorPhysicsRequests()
             owner.variablesWrittenThisUpdate = []
             owner.generatedThisUpdate = [:]
             let pose = skeleton.absolute(owner.evaluateGenerator(
@@ -522,6 +521,7 @@ extension BehaviorGraphInstance {
             owner.generatedThisUpdate = nil
             owner.activeStates = owner.activeStatesThisUpdate
             owner.stateTag = owner.stateTagThisUpdate
+            owner.nodeMemory.stateTags.endUpdate()
             owner.gamebryoSequences = owner.gamebryoSequencesThisUpdate
             owner.raiseSequenceKeys(step: step)
             owner.synchronizedMark = owner.synchronizedMarkThisUpdate
@@ -561,6 +561,9 @@ extension BehaviorGraphInstance {
             owner.unmatchedAnnotations = []
             owner.pendingNestedStateIds = []
             owner.isWaitingForClip = false
+            owner.physics.poweredRagdollControls = nil
+            owner.physics.ragdollContactEvent = nil
+            owner.physics.physicsRequests = BehaviorPhysicsRequests()
         }
 
         func compiledNode(at target: HKXPointerTarget) -> BehaviorCompiledNode? {

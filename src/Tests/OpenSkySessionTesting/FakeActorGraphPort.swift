@@ -10,6 +10,7 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public typealias ActorGraphLoan = FakeActorGraphLoanPort
     public var footIk = false
+    public var isEnabled = false
     public var instanceCalls: [ReferenceKey] = []
     public var instanceResult: BehaviorGraphInstance?
     public var movementStateNameCalls: [ReferenceKey] = []

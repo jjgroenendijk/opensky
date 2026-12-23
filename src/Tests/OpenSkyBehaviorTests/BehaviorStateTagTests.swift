@@ -2,7 +2,7 @@
 // `MT_Drunk_iStateGen`.
 
 import Foundation
-import OpenSkyBehavior
+@testable import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
 import Testing
@@ -42,17 +42,59 @@ struct BehaviorStateTagTests {
         let graph = nestedGraph(outer: (3, 0), inner: (12, 5))
         #expect(graph.stateTag == nil)
         graph.update(deltaTime: 1 / 30)
-        #expect(graph.stateTag == BehaviorStateTag(value: 12, priority: 5))
+        #expect(graph.stateTag?.value == 12)
+        #expect(graph.stateTag?.priority == 5)
 
         let reversed = nestedGraph(outer: (3, 5), inner: (12, 0))
         reversed.update(deltaTime: 1 / 30)
         #expect(reversed.stateTag?.value == 3)
     }
 
-    @Test func aTieKeepsTheFirstTagReached() {
+    @Test func theNewestTagWinsATie() {
         let graph = nestedGraph(outer: (3, 1), inner: (12, 1))
         graph.update(deltaTime: 1 / 30)
-        #expect(graph.stateTag?.value == 3)
+        #expect(graph.stateTag?.value == 12)
+    }
+
+    /// Two tags of one priority around a selector: the one that starts later wins, and it
+    /// keeps winning while both run.
+    @Test func aTagThatKeepsRunningDoesNotBecomeNewer() {
+        var memory = BehaviorStateTagMemory()
+        let old = HKXPointerTarget(sectionIndex: 2, dataOffset: 0x100)
+        let new = HKXPointerTarget(sectionIndex: 2, dataOffset: 0x200)
+        func update(_ targets: [HKXPointerTarget]) -> [Int] {
+            memory.beginUpdate()
+            defer { memory.endUpdate() }
+            return targets.map { memory.start(of: $0) }
+        }
+        #expect(update([old]) == [1])
+        #expect(update([new, old]) == [2, 1])
+        #expect(update([old, new]) == [1, 2])
+        #expect(update([new]) == [2])
+        #expect(update([new, old]) == [2, 3], "a tag that stopped starts anew")
+        memory.forgetStarts()
+        #expect(update([new]) == [4])
+    }
+
+    /// `iState` keeps its start value before the first tag, and is 0 after the last one.
+    @Test func theStateVariableFollowsTheTag() {
+        var table = BehaviorObjectTable()
+        let root = table.add(tagging("tag", child: nil, state: 7, priority: 0), at: 0x100)
+        let graph = BehaviorFixture.instance(
+            root: root, table: table,
+            data: BehaviorFixture.graphData(variables: [
+                BehaviorVariableSpec("iState", .int32, 60)
+            ])
+        )
+        graph.writeTaggedState(to: "iState")
+        #expect(graph.variable(named: "iState") == .int(60))
+        graph.update(deltaTime: 1 / 30)
+        graph.writeTaggedState(to: "iState")
+        #expect(graph.variable(named: "iState") == .int(7))
+        graph.deactivate()
+        graph.writeTaggedState(to: "iState")
+        #expect(graph.variable(named: "iState") == .int(0))
+        graph.writeTaggedState(to: "absent")
     }
 
     @Test func aBoundStateIsTaggedAndMatchesItsConstant() {

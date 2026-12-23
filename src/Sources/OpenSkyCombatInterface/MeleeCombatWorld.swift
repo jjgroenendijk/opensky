@@ -19,8 +19,8 @@ nonisolated public struct MeleeAttacker: Equatable, Sendable {
     public let unarmedReach: Float?
     /// A kill camera plays, which multiplies the player's reach.
     public var inKillCamera = false
-    /// Synced in a pair: a draw or sheathe asked for now is refused.
-    public var refusesDrawAndSheathe = false
+    /// Synced in a pair: every action asked for now is refused.
+    public var refusesActions = false
     /// The radius from the attacker's bounds, or nil to use the capsule's.
     public var bodyRadius: Float?
     public var isMounted = false

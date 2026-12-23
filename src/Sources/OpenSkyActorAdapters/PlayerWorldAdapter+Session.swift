@@ -61,9 +61,6 @@ struct PlayerActorStateReader {
         var inputs = current
         if let melee = game.combat.melee {
             inputs.weaponDrawn = melee.state.drawState.isWeaponInHand
-            inputs.isAttacking = melee.state.attackPhase.isAttacking
-            inputs.isPowerAttacking = melee.strikeKind.isPowerAttack
-            inputs.isBlocking = melee.state.isBlocking
             inputs.rightHandType = melee.weapon.handType.rawValue
             inputs.leftHandType = melee.offHand.rawValue
             inputs.heldRightHandType = melee.heldRightHand.rawValue
@@ -76,7 +73,6 @@ struct PlayerActorStateReader {
         }
         inputs.weight = game.worldState.component(PlayerIdentityState.self, for: .player)?
             .face.weight ?? ResolvedActorAppearance.defaultWeight
-        inputs.isBowDrawn = game.combat.archery?.state.phase.isFullyDrawn ?? false
         inputs.castingLeft = game.magic.wantsCast(.left)
         inputs.castingRight = game.magic.wantsCast(.right)
         inputs.wantsVoice = game.magic.shoutMachine.wantsVoice

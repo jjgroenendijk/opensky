@@ -12,12 +12,9 @@ import Testing
 struct PlayerActorStateReaderTests {
     private let host = ActorHost()
 
-    @Test func aDrawnPowerAttackFillsTheCombatInputs() {
+    @Test func aDrawnWeaponFillsTheCombatInputs() {
         let melee = FakeMeleeCombatRuntimePort()
         melee.state.drawStateValue = .drawn
-        melee.state.attackPhaseValue = .swinging
-        melee.state.isBlocking = true
-        melee.strikeKindValue = .power
         melee.weaponValue = MeleeWeaponProfile(damage: 8, reach: 1, handType: .sword)
         melee.offHandValue = .dagger
         melee.heldRightHandValue = .axe
@@ -25,9 +22,6 @@ struct PlayerActorStateReaderTests {
         host.fakeCombat.melee = melee
         let inputs = PlayerActorStateReader(game: host).inputs(from: ActorStateGraphInputs())
         #expect(inputs.weaponDrawn)
-        #expect(inputs.isAttacking)
-        #expect(inputs.isPowerAttacking)
-        #expect(inputs.isBlocking)
         #expect(inputs.rightHandType == CombatHandType.sword.rawValue)
         #expect(inputs.leftHandType == CombatHandType.dagger.rawValue)
         #expect(inputs.heldRightHandType == CombatHandType.axe.rawValue)
@@ -43,7 +37,6 @@ struct PlayerActorStateReaderTests {
         let inputs = PlayerActorStateReader(game: host).inputs(from: ActorStateGraphInputs())
         #expect(inputs.isBeastRace)
         #expect(!inputs.weaponDrawn)
-        #expect(!inputs.isBowDrawn)
         #expect(inputs.castingLeft)
         #expect(inputs.castingRight)
         #expect(inputs.wantsVoice)

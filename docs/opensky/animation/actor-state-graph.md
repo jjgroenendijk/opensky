@@ -30,12 +30,12 @@ The locomotion bridge writes these each step, to both the third-person and the f
 | `iGetUpType` | int32 | 2 while swimming or deep in water, else 1 | The get-up pose matcher |
 | `weapAdj` | real | The player's weight / 100 | The expression that weights the [body-weight layer](behavior-clips.md#body-weight-layer) |
 | `attackPowerStartTime`, `attackIntroLength`, `attackComboStartFraction` | real | 0.3666667, 0, and 0.5 ([attack timing](../../skyrim/animation/actor-state-graph.md#attack-timing)) | Attack blends |
-| `iState` | int32 | The value of one `iState_*` constant | State conditions |
 
 A sheathed weapon picks the unarmed child, so OpenSky writes 0 then.
 
 OpenSky writes `iGetUpType` 1 or 2 each step on the player's graph, which picks the same child. An
-NPC's graph gets the value just before its `GetUpStart`. OpenSky uses the point where the body lies
+NPC's graph gets the value just before its `GetUpStart`. A raised corpse gets 0 before its
+`GetUpBegin`. OpenSky uses the point where the body lies
 as its root, and counts missing ground as water only where there is water. [WARNING] The sign of
 `Pitch` on the spine twist is not yet checked against the game. The look distance of
 `TargetLocation` is OpenSky's own.
@@ -56,32 +56,32 @@ again. A weapon replaced by another weapon still plays a sheathe and a draw.
 OpenSky writes the player's attack values each step and leaves NPC graphs alone. `openskycli hkx
 <graph> --bindings attack` lists the bindings.
 
-## How `iState` is encoded
+## How OpenSky reads `iState`
 
-OpenSky reads the `iState_*` numbers from the graph instead of hard-coding them, so a graph with
-other numbers still works. When the graph declares no constant for the state, `iState` is not
-written. The state is picked in a fixed order. The first match wins:
+OpenSky never writes `iState`. The tagging generators of the graph push their values, and the graph
+instance keeps the one with the highest priority ([how the game picks
+`iState`](../../skyrim/animation/actor-state-graph.md#how-the-game-picks-istate)). This holds for
+the player's two graphs and for every NPC and creature. The speed sampler reads the same value.
 
-1. An attack: a power attack, a two-handed attack, or a plain attack.
-2. A guard (`iState_NPCBlocking`), or `iState_NPCBlockingShieldCharge` while the graph tags it.
-3. A fully drawn bow (`iState_NPCBowDrawn`), or `iState_NPCBowDrawnQuickShot` while the graph
-   tags it.
-4. A cast in either hand (`iState_NPCMagicCasting`).
-5. Riding: `iState_HorseSprint` while the mount sprints, else `iState_NPCHorse`. `bIsRiding` is
-   true while the player sits on a mount ([riding](../world/riding.md)).
-6. Drunk (`iState_NPCDrunk`), while the graph tags it (see below).
-7. A sprint or sneak gait.
-8. A drawn weapon, by the right-hand type: one-handed, two-handed, bow or crossbow, or staff or
-   spell. The type uses the `iRightHandType` encoding ([combat graph
-   names](../combat/graph-names.md)).
-9. Otherwise `iState_NPCDefault`.
+The numbers of the `iState_*` constants come from the graph, so a graph with other numbers still
+works. `openskycli hkx meshes\actors\character\behaviors\0_master.hkx --raise DrunkStart --raise
+moveStart` shows the states and the tag.
 
-[INFO] This order is OpenSky's own. No source states the game's order.
+## Who moves the actor
+
+Two flags of the graph say whether the clip or the game moves the actor. `GraphMotionDrive` reads
+them for the player, NPCs, and creatures. The turn applies to NPCs and creatures:
+
+| Flag set | Moves the actor | Turns the actor |
+| --- | --- | --- |
+| None | The game's speed | The game or the controls |
+| `bAnimationDriven` | The clip | The clip |
+| `bAllowRotation` | The clip | The game or the controls |
 
 ## Perk states
 
-The combat runtime writes the perk flags while the perk applies. OpenSky reports the perk state tag
-through `iState`, as it does for drunk. This shows it:
+The combat runtime writes the perk flags while the perk applies. The graph then tags the perk's
+state. This shows it:
 
 ```sh
 openskycli hkx meshes\actors\character\behaviors\0_master.hkx --set iLeftHandType=10 \
@@ -94,23 +94,9 @@ constant's name.
 
 ## Drunk actors
 
-OpenSky reads the tag with the highest `m_iPriority`; on a tie the first one reached wins. No source
-states the game's tie rule. OpenSky treats an actor as drunk while its graph's tag equals
-`iState_NPCDrunk`:
-
-- The player's `iState` takes `iState_NPCDrunk` (step 6 above).
-- An NPC's `iState` takes the winning tag's value after each step, and the value the graph
-  started with when nothing tags: 0 (`iState_NPCDefault`) for a human, 60 (`iState_HorseDefault`)
-  for a horse.
-
-## How the game picks `iState`
-
-OpenSky does this for an NPC's walk and run.
-`openskycli hkx meshes\actors\character\behaviors\0_master.hkx --raise DrunkStart --raise moveStart`
-shows the states and the tag. `openskycli game debug drunk <ref> on|off` raises the event on a
-running actor, and `state player` and `state actors` give `drunk` and `iState`.
-
-OpenSky loses the drunk state when the graph stops.
+An actor is drunk while its `iState` equals `iState_NPCDrunk`. `openskycli game debug drunk <ref>
+on|off` raises the event on a running actor. `state player` and `state actors` give `drunk` and
+`iState`. OpenSky loses the drunk state when the graph stops.
 
 ## How `iCombatStance` is encoded
 

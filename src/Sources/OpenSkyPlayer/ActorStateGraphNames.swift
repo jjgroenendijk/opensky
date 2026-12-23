@@ -54,7 +54,7 @@ nonisolated public enum ActorStateGraphNames: Sendable {
         headTracking, targetLocation, cameraFromX, cameraFromY, cameraFromZ, pitch,
         sprintOK, wantBlock, wantCastLeft, wantCastRight, wantCastVoice, inCastState,
         combatStance, rightHandEquipped, leftHandEquipped, isBeastRace, getUpType,
-        weaponAdjust, attackPowerStartTime, attackIntroLength, attackComboStartFraction, state
+        weaponAdjust, attackPowerStartTime, attackIntroLength, attackComboStartFraction
     ]
 
     // MARK: - Outputs the graph publishes

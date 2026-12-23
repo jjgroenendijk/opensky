@@ -100,6 +100,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         child?.references = references
         child?.characterProperties = graph.characterProperties
         child?.speedSamples = graph.speedSamples
+        child?.nodeMemory.stateTags.clock = graph.nodeMemory.stateTags.clock
         child?.referenceAncestry = graph.referenceAncestry.union([key])
         graph.referencedGraphs[key] = child
         if child == nil, talliesMiss {

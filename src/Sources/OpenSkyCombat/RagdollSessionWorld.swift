@@ -64,6 +64,15 @@ nonisolated public struct PlacedDeath: Equatable, Sendable {
     }
 }
 
+/// Whether a corpse's graph took the get-up of a Reanimate effect.
+nonisolated public enum CorpseRiseStart: Equatable, Sendable {
+    /// The graph is still loading or has not reached its ragdoll state.
+    case waiting
+    case playing
+    /// No graph runs, or it knows no such get-up.
+    case unavailable
+}
+
 /// What `RagdollCoordinator` reads from the running world.
 public protocol RagdollSessionWorld: AnyObject {
     /// Resident actors in streaming order.
@@ -124,6 +133,11 @@ public protocol RagdollSessionWorld: AnyObject {
     func restoreHealthShare(_ share: Float, of key: ReferenceKey)
     /// The seconds the running `hkbGetUpModifier` blends over, or nil when none runs.
     func getUpDuration(of key: ReferenceKey) -> Float?
+    /// Stands the corpse at `feet` and starts its reanimate clip. Asked each frame while the
+    /// corpse's graph is `waiting`.
+    func startCorpseRise(
+        _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
+    ) -> CorpseRiseStart
     /// Nil for an actor that does not start dead and stores no pose.
     func placedDeath(of key: ReferenceKey) -> PlacedDeath?
 }
@@ -172,5 +186,11 @@ extension RagdollSessionWorld {
 
     public func getUpDuration(of _: ReferenceKey) -> Float? {
         nil
+    }
+
+    public func startCorpseRise(
+        _: ReferenceKey, feet _: SIMD3<Float>, yaw _: Float?
+    ) -> CorpseRiseStart {
+        .unavailable
     }
 }

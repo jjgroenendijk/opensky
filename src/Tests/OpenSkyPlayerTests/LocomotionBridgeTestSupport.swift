@@ -69,7 +69,9 @@ extension LocomotionBridgeTests {
     /// so a test that passes here would have failed under any speed threshold.
     /// `carriesExtractedMotion` is the only thing that differs between the two
     /// clips this builds.
-    static func rampGraph(carriesExtractedMotion: Bool) throws -> BehaviorGraphInstance {
+    static func rampGraph(
+        carriesExtractedMotion: Bool, drivenBy flag: String? = nil
+    ) throws -> BehaviorGraphInstance {
         let clip = try BehaviorFixture.splineClip(
             boneIndex: 0, carriesExtractedMotion: carriesExtractedMotion
         )
@@ -81,7 +83,8 @@ extension LocomotionBridgeTests {
             root: root,
             table: table,
             data: BehaviorFixture.graphData(
-                variables: [], events: LocomotionGraphNames.events
+                variables: flag.map { [BehaviorVariableSpec($0, .bool, 1)] } ?? [],
+                events: LocomotionGraphNames.events
             ),
             clips: BehaviorClipTable(byName: ["walk": clip])
         )

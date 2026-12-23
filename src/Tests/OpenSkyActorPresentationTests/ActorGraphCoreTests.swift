@@ -7,12 +7,6 @@ import OpenSkyWorldInterface
 import Testing
 
 struct ActorGraphCoreTests {
-    @Test func theStateTagWinsOverTheGraphsStartingState() {
-        #expect(ActorGraphCore.state(tag: 15, rest: 0) == 15)
-        #expect(ActorGraphCore.state(tag: nil, rest: 60) == 60)
-        #expect(ActorGraphCore.state(tag: nil, rest: nil) == nil)
-    }
-
     @Test func aGraphStepsEveryFrameNearAndLessOftenFurtherOut() {
         let cutoff = ActorGraphCutoff.standard
         #expect(cutoff.stepInterval(atDistance: 100) == 0)

@@ -19,6 +19,10 @@ nonisolated public enum RagdollGraphNames: Sendable {
 
     /// The get-up out of a knockdown ragdoll, into `GetUpFromRagdoll`.
     public static let getUpStart = "GetUpStart"
+    /// The get-up of a corpse that a Reanimate effect raises, out of the ragdoll state.
+    public static let getUpBegin = "GetUpBegin"
+    /// The clip's mark that the actor has got up.
+    public static let getUpEnd = "GetUpEnd"
 
     /// Every event the ragdoll runtime raises when an actor dies, in the order
     /// it raises them. Bleedout first, then the death clip: an actor that

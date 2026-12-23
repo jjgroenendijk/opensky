@@ -8,6 +8,7 @@ public import OpenSkyWorldInterface
 public protocol ActorGraphPort: AnyObject {
     associatedtype ActorGraphLoan: ActorGraphLoanPort
     var footIk: Bool { get set }
+    var isEnabled: Bool { get }
     func instance(of actor: ReferenceKey) -> BehaviorGraphInstance?
     func movementStateName(of actor: ReferenceKey) -> String?
     func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer?

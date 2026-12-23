@@ -8,6 +8,8 @@ public protocol ActorGraphWorldPort: AnyObject {
     func drive(_ update: NPCLocomotionDriveUpdate)
     func graphVariableResolution() -> GraphVariableResolution
     var graphs: any ActorGraphPort { get }
+    /// Whether the loaded actor can run a graph of its own, dead or alive.
+    func canRunGraph(_ actor: ReferenceKey) -> Bool
 }
 
 extension ActorGraphWorldPort {

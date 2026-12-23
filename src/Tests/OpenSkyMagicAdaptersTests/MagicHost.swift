@@ -33,6 +33,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
     let fakeMountWorld = FakeMountWorldPort()
     let fakePerks = FakePerkPort()
     let fakeProgression = FakeProgressionPort()
+    let fakeRagdoll = FakeRagdollPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScripts = FakeScriptPort()
     let fakeStoryWorld = FakeStoryWorldPort()
@@ -40,6 +41,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
     let fakeWorldState = FakeWorldStateStorePort()
     var worldRecords: (any WorldRecordsPort)?
     var renderer: (any RendererPort)?
+
+    var ragdoll: any RagdollPort {
+        fakeRagdoll
+    }
 
     var actorGraphs: any ActorGraphPort {
         fakeActorGraphs

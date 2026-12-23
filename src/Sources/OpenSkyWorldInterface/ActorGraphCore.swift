@@ -105,6 +105,9 @@ nonisolated public enum ActorGraphNames {
     public static let bodyMorphWeight = "bodyMorphWeight"
     public static let bodyMorphMuscular = "bodyMorphMuscular"
 
+    /// 1 from the start of movement, 0 from its stop: the start state of the standing and
+    /// moving machines. Int32.
+    public static let syncIdleLocomotion = "iSyncIdleLocomotion"
     public static let moveStart = "moveStart"
     public static let moveStop = "moveStop"
     public static let sprintStart = "SprintStart"
@@ -190,12 +193,6 @@ nonisolated public enum ActorGraphCore {
             (Names.timeDelta, .real(input.deltaTime)),
             (Names.weaponAdjust, .real(weaponAdjust(weight: input.weight)))
         ]
-    }
-
-    /// `iState` after a step: the winning state tag, else the value the graph started with
-    /// (docs/skyrim/animation/actor-state-graph.md#how-istate-is-encoded).
-    public static func state(tag: Int32?, rest: Int32?) -> Int32? {
-        tag ?? rest
     }
 
     /// `weapAdj` for an actor weight from 0 (thin) to 100 (heavy)

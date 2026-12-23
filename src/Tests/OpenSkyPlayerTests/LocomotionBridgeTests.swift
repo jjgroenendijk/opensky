@@ -156,13 +156,11 @@ struct LocomotionBridgeTests {
         #expect(graph.variable(named: LocomotionGraphNames.isSneaking) == .bool(false))
     }
 
-    /// An in-place clip never takes movement authority, however far its root
-    /// bone wanders. Authority follows `m_extractedMotion`, not a per-step
-    /// distance that one jittery step could cross.
-    @Test
-    func anInPlaceClipNeverTakesMovementAuthority() throws {
+    /// Without either flag the game moves the player, even when the clip carries travel.
+    @Test(arguments: [false, true])
+    func theGameMovesThePlayerWhileNoFlagIsSet(extracted: Bool) throws {
         let bridge = try LocomotionBridge(
-            configuration: .synthetic, graph: Self.rampGraph(carriesExtractedMotion: false)
+            configuration: .synthetic, graph: Self.rampGraph(carriesExtractedMotion: extracted)
         )
         bridge.intent = LocomotionIntent(moveForward: 1)
         for _ in 0 ..< 4 {
@@ -176,22 +174,6 @@ struct LocomotionBridgeTests {
             )
         }
         #expect(bridge.status.rootMotionDistance == 0)
-    }
-
-    /// The other half of the same rule: a clip whose data does carry travel
-    /// drives the capsule from it, and the configured gait stands down.
-    @Test
-    func anExtractedMotionClipDrivesTheCapsule() throws {
-        let bridge = try LocomotionBridge(
-            configuration: .synthetic, graph: Self.rampGraph(carriesExtractedMotion: true)
-        )
-        bridge.intent = LocomotionIntent(moveForward: 1)
-        let plan = bridge.plan(Self.state())
-        #expect(plan.motionSource == .rootMotion)
-        #expect(
-            abs(simd_length(plan.horizontalDisplacement) - Self.rampTravelPerStep) < 1e-3
-        )
-        #expect(bridge.status.configuredSpeedDistance == 0)
     }
 
     // MARK: - Jump
@@ -319,5 +301,32 @@ struct LocomotionBridgeTests {
         // at its radius from the face and never integrates past it.
         #expect(controller.feetPosition.x <= 200 - PlayerCapsule.standard.radius + 0.5)
         #expect(controller.feetPosition.x > 100)
+    }
+}
+
+extension LocomotionBridgeTests {
+    /// While the graph sets one of the flags, the clip moves the player, and one without
+    /// travel keeps it in place.
+    @Test(arguments: [GraphMotionDrive.animationDriven, GraphMotionDrive.allowRotation])
+    func aClipThatDrivesThePlayerMovesTheCapsule(flag: String) throws {
+        let inPlace = try LocomotionBridge(
+            configuration: .synthetic,
+            graph: Self.rampGraph(carriesExtractedMotion: false, drivenBy: flag)
+        )
+        inPlace.intent = LocomotionIntent(moveForward: 1)
+        let still = inPlace.plan(Self.state())
+        #expect(still.motionSource == .rootMotion)
+        #expect(still.horizontalDisplacement == .zero)
+        let bridge = try LocomotionBridge(
+            configuration: .synthetic,
+            graph: Self.rampGraph(carriesExtractedMotion: true, drivenBy: flag)
+        )
+        bridge.intent = LocomotionIntent(moveForward: 1)
+        let plan = bridge.plan(Self.state())
+        #expect(plan.motionSource == .rootMotion)
+        #expect(
+            abs(simd_length(plan.horizontalDisplacement) - Self.rampTravelPerStep) < 1e-3
+        )
+        #expect(bridge.status.configuredSpeedDistance == 0)
     }
 }

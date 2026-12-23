@@ -58,7 +58,8 @@ extension RagdollCoordinator {
         var commands = queuedKnockdownCommands
         queuedKnockdownCommands = []
         for key in knockdowns.phases.keys.sorted()
-            where !isUp(key, runtime: runtime) || !runtime.world.isRagdolling(key)
+            where !(isUp(key, runtime: runtime) || isRising(key))
+            || !runtime.world.isRagdolling(key)
         {
             knockdowns.remove(key)
             commands.append(.endKnockdown(key))
@@ -89,10 +90,17 @@ extension RagdollCoordinator {
     /// Where the actor stands to get up: over its pelvis, on its lowest body, facing from
     /// the pelvis to the neck.
     static func getUp(_ key: ReferenceKey, from instance: RagdollInstance) -> RagdollCommand {
+        let place = standingPlace(over: instance)
+        return .getUp(key, feet: place.feet, yaw: place.yaw)
+    }
+
+    static func standingPlace(
+        over instance: RagdollInstance
+    ) -> (feet: SIMD3<Float>, yaw: Float?) {
         let pelvis = instance.position(ofBone: pelvisBone) ?? instance.restingRootPosition ?? .zero
         let ground = instance.lowestBodyHeight ?? pelvis.z
         let yaw = instance.position(ofBone: neckBone)
             .flatMap { KnockdownPush.getUpYaw(pelvis: pelvis, neck: $0) }
-        return .getUp(key, feet: SIMD3(pelvis.x, pelvis.y, ground), yaw: yaw)
+        return (SIMD3(pelvis.x, pelvis.y, ground), yaw)
     }
 }

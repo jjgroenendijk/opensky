@@ -2,6 +2,7 @@
 
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
@@ -151,23 +152,27 @@ struct MountCoordinatorTests {
         #expect(mounts.phase == .none)
     }
 
-    @Test func theRiderGraphReadsTheHorseStateAndTheStance() {
+    @Test func theRiderGraphHearsTheMountsMovementAndTheStance() {
         var table = BehaviorObjectTable()
         let root = table.add(
             BehaviorFixture.clipGenerator("idle", animationName: "idle"), at: 0x10
         )
-        let graph = BehaviorFixture.instance(root: root, table: table)
+        let graph = BehaviorFixture.instance(
+            root: root, table: table,
+            data: BehaviorFixture.graphData(variables: [
+                BehaviorVariableSpec(ActorGraphNames.syncIdleLocomotion, .int32, 0)
+            ])
+        )
         let bridge = LocomotionBridge(configuration: .synthetic, graph: graph)
         bridge.actorState.weaponDrawn = true
         bridge.advanceRiding(
             deltaTime: 0.1, feet: SIMD3(0, 0, 0), yaw: 0,
             mount: MountMotion(speed: 300, turnDelta: 0, isSprinting: true)
         )
-        #expect(bridge.actorState.riding == .sprinting)
-        #expect(ActorStateGraphCore.state(for: bridge.actorState, gait: .run) == .horseSprint)
+        #expect(graph.variable(named: ActorGraphNames.syncIdleLocomotion) == .int(1))
         #expect(bridge.status.missingEvents.contains("combatStanceStart"))
         #expect(bridge.status.missingEvents.contains("moveStart"))
-        bridge.actorState.riding = .riding
-        #expect(ActorStateGraphCore.state(for: bridge.actorState, gait: .run) == .npcHorse)
+        bridge.advanceRiding(deltaTime: 0.1, feet: SIMD3(0, 0, 0), yaw: 0, mount: .still)
+        #expect(graph.variable(named: ActorGraphNames.syncIdleLocomotion) == .int(0))
     }
 }

@@ -1,6 +1,7 @@
-// When a graph's root motion moves an actor: only while the graph sets
-// `bAnimationDriven`, as for an attack, an idle, or a turn in place. Walk and run states
-// leave it false, so the mover's speed moves the actor. See docs/skyrim/animation/actor-graphs.md.
+// When a graph's root motion moves an actor: only while the graph sets `bAnimationDriven`
+// or `bAllowRotation`, as for an attack, an idle, or a turn in place. Walk and run states
+// leave both false, so the mover's speed moves the actor
+// (docs/skyrim/animation/actor-state-graph.md#outputs-the-graph-publishes).
 
 import OpenSkyBehavior
 import OpenSkyWorldInterface
@@ -22,19 +23,17 @@ nonisolated public struct ActorRootMotionStep: Equatable, Sendable {
 }
 
 nonisolated enum ActorGraphRootMotion {
-    static let animationDriven = "bAnimationDriven"
-    static let allowRotation = "bAllowRotation"
-
     /// The step a graph's root motion makes, or nil while the mover drives the actor.
     /// With `bAllowRotation` the controller keeps the heading, so only the travel applies.
     static func step(
         _ motion: BehaviorRootMotion?, variables: (String) -> Bool, heading: Float, scale: Float
     ) -> ActorRootMotionStep? {
-        guard let motion, motion.isExtracted, variables(animationDriven) else { return nil }
+        let drive = GraphMotionDrive(flag: variables)
+        guard let motion, motion.isExtracted, drive.clipMoves else { return nil }
         let forward = SIMD2(sin(heading), cos(heading))
         let right = SIMD2(cos(heading), -sin(heading))
         let local = SIMD2(motion.translation.x, motion.translation.y) * scale
-        let turn = variables(allowRotation) ? 0 : -yaw(of: motion.rotation)
+        let turn = drive.clipTurns ? -yaw(of: motion.rotation) : 0
         let step = ActorRootMotionStep(
             displacement: forward * local.y + right * local.x, headingTurn: turn,
             tiltTurn: tiltTurn(of: motion.rotation)
@@ -85,7 +84,7 @@ extension ActorGraphCoordinator {
         guard
             let step = ActorGraphRootMotion.step(
                 motion,
-                variables: { (instance.variable(named: $0)?.realValue ?? 0) != 0 },
+                variables: { instance.isSet($0) },
                 heading: candidate.rotationZ, scale: candidate.scale
             )
         else { return }

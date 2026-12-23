@@ -64,5 +64,7 @@ nonisolated extension BehaviorGraphInstance {
         var raisedInUpdate: [String: Int] = [:]
         /// The events that started a transition since they were last raised by name.
         var handledEventIDs: Set<Int> = []
+        /// When each state tagging generator started.
+        var stateTags = BehaviorStateTagMemory()
     }
 }
