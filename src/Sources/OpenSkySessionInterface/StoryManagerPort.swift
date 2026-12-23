@@ -9,6 +9,8 @@ public protocol StoryManagerPort: AnyObject {
     func beginQueueFrame()
     var queueHasTime: Bool { get }
     var queuedEventCount: Int { get }
+    var newestEventNumber: UInt64 { get }
+    func awaitEvent(_ number: UInt64, answer: @escaping (Bool) -> Void)
     func walkQueue()
     var firedCounts: [FourCC: Int] { get }
     var recentEvents: [StoryEventData] { get }

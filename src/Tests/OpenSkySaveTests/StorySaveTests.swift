@@ -1,8 +1,10 @@
-// SCNS, SCNP, SCNG, SMQS, SMNS, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused scene,
-// a story-manager start record, an exclusive branch, the misc stats, and an untracked
+// SCNS, SCNP, SCNG, SMQS, SMNS, SMST, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused
+// scene, a story-manager start record, the story events that wait, an exclusive branch, the misc stats, and an untracked
 // quest come back as they were; an untouched session writes none.
 
 import Foundation
+import OpenSkyConditions
+import OpenSkyFormatsCore
 @testable import OpenSkyDialogueInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -52,6 +54,18 @@ struct StorySaveTests {
             .shout: [.generated(4), .plugin(name: "skyrim.esm", objectID: 0x13E09)]
         ]
     )
+    private let storyState: StoryManagerState = {
+        var state = StoryManagerState()
+        var kill = StoryEventData(event: "KILL")
+        kill.actor2 = .generated(5)
+        kill.value1 = 2
+        state.priorityEvents = [QueuedStoryEvent(number: 4, event: StoryEventData(event: "AFAV"))]
+        state.events = [QueuedStoryEvent(number: 3, event: kill)]
+        state.newestNumber = 4
+        state.isNewGamePassDone = true
+        return state
+    }()
+
     private let untracked = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0004_0002)
 
     private func snapshot() -> WorldStateSnapshot {
@@ -63,7 +77,7 @@ struct StorySaveTests {
                 ),
                 OpenSkySaveFixture.entry(key: quest, cell: nil, components: [questState.erased]),
                 OpenSkySaveFixture.entry(key: speaker, cell: nil, components: [branchState.erased]),
-                OpenSkySaveFixture.entry(key: .player, cell: nil, components: [stats.erased]),
+                OpenSkySaveFixture.entry(key: .player, cell: nil, components: [stats.erased, storyState.erased]),
                 OpenSkySaveFixture.entry(
                     key: untracked, cell: nil,
                     components: [QuestTrackingState(isTracked: false).erased]
@@ -76,7 +90,7 @@ struct StorySaveTests {
     @Test func storyStateSurvivesAnEncodeAndDecode() throws {
         let original = snapshot()
         let data = OpenSkySaveFixture.encode(original)
-        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "SMST", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) != nil)
         }
         let file = try OpenSkySaveDecoder.decode(data)
@@ -88,6 +102,7 @@ struct StorySaveTests {
         #expect(store.component(StoryManagerQuestState.self, for: quest) == questState)
         #expect(store.component(DialogueBranchState.self, for: speaker) == branchState)
         #expect(store.miscStats == stats)
+        #expect(store.component(StoryManagerState.self, for: .player) == storyState)
         #expect(store.component(QuestTrackingState.self, for: untracked)?.isTracked == false)
     }
 
@@ -110,7 +125,7 @@ struct StorySaveTests {
         let data = OpenSkySaveFixture.encode(
             OpenSkySaveFixture.snapshot([], bystanderCell: OpenSkySaveFixture.riverwood)
         )
-        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "SMST", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) == nil)
         }
     }

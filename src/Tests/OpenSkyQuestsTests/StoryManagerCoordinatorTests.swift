@@ -5,14 +5,13 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 @testable import OpenSkyQuests
 import OpenSkyQuestsInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
 struct StoryManagerCoordinatorTests {
     private final class NoWorld: StoryManagerWorld, SocialEventWorld {
-        var questRuntime: QuestRuntime? {
-            nil
-        }
+        var questRuntime: QuestRuntime?
 
         var questStarter: (any QuestStarting)? {
             nil
@@ -124,5 +123,32 @@ struct StoryManagerCoordinatorTests {
     @Test func aQuestStartWalksNoNode() {
         let (story, _) = coordinator()
         #expect(story.fire(.questStart(FormID(0x0100))) == nil)
+    }
+
+    /// The queue is world state, so a load brings it to another session, where the call that
+    /// waits asks for its event by number.
+    @Test func theWaitingEventsSurviveALoad() throws {
+        let (story, world) = coordinator()
+        let runtime = try QuestRuntime(store: WorldStateStore(), quests: StoryManagerTests.quests())
+        world.questRuntime = runtime
+        story.send(StoryEventData(event: "KILL"))
+        story.send(StoryEventData(event: "AFAV"))
+        #expect(story.newestEventNumber == 2)
+
+        let (loaded, other) = coordinator()
+        let store = WorldStateStore()
+        store.restore(from: runtime.store.snapshot())
+        other.questRuntime = try QuestRuntime(store: store, quests: StoryManagerTests.quests())
+        _ = loaded.runSessionStart()
+        #expect(loaded.queuedEventCount == 2)
+        var answers: [String] = []
+        loaded.awaitEvent(1) { answers.append("kill \($0)") }
+        loaded.awaitEvent(9) { answers.append("gone \($0)") }
+        #expect(answers == ["gone false"])
+        loaded.beginQueueFrame()
+        loaded.walkQueue()
+        #expect(loaded.recentEvents.map(\.event) == ["AFAV", "KILL"])
+        #expect(answers == ["gone false", "kill false"])
+        #expect(loaded.queuedEventCount == 0)
     }
 }

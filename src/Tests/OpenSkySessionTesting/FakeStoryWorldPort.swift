@@ -36,6 +36,8 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var voicePathsCalls: [(info: FormID, speaker: ReferenceKey)] = []
     public var voicePathsResult: [String] = []
     public var sendStoryEventCalls: [StoryEventData] = []
+    public var newestStoryEventNumber: UInt64 = 0
+    public var awaitStoryEventCalls: [UInt64] = []
     public var beginStoryQueueFrameCallCount = 0
     public var storyQueueHasTime = false
     public var walkQueuedStoryEventsCallCount = 0
@@ -199,6 +201,10 @@ nonisolated extension FakeStoryWorldPort {
 
     public func sendStoryEvent(_ event: StoryEventData, answer: ((Bool) -> Void)?) {
         sendStoryEventCalls.append(event)
+    }
+
+    public func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
+        awaitStoryEventCalls.append(number)
     }
 
     public func beginStoryQueueFrame() {

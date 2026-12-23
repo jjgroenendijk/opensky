@@ -25,7 +25,7 @@ nonisolated enum OpenSkySaveQuestStartEventsWriter {
         }
     }
 
-    private static func write(_ event: StoryEventData, into writer: inout BinaryWriter) {
+    static func write(_ event: StoryEventData, into writer: inout BinaryWriter) {
         writer.writeUInt32(event.event.rawValue)
         let places = [event.location1, event.location2].map { $0.map(ReferenceKey.init(resolved:)) }
         for key in [event.actor1, event.actor2] + places {
@@ -71,7 +71,7 @@ nonisolated extension OpenSkySaveQuestDecoder {
         }
     }
 
-    private static func decodeEvent(_ reader: inout SaveReader) throws -> StoryEventData {
+    static func decodeEvent(_ reader: inout SaveReader) throws -> StoryEventData {
         var event = try StoryEventData(event: FourCC(rawValue: reader.uint32("QSEV code")))
         event.actor1 = try member(&reader)
         event.actor2 = try member(&reader)
