@@ -33,6 +33,9 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var advanceViewCalls: [Double] = []
     public var holdTurnCalls: [Bool] = []
     public var steerCalls: [SIMD2<Float>] = []
+    public var pushCursorCalls: [(stick: SIMD2<Float>, aspectRatio: Float)] = []
+    public var pushCursorResult = false
+    public var steeredCursor: SIMD2<Float>?
     public var turnCalls: [(yaw: Float, pitch: Float)] = []
     public var zoomCalls: [(steps: Float, gamepad: Bool)] = []
 
@@ -123,6 +126,11 @@ nonisolated extension FakeMapMenuPort {
 
     public func steer(_ stick: SIMD2<Float>) {
         steerCalls.append(stick)
+    }
+
+    public func pushCursor(_ stick: SIMD2<Float>, aspectRatio: Float) -> Bool {
+        pushCursorCalls.append((stick: stick, aspectRatio: aspectRatio))
+        return pushCursorResult
     }
 
     public func turn(yaw: Float, pitch: Float) {

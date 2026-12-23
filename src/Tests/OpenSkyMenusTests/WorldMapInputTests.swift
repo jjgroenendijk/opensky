@@ -76,13 +76,15 @@ struct WorldMapInputTests {
         #expect(focus(x: 801, y: 451) == .zero)
         #expect(focus(x: 1500, y: 451) == .zero, "inside 90 % of the way")
         #expect(abs(focus(x: 1602, y: 451).x - full) < 0.1)
-        #expect(abs(focus(x: 1561, y: 451).x - full / 2) < 1)
+        #expect(abs(focus(x: 1582, y: 451).x - full) < 25, "the safe zone starts at 1582.25")
+        #expect(abs(focus(x: 1543.1875, y: 451).x - full / 2) < 1)
         #expect(abs(focus(x: 801, y: 0).y - full) < 0.1, "up at the top edge")
-        #expect(focus(x: 801, y: 20) == .zero, "only at the edge itself")
+        #expect(focus(x: 801, y: 25) == .zero, "only at the edge itself")
         // In a corner the way there is measured in points, so a wide view pans more sideways.
         let corner = focus(x: 1602, y: 0)
         let aspect = Self.view.x / Self.view.y
-        #expect(abs(corner.x / corner.y - aspect) < 0.01)
+        let area = 1 - SIMD2(1, aspect) * 15 / 640
+        #expect(abs(corner.x / corner.y - aspect * area.x / area.y) < 0.01)
         #expect(abs((corner * corner).sum().squareRoot() - full) < 0.1)
         var turning = WorldMapInput()
         turning.holdTurn(true)
@@ -90,6 +92,41 @@ struct WorldMapInputTests {
         #expect(turning.cursor == .zero, "the cursor stays in the middle")
         turning.moveCursor(to: .zero, in: .zero)
         #expect(turning.isTurning)
+    }
+
+    /// A full stick crosses half of the screen in 0.96 seconds, and stops at the safe zone.
+    @Test func theLeftStickMovesTheCursor() {
+        var input = WorldMapInput()
+        var camera = Self.camera()
+        input.pushCursor(SIMD2(0.5, 1), aspectRatio: 2)
+        input.apply(to: &camera, frameTime: 0.1, look: MapLook())
+        #expect(abs(input.cursor.x - 0.05209) < 1e-4)
+        #expect(abs(input.cursor.y - 0.20834) < 1e-4, "as fast up the screen as across it")
+        input.apply(to: &camera, frameTime: 10, look: MapLook())
+        #expect(simd_distance(input.cursor, SIMD2(1 - 15.0 / 640, 1 - 30.0 / 640)) < 1e-5)
+        input.pause()
+        input.apply(to: &camera, frameTime: 1, look: MapLook())
+        #expect(input.cursor == .zero)
+    }
+
+    /// At the edge the stick's own direction and amount pan, and only outward.
+    @Test func theStickPansWhileItPushesOutward() {
+        var input = WorldMapInput()
+        var camera = Self.camera()
+        input.pushCursor(SIMD2(1, 0), aspectRatio: 1.6)
+        input.apply(to: &camera, frameTime: 1, look: MapLook())
+        func moved(_ stick: SIMD2<Float>) -> SIMD2<Float> {
+            var (view, next) = (camera, input)
+            next.pushCursor(stick, aspectRatio: 1.6)
+            next.apply(to: &view, frameTime: 0.001, look: MapLook())
+            return view.focus - camera.focus
+        }
+        #expect(abs(moved(SIMD2(0.5, 0)).x - 0.0005 * 63750) < 0.1)
+        #expect(moved(SIMD2(0, 1)) == .zero, "not at the top edge")
+        #expect(moved(SIMD2(-1, 0)) == .zero)
+        #expect(moved(.zero) == .zero, "a stick at rest does not pan")
+        input.moveCursor(to: SIMD2(1602, 451), in: Self.view)
+        #expect(Self.moved(input).focus.x > 0, "the mouse pans at the edge at rest")
     }
 
     @Test func aHeldKeyPansTheSameEachFrame() {

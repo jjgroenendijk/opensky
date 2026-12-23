@@ -29,6 +29,10 @@ public protocol MapMenuPort: AnyObject {
     func holdTurn(_ held: Bool)
     /// The gamepad's right stick, which turns the world map.
     func steer(_ stick: SIMD2<Float>)
+    /// The gamepad's left stick. True when it moves the world map's cursor.
+    func pushCursor(_ stick: SIMD2<Float>, aspectRatio: Float) -> Bool
+    /// Where the left stick moved the cursor in the last frame, -1 to 1 from the middle.
+    var steeredCursor: SIMD2<Float>? { get }
     /// Turns the world map by degrees, to the right and down.
     func turn(yaw: Float, pitch: Float)
     /// Zoom input: wheel events or how far the triggers are pulled, positive in.

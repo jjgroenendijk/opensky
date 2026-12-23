@@ -15,6 +15,11 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
     /// scaled by the frame time again, against a frame of a 30th of a second.
     static let stickRate: SIMD2<Float> = [58, 32]
     static let longestStickFrame: Float = 0.05
+    /// Units a second a full left stick moves the cursor, on a stage 1280 units wide.
+    static let cursorSpeed: Float = 666.7
+    static let stageWidth: Float = 1280
+    /// The safe zone: the cursor stays this many stage units inside every edge.
+    static let safeZone: Float = 15
 
     /// The mouse turns the camera and leaves the cursor in the middle.
     public private(set) var isTurning = false
@@ -25,6 +30,12 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
     public var heldDirections: Set<MenuInputEvent.Direction> = []
     /// The right stick after its dead zone and response curve, y up.
     public var stick: SIMD2<Float> = .zero
+    /// The left stick after its dead zone, y up.
+    private var cursorStick: SIMD2<Float> = .zero
+    /// The stick moved the cursor last, not the mouse.
+    private var isStickLeading = false
+    /// Where the stick moved the cursor in the last frame.
+    public private(set) var steeredCursor: SIMD2<Float>?
     /// Zoom levels a second, positive in.
     private var zoomRate: Float = 0
     /// Mouse counts since the last frame, x to the right and y down.
@@ -43,13 +54,27 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
         counts += delta
     }
 
+    /// The left stick for the next frames, over a view of `aspectRatio`.
+    public mutating func pushCursor(_ stick: SIMD2<Float>, aspectRatio: Float) {
+        cursorStick = stick
+        guard stick != .zero else { return }
+        isStickLeading = true
+        self.aspectRatio = aspectRatio
+    }
+
+    /// How far the cursor goes from the centre, on the scale of `cursor`.
+    private var cursorArea: SIMD2<Float> {
+        1 - SIMD2(1, aspectRatio) * Self.safeZone / (Self.stageWidth / 2)
+    }
+
     /// The view's last row and column of points are its edge.
     public mutating func moveCursor(to location: SIMD2<Float>, in size: SIMD2<Float>) {
         guard !isTurning, size.x > 2, size.y > 2 else { return }
         aspectRatio = size.x / size.y
         let half = size / 2
         let offset = (location - half) / (half - 1)
-        cursor = simd_clamp(SIMD2(offset.x, -offset.y), SIMD2(-1, -1), SIMD2(1, 1))
+        cursor = simd_clamp(SIMD2(offset.x, -offset.y), -cursorArea, cursorArea)
+        isStickLeading = false
     }
 
     /// Wheel events, or how far a trigger is pulled this frame. Positive zooms in.
@@ -60,6 +85,7 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
     /// Applies one frame of `frameTime` seconds, then forgets the zoom and the mouse motion.
     public mutating func apply(to camera: inout WorldMapCamera, frameTime: Float, look: MapLook) {
         camera.zoom(by: zoomRate * frameTime)
+        moveCursor(frameTime: frameTime)
         let turn = turn(frameTime: frameTime, look: look)
         camera.turn(yaw: turn.x, pitch: turn.y)
         camera.pan(by: pan(frameTime: frameTime))
@@ -72,8 +98,21 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
         zoomRate = 0
         counts = .zero
         stick = .zero
+        cursorStick = .zero
+        steeredCursor = nil
         heldDirections = []
         cursor = .zero
+    }
+
+    /// The cursor's speed is the same on both axes of the screen.
+    private mutating func moveCursor(frameTime: Float) {
+        steeredCursor = nil
+        guard !isTurning, cursorStick != .zero else { return }
+        let speed = SIMD2(1, aspectRatio) * Self.cursorSpeed / (Self.stageWidth / 2)
+        cursor = simd_clamp(
+            cursor + cursorStick * speed * frameTime, -cursorArea, cursorArea
+        )
+        steeredCursor = cursor
     }
 
     /// Degrees to the right and down.
@@ -92,16 +131,23 @@ nonisolated public struct WorldMapInput: Equatable, Sendable {
         return keys + edgePush * frameTime
     }
 
-    /// The direction from the centre to the cursor, in points of the screen. Its sideways
-    /// part grows from the edge zone to the edge, and its other part counts only at the top
-    /// and bottom edges.
+    /// The direction from the centre to the cursor, in points of the screen, or the stick
+    /// while it pushes outward. The sideways part grows from the edge zone to the edge, and
+    /// the other part counts only at the top and bottom edges.
     private var edgePush: SIMD2<Float> {
         let onScreen = SIMD2(cursor.x * aspectRatio, cursor.y)
         let length = simd_length(onScreen)
         guard !isTurning, length > 0 else { return .zero }
-        let direction = onScreen / length
-        let growth = min(max((abs(cursor.x) - Self.edgeStart) / (1 - Self.edgeStart), 0), 1)
-        return SIMD2(direction.x * growth, abs(cursor.y) >= 1 ? direction.y : 0)
+        var direction = onScreen / length
+        if isStickLeading {
+            direction = SIMD2(
+                cursorStick.x * cursor.x > 0 ? cursorStick.x : 0,
+                cursorStick.y * cursor.y > 0 ? cursorStick.y : 0
+            )
+        }
+        let place = simd_abs(cursor / cursorArea)
+        let growth = min(max((place.x - Self.edgeStart) / (1 - Self.edgeStart), 0), 1)
+        return SIMD2(direction.x * growth, place.y >= 1 ? direction.y : 0)
     }
 }
 

@@ -394,19 +394,25 @@ extension GameMetalView {
         turnsMap = held
         onMapTurnHeld?(held)
         guard !captured else { return }
-        if held, let middle = middleOnScreen {
-            CGWarpMouseCursorPosition(middle)
+        if held {
+            placeCursor(.zero)
         }
         CGAssociateMouseAndMouseCursorPosition(held ? 0 : 1)
     }
 
-    /// The view's middle in screen points from the top left of the first screen.
-    private var middleOnScreen: CGPoint? {
-        guard let window = unsafe window, let screen = NSScreen.screens.first else { return nil }
-        let point = window.convertPoint(
-            toScreen: convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
+    /// Puts the cursor at a place from the middle of the view, -1 to 1 with y up.
+    func placeCursor(_ place: SIMD2<Float>) {
+        guard
+            !captured, let window = unsafe window, window.isKeyWindow,
+            let screen = NSScreen.screens.first
+        else { return }
+        let point = CGPoint(
+            x: bounds.midX + CGFloat(place.x) * bounds.width / 2,
+            y: bounds.midY + CGFloat(isFlipped ? -place.y : place.y) * bounds.height / 2
         )
-        return CGPoint(x: point.x, y: screen.frame.maxY - point.y)
+        let onScreen = window.convertPoint(toScreen: convert(point, to: nil))
+        // Core Graphics counts down from the top left of the first screen.
+        CGWarpMouseCursorPosition(CGPoint(x: onScreen.x, y: screen.frame.maxY - onScreen.y))
     }
 
     override func scrollWheel(with event: NSEvent) {

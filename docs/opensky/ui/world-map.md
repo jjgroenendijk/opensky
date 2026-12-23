@@ -55,11 +55,14 @@ wait.
   OpenSky reads the triangles once, when the map LOD is built. Before that, and past the blocks, it
   takes the loaded land, but only in the map's own worldspace. With neither, the height stays.
 - The map shows the system cursor, which pans at the edge of the view and clicks the movie's
-  buttons. The last point before the edge counts as the edge.
+  buttons. The edge is the inner edge of the
+  [safe zone](../../skyrim/ui/as2-display-runtime.md#stage), 15 stage pixels inside the view.
 - While the right button is held the cursor stays in the middle and the mouse turns the map.
 - The turn speeds are the game's at its default sensitivities, scaled by the Look Sensitivity
   setting. A stick keeps the dead zone and the response curve it has in the world.
-- The left stick and the D-pad pan like the held movement keys.
+- The left stick moves the cursor, after the dead zone it has in the world, and the system cursor
+  follows it. On the local map the stick pans like the held movement keys, and the D-pad does so on
+  both maps.
 
 `input look` turns the open world map, `input scroll` zooms it, and `input point` moves its cursor.
 `state menu` shows the camera as `map.worldView`.
