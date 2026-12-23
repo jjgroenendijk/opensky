@@ -47,9 +47,9 @@ arrives this way: it is seated only by a perch landing or the instant entry
 - An X marker or a heading marker: the larger of the marker radius, 50 units, and the radius the
   walk asks for. A heading marker allows 5 degrees of facing. An idle marker as the place of a
   package also allows 5 degrees, and in a UseIdleMarker procedure 1 degree.
-- Any other reference: the larger of 100 units and the radius the walk asks for. Whether the 100 is
-  `fAIDistanceRadiusMinLocation` or a number in the program is not certain. A walk that asks for a
-  heading allows 5 degrees (`fDefaultAngleTolerance`), and 1 degree in combat.
+- Any other reference: the larger of 100 units and the radius the walk asks for. The 100 is the
+  program's default of `fAIDistanceRadiusMinLocation`; no installed plugin sets it. A walk that asks
+  for a heading allows 5 degrees (`fDefaultAngleTolerance`), and 1 degree in combat.
 - These are the radii of the place itself, for every procedure that uses such a place
   ([Travel arrival](../ai/package-schedules.md#travel-arrival)). A plain X marker, furniture as the
   goal of a Travel, and any other reference ask for no turn at the end.

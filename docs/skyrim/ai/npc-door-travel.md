@@ -69,7 +69,7 @@ route depends on its [process level](ai-process-levels.md):
 | Level | With no route |
 | --- | --- |
 | High | The failed path is dropped, and the actor asks again on a later update. There is no time-out, no failure, and no jump |
-| Middle-high | A Travel step ends with success, unless one package flag is set. Which flag is not certain; it may be Must Complete |
+| Middle-high | A Travel step ends with success. With the Must Complete flag it goes on, and the actor asks for a new path on a later update |
 | Middle-low, Low | The actor asks again, or is moved |
 
 At Middle-low and Low the actor is moved straight to its goal only when all of these are true: it is

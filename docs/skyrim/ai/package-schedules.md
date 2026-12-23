@@ -264,8 +264,9 @@ Sandbox, Acquire, and Sit walk, and in the vanilla guard post package a Travel s
 does. A UseWeapon package is a tree of Travel, Find, Wander, Acquire, and UseWeapon steps, so the
 rules of its Travel and Acquire steps apply.
 
-At the Middle-high level a failed path ends a Travel step with success. One package flag keeps the
-step going there. Which flag it is, is not certain; it may be Must Complete.
+At the Middle-high level a failed path ends a Travel step with success. When the package has the Must
+Complete flag, the failed path is dropped instead, and the actor asks for a new one on a later
+update.
 
 The game starts at most 2 new path requests of packages in one frame. A frame that turns some away
 raises the limit of the next frame by 1. A frame that turns none away sets it back to 2.
@@ -275,7 +276,8 @@ raises the limit of the next frame by 1. A frame that turns none away sets it ba
 A place near a reference has a radius of at least the base radius of its
 [kind](../scripting/game-setting-rules.md#arriving-at-a-furniture-or-marker): 50 for an X marker or
 heading marker, 150 for furniture, and 100 for any other reference. This holds for every procedure.
-The height limit is the larger of 100 and the radius.
+The height limit is the larger of 100 and the radius. `Skyrim.esm` sets the 50 and the 150. Both 100s
+are defaults in the program: they are game settings, but no installed plugin has a record for them.
 
 A Travel aims at the centre of the place, never at a random point. The radius is how near the path
 may end, and 0 becomes 35. What ends the step depends on the
@@ -284,7 +286,7 @@ may end, and 0 becomes 35. What ends the step depends on the
 | Level | The step ends |
 | --- | --- |
 | High | When its path completes. There is no test of the area before that, not at the start and not on each update. A failed path does not end it: after a short time the actor asks again, with no time-out |
-| Middle-high | When its path completes. A failed path ends it too, unless one package flag is set. Which flag is not certain; it may be Must Complete |
+| Middle-high | When its path completes. A failed path ends it too, unless the package has Must Complete |
 | Middle-low, Low | On any update in which the actor stands in the area, also the first |
 
 ```mermaid
@@ -297,9 +299,13 @@ flowchart TD
 
 The second end uses the flat radius less 1 unit, and 180 units up and down. So a loaded actor that
 already stands inside a large radius takes no real step, and the Travel ends soon after, most likely
-within a few updates. With a small radius it walks to the centre. For an actor that has just risen
-to High and already stands in its place, it is not certain whether the step ends at once, by a test
-of the area.
+within a few updates. With a small radius it walks to the centre.
+
+An actor that has just risen to High and already stands in its place follows the same rule. Its
+[placement](../actors/unloaded-actors.md#arriving-in-the-loaded-area) clears the old path and does not
+end the step, so the step ends when a new path completes. This case most likely needs an actor that
+got inside after its last test at a low level, by its last move or by the placement. An actor that
+stands inside at the start of an update at Middle-low or Low ends its step there.
 
 Example: a Travel to an X marker with radius 0 has a radius of 50, so the actor walks to the marker
 itself. With radius 500 it stops about 500 units away.
