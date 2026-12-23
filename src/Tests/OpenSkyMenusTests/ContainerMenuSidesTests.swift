@@ -25,9 +25,9 @@ struct ContainerMenuSidesTests {
         let rows = ContainerMenuMovieBridge.categoryRows(model)
         #expect(rows.count == count * 2 + 1)
         #expect(rows.firstIndex { $0["flag"] == .integer(0) } == count)
-        #expect(ContainerMenuMovieBridge.categoryIndex(model) < count)
+        #expect(model.selectedTab < count)
         model.switchSide()
-        #expect(ContainerMenuMovieBridge.categoryIndex(model) > count)
+        #expect(model.selectedTab > count)
     }
 
     @Test func theRawDealTextNamesTheValueAndTheMerchantsGold() throws {
@@ -63,7 +63,7 @@ struct ContainerMenuSidesTests {
 
         let selected = menu.object
             .lookup(ContainerMenuMovieBridge.selectedCategoryName)?.property.value
-        #expect(selected == .integer(ContainerMenuMovieBridge.categoryIndex(model)))
+        #expect(selected == .integer(model.selectedTab))
     }
 
     @Test func offeringAnAmountAnswersTheQuantitySlider() throws {
