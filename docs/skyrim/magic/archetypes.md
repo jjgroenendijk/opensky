@@ -119,6 +119,11 @@ same rule with numbers: magnitude 9 works on "Creatures and people up to level 9
 Turn Undead "is hard-coded to require that the target have the ActorTypeUndead keyword". The
 keyword is looked for on the actor's `NPC_` record and on its race.
 
+Demoralize lowers Confidence, and Confidence sets the [strength
+ratio](../combat/behavior.md#confidence-and-assistance) at which an actor in a fight flees. That is
+why an ally does not flee before the combat begins. An actor with Aggression 0 is the exception: it
+can also [flee outside a fight](../combat/fleeing.md#outside-a-fight).
+
 Calm also stops combat. Frenzy on an actor in combat first stops that combat: the actor leaves its
 combat group and forgets its targets. Then its Aggression rises, and it finds new targets by normal
 detection. Others that fight it keep it as their target. When Frenzy ends while the actor is in
