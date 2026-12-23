@@ -94,7 +94,9 @@ While it warns:
   [strength ratio](../combat/behavior.md#confidence-and-assistance) of the fight.
 - An actor with Aggression 0 that is not in combat can also flee from a hostile actor on a detection
   result of 0 or more. It does so when its own strength divided by that actor's strength is below its
-  Confidence threshold. So this works at any Confidence but Foolhardy.
+  Confidence threshold. So this works at any Confidence but Foolhardy. It runs, prefers a load door,
+  says a Flee line while it stands, and stops after 5 s without a foe ([outside a
+  fight](../combat/fleeing.md#outside-a-fight)).
 - When a warning turns into an attack on the player, the actor is also marked as angry with the
   player.
 - A warning actor can change to a nearer actor that it detects now, or detected in the last 5 s,
