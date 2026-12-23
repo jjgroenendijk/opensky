@@ -51,6 +51,10 @@ vanilla records have this effect, and the survival conditions on the effect must
 fortifies `Magicka` counts too, such as Elsweyr Fondue. Food with only `Stamina`, regeneration, or
 hunger does not count.
 
+Example: a bandit with little `Health` left carries cheese wheels (Restore Health, 15 points) and
+beef stews (Fortify Stamina). In the fight it eats a wheel now and then, and gains 15 `Health` each
+time. It never eats a stew.
+
 The best [score](equipment.md#scores) is taken first. The effect's conditions must pass. The NPC
 does not drink an item while this same item record is still active on it. The test is by potion, not
 by effect: two different Restore Health potions do not block each other, and an instant potion never
