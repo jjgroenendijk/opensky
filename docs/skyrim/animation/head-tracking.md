@@ -15,11 +15,11 @@ An actor has six look slots, numbered 0 to 5. The highest slot that holds a targ
 
 | Slot | Holds |
 | --- | --- |
-| 5 | A warned target of the [aggro radius](../ai/aggro-radius.md). It is cleared when a special animation ends |
+| 5 | A warned target of the [aggro radius](../ai/aggro-radius.md), or the target of a [UseWeapon](../ai/use-weapon-procedure.md) step with Headtrack Target. It is cleared when a special animation ends |
 | 4 | The dialogue target |
 | 3 | The combat target |
 | 2 | The script target: `Actor.SetLookAt` without pathing, a console look command, and one package or scene step |
-| 1 | An actor, set by several systems |
+| 1 | An actor, set by several systems. One is the pursuit of the [KeepAnEyeOn](../ai/hold-and-watch-procedures.md) step |
 | 0 | The default target, below |
 
 ```mermaid
