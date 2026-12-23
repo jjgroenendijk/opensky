@@ -221,8 +221,10 @@ In order:
 | The player sneaks, and it is no teammate and not commanded by the player | Pickpocket. An NPC that already caught the player refuses, with `sNoPickPocketAgain` |
 | It cannot talk | Nothing. The use counts as a success |
 | It is a [mount](#mounting) | The player mounts it |
-| It is hostile | Combat starts |
+| It is hostile, and it is no guard | Combat starts |
 | Any other case | The talk opens |
+
+An NPC that uses a hostile NPC attacks it.
 
 `OnActivate` is sent in every one of these cases, because it comes before the object's own use. The
 talk itself has more tests of its own ([who cannot start a
@@ -268,8 +270,8 @@ A failed harvest has its own sound, the default object `HVFS`.
 ### Mounting
 
 Mounting comes after all the actor checks, so `OnActivate` is sent first. A horse skips the
-pickpocket
-step and the fleeing refusal, and one that fights can still be mounted. All of these must hold:
+pickpocket step and the fleeing refusal, and one that fights can still be mounted. All of these must
+hold:
 
 - The target has the mount keyword, is alive, does not fly, and has no rider.
 - It is not in bleedout or a similar state.
