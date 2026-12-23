@@ -55,9 +55,11 @@ A reference with its own encounter zone, different from the cell's, follows its 
 
 When the reset resurrects an actor with a Unique base (`ACBS` flag 0x20), the death count of that
 base goes down by 1, also when the actor was alive. An actor is resurrected when its base respawns
-or when a levelled actor is picked again, and it does not Start Dead. The timed respawn of a dead
-actor outside the loaded area does the same. A dead actor that does not respawn is only removed, so
-its count stays.
+or when a levelled actor is picked again, and it does not Start Dead. The [timed
+respawn](../actors/timed-respawn.md) of a dead actor outside the loaded area does the same, by its
+own rules: its time counts from when the actor left the loaded area, it leaves the actor where the
+body lies, and it sends no `OnReset`. A dead actor that does not respawn is only removed, so its
+count stays.
 
 ## Quest items
 
@@ -112,13 +114,21 @@ With a target:
 - A dead actor moves to the target's position and cell, and is then resurrected. A body with 3D
   first fades out in 0.5 s from its present opacity, and the script does not wait for the fade. The
   actor moves at the next AI update after opacity 0, and the new body fades in over 0.5 s. When the
-  actor leaves the High level during the fade, the rest happens at once.
+  actor leaves the High level during the fade, because the player went through a load door for
+  example, its next update does the rest at once, with no fade.
 
 A save during that fade out keeps the resurrect and loses the move. After the load the body lies
-dead at its old place, and a moment later it stands up alive there, not at the target. Example: the
+dead at its old place, and a moment later it stands up alive there, not at the target. The save
+holds the waiting reset, the opacity, and the direction of the fade, so the fade goes on from there.
+The target does not come back to the waiting reset. Example: the
 console command `recycleactor <target>` on a dead bandit does the same fade, resurrect, and move. A
 save made in the same frame loads with a living bandit at the old place. This was tested with the
 command only, not with a script's `Reset`.
+
+When the body's cell is not loaded after the load, the reset is done at once, with no fade, and most
+likely at the old place too. One rare case can most likely differ: a present package that is not
+made from a template and has one target reference of its own. The game may then take that reference
+as the target. For an actor without a waiting reset, a load turns a fade out into a fade in.
 
 A second `Reset` can come during the fade. With a target, the fade goes on and only the target
 changes. Without one, the actor is resurrected at once at its editor place, and fades in from its
