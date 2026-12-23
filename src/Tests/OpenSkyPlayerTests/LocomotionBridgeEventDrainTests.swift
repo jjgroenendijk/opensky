@@ -25,6 +25,18 @@ struct LocomotionBridgeEventDrainTests {
         #expect(bridge.graphEvents.drain(bridge.footstepEventConsumer).isEmpty)
     }
 
+    /// Combat and magic hear the vanilla name, footsteps and scripts the graph's own.
+    @Test func aRenamedEventIsDrainedUnderBothNames() {
+        let queue = LocomotionGraphEventQueue()
+        let engine = queue.addConsumer()
+        let scripts = queue.addConsumer()
+        queue.changes = ["myswing": "weaponSwing", "hitframe": nil]
+        queue.enqueue([], unbound: ["mySwing", "HitFrame", "FootLeft"])
+        #expect(queue.drain(engine) == ["weaponSwing", "FootLeft"])
+        #expect(queue.drainRaw(scripts) == ["mySwing", "HitFrame", "FootLeft"])
+        #expect(queue.drain(engine).isEmpty)
+    }
+
     @Test func drainedEventsMatchTheStatusReadoutWithoutRepeating() throws {
         let bridge = LocomotionBridge(configuration: .synthetic)
         try bridge.attach(graph: Self.triggeringGraph())

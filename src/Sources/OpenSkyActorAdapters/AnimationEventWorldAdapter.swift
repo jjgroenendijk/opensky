@@ -4,6 +4,7 @@
 public import OpenSkyActorPresentation
 import OpenSkyCamera
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyObjectAnimation
@@ -41,6 +42,14 @@ public final class AnimationEventWorldAdapter {
 }
 
 extension AnimationEventWorldAdapter: AnimationEventWorld {
+    /// The response files are for actors, so a door's or an activator's event keeps its name.
+    public func engineEvent(_ name: String, from source: ReferenceKey) -> String? {
+        let isActor = source == .player
+            || game.streamer.referenceEntry(key: source)?.placedActor != nil
+        return isActor
+            ? game.idleWorld.idles.eventChanges(for: source).engineEvent(name) : name
+    }
+
     public func animationEventPosition(of source: ReferenceKey) -> SIMD3<Float>? {
         guard let gameSession = game.gameSession else { return nil }
         if source == .player {

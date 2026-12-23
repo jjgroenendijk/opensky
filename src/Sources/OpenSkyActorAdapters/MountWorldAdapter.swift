@@ -9,6 +9,7 @@ import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
+import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
@@ -200,6 +201,10 @@ public final class MountWorldAdapter {
 }
 
 extension MountWorldAdapter: MountWorld {
+    public func mountEngineEvent(_ name: String, from mount: ReferenceKey) -> String? {
+        dragonRidingHost.idleWorld.idles.eventChanges(for: mount).engineEvent(name)
+    }
+
     public func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
         candidates.mountCandidate(key)
     }

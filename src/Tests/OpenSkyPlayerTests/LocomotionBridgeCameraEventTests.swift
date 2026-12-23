@@ -22,4 +22,13 @@ struct LocomotionBridgeCameraEventTests {
         bridge.movement.walksOnWater = true
         #expect(bridge.walksOnWater)
     }
+
+    /// A mod's response files can give the pitch action to another event.
+    @Test
+    func aRenamedSeatEventReachesTheSeatedLook() {
+        let bridge = LocomotionBridge(configuration: .synthetic)
+        bridge.graphEvents.changes = ["mypitch": "ZeroOutCameraPitch", "exitcartend": nil]
+        bridge.noteCameraEvents(["MyPitch", "ExitCartEnd"])
+        #expect(bridge.drainCameraEvents() == ["ZeroOutCameraPitch"])
+    }
 }

@@ -53,7 +53,8 @@ extension MountCoordinator {
             ]
         }
         let fired = step.graph.contains {
-            $0.caseInsensitiveCompare(DragonFlightGraphNames.breathFire) == .orderedSame
+            world?.mountEngineEvent($0, from: drive.mount)?
+                .caseInsensitiveCompare(DragonFlightGraphNames.breathFire) == .orderedSame
         }
         let breath = dragonOrders.advanceBreath(
             from: (pose.feet, pose.yaw), at: target, fired: fired, deltaTime: input.dt

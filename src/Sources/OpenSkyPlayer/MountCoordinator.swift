@@ -33,6 +33,9 @@ public protocol MountWorld: AnyObject {
     func riddenMountMayStartCombat() -> Bool
     /// The living actors in lock range that fight the player or the mount, nearest first.
     func enemyCandidates() -> [ReferenceKey]
+    /// The vanilla event a mount's graph event stands for in the response files; nil when
+    /// it asks for nothing.
+    func mountEngineEvent(_ name: String, from mount: ReferenceKey) -> String?
     /// What a ridden dragon's fast travel reads; nil in a world without a player.
     func riddenTravelReads() -> RiddenTravelReads?
 }

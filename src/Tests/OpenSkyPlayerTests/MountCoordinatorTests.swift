@@ -50,6 +50,10 @@ private final class FakeMountWorld: MountWorld {
     func livingActorFeet(_: ReferenceKey) -> SIMD3<Float>? {
         nil
     }
+
+    func mountEngineEvent(_ name: String, from _: ReferenceKey) -> String? {
+        name
+    }
 }
 
 @MainActor

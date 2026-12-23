@@ -70,7 +70,10 @@ public final class VehicleWorldAdapter {
 
     /// The events that move or kill the actor, from an idle clip or the actor's own
     /// graph: the executionee's chop state raises `KillActor` in the graph.
-    public func handleBodyEvent(_ name: String, from actor: ReferenceKey) {
+    public func handleBodyEvent(_ event: String, from actor: ReferenceKey) {
+        guard
+            let name = game.idleWorld.idles.eventChanges(for: actor).engineEvent(event)
+        else { return }
         run(vehicles.animationEvent(name, from: actor))
         let end = game.idleWorld.idles.endKillMoveHold(of: actor, on: name)
         if let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: nil) {

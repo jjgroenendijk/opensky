@@ -23,6 +23,8 @@ private final class FakeDragonMountWorld: MountWorld {
     var allowsLanding = true
     var mayFight = true
     var enemies: [ReferenceKey] = []
+    /// The response files' vanilla name for an event of the dragon's graph.
+    var vanillaEvents: [String: String] = [:]
 
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
         guard key == Self.dragon else { return nil }
@@ -62,6 +64,10 @@ private final class FakeDragonMountWorld: MountWorld {
 
     func livingActorFeet(_ key: ReferenceKey) -> SIMD3<Float>? {
         key == Self.enemy ? enemyFeet : (key == Self.other ? otherFeet : nil)
+    }
+
+    func mountEngineEvent(_ name: String, from _: ReferenceKey) -> String? {
+        vanillaEvents[name]
     }
 
     func riddenMountMayStartCombat() -> Bool {
@@ -380,5 +386,32 @@ extension RiddenDragonTests {
         #expect(mounts.dragonOrders.isAttacking)
         fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
         #expect(!mounts.dragonOrders.isAttacking)
+    }
+}
+
+extension RiddenDragonTests {
+    /// The breath casts on the graph event the response files map to the vanilla one.
+    @Test func aRenamedGraphEventCastsTheBreath() throws {
+        let (mounts, world) = seated()
+        world.enemies = [FakeDragonMountWorld.enemy]
+        world.vanillaEvents = ["MyBreath": DragonFlightGraphNames.breathFire]
+        let queue = try #require(mounts.drive?.bridge.graphEvents)
+        let breath = MountCommand.dragonBreath(
+            FakeDragonMountWorld.dragon, at: FakeDragonMountWorld.enemy
+        )
+        for _ in 0 ..< 600 where !mounts.dragonOrders.breath.isExhaling {
+            fly(mounts, seconds: 1.0 / 30)
+        }
+        #expect(mounts.dragonOrders.breath.isExhaling)
+        queue.enqueue([], unbound: ["OtherEvent"])
+        #expect(!fly(mounts, seconds: 1.0 / 30).contains(breath))
+        queue.enqueue([], unbound: ["MyBreath"])
+        #expect(fly(mounts, seconds: 1.0 / 30).contains(breath))
+    }
+}
+
+nonisolated extension DragonBreathPhase {
+    fileprivate var isExhaling: Bool {
+        if case .exhaling = self { true } else { false }
     }
 }

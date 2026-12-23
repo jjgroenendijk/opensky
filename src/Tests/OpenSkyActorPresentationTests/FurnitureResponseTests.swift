@@ -87,6 +87,16 @@ struct FurnitureResponseTests {
         #expect(idles.furnitureUses[.player] == nil)
     }
 
+    @Test func theFilesChangesAreKeptPerPlayerAndActor() {
+        let idles = Self.idles(Self.npc, nil)
+        #expect(idles.eventChanges(for: Self.npc).engineEvent("IdleChairGetUp") != nil)
+        #expect(idles.eventChanges(for: Self.npc).engineEvent("weaponSwing") == nil)
+        #expect(idles.eventChanges(for: .player).engineEvent("PairedStop") == nil)
+        idles.responses = .empty
+        #expect(idles.eventChanges(for: Self.npc).isEmpty)
+        #expect(idles.eventChanges(for: .player).isEmpty)
+    }
+
     @Test func anEventWithNoFurnitureLineDoesNothing() {
         let idles = Self.idles(Self.npc, .sitting)
         #expect(idles.respondToFurnitureEvent("weaponSwing", from: Self.npc) == nil)

@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyActorPresentation
 import OpenSkyCamera
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyObjectAnimation
@@ -46,11 +47,14 @@ struct PlayerAnimationEventStep {
             // Read before the victim's death can end the pair.
             let killer = idles?.pairedAnimation(of: .player)
                 .map { $0.lead == .player ? $0.partner : $0.lead }
-            let names = locomotion.graphEvents.drain(locomotion.animationEventConsumer)
+            // The response files load with the idles, after this step is registered.
+            let changes = idles?.eventChanges(for: .player) ?? [:]
+            locomotion.graphEvents.changes = changes
+            let names = locomotion.graphEvents.drainRaw(locomotion.animationEventConsumer)
             // A kill move's victim half sends `2_KillActor`, which the graph raises as
             // `KillActor`; it and `KillMoveEnd` end the held death
             // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
-            for name in names {
+            for name in changes.engineEvents(names) {
                 guard
                     let end = idles?.endKillMoveHold(of: .player, on: name),
                     let kill = KillMoveHoldRules.request(

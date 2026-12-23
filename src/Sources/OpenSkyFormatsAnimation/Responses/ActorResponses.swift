@@ -1,7 +1,6 @@
 // The two response files of a load order. See docs/skyrim/formats/actor-responses.md.
 
 import Foundation
-public import OpenSkyFormatsAnimation
 
 /// The two response files: every actor's, and the player's on top of it.
 nonisolated public struct ActorResponses: Equatable, Sendable {

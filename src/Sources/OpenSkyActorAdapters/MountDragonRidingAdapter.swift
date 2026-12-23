@@ -17,6 +17,7 @@ public protocol MountDragonRidingHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var idleWorld: any IdleWorldPort { get }
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var mounts: any MountPort { get }
