@@ -144,6 +144,7 @@ extension PackageProcedureMachine {
     /// down, so a walker blocked just short of it goes on
     /// (docs/skyrim/ai/navigation.md#blocked-walks).
     func hasReachedArea(_ feet: SIMD3<Float>) -> Bool {
+        guard !place.isElsewhere else { return false }
         // A static-pathing patrol is done only when its walk reaches the last marker.
         if kind == .patrol, setup.staticPathing {
             return false

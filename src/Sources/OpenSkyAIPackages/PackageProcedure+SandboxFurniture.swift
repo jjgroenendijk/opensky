@@ -78,10 +78,11 @@ nonisolated extension PackageProcedureMachine {
         return [.seekActivities(seatRequest)]
     }
 
-    /// Picks one candidate by weight and goes to it.
+    /// Picks one candidate by weight and goes to it. A place in another space offers no
+    /// seat and no marker.
     mutating func handleActivityOffers(_ offers: [SandboxOffer]) -> [PackageProcedureCommand] {
         guard kind == .sandbox, state == .ready else { return [] }
-        let candidates = sandboxCandidates(listed(offers))
+        let candidates = sandboxCandidates(place.isElsewhere ? [] : listed(offers))
         let weights = zip(candidates, candidateWeights(candidates)).map { candidate, weight in
             sandbox.failedMeals.contains(candidate) ? 0 : weight
         }

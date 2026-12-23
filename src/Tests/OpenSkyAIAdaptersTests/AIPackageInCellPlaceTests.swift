@@ -65,9 +65,20 @@ struct AIPackageInCellPlaceTests {
     }
 
     private func place() -> SIMD3<Float>? {
-        let location = Package.Location(rawKind: 1, value: Self.house, radius: 0)
-        return adapter.packageMoves.places
-            .packagePlace(of: location, actor: Self.actor, aliasQuest: nil)?.point
+        packagePlace(in: Self.house)?.point
+    }
+
+    private func packagePlace(in cell: UInt32) -> PackagePlace? {
+        adapter.packageMoves.places.packagePlace(
+            of: Package.Location(rawKind: 1, value: cell, radius: 0), actor: Self.actor,
+            aliasQuest: nil
+        )
+    }
+
+    /// Two interiors share coordinates, so the place names its cell.
+    @Test func thePlaceIsInTheSpaceOfItsCell() {
+        host.fakeStreamer.cellLocationResult = .exterior(CellCoordinate(x: 0, y: 0))
+        #expect(packagePlace(in: Self.house)?.space == .interior(FormID(Self.house)))
     }
 
     @Test func aWalkerOutsideTheCellHeadsForItsMarkerThroughTheDoors() {
