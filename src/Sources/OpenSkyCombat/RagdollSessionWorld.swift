@@ -119,6 +119,8 @@ public protocol RagdollSessionWorld: AnyObject {
     func isGrabbed(_ key: ReferenceKey) -> Bool
     /// A body a quest still needs, which the excess-dead rule keeps.
     func isCorpseKept(_ key: ReferenceKey) -> Bool
+    /// Whether a script gave the dead actor an ash pile, which makes it no usable corpse.
+    func hasAshPile(_ key: ReferenceKey) -> Bool
     /// Removes a body from the world for good.
     func removeCorpse(_ key: ReferenceKey)
     /// Whether zero health kills the actor now, holds the death, or starts a bleedout.

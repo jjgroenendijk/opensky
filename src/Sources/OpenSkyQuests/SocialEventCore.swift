@@ -18,6 +18,8 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     /// The interrupt flags (`PKDT`) of the package it runs. Nil: no package.
     public let interruptFlags: UInt16?
     public let isDead: Bool
+    /// Its body is an ash pile now, which nobody finds as a corpse.
+    public var hasAshPile = false
     public let isInScene: Bool
     public let isInCombat: Bool
     public let combatTarget: ReferenceKey?

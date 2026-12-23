@@ -47,6 +47,8 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var applyImageSpaceModifierCalls: [ApplyImageSpaceModifierCall] = []
     public var applyImageSpaceModifierResult = false
     public var removeImageSpaceModifierCalls: [(modifier: ReferenceKey, fadeSeconds: Float)] = []
+    public var attachAshPileCalls: [(base: ReferenceKey, actor: ReferenceKey)] = []
+    public var attachAshPileResult: ReferenceKey?
     public var applyImpulseCalls: [(impulse: SIMD3<Float>, reference: ReferenceKey)] = []
     public var applyImpulseResult = false
     public var pushActorCalls: [PushActorCall] = []
@@ -420,6 +422,11 @@ nonisolated extension FakeEffectsWorldPort {
 
     public func removeImageSpaceModifier(_ modifier: ReferenceKey, fadeSeconds: Float) {
         removeImageSpaceModifierCalls.append((modifier: modifier, fadeSeconds: fadeSeconds))
+    }
+
+    public func attachAshPile(_ base: ReferenceKey, to actor: ReferenceKey) -> ReferenceKey? {
+        attachAshPileCalls.append((base: base, actor: actor))
+        return attachAshPileResult
     }
 
     public func applyImpulse(_ impulse: SIMD3<Float>, to reference: ReferenceKey) -> Bool {

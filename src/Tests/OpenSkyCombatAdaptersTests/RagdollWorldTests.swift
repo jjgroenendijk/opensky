@@ -177,6 +177,7 @@ struct RagdollWorldTests {
         #expect(!adapter.dropWeapon(of: Self.actor))
         #expect(adapter.severableNode(of: Self.actor) == nil)
         #expect(adapter.isCorpseKept(Self.actor))
+        #expect(!adapter.hasAshPile(Self.actor))
         adapter.removeCorpse(Self.actor)
         adapter.showDecapitation(of: Self.actor)
         #expect(host.fakeEffects.attachCalls.isEmpty)

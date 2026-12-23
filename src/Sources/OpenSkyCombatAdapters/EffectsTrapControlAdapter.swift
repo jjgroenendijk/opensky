@@ -171,6 +171,57 @@ extension EffectsTrapControlAdapter {
         return nil
     }
 
+    /// How far above the actor the search for the ground starts, and how far below it ends
+    /// (docs/skyrim/scripting/papyrus-activation.md).
+    static let pileSearchAbove: Float = 32
+    static let pileSearchBelow: Float = 256
+
+    /// A fixed body also refuses a grab, because no simulated body answers for it.
+    public func attachAshPile(
+        _ base: ReferenceKey, to actor: ReferenceKey
+    ) -> ReferenceKey? {
+        guard
+            let pile = game.scripts.bridge?.spawnReference(of: base, at: actor),
+            let spawn = game.worldState.component(ReferenceSpawnState.self, for: pile)
+        else { return nil }
+        let feet = locator.trapPosition(of: actor) ?? spawn.placement.position
+        if let ground = pileGround(under: feet, heading: spawn.placement.rotation.z) {
+            var lying = ReferenceSpawnState(
+                base: spawn.base, location: spawn.location, worldspace: spawn.worldspace,
+                placement: ground, scale: spawn.scale, count: spawn.count
+            )
+            lying.levelModifier = spawn.levelModifier
+            game.worldState.set(lying, for: pile, in: spawn.location)
+        }
+        game.worldState.set(ReferenceMotionType.fixed, for: pile, in: spawn.location)
+        return pile
+    }
+
+    /// The pose on the ground under `feet`, or nil when the search finds none.
+    private func pileGround(
+        under feet: SIMD3<Float>, heading: Float
+    ) -> PlacedReference.Placement? {
+        let start = feet + SIMD3(0, 0, Self.pileSearchAbove)
+        guard let hit = game.combat.sweepProjectile(ShapeSweepQuery.sphere(
+            center: start, radius: 0, direction: SIMD3(0, 0, -1),
+            maximumDistance: Self.pileSearchAbove + Self.pileSearchBelow
+        )) else { return nil }
+        return PlacedReference.Placement(
+            position: start - SIMD3(0, 0, hit.distance),
+            rotation: Self.rotation(fitting: hit.normal, heading: heading)
+        )
+    }
+
+    /// Record angles that turn an upright object with `heading` until its up axis is `normal`.
+    static func rotation(fitting normal: SIMD3<Float>, heading: Float) -> SIMD3<Float> {
+        let up = SIMD3<Float>(0, 0, 1)
+        guard simd_length_squared(normal) > 0, normal.z > 0 else { return SIMD3(0, 0, heading) }
+        return MatrixMath.eulerAngles(
+            of: simd_quatf(from: up, to: simd_normalize(normal))
+                * simd_quatf(angle: -heading, axis: up)
+        )
+    }
+
     /// Papyrus impulses are in Havok units; the bodies simulate in game units.
     public func applyImpulse(_ impulse: SIMD3<Float>, to reference: ReferenceKey) -> Bool {
         guard let body = game.streamer.dynamicBodies.body(for: reference) else { return false }

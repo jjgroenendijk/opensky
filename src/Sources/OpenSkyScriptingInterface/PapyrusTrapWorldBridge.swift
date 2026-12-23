@@ -8,6 +8,9 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
     /// Places `count` copies of the base form `base` at `anchor`. Returns the last
     /// placed reference, or nil when the base cannot be placed here.
     func placeAtMe(_ base: ReferenceKey, at anchor: ReferenceKey, count: Int) -> ReferenceKey?
+    /// Lays `base` on the ground under `actor`, turned to fit it, with a body that never
+    /// moves. Nil when it cannot be placed here.
+    func attachAshPile(_ base: ReferenceKey, to actor: ReferenceKey) -> ReferenceKey?
     /// Pushes a simulated body. False when `reference` has no dynamic body.
     func applyImpulse(_ impulse: SIMD3<Float>, to reference: ReferenceKey) -> Bool
     /// Knocks an actor back at `speed` units per second, along `direction` or, when
