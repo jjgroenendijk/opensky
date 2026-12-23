@@ -303,8 +303,11 @@ extension CellStreamer.ResidentSteps {
     }
 
     public func activateInteractionTarget() {
-        guard let interactionTarget = streamer.interactionTarget else { return }
-        activate(interactionTarget)
+        guard let interactionTarget = streamer.interactionTarget else {
+            streamer.activationGate.onFailedPress?(nil)
+            return
+        }
+        CellStreamer.Activation(streamer: streamer, isPress: true).activate(interactionTarget)
     }
 
     public func activate(_ target: InteractionTarget, offeringPerkChoices: Bool = true) {
@@ -343,9 +346,13 @@ extension CellStreamer.Activation {
     ) -> Bool {
         let gate = streamer.activationGate
         if let refusal = gate.refusal(for: target, defaultProcessingOnly: defaultProcessingOnly) {
-            gate.refusals(ActivationRefusalEvent(
+            let event = ActivationRefusalEvent(
                 target: target, refusal: refusal, defaultProcessingOnly: defaultProcessingOnly
-            ))
+            )
+            gate.refusals(event)
+            if isPress {
+                gate.onFailedPress?(event)
+            }
             switch refusal {
             case .unlocked:
                 // The opened lock starts a new, normal activation.

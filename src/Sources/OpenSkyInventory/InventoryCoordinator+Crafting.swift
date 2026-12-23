@@ -61,6 +61,10 @@ extension InventoryCoordinator.CraftingBench {
             for stat in stats {
                 runtime.store.incrementMiscStat(stat.name, by: stat.count)
             }
+            let sounds = runtime.inventory.baselines.items.soundDefaults
+            if outcome.granted.isEmpty, let failed = sounds.harvestFailed {
+                coordinator.world.playItemSound(failed, at: interaction.position)
+            }
             let items = outcome.granted.map { "\($0.count) × \(coordinator.name(of: $0.item))" }
             return InventoryResult(
                 coordinator.note(.harvested(plant: interaction.name, items: items)),

@@ -245,9 +245,9 @@ struct AgentStreamerEvents {
         case .locked: "locked"
         case .filteredByPerk: "perk"
         case .mounted: "mounted"
-        case .inert: "inert"
+        case .inert, .stuckProjectile: "inert"
         case .blocked: "blocked"
-        case .refusedUse: "refusedUse"
+        case .refusedUse, .nothing: "refusedUse"
         case .beastForm, .notice, .unlocked: nil
         }
     }

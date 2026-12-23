@@ -181,6 +181,18 @@ struct WorldAudioSoundDirectorTests {
         #expect(director.lastSFXDescription == "sound\\fx\\boom.xwm")
     }
 
+    @Test func anInterfaceSoundHasNoPlaceInTheWorld() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = Fixture.makeDirector(
+            engine: engine,
+            soundStore: Fixture.makeSoundStore(
+                soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["fx/refused.xwm"]
+            )
+        )
+        director.playInterfaceSound(formID: FormID(0xAAA))
+        #expect(engine.sources.map(\.name) == ["sound\\fx\\refused.xwm"])
+    }
+
     @Test func resolveSoundFailureRecordsError() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeDirector(engine: engine, soundStore: nil)

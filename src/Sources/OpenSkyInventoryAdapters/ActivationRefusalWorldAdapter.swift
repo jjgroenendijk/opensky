@@ -1,5 +1,6 @@
 // App side of the refused activations: it gathers the target's and the player's state for
-// `ActivationRefusalRule` and shows the notice of the few refusals that have one.
+// `ActivationRefusalRule`, shows the notice of the few refusals that have one, and plays the
+// failed sound.
 // See docs/skyrim/world/interaction.md#refused-activations.
 
 import OpenSkyActorsInterface
@@ -10,6 +11,7 @@ import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 import OpenSkyScriptingInterface
@@ -35,11 +37,41 @@ public protocol ActivationRefusalWorldHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
 }
 
-public final class ActivationRefusalWorldAdapter {
-    public let game: any ActivationRefusalWorldHost
+/// What the failed sound of the use key needs from the session.
+@MainActor
+public protocol ActivationFailedSoundHost: AnyObject, SendableMetatype {
+    var audio: any AudioPort { get }
+    var inventory: any InventoryPort { get }
+}
 
-    public init(game: any ActivationRefusalWorldHost) {
+public final class ActivationRefusalWorldAdapter {
+    public typealias Host = ActivationFailedSoundHost & ActivationRefusalWorldHost
+
+    public let game: any Host
+
+    public init(game: any Host) {
         self.game = game
+    }
+
+    /// A failed press of the use key. Nil had no target.
+    func soundFailedPress(_ event: ActivationRefusalEvent?) {
+        if let event {
+            guard
+                ActivationRefusalRule.playsFailedSound(
+                    event.refusal, on: event.target.interaction
+                )
+            else { return }
+        }
+        playFailedSound()
+    }
+
+    /// `NASD`, also for a door that leads nowhere.
+    public func playFailedSound() {
+        guard
+            let sounds = game.inventory.runtime?.inventory.baselines.items.soundDefaults,
+            let sound = sounds.noActivation
+        else { return }
+        game.audio.soundDirector?.playInterfaceSound(formID: sound)
     }
 
     func facts(for target: InteractionTarget) -> ActivationFacts {
@@ -70,6 +102,7 @@ struct ActivationStateReads {
         state.isUnconscious = scripted?.flag(ScriptedStateName.unconscious) == true
         state.isParalysed = game.magic.archetypeActions.influence(of: key).isParalysed
         state.isFleeing = game.combat.loop?.actionFacts(of: key)?.isFleeing == true
+        state.fightsPlayersGroup = fightsPlayersGroup(key)
         state.isMount = game.mountWorld.promptLabel(for: key) != nil
         state.isInCombat = game.actorWorld.isInCombat(key)
         state.isBleedingOut = game.ragdoll.isDownedEssential(key)
@@ -78,7 +111,17 @@ struct ActivationStateReads {
         case .sitting, .notSitting, nil: false
         }
         state.isReanimated = game.magic.reanimatedActors.contains(key)
+        let commander = game.combat.loop?.commanders[key]
+        state.isCommandedByAnother = commander != nil && commander != .player
         return state
+    }
+
+    private func fightsPlayersGroup(_ key: ReferenceKey) -> Bool {
+        guard let loop = game.combat.loop, let foe = loop.targets[key] else {
+            return false
+        }
+        return foe == .player || loop.commanders[foe] == .player || game.scripts.bridge?
+            .scriptedState(of: foe).flag(ScriptedStateName.playerTeammate) == true
     }
 
     func furnitureState(

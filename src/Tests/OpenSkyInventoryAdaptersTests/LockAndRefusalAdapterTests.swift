@@ -1,10 +1,12 @@
 // The lock and refused-activation adapters gather their facts from the session ports.
 
 import OpenSkyConditions
+import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
 @testable import OpenSkyInventoryAdapters
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 import OpenSkySessionTesting
@@ -109,5 +111,48 @@ struct LockAndRefusalAdapterTests {
         #expect(host.fakeFurniture.standCalls.isEmpty)
         #expect(interactions.leaveSeat(chair))
         #expect(host.fakeFurniture.standCalls.map(\.actor) == [.player])
+    }
+
+    @Test func theCombatLoopSaysWhomAnActorFightsAndFollows() throws {
+        let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
+        host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.actorEntry()
+        let talk = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.talk))
+        let loop = FakeCombatLoopRuntimePort()
+        host.fakeCombat.loop = loop
+        #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == false)
+        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == false)
+
+        loop.commanders = [Self.key: .generated(7)]
+        loop.targets = [Self.key: .player]
+        #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == true)
+        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == true)
+
+        loop.commanders = [Self.key: .player, .generated(8): .player]
+        loop.targets = [Self.key: .generated(8)]
+        #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == true)
+        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == false)
+
+        loop.targets = [Self.key: .generated(9)]
+        #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == false)
+    }
+
+    @Test func aFailedPressPlaysTheNoActivationSoundFlat() throws {
+        let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
+        let director = FakeWorldAudioSoundDirectorPort()
+        host.fakeAudio.soundDirector = director
+        refusal.soundFailedPress(nil)
+        #expect(director.playInterfaceSoundCalls.isEmpty)
+
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory.baselinesValue = try InventoryBaselineResolver.build(
+            from: ESMFile(data: InventoryBaselineFixture.pluginBytes())
+        )
+        host.fakeInventory.runtime = runtime
+        refusal.soundFailedPress(nil)
+        let door = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.open))
+        refusal.soundFailedPress(ActivationRefusalEvent(target: door, refusal: .blocked))
+        refusal.soundFailedPress(ActivationRefusalEvent(target: door, refusal: .mounted))
+        let sound = InventoryBaselineFixture.noActivationSound
+        #expect(director.playInterfaceSoundCalls == [sound, sound])
     }
 }

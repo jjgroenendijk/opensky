@@ -13,6 +13,8 @@ public protocol WorldAudioSoundDirectorPort: AnyObject {
     /// Whether `base` is an `ASPC`, so a placed reference of it is an acoustic space box.
     func isAcousticSpace(_ base: UInt32) -> Bool
     func isScriptSoundPlaying(_ id: Int32) -> Bool
+    /// Plays flat, with no place in the world, as the interface's sounds do.
+    func playInterfaceSound(formID: FormID)
     @discardableResult func playSplashSound(
         editorID: String, at position: SIMD3<Float>, volume: Float
     ) -> Bool

@@ -366,6 +366,8 @@ extension CellStreamer {
     /// One activation, apart from the resident reads.
     struct Activation {
         let streamer: CellStreamer
+        /// The player pressed the use key, so a refusal is reported as a failed press.
+        var isPress = false
     }
 
     /// Ground, water, and collision queries against the resident cells.
