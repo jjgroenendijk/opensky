@@ -162,7 +162,8 @@ What a skip does to one actor:
   allows this. In fast travel only a trip over 900 seconds does.
 
 No procedure is told that time was skipped. In a rest only these act differently: Wait, Patrol, Say,
-steps whose target is the player, and the placement of Must Complete packages.
+an Activate step whose target is the player ([the rest is
+stopped](../ai/activate-procedure.md#low-process-levels)), and the placement of Must Complete packages.
 
 A High actor in a rest runs no package, no combat, and no other AI. It keeps the path it has and
 walks it from point to point at its normal speed, with no collision. Doors on the path are used at
