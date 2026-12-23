@@ -269,6 +269,7 @@ Load opens two lists in the movie: the characters, then the saves of one charact
 | `PrepSaveGameScreenshot` | index |
 | `IsOKtoLoad` | index |
 | `LoadGame` | index |
+| `DeleteSave` | index |
 
 - A save row has `text`, `fileNum`, `id`, `name`, `raceName`, `level`, `playTime`,
   `dateString`, `corrupt`, `obsolete`, and `flags`.
@@ -279,6 +280,11 @@ Load opens two lists in the movie: the characters, then the saves of one charact
   `SaveLoadPanel_mc/List_mc` in `CharacterSelection` and `SaveLoad`. The characters and
   the saves share that one list.
 - After a fill the list has no selected row, and a key does not move it.
+- In the list of saves, the X key or button asks the movie's own question, "Delete this save?".
+  Accept calls `DeleteSave`, and the movie takes the row out of its list itself.
+- `OnDeleteSaveUISanityCheck(hasRecentSave, canLoadGame)` updates the main rows after a delete.
+  Without a recent save the movie removes the Continue row, and without any save to load it greys
+  the Load row. The movie facts were read from its action list.
 
 ## Credits
 
