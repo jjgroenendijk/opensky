@@ -63,6 +63,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var transitionInFlight: FormID?
     public var worldspaceEditorID = ""
     public var moveStartCalls: [SIMD3<Float>] = []
+    public var gameLoadedCalls: [Bool] = []
     public var requestDoorTransitionCalls: [FormID] = []
     public var requestDoorTransitionResult = false
     public var loadDoorOpenedCalls: [FormID] = []
@@ -180,6 +181,10 @@ nonisolated extension FakeCellStreamerPort {
 
     public func moveStart(to position: SIMD3<Float>) {
         moveStartCalls.append(position)
+    }
+
+    public func gameLoaded(indoors: Bool) {
+        gameLoadedCalls.append(indoors)
     }
 
     @discardableResult

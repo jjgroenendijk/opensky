@@ -76,6 +76,7 @@ extension MenuWorldTeleportsAdapter {
             indoors = true
         }
         game.mapMenu.gameLoaded(indoors: indoors)
+        game.streamer.gameLoaded(indoors: indoors)
         state.coverNextTeleport = true
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
             try game.agentWorld.teleportJob(to: place)

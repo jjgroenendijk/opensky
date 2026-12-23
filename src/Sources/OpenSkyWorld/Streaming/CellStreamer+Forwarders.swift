@@ -52,6 +52,11 @@ extension CellStreamer {
         transitions.requestDoorTransition(from: sourceDoor)
     }
 
+    /// A loaded game does not know where the player was outdoors before.
+    public func gameLoaded(indoors: Bool) {
+        outdoors.forget(untilInterior: indoors)
+    }
+
     public func loadDoorOpened(_ door: FormID) {
         transitions.loadDoorOpened(door)
     }

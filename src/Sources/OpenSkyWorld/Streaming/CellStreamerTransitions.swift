@@ -10,6 +10,7 @@ public import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyTerrain
 public import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 
 extension CellStreamer {
@@ -265,10 +266,17 @@ extension CellStreamer.TransitionSteps {
         // The runner builds a door once at a time, so a build given up earlier answers this.
         streamer.doorState.abandonedDoors.remove(sourceDoor)
         // Built against the live store, so a changed interior comes back changed.
-        streamer.runner.enqueueDoorTransition(from: sourceDoor, state: streamer.stateSource())
+        streamer.runner.enqueueDoorTransition(from: sourceDoor, state: transitionState())
         streamer.doorState.randomDoorFade = randomDoorFade
         streamer.doorState.fadeAtOpen = nil
         return true
+    }
+
+    /// The live store, with the worldspace that an interior's sky may follow.
+    func transitionState() -> WorldStateSnapshot {
+        var state = streamer.stateSource()
+        state.lastOutdoorWorldspace = streamer.outdoors.last
+        return state
     }
 
     /// Gives up a rebuild of the interior the player now leaves. Its late result is dropped,
@@ -327,6 +335,7 @@ extension CellStreamer.TransitionSteps {
         case .interior:
             let previous = streamer.interiorScene
             streamer.interiorScene = transition.scene
+            streamer.outdoors.enteredInterior()
             emitSkyRegion(of: transition.scene)
             streamer.doorState.interiorSourceDoor = sourceDoor ?? streamer.doorState
                 .interiorSourceDoor
