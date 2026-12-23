@@ -38,6 +38,8 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     public var talkPlace: SocialTalkPlace?
     /// Part way into or out of a seat or a bed.
     public var isChangingSeat = false
+    /// It runs a package of its base's own list for watching a fight or for finding a body.
+    public var ownReaction: PackageSituation?
     /// Its reference was placed as a dead body.
     public var startsDead = false
 
@@ -64,12 +66,12 @@ nonisolated public struct SocialActor: Equatable, Sendable {
 
     /// `PKDT` interrupt flag 0x04: observe combat behaviour.
     var observesCombat: Bool {
-        (interruptFlags ?? 0) & 0x04 != 0
+        (interruptFlags ?? 0) & Package.watchesFightsFlag != 0
     }
 
     /// `PKDT` interrupt flag 0x08: greet corpse behaviour.
     var greetsCorpses: Bool {
-        (interruptFlags ?? 0) & 0x08 != 0
+        (interruptFlags ?? 0) & Package.greetsCorpsesFlag != 0
     }
 
     /// Alive, not the player, and not fighting, so it may pick a default look target.

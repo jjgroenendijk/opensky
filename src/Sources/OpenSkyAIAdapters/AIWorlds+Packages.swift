@@ -225,7 +225,7 @@ extension AIWorlds {
     public func packageSituations(of actors: [ReferenceKey])
         -> [ReferenceKey: PackageSituation]
     {
-        packageActs.packageSituations(of: actors)
+        situations.packageSituations(of: actors)
     }
 
     public func packageOwnedCell(of actor: ReferenceKey) -> CellSceneLocation? {

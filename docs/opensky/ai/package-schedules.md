@@ -15,13 +15,13 @@ This page explains how OpenSky picks the current package for each loaded actor. 
 
 ## Package lists
 
-The ranges of the situations are OpenSky's:
+The situation of an actor picks its override list:
 
 | Situation | When |
 | --- | --- |
 | Combat | The actor is engaged, or runs its combat override package and is still hostile |
-| Spectator | Another actor fights within 2,048 units, and this one does not. It keeps watching for `fAISpectatorRememberThreatTimer` (5 s) after the fight ends |
-| Observe dead body | A dead actor lies within 1,024 units |
+| Spectator | The actor does not fight, its package lets it watch, and it [notices](../../skyrim/dialogue/watching-and-bodies.md#the-detection-pass) a fighter within 2,000 units. It keeps watching for `fAISpectatorRememberThreatTimer` (5 s) after the fight ends |
+| Observe dead body | Its package lets it react to bodies, and it notices one within 400 units |
 | Guard warn | Its Guard procedure warns an intruder, until the warn package's tree ends |
 
 So the combat loop treats the actor as one whose package ignores combat. Only actors with an

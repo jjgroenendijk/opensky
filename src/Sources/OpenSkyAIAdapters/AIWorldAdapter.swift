@@ -53,7 +53,8 @@ public protocol AIWorldHost: AnyObject, SendableMetatype {
 public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AIGuardHost &
     AINavigationHost &
     AIPackageActsHost & AIPackageFindHost & AIPackageFoodHost &
-    AIPackageGreetHost & AIPackageMovesHost & AIPackageShoutHost & AIPackageStateHost &
+    AIPackageGreetHost & AIPackageMovesHost & AIPackageShoutHost &
+    AIPackageSituationsHost & AIPackageStateHost &
     AIPackageWeaponHost &
     AIPerceptionSenseHost & AISeatingHost & AIWorldHost & OwnerDoorLocksHost
 
@@ -173,6 +174,10 @@ final class AIFrameSteps {
                 )
             )
         )
+    }
+
+    var situations: AIPackageSituationsAdapter {
+        AIPackageSituationsAdapter(game: hosts)
     }
 
     var packageFood: AIPackageFoodAdapter {

@@ -350,6 +350,19 @@ extension SocialEventCoreTests {
         #expect(state.spectators[first] == nil)
     }
 
+    @Test func anActorWithItsOwnPackagesNeitherWatchesNorWalksToABody() {
+        var state = SocialState()
+        var prisoner = actor(first, x: 0, flags: 0x0C)
+        prisoner.ownReaction = .spectator
+        let fighter = actor(second, x: 300, isInCombat: true)
+        #expect(!pass([prisoner, fighter], now: 0, state: &state).contains(.hold(first)))
+        #expect(state.spectators.isEmpty)
+        prisoner.ownReaction = .observeDeadBody
+        let found = pass([prisoner, actor(third, x: 300, isDead: true)], now: 0, state: &state)
+        #expect(events(found) == ["DEAD"])
+        #expect(state.finders.isEmpty)
+    }
+
     @Test func watchingEndsTwoThousandUnitsFromTheFightCentre() {
         var state = SocialState()
         state.spectators[first] = SocialSpectator(
