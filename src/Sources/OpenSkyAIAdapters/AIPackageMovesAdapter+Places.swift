@@ -354,6 +354,17 @@ extension AIPackageMovesAdapter.Places {
             .flatMap { game.streamer.placedRecords?.linkedSkyMarkers(from: $0) } ?? []
     }
 
+    func packagePatrolMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [PatrolMarker] {
+        patrolStart(start, actor: actor, aliasQuest: aliasQuest)
+            .flatMap { game.streamer.placedRecords?.linkedPatrolMarkers(from: $0) } ?? []
+    }
+
+    func hasEndHeading(_ reference: ReferenceKey) -> Bool {
+        placeReference(reference).endHeading != nil
+    }
+
     private func patrolStart(
         _ start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> ReferenceKey? {

@@ -120,6 +120,25 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         }
     }
 
+    /// `XMarkerHeading` of `Skyrim.esm`.
+    private static let headingMarker = FormID(0x34)
+
+    /// What the markers of that path ask of the walk to them. An idle marker's own radius
+    /// does not count.
+    public func linkedPatrolMarkers(
+        from start: ReferenceKey, limit: Int = 64
+    ) -> [PatrolMarker] {
+        linkedKeys(from: start, limit: limit).compactMap { key in
+            guard let marker = entry(for: key)?.placedReference else { return nil }
+            let isIdleMarker = recordType(ofBase: marker.base) == "IDLM"
+            return PatrolMarker(
+                point: marker.placement.position,
+                radius: isIdleMarker ? 0 : marker.lightRadius ?? 0,
+                asksFacing: isIdleMarker || marker.base == Self.headingMarker
+            )
+        }
+    }
+
     /// The references of that path.
     public func linkedKeys(from start: ReferenceKey, limit: Int = 64) -> [ReferenceKey] {
         var keys: [ReferenceKey] = []

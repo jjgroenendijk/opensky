@@ -71,6 +71,12 @@ public protocol PackageWorld: AnyObject {
     func packageSkyMarkers(
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> [SkyMarker]
+    /// What the markers at those points ask of the walk to them.
+    func packagePatrolMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [PatrolMarker]
+    /// Whether `reference` is a heading marker or an idle marker.
+    func packageHasEndHeading(_ reference: ReferenceKey) -> Bool
     /// A free seat of the furniture, one of `animation` first, or nil when it has none
     /// or is not loaded.
     func packageSeat(

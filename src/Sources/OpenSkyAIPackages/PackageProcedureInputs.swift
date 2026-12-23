@@ -22,6 +22,8 @@ protocol PackageInputResolving {
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]?
     /// The Sky Markers among the points of `patrolPath`.
     func skyMarkers(from start: Package.Target) -> [SkyMarker]
+    /// What the markers at those points ask of the walk to them.
+    func patrolMarkers(from start: Package.Target) -> [PatrolMarker]
     func seat(in furniture: ReferenceKey, animation: UInt16) -> PackageSeat?
     /// Whether the actor already sits in `seat`, so a sit there needs no walk.
     func sitsIn(_ seat: PackageSeat) -> Bool
@@ -45,6 +47,10 @@ extension PackageInputResolving {
     }
 
     func skyMarkers(from _: Package.Target) -> [SkyMarker] {
+        []
+    }
+
+    func patrolMarkers(from _: Package.Target) -> [PatrolMarker] {
         []
     }
 }

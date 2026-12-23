@@ -14,6 +14,22 @@ nonisolated public struct SkyMarker: Equatable, Sendable {
     }
 }
 
+/// What one marker of a patrol asks of the walk to it
+/// (docs/skyrim/ai/velocity-obstacles.md#the-goal-circle).
+nonisolated public struct PatrolMarker: Equatable, Sendable {
+    public let point: SIMD3<Float>
+    /// The marker's own radius; 0 uses the actor's default.
+    public let radius: Float
+    /// A heading marker or an idle marker.
+    public let asksFacing: Bool
+
+    public init(point: SIMD3<Float>, radius: Float, asksFacing: Bool) {
+        self.point = point
+        self.radius = radius
+        self.asksFacing = asksFacing
+    }
+}
+
 /// Where a flying actor's package sends it.
 nonisolated public enum PackageFlightTarget: Equatable, Sendable {
     case point(SIMD3<Float>)
