@@ -78,7 +78,7 @@ nonisolated public enum ConditionFunctionsActorAction {
         registry.register(ConditionFunction(
             index: 513, name: "IsCombatTarget", parameter1: .formID
         ) { call in
-            guard let other = ConditionFunctions.parameterKey(call, call.parameter1) else {
+            guard let other = ConditionFunctions.referenceParameterKey(call) else {
                 return .failure(.unresolvedParameter(513))
             }
             return call.actorState().map { ConditionFunctions.isTrue($0.combatTarget == other) }

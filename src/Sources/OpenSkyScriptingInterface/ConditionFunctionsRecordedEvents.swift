@@ -14,7 +14,7 @@ nonisolated extension ConditionFunctionsScriptState {
             registry.register(ConditionFunction(
                 index: 408, name: "IsKiller", parameter1: .formID
             ) { call in
-                guard let victim = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                guard let victim = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(408))
                 }
                 return call.referenceKey().flatMap { key in

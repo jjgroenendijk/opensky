@@ -95,7 +95,7 @@ nonisolated public enum ConditionFunctionsMotion {
             parameter1: .formID
         ) { call in
             // No reference at all answers 0.
-            if (call.parameter1?.rawValue ?? 0) == 0, call.otherReference() == nil {
+            if !ConditionFunctions.namesReference(call), call.otherReference() == nil {
                 return .success(0)
             }
             return motionPair(call, index: 720) { facts, other in

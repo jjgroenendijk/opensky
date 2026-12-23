@@ -70,6 +70,53 @@ struct ConditionLinkedReferenceFunctionTests {
         #expect(try Self.evaluate(650, equals: 1, Self.other) == .true)
     }
 
+    /// Alias 0 is an alias, not "no reference". A null parameter means the other reference,
+    /// and only without one the question is whether there is no link.
+    @Test(arguments: [
+        (UInt8(0x02), UInt32(0), true, UInt32?.none), (0x02, keyword, false, nil),
+        (0, 0, true, other), (0, 0, false, linked), (0, keyword, true, linked),
+        (0, 0, false, nil), (0, 0x0FFF, true, nil)
+    ])
+    func isLinkedToReadsAliasZeroAndTheOtherReference(
+        flags: UInt8, tag: UInt32, holds: Bool, target: UInt32?
+    ) throws {
+        var context = try Self.context()
+        context.target = target.map { ConditionEvaluatorFixture.key($0, plugin: "test.esm") }
+        context.aliasQuest = FormID(0x99)
+        context.aliasResolver = CreatedLinks(
+            aliasZero: ConditionEvaluatorFixture.key(Self.other, plugin: "test.esm")
+        )
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        let outcome = try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            flags: flags, comparisonValue: Float(1).bitPattern, functionIndex: 650,
+            parameter1: 0, parameter2: tag
+        ))
+        #expect(outcome.isTrue == holds)
+    }
+
+    /// An empty alias 0 is a missing answer, never "there is no link".
+    @Test func anEmptyAliasZeroIsNotNoReference() throws {
+        var context = try Self.context()
+        context.aliasQuest = FormID(0x99)
+        context.aliasResolver = CreatedLinks()
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        for value in [Float(0), 1] {
+            #expect(try !evaluator.evaluate(ConditionEvaluatorFixture.condition(
+                flags: 0x02, comparisonValue: value.bitPattern, functionIndex: 650,
+                parameter1: 0, parameter2: 0x0FFF
+            )).isTrue)
+        }
+    }
+
+    @Test func aNullParameterOfGetIsReferenceIsTheOtherReference() throws {
+        var context = try Self.context()
+        context.target = context.subject
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        #expect(try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: Float(1).bitPattern, functionIndex: 136, parameter1: 0
+        )) == .true)
+    }
+
     @Test func hasRefTypeReadsXLRT() throws {
         #expect(try Self.evaluate(561, equals: 1, Self.refType) == .true)
         #expect(try Self.evaluate(561, equals: 0, 0x13) == .true)
@@ -110,14 +157,15 @@ struct ConditionLinkedReferenceFunctionTests {
 
 /// Alias answers with only the links of created objects.
 nonisolated private struct CreatedLinks: ConditionAliasResolving {
-    let links: [ReferenceKey: ReferenceKey]
+    var links: [ReferenceKey: ReferenceKey] = [:]
+    var aliasZero: ReferenceKey?
 
     func aliasID(named _: String, in _: FormID) -> UInt32? {
         nil
     }
 
-    func reference(alias _: UInt32, in _: FormID) -> ReferenceKey? {
-        nil
+    func reference(alias: UInt32, in _: FormID) -> ReferenceKey? {
+        alias == 0 ? aliasZero : nil
     }
 
     func location(alias _: UInt32, in _: FormID) -> ResolvedFormID? {

@@ -9,10 +9,8 @@ nonisolated extension ConditionFunctions {
     /// A null parameter 1 names the other reference of the run-on.
     /// See docs/skyrim/scripting/conditions.md#the-other-reference.
     public static func parameterReference(_ call: ConditionCall) -> ReferenceKey? {
-        guard let parameter = call.parameter1, parameter.rawValue != 0 else {
-            return call.otherReference()
-        }
-        return parameterReference(call, parameter)
+        guard namesReference(call) else { return call.otherReference() }
+        return parameterReference(call, call.parameter1)
     }
 
     /// The same resolution for either parameter word. `GetFactionRankDifference`
@@ -34,6 +32,21 @@ nonisolated extension ConditionFunctions {
 }
 
 nonisolated extension ConditionFunctions {
+    /// Whether parameter 1 names a reference itself. Under `useAliases` a 0 is alias 0, and
+    /// under `usePackData` it is package data 0, so neither is null.
+    public static func namesReference(_ call: ConditionCall) -> Bool {
+        guard let parameter = call.parameter1 else { return false }
+        return parameter.rawValue != 0
+            || !call.condition.flags.isDisjoint(with: [.useAliases, .usePackData])
+    }
+
+    /// Parameter 1 as `parameterKey` reads it, or the other reference when it is null.
+    /// See docs/skyrim/scripting/conditions.md#the-other-reference.
+    public static func referenceParameterKey(_ call: ConditionCall) -> ReferenceKey? {
+        guard namesReference(call) else { return call.otherReference()?.namingPlayer }
+        return parameterKey(call, call.parameter1)
+    }
+
     /// The reference a parameter names, even when it is not resident: an alias fill,
     /// an indexed placement, or the FormID resolved to its key. `PlayerRef` is `.player`.
     public static func parameterKey(

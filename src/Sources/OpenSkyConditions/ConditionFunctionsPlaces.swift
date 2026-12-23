@@ -37,7 +37,7 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
             registry.register(ConditionFunction(
                 index: 32, name: "GetInSameCell", parameter1: .formID
             ) { call in
-                guard let other = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                guard let other = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(32))
                 }
                 guard let otherCell = call.context.data.cell(of: other) else {
