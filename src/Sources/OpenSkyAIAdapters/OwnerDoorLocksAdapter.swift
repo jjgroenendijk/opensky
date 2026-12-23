@@ -65,7 +65,7 @@ public struct OwnerDoorLocksAdapter {
     }
 
     /// Nil when no stranger is there, true when the owner warns one now, and false while the
-    /// one it warned stays.
+    /// one it warned stays or while a detection check has not run.
     private func waitsForStranger(
         _ actor: ReferenceKey, cell: FormID, key: ReferenceKey
     ) -> Bool? {
@@ -77,11 +77,15 @@ public struct OwnerDoorLocksAdapter {
         if !warned.hasOwner(in: key) {
             mark(key, isWarned: false)
         }
-        guard let stranger = scan.stranger(for: actor, cell: cell, key: key) else { return nil }
-        mark(key, isWarned: true)
-        warned.note(stranger, owner: actor, cell: key)
-        _ = game.storyWorld.sayTopic("TRES", speaker: actor, lookAt: stranger)
-        return true
+        switch scan.search(for: actor, cell: cell, key: key) {
+        case .nobody: return nil
+        case .notReady: return false
+        case let .found(stranger):
+            mark(key, isWarned: true)
+            warned.note(stranger, owner: actor, cell: key)
+            _ = game.storyWorld.sayTopic("TRES", speaker: actor, lookAt: stranger)
+            return true
+        }
     }
 
     /// The package door flags reach the owner's doors within 5000 units: in an interior
