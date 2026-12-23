@@ -29,6 +29,7 @@ struct FurnitureResponseTests {
             .isEmpty == true)
         #expect(idles.actionClips("ActionFlyStop", for: .player, target: nil, variables: [:])
             .isEmpty)
+        #expect(idles.actionEvent("ActionForceEquip", for: .player) == nil)
     }
 
     private static func idles(_ actor: ReferenceKey, _ state: FurnitureUse.SitState?)

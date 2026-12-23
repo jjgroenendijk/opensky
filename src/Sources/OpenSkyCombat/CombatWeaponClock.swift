@@ -1,7 +1,7 @@
 // When an NPC fighter chooses its equipment again, and how long a choice stays
 // (docs/skyrim/combat/equipment.md#when-it-chooses).
 
-/// When an NPC fighter chooses again, and the set it waits to take in hand.
+/// When an NPC fighter chooses again, and the sets of its last choice.
 nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     /// The fighter chooses again this often.
     public static let chooseSeconds: Float = 1
@@ -13,12 +13,8 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     /// Since the item of each hand was chosen. What the actor loaded with may change at once.
     var rightHeld: Float = .infinity
     var leftHeld: Float = .infinity
-    /// The set to equip once the held weapons are put away.
-    public internal(set) var pending: CombatHeldSet?
-    /// The set the fighter would hold at any distance. It guides the movement.
-    var ideal: [CombatEquipmentEntry] = []
-    /// The target's longest attack range at the last choice.
-    var targetRange: Float = 0
+    /// What the last choice found, which guides the movement.
+    var sets: CombatEquipmentSets?
 
     /// One step. True when a choice is due.
     mutating func advance(by seconds: Float) -> Bool {

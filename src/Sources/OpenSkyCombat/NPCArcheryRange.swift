@@ -33,7 +33,9 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
     /// The longest shot it takes, the closest it wants the target, and where it stands.
     let longest: Float
     var minimum: Float
-    let preferred: Float
+    private(set) var preferred: Float
+    /// How far past `preferred` it may stand.
+    private(set) var buffer = maximumBuffer
     /// The style's offensive multiplier.
     let offense: Float
     /// What the game adds to each distance: the archer's radius.
@@ -71,7 +73,21 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
 
     /// Past this distance the archer walks back towards `preferred`.
     var farthest: Float {
-        min(preferred + Self.maximumBuffer, longest)
+        min(preferred + buffer, longest)
+    }
+
+    /// Moves by the shorter ideal set when that set gives the range
+    /// (docs/skyrim/combat/equipment-movement.md#what-the-npc-does).
+    mutating func follow(
+        _ sets: CombatEquipmentSets, distance: Float, distanceSoon: Float,
+        style: CombatStyleTuning
+    ) {
+        guard sets.ideal.maximum < sets.useNow.maximum else { return }
+        minimum = 0
+        let moving = sets.moving(distance: distance, distanceSoon: distanceSoon, style: style)
+        guard moving.maximum <= Self.rangedDistance else { return }
+        preferred = moving.best + sets.radii
+        buffer = 0
     }
 
     /// Closer than this the archer steps back to `minimum`.

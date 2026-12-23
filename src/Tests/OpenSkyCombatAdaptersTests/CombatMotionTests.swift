@@ -136,6 +136,14 @@ struct CombatMotionTests {
         #expect(adapter.movement.standsOnNavmesh(Self.foe))
     }
 
+    @Test func aChangeOfHandsPlaysTheForceEquipAction() {
+        let idles = FakeIdlePort()
+        idles.actionEventResult = "WeapOutLeftReplaceForceEquip"
+        host.fakeIdleWorld.idles = idles
+        #expect(adapter.movement.equipChangeEvent(of: Self.foe) == "WeapOutLeftReplaceForceEquip")
+        #expect(idles.actionEventCalls.map(\.action) == ["ActionForceEquip"])
+    }
+
     @Test func aFightersSpeedsComeFromItsMover() throws {
         let actors = host.fakeStreamer.actors
         #expect(adapter.movement.walkRunSpeeds(of: Self.foe) == nil)

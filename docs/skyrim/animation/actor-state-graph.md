@@ -69,12 +69,12 @@ Nothing writes them each frame.
 The draw request itself writes no variable. It plays the idle of the Action Draw default object.
 In the vanilla data that is `DefaultDrawWeapon`, which sends `WeapEquip`.
 
-An equipment change while the weapon is out rewrites both type variables at once. The two
-`Equipped` variables keep their old values until the next completed draw or sheathe. There is one
-exception. When the right hand held a physical weapon (1 to 7, 10, or 12) and now reads 0, 8, 9,
-or 11, the game sheathes at once: it plays the Action Sheath idle, puts the weapons away, and
-writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that changes to or from
-10 or 11 plays an equip idle.
+An equipment change while the weapon is out rewrites both type variables at once. The two `Equipped`
+variables keep their old values until the next completed draw or sheathe. There is one exception,
+only while the actor rides. When the right hand held a physical weapon (1 to 7, 10, or 12) and now
+reads 0, 8, 9, or 11, the game then sheathes at once: it plays the Action Sheath idle, puts the
+weapons away, and writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that
+changes to or from 10 or 11 plays an equip idle.
 
 ## Attack timing
 

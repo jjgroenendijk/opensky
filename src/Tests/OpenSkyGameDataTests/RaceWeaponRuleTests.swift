@@ -3,7 +3,7 @@
 import Foundation
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
-import OpenSkyGameData
+@testable import OpenSkyGameData
 import Testing
 
 struct RaceWeaponRuleTests {
@@ -136,6 +136,9 @@ struct RaceWeaponRuleTests {
             slots: table
         ))
         #expect(!RaceWeaponRule.unarmedSlotPasses(nil, listed: humanoid, slots: table))
-        #expect(RaceWeaponRule.any.hasUnarmedOption)
+        #expect(RaceWeaponRule.any.unarmed == .fixed([.rightHand, .leftHand]))
+        #expect(RaceWeaponRule.unarmedHands(FormID(either), listed: humanoid, slots: table)
+            == .choice([.rightHand, .leftHand]))
+        #expect(RaceWeaponRule.unarmedHands(FormID(both), listed: [], slots: table) == nil)
     }
 }

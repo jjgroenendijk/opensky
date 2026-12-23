@@ -71,6 +71,7 @@ nonisolated public struct CombatEquipmentFacts: Equatable, Sendable {
     public var heldTorch: FormID?
     /// The bare hands, when the race has a slot for them.
     public var unarmed: CombatCarriedWeapon?
+    public var unarmedSlots = CombatUnarmedSlots.fixed(.bothHands)
     /// The race's `VNAM` has a melee type.
     public var allowsMelee = true
     /// The race and the combat style let a melee weapon go in either hand.
@@ -126,16 +127,7 @@ nonisolated enum CombatEquipmentList {
                     dualWields: facts.dualWields
                 )
         }
-        if let unarmed = facts.unarmed {
-            let share = facts.allowsMelee ? unarmedFactor : 1
-            entries += melee(
-                unarmed,
-                score: unarmed.actorDamage * unarmed.profile.speed
-                    * finite(style.unarmedScoreMultiplier) * share,
-                range: .melee(reach: measures.reach(unarmed.profile)),
-                dualWields: facts.dualWields
-            )
-        }
+        entries += bareHands(of: facts, style: style, measures: measures)
         let handReach = measures.reach(.unarmed)
         entries += facts.shields.map { shield in
             guarding(
@@ -156,6 +148,30 @@ nonisolated enum CombatEquipmentList {
             ))
         }
         return entries
+    }
+
+    private static func bareHands(
+        of facts: CombatEquipmentFacts, style: CombatStyleTuning,
+        measures: CombatEquipmentMeasures
+    ) -> [CombatEquipmentEntry] {
+        guard let unarmed = facts.unarmed else { return [] }
+        let slots: CombatEquipmentSlots
+        let splits: Bool
+        switch facts.unarmedSlots {
+        case let .fixed(hands):
+            slots = hands
+            splits = hands == .rightHand && facts.dualWields
+        case .eitherHand:
+            slots = .rightHand
+            splits = true
+        }
+        let entry = CombatEquipmentEntry(
+            item: .unarmed, slots: slots, itemClass: .attack,
+            score: unarmed.actorDamage * unarmed.profile.speed
+                * finite(style.unarmedScoreMultiplier) * (facts.allowsMelee ? unarmedFactor : 1),
+            order: unarmed.item.rawValue
+        ).reaching(measures.reach(unarmed.profile))
+        return splits ? CombatEquipmentEntry.eitherHand(entry, isMelee: true, heldIn: []) : [entry]
     }
 
     private static func guarding(
@@ -189,14 +205,12 @@ nonisolated enum CombatEquipmentList {
         dualWields: Bool
     ) -> [CombatEquipmentEntry] {
         let handType = weapon.profile.handType
-        let item: CombatEquipmentItem = weapon.item == MeleeImpactChoice.defaultUnarmedWeapon
-            ? .unarmed : .weapon(weapon.item)
         var entry = CombatEquipmentEntry(
-            item: item, slots: handType.occupiesBothHands ? .bothHands : .rightHand,
+            item: .weapon(weapon.item), slots: handType.occupiesBothHands ? .bothHands : .rightHand,
             itemClass: .attack, score: score, order: weapon.item.rawValue
         )
         entry.range = range
-        entry.copies = item == .unarmed ? nil : weapon.count
+        entry.copies = weapon.count
         entry.isEquipped = weapon.isEquipped
         entry.blocksAlone = handType != .dagger && handType != .handToHand
         guard dualWields, !handType.occupiesBothHands else { return [entry] }
@@ -218,15 +232,21 @@ nonisolated public struct CombatHeldSet: Equatable, Sendable {
         self.left = left
     }
 
-    /// The hands of `entries`. Bare hands and the block with an empty hand hold nothing.
-    init(_ entries: [CombatEquipmentEntry]) {
-        for entry in entries {
-            guard let item = entry.item.carriedItem else { continue }
+    /// `held` with the chosen `entries` in hand. Bare hands and the block with an empty hand
+    /// empty their hands; a hand nothing was chosen for keeps its item.
+    init(_ entries: [CombatEquipmentEntry], over held: Self) {
+        self = held
+        var chosen: CombatEquipmentSlots = []
+        for entry in entries where !entry.slots.isDisjoint(with: .bothHands) {
+            if chosen.isEmpty, held.holdsOneItemInBothHands {
+                self = Self()
+            }
+            chosen.formUnion(entry.slots)
             if entry.slots.contains(.rightHand) {
-                right = item
+                right = entry.item.carriedItem
             }
             if entry.slots.contains(.leftHand) {
-                left = item
+                left = entry.item.carriedItem
             }
         }
     }

@@ -27,7 +27,8 @@ on the [combat style](../formats/combat-style.md#the-general-block) page.
 
 Two distances shape the loop:
 
-- low = the minimum range of the item + radii;
+- low = the minimum range of the item + radii, or 0 when the
+  [ideal set](equipment-movement.md) has a shorter range than the set in use;
 - high = the preferred distance + radii. The preferred distance is a three-point blend of 1,024,
   1,280, and 1,536 units over `Df − O`: 1,024 for a fully offensive style and 1,536 for a fully
   defensive one.

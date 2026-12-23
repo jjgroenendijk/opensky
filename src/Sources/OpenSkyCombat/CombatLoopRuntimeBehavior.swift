@@ -325,10 +325,7 @@ extension CombatLoopRuntime {
             inputs.fleesAtOnce = owner.aggroFleers.contains(actor.key)
                 || world.combatFleesInsteadOfFighting(actor.key)
             if reach.shoots {
-                let range = NPCArcheryRange(
-                    style: owner.styleTuning(of: actor.key) ?? .neutral,
-                    radius: actor.capsule.radius * actor.scale
-                )
+                let range = BehaviorInputReads(owner: owner).archerRange(of: actor, against: target)
                 inputs.archery = range
                 // The machine closes to its striking distance, which is the reach less the slack.
                 let slack = owner.behaviors[actor.key]?.settings.reachSlack
