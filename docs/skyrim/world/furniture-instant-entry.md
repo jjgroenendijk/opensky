@@ -104,8 +104,9 @@ sequenceDiagram
 ```
 
 The placement is on the page about [actors outside the loaded
-area](../actors/unloaded-actors.md#arriving-in-the-loaded-area). For an actor that sat or slept before,
-it is not certain: it may stay where it is, or lose its old seat first and then be placed.
+area](../actors/unloaded-actors.md#arriving-in-the-loaded-area). An actor from
+Middle-low or Low lost its seat on the way down, so it is placed like any other. A seated actor from
+Middle-high stays in its seat.
 
 So most people who should sit already do when the player sees the room. The 3D of all of them is
 most likely ready by then. An actor is not seated when its sandbox picks something without a seat,
