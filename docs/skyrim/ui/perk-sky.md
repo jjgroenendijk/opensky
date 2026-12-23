@@ -88,11 +88,18 @@ Every tree is drawn on the ring, not only the open one, as in the game.
 
 ## Camera
 
-- On the ring the camera stands at the centre and looks at `fStatsSkillsLookAt`, turned to
-  the selected skill. A turn speeds up to `fStatsRotationSpeedMax` over
-  `fStatsRotationRampTime` and takes the short way round.
-- In a tree it moves, over 0.5 s, to `fStatsStarCameraOffset` and looks at
-  `fStatsStarLookAt`.
+- On the ring the camera stands at the `CameraPosition` node. It looks at the world place of the
+  selected skill's `Point<n>` anchor plus `fStatsSkillsLookAt`, added in world axes.
+- `fStatsRotationSpeedMax` is in seconds per radian, so 0.5 gives at most 2 radians a second.
+  `fStatsRotationRampTime` is in milliseconds of real time. The speed goes from the present speed
+  to the greatest one by `sin(π/2 × time / 2000)`.
+- When the key is let go, the ring turns on in the same direction to the next anchor. It slows by
+  the part of the 20-degree slot that is left.
+- In a tree the camera stands at the place of the selected star plus `fStatsStarCameraOffset`, added
+  in the tree's own frame: the root at the anchor, +X left, +Y up, and +Z to the camera. It looks at
+  the star's world place plus `fStatsStarLookAt`, added in world axes.
+- The move into a tree, and between two stars, takes 1000 ms by `(1 − cos(π t)) / 2`. The move back
+  to the ring takes 1000 ms by `sin(π t / 2)`.
 
 - On open, a clock gives the fraction through `CameraIntro`. The movie also has a
   `StartCameraAnimation` that would drive the fraction through `MoveCamera`, but no movie code

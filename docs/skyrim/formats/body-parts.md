@@ -248,21 +248,25 @@ living actor loses its stage when a save is loaded.
 | 3 | `CritStage_DisintegrateStart` | Still shown |
 | 4 | `CritStage_DisintegrateEnd` | Taken away |
 
-The blood of a hit has a distance limit only while the game is told that the scene is complex.
-This is a counter that an old script command raises and lowers. It starts at 0, and then no
-distance is tested. While it is above 0:
+The blood of a hit has a distance limit only while the scene is complex. The game counts again in
+each frame: it starts at 0 and adds 1 for each loaded reference of the default object "Complex
+Scene Object" whose cell is attached. A console command changes the count of the present frame: 0
+takes 1 away, and any other number adds 1. There is no lower limit. No script changes the count,
+and a save does not keep it. The scene is complex while the count is not 0, so also at -1. Then:
 
-- blood is skipped when the hit is in the camera's view and farther from the camera than
-  `fGunParticleCameraDistance` (2048 in `Skyrim.esm`);
+- blood is skipped when the hit point is inside the camera's view volume and farther from the
+  camera than `fGunParticleCameraDistance` (2048 in `Skyrim.esm`). Only the point is tested, with
+  no radius and no check for walls. A far hit outside the view still bleeds;
 - the limit is divided by 3 on frames of 0.043 seconds or longer;
-- the test is not made for NPCs that fight each other when more than 4 actors fight.
+- the test is not made for a known attacker when neither side is the player and more than 4
+  actors fight.
 
 A projectile without a spell, such as an arrow, never leaves its own decal or particle on an actor.
 The blood of its hit comes from the steps above. A projectile with a spell can add its own impact.
 
 The marks that a projectile leaves always use the distance. Past it the decal and the sound are left
-out, and the particle stays. While the counter is above 0, the decal and the sound are left out at
-any distance. A slow frame divides this limit:
+out, and the particle stays. This limit has no view test. While the scene is complex, the decal and
+the sound are left out at any distance. A slow frame divides this limit:
 
 | Frame time | The player fired it | Another actor fired it |
 | --- | --- | --- |
@@ -286,7 +290,7 @@ are defaults of two INI settings that the game's own INI files do not change.
 | Sound of a hit on an actor | Kept |
 | A projectile's own decal and particle, on an actor only with a spell | Left out, unless the player fired it |
 | A projectile's own sound | Kept, within its distance limit |
-| Particle and sound of a melee weapon on a wall or an object | Left out for everyone |
+| Particle and sound of a [melee weapon on a wall or an object](footstep.md#a-melee-weapon-on-a-wall-or-an-object) | Left out for everyone |
 | Decal of a melee weapon on a wall or an object | Kept |
 
 The exception is for the player as the attacker. A player struck by someone else gets no blood, also

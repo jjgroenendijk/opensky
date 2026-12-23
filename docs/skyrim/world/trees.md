@@ -134,9 +134,25 @@ The game writes each bone's turn into the bone node's local rotation, after the 
 rotation, with the axes in that bone's frame. It keeps the local translation, so a bone turns about
 its own node origin. The tree's node update then runs, so a child branch also follows the turn of
 each bone it hangs from. A tree may move only part of its bones: by default all of them, cut by
-`clamp((0.15 - v) x 10, 0, 1)` of the count, with `v` a value per tree node whose source is unknown.
-With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them move. A bone outside
-the part that moves keeps its last turn.
+`clamp((0.15 - v) x 10, 0, 1)` of the count, rounded down. `v` is the tree's level of detail value,
+`v = d x c / m / 7200`:
+
+- `d` is the distance from the camera to the centre of the tree's world bounds;
+- `c` is the camera's detail factor;
+- `m` is the object fade-out multiplier, an INI value. When it is 0 or less, 0.2 stands for `c / m`.
+
+With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them move. With `c` of 1:
+
+| Multiplier `m` | All bones move up to | No bone moves from |
+| --- | --- | --- |
+| 5 (Low, the default) | 1800 units | 5400 units |
+| 7 (Medium) | 2520 | 7560 |
+| 9 (High) | 3240 | 9720 |
+| 30 (Ultra) | 10800 | 32400 |
+
+`v` starts at 0. It changes when the camera tests the tree for drawing, and keeps its last value
+otherwise. While the scene is [complex](../formats/body-parts.md#blood-around-a-hit), no tree moves.
+A bone outside the part that moves keeps its last turn.
 
 - Rotation 1 turns by `G(u x front or back frequency) x amplitude` about an axis across the
   wind. The amplitude lies between front and back by the angle between the bone and the wind;

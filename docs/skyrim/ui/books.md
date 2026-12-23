@@ -108,6 +108,9 @@ missing, the menu runs as a note. The
 `Clutter\Books\Note01\Note01.nif`, and books name models under `Clutter\Books\Book01` and
 `Book02`.
 
+When the model's file exists but cannot be read as a model, the game loads
+`Meshes\Marker_Error.NIF` in its place.
+
 A note turns 1 page per step instead of 2, sits at the note distance, also takes up and down, and
 plays `ITMNotePageTurn` on each turn.
 
@@ -235,7 +238,8 @@ The game moves the book itself:
 - The model loads at the start pose. Read from a book in the world, the start is the fixed scene
   point (-23, -501, 60), with the world reference's own turn and scale. At 16:9 that is above the
   top edge of the screen. Read from the inventory or a container, the start is the inventory
-  preview's transform.
+  preview's transform. A world reference with no 3D gives no turn and scale 1. A preview with no
+  model loaded gives the place (0, 0, 0), no turn, and scale 1.
 - 5 frames after the model loads, the book glides from the start to its rest over 1 s. The place
   moves in a straight line, the turn takes the shorter way, the scale goes to 1, and the centring
   weight goes from 0 to 1.
