@@ -36,6 +36,8 @@ final class FakePackageWorld: PackageWorld {
     var ownedCellIsLoaded = true
     var feet = SIMD3<Float>.zero
     private(set) var seatings: [PackageSeat] = []
+    private(set) var instantSeatings = 0
+    var lateInstantSeatings = 0
     private(set) var stops: [ReferenceKey] = []
     private(set) var scriptEvents: [PackageScriptEvent.Kind] = []
     private(set) var actions: [PackageAction] = []
@@ -90,8 +92,9 @@ final class FakePackageWorld: PackageWorld {
         nextPlaces[reference]
     }
 
-    func seatPackageActor(_: ReferenceKey, in seat: PackageSeat) {
+    func seatPackageActor(_: ReferenceKey, in seat: PackageSeat, instantly: Bool) {
         seatings.append(seat)
+        instantSeatings += instantly ? 1 : 0
     }
 
     func turnPackageActor(_: ReferenceKey, toHeading _: Float, within _: Float) -> Float? {

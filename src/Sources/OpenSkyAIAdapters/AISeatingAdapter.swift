@@ -66,9 +66,15 @@ extension AISeatingAdapter {
 
     /// A package that seats the AI-driven player activates the furniture for it, as its
     /// own activation would. The opening's chopping block waits for that `OnActivate`.
-    public func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat) {
+    public func seatPackageActor(
+        _ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool
+    ) {
         // A dragon's sit is its perch, which the dragon flight lands on.
         guard !packageMoves.packageActorFlies(actor) else { return }
+        guard !instantly else {
+            game.furniture.sitInstantly(actor, in: seat)
+            return
+        }
         let isNewSeat = game.furniture.occupancies[actor]?.seat != seat
         guard game.furniture.sit(actor, in: seat) != nil, isNewSeat, actor == .player else {
             return

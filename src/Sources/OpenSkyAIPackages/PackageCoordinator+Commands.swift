@@ -10,6 +10,13 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PackageCoordinator {
+    /// A package whose walk gave up starts again after this wait
+    /// (docs/opensky/unverified-values.md).
+    static let failedWalkRetrySeconds: Float = 10
+    /// The game runs up to 20 steps of a tree in one update
+    /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
+    static let maxStepDepth = 20
+
     /// Feeds one event to one running procedure. A procedure that ends moves the tree on.
     /// A result deeper than `maxStepDepth` waits for the next tick.
     func step(_ actor: ReferenceKey, with event: PackageProcedureEvent, leaf: Int) {
@@ -57,8 +64,8 @@ extension PackageCoordinator {
 
     /// Turns an actor at its seat to the seat's heading, and seats it once the turn left
     /// is inside the furniture angle. The entry clip starts with the seating.
-    func turnToSeat(_ actor: ReferenceKey, by delta: Float) {
-        CommandSteps(host: self).turnToSeat(actor, by: delta)
+    func turnToSeat(_ actor: ReferenceKey) {
+        CommandSteps(host: self).turnToSeat(actor)
     }
 
     /// A walk to a seat that gave up inside the furniture radius has arrived.
@@ -84,7 +91,7 @@ extension PackageCoordinator {
             for held in host.heldSteps.removeValue(forKey: actor) ?? [] {
                 host.step(actor, with: held.event, leaf: held.leaf)
             }
-            host.turnToSeat(actor, by: delta)
+            host.turnToSeat(actor)
             retryPlace(of: actor)
             guard
                 !host.retriesFailedWalk(actor, by: delta), let execution = host.executions[actor],
@@ -296,29 +303,26 @@ extension PackageCoordinator {
             host.executions[actor]?.seat = seat
             // A kept seat: a turn to the seat's heading would stand the graph up.
             guard host.world?.packageActorSeat(actor) != seat else { return }
-            host.seatTurns[actor] = FurnitureSeatTurn(seat: seat)
-            host.turnToSeat(actor, by: 0)
-        }
-
-        func turnToSeat(_ actor: ReferenceKey, by delta: Float) {
-            let settings = host.settings
-            let world = host.world
-            guard var turn = host.seatTurns[actor] else { return }
-            turn.seconds += delta
-            let arrival = settings.furnitureArrival
-            let remaining = world?.turnPackageActor(
-                actor, toHeading: turn.seat.seat.heading, within: arrival.angleToleranceRadians
-            )
-            guard
-                FurnitureArrival.mayEnter(
-                    remainingTurn: remaining, seconds: turn.seconds, settings: arrival
-                )
-            else {
-                host.seatTurns[actor] = turn
+            if host.instantEntries.actors.contains(actor) {
+                host.world?.seatPackageActor(actor, in: seat, instantly: true)
                 return
             }
+            host.seatTurns[actor] = seat
+            host.turnToSeat(actor)
+        }
+
+        func turnToSeat(_ actor: ReferenceKey) {
+            let settings = host.settings
+            let world = host.world
+            guard let seat = host.seatTurns[actor] else { return }
+            let arrival = settings.furnitureArrival
+            let remaining = world?.turnPackageActor(
+                actor, toHeading: seat.seat.heading, within: arrival.angleToleranceRadians
+            )
+            guard FurnitureArrival.mayEnter(remainingTurn: remaining, settings: arrival)
+            else { return }
             host.seatTurns[actor] = nil
-            world?.seatPackageActor(actor, in: turn.seat)
+            world?.seatPackageActor(actor, in: seat, instantly: false)
         }
 
         func reachedFurniture(_ actor: ReferenceKey) -> Bool {

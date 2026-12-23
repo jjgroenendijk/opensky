@@ -63,7 +63,8 @@ public protocol PackageWorld: AnyObject {
     func packageSandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
         -> PackageSeat?
     /// The actor sits down in `seat`.
-    func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat)
+    /// With `instantly` the actor is in its seat at once, with no entry clip.
+    func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool)
     /// Turns a standing actor to `heading` and returns the turn still left, in radians.
     /// Nil when the actor cannot turn.
     func turnPackageActor(
@@ -142,7 +143,7 @@ extension PackageWorld {
         nil
     }
 
-    public func seatPackageActor(_: ReferenceKey, in _: PackageSeat) {}
+    public func seatPackageActor(_: ReferenceKey, in _: PackageSeat, instantly _: Bool) {}
 
     public func unseatPackageActor(_: ReferenceKey, from _: PackageSeat?) {}
 
@@ -283,22 +284,18 @@ public final class PackageCoordinator {
     private var frameContext: ConditionContext?
     private var sharesFrameContext = false
     /// How deep each actor is in procedure steps now. An act the world finishes at once
-    /// feeds its result back in the same call, so a repeating tree would never return.
+    /// feeds its result back in the same call.
     var stepDepth: [ReferenceKey: Int] = [:]
     /// Results that came back too deep; each reaches its procedure on the next tick.
     var heldSteps: [ReferenceKey: [(event: PackageProcedureEvent, leaf: Int)]] = [:]
     /// Actors at their seat that still turn to its heading.
-    var seatTurns: [ReferenceKey: FurnitureSeatTurn] = [:]
-    /// Seats whose package ended while the actor sat in them. The next package keeps the
-    /// seat when it uses it; else the actor gets up (docs/skyrim/world/furniture.md).
+    var seatTurns: [ReferenceKey: PackageSeat] = [:]
+    /// Actors that arrived with the loaded cells and may start on their seat.
+    var instantEntries = PackageInstantEntries()
+    /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
-    /// Seconds since a walk of the actor gave up. Its failed package starts again after
-    /// `failedWalkRetrySeconds`. OpenSky's value (docs/opensky/unverified-values.md).
+    /// Seconds since a walk of the actor gave up.
     var failedWalkSeconds: [ReferenceKey: Float] = [:]
-    static let failedWalkRetrySeconds: Float = 10
-    /// The game runs up to 20 steps of a tree in one update
-    /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
-    static let maxStepDepth = 20
     /// Where each actor stood when its current package was picked.
     var packageStarts: [ReferenceKey: PackageStart] = [:]
 
@@ -558,6 +555,7 @@ extension PackageCoordinator {
             for (actor, package) in ended {
                 world.reportProcedure(.end, actor: actor, package: package)
             }
+            host.instantEntries.note(change.arrived.map(\.actor), world: world)
             host.placeArrivals(change.arrived.map(\.actor), clock: clock)
             if let offscreenWorld = world as? any OffscreenScheduleWorld {
                 offscreen.advance(

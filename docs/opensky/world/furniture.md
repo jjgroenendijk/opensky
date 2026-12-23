@@ -42,8 +42,7 @@ OpenSky builds the furniture part of this:
   entry raised while the graph still walks waits for the update after `moveStop`, because the
   walk states do not take it.
 
-`openskycli gmst` prints the two settings. The height limit, and how long OpenSky waits for
-a blocked turn, are OpenSky's choices ([unverified values](../unverified-values.md)).
+`openskycli gmst` prints the two settings.
 
 ## Sitting down and standing up
 

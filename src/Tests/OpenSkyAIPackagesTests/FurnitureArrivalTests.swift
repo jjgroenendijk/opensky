@@ -33,7 +33,10 @@ struct FurnitureArrivalTests {
             feet: SIMD3(-100, 0, 0), seat: seat, askedRadius: 250, settings: settings
         ))
         #expect(!FurnitureArrival.hasArrived(
-            feet: SIMD3(100, 0, 300), seat: seat, askedRadius: 0, settings: settings
+            feet: SIMD3(100, 0, 110), seat: seat, askedRadius: 0, settings: settings
+        ))
+        #expect(FurnitureArrival.hasArrived(
+            feet: SIMD3(100, 0, 110), seat: seat, askedRadius: 250, settings: settings
         ))
     }
 
@@ -41,27 +44,25 @@ struct FurnitureArrivalTests {
         let settings = FurnitureArrivalSettings.vanilla
         let degree = Float.pi / 180
         #expect(!FurnitureArrival.mayEnter(
-            remainingTurn: 30 * degree, seconds: 0, settings: settings
+            remainingTurn: 30 * degree, settings: settings
         ))
         #expect(FurnitureArrival.mayEnter(
-            remainingTurn: -9 * degree, seconds: 0, settings: settings
+            remainingTurn: -9 * degree, settings: settings
         ))
-        #expect(FurnitureArrival.mayEnter(remainingTurn: nil, seconds: 0, settings: settings))
-        #expect(FurnitureArrival.mayEnter(
-            remainingTurn: 2, seconds: FurnitureArrival.turnTimeout, settings: settings
-        ))
+        #expect(FurnitureArrival.mayEnter(remainingTurn: nil, settings: settings))
+        #expect(!FurnitureArrival.mayEnter(remainingTurn: 2, settings: settings))
     }
 
     @Test func theCoordinatorSeatsTheActorOnceItFacesTheSeat() {
         let world = FakePackageWorld()
         let coordinator = PackageCoordinator(world: world, data: nil)
         world.turnLeft = 1
-        coordinator.seatTurns[Self.actor] = FurnitureSeatTurn(seat: Self.seat)
-        coordinator.turnToSeat(Self.actor, by: 0.1)
+        coordinator.seatTurns[Self.actor] = Self.seat
+        coordinator.turnToSeat(Self.actor)
         #expect(world.seatings.isEmpty)
         #expect(coordinator.seatTurns[Self.actor] != nil)
         world.turnLeft = 0.05
-        coordinator.turnToSeat(Self.actor, by: 0.1)
+        coordinator.turnToSeat(Self.actor)
         #expect(world.seatings == [Self.seat])
         #expect(coordinator.seatTurns[Self.actor] == nil)
     }

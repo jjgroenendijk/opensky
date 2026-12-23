@@ -46,6 +46,58 @@ struct PackageKeptSeatTests {
         #expect(coordinator.keptSeats.isEmpty)
     }
 
+    private static func arrive(
+        actorSpace: SceneSpace, at place: SIMD3<Float>, afterFirstPass: Bool = false
+    ) throws -> FakePackageWorld {
+        let package = try PackageRuntimeFixture.package(
+            id: 0x120, editorID: "Guest", procedureNames: ["Sit"],
+            dataInputs: [Package.DataInput(index: 0, type: "PTDA", value: .target(
+                Package.Target(rawKind: 0, value: 0x900, countOrDistance: 0)
+            ))]
+        )
+        let world = FakePackageWorld()
+        world.targetReference = block
+        world.offeredSeat = seat
+        world.spaces = [.player: .interior(FormID(0x1)), actor: actorSpace]
+        world.positions = [.player: .zero, actor: place]
+        let coordinator = try PackageCoordinator(
+            world: world,
+            data: PackageSessionData(store: PackageStore(
+                packages: [package],
+                actorTemplates: ActorTemplateResolver(
+                    actors: [
+                        0x610: PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x120])
+                    ],
+                    leveledActors: [:]
+                )
+            ), conditionFunctions: .standard)
+        )
+        world.residents = []
+        if afterFirstPass {
+            world.residents = try [PackageRuntimeFixture.residentActor(0x501, base: 0x610)]
+            coordinator.advance()
+        }
+        let seatings = world.instantSeatings
+        try world.residents?.append(PackageRuntimeFixture.residentActor(0x500, base: 0x610))
+        coordinator.advance()
+        #expect(world.instantSeatings - seatings <= 1)
+        world.lateInstantSeatings = world.instantSeatings - seatings
+        withExtendedLifetime(coordinator) {}
+        return world
+    }
+
+    /// The people of the cell the player enters sit already. One that appears later beside
+    /// the player walks to the seat, and one in another cell sits.
+    @Test func anActorThatArrivesWithTheCellSitsAtOnce() throws {
+        let room = SceneSpace.interior(FormID(0x1))
+        #expect(try Self.arrive(actorSpace: room, at: .zero).lateInstantSeatings == 1)
+        #expect(try Self.arrive(actorSpace: room, at: .zero, afterFirstPass: true)
+            .lateInstantSeatings == 0)
+        #expect(try Self.arrive(
+            actorSpace: .interior(FormID(0x2)), at: .zero, afterFirstPass: true
+        ).lateInstantSeatings == 1)
+    }
+
     @Test func aNextPackageWithoutTheSeatGetsTheActorUp() throws {
         let (coordinator, world) = try Self.seatedOnTheBlock()
 
