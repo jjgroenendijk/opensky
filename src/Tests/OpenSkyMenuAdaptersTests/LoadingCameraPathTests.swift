@@ -66,6 +66,22 @@ struct LoadingCameraPathTests {
         #expect(path.nodePosition(after: 10) == [1, 2, 3])
     }
 
+    @Test func theNodesRotationComesFromTheChannelElseFromItsRest() throws {
+        let half = simd_quatf(angle: .pi, axis: [0, 0, 1])
+        let rest = LoadingCameraPath(
+            sequence: nil, channel: nil, rest: .zero, restRotation: half
+        )
+        #expect(rest.nodeRotation(after: 10) == half)
+        let still = try Self.path(.clamp)
+        #expect(still.nodeRotation(after: 10).real == 1, "a channel with no rotation")
+        let turned = LoadingCameraPath(
+            sequence: still.sequence,
+            channel: NIFTransformChannel(translation: nil, rotation: half, scale: nil, keys: nil),
+            rest: .zero
+        )
+        #expect(turned.nodeRotation(after: 10) == half)
+    }
+
     @Test func aFileWithoutTheSequenceRestsWhereItsCameraStands() throws {
         let file = try NIFFile(data: NIFFixture.cameraFile(translations: [(0, [4, 5, 6])]))
         let path = try LoadingCameraPath(file: file)

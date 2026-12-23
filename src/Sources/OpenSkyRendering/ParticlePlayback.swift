@@ -3,7 +3,7 @@
 // NifTools nif.xml (https://github.com/niftools/nifxml/blob/develop/nif.xml).
 
 @preconcurrency @unsafe public import Metal
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
 public import OpenSkyRenderCore
 public import OpenSkyRenderResources
@@ -389,6 +389,7 @@ nonisolated public final class ParticlePlayback: Sendable {
         var simulator: ParticleSimulator
         var simulationTime: Float = 0
         var lightningPlay = LightningBolt.Play()
+        var autoplayAlpha: AutoplayAlpha?
     }
 
     public let name: String
@@ -479,12 +480,15 @@ nonisolated public final class ParticlePlayback: Sendable {
     func prepareEffect(
         slot: Int, pointLightCount: Int, regions: [UInt32: SIMD3<Float>]
     ) -> UInt64 {
+        var baseColor = effect.baseColor
+        baseColor.w = state.withLock { $0.autoplayAlpha?.value(at: $0.simulationTime) }
+            ?? baseColor.w
         var uniforms = ParticleEffectUniforms(
             flags: effect.flags,
             pointLightCount: UInt32(pointLightCount),
             baseColorScale: effect.baseColorScale,
             softDepth: effect.softDepth,
-            baseColor: effect.baseColor,
+            baseColor: baseColor,
             falloff: effect.falloff,
             lighting: SIMD4(effect.lightingInfluence, blendMode.addsLight ? 1 : 0, 0, 0),
             emittance: EmittanceSource.colour(of: emittance, regions: regions)
@@ -500,6 +504,11 @@ nonisolated public final class ParticlePlayback: Sendable {
             $0.simulator.advance(deltaTime: deltaTime, wind: wind, emissionScale: emissionScale)
             $0.simulationTime += max(deltaTime, 0)
         }
+    }
+
+    /// Plays the alpha of the mesh's autoplay sequences from the system's start.
+    public func play(_ alpha: AutoplayAlpha) {
+        state.withLock { $0.autoplayAlpha = alpha }
     }
 
     public func move(to placement: float4x4) {

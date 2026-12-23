@@ -36,6 +36,7 @@ struct LoadingScreenCoverTests {
         #expect(scene.pointLights.count == 3)
         #expect(scene.camera?.view.position == LoadingScreenScene.cameraBase)
         #expect(scene.camera?.horizontalFieldOfView == LoadingScreenScene.horizontalFieldOfView(80))
+        #expect(scene.camera?.clipPlanes == CameraClipPlanes(near: 15, far: 20480))
         #expect(scene.placements.isEmpty)
         #expect(loading.state.failedModels == ["missing.nif", LoadingScreenScene.mistPath])
     }

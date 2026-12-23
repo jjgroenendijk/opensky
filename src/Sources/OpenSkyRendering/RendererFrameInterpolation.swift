@@ -94,8 +94,8 @@ extension Renderer {
         interpolator.jitterOffsetY = frame.jitter.y
         interpolator.isDepthReversed = false
         interpolator.deltaTime = upscale.interpolation.deltaTime
-        interpolator.nearPlane = Self.nearPlane
-        interpolator.farPlane = Self.farPlane
+        interpolator.nearPlane = clipPlanes.near
+        interpolator.farPlane = clipPlanes.far
         interpolator.fieldOfView = frameInput.fovYRadians * 180 / .pi
         interpolator.aspectRatio = Float(output.x) / Float(output.y)
         interpolator.shouldResetHistory = frame.reset || !interpolation.historyValid

@@ -37,6 +37,12 @@ nonisolated extension MeshLibrary {
         return end
     }
 
+    /// The alpha that the autoplay sequences of the model at `path` key; nil without them.
+    public func autoplayAlpha(path: String) throws -> AutoplayAlpha? {
+        let data = try fileSystem.contents(forPath: meshKey(for: path))
+        return try NIFFile(data: data).autoplayAlpha()
+    }
+
     /// `stretch` is a beam's; it changes the systems, not the placement.
     nonisolated public func particlePlaybacks(
         path: String,

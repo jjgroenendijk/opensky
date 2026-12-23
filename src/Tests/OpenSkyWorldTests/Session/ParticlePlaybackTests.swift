@@ -8,6 +8,8 @@ import OpenSkyEngineTesting
 import OpenSkyFormatsTesting
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
+import OpenSkyRenderResources
+import OpenSkyShaderTypes
 import OpenSkyTagsTesting
 import simd
 import Testing
@@ -260,5 +262,36 @@ struct ParticlePlaybackTests {
             )
         }
         return result
+    }
+}
+
+@MainActor
+extension ParticlePlaybackTests {
+    @Test(.enabled(if: Self.device != nil))
+    func anAutoplayingSystemTakesTheSequencesAlpha() throws {
+        let playback = try ParticlePlayback(
+            device: #require(Self.device), definition: makeDefinition(windStrength: 0),
+            placementTransform: matrix_identity_float4x4,
+            texture: whiteTexture(device: #require(Self.device)), seed: 7
+        )
+        func alpha() -> Float {
+            _ = playback.prepareEffect(slot: 0, pointLightCount: 0, regions: [:])
+            return unsafe playback.effectBuffer.contents()
+                .load(as: ParticleEffectUniforms.self).baseColor.w
+        }
+        #expect(alpha() == playback.effect.baseColor.w)
+        func track(_ values: [Float]) -> MaterialAnimation.Track {
+            MaterialAnimation.Track(
+                target: .alpha,
+                clock: ControllerClock(
+                    cycle: .clamp, frequency: 1, phase: 0, startTime: 0, stopTime: 1
+                ),
+                times: [0, 1], values: values.map { SIMD3($0, 0, 0) }
+            )
+        }
+        playback.play(AutoplayAlpha(play: track([0, 0.5]), loop: track([0.25, 0.25])))
+        #expect(alpha() == 0)
+        playback.advance(deltaTime: 0.5, wind: .calm, emissionScale: 1)
+        #expect(alpha() == 0.25)
     }
 }

@@ -144,10 +144,13 @@ the angle as the game does.
 - Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
   terrain. They go through the auxiliary rings, culled by each view's frustum.
 - The scene shader picks the view, moves the receiver 2 units along its normal against acne,
-  takes the `XLIG` depth bias off its distance in world units, and compares one bilinear depth
-  sample. A spot's cone and a hemisphere's half apply also on a draw that receives no shadows,
-  and also for a shadow light that got no views this frame. The factor scales only that light's
-  term, on meshes and terrain.
+  takes the depth bias off its distance along the light's ray, and compares one bilinear depth
+  sample. For an omni or hemisphere light the bias grows with the radius
+  [as in the game](../../skyrim/rendering/shadows.md#the-depth-bias). For a spot the stored value
+  counts as world units.
+- A spot's cone and a hemisphere's half apply also on a draw that receives no shadows, and also
+  for a shadow light that got no views this frame. The factor scales only that light's term, on
+  meshes and terrain.
 
 The launcher's graphics page holds the "Shadows from lights" switch, and
 `openskycli game debug shadows` reads how many lights drew in `shadowLights`.

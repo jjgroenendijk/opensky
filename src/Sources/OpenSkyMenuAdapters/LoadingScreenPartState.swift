@@ -1,6 +1,7 @@
 public import OpenSkyCells
 import OpenSkyFormatsMesh
 import OpenSkyGameData
+import OpenSkyLoading
 import OpenSkyRendering
 import simd
 
@@ -38,4 +39,22 @@ nonisolated struct LoadingModelMarker: Sendable {
 struct LoadingMist {
     let placements: [RenderPlacement]
     let particles: [ParticlePlayback]
+
+    /// The mist at the start of its `AutoPlay` sequence.
+    init(meshes: MeshLibrary) throws {
+        let path = LoadingScreenScene.mistPath
+        let transform = LoadingScreenScene.mistTransform
+        let alpha = try meshes.autoplayAlpha(path: path)
+        let model = try meshes.model(path: path)
+        placements = [RenderPlacement(
+            model: alpha.map(model.playing) ?? model, transform: transform,
+            castsShadows: false, layer: .loadingCover
+        )]
+        particles = try meshes.particlePlaybacks(
+            path: path, placementTransform: transform, formID: 0
+        )
+        if let alpha {
+            particles.forEach { $0.play(alpha) }
+        }
+    }
 }

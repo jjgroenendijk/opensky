@@ -169,6 +169,8 @@ static inline float pointShadowShapeFactor(
     }
     float3 right = cross(forward, up);
     float2 ndc = float2(dot(offset, right), dot(offset, up)) / distanceAlong;
+    // The game takes the bias off along the ray; a face measures depth along its axis.
+    light.shadowCone.z *= distanceAlong / length(offset);
     return pointShadowCompare(ndc, distanceAlong, uint(light.shadow.x) + face, light, map, compare);
 }
 

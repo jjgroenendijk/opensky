@@ -166,8 +166,8 @@ extension Renderer {
         MatrixMath.perspective(
             fovYRadians: frameInput.fovYRadians,
             aspectRatio: Float(width) / Float(height),
-            nearZ: Self.nearPlane,
-            farZ: Self.farPlane
+            nearZ: clipPlanes.near,
+            farZ: clipPlanes.far
         )
     }
 

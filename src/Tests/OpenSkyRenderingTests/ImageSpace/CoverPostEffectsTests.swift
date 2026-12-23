@@ -38,6 +38,38 @@ struct CoverPostEffectsTests {
     }
 
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aCoversCameraBringsItsOwnClipPlanes() throws {
+        let renderer = try makeRenderer()
+        #expect(renderer.clipPlanes == Renderer.worldClipPlanes)
+        let planes = CameraClipPlanes(near: 15, far: 20480)
+        try renderer.setLoadingScene(LoadingCoverScene(
+            placements: [],
+            camera: LoadingCoverCamera(
+                view: FreeFlyCamera(position: .zero, yaw: 0, pitch: 0),
+                horizontalFieldOfView: 0.3, clipPlanes: planes
+            )
+        ))
+        renderer.adoptFrameInput(renderer.frameInput)
+        #expect(renderer.clipPlanes == planes)
+        #expect(renderer.effects.adoptedClipPlanes == planes)
+        try renderer.setLoadingScene(nil)
+        #expect(renderer.clipPlanes == Renderer.worldClipPlanes)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aCoversMaterialsRunOnTheTimeSinceItAppeared() throws {
+        let renderer = try makeRenderer()
+        renderer.advanceLoadingCoverParticles(deltaTime: 3)
+        try renderer.setLoadingCover([])
+        #expect(renderer.effects.loadingCoverSeconds == 0)
+        renderer.advanceLoadingCoverParticles(deltaTime: 0.5)
+        try renderer.setLoadingCover([])
+        #expect(renderer.effects.loadingCoverSeconds == 0.5, "the same scene runs on")
+        try renderer.setLoadingCover(nil)
+        #expect(renderer.effects.loadingCoverSeconds == 0)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
     func aCoverLeavesOutTheWorldLightingPasses() throws {
         let renderer = try makeRenderer()
         let world = try flags(renderer)

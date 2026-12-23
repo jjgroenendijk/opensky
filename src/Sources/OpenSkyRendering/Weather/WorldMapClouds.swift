@@ -131,9 +131,13 @@ extension Renderer {
         frameInput.showsWorldMapSky ? worldMapClouds?.scene : nil
     }
 
-    /// The time a group's material animations are at: the clouds' own clock for them,
-    /// the only groups of the sky layer.
+    /// The time a group's material animations are at. The clouds, the only groups of the
+    /// sky layer, and the loading cover's scene run on clocks of their own.
     func materialTime(of group: DrawGroup) -> Float {
-        group.layer == .sky ? Float(worldMapCloudSeconds) : animationTime
+        switch group.layer {
+        case .sky: Float(worldMapCloudSeconds)
+        case .loadingCover: effects.loadingCoverSeconds
+        default: animationTime
+        }
     }
 }

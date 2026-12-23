@@ -79,17 +79,7 @@ nonisolated public enum NIFShaderAnimation {
             try interpolator >= 0 ? NIFFile.SequenceDecoder(file: file).pointKeys(interpolator) : []
         } else {
             try NIFFile.ParticleControllerDecoder.floatKeys(interpolator, file: file)
-                .map { key in
-                    NIFKey(
-                        time: key.time, value: SIMD3(key.value, 0, 0),
-                        tangents: key.tangents.map {
-                            NIFKeyTangents(
-                                arriving: SIMD3($0.arriving, 0, 0),
-                                leaving: SIMD3($0.leaving, 0, 0)
-                            )
-                        }
-                    )
-                }
+                .map(\.inFirstPart)
         }
         let target = NIFShaderVariable.target(controller.kind, controller.variable)
         let entry = NIFShaderControllerEntry(

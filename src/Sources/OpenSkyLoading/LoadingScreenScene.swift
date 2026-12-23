@@ -17,6 +17,9 @@ nonisolated public enum LoadingScreenScene {
 
     public static let mistPath = "meshes\\Interface\\INTMenuFogParticles.nif"
 
+    /// The nearest and the farthest distance the scene's camera sees.
+    public static let clipPlanes = CameraClipPlanes(near: 15, far: 20480)
+
     /// The game reads the field of view value in its own unit, not degrees: at 75 the
     /// view is about 17 degrees wide.
     public static func horizontalFieldOfView(_ value: Float) -> Float {
@@ -24,14 +27,19 @@ nonisolated public enum LoadingScreenScene {
     }
 
     /// The camera for a path node at `node`: X and Y are subtracted, Z is added.
-    /// The camera keeps the base look direction.
-    public static func camera(pathNode node: SIMD3<Float> = .zero) -> FreeFlyCamera {
+    /// The node's `rotation` turns the base look direction.
+    public static func camera(
+        pathNode node: SIMD3<Float> = .zero,
+        rotation: simd_quatf = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+    ) -> FreeFlyCamera {
         let direction = cameraTarget - cameraBase
-        return FreeFlyCamera(
+        var camera = FreeFlyCamera(
             position: SIMD3(cameraBase.x - node.x, cameraBase.y - node.y, cameraBase.z + node.z),
             yaw: atan2f(direction.y, direction.x),
             pitch: atan2f(direction.z, simd_length(SIMD2(direction.x, direction.y)))
         )
+        camera.face(forward: rotation.act(camera.forward), up: rotation.act(camera.up))
+        return camera
     }
 
     /// What places the screen's model.
@@ -96,7 +104,8 @@ nonisolated public enum LoadingScreenScene {
             SIMD3(0.96, 0.96, 0.82),
             radius: 1500,
             dimmer: 1.6,
-            castsShadows: true
+            castsShadows: true,
+            shadowDepthBias: 30.64
         ),
         light(at: SIMD3(160, -96, 160), SIMD3(0.70, 0.81, 0.80), radius: 1024, dimmer: 3.0),
         light(at: SIMD3(128, 160, -96), SIMD3(1, 1, 1), radius: 1024, dimmer: 0.1)
@@ -107,11 +116,12 @@ nonisolated public enum LoadingScreenScene {
 
     private static func light(
         at position: SIMD3<Float>, _ colour: SIMD3<Float>, radius: Float, dimmer: Float,
-        castsShadows: Bool = false
+        castsShadows: Bool = false, shadowDepthBias: Float = 1
     ) -> RenderPointLight {
         RenderPointLight(
             position: position, radius: radius, color: colour * dimmer,
-            falloffExponent: falloffExponent, castsShadows: castsShadows
+            falloffExponent: falloffExponent, castsShadows: castsShadows,
+            shadowDepthBias: shadowDepthBias
         )
     }
 

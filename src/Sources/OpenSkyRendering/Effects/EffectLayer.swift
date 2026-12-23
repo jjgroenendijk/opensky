@@ -122,6 +122,10 @@ public final class EffectLayer {
     var loadingCoverImageSpace: ImageSpaceParameters?
     /// Wall time for the cover's particle systems, which run while a menu pauses the world.
     var loadingCoverClock = FrameSimClock()
+    /// The time of the cover's scene, which its material animations run on.
+    var loadingCoverSeconds: Float = 0
+    /// The planes the projection was last built with; the cover's camera has its own.
+    var adoptedClipPlanes = Renderer.worldClipPlanes
     /// Membranes the last frame drew, for the readout.
     public internal(set) var lastMembraneDraws = 0
     /// The particle systems of effect models, simulated like the scene's.

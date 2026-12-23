@@ -71,8 +71,10 @@ page](../../skyrim/ui/loading-screens.md#the-games-scene).
   scene's field of view. The world, the player body, and the first-person arms are not drawn.
 - The cover is lit only by the scene's three lights, and only its own models cast shadows. The
   world's lights, fog, and terrain do not reach it.
-- The mist's particles are built once when the screen shows, so they keep running while the
-  screen holds.
+- The mist is built once when the screen shows, so its particles and its sequences keep running
+  while the screen holds. They run on the scene's own time, because the world is paused. The mist
+  plays `AutoPlay`, then `AutoLoop`. `AutoFadeOut` is left out, because the scene closes at once
+  and nobody sees it.
 - The HUD is hidden while the cover shows, and returns when the cover is gone.
 - During the fade, the world draws again under a black panel whose opacity falls to zero.
 - A screen with no model, and the dark frame before a screen is picked, show black with no mist.

@@ -34,6 +34,8 @@ nonisolated public struct RenderMaterial: Sendable {
     public let drawState: MaterialDrawState
     /// The source material, kept only when its shader values animate.
     public let animatedSource: Material?
+    /// Replaces the alpha while the mesh plays its autoplay sequences.
+    public var autoplayAlpha: AutoplayAlpha?
 
     public init(material: Material, textureProvider: TextureProvider) {
         diffuse = textureProvider(material.diffuseTexture, .color)
@@ -83,6 +85,17 @@ nonisolated public struct MaterialScalars: Sendable {
 nonisolated extension RenderMaterial {
     /// The scalars at `seconds` of animation time; the stored values when nothing animates.
     public func scalars(at seconds: Float) -> MaterialScalars {
+        var scalars = keyedScalars(at: seconds)
+        guard let value = autoplayAlpha?.value(at: seconds) else { return scalars }
+        if effect == nil {
+            scalars.alpha = value
+        } else {
+            scalars.effectBaseColor.w = value
+        }
+        return scalars
+    }
+
+    private func keyedScalars(at seconds: Float) -> MaterialScalars {
         guard let source = animatedSource, let animation = source.animation else {
             return MaterialScalars(
                 uvOffset: uvOffset, uvScale: uvScale, alpha: alpha,

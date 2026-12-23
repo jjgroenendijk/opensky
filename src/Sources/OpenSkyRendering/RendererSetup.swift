@@ -3,6 +3,7 @@
 
 public import Metal
 public import MetalKit
+public import OpenSkyRenderCore
 public import OpenSkyRenderResources
 import OpenSkyShaderTypes
 import simd
@@ -95,6 +96,10 @@ extension Renderer {
     /// the farthest block is not clipped. Depth precision depends on the near plane.
     nonisolated public static var farPlane: Float {
         350_000
+    }
+
+    nonisolated public static var worldClipPlanes: CameraClipPlanes {
+        CameraClipPlanes(near: nearPlane, far: farPlane)
     }
 
     /// Sun-shadow far bound (high quality): 3 exterior cells (4096 units each),

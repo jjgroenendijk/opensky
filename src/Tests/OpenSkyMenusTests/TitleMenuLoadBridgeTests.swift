@@ -33,6 +33,15 @@ struct TitleMenuLoadBridgeTests {
         )
     ]
 
+    /// The Load list of the movie deletes a save on the X key, whose code is 88.
+    @Test func theDeleteButtonIsTheXKeyInTheTitleMovie() throws {
+        let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
+        TitleMenuMovieBridge.handleTitle(.button(.xButton), runtime: runtime)
+        #expect(runtime.input.lastKeyCode == 88 && runtime.input.lastKeyAscii == 120)
+        TitleMenuMovieBridge.handleTitle(.button(.accept), runtime: runtime)
+        #expect(runtime.input.lastKeyCode == SWFKeyCode.enter)
+    }
+
     @Test func charactersComeNewestFirstWithTheirSaves() {
         #expect(TitleMenuLoadBridge.characters(Self.rows) == ["Bo", "Ada"])
         #expect(TitleMenuLoadBridge.saves(of: "Ada", in: Self.rows).map(\.slot) == [
