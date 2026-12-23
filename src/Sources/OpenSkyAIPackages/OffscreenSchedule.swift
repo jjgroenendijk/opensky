@@ -43,11 +43,11 @@ public final class OffscreenSchedule {
     public private(set) var registered: [ReferenceKey: FormID] = [:]
     public internal(set) var steps: [ReferenceKey: OffscreenStep] = [:]
     /// The level of each listed actor at the start of the last pass.
-    public private(set) var levels: [ReferenceKey: AIProcessLevel] = [:]
-    private var lastUpdates: [AIProcessLevel: Double] = [:]
+    public internal(set) var levels: [ReferenceKey: AIProcessLevel] = [:]
+    var lastUpdates: [AIProcessLevel: Double] = [:]
     /// The pass over the Low list, which goes on from its saved place next frame.
-    public private(set) var turn = AIProcessTurn<ReferenceKey>()
-    private var turnActors: [ReferenceKey: OffscreenActor] = [:]
+    public internal(set) var turn = AIProcessTurn<ReferenceKey>()
+    var turnActors: [ReferenceKey: OffscreenActor] = [:]
     /// The budget of the last frame, in milliseconds.
     public private(set) var lastBudget: Double = 0
     /// The procedures of each actor, and its walk.
@@ -119,14 +119,16 @@ public final class OffscreenSchedule {
                 turnActors = [:]
             }
         }
-        findPaths(world: world, spent: spent)
+        findPaths(world: world, budget: lastBudget, spent: spent)
     }
 
     /// Searches the paths that walks asked for: one in each frame, and more while the budget
     /// lasts. A walk starts at the actor's next update.
-    private func findPaths(world: any OffscreenScheduleWorld, spent: () -> Double) {
+    func findPaths(
+        world: any OffscreenScheduleWorld, budget: Double, spent: () -> Double
+    ) {
         var isFirst = true
-        while !wantedPaths.isEmpty, isFirst || spent() < lastBudget {
+        while !wantedPaths.isEmpty, isFirst || spent() < budget {
             let key = wantedPaths.removeFirst()
             guard let run = runs[key], let walk = run.walk, walk.path == .wanted else { continue }
             isFirst = false
@@ -165,21 +167,31 @@ public final class OffscreenSchedule {
             )
         }
         guard !due.isEmpty else { return }
-        for level in due {
-            lastUpdates[level] = now
-        }
         if due.contains(.low) {
             world.respawnOffscreenActors(gameSeconds: now)
+        }
+        let listed = list(due, world: world, now: now, residents: residents)
+        turnActors = Dictionary(listed.map { ($0.key, $0) }) { first, _ in first }
+        turn.begin(listed.map(\.key))
+    }
+
+    /// The actors of the `due` levels, which count as updated `now`. In a skip an actor keeps
+    /// the level it had.
+    func list(
+        _ due: [AIProcessLevel], world: any OffscreenScheduleWorld, now: Double,
+        residents: Set<ReferenceKey>, keepsLevels: Bool = false
+    ) -> [OffscreenActor] {
+        for level in due {
+            lastUpdates[level] = now
         }
         let roster = world.offscreenActors()
         let actors = roster.filter { !residents.contains($0.key) }
         forgetDeparted(present: Set(actors.map(\.key)), listed: Set(roster.map(\.key)))
-        levels = Dictionary(actors.map { ($0.key, world.offscreenLevel(of: $0)) }) { first, _ in
-            first
-        }
-        let listed = actors.filter { due.contains(levels[$0.key] ?? .low) }
-        turnActors = Dictionary(listed.map { ($0.key, $0) }) { first, _ in first }
-        turn.begin(listed.map(\.key))
+        let old = keepsLevels ? levels : [:]
+        levels = Dictionary(
+            actors.map { ($0.key, old[$0.key] ?? world.offscreenLevel(of: $0)) }
+        ) { first, _ in first }
+        return actors.filter { due.contains(levels[$0.key] ?? .low) }
     }
 
     /// An actor that became loaded keeps its last step, for `state packages`.
@@ -208,7 +220,7 @@ public final class OffscreenSchedule {
 
     /// Registers the actor on its first turn and picks its package when one is due.
     /// False when the actor has no package stack.
-    private func choosePackage(
+    func choosePackage(
         for actor: OffscreenActor, clock: GameClock, context: ConditionContext
     ) -> Bool {
         guard register(actor) else { return false }
@@ -252,7 +264,7 @@ public final class OffscreenSchedule {
 
     /// The first input of the package that names a place OpenSky can find: a location, or
     /// a target that is one reference, such as the seat of a sit package.
-    private func firstPlace(
+    func firstPlace(
         of package: ResolvedPackage, actor: OffscreenActor, world: any OffscreenScheduleWorld
     ) -> OffscreenPlace? {
         let values = PackageOverrideExecution(package: package).values

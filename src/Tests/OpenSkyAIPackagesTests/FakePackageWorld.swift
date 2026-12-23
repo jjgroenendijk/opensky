@@ -64,6 +64,11 @@ final class FakePackageWorld: PackageWorld {
     /// What the stopwatch of a pass reads, in milliseconds.
     var offscreenSpent: Double = 0
     private(set) var respawnPasses: [Double] = []
+    private(set) var skippedWalks: [Float] = []
+    private(set) var navmeshPlacements: [(actor: ReferenceKey, spread: NavigationSpread?)] = []
+    /// Whether an actor finds a point when it comes into the loaded area.
+    var arrivesOnNavmesh = false
+    private(set) var restStops = 0
     private(set) var offscreenMoves: [(actor: ReferenceKey, place: OffscreenPlace)] = []
     static let stall = OffscreenPlace(
         location: .exterior(CellCoordinate(x: 40, y: -24)), worldspace: "RiftenWorld",
@@ -344,6 +349,21 @@ extension FakePackageWorld {
 }
 
 extension FakePackageWorld: OffscreenScheduleWorld {
+    func skipLoadedWalks(seconds: Float) {
+        skippedWalks.append(seconds)
+    }
+
+    func placeOnNavmesh(
+        _ actor: ReferenceKey, spread: NavigationSpread?, heading _: Float?
+    ) -> Bool {
+        navmeshPlacements.append((actor, spread))
+        return arrivesOnNavmesh
+    }
+
+    func stopPlayerRest() {
+        restStops += 1
+    }
+
     func respawnOffscreenActors(gameSeconds: Double) {
         respawnPasses.append(gameSeconds)
     }

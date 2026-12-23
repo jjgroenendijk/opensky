@@ -180,7 +180,8 @@ nonisolated extension RuntimeNavigationGraph {
     private func plainLine(
         between ends: NavigationProjectedEndpoints, query: NavigationPathQuery
     ) -> NavigationLineWalk? {
-        let isLarge = query.capsuleRadius >= NavigationStraightLine.largeRadius
+        let isLarge = query.largeActor
+            || query.capsuleRadius >= NavigationStraightLine.largeRadius
         func fits(_ step: NavigationLineStep) -> Bool {
             !(isLarge && step.into.flags.contains(.noLargeCreatures))
         }

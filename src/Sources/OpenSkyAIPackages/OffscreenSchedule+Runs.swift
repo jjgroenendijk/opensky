@@ -37,7 +37,7 @@ extension OffscreenSchedule {
     /// One update of an actor: its package's steps, and its walk.
     func runProcedures(
         of actor: OffscreenActor, world: any OffscreenScheduleWorld, clock: GameClock,
-        context: ConditionContext
+        context: ConditionContext, skip: PackageTimeSkip? = nil
     ) {
         let now = clock.totalGameSeconds
         var actor = actor
@@ -58,7 +58,8 @@ extension OffscreenSchedule {
             elapsed: Self.realSeconds(
                 from: before?.updatedAt, to: now, timescale: world.offscreenTimescale
             ),
-            speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk
+            speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk,
+            skip: skip
         )
         stepper.run(&run.execution.runner)
         run.walk = stepper.walk
@@ -113,6 +114,17 @@ extension OffscreenSchedule {
         }
         world.reportProcedure(.begin, actor: actor.key, package: package.package)
         return run
+    }
+
+    /// The steps `package` would start with, for an actor that has not begun it.
+    func opening(
+        of package: ResolvedPackage, actor: OffscreenActor,
+        world: any OffscreenScheduleWorld, _ moment: (clock: GameClock, context: ConditionContext)
+    ) -> PackageOverrideExecution {
+        var session = session(of: actor, package: package, world: world, moment)
+        var execution = PackageOverrideExecution(package: package)
+        _ = execution.runner.start(host: &session)
+        return execution
     }
 
     func dropRun(of actor: ReferenceKey, world: any OffscreenScheduleWorld) {

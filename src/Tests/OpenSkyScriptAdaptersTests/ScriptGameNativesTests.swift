@@ -204,6 +204,8 @@ struct ScriptGameNativesTests {
         #expect(bridge.natives.actor.fadedShares?() == [Self.actor: 0.5])
         fades.advance(by: 0.25)
         fades.advance(by: 0.25)
+        #expect(store.component(ActorDeathState.self, for: Self.actor)?.isDead == true)
+        fades.advance(by: 0)
         #expect(store.component(ActorDeathState.self, for: Self.actor) == nil)
 
         host.fakeStreamer.referenceEntryKeyResult = nil

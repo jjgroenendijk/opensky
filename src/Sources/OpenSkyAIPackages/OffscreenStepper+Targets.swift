@@ -104,6 +104,9 @@ extension OffscreenStepper {
     private func use(_ key: ReferenceKey, target: OffscreenTarget, isNamed: Bool) -> Use {
         switch target.place.reference?.kind {
         case .actor where key == .player && isNamed:
+            if skip?.kind == .rest {
+                world.stopPlayerRest()
+            }
             return .nothing
         case .actor where isNamed:
             return .passes

@@ -61,6 +61,8 @@ extension PackageCoordinator {
     /// package again. No fragment of the old world runs.
     public func sessionReplaced() {
         instantEntries.awaitSession()
+        startsNewGame = false
+        restHasEnded = false
         for (actor, base) in registeredActors {
             dropSteps(of: actor)
             runtime?.unregister(actor: actor)

@@ -148,19 +148,24 @@ extension NPCMover {
 /// Whose box is tested next: the walkers take turns.
 struct NPCDoorTurns {
     private var waiting: [ReferenceKey] = []
+    /// Those who had their turn since the last call of `next`. They go behind the others.
+    private var served: Set<ReferenceKey> = []
 
     /// The walkers whose box may be tested this frame, from all that look for doors.
     mutating func next(of lookers: [ReferenceKey]) -> Set<ReferenceKey> {
         let looking = Set(lookers)
         let known = Set(waiting)
-        waiting = waiting.filter { looking.contains($0) } + lookers.filter { !known.contains($0) }
+        let present = waiting.filter { looking.contains($0) }
+        waiting = present.filter { !served.contains($0) }
+            + lookers.filter { !known.contains($0) }
+            + present.filter { served.contains($0) }
+        served = []
         return Set(waiting.prefix(NPCDoorBox.testsPerFrame))
     }
 
     /// `actor` had its turn.
     mutating func took(_ actor: ReferenceKey) {
-        waiting.removeAll { $0 == actor }
-        waiting.append(actor)
+        served.insert(actor)
     }
 }
 

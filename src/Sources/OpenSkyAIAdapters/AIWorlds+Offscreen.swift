@@ -5,7 +5,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkySessionInterface
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension AIWorlds {
@@ -74,6 +74,20 @@ extension AIWorlds {
             .respawn(hour: gameSeconds / GameClock.secondsPerHour)
     }
 
+    public func skipLoadedWalks(seconds: Float) {
+        packageState.game.streamer.actors.skipNPCWalks(seconds: seconds)
+    }
+
+    public func placeOnNavmesh(
+        _ actor: ReferenceKey, spread: NavigationSpread?, heading: Float?
+    ) -> Bool {
+        AIOffscreenReads(owner: self).placeOnNavmesh(actor, spread: spread, heading: heading)
+    }
+
+    public func stopPlayerRest() {
+        packageState.game.menuScreens.sleepWait.stopRest()
+    }
+
     public var offscreenTimescale: Float {
         AIOffscreenReads(owner: self).offscreenTimescale
     }
@@ -94,6 +108,35 @@ struct AIOffscreenReads {
     func offscreenStopwatch() -> () -> Double {
         let watch = Stopwatch()
         return { watch.milliseconds }
+    }
+
+    /// How near another actor stands, its radius aside, that keeps an arriving one clear.
+    private static let blockerReach: Float = 256
+
+    /// The player and each other loaded actor nearby keep the arriving actor clear of them.
+    func placeOnNavmesh(
+        _ actor: ReferenceKey, spread: NavigationSpread?, heading: Float?
+    ) -> Bool {
+        let game = owner.packageState.game
+        guard let feet = owner.packageActorPosition(actor) else { return false }
+        var query = NavigationArrivalQuery(point: feet, radius: owner.packageActorRadius(actor))
+        query.spread = spread
+        let others = game.streamer.residentActorEntries().map(\.key).filter {
+            $0 != actor && $0 != .player && !owner.packageActorIsDown($0)
+        }
+        query.blockers = (others + [.player]).compactMap { other in
+            owner.packageActorPosition(other).map { point in
+                let radius = owner.packageActorRadius(other)
+                return NavigationBlocker(
+                    point: point, radius: radius,
+                    reach: other == .player ? .infinity : Self.blockerReach + radius
+                )
+            }
+        }
+        let clock = game.gameSession?.gameClock.totalGameSeconds ?? 0
+        let formID = game.streamer.referenceEntry(key: actor)?.formID.rawValue ?? 0
+        query.seed = clock.bitPattern &+ UInt64(formID)
+        return game.streamer.actors.placeArrivingActor(actor, query, heading: heading)
     }
 
     var offscreenTimescale: Float {

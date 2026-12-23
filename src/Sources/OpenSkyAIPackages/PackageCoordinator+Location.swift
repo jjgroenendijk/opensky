@@ -49,8 +49,8 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator {
-    /// Runs the placement a new game or a rest asked for. An actor that fights, talks,
-    /// rides, follows a command, or runs a scene's package keeps its place.
+    /// Runs the placement a new game asked for. An actor that fights, talks, rides, follows
+    /// a command, or runs a scene's package keeps its place.
     func placeAtPackagePlaces() {
         Placement(owner: self).placeAtPackagePlaces()
     }
@@ -63,8 +63,8 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator {
-    /// Where packages put actors: the area an ambush waits for, and the places a new game,
-    /// a rest, or a loaded cell starts actors at.
+    /// Where packages put actors: the area an ambush waits for, and the places a new game or
+    /// a loaded cell starts actors at.
     struct Placement {
         let owner: PackageCoordinator
     }
@@ -97,15 +97,14 @@ extension PackageCoordinator.Placement {
         return .everyone
     }
 
-    /// Runs the placement a new game or a rest asked for. An actor that fights, talks,
-    /// rides, follows a command, or runs a scene's package keeps its place.
+    /// Runs the placement a new game asked for. An actor that fights, talks, rides, follows
+    /// a command, or runs a scene's package keeps its place.
     func placeAtPackagePlaces() {
         guard
             owner.placementDue, let world = owner.world, let clock = world.packageClock,
             let offscreenWorld = world as? any OffscreenScheduleWorld
         else { return }
         owner.placementDue = false
-        owner.stopStandingMeals()
         owner.offscreen.aliasStacks = world.packageAliasStacks()
         owner.offscreen.place(
             offscreenWorld.offscreenActors().filter { !isBusy($0.key, world: world) },
@@ -129,7 +128,7 @@ extension PackageCoordinator.Placement {
         )
     }
 
-    private func isBusy(_ actor: ReferenceKey, world: any PackageWorld) -> Bool {
+    func isBusy(_ actor: ReferenceKey, world: any PackageWorld) -> Bool {
         guard actor != .player else { return true }
         guard owner.registeredActors[actor] != nil else {
             return owner.offscreen.runtime?.override(for: actor) != nil

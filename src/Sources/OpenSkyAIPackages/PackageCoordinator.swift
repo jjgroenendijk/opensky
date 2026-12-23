@@ -192,8 +192,14 @@ public final class PackageCoordinator {
     public internal(set) var commandedActors: Set<ReferenceKey> = []
     /// The schedules of the persistent actors no loaded cell holds.
     public let offscreen: OffscreenSchedule
-    /// Set by a new game and by a rest; the next update then places every persistent actor.
+    /// Set by a new game; the next update then places every persistent actor.
     public internal(set) var placementDue = false
+    /// Set by a new game until its first actors are loaded.
+    var startsNewGame = false
+    /// Set by a rest; the next update then picks every package and places the loaded actors.
+    var restHasEnded = false
+    /// The game seconds of a rest the Low actors still wait for.
+    var lowRestDue: Double = 0
     /// The actors whose package keeps them sneaking now, standing or moving.
     public internal(set) var sneakingActors: Set<ReferenceKey> = []
     /// Each actor whose package has weapons unequipped, and the Travel steps that emptied its
@@ -262,11 +268,12 @@ public final class PackageCoordinator {
         }
     }
 
-    /// A new game and a rest put every persistent actor at the place of its package for
-    /// the hour (docs/skyrim/actors/unloaded-actors.md). It waits for the next update, when the
-    /// new hour is set.
+    /// A new game puts every persistent actor at the place of its package for the hour
+    /// (docs/skyrim/actors/unloaded-actors.md). It waits for the next update, when the hour is
+    /// set.
     public func placeActorsAtPackagePlaces() {
         placementDue = true
+        startsNewGame = true
     }
 
     /// Reconciles residency, then evaluates scheduled boundaries. An actor
@@ -428,16 +435,7 @@ extension PackageCoordinator {
             host.absences = host.absences.filter { bases[$0.key] == nil }
             let ended = depart(change.departed, delta: delta, runtime: &runtime, clock: clock)
             for arrival in change.arrived {
-                let roll = world.packageLeveledRoll(of: arrival.actor, base: arrival.base)
-                guard
-                    attempt({
-                        try runtime.register(actor: arrival.actor, base: arrival.base, roll: roll)
-                    })
-                    != nil
-                else { continue }
-                host.registeredActors[arrival.actor] = arrival.base
-                runtime.takeScenePackage(of: arrival.actor, from: offscreen.runtime)
-                offscreen.unregister(arrival.actor)
+                register(arrival.actor, base: arrival.base, world: world, runtime: &runtime)
             }
 
             host.sharesFrameContext = true
@@ -456,10 +454,17 @@ extension PackageCoordinator {
             }
             host.applySituations(to: &runtime, clock: clock, delta: delta, context: live)
             runtime.advance(clock: clock, frameSeconds: delta) { _ in live() }
+            if host.restHasEnded {
+                runtime.pickAgain(clock: clock, context: live)
+            }
             host.runtime = runtime
             for (actor, package) in ended {
                 world.reportProcedure(.end, actor: actor, package: package)
             }
+            let arrivals = arrivals(
+                change.arrived.map(\.actor), hasNewSession: host.instantEntries.awaitsSession
+            )
+            host.restHasEnded = false
             host.instantEntries.note(change.arrived.map(\.actor), world: world)
             host.placeArrivals(change.arrived.map(\.actor), clock: clock)
             if let offscreenWorld = world as? any OffscreenScheduleWorld {
@@ -469,8 +474,22 @@ extension PackageCoordinator {
                 )
             }
             host.advanceTrees(by: delta)
+            Placement(owner: host).place(arrivals)
             host.applyStances()
             host.noteServices()
+        }
+
+        private func register(
+            _ actor: ReferenceKey, base: FormID, world: any PackageWorld,
+            runtime: inout ActorPackageRuntime
+        ) {
+            let roll = world.packageLeveledRoll(of: actor, base: base)
+            guard
+                attempt({ try runtime.register(actor: actor, base: base, roll: roll) }) != nil
+            else { return }
+            host.registeredActors[actor] = base
+            runtime.takeScenePackage(of: actor, from: host.offscreen.runtime)
+            host.offscreen.unregister(actor)
         }
 
         /// An actor away for the departure grace leaves the package runtime. Returns the

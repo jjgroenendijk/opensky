@@ -18,6 +18,7 @@ struct PapyrusActorWaitingResetTests {
     private static let body = SIMD3<Float>(500, 600, 70)
     private let session: PapyrusWorldFixture.Session
     private let registry: PapyrusNativeRegistry
+    private let trapWorld = FakeTrapWorld()
     private let key: ReferenceKey
     private let target: ReferenceKey
     private var bridge: PapyrusWorldStateBridge {
@@ -36,6 +37,7 @@ struct PapyrusActorWaitingResetTests {
             entries: [actor, other]
         )
         registry = PapyrusWorldFixture.registry(for: session)
+        session.bridge.ports.trapWorld = trapWorld
         key = actor.key
         target = other.key
         session.worldState.set(

@@ -80,7 +80,7 @@ extension NPCMover {
         return nextDoor != nil
     }
 
-    private mutating func stand(at point: SIMD3<Float>) {
+    mutating func stand(at point: SIMD3<Float>) {
         controller.reset(cameraPosition: point + SIMD3(0, 0, capsule.eyeHeight))
     }
 }

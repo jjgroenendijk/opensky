@@ -23,6 +23,8 @@ struct OffscreenStepper {
     let world: any OffscreenScheduleWorld
     var session: OffscreenTreeSession
     var objectLists: [Int8: [PackageFind]] = [:]
+    /// Time that passes at once, in a rest or a fast travel.
+    let skip: PackageTimeSkip?
     /// The real seconds since the last update, and those the actor may still walk.
     let elapsed: Float
     var seconds: Float
@@ -35,12 +37,13 @@ struct OffscreenStepper {
 
     init(
         world: any OffscreenScheduleWorld, session: OffscreenTreeSession, elapsed: Float,
-        speed: Float, walk: OffscreenWalk?
+        speed: Float, walk: OffscreenWalk?, skip: PackageTimeSkip? = nil
     ) {
         self.world = world
         self.session = session
-        self.elapsed = elapsed
-        seconds = elapsed
+        self.skip = skip
+        self.elapsed = skip?.timerSeconds ?? elapsed
+        seconds = skip?.walkSeconds ?? elapsed
         self.speed = speed
         self.walk = walk
     }
@@ -98,7 +101,10 @@ struct OffscreenStepper {
         if !current.leads(to: goal) || current.path == .noRoute {
             current = OffscreenWalk(to: goal, within: radius)
         }
-        let left = current.advance(&here, by: speed * seconds, isLoaded: world.isLoaded(_:))
+        // The levels do not change in a skip, so a walk goes on inside the loaded cells.
+        let left = current.advance(&here, by: speed * seconds) { [world, skip] place in
+            skip == nil && world.isLoaded(place)
+        }
         guard let left else {
             if case .points = current.path {
                 seconds = 0
@@ -254,7 +260,8 @@ struct OffscreenStepper {
                 .timer ?? (machine.setup.seconds > 0 ? machine.setup.seconds : nil)
             return nil
         }
-        guard let left = machine.timer.map({ $0 - elapsed }) else { return nil }
+        let time = machine.timer ?? (skip == nil ? nil : Self.skippedWaitSeconds)
+        guard let left = time.map({ $0 - elapsed }) else { return nil }
         machine.timer = left
         return left <= 0 ? .success : nil
     }
@@ -263,6 +270,7 @@ struct OffscreenStepper {
     private mutating func patrol(
         _ machine: inout PackageProcedureMachine, leaf: PackageProcedureLeaf
     ) -> OffscreenEnd? {
+        guard skip == nil else { return skipPatrol(&machine, leaf: leaf) }
         guard
             machine.setup.destination != nil,
             let stops = session.target(of: leaf)
@@ -297,7 +305,7 @@ struct OffscreenStepper {
 
 nonisolated extension PackageProcedureMachine {
     /// Turns a patrol to its next marker. False when it walked its last one.
-    fileprivate mutating func goToNextStop() -> Bool {
+    mutating func goToNextStop() -> Bool {
         if pathIndex < path.count {
             pathIndex += 1
             return true

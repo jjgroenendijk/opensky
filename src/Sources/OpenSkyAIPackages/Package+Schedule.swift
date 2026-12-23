@@ -25,6 +25,26 @@ nonisolated extension Package.Schedule {
         return matchesCalendar(calendarClock)
     }
 
+    /// The game second of the last start in the `seconds` before `clock`. A schedule for any
+    /// hour has none.
+    func lastStart(before clock: GameClock, within seconds: Double) -> Double? {
+        guard hour >= 0 else { return nil }
+        let day = GameClock.secondsPerDay
+        let now = clock.totalGameSeconds
+        let startOfDay = Double((Int(hour) * 60 + max(Int(minute), 0)) * 60)
+        var start = (now / day).rounded(.down) * day + startOfDay
+        if start > now {
+            start -= day
+        }
+        while start > now - seconds {
+            if matchesCalendar(GameClock(totalGameSeconds: start)) {
+                return start
+            }
+            start -= day
+        }
+        return nil
+    }
+
     private func matchesCalendar(_ clock: GameClock) -> Bool {
         let monthMatches = month < 0 || Int(month) == clock.month
         let dateMatches = date == 0 || Int(date) == clock.day

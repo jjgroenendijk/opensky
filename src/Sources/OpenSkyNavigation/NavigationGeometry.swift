@@ -79,10 +79,8 @@ nonisolated public enum NavigationGeometry: Sendable {
             return second + ratio * (third - second)
         }
 
-        let denominator = 1 / (firstEdge + secondEdge + thirdEdge)
-        let secondWeight = secondEdge * denominator
-        let thirdWeight = firstEdge * denominator
-        return first + firstSecond * secondWeight + firstThird * thirdWeight
+        // The point itself, without the rounding of a sum of weights.
+        return point
     }
 
     private static func barycentric(
