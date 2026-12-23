@@ -49,6 +49,7 @@ extension CombatLoopRuntime {
         if let world {
             ScriptedAttackSteps(owner: self, world: world).hear(event, from: actor)
         }
+        hearRecoil(event, from: actor)
         hearWeaponDraw(event, from: actor)
     }
 

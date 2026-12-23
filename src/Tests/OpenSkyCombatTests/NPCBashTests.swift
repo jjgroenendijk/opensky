@@ -144,6 +144,33 @@ struct NPCBashTests {
         #expect(world.actorVariables[ally]?[CombatGraphNames.staggerMagnitude] != nil)
     }
 
+    /// The graph's own end stops the recoil, and a stagger replaces it. A graph that does not
+    /// take the event recoils for the stagger phase.
+    @Test func aBouncedAttackerRecoilsUntilItsGraphEndsIt() {
+        for end in [CombatGraphNames.recoilStop, CombatGraphNames.staggerStart] {
+            let (runtime, world) = CombatLoopFixture.session()
+            CombatLoopFixture.engage(runtime, world)
+            CombatLoopFixture.run(runtime, seconds: 0.5)
+            world.graphActors = [Self.opponent]
+            runtime.startRecoil(of: Self.opponent, world: world)
+            #expect(world.actorEvents.last?.name == CombatGraphNames.recoilStart)
+            #expect(runtime.actionFacts(of: Self.opponent)?.isRecoiling == true)
+            #expect(runtime.actionFacts(of: Self.opponent)?.isStaggered == false)
+            runtime.hearGraphEvent("SoundPlay", from: Self.opponent)
+            #expect(runtime.isRecoiling(Self.opponent))
+            runtime.hearGraphEvent(end, from: Self.opponent)
+            #expect(!runtime.isRecoiling(Self.opponent))
+        }
+        let (runtime, world) = CombatLoopFixture.session()
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: 0.5)
+        world.graphless = [Self.opponent]
+        runtime.startRecoil(of: Self.opponent, world: world)
+        #expect(runtime.isRecoiling(Self.opponent))
+        CombatLoopFixture.run(runtime, seconds: 5)
+        #expect(!runtime.isRecoiling(Self.opponent))
+    }
+
     @Test func aBashWithNoPickGoesBackToTheLoop() {
         let (runtime, world) = CombatLoopFixture.session()
         world.weapons[Self.opponent] = MeleeWeaponProfile(

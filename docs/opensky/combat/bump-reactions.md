@@ -14,6 +14,8 @@ The CK wiki names the settings without a use, so the order of the steps is OpenS
 
 The two capsules overlap on the ground with 4 units of room (OpenSky's).
 
+The player's mount bumps for the player while the player rides.
+
 ## The steps
 
 The timers run on the scene

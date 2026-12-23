@@ -76,6 +76,15 @@ extension MagicArchetypeEffectsAdapter {
         return true
     }
 
+    /// Only a shot and a spell on the caster itself have a line subtype.
+    private func commentOnCast(_ delivery: MagicEffectDelivery) {
+        switch delivery {
+        case .aimed: game.storyWorld.commentOnPlayer(.playerAction("PCPS"))
+        case .selfTarget: game.storyWorld.commentOnPlayer(.playerAction("PCSS"))
+        default: break
+        }
+    }
+
     private func perform(_ command: MagicCommand) {
         switch command {
         case let .stagger(key, magnitude): staggerActor(key, magnitude: magnitude)
@@ -95,6 +104,7 @@ extension MagicArchetypeEffectsAdapter {
                 payload,
                 at: position
             )
+        case let .playerCast(delivery): commentOnCast(delivery)
         case let .playerShouted(words):
             game.storyWorld.commentOnPlayer(.playerAction("PCSH"))
             game.controllerRumble.shout(words: words)

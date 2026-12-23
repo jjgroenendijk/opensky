@@ -15,6 +15,8 @@ nonisolated struct KnockdownStep: Equatable, Sendable {
 
 nonisolated public struct KnockdownTracker: Equatable, Sendable {
     public private(set) var phases: [ReferenceKey: KnockdownPhase] = [:]
+    /// Each knock state that is not `standing`. A corpse keeps the one it died with.
+    private(set) var states: [ReferenceKey: KnockedState] = [:]
 
     public init() {}
 
@@ -22,8 +24,19 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
         phases[key] != nil
     }
 
+    public func knockedState(of key: ReferenceKey) -> KnockedState {
+        states[key] ?? .standing
+    }
+
     /// A new knock on an actor that is down or getting up puts it down again.
-    public mutating func knockDown(_ key: ReferenceKey, downTime: Float) {
+    public mutating func knockDown(
+        _ key: ReferenceKey, downTime: Float, isParalysis: Bool = false
+    ) {
+        if isParalysis {
+            states[key] = .paralysed
+        } else if states[key] != .lying {
+            states[key] = .knocked
+        }
         phases[key] = .down(remaining: max(downTime.isFinite ? downTime : 0, 0))
     }
 
@@ -34,6 +47,36 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
 
     mutating func remove(_ key: ReferenceKey) {
         phases[key] = nil
+    }
+
+    /// Back to a standing actor: a reset, a resurrection, or an unloaded body.
+    mutating func clearState(of key: ReferenceKey) {
+        states[key] = nil
+    }
+
+    /// The get-up clip sent `GetUpEnd`.
+    mutating func endGetUp(of key: ReferenceKey) {
+        if states[key] == .rising || states[key] == .gettingUp {
+            states[key] = nil
+        }
+    }
+
+    /// One frame of the states that last a moment: the ragdoll has taken over, and
+    /// `GetUpStart` has been raised. An actor that `isLoaded` drops has none, and neither has
+    /// a living one that is back on its feet.
+    mutating func advanceStates(
+        isLoaded: (ReferenceKey) -> Bool, isDead: (ReferenceKey) -> Bool
+    ) {
+        for (key, state) in states {
+            let isRisen = phases[key] == nil && !isDead(key)
+            switch state {
+            case _ where !isLoaded(key): states[key] = nil
+            case .knocked: states[key] = isRisen ? nil : .lying
+            case .rising where phases[key] != nil: states[key] = .gettingUp
+            case .lying, .paralysed: states[key] = isRisen ? nil : state
+            default: break
+            }
+        }
     }
 
     /// Down actors get up once `isStill` or their time is out, but not while `isHeld`;
@@ -51,6 +94,7 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
                 let left = max(remaining - delta, 0)
                 if !isHeld(key), left <= 0 || isStill(key) {
                     phases[key] = .gettingUp(elapsed: 0, duration: max(getUpDuration(key), 0))
+                    states[key] = .rising
                     step.gettingUp.append(key)
                 } else {
                     phases[key] = .down(remaining: left)

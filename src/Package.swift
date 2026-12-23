@@ -517,6 +517,7 @@ targets += interface(
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyWorldState",
         "OpenSkyConditions", "OpenSkyPhysics", "OpenSkyInventoryInterface",
+        "OpenSkyActorsInterface",
         "OpenSkyProgressionInterface"
     ]
 )
@@ -1387,7 +1388,8 @@ targets += composition(
     ],
     tests: [
         "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyCombatInterface",
-        "OpenSkyConditions", "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
+        "OpenSkyConditions", "OpenSkyDialogueInterface", "OpenSkyEngineTesting",
+        "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagic",
         "OpenSkyMagicInterface", "OpenSkyPhysics", "OpenSkyProgressionInterface",
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyScriptingInterface",
@@ -1535,7 +1537,7 @@ targets += composition(
         "OpenSkyEngineTesting", "OpenSkyFactionsInterface", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
         "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface",
-        "OpenSkyMagicInterface", "OpenSkyMenusInterface",
+        "OpenSkyMagicInterface", "OpenSkyMenusInterface", "OpenSkyPerceptionInterface",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuests", "OpenSkyQuestsInterface",
         "OpenSkyRendering", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
         "OpenSkySessionTesting", "OpenSkyWorldInterface", "OpenSkyWorldState"

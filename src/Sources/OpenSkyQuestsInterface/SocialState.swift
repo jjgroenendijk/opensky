@@ -86,10 +86,13 @@ nonisolated public struct SocialSpectator: Equatable, Sendable {
     }
 }
 
-/// One actor walking to a body it found.
+/// One actor at the body it found: it walks there, then it examines the body for as long
+/// as its line lasts.
 nonisolated public struct SocialFinder: Equatable, Sendable {
     public let body: ReferenceKey
     public let startedAt: Double
+    /// When it came to the body and began to speak. Nil while it walks.
+    public var examinesSince: Double?
 
     public init(body: ReferenceKey, startedAt: Double) {
         self.body = body
@@ -128,7 +131,7 @@ nonisolated public struct SocialState: Equatable, Sendable {
     /// The time each body was last checked; no actor reacts to it for 20 s after.
     public var bodyChecks: [ReferenceKey: Double] = [:]
     public var spectators: [ReferenceKey: SocialSpectator] = [:]
-    /// The actors walking to a body. Not saved.
+    /// The actors that walk to a body or examine it. Not saved.
     public var finders: [ReferenceKey: SocialFinder] = [:]
     /// The actor each body remembers, most likely its killer. Not saved.
     public var bodyKillers: [ReferenceKey: ReferenceKey] = [:]

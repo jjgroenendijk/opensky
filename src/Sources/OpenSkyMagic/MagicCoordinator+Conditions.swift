@@ -33,6 +33,7 @@ extension MagicCoordinator.ConditionReads {
                 return cast.isDualCast && cast.phase.isCasting && !cast.isDualCastInterrupted
             }
             state.voicedSpell = coordinator.shoutVoice.voicedSpell(of: key)
+            state.shoutVariation = coordinator.shoutVoice.variation(of: key)
             state.wardState = coordinator.wardShields.wardState(of: key).rawValue
             states[key] = state
         }

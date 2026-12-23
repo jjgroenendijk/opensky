@@ -39,7 +39,7 @@ public struct StorySocialActsAdapter {
     }
 
     func run(_ commands: [SocialEventCommand]) {
-        for command in commands {
+        for command in commands where !move(command) {
             switch command {
             case let .reportStoryEvent(event):
                 report(event)
@@ -53,20 +53,31 @@ public struct StorySocialActsAdapter {
                 game.packages.holdCommanded(actor)
             case let .release(actor):
                 game.packages.releaseCommanded(actor)
-            case let .walk(actor, point):
-                game.packages.holdCommanded(actor)
-                _ = game.aiWorld.movePackageActor(PackageMove(actor, to: point, gait: .walk))
-            case let .stopWalking(actor):
-                game.aiWorld.stopPackageActor(actor)
-                game.packages.releaseCommanded(actor)
             case let .standUp(actor):
                 game.furniture.stand(actor)
             case let .face(actor, point):
                 face(actor, toward: point)
             case let .sheathe(actor):
                 _ = game.actorGraphWorld.graphs.raise(Self.sheatheEvent, on: actor)
+            case .walk, .stopWalking, .halt: break
             }
         }
+    }
+
+    /// Starts or stops a walk. False for every other command.
+    private func move(_ command: SocialEventCommand) -> Bool {
+        switch command {
+        case let .walk(actor, point):
+            game.packages.holdCommanded(actor)
+            _ = game.aiWorld.movePackageActor(PackageMove(actor, to: point, gait: .walk))
+        case let .stopWalking(actor):
+            game.aiWorld.stopPackageActor(actor)
+            game.packages.releaseCommanded(actor)
+        case let .halt(actor):
+            game.aiWorld.stopPackageActor(actor)
+        default: return false
+        }
+        return true
     }
 
     private func look(_ actor: ReferenceKey, at target: ReferenceKey?) {

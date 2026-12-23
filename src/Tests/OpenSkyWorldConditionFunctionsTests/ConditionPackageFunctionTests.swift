@@ -37,7 +37,6 @@ struct ConditionPackageFunctionTests {
     private static let running: [ReferenceKey: ActorPackageFacts] = [
         subject: ActorPackageFacts(
             package: package,
-            procedure: .sandbox,
             dataInputs: [
                 0: .location(Package.Location(rawKind: 0, value: 0x1234, radius: 300)),
                 1: .integer(7),
@@ -73,26 +72,37 @@ struct ConditionPackageFunctionTests {
         #expect(try Self.outcome(325, equals: 0, parameter1: 1, facts: Self.running) == .true)
     }
 
-    @Test func packageFlagsAnswerSleepAndInteractions() throws {
+    @Test func thePackageFlagAnswersInteractions() throws {
         let vendor: [ReferenceKey: ActorPackageFacts] = [
             Self.subject: ActorPackageFacts(
-                package: Self.package, procedure: .sleep,
-                interruptFlags: 0x200
+                package: Self.package, interruptFlags: 0x200
             )
         ]
-        #expect(try Self.outcome(49, equals: 3, facts: vendor) == .true)
         #expect(try Self.outcome(503, equals: 1, facts: vendor) == .true)
-        #expect(try Self.outcome(49, equals: 0, facts: Self.running) == .true)
         #expect(try Self.outcome(503, equals: 0, facts: [:]) == .true)
     }
 
-    @Test func theProcedureNumberIsTheMeasuredOne() throws {
-        let traveller: [ReferenceKey: ActorPackageFacts] = [
-            Self.subject: ActorPackageFacts(package: Self.package, procedure: .travel)
+    @Test func theProcedureNumberIsTheStepOfThePackage() throws {
+        let finished: [ReferenceKey: ActorPackageFacts] = [
+            Self.subject: ActorPackageFacts(package: Self.package, step: .done)
         ]
-        #expect(try Self.outcome(143, equals: 17, facts: traveller) == .true)
+        #expect(try Self.outcome(143, equals: 17, facts: finished) == .true)
         #expect(try Self.outcome(143, equals: -1, facts: Self.running) == .true)
         #expect(try Self.outcome(143, equals: 0, facts: [:]) == .true)
+    }
+
+    @Test func aPackageOfTheGameReplacesTheActorsOwnAndADeadActorHasNone() throws {
+        let target = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.targetFormID)
+        let own = PackageConditionResolution(facts: Self.running)
+        let examines = own.with(gameSteps: [Self.subject: .examineBody, target: .travel]) {
+            $0 == target
+        }
+        let facts = try #require(examines.facts(of: Self.subject))
+        #expect(facts?.step == .examineBody && facts?.package == FormID(0))
+        #expect(examines.facts(of: target) == .some(nil))
+        let unwired = PackageConditionResolution(facts: nil)
+            .with(gameSteps: [Self.subject: .travel]) { _ in false }
+        #expect(unwired.facts(of: Self.subject) == nil)
     }
 
     @Test func anUnwiredContextFailsWithAReason() throws {

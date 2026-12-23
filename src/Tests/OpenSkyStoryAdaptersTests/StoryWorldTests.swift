@@ -187,6 +187,21 @@ struct StoryWorldTests {
         #expect(host.fakeAiWorld.perceptionHasLineOfSightCalls.count == 1)
     }
 
+    /// With a detection runtime its answer counts; without one the line of sight does.
+    @Test func socialDetectionAsksThePerceptionRuntimeFirst() {
+        host.fakeAiWorld.perceptionHasLineOfSightResult = true
+        let one = SocialActor(key: Self.actor, feet: .zero, interruptFlags: nil)
+        let other = SocialActor(key: Self.killer, feet: .zero, interruptFlags: nil)
+        #expect(adapter.socialWorlds.socialDetects(one, other))
+        let runtime = FakePerceptionRuntimePort()
+        host.fakePerception.runtime = runtime
+        #expect(!adapter.socialWorlds.socialDetects(one, other))
+        runtime.detectsResult = true
+        #expect(adapter.socialWorlds.socialDetects(one, other))
+        #expect(runtime.detectsCalls.map(\.target) == [Self.killer, Self.killer])
+        #expect(runtime.detectsCalls.map(\.observer) == [Self.actor, Self.actor])
+    }
+
     @Test func theSocialFrameListsActorsAndTheirScenes() throws {
         host.fakeScenes.actorsInScenesResult = [Self.actor]
         host.fakeActorWorld.combatActorsResult = [

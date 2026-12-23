@@ -21,6 +21,8 @@ nonisolated public enum SocialEventCommand: Equatable, Sendable {
     case walk(ReferenceKey, to: SIMD3<Float>)
     /// The actor stops its walk, and its package runs again.
     case stopWalking(ReferenceKey)
+    /// Ends the walk, and still keeps the actor out of its package.
+    case halt(ReferenceKey)
     /// The actor leaves its seat or bed.
     case standUp(ReferenceKey)
     /// The actor turns its body to the point. Sent each pass until the reason ends.

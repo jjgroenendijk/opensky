@@ -152,6 +152,10 @@ extension CombatCastingChain: StillCombatWorld {
         _: ReferenceKey, from _: SIMD3<Float>, magnitude _: Float, staggerMult _: Float
     ) {}
 
+    public func combatIgnoresFriendlyHits(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func combatIsTeammate(_: ReferenceKey) -> Bool {
         false
     }

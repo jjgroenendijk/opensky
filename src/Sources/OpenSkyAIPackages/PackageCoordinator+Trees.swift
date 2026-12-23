@@ -41,6 +41,9 @@ extension PackageCoordinator {
             }
             tick(actor, by: delta)
         }
+        for (actor, execution) in executions {
+            runtime?.setFinished(execution.runner.hasEnded, actor: actor)
+        }
     }
 
     /// Starts the steps of the actor's tree that waited for this update, and its failed ones.

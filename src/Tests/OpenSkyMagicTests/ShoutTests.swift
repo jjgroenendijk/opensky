@@ -23,7 +23,7 @@ struct ShoutTests {
     private static let frame: Float = 1.0 / 60
 
     @MainActor
-    private struct Session {
+    struct Session {
         let coordinator: MagicCoordinator
         let world: FakeMagicWorld
         let shout: ReferenceKey
@@ -48,7 +48,7 @@ struct ShoutTests {
         }
     }
 
-    private func session(allowed: Bool = true) throws -> Session {
+    func session(allowed: Bool = true) throws -> Session {
         let world = FakeMagicWorld()
         world.perkValues[.modShoutOK] = allowed ? 1 : 0
         let data = try sessionData()

@@ -32,12 +32,14 @@ struct SocialEventCoreTests {
 
     private func pass(
         _ actors: [SocialActor], now: Double, state: inout SocialState,
-        interior: Bool = false, player: SIMD3<Float>? = .zero, canSee: Bool = true
+        interior: Bool = false, player: SIMD3<Float>? = .zero, canSee: Bool = true,
+        speakers: Set<ReferenceKey> = []
     ) -> [SocialEventCommand] {
-        let frame = SocialFrame(
+        var frame = SocialFrame(
             actors: actors, now: now, isInterior: interior, playerInConversation: false,
             player: player
         )
+        frame.speakers = speakers
         return SocialEventCore.pass(frame, settings: settings, state: &state) { _, _ in canSee }
     }
 
@@ -181,7 +183,9 @@ struct SocialEventCoreTests {
         resting.posture = .sleeping
         #expect(!SocialEventCore.isLookTarget(resting, of: seated, old: nil))
     }
+}
 
+extension SocialEventCoreTests {
     /// The finder walks to within 100 units before its line.
     @Test func oneFinderWalksToABodyEveryTwentySeconds() {
         var state = SocialState()
@@ -195,8 +199,13 @@ struct SocialEventCoreTests {
         let arrived = [actor(first, x: 250, flags: 0x08), actor(third, x: 50, flags: 0x08), body]
         let said = pass(arrived, now: 10, state: &state)
         #expect(said.contains(.say("NOTI", first, lookAt: second)))
-        #expect(said.contains(.stopWalking(first)))
+        #expect(said.contains(.halt(first)))
         #expect(events(said).isEmpty)
+        #expect(state.finders[first]?.examinesSince == 10)
+        // It looks at the body while it speaks, and then goes back to its package.
+        #expect(pass(arrived, now: 11, state: &state, speakers: [first]).isEmpty)
+        #expect(pass(arrived, now: 12, state: &state).contains(.stopWalking(first)))
+        #expect(state.finders[first] == nil)
         #expect(events(pass(arrived, now: 21, state: &state)) == ["DEAD"])
     }
 
@@ -213,6 +222,8 @@ struct SocialEventCoreTests {
         _ = pass(far, now: 0, state: &slow)
         let end = pass(far, now: SocialLimits.finderWalkSeconds, state: &slow)
         #expect(end.contains(.say("NOTI", first, lookAt: second)), "within 400 units it speaks")
+        let gone = pass(far, now: SocialLimits.finderWalkSeconds + 1, state: &slow)
+        #expect(gone.contains(.stopWalking(first)))
         #expect(slow.finders.isEmpty)
     }
 

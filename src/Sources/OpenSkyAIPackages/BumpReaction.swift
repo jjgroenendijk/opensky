@@ -1,7 +1,7 @@
-// What a bumped NPC does: says its bump line, waits `fBumpReactionSmallDelayTime`, steps
-// aside by `fBumpReactionIdealMoveDist` (never less than `fBumpReactionMinMoveDist`), and
-// keeps out of its package for `fBumpReactionSmallWaitTimer`. The settings come from the
-// install; the order of the steps is OpenSky's reading (docs/skyrim/combat/bump-reactions.md).
+// What a bumped NPC does: after `fBumpReactionSmallDelayTime` of a small touch it says its
+// bump line, plays its bump idle, and steps aside by `fBumpReactionIdealMoveDist` (never less
+// than `fBumpReactionMinMoveDist`). It keeps out of its package for
+// `fBumpReactionSmallWaitTimer`. See docs/skyrim/combat/bump-reactions.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -39,8 +39,16 @@ nonisolated public struct BumpReactionSettings: Equatable, Sendable {
 /// The bumped actors and where each is in its reaction.
 nonisolated public struct BumpReactions: Equatable, Sendable {
     private enum Stage: Equatable, Sendable {
-        case delaying(until: Double, goal: SIMD3<Float>)
+        /// A small bump that has not touched the actor for long enough.
+        case touching(since: Double)
         case holding(until: Double)
+
+        var isHolding: Bool {
+            if case .holding = self {
+                return true
+            }
+            return false
+        }
     }
 
     private var stages: [ReferenceKey: Stage] = [:]
@@ -51,45 +59,56 @@ nonisolated public struct BumpReactions: Equatable, Sendable {
 
     /// Actors held out of their package by a reaction.
     var reactingActors: Set<ReferenceKey> {
-        Set(stages.keys)
+        Set(stages.filter(\.value.isHolding).keys)
     }
 
-    /// Starts a reaction for each contact whose actor is not already reacting.
+    /// Takes this frame's contacts. A big bump reacts at once, and a small one after its
+    /// delay; a small touch that ends before that is forgotten.
     public mutating func note(
         _ contacts: [BumpContact], now: Double, settings: BumpReactionSettings
     ) -> [BumpCommand] {
-        var commands: [BumpCommand] = []
-        for contact in contacts where stages[contact.actor] == nil {
-            let delay = Double(settings.delaySeconds.isFinite ? max(settings.delaySeconds, 0) : 0)
-            stages[contact.actor] = .delaying(
-                until: now + delay, goal: Self.goal(of: contact, distance: settings.moveDistance)
-            )
-            reactionCount += 1
-            commands.append(.speak(contact.actor))
-        }
-        return commands
-    }
-
-    /// Moves reactions on. Returns the moves to start and the actors whose reaction ended.
-    public mutating func advance(
-        now: Double, settings: BumpReactionSettings
-    ) -> (commands: [BumpCommand], finished: [ReferenceKey]) {
-        var commands: [BumpCommand] = []
-        var finished: [ReferenceKey] = []
-        let wait = Double(settings.waitSeconds.isFinite ? max(settings.waitSeconds, 0) : 0)
-        for actor in stages.keys.sorted() {
-            switch stages[actor] {
-            case let .delaying(until, goal)? where now >= until:
-                stages[actor] = .holding(until: now + wait)
-                commands.append(.move(actor, to: goal))
-            case let .holding(until)? where now >= until:
-                stages[actor] = nil
-                finished.append(actor)
-            default:
-                break
+        let touched = Set(contacts.map(\.actor))
+        stages = stages.filter { $0.value.isHolding || touched.contains($0.key) }
+        let delay = Self.seconds(settings.delaySeconds)
+        return contacts.flatMap { contact -> [BumpCommand] in
+            switch stages[contact.actor] {
+            case .holding: return []
+            case let .touching(since) where !contact.isBig && now - since < delay: return []
+            case nil where !contact.isBig && delay > 0:
+                stages[contact.actor] = .touching(since: now)
+                return []
+            default: return react(to: contact, now: now, settings: settings)
             }
         }
-        return (commands, finished)
+    }
+
+    private mutating func react(
+        to contact: BumpContact, now: Double, settings: BumpReactionSettings
+    ) -> [BumpCommand] {
+        stages[contact.actor] = .holding(until: now + Self.seconds(settings.waitSeconds))
+        reactionCount += 1
+        return [
+            .speak(contact.actor),
+            .react(contact.actor, direction: contact.direction, isSmall: !contact.isBig),
+            .move(contact.actor, to: Self.goal(of: contact, distance: settings.moveDistance))
+        ]
+    }
+
+    /// Ends the reactions whose hold is over, and returns their actors.
+    public mutating func advance(now: Double) -> [ReferenceKey] {
+        let finished = stages.filter { entry in
+            if case let .holding(until) = entry.value {
+                now >= until
+            } else {
+                false
+            }
+        }.keys.sorted()
+        finished.forEach { stages[$0] = nil }
+        return finished
+    }
+
+    private static func seconds(_ value: Float) -> Double {
+        value.isFinite ? Double(max(value, 0)) : 0
     }
 
     /// Drops `actor`'s reaction, such as when it starts a fight or unloads.

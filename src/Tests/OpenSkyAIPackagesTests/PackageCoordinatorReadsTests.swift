@@ -61,6 +61,21 @@ struct PackageCoordinatorReadsTests {
         #expect(!runtime.ignoresCombat(Self.actor))
     }
 
+    @Test func aFinishedTreeReadsAsDoneUntilThePackageChanges() throws {
+        var runtime = try runtime()
+        let step = { (runtime: ActorPackageRuntime) in
+            runtime.conditionResolution { _, _ in false }.facts(of: Self.actor)??.step
+        }
+        #expect(step(runtime) == .running)
+        runtime.setFinished(true, actor: Self.actor)
+        #expect(step(runtime) == .done)
+        runtime.setSituations(
+            ([Self.actor], [Self.actor: .combat]),
+            execution: { _ in nil }, clock: Self.clock, context: { ConditionContext() }
+        )
+        #expect(step(runtime) == .running)
+    }
+
     @Test func anExecutionThatRunsNothingHasNoPlaceSeatOrLeader() throws {
         let package = try #require(try runtime().currentPackage(for: Self.actor))
         let execution = PackageOverrideExecution(package: package)

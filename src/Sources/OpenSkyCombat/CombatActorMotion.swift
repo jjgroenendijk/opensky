@@ -95,10 +95,6 @@ extension CombatActorMotion {
         false
     }
 
-    public func actorGraphHandled(_: String, on _: ReferenceKey) -> Bool? {
-        nil
-    }
-
     public func writeActorGraphVariable(
         _: BehaviorVariableValue, named _: String, on _: ReferenceKey
     ) {}

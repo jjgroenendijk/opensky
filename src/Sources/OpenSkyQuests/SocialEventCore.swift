@@ -117,6 +117,8 @@ nonisolated public struct SocialFrame: Sendable {
     /// The actors whose last detection update found a line of sight to the player within
     /// detection range, whatever their facing. Nil when the world has no detection.
     public var seesPlayer: Set<ReferenceKey>?
+    /// The actors that speak a line now.
+    public var speakers: Set<ReferenceKey> = []
     /// The look slots of each actor. Nil when the world has no head tracking.
     public var lookSlots: [ReferenceKey: SocialLookSlots]?
 

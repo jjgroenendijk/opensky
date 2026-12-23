@@ -20,6 +20,8 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
     public var castingHands: Set<SpellHand>
     /// The spell of the word an actor shouts, until it leaves.
     public var voicedSpell: ReferenceKey?
+    /// 0, 1, or 2 for the word the actor's shout reached; nil with no shout.
+    public var shoutVariation: Int?
     /// MGEFs the spells acting on this actor can apply, active or not
     /// (`MagicEffectReach`).
     public var potentialEffects: Set<ReferenceKey> = []

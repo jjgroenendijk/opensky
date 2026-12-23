@@ -156,6 +156,24 @@ struct IdleEatingTests {
         #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.seatedEatingSource)
     }
 
+    /// The roots of `ActionIdle` also serve a reaction to the player. The fixture has none for
+    /// a bump, so a bumped actor plays nothing.
+    @Test func aReactionPlaysTheIdleOfActionIdleAndKeepsTheSeat() throws {
+        let idles = try idles(food: false)
+        idles.react(to: .bump(of: Self.actor, direction: 90, isSmall: true))
+        #expect(idles.lastReport(of: Self.actor) == nil)
+        idles.react(to: .empty)
+        #expect(idles.lastReport(of: Self.actor) == nil)
+        let swing = ReactionMomentResolution(actor: Self.actor, action: .swing)
+        idles.react(to: swing)
+        #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.reactionSource)
+        idles.furnitureUses[Self.actor] = FurnitureUse(
+            sitState: .sitting, animationType: 1, entry: 0, furniture: Self.chair
+        )
+        idles.react(to: swing)
+        #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.seatedReactionSource)
+    }
+
     @Test func onlyAStandingMealIsStopped() throws {
         let idles = try idles(food: true)
         let clip = try Self.clip()

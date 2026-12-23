@@ -1,5 +1,5 @@
-// The furniture condition functions an idle tree tests as an actor sits down:
-// 159 `GetSitting`, 613 `IsFurnitureAnimType`, 614 `IsFurnitureEntryType`,
+// The furniture condition functions an idle tree tests as an actor sits or lies down:
+// 49 `GetSleeping`, 159 `GetSitting`, 613 `IsFurnitureAnimType`, 614 `IsFurnitureEntryType`,
 // 631 `IsEnteringInteractionQuick`, 644 `IsInFurnitureState`, 162 `IsCurrentFurnitureRef`,
 // 163 `IsCurrentFurnitureObj`, 637 `IsExitingInstant`, 703 `IsExitingInteractionQuick`,
 // and the graph variables 675 and 447, from xEdit dev-4.1.6 wbDefinitionsTES5.pas.
@@ -46,6 +46,13 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     public let furniture: ReferenceKey?
     /// The quick flag of the instant entry (docs/skyrim/world/furniture-instant-entry.md).
     public var isQuickEntry = false
+    /// xEdit's furniture animation enum: 2 lay, the one of a bed.
+    static let lay: UInt32 = 2
+    /// A bed answers `GetSleeping`, and any other furniture `GetSitting`.
+    var isRest: Bool {
+        animationType == Self.lay
+    }
+
     /// How the actor leaves, set only while its exit idle is picked.
     public var exit: FurnitureExit?
 
@@ -136,8 +143,11 @@ nonisolated extension ConditionContext {
 nonisolated extension ConditionFunctions {
     nonisolated public enum ConditionFunctionsFurniture {
         public static func installFurniture(_ registry: inout ConditionFunctionRegistry) {
+            registerFurniture(&registry, index: 49, name: "GetSleeping") { use, _ in
+                Float(use.flatMap { $0.isRest ? $0.sitState.getSittingValue : nil } ?? 0)
+            }
             registerFurniture(&registry, index: 159, name: "GetSitting") { use, _ in
-                Float(use?.sitState.getSittingValue ?? 0)
+                Float(use.flatMap { $0.isRest ? nil : $0.sitState.getSittingValue } ?? 0)
             }
             registerFurniture(&registry, index: 613, name: "IsFurnitureAnimType") { use, call in
                 ConditionFunctions.isTrue(use?.animationType == call.condition.parameter1.rawValue)

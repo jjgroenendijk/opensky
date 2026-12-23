@@ -152,6 +152,7 @@ extension StorySocialSearchAdapter {
             frame.detectsPlayer = player.detects
             frame.seesPlayer = player.sees
         }
+        frame.speakers = detection.speakers(of: actors.map(\.key))
         frame.lookSlots = detection.lookSlots(of: actors.map(\.key))
         let loaded = Set(actors.map(\.key))
         for partner in partners where !loaded.contains(partner) {

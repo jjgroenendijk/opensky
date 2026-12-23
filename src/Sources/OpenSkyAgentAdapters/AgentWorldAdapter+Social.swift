@@ -33,8 +33,7 @@ extension AgentWorldAdapter {
         let owner: AgentWorldAdapter
 
         func socialState() -> AgentJSON {
-            let hub = owner.hub
-            let social = hub.hosts.storyManager.social
+            let social = owner.hub.hosts.storyManager.social
             let state = social.state
             func key(_ key: ReferenceKey?) -> AgentJSON {
                 key.map { .string($0.description) } ?? .null
@@ -63,11 +62,13 @@ extension AgentWorldAdapter {
                 ]
             }
             let finders = state.finders.sorted { $0.key < $1.key }.map { finder -> AgentJSON in
-                ["finder": key(finder.key), "body": key(finder.value.body)]
+                [
+                    "finder": key(finder.key), "body": key(finder.value.body),
+                    "examines": .bool(finder.value.examinesSince != nil)
+                ]
             }
-            var sent: [String: AgentJSON] = [:]
-            for (code, count) in social.sentCounts {
-                sent[code.description] = .number(Double(count))
+            let sent = social.sentCounts.map { code, count in
+                (code.description, AgentJSON.number(Double(count)))
             }
             let main: [String: AgentJSON] = [
                 "conversations": .array(conversations),
@@ -89,7 +90,7 @@ extension AgentWorldAdapter {
                         look.value.target.map { (look.key.description, .string($0.description)) }
                     }
                 )),
-                "sent": .object(sent)
+                "sent": .object(Dictionary(uniqueKeysWithValues: sent))
             ]
             return .object(main.merging(owner.socialExtras()) { first, _ in first })
         }

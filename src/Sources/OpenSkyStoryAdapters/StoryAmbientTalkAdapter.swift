@@ -2,6 +2,7 @@ import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyDialogue
 public import OpenSkyDialogueInterface
 import OpenSkyFactionsInterface
@@ -26,6 +27,7 @@ public protocol StoryAmbientTalkHost: AnyObject, SendableMetatype {
     var factions: any FactionPort { get }
     var scripts: any ScriptPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var idleWorld: any IdleWorldPort { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }
     var streamer: any CellStreamerPort { get }
@@ -123,8 +125,35 @@ extension StoryAmbientTalkAdapter {
         return witness
     }
 
-    /// A witness near the player comments on `line`, such as a shout or a bow shot.
+    /// How far from the player an NPC still reacts with an idle.
+    static let reactionDistance: Float = 400
+
+    /// The player's actions that make an NPC pick a reaction idle, by their line subtype.
+    static let reactionActions: [FourCC: ReactionPlayerAction] = [
+        "SWMW": .swing, "PCPS": .projectileSpell, "FIWE": .bowShot
+    ]
+
+    /// Every calm NPC near the player that notices it picks a reaction idle.
+    private func reactToPlayer(_ line: NPCSpeechLine) {
+        guard
+            case let .playerAction(subtype) = line, let action = Self.reactionActions[subtype],
+            let frame = ambientSpeechFrame(now: sceneCast.sceneSeconds)
+        else { return }
+        let living = Set(game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key))
+        for witness in frame.speakers
+            where living.contains(witness.key) && witness.seesPlayer && !witness.isFighting
+            && witness.distanceToPlayer <= Self.reactionDistance
+        {
+            game.idleWorld.idles.react(to: ReactionMomentResolution(
+                actor: witness.key, action: action
+            ))
+        }
+    }
+
+    /// The NPCs near the player react to `line`, such as a shout or a bow shot, and one
+    /// witness comments on it.
     public func commentOnPlayer(_ line: NPCSpeechLine) {
+        reactToPlayer(line)
         guard
             game.dialogue.isSharedReady(line, now: sceneCast.sceneSeconds),
             let frame = ambientSpeechFrame(now: sceneCast.sceneSeconds)

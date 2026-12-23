@@ -8,6 +8,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeKnockdownTrackerPort: KnockdownTrackerPort {
     public var isKnockedDownCalls: [ReferenceKey] = []
     public var isKnockedDownResult = false
+    public var knockedStateCalls: [ReferenceKey] = []
+    public var knockedStateResult: KnockedState?
     public var phases: [ReferenceKey: KnockdownPhase] = [:]
 
     public init() {}
@@ -17,5 +19,13 @@ nonisolated extension FakeKnockdownTrackerPort {
     public func isKnockedDown(_ key: ReferenceKey) -> Bool {
         isKnockedDownCalls.append(key)
         return isKnockedDownResult
+    }
+
+    public func knockedState(of key: ReferenceKey) -> KnockedState {
+        knockedStateCalls.append(key)
+        guard let knockedStateResult else {
+            preconditionFailure("FakeKnockdownTrackerPort.knockedState has no result")
+        }
+        return knockedStateResult
     }
 }

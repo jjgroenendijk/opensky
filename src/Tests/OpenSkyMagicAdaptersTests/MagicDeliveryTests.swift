@@ -4,6 +4,7 @@ import Foundation
 import OpenSkyActorsInterface
 import OpenSkyBehavior
 import OpenSkyCombatInterface
+import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -214,6 +215,16 @@ struct MagicDeliveryTests {
         #expect(host.fakeEffectsWorld.spawnLaunchedHazardCalls.count == 1)
         #expect(host.fakeStoryWorld.commentOnPlayerCalls.count == 1)
         #expect(host.fakeControllerRumble.shoutCalls == [2])
+    }
+}
+
+extension MagicDeliveryTests {
+    @Test func onlyAShotOrASelfSpellOfThePlayerDrawsAComment() {
+        adapter.archetypeEffects.run([
+            .playerCast(.aimed), .playerCast(.selfTarget), .playerCast(.touch)
+        ])
+        #expect(host.fakeStoryWorld.commentOnPlayerCalls
+            == [.playerAction("PCPS"), .playerAction("PCSS")])
     }
 
     @Test func anNPCsCastEventsAndFlagsReachItsGraph() {

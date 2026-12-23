@@ -34,8 +34,13 @@ extension RagdollCoordinator {
     }
 
     /// The end of the clip, or a body with no graph to play it: the actor may live.
+    /// The `GetUpEnd` of any get-up also ends the actor's knock state.
     public func finishRise(of key: ReferenceKey) {
-        corpseRises.removeValue(forKey: key)?.risen()
+        guard let rise = corpseRises.removeValue(forKey: key) else {
+            return knockdowns.endGetUp(of: key)
+        }
+        knockdowns.clearState(of: key)
+        rise.risen()
     }
 
     /// The effect ended before the corpse stood: it falls again and stays dead.

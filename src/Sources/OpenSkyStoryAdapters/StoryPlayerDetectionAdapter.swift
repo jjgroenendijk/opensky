@@ -7,6 +7,7 @@ import OpenSkyWorldInterface
 /// What `StoryPlayerDetectionAdapter` reads from the session.
 @MainActor
 public protocol StoryPlayerDetectionHost: AnyObject, SendableMetatype {
+    var audio: any AudioPort { get }
     var headTracking: any HeadTrackingPort { get }
     var perception: any PerceptionPort { get }
     var vehicles: any VehiclePort { get }
@@ -33,6 +34,11 @@ extension StoryPlayerDetectionAdapter {
     /// Nil when the world has no detection.
     public func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool? {
         game.perception.runtime?.detects(target, by: observer)
+    }
+
+    /// The actors that say a line now, or whose voice still loads.
+    func speakers(of actors: [ReferenceKey]) -> Set<ReferenceKey> {
+        Set(actors.filter(game.audio.isSpeaking))
     }
 
     /// The carriage or boat the actor sits in, and the mount it rides.

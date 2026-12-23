@@ -60,6 +60,7 @@ struct NPCShoutTests {
         #expect(voice.npcShout(word, by: holder))
         #expect(!voice.npcShout(word, by: holder), "one voice cast at a time")
         #expect(voice.npcVoiceCast(of: Self.dragon)?.words == 2)
+        #expect(voice.variation(of: Self.dragon) == 1)
 
         var commands = voice.advanceNPCShouts(delta: 0.5) { _ in nil }
         #expect(commands.contains(
@@ -99,6 +100,7 @@ struct NPCShoutTests {
         #expect(voice.interruptVoice(of: Self.dragon))
         #expect(!voice.interruptVoice(of: Self.dragon), "nothing is left to lose")
         #expect(voice.npcVoiceCast(of: Self.dragon)?.spell == nil)
+        #expect(voice.variation(of: Self.dragon) == nil)
 
         voice.hearNPCGraphEvent("Voice_SpellFire_Event", from: Self.dragon)
         let commands = voice.advanceNPCShouts(delta: 1) { _ in nil }

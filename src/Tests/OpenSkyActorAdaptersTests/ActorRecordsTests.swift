@@ -36,6 +36,15 @@ struct ActorRecordsTests {
         #expect(actors.displayName(of: key, base: FormID(0x30)) == nil)
     }
 
+    /// A graph runs only for an actor whose records name one, and only when graphs are on.
+    @Test func anActorWithoutAGraphInItsRecordsCannotRunOne() {
+        let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
+        host.fakeActorGraphs.isEnabled = false
+        #expect(!graphs.canRunGraph(PackageRuntimeFixture.key(0x20)))
+        host.fakeActorGraphs.isEnabled = true
+        #expect(!graphs.canRunGraph(PackageRuntimeFixture.key(0x20)))
+    }
+
     @Test func withoutRacesNoBeastFormOrMountOffset() {
         let beasts = BeastFormWorldAdapter(game: host, stage: nil)
         let mounts = MountWorldAdapter(game: host, stage: nil)

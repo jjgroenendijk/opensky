@@ -41,19 +41,20 @@ extension RagdollCoordinator {
     private func dropParalysed(runtime: RagdollRuntime) {
         let actors = [.player] + world.ragdollResidents.map(\.key)
         for key in actors where world.isParalysed(key) && !world.isGrabbed(key) {
-            if case .down = knockdowns.phases[key] {
-                continue
-            }
-            guard isUp(key, runtime: runtime) else { continue }
+            guard [.standing, .gettingUp].contains(knockdowns.knockedState(of: key)), isUp(
+                key,
+                runtime: runtime
+            ) else { continue }
             runtime.removeRagdoll(key)
             guard runtime.activate(key, instant: false) else { continue }
             // No time and no wait for a still body: it gets up once nothing holds it.
-            knockdowns.knockDown(key, downTime: 0)
+            knockdowns.knockDown(key, downTime: 0, isParalysis: true)
             queuedKnockdownCommands.append(.enterKnockdown(key))
         }
     }
 
     func advanceKnockdowns(delta: Float, runtime: RagdollRuntime) -> [RagdollCommand] {
+        advanceKnockedStates(runtime: runtime)
         dropParalysed(runtime: runtime)
         var commands = queuedKnockdownCommands
         queuedKnockdownCommands = []
@@ -77,8 +78,21 @@ extension RagdollCoordinator {
         for key in step.stood {
             runtime.removeRagdoll(key)
             commands.append(.endKnockdown(key))
+            // A graph that runs no get-up sends no `GetUpEnd` either.
+            if world.getUpDuration(of: key) == nil {
+                knockdowns.endGetUp(of: key)
+            }
         }
         return commands
+    }
+
+    private func advanceKnockedStates(runtime: RagdollRuntime) {
+        guard !knockdowns.states.isEmpty else { return }
+        let loaded = Set(world.ragdollResidents.map(\.key))
+        knockdowns.advanceStates(
+            isLoaded: { $0 == .player || loaded.contains($0) },
+            isDead: { $0 == .player ? playerDeath.isDead : runtime.isDead($0) }
+        )
     }
 
     /// Alive and not kneeling in bleedout, so a knock can put it on the ground.

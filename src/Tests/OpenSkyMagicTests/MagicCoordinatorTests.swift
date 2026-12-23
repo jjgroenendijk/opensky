@@ -111,6 +111,14 @@ struct MagicCoordinatorTests {
         coordinator.casterBridge.spellWasCast(flames, by: target)
         coordinator.casterBridge.spellWasCast(flames, by: .player)
 
+        let casts = coordinator.pendingCommands.filter {
+            if case .playerCast = $0 {
+                true
+            } else {
+                false
+            }
+        }
+        #expect(casts.count == 1)
         let cast = recorder.events("CAST")
         #expect(cast.map(\.actor1) == [.player])
         #expect(cast.first?.actor2 == target)
@@ -286,7 +294,9 @@ struct MagicCoordinatorTests {
         #expect(world.perkOwners[.modSpellMagnitude] == .player)
         #expect(world.perkOwners[.modIncomingSpellMagnitude] == nil)
     }
+}
 
+extension MagicCoordinatorTests {
     @Test func aSkillBookRaisesItsSkillOnceWithThePerkPoints() throws {
         let world = FakeMagicWorld()
         world.perkFactors[.adjustBookSkillPoints] = 2
