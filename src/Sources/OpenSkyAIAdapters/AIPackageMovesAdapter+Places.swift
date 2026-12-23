@@ -81,7 +81,8 @@ extension AIPackageMovesAdapter {
             }
         }
 
-        /// The cell or worldspace of a package's start or of the actor's editor location.
+        /// The interior of a cell location, and the cell or worldspace of a package's start
+        /// or of the actor's editor location.
         private func pointSpace(
             of location: Package.Location, actor: ReferenceKey
         ) -> SceneSpace? {
@@ -91,6 +92,11 @@ extension AIPackageMovesAdapter {
             case .nearEditorLocation:
                 game.streamer.pluginPlacement(of: actor).flatMap {
                     SceneSpace(location: $0.home, worldspace: $0.worldspace)
+                }
+            case .inCell:
+                location.formID.flatMap { cell in
+                    game.streamer.placedRecords?.location(ofCell: cell) == .interior(cell)
+                        ? .interior(cell) : nil
                 }
             default:
                 nil

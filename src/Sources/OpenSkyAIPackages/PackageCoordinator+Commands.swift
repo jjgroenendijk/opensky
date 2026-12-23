@@ -103,6 +103,7 @@ extension PackageCoordinator {
                 if let pursuing = host.executions[actor]?.pursuingLeaf, pursuing != leaf {
                     continue
                 }
+                noteSpace(of: actor, leaf: leaf)
                 let machine = host.executions[actor]?.runner.running[leaf]?.machine
                 if let machine, let senses = senses(of: machine, actor: actor, session: session) {
                     host.step(actor, with: .sensed(senses), leaf: leaf)
@@ -145,6 +146,21 @@ extension PackageCoordinator {
                 }
                 host.step(actor, with: .tick(delta), leaf: leaf)
             }
+        }
+
+        /// Whether the actor stands in the space of what the procedure walks to.
+        private func noteSpace(of actor: ReferenceKey, leaf: Int) {
+            guard
+                let world = host.world,
+                let machine = host.executions[actor]?.runner.running[leaf]?.machine
+            else { return }
+            let goal = machine.followedTarget ?? machine.placeReference?.key
+            let isSetupPlace = machine.followedTarget == nil && machine.place.reference == nil
+            let space = goal.flatMap(world.packageActorSpace)
+                ?? (isSetupPlace ? machine.setup.placeSpace : nil)
+            let isElsewhere = !SceneSpace.match(space, world.packageActorSpace(actor))
+            guard machine.place.isElsewhere != isElsewhere else { return }
+            host.executions[actor]?.runner.running[leaf]?.machine.place.isElsewhere = isElsewhere
         }
 
         private func followTarget(

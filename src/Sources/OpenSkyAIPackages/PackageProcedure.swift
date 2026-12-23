@@ -134,6 +134,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var placeReference: PackagePlaceReference?
     /// The cell or worldspace of a place that is only a point.
     var placeSpace: SceneSpace?
+    /// The actor starts in another space than the place.
+    var startsElsewhere = false
     /// The location of a place near a reference, which can be read again.
     var linkedPlace: Package.Location?
     /// The place is near a reference that is not in memory, or a link the actor lacks.
@@ -302,6 +304,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     init(setup: PackageProcedureSetup) {
         self.setup = setup
         random = ConditionRandom(seed: setup.seed)
+        place.isElsewhere = setup.startsElsewhere
     }
 
     init(

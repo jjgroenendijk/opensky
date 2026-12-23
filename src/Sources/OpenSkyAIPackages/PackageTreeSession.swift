@@ -4,6 +4,7 @@
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyWorldConditionFunctions
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -69,6 +70,9 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
         inputs.ownEnergy = leaf.kind == .sandbox ? world.packageActorEnergy(actor) : nil
         var result = inputs.build(resolver: self)
         result.setup.guardWarnings = guardWarnings
+        result.setup.startsElsewhere = !SceneSpace.match(
+            result.setup.placeSpace, world.packageActorSpace(actor)
+        )
         return result
     }
 

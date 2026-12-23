@@ -42,6 +42,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Inside the place: the flat distance has nothing added.
     func isInPlace(_ point: SIMD3<Float>) -> Bool {
+        guard !place.isElsewhere else { return false }
         let settings = sandboxSetup.settings
         let offset = point - center
         return simd_length(SIMD2(offset.x, offset.y)) <= searchRadius
@@ -97,7 +98,7 @@ nonisolated extension PackageProcedureMachine {
             return []
         }
         guard hold == .held else { return pickAfterLosingPlace() }
-        guard isNearPlace(back.place.point) else {
+        guard !place.isElsewhere, isNearPlace(back.place.point) else {
             sandbox.goesBack?.headsForCentre.toggle()
             return [.move(to: back.headsForCentre ? back.place.point : center)]
         }

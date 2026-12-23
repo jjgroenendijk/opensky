@@ -17,6 +17,9 @@ nonisolated struct PackagePlaceProgress: Equatable, Sendable {
     var isNew = false
     /// The linked reference of the place is missing or gone, so the procedure failed.
     var isLost = false
+    /// The actor stands in another cell or worldspace than the place, where no distance
+    /// to it means anything.
+    var isElsewhere = false
 }
 
 nonisolated extension PackageProcedureMachine {
@@ -81,6 +84,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Where a walk back to the centre ends. A place smaller than this counts as reached too.
     func isBackInReach(_ feet: SIMD3<Float>) -> Bool {
+        guard !place.isElsewhere else { return false }
         let settings = sandboxSetup.settings
         let offset = feet - center
         return simd_length(SIMD2(offset.x, offset.y)) <= max(searchRadius, Self.minimumReturnRadius)
