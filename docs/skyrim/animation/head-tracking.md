@@ -39,9 +39,8 @@ flowchart TD
 
 Every slot loses a target actor that is no longer loaded. When the looker dies, all its slots are
 cleared. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update, and the
-animation events `HeadTrackingOff` and `HeadTrackingOn` switch the same flag.
-`Actor.SetLookAt` with pathing does not use slot 2: it [turns the
-body](body-turn.md#a-look-with-pathing).
+animation events `HeadTrackingOff` and `HeadTrackingOn` switch the same flag. `Actor.SetLookAt` with
+pathing does not use slot 2: it [turns the body](body-turn.md#a-look-with-pathing).
 
 ### Who fills a slot
 
@@ -110,9 +109,9 @@ at after a goodbye and after the back key.
 
 In a scene, an actor does not stare at a script target without end. A timer starts at
 `fAIStayonScriptHeadtrack` (20) and counts down with the frame time. While it is 0 or more, the
-actor looks at the script target. Below 0 it looks at its default target, if it has one. When
-the timer falls below `fAIRevertToScriptTracking` (-3) it starts again at 20. So the cycle is
-20 s on the script target and 3 s away.
+actor looks at the script target. Below 0 it looks at its default target, if it has one. When the
+timer falls below `fAIRevertToScriptTracking` (-3) it starts again at 20. So the cycle is 20 s on
+the script target and 3 s away.
 
 ```mermaid
 gantt
@@ -202,7 +201,8 @@ A [vehicle](../world/vehicles.md) set by `Actor.SetVehicle` changes the test, as
 ride to Helgen. When the looker or the candidate has one, the angle, close range, detection, and
 sitting tests are skipped. The distance limit stays.
 
-The detection test reads the stored record of the pair, the same one that `GetDetected` reads:
+The detection test reads the stored record of the pair, the same one that `GetDetected` reads. The
+game works a record out only when something asks for it:
 
 | Age of the record | Answer |
 | --- | --- |

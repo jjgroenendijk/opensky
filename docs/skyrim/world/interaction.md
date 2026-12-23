@@ -224,7 +224,9 @@ In order:
 | It is hostile | Combat starts |
 | Any other case | The talk opens |
 
-`OnActivate` is sent in every one of these cases, because it comes before the object's own use.
+`OnActivate` is sent in every one of these cases, because it comes before the object's own use. The
+talk itself has more tests of its own ([who cannot start a
+conversation](../dialogue/mode.md#who-cannot-start-a-conversation)).
 
 ### The use of furniture
 
@@ -258,13 +260,15 @@ These are silent:
 - an actor in combat, in bleedout, or half in or out of a seat, and one that cannot talk;
 - a target that is at least 87.5 % under water;
 - an `ACTI`, and a use that opens a perk's choice menu;
-- a use while the activate control is off. Only character creation shows a notice, "hands are bound".
+- a use while the activate control is off. Only character creation shows a notice, "hands are
+  bound".
 
 A failed harvest has its own sound, the default object `HVFS`.
 
 ### Mounting
 
-Mounting comes after all the actor checks, so `OnActivate` is sent first. A horse skips the pickpocket
+Mounting comes after all the actor checks, so `OnActivate` is sent first. A horse skips the
+pickpocket
 step and the fleeing refusal, and one that fights can still be mounted. All of these must hold:
 
 - The target has the mount keyword, is alive, does not fly, and has no rider.

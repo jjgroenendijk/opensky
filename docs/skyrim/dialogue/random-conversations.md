@@ -109,22 +109,21 @@ with flag 0x02, be within 3000 units of the player, stand or sit (not part way i
 seat), say no line, and not talk with the player. No pair is searched while an NPC's talk
 package aims at the player.
 
-Each actor keeps a list of recent partners, and a partner on the list is skipped. A timer of
-120 s empties the whole list, then starts again. It goes down by the frame time once for each
-candidate that the check tests, not once per frame. So the 120 s pass faster in a crowd. Example:
-with 4 candidates tested in each frame, the list is emptied after 30 s. An actor whose check stops
-keeps its list.
+Each actor keeps a list of recent partners, and a partner on the list is skipped. A timer of 120 s
+empties the whole list, then starts again. It goes down by the frame time once for each candidate
+that the check tests, not once per frame. So the 120 s pass faster in a crowd. Example: with 4
+candidates tested in each frame, the list is emptied after 30 s. An actor whose check stops keeps
+its list.
 
 The event carries the speaker's location, `R1` the speaker, and `R2` the partner.
 
 ### When no quest answers
 
 The event goes into the story manager's queue, like every other event. The queue runs once per
-frame, oldest event first, with a small time budget per frame, so the walk for one `ADIA` ends
-in the same frame or a few frames later ([the
-order within one frame](../ai/ai-process-levels.md#the-order-within-one-frame)). No timer runs on
-this path. When the walk ends, the
-result goes back to both actors:
+frame, oldest event first, with a small time budget per frame, so the walk for one `ADIA` ends in
+the same frame or a few frames later ([the order within one
+frame](../ai/ai-process-levels.md#the-order-within-one-frame)). No timer runs on this path. When the
+walk ends, the result goes back to both actors:
 
 - No quest started: both actors leave the conversation at once, and their requests are cleared.
   The speaker rolls a new social timer.
@@ -259,8 +258,8 @@ override package, the scene is not told.
 
 A watcher is not free for a random conversation, because its new package has no flag 0x02.
 
-The Spectator package and the package of a body finder are built by the game. They are not
-forms in the data.
+The Spectator package and the package of a body finder are built by the game. They are not forms in
+the data.
 
 ### What a watcher does
 
@@ -320,9 +319,8 @@ The override becomes the actor's normal current package:
   it.
 
 The [threat list and the 2000 units](#what-a-watcher-does) belong to the Spectator package, so they
-do not stop an
-override. An override for a body does not start the body's 20 s timer, so other actors can react to
-the same body.
+do not stop an override. An override for a body does not start the body's 20 s timer, so other
+actors can react to the same body.
 
 In vanilla only `dunFellglow_LvlVampirePrisoner` and `dunFellglow_LvlVampirePrisoner02` have a
 spectator override. It is `dunFellglow_PrisonersIgnoreCombat`, without "Must Complete". No actor
@@ -362,8 +360,7 @@ The finder does not stay at the body: there is no stay timer and no idle there.
 ### A body that cannot be reached
 
 A loaded finder never gives up by itself. At each AI update, when it stands outside the 100 units
-and
-has no path, it asks for a new one:
+and has no path, it asks for a new one:
 
 - With no path at all it stands where it is, and asks again.
 - With a path that covers only a part of the way, it walks to the nearest point it can reach, stands

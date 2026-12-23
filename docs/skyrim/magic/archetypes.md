@@ -126,10 +126,9 @@ combat, its fight stops again, every combat group drops it as a target, and ever
 flees from it forgets it. When it is not in combat then, only its Aggression goes back. The actions
 that break invisibility also end Etherealize. An attacker that fights others too fights on: only the
 one actor leaves its group's target list. A fleeing actor stops when no foe is left on its list,
-when
-its [strength ratio](../combat/behavior.md#confidence-and-assistance) is high enough, or when it
-finds no way to flee. A foe on the list keeps it fleeing also when undetected. A hostile actor that
-is not [on the list](../combat/loop.md#who-is-on-the-target-list) does not.
+when its [strength ratio](../combat/behavior.md#confidence-and-assistance) is high enough, or when
+it finds no way to flee. A foe on the list keeps it fleeing also when undetected. A hostile actor
+that is not [on the list](../combat/loop.md#who-is-on-the-target-list) does not.
 
 An effect with the "dispel effects with these keywords" flag ends every other effect on its target
 that shares a keyword, at the moment it is added and before it starts. Effects of the same spell
@@ -138,8 +137,7 @@ So Calm on a frenzied actor works in this order:
 
 1. Frenzy ends at once, with the end steps above, while the fight still goes on.
 2. Calm starts at the target's next effect update. It stops a fight that still runs, takes the
-   target
-   out of all combat groups, and changes Aggression.
+   target out of all combat groups, and changes Aggression.
 
 Calm and Frenzy run at once only when the Calm has no keyword, as in `MQ201` and two Dragonborn
 book effects. Calm then stops the fight, and Frenzy goes on. Each effect adds its own share to
@@ -184,20 +182,18 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   than the world.
 - UESP says Slow Time "extends the duration of potions on the player".
 - Summon Creature: "Summons the specified creature, placing them under the caster's control. On
-  death, the creature automatically fades out and leaves no corpse." The effect runs on the
-  caster. A target-location summon spell places the associated `NPC_` at the aim point, facing
-  the caster. When the effect ends, the spawn is removed.
-  A self-cast summon looks for room in front of the caster. With `s` the summon's 2D
-  [bounds radius](../formats/records.md#object-bounds) and `c` the caster's, the aim point is the
-  caster's position plus its facing times `c + s + 0.5 * fSummonedCreatureSearchRadius`
-  (default 512), at the caster's height. The search for a free spot reaches out to
-  `c + s + fSummonedCreatureSearchRadius` and needs `s` of clearance. A summon with `s` above
-  `fPathingLargeActorRadius` (80) searches with large-actor pathing, which keeps off navmesh
-  triangles marked "no large creatures".
-- Reanimate: "If the target is dead, reanimate them, putting them under the caster's control."
-  Its magnitude is the highest level it raises, as for Calm. A living target ends the effect at
-  once. The corpse [gets up](#raising-a-corpse), and it falls dead again when the effect ends. Perk
-  entry
+  death, the creature automatically fades out and leaves no corpse." The effect runs on the caster.
+  A target-location summon spell places the associated `NPC_` at the aim point, facing the caster.
+  When the effect ends, the spawn is removed. A self-cast summon looks for room in front of the
+  caster. With `s` the summon's 2D [bounds radius](../formats/records.md#object-bounds) and `c` the
+  caster's, the aim point is the caster's position plus its facing times `c + s + 0.5 *
+  fSummonedCreatureSearchRadius` (default 512), at the caster's height. The search for a free spot
+  reaches out to `c + s + fSummonedCreatureSearchRadius` and needs `s` of clearance. A summon with
+  `s` above `fPathingLargeActorRadius` (80) searches with large-actor pathing, which keeps off
+  navmesh triangles marked "no large creatures".
+- Reanimate: "If the target is dead, reanimate them, putting them under the caster's control." Its
+  magnitude is the highest level it raises, as for Calm. A living target ends the effect at once.
+  The corpse [gets up](#raising-a-corpse), and it falls dead again when the effect ends. Perk entry
   point 53 (Apply Reanimate Spell) picks a spell for the raised actor, as Dark Souls does.
 - A caster commands one summoned or reanimated actor at a time. Perk entry point 68 (Mod
   Commanded Actor Limit) adds to that 1: Twin Souls allows "two atronachs or reanimated

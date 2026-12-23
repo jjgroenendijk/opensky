@@ -49,8 +49,7 @@ changes. These things are lost:
 - a clip of sitting down or getting up that runs: the sit state becomes 0. A finished seat or bed is
   kept on a drop to Middle-high;
 - any seat or bed, on a drop to Middle-low or Low. The sit state becomes 0 and the furniture is
-  given
-  up. No step seats an actor at these levels;
+  given up. No step seats an actor at these levels;
 - the activity of a sandbox, when the actor is outside its place;
 - a package that the game made itself, such as a warning after a crime. It ends when the level
   drops.
@@ -113,8 +112,7 @@ Detection most likely runs only at High. The update also skips an actor in certa
 
 1. The AI update of each High actor: it asks for detection checks, then does the check for a [random
    conversation](../dialogue/random-conversations.md), then chooses its package, then runs the
-   package's step. While the actor talks with
-   the player, the package part is skipped.
+   package's step. While the actor talks with the player, the package part is skipped.
 2. Movement.
 3. The detection checks and their reactions: watch a fight, find a body, start combat.
 4. Scripts.
@@ -170,13 +168,11 @@ A sandbox below High brings the actor to the centre in one of three ways:
   first, and the cell may be loaded;
 - it is put there at once, when it is in the centre's cell and that cell is not loaded. A cell that
   is loaded but not attached counts as loaded, so there the actor walks. When the centre has moved
-  on
-  along its chain, the actor is put at the new centre reference;
+  on along its chain, the actor is put at the new centre reference;
 - else it walks a path that ends within the larger of the radius and 35 units.
 
 The second way never happens at Middle-high, because that level needs a loaded cell. At Middle-low
-it
-happens only when the actor's own cell is not loaded.
+it happens only when the actor's own cell is not loaded.
 
 Wait and Patrol count the real seconds since the actor's last update: the game hours passed, plus 24
 when that is below 0, × 3600 / `TimeScale`. A Patrol takes the time left over into its next markers
