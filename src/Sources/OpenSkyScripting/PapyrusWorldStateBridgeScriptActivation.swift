@@ -52,7 +52,8 @@ extension PapyrusWorldStateBridge.Activations {
         }
         let isLocked = holdsLock(target, kind: kind, for: activator)
         let outcome = activate(
-            target, by: activator, togglesOpen: kind == .ordinaryDoor && !isLocked,
+            target, by: activator,
+            togglesOpen: [.ordinaryDoor, .loadDoor].contains(kind) && !isLocked,
             defaultProcessingOnly: defaultProcessingOnly,
             reachesChildren: kind != .furniture || activator != bridge.playerKey,
             endsConcealment: false

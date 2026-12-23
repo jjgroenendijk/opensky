@@ -118,7 +118,10 @@ path. A body on no leaf, such as a frame, stays where it is.
 
 A used load door plays its open sequence. At its end the coordinator reports `loadDoorOpened`, which
 starts the fade, and the door closes again ([the load door
-fade](../../skyrim/world/doors.md#the-load-door-fade)). It is never saved open. The build behind the
+fade](../../skyrim/world/doors.md#the-load-door-fade)). `ObjectAnimationWorldAdapter` stores the door
+as open from the use until that report. A load door that a script opened, or that was placed open,
+rests open. `CellStreamer` asks `isLoadDoorOpen` before it sends the use event, because the event
+closes the door, and then starts no transition. The build behind the
 door starts at the use, so a door that leaves while it opens, or a second door, drops that build. A
 load door with only a behaviour graph gets the event `Open`, and the fade starts at once. A container
 lid opens while the container menu shows that container.

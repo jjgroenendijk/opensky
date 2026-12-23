@@ -252,6 +252,19 @@ struct PapyrusScriptActivateTests {
 }
 
 extension PapyrusScriptActivateTests {
+    /// A use closes a load door that stands open and never stores it as open.
+    @Test func theUseOfALoadDoorOnlyClosesIt() throws {
+        let harness = try Harness(.loadDoor)
+        for isOpen in [true, false] {
+            harness.session.worldState.set(
+                ReferenceActivationState(isOpen: isOpen), for: Self.target
+            )
+            harness.bridge.activate(Self.target, by: .player, togglesOpen: true)
+            #expect(harness.activation(of: Self.target)?.isOpen == false)
+            #expect(harness.activation(of: Self.target)?.activationCount == 1)
+        }
+    }
+
     @Test func onlySuccessEndsTheActorsConcealment() throws {
         let harness = try Harness(.ordinaryDoor)
         var revealed: [ReferenceKey] = []

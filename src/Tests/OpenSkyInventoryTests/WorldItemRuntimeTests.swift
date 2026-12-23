@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyInventory
 @testable import OpenSkyInventoryInterface
@@ -107,6 +108,32 @@ struct WorldItemRuntimeTests {
 
         #expect(harness.runtime.weight(of: Fixture.lockpick) == 0)
         #expect(harness.runtime.weight(of: FormID(0x00AB_CDEF)) == nil)
+    }
+
+    /// The prompt of a load door that stands open still says "Open".
+    @Test func onlyAnOrdinaryDoorAsksToBeClosed() throws {
+        let entries = try [0x20, 0x21].map { (id: UInt32) in
+            let teleport = id == 0x21 ? ESMFixture.field("XTEL", Data(count: 32)) : Data()
+            let reference = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+                "REFR", formID: id,
+                data: ESMFixture.field("NAME", Data([0, 7, 0, 0]))
+                    + ESMFixture.field("DATA", Data(count: 24)) + teleport
+            )))
+            return RuntimeReferenceEntry(
+                key: .plugin(name: "skyrim.esm", objectID: id), formID: FormID(id),
+                isPersistent: false, record: .reference(reference)
+            )
+        }
+        let harness = try Self.harness(entries: entries)
+        for entry in entries {
+            harness.store.set(ReferenceActivationState(isOpen: true), for: entry.key)
+        }
+        let open = entries.map { entry in
+            harness.runtime.isOpen(Self.interaction(
+                reference: entry.formID, base: FormID(0x700), action: .open
+            ))
+        }
+        #expect(open == [true, false])
     }
 
     // MARK: - Take

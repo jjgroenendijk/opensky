@@ -59,6 +59,9 @@ public final class ObjectAnimationWorldAdapter {
     /// Answers the scheduler did not take yet, because the waiting call was not
     /// queued when its event fired. Retried each frame.
     private var pendingAnswers: [UInt64: Bool] = [:]
+    /// The load doors stored as open. A door whose cell unloads meanwhile is closed too.
+    private var openedLoadDoors: [FormID: OpenedDoor] = [:]
+    private typealias OpenedDoor = (entry: RuntimeReferenceEntry, cell: CellSceneLocation?)
     private lazy var trapContact = ObjectTrapContactStep(game: game)
 
     /// The streamer's animated parts. The composition root sets these, so the host stays port-only.
@@ -117,7 +120,34 @@ public final class ObjectAnimationWorldAdapter {
     /// end starts the fade. A door with only a behaviour graph fades at once.
     public func openLoadDoor(_ door: FormID) -> Bool {
         _ = objects.send("Open", to: door.rawValue)
-        return doors.swingOpen(door.rawValue)
+        guard doors.swingOpen(door.rawValue) else { return false }
+        setLoadDoor(door, open: true)
+        return true
+    }
+
+    /// Whether a load door stands open, so that using it only closes it.
+    public func isLoadDoorOpen(_ door: FormID) -> Bool {
+        if let code = doors.openStateCode(of: door.rawValue) {
+            return code == 1
+        }
+        return game.streamer.referenceEntry(formID: door)
+            .map { game.worldState.resolvedState(for: $0).activation.isOpen } ?? false
+    }
+
+    /// A used load door is open in a save only while it opens
+    /// (docs/skyrim/world/doors.md#the-open-state-of-a-load-door).
+    private func setLoadDoor(_ door: FormID, open: Bool) {
+        let resident = game.streamer.referenceEntry(formID: door)
+            .map { ($0, game.streamer.cellLocation(of: $0.key)) }
+        let stored = openedLoadDoors.removeValue(forKey: door)
+        guard let (entry, cell) = resident ?? stored else { return }
+        if open {
+            openedLoadDoors[door] = (entry, cell)
+        }
+        var activation = game.worldState.resolvedState(for: entry).activation
+        guard activation.isOpen != open else { return }
+        activation.isOpen = open
+        game.worldState.set(activation, for: entry.key, in: cell)
     }
 
     public func isLoadDoorMoving(_ door: FormID) -> Bool {
@@ -243,10 +273,8 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
             return false
         }
         switch door.kind {
-        case .door:
+        case .door, .loadDoor:
             return game.worldState.resolvedState(for: entry).activation.isOpen
-        case .loadDoor:
-            return false
         case .containerLid:
             return game.containerMenu.isOpen && game.containerMenu.container?.key == entry.key
         }
@@ -263,6 +291,7 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
 
     /// A door disabled while it opened moves nobody.
     private func finishLoadDoor(_ door: FormID) {
+        setLoadDoor(door, open: false)
         let entry = game.streamer.referenceEntry(formID: door)
         if entry.map({ game.worldState.resolvedState(for: $0).enableState.isEnabled }) == false {
             game.streamer.loadDoorLeft(door)
@@ -285,6 +314,7 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
             case let .loadDoorOpened(reference):
                 finishLoadDoor(FormID(reference))
             case let .loadDoorLeft(reference):
+                setLoadDoor(FormID(reference), open: false)
                 game.streamer.loadDoorLeft(FormID(reference))
             }
         }

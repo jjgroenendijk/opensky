@@ -163,11 +163,13 @@ struct AINPCMovementStepsTests {
         host.fakeStreamer.placedRecords = PlacedRecordLookup(
             index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
         )
-        host.fakeStreamer.referenceEntryFormIDResult = try RuntimeReferenceEntry(
+        let entry = try RuntimeReferenceEntry(
             key: .plugin(name: "test.esm", objectID: 0x210), formID: FormID(0x210),
             isPersistent: false,
             record: .reference(PlacedReference(record: ESMFixture.parseRecord(door)))
         )
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: entry)
         hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
         host.fakeStreamer.residentCellLocations = [.interior(FormID(0x1234))]
         hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
@@ -176,6 +178,7 @@ struct AINPCMovementStepsTests {
     }
 
     /// With a script bridge, a walker through a door into an unloaded cell is placed there.
+    /// A door that stood open is closed by the use.
     @Test func aDoorIntoAnUnloadedCellMovesTheWalkerThere() throws {
         let fixtures = try CellSceneFixture()
         let door = fixtures.refrRecord(
@@ -193,14 +196,22 @@ struct AINPCMovementStepsTests {
         host.fakeStreamer.placedRecords = PlacedRecordLookup(
             index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
         )
-        host.fakeStreamer.referenceEntryFormIDResult = try RuntimeReferenceEntry(
+        let entry = try RuntimeReferenceEntry(
             key: .plugin(name: "test.esm", objectID: 0x210), formID: FormID(0x210),
             isPersistent: false,
             record: .reference(PlacedReference(record: ESMFixture.parseRecord(door)))
         )
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        var open = ReferenceState(baseline: entry)
+        open.activation.isOpen = true
+        host.fakeWorldState.resolvedStateResult = open
         let bridge = FakePapyrusWorldStateBridgePort()
         host.fakeScripts.bridge = bridge
         hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
         #expect(bridge.relocateKeyToWorldspaceCalls.map(\.location) == [.interior(FormID(0x1235))])
+        let closed = host.fakeWorldState.setCalls.compactMap {
+            $0.component as? ReferenceActivationState
+        }
+        #expect(closed.map(\.isOpen) == [false], "the use closes the open door")
     }
 }

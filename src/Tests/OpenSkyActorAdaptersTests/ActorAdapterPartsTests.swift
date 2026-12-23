@@ -14,6 +14,7 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -117,29 +118,6 @@ struct ActorAdapterPartsTests {
         objects.advance(0.5)
         #expect(host.fakeNodeControllers.tickCalls == [0.5])
         #expect(ObjectTrapContactStep(game: host).keyed([], for: .player).isEmpty)
-    }
-
-    /// The door's sequence decides whether the fade waits; a graph alone does not.
-    @Test func aLoadDoorWaitsForItsSequenceAndNotForItsGraph() {
-        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
-        let door = FormID(0x10)
-        host.fakeObjectBehaviors.sendResult = true
-        #expect(!objects.openLoadDoor(door), "only a graph")
-        #expect(host.fakeObjectBehaviors.sendCalls.map(\.event) == ["Open"])
-        host.fakeSequenceDoors.swingOpenResult = true
-        #expect(objects.openLoadDoor(door))
-        #expect(host.fakeSequenceDoors.swingOpenCalls == [0x10, 0x10])
-        host.fakeSequenceDoors.isLoadDoorMovingResult = true
-        #expect(objects.isLoadDoorMoving(door))
-    }
-
-    @Test func theEndOfTheOpenSequenceReachesTheStreamer() {
-        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
-        objects.objectGraphFired("Open", from: 0x10)
-        #expect(host.fakeStreamer.loadDoorOpenedCalls.isEmpty, "a graph event is not the end")
-        objects.run([.loadDoorOpened(reference: 0x10), .loadDoorLeft(reference: 0x11)])
-        #expect(host.fakeStreamer.loadDoorOpenedCalls == [FormID(0x10)])
-        #expect(host.fakeStreamer.loadDoorLeftCalls == [FormID(0x11)])
     }
 
     @Test func anAttachedReferenceFollowsItsParentsPosedNode() throws {

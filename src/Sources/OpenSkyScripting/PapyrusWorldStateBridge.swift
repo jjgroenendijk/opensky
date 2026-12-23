@@ -521,6 +521,8 @@ extension PapyrusWorldStateBridge {
         public var effectJournalCursor: UInt64?
         /// The first journal entry `queueReferenceStateEvents` has not read.
         public var referenceJournalCursor: UInt64?
+        /// Load doors whose `Close` animation still runs, each with who used it.
+        var closingLoadDoors: [(door: ReferenceKey, activator: ReferenceKey?)] = []
         public var statsJournalCursor: UInt64?
         /// Each scripted actor's combat activity at the last `queueCombatStateEvents`.
         var lastCombatActivity: [ReferenceKey: ActorCombatActivity] = [:]

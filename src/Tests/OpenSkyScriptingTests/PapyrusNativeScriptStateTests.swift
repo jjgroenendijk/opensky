@@ -257,7 +257,7 @@ struct PapyrusNativeScriptStateTests {
 }
 
 @MainActor
-private final class MovingDoors: PapyrusObjectAnimationBridge {
+final class MovingDoors: PapyrusObjectAnimationBridge {
     var code: Int32? = 2
 
     func playAnimation(_: String, on _: ReferenceKey) -> Bool {
