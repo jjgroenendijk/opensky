@@ -324,48 +324,6 @@ public final class PackageCoordinator {
         return fresh
     }
 
-    // MARK: - Scene and alias packages
-
-    /// Runs the packages ahead of the actor's schedule, or keeps them running.
-    public func runOverride(
-        _ override: PackageOverride, actor: ReferenceKey
-    ) -> PackageOverrideProgress {
-        guard
-            var runtime, let world, let clock = world.packageClock,
-            registeredActors[actor] != nil else { return .notSimulated }
-        // A scene asks every frame; only a new override needs the costly context.
-        if runtime.override(for: actor) != override {
-            guard
-                runtime.setOverride(
-                    override, actor: actor, clock: clock,
-                    context: world.packageConditionContext(clock: clock)
-                ) else { return .notSimulated }
-            self.runtime = runtime
-        }
-        syncExecution(actor)
-        if executions[actor]?.isDone == true {
-            return .done
-        }
-        // No package of the override can run for the actor, so the scene action is done
-        // at once (docs/skyrim/dialogue/scenes.md#package-actions).
-        return self.runtime?.currentPackage(for: actor) == nil ? .done : .running
-    }
-
-    /// Hands the actor back to its schedule, when `owner` still holds it.
-    public func clearOverride(owner: PackageOverrideOwner, actor: ReferenceKey) {
-        guard
-            var runtime, let world, let clock = world.packageClock,
-            runtime.override(for: actor)?.owner == owner
-        else { return }
-        runtime.clearOverride(
-            owner: owner, actor: actor, clock: clock,
-            context: world.packageConditionContext(clock: clock)
-        )
-        self.runtime = runtime
-        leaveExecution(of: actor)
-        updateMount(actor, rides: false)
-    }
-
     /// A move the procedure asked for ended.
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {
         let event: PackageProcedureEvent

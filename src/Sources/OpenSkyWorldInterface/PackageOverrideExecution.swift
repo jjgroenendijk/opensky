@@ -4,7 +4,7 @@ import simd
 
 nonisolated public enum PackageOverrideProgress: Equatable, Sendable {
     case running
-    /// The procedure finished, or failed because OpenSky cannot run it yet.
+    /// The package ended, or none of the packages can run.
     case done
     /// The actor is not simulated, for example because its cell is not loaded.
     case notSimulated
