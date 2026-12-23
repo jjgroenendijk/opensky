@@ -23,8 +23,8 @@ nonisolated public struct SWFTextRun: Equatable, Sendable {
     /// Straight text color.
     public let color: SWFColor
     public let glyphs: [SWFGlyphPlacement]
-    /// The `<font face>` this run draws in, when the caller resolved it; nil is the field's font.
-    public var face: String?
+    /// The font of an HTML style, when the caller resolved one; nil is the field's font.
+    public var font: SWFStyledFont?
 }
 
 nonisolated public struct SWFTextLayoutResult: Equatable, Sendable {
@@ -136,7 +136,7 @@ nonisolated public enum SWFTextLayout: Sendable {
         firstLine: Int? = nil,
         images: [SWFInlineImage] = [],
         styles: SWFTextStyles = .none,
-        fonts: (String) -> SWFFontDefinition? = { _ in nil },
+        fonts: (SWFTextStyleSpan) -> SWFStyledFont? = { _ in nil },
         measuresCharacters: Bool = false
     ) -> SWFTextLayoutResult {
         let content = override ?? text.plainText
@@ -149,11 +149,9 @@ nonisolated public enum SWFTextLayout: Sendable {
         let metrics = FontScaledMetrics(
             font: font, emTwips: Float(text.fontHeight ?? 240)
         )
-        let faces = styles.spans.map { span in
-            span.face.flatMap { face in fonts(face).map { (face, $0) } }
-        }
+        let faces = styles.spans.map(fonts)
         let spanMetrics = zip(styles.spans, faces).map { span, face in
-            FontScaledMetrics(font: face?.1 ?? font, emTwips: span.sizeTwips ?? metrics.emTwips)
+            FontScaledMetrics(font: face?.font ?? font, emTwips: span.sizeTwips ?? metrics.emTwips)
         }
         var shaper = LineShaper(
             metrics: metrics, images: images, styles: styles, spanMetrics: spanMetrics
@@ -187,7 +185,7 @@ nonisolated public enum SWFTextLayout: Sendable {
             SWFTextRun(
                 fontID: nil, emTwips: span.map { spanMetrics[$0].emTwips } ?? metrics.emTwips,
                 color: span.flatMap { styles.spans[$0].color } ?? color, glyphs: glyphs,
-                face: span.flatMap { faces[$0]?.0 }
+                font: span.flatMap { faces[$0] }
             )
         }
         var result = SWFTextLayoutResult(runs: runs, missingGlyphs: shaper.missingGlyphs)
@@ -445,7 +443,8 @@ nonisolated private struct ShapedLine {
     }
 }
 
-/// Maps characters to glyph indices and accumulates pen advances + kerning.
+/// Maps characters to glyph indices and accumulates pen advances. Kerning pairs apply only
+/// where the HTML turned them on.
 nonisolated private struct LineShaper {
     let metrics: FontScaledMetrics
     let images: [SWFInlineImage]
@@ -494,7 +493,7 @@ nonisolated private struct LineShaper {
                 previousCode = nil
                 continue
             }
-            if let previous = previousCode {
+            if let previous = previousCode, span.map({ styles.spans[$0].usesKerning }) == true {
                 penX += metrics.kerning(previous, code)
             }
             let spacing = span.map { styles.spans[$0].letterSpacingTwips } ?? 0

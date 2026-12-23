@@ -39,7 +39,7 @@ struct SWFRuntimeHTMLFieldTests {
 
     @Test func aFontFaceNameFindsTheMoviesOwnFont() throws {
         let (runtime, _) = try Self.started()
-        #expect(runtime.movieScene.font(named: "TestFont")?.fontID == 1)
+        #expect(runtime.movieScene.font(named: "TestFont")?.font.fontID == 1)
         #expect(runtime.movieScene.font(named: "Missing") == nil)
     }
 }

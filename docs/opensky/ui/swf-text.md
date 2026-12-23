@@ -18,7 +18,9 @@ OpenSky cuts each glyph out by offset, so padding between glyphs does not matter
 ## Companion tags
 
 OpenSky draws glyphs with its own CoreGraphics path, so it reads these tags but does not use
-the FlashType hinting they carry. It keeps the per-glyph zone table raw.
+the FlashType hinting they carry. This is permanent: CoreGraphics covers each pixel by the
+outline's exact area, and the zones only move stems to the pixel grid of a small text. It keeps
+the per-glyph zone table raw.
 
 ## Glyph paths
 
@@ -26,6 +28,15 @@ A glyph's straight and quadratic edges become a CoreGraphics path. The path is s
 `fontSize / unitsPerEM` and flipped, because SWF glyph space points down and CoreGraphics
 points up. The baseline is at the origin. Glyphs fill even-odd. A glyph with no edges (a
 space) draws nothing.
+
+A text's size in pixels is the scale of its height at right angles to the baseline. A glyph
+below 92 pixels is an upright picture of the atlas, and its quad then turns, slants, and
+stretches. A higher glyph under such a transform gets a picture of its transformed path, so it
+is sharp. Three cases keep the upright picture: a line the field's bottom edge cuts, a made
+bold, and an atlas that is more than half full.
+
+A made bold widens the picture's coverage sideways. A made italic slants the path. Each form of
+a font has its own atlas key.
 
 ## DefineEditText (37)
 
@@ -38,7 +49,8 @@ it are aligned. All vanilla text tags decode under this rule.
 
 ## fontconfig.txt
 
-OpenSky keeps the style words of a `map` line but does not match on them.
+The style words of a `map` line pick the form of the font: `Futura Condensed` has a plain and a
+bold one under the same name. OpenSky knows `Normal`, `Bold`, and `Italic`.
 
 Other lines, such as `mapdefault`, are kept and reported as not understood.
 
@@ -50,9 +62,9 @@ GFx matches a `map` name against a font's export name (see ExportAssets on
 ## HTML text
 
 Each style draws as its own run, in its own font, size, and colour. Kerning applies only
-inside one style.
+inside one style, and only where `kerning` turned it on.
 
 `<img>`: `hspace` and `align` have no effect
 ([AS2 display runtime](as2-display-runtime.md#text)).
 
-`<b>` and `kerning` change nothing.
+`<b>` and `<i>` ask for that form of the style's font.

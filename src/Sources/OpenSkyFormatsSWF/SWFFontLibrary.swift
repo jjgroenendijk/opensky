@@ -14,10 +14,10 @@ nonisolated public struct SWFFontLibrary: Sendable {
 
     /// Registered fonts in registration order (movie, font).
     private var fonts: [Resolved] = []
-    /// Exact-name index (export name or internal name) -> first registered font.
-    private var byName: [String: Int] = [:]
+    /// Exact-name index (export name or internal name) -> its registered fonts, in order.
+    private var byName: [String: [Int]] = [:]
     /// Lowercased-name fallback index.
-    private var byLowerName: [String: Int] = [:]
+    private var byLowerName: [String: [Int]] = [:]
 
     /// Movie file names successfully registered.
     public private(set) var registeredMovies: [String] = []
@@ -46,33 +46,31 @@ nonisolated public struct SWFFontLibrary: Sendable {
         return added
     }
 
-    /// The font registered under `name` (exact, then case-insensitive), or nil.
+    /// The font registered first under `name` (exact, then case-insensitive), or nil.
     public func font(named name: String) -> Resolved? {
-        if let index = byName[name] {
-            return fonts[index]
-        }
-        if let index = byLowerName[name.lowercased()] {
-            return fonts[index]
-        }
-        return nil
+        forms(named: name).first
+    }
+
+    /// Every form of the font `name`, such as its plain and its bold one.
+    func forms(named name: String) -> [Resolved] {
+        (byName[name] ?? byLowerName[name.lowercased()] ?? []).map { fonts[$0] }
     }
 
     /// Resolves a logical alias (e.g. "$EverywhereFont") to a font: looks up the
-    /// alias in the config's `map` directives, then finds a registered font with
-    /// that name.
+    /// alias in the config's `map` directives, then finds the registered form with
+    /// that name in the style the line forces.
     public func resolve(alias: String, config: SWFFontConfig) -> Resolved? {
         guard let map = config.maps.first(where: { $0.alias == alias }) else { return nil }
-        return font(named: map.fontName)
+        let forms = forms(named: map.fontName)
+        let picked = SWFStyledFont.pick(map.forcedStyle ?? .plain, from: forms.map(\.font))
+        return forms.first { $0.font == picked?.font }
     }
 
     private mutating func indexName(_ name: String, at index: Int) {
         guard !name.isEmpty else { return }
-        if byName[name] == nil {
-            byName[name] = index
-        }
-        let lower = name.lowercased()
-        if byLowerName[lower] == nil {
-            byLowerName[lower] = index
+        if byName[name]?.contains(index) != true {
+            byName[name, default: []].append(index)
+            byLowerName[name.lowercased(), default: []].append(index)
         }
     }
 

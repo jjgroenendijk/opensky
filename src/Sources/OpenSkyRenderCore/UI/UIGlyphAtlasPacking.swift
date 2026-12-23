@@ -102,15 +102,19 @@ nonisolated extension UIGlyphAtlas {
     /// Shared rasterization: fit a tight cell to `bounds`, run `draw` into a
     /// grayscale context, and shelf-pack the coverage. `draw` positions its
     /// content using the box's draw origin (system glyphs via the draw
-    /// position, SWF paths via a context translate).
+    /// position, SWF paths via a context translate). `widening` spreads the coverage by
+    /// that many pixels to each side, for a made bold.
     public func rasterize(
         bounds: CGRect,
+        widening: Float = 0,
         draw: (CGContext, GlyphBox) -> Void
     ) -> PackedGlyph {
         guard
-            let box = glyphBox(from: bounds),
-            let coverage = renderCoverage(box: box, draw: draw)
+            let box = glyphBox(from: bounds.insetBy(dx: -CGFloat(widening), dy: 0)),
+            let drawn = renderCoverage(box: box, draw: draw)
         else { return .empty }
+        let coverage = widening > 0
+            ? Self.widened(drawn, rowLength: box.width, by: widening) : drawn
         guard
             let placement = pack(cellWidth: box.width, cellHeight: box.height, coverage: coverage)
         else {
@@ -126,6 +130,27 @@ nonisolated extension UIGlyphAtlas {
             ),
             coverage: coverage
         )
+    }
+
+    /// Each texel takes the largest coverage up to `reach` pixels to its left and right, so
+    /// an outline moves sideways and keeps its height.
+    static func widened(_ coverage: [UInt8], rowLength: Int, by reach: Float) -> [UInt8] {
+        let whole = Int(reach)
+        let part = reach - Float(whole)
+        return coverage.indices.map { index in
+            let column = index % rowLength
+            let rowStart = index - column
+            let value = { (offset: Int) -> Float in
+                let place = column + offset
+                return place >= 0 && place < rowLength ? Float(coverage[rowStart + place]) : 0
+            }
+            var largest = (-whole ... whole).map(value).max() ?? 0
+            for side in [-1, 1] {
+                let near = value(side * whole), far = value(side * (whole + 1))
+                largest = max(largest, near + (far - near) * part)
+            }
+            return UInt8(largest.rounded())
+        }
     }
 
     /// A padded integer cell around a baseline-relative bounding box. `maxY` is

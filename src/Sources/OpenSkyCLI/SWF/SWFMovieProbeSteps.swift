@@ -95,7 +95,9 @@ enum SWFMovieProbeSteps {
             print("[INFO]   layout: the font does not resolve")
             return
         }
-        let layout = SWFTextLayout.editText(field, font: font, content: content)
+        let layout = SWFTextLayout.editText(
+            field, font: font, content: content, fonts: runtime.movieScene.spanFont(for: field)
+        )
         let glyphs = layout.runs.flatMap(\.glyphs)
         let first = glyphs.first.map { "\($0.x),\($0.y)" } ?? "-"
         print(

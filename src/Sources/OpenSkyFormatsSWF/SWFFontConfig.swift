@@ -7,11 +7,21 @@ import Foundation
 
 nonisolated public struct SWFFontConfig: Equatable, Sendable {
     /// One `map` directive: an alias, the font name it resolves to, and any
-    /// trailing style keywords (retained but not used for matching).
+    /// trailing style words.
     public struct FontMap: Equatable, Sendable {
         public let alias: String
         public let fontName: String
         let styles: [String]
+
+        /// The style the line forces on the text. Nil without a known style word: the text
+        /// then keeps its own style.
+        var forcedStyle: SWFFontStyle? {
+            let words = Set(styles.map { $0.lowercased() })
+            let style = SWFFontStyle(
+                isBold: words.contains("bold"), isItalic: words.contains("italic")
+            )
+            return style != .plain || words.contains("normal") ? style : nil
+        }
     }
 
     /// Movie file names from `fontlib` directives, in file order.

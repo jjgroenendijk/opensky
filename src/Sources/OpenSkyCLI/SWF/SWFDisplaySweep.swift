@@ -102,7 +102,9 @@ struct SWFDisplayTally {
             }
             return
         }
-        let layout = SWFTextLayout.editText(text, font: font)
+        let layout = SWFTextLayout.editText(
+            text, font: font, fonts: movieScene.spanFont(for: text)
+        )
         editTextGlyphs += layout.runs.reduce(0) { $0 + $1.glyphs.count }
         missingGlyphs += layout.missingGlyphs
     }

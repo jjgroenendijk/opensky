@@ -1,4 +1,4 @@
-// The styles of an HTML text: `<font>` colour, size, face, and letter spacing, `<p align>`,
+// The styles of an HTML text: `<font>` with its attributes, `<b>`, `<i>`, `<p align>`,
 // paragraph and line breaks, and character entities. See docs/skyrim/formats/swf-text.md#html-text.
 
 import Foundation
@@ -11,6 +11,10 @@ nonisolated public struct SWFTextStyleSpan: Equatable, Sendable {
     public var sizeTwips: Float?
     public var face: String?
     public var letterSpacingTwips: Float = 0
+    /// What `<b>` and `<i>` add to the font's own style.
+    public var style = SWFFontStyle.plain
+    /// Whether the font's kerning pairs apply; `<font kerning>` sets it.
+    public var usesKerning = false
 
     public init(
         start: Int, color: SWFColor? = nil, sizeTwips: Float? = nil, face: String? = nil,
@@ -168,7 +172,9 @@ nonisolated extension SWFHTMLText {
             switch name {
             case "font":
                 openFont(attributes)
-            case "/font":
+            case "b", "i":
+                openStyle(SWFFontStyle(isBold: name == "b", isItalic: name == "i"))
+            case "/font", "/b", "/i":
                 _ = fonts.popLast()
                 markStyle(fonts.last ?? SWFTextStyleSpan(start: 0))
             case "p":
@@ -200,6 +206,13 @@ nonisolated extension SWFHTMLText {
             }
         }
 
+        private mutating func openStyle(_ added: SWFFontStyle) {
+            var style = fonts.last ?? SWFTextStyleSpan(start: 0)
+            style.style = style.style.union(added)
+            fonts.append(style)
+            markStyle(style)
+        }
+
         private mutating func openFont(_ attributes: [String: String]) {
             var style = fonts.last ?? SWFTextStyleSpan(start: 0)
             if let color = attributes["color"].flatMap(SWFHTMLText.color) {
@@ -216,6 +229,9 @@ nonisolated extension SWFHTMLText {
             }
             if let spacing = attributes["letterspacing"].flatMap({ Float($0) }) {
                 style.letterSpacingTwips = spacing * SWFTextLayout.twipsPerPixel
+            }
+            if let kerning = attributes["kerning"].flatMap({ Int($0) }), kerning >= 0 {
+                style.usesKerning = kerning > 0
             }
             fonts.append(style)
             markStyle(style)
