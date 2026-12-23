@@ -1,0 +1,133 @@
+---
+type: Game Behaviour
+title: When a path fails
+description: How the game sees that a walking actor is stuck, how it counts failed paths, and how the
+  fallback after three failures can move the actor.
+tags: [engine, ai, navigation, pathfinding, actors]
+---
+
+# When a path fails
+
+An actor on a path can meet something that the path does not know. The [stuck
+check](#the-stuck-check) sees this, the game [counts the failure](#counting-failures), and after
+three failures at one spot the [fallback](#the-fallback) can move the actor. The other checks of a
+walk are on the [navigation](navigation.md#blocked-walks) page. A static path has none of this
+([static-pathing patrols](static-pathing-patrols.md)).
+
+## The stuck check
+
+The check compares where the walker wanted to go with where it went. Each frame in which it follows
+a path adds two lengths, both in 3D:
+
+- the wanted length: from the walker's last real place to the wanted place, which is the last place
+  plus the planned velocity times the frame time;
+- the miss: from the wanted place to the real place now.
+
+The walker is stuck when both of these are true:
+
+- the time in the window is more than T;
+- the summed miss is more than 0.9 times the summed wanted length.
+
+This is not the same as a move of less than 10%, because a walker that is pushed sideways also
+builds up a miss.
+
+T is at least 1 s. D, the limit for a small move, is at least 0.66 times the walker's radius. When
+the walker has an acceleration and a deceleration above 0, both can be larger:
+
+- T = |wanted speed - present speed| ÷ the acceleration, or ÷ the deceleration when it slows;
+- D = (present speed + half the speed change) × T.
+
+The window slides. Its length is the larger of T + 0.5 s and 2 s, and the oldest frame drops out
+while the rest is still longer than that. A new path, a teleport, and a move by the
+[fallback](#the-fallback) empty it. A small move that does not fail the path does not.
+
+```mermaid
+flowchart TD
+    A[Stuck] --> B{"Within the goal radius, seen from above, and less than 180 units from its height?"}
+    B -- yes --> C[The walk ends as arrived]
+    B -- no --> D{Summed wanted length over D?}
+    D -- yes --> E[The path fails; an avoid zone is made]
+    D -- no --> F{"On the navmesh of its present path point, or both on no triangle?"}
+    F -- yes --> G[Nothing happens]
+    F -- no --> H[The path fails]
+```
+
+The avoid zone is a sphere with the walker's radius and the cost `fDefaultAvoidNodeCost` (32). Its
+centre is one walker radius beyond the wanted place, in the 3D direction from the real place to the
+wanted place. It goes into the next request only. The walker's place also joins the [stuck
+spots](path-fitting.md#stuck-spots) that all actors share.
+
+A frame with no wanted speed adds 0 to both sums, while the time goes on. So a walker that stands is
+never stuck, and a turn in place, a wait at a door, and an idle most likely add nothing. The check
+is off while the walker stands on stairs material.
+
+Example: a walker of radius 20 wants 80 units a second and pushes against a fence. It has no
+acceleration values, so T is 1 s and D is 13.2 units. Just after 1 s the wanted length and the miss
+are both a little over 80. The miss is over 0.9 × 80, and 80 is over 13.2, so the path fails.
+
+## Counting failures
+
+The game counts path failures per actor. Each of these is a failure:
+
+- the search found nothing;
+- the walker is [stuck](#the-stuck-check), and the path fails;
+- the walker is [off its path](navigation.md#off-the-path), and no new request can start;
+- other actors blocked the walker for more than 1 s;
+- the walker reached the end of an incomplete path, outside the goal radius.
+
+A partial path most likely does not count while it is walked. A combat request does not count.
+
+Only failures at about the same spot add up. The actor's place must be at most `fMinFailureDistance`
+(50) units, in 3D, from its place at the last failure, and in the same worldspace or the same
+interior cell. Otherwise the count starts again at 1. The count goes back to 0:
+
+- when a path is completed. Getting a new path is not enough;
+- when a request that does not count failures fails, such as a combat request;
+- when the actor is in dialogue with the player;
+- when the fallback has finished.
+
+The count is saved. Most likely a change of package does not clear it, and a change of cell does so
+only through the test of the place.
+
+## The fallback
+
+At `iWarpMaxPathFailureCount` (3) or more failures the game runs two searches in the background:
+
+| | Path A | Path B |
+| --- | --- | --- |
+| From, to | From the goal to the actor | From the actor to the goal |
+| Radius | The actor's own | 5, a very thin actor |
+| Avoid zones | Up to 32 other actors within 512 units, each with its own radius and a cost of the same number | None |
+| Partial path | Allowed | As in the request that failed |
+
+The goal of path A is the end of the present leg of the failed path, when that path has one.
+Otherwise it is the goal of the request, which must lie on a navmesh triangle. If it does not, there
+is no fallback.
+
+```mermaid
+flowchart TD
+    A[Both searches are finished] --> B{"Path B works, and the actor stands on a triangle?"}
+    B -- yes --> C[No move; the count goes back to 0]
+    B -- no --> D{"Path A gave a path, also a partial one?"}
+    D -- no --> E[Nothing; the procedure asks again as before]
+    D -- yes --> F["Target: 100 units along path A, from its end near the actor towards the goal, at navmesh height"]
+    F --> G{"No path runs, and 5 s are over or nobody can see it?"}
+    G -- no --> G
+    G -- yes --> H[The actor jumps to the target]
+```
+
+The 5 s start when the target is known. They go on while a path runs, but a running path holds the
+move back. "Nobody can see it" needs two things: the actor was not drawn in the last frame, and the
+target is off the main camera. For the target the game tests a sphere of the walker's radius, with
+its centre one radius above the point. The sphere is off the camera when it lies wholly outside the
+left, right, top, or bottom edge, or beyond the far depth. There is one odd case: a sphere wholly in
+the lower half of the picture also counts as off the camera. A point behind the camera most likely
+counts as seen.
+
+The actor keeps its facing, and a mount and its rider move together. The count and the window of the
+stuck check are cleared, and the procedure asks for a new path. Combat walks, static paths, and
+actors in dialogue with the player get no fallback. Followers and actors in a scene most likely do.
+
+Example: a guard fails three times at a fallen log. The thin path B is blocked too, and path A comes
+from the goal to the far side of the log. The target is the point 100 units back along path A. The
+player looks at the guard, so he jumps there after 5 s.
