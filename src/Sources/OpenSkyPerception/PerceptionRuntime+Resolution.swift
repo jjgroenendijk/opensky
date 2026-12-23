@@ -5,7 +5,7 @@ import simd
 
 extension PerceptionRuntime {
     /// This pass as a condition seam: every tracked pair plus every roster
-    /// member's position.
+    /// member's position. What the player detects joins it.
     public func resolution() -> DetectionResolution {
         var positions: [ReferenceKey: SIMD3<Float>] = [:]
         for observer in observers {
@@ -14,6 +14,8 @@ extension PerceptionRuntime {
         for target in targets {
             positions[target.key] = target.feet
         }
-        return DetectionResolution(pairs: pairs, positions: positions)
+        return DetectionResolution(
+            pairs: pairs.merging(playerPairs) { tracked, _ in tracked }, positions: positions
+        )
     }
 }
