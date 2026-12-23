@@ -53,7 +53,7 @@ extension TitleMenuCoordinator {
     }
 
     func routeMovie(_ event: MenuInputEvent, renderer: any RendererPort) {
-        routeMovie(renderer: renderer) { TitleMenuMovieBridge.handle(event, runtime: $0) }
+        routeMovie(renderer: renderer) { TitleMenuMovieBridge.handleTitle(event, runtime: $0) }
     }
 
     /// The movie hit tests the pointer itself. The engine rows have no layout to

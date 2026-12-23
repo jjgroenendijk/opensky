@@ -17,6 +17,8 @@ private final class FakeTitleWorld: TitleMenuWorld, MenuInputConsumer, SaveGameS
     var starts: [NewGameStart] = []
     var quits = 0
     var loaded: [String] = []
+    var deleted: [String] = []
+    var deleteError: (any Error)?
     var worldHolds = 0
 
     var menuInputConsumer: (any MenuInputConsumer)? {
@@ -64,7 +66,13 @@ private final class FakeTitleWorld: TitleMenuWorld, MenuInputConsumer, SaveGameS
         loaded.append(slot)
     }
 
-    func deleteSave(slot: String) async throws {}
+    func deleteSave(slot: String) async throws {
+        if let deleteError {
+            throw deleteError
+        }
+        deleted.append(slot)
+        saveRows.removeAll { $0.slot == slot }
+    }
 }
 
 struct TitleMenuCoordinatorTests {
@@ -95,7 +103,57 @@ struct TitleMenuCoordinatorTests {
         #expect(menu.pendingLoadCalls.isEmpty)
         #expect(menu.loadListRows.isEmpty)
         #expect(port.replacedImages == [TitleMenuLoadBridge.screenshotSlot])
-        #expect(menu.lastResult == "Delete: use the System menu")
+        #expect(menu.deleteWork == nil, "no row is chosen, so nothing is deleted")
+    }
+
+    /// The movie sends its row; the rows kept beside the movie lose it at once.
+    @Test @MainActor
+    func theMoviesDeleteRemovesTheChosenSaveButNoImport() async throws {
+        let port = try #require(FakeRendererPort())
+        let (menu, world) = Self.make()
+        world.saveRows = [
+            SaveSlotRow(slot: "A", title: "A", detail: "", savedAt: Date()),
+            SaveSlotRow(slot: "B", title: "B", detail: "", savedAt: Date()),
+            SaveSlotRow(slot: "I", title: "I", detail: "", savedAt: Date(), isImport: true)
+        ]
+        menu.loadListRows = world.saveRows
+        menu.pendingLoadCalls = [.init(request: .delete, index: 1)]
+        menu.routeMovie(.button(.xButton), renderer: port)
+        #expect(menu.loadListRows.map(\.slot) == ["A", "I"])
+        await menu.deleteWork?.value
+        #expect(world.deleted == ["B"])
+        #expect(menu.lastResult == world.saveTexts.deleted)
+
+        menu.pendingLoadCalls = [.init(request: .delete, index: 1)]
+        menu.routeMovie(.button(.xButton), renderer: port)
+        #expect(menu.deleteWork == nil)
+        #expect(world.deleted == ["B"], "a Skyrim save is never deleted")
+
+        world.deleteError = CocoaError(.fileNoSuchFile)
+        menu.deleteSave(slot: "A")
+        await menu.deleteWork?.value
+        #expect(menu.lastResult?.hasPrefix("Delete failed") == true)
+    }
+
+    /// Without the movie, X asks on the engine's own Load page.
+    @Test @MainActor
+    func theLoadPageAsksBeforeItDeletes() async {
+        let (menu, world) = Self.make()
+        world.saveRows = [SaveSlotRow(slot: "A", title: "A", detail: "", savedAt: Date())]
+        menu.open()
+        menu.activate(.load)
+        menu.route(.button(.xButton))
+        #expect(menu.loadPage?.confirmation != nil)
+        #expect(menu.loadPage?.confirmation?.selectedIndex == 1, "the question starts on No")
+        menu.route(.button(.accept))
+        #expect(menu.deleteWork == nil)
+        #expect(world.deleted.isEmpty)
+        menu.route(.button(.xButton))
+        menu.route(.move(.up))
+        menu.route(.button(.accept))
+        await menu.deleteWork?.value
+        #expect(world.deleted == ["A"])
+        #expect(menu.loadPage?.rows.isEmpty == true)
     }
 
     @Test @MainActor

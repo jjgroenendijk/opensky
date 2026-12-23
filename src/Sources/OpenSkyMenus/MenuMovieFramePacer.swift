@@ -23,6 +23,16 @@ nonisolated public struct MenuMovieFramePacer: Equatable, Sendable {
         let rate = frameRate > 0 ? frameRate : Self.fallbackFrameRate
         let elapsed = min(now - last, maximumInterval)
         owed = min(owed + elapsed * rate, Double(Self.maximumTicks))
+        return takeWholeFrames()
+    }
+
+    /// Movie frames due after `seconds` of a clock that caps its own frame time.
+    mutating func ticks(after seconds: Double, frameRate: Double) -> Int {
+        owed += seconds * (frameRate > 0 ? frameRate : Self.fallbackFrameRate)
+        return takeWholeFrames()
+    }
+
+    private mutating func takeWholeFrames() -> Int {
         let due = Int(owed)
         owed -= Double(due)
         return due

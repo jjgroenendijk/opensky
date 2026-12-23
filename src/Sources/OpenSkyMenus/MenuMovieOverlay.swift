@@ -55,6 +55,14 @@ public final class MenuMovieOverlay {
         }
     }
 
+    /// Moves the movie on by `seconds` of the caller's own clock.
+    func advance(by seconds: Double) {
+        guard isLoaded else { return }
+        for _ in 0 ..< framePacer.ticks(after: seconds, frameRate: frameRate) where isLoaded {
+            step()
+        }
+    }
+
     /// One movie frame, for a menu that paces its movies itself.
     public func step() {
         guard isLoaded else { return }

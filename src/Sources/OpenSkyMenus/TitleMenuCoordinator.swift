@@ -37,7 +37,7 @@ public final class TitleMenuCoordinator {
     /// A game was started or loaded in this run, so one is in progress behind the menu.
     public internal(set) var gameStarted = false
     public private(set) var selectedIndex = 0
-    public private(set) var loadPage: SaveLoadPageModel?
+    public internal(set) var loadPage: SaveLoadPageModel?
     public internal(set) var lastResult: String?
     public weak let saves: any SaveGameService?
     /// The movie is the menu the player sees; the engine rows stay the fallback.
@@ -55,6 +55,8 @@ public final class TitleMenuCoordinator {
     var loadListRows: [SaveSlotRow] = []
     /// The running load; one at a time.
     public private(set) var loadWork: Task<Void, Never>?
+    /// The running delete; one at a time.
+    public internal(set) var deleteWork: Task<Void, Never>?
     /// Reads the save list, then starts the movie.
     private(set) var openWork: Task<Void, Never>?
     private let menuMode: MenuModeController
@@ -191,11 +193,15 @@ public final class TitleMenuCoordinator {
 
     private func routeLoad(_ event: MenuInputEvent) {
         guard var page = loadPage else { return }
+        if event == .button(.xButton), page.confirmation == nil {
+            page.requestDelete()
+        }
         let action = page.handle(event)
         loadPage = page
         switch action {
         case let .load(slot): load(slot)
         case let .loadChangedContent(slot): load(slot, acceptingChangedContent: true)
+        case let .delete(slot): deleteSave(slot: slot)
         case .back: loadPage = nil
         default: break
         }

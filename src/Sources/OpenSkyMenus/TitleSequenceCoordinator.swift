@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyFormatsSWF
 public import OpenSkyMenusInterface
+public import OpenSkyRenderCore
 public import OpenSkyRendering
 
 /// The measured contract of `titles.swf`: its first frame stops the clips `sequence1` to
@@ -21,6 +22,11 @@ public final class TitleSequenceCoordinator {
     /// The clip asked for last, such as "sequence2".
     public private(set) var lastSequence: String?
     public let overlay: MenuMovieOverlay
+    /// The interface's own frame time: smoothed as the world's, and it never stands still
+    /// for a menu. It counts from the session's start, so the history holds real frames.
+    public var frameClock = FrameSimClock(
+        maxDelta: FrameSimClock.simulationFrameCap, smoothing: FrameTimeSmoothing()
+    )
     /// A clip asked for before the movie loaded, played once it is up.
     private var pendingClip: String?
 
@@ -64,6 +70,6 @@ public final class TitleSequenceCoordinator {
     }
 
     public func tick(now: Double) {
-        overlay.tick(now: now)
+        overlay.advance(by: Double(frameClock.advance(to: now, paused: false)))
     }
 }

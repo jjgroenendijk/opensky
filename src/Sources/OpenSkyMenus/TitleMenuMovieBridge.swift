@@ -106,9 +106,23 @@ nonisolated public enum TitleMenuMovieBridge: Sendable {
         runtime.focus(runtime.node(atPath: listPath, from: runtime.root))
     }
 
+    /// The key and its ASCII value that delete a save in the Load list.
+    static let deleteKey = (code: 88, ascii: 120)
+
     @discardableResult
     public static func handle(_ event: MenuInputEvent, runtime: SWFMovieRuntime) -> Bool {
         guard let key = event.swfKey else { return false }
+        return press(key, runtime: runtime)
+    }
+
+    /// A key for the title movie, whose Load list also takes X for Delete.
+    @discardableResult
+    static func handleTitle(_ event: MenuInputEvent, runtime: SWFMovieRuntime) -> Bool {
+        event == .button(.xButton)
+            ? press(deleteKey, runtime: runtime) : handle(event, runtime: runtime)
+    }
+
+    private static func press(_ key: (code: Int, ascii: Int), runtime: SWFMovieRuntime) -> Bool {
         let down = runtime.handle(.keyDown(code: key.code, ascii: key.ascii))
         let up = runtime.handle(.keyUp(code: key.code))
         return down || up

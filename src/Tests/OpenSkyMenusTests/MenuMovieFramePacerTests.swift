@@ -27,4 +27,13 @@ struct MenuMovieFramePacerTests {
         _ = pacer.ticks(at: 0, frameRate: 24, maximumInterval: 1.0 / 24)
         #expect(pacer.ticks(at: 5, frameRate: 24, maximumInterval: 1.0 / 24) == 1)
     }
+
+    /// A clock that caps its own frame time sends all of its frames: 1/8 s at 64 is 8.
+    @Test func aCappedClockLosesNoFrames() {
+        var pacer = MenuMovieFramePacer()
+        #expect(pacer.ticks(after: 0.125, frameRate: 64) == 8)
+        #expect(pacer.ticks(after: 0.0078125, frameRate: 64) == 0)
+        #expect(pacer.ticks(after: 0.0078125, frameRate: 64) == 1)
+        #expect(pacer.ticks(after: 0.5, frameRate: 0) == 15)
+    }
 }
