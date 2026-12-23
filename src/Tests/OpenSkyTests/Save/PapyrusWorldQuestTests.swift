@@ -64,7 +64,7 @@ struct PapyrusWorldQuestTests {
         let scripts = session.bridge.questScripts
         let key = PapyrusQuestFixture.questKey
 
-        #expect(try scripts.requestQuestStart(for: key, stage: nil, objective: nil) == .queued)
+        #expect(try scripts.requestQuestStart(for: key, stage: nil) == .queued)
         #expect(try scripts.questState(for: key).reportsStopped)
         // A stop before the quest runs leaves the request in the queue.
         try scripts.stopQuest(for: key)
@@ -77,7 +77,7 @@ struct PapyrusWorldQuestTests {
         PapyrusWorldFixture.drain(session.world)
         #expect(try scripts.questState(for: key).reportsRunning)
         #expect(session.dispatch.notes.filter { $0 == "quest.oninit" }.count == 1)
-        #expect(try scripts.requestQuestStart(for: key, stage: nil, objective: nil)
+        #expect(try scripts.requestQuestStart(for: key, stage: nil)
             == .answered(true))
     }
 
@@ -128,7 +128,7 @@ struct PapyrusWorldQuestTests {
         let quest = PapyrusQuestFixture.questFormID
 
         #expect(session.bridge.queueStoryStartEvent(
-            quest: quest, event: StoryEventData(event: "LOCK")
+            quest: quest, event: StoryEventData(event: "QSTR")
         ) == 0)
         #expect(session.bridge.queueStoryStartEvent(
             quest: quest, event: StoryEventData(event: "SCPT")
@@ -229,29 +229,32 @@ struct PapyrusWorldQuestTests {
         ))
     }
 
-    /// `Stop` retires the quest's instances after the step, with their queued events and
-    /// their `OnInit`-fired marks, so a later `Start` runs `OnInit` on fresh ones.
-    @Test func stopRetiresTheInstancesAndStartBringsThemBack() throws {
+    /// `Stop` ends the timers and events of the quest's scripts but keeps the instances. A
+    /// later `Start` resets them and runs `OnInit` again.
+    @Test func stopKeepsTheInstancesAndStartResetsThem() throws {
         let session = try PapyrusQuestFixture.session(quest: PapyrusQuestFixture.quest())
         PapyrusWorldFixture.drain(session.world)
         #expect(session.dispatch.notes.filter { $0 == "quest.oninit" }.count == 1)
 
+        let key = PapyrusQuestFixture.instanceKey(PapyrusQuestFixture.questScript)
+        let handle = try #require(session.world.instancesByKey[key])
+        session.world.registerUpdateTimer(handle: handle, slot: .realRepeating, interval: 1)
+        try #require(session.world.runtime.instance(for: handle)).activeState = "busy"
+
         try session.bridge.stopQuest(for: PapyrusQuestFixture.questKey)
-        #expect(session.world.questInstanceKeys.count == 2)
         PapyrusWorldFixture.drain(session.world)
-        #expect(session.world.questInstanceKeys.isEmpty)
-        #expect(session.world.instancesByKey.isEmpty)
-        #expect(session.world.persistentKeys.isEmpty)
+        #expect(session.world.instancesByKey[key] == handle)
+        #expect(session.world.updateTimers.pendingCount == 0)
 
         try session.bridge.questScripts.startQuest(for: PapyrusQuestFixture.questKey)
         PapyrusWorldFixture.drain(session.world)
         #expect(session.world.questInstanceKeys.count == 2)
         #expect(session.dispatch.notes.filter { $0 == "quest.oninit" }.count == 2)
+        #expect(session.world.runtime.instance(for: handle)?.activeState.isEmpty == true)
     }
 
-    /// A shut-down stage stops the quest and deliberately keeps its instances,
-    /// so the fragment that stage queued still runs. Only `Stop` retires them.
-    @Test func shutDownStageKeepsInstancesSoItsFragmentStillRuns() throws {
+    /// `SetStage` on a shut-down stage only runs the stage; the quest goes on.
+    @Test func settingAShutDownStageRunsItsFragmentAndStopsNothing() throws {
         let quest = try PapyrusQuestFixture.quest(fragments: [
             QuestFixture.Fragment(
                 stage: PapyrusQuestFixture.shutDownStage,
@@ -271,12 +274,12 @@ struct PapyrusWorldQuestTests {
             PapyrusQuestFixture.shutDownStage, for: PapyrusQuestFixture.questKey
         )
         PapyrusWorldFixture.drain(session.world)
-        #expect(try !PapyrusQuestFixture.state(session).isRunning)
+        #expect(try PapyrusQuestFixture.state(session).isRunning)
         #expect(Array(session.dispatch.notes.suffix(1)) == ["fragment.shutdown"])
     }
 
-    /// A quest is not attached to any cell, so no cell detach can reach it —
-    /// including the world-space transition that retires everything else.
+    /// A quest is not attached to any cell, so no cell detach can reach it. The scripts
+    /// of the cell's references stay too.
     @Test func questInstancesSurviveCellDetach() throws {
         let entry = try PapyrusWorldFixture.referenceEntry(
             objectID: 0x0000_0AAA,
@@ -293,7 +296,7 @@ struct PapyrusWorldQuestTests {
         #expect(session.world.instancesByKey.count == 3)
 
         session.world.detach(cell: PapyrusWorldFixture.cell)
-        #expect(session.world.instancesByKey.count == 2)
+        #expect(session.world.instancesByKey.count == 3)
         #expect(session.world.questInstanceKeys.count == 2)
     }
 }

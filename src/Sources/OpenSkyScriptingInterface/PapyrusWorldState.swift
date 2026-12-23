@@ -76,6 +76,8 @@ nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
     /// Script-driven activation depth: 1 for a player use, +1 per nested
     /// `Activate`, capped by `PapyrusWorldRuntime.maximumActivationDepth`.
     public let activationDepth: Int
+    /// Names one queued quest fragment, so a `SetStage` waits for its own fragments only.
+    public var fragmentTicket: UInt64?
 
     public init(
         target: PapyrusInstanceKey,

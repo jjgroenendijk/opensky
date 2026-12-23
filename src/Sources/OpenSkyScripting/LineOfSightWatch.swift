@@ -59,6 +59,10 @@ nonisolated public struct LineOfSightWatch: Equatable, Sendable {
         }
     }
 
+    mutating func unregisterAll(_ instance: PapyrusInstanceKey) {
+        entries[instance] = nil
+    }
+
     /// Checks every pair once, in a fixed order. A pair `sees` cannot answer keeps its
     /// state. Instances `isLive` rejects lose their registrations.
     public mutating func step(

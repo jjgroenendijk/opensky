@@ -20,6 +20,7 @@ extension PapyrusNativeFunctions.QuestNatives {
         installQuestStages(into: &registry)
         installQuestObjectives(into: &registry)
         installQuestObjectiveReads(into: &registry)
+        installQuestAliasesAndTracking(into: &registry)
         // `bool UpdateCurrentInstanceGlobal(GlobalVariable)` refreshes the quest's own
         // copy of a text global (docs/skyrim/ui/journal.md#text-replacement).
         registerMutation(&registry, ["UpdateCurrentInstanceGlobal"]) { call, world, key in
@@ -72,6 +73,10 @@ extension PapyrusNativeFunctions.QuestNatives {
             try world.roles.quests.stopQuest(for: key)
             return .returned(.none)
         }
+        registerMutation(&registry, ["Reset"]) { _, world, key in
+            try world.roles.quests.resetQuest(for: key)
+            return .returned(.none)
+        }
         registerMutation(&registry, ["CompleteQuest"]) { _, world, key in
             try world.roles.quests.completeQuest(for: key)
             return .returned(.none)
@@ -89,8 +94,14 @@ extension PapyrusNativeFunctions.QuestNatives {
             if let waiting = try queuedStart(call, world, key, stage: stage) {
                 return waiting
             }
+            guard let scripts = (world as? PapyrusWorldStateBridge)?.world else {
+                return try .returned(.boolean(world.roles.quests.setQuestStage(stage, for: key)))
+            }
+            let first = scripts.nextFragmentTicket
             let set = try world.roles.quests.setQuestStage(stage, for: key)
-            return latent(.boolean(set), quest: key, world: world)
+            return scripts.questRuns.awaitQuestFragments(
+                of: key, tickets: first ..< scripts.nextFragmentTicket, answering: .boolean(set)
+            )
         }
     }
 
@@ -125,14 +136,27 @@ extension PapyrusNativeFunctions.QuestNatives {
         attempt { try world.roles.quests.questState(for: key).isRunning } ?? false
     }
 
-    /// The answer once the fragments the call queued have run.
-    private static func latent(
-        _ value: PapyrusValue, quest: ReferenceKey, world: any PapyrusWorldBridge
-    ) -> PapyrusNativeResult {
-        guard let runtime = (world as? PapyrusWorldStateBridge)?.world else {
-            return .returned(value)
+    /// `Alias GetAlias(int)`, `SetActive(bool abActive = true)`, and `bool IsActive()`.
+    /// An empty alias has an object too; an unknown number gives `None`.
+    private static func installQuestAliasesAndTracking(
+        into registry: inout PapyrusNativeRegistry
+    ) {
+        registerMutation(&registry, ["GetAlias"]) { call, world, key in
+            guard
+                let scripts = (world as? PapyrusWorldStateBridge)?.world,
+                let aliasID = integer(call, at: 0).flatMap(UInt32.init(exactly:)),
+                try world.roles.quests.questHasAlias(aliasID, on: key)
+            else { return .returned(.none) }
+            let slot = PapyrusAliasSlot(quest: key, aliasID: aliasID)
+            return .returned(.object(scripts.questRuns.aliasSlotHandle(slot)))
         }
-        return runtime.questRuns.awaitQuestFragments(of: quest, answering: value)
+        registerMutation(&registry, ["SetActive"]) { call, world, key in
+            try world.roles.quests.setQuestTracked(flag(call, at: 0), for: key)
+            return .returned(.none)
+        }
+        registerMutation(&registry, ["IsActive"]) { _, world, key in
+            try .returned(.boolean(world.roles.quests.isQuestTracked(key)))
+        }
     }
 
     /// `SetObjectiveDisplayed(int aiObjective, bool abDisplayed = true, bool

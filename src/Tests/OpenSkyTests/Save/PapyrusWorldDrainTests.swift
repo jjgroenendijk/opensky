@@ -10,7 +10,8 @@ import Testing
 
 @MainActor
 struct PapyrusWorldDrainTests {
-    @Test func stoppingTheQuestMidDrainDropsItsLaterFragments() throws {
+    /// A stop ends only when all pending fragments have finished.
+    @Test func stoppingTheQuestMidDrainStillRunsItsLaterFragments() throws {
         let stage = PapyrusQuestFixture.fragmentStage
         let script = PapyrusQuestFixture.fragmentScript
         let quest = try PapyrusQuestFixture.quest(fragments: [
@@ -34,7 +35,7 @@ struct PapyrusWorldDrainTests {
         }
         try session.bridge.setQuestStage(stage, for: PapyrusQuestFixture.questKey)
         PapyrusWorldFixture.drain(session.world)
-        #expect(!session.dispatch.notes.contains("after"))
+        #expect(session.dispatch.notes.contains("after"))
         #expect(session.world.eventQueue.isEmpty)
     }
 }

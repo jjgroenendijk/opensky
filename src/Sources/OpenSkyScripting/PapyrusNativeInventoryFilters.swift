@@ -49,12 +49,7 @@ extension PapyrusNativeFunctions.InventoryFiltersNatives {
                 "RemoveAllInventoryEventFilters",
                 into: &registry
             ) { _, bridge, key in
-                let prefix = PapyrusWorldStateBridge.InventoryEvents.inventoryFilterPrefix(key)
-                bridge.updateScriptedState(of: key.reference) { state in
-                    for name in state.forms.keys where name.hasPrefix(prefix) {
-                        state.setForm(name, nil)
-                    }
-                }
+                bridge.inventoryEvents.removeInventoryFilters(of: key)
                 return true
             }
         }
@@ -101,6 +96,20 @@ extension PapyrusNativeFunctions.InventoryFiltersNatives {
 }
 
 extension PapyrusWorldStateBridge.InventoryEvents {
+    /// `RemoveAllInventoryEventFilters()` for one script.
+    func removeInventoryFilters(of key: PapyrusInstanceKey) {
+        let prefix = Self.inventoryFilterPrefix(key)
+        guard
+            bridge.scriptedState(of: key.reference).forms.keys
+                .contains(where: { $0.hasPrefix(prefix) })
+        else { return }
+        bridge.updateScriptedState(of: key.reference) { state in
+            for name in state.forms.keys where name.hasPrefix(prefix) {
+                state.setForm(name, nil)
+            }
+        }
+    }
+
     static func inventoryFilterPrefix(_ key: PapyrusInstanceKey) -> String {
         "inventoryfilter:\(key.scriptName):"
     }

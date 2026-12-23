@@ -24,16 +24,16 @@ work unchanged.
 
 A quest's scripts are its `VMAD` primary list plus the generated fragment script the `VMAD` tail
 names (`QF_<editorID>_<formID>`). Shipped data usually lists that script in both places, and the two
-collapse onto one instance. `OnInit` is queued for each new instance and fires once ever.
+collapse onto one instance. `OnInit` is queued for each new instance and after each reset.
 `OnCellAttach` and `OnLoad` are never queued, because neither means anything for an object in no
 cell.
 
 Which quests get instances is the quest state's answer. Running quests are attached at wire-up: the
-start-game-enabled quests, or whatever a save recorded. `Start` and `Stop` keep the set current.
-`Stop` is the only thing that retires a quest's instances, and it clears their fired `OnInit` marks,
-so a later `Start` runs `OnInit` on fresh instances instead of resuming half a script.
+start-game-enabled quests, or whatever a save recorded. A start attaches the scripts of its quest.
+A stop keeps the instances and their variables, and ends their registrations and timers. The next
+start resets the instances, so `OnInit` runs again. A "Run Once" quest is not reset.
 
- OpenSky attaches a stopped quest's scripts when a script
+OpenSky attaches a stopped quest's scripts when a script
 first casts the quest to one of its script types. Hearthfire's adoption script reads the
 `HousePurchase` quest this way before the player owns a house.
 
@@ -42,7 +42,8 @@ first casts the quest to one of its script types. Hearthfire's adoption script r
 `IsRunning`, `IsCompleted`, `GetCurrentStageID`, `IsStageDone`, `Start`, `Stop`, `CompleteQuest`,
 `SetCurrentStageID`, `SetObjectiveDisplayed`, `SetObjectiveCompleted`, `SetObjectiveFailed`,
 `IsObjectiveDisplayed`, `IsObjectiveCompleted`, `IsObjectiveFailed`, `CompleteAllObjectives`,
-`FailAllObjectives`, and `IsStopped` are registered, plus `GetStage`, `GetStageDone`, and
+`FailAllObjectives`, `IsStarting`, `IsStopping`, `IsStopped`, `Reset`, `GetAlias`, `SetActive`, and
+`IsActive` are registered, plus `GetStage`, `GetStageDone`, and
 `SetStage`, the wrapper names shipped `Quest.psc` declares around three of them. Each makes one call
 into the quest runtime, so the stage and objective rules live in one place.
 
@@ -51,7 +52,9 @@ no journal row, so leaving it out changes nothing the player sees. `FailAllObjec
 shown objective, completed ones too: "This will also flag completed objectives as failed"
 ([FailAllObjectives - Quest](https://ck.uesp.net/wiki/FailAllObjectives_-_Quest)).
 
-`IsStopped` is true whenever the quest is not running, because a stop finishes at once in OpenSky.
+A start and a stop are requests to the quest runtime, which moves them on in later frames. `Start`
+and `SetCurrentStageID` park the calling script until the start has an answer. `SetCurrentStageID`
+then waits for the fragments its own stage queued, and for no other fragment of the quest.
 
 A refused change becomes a native failure, and the call returns its declared default. For
 `SetStage` that is false, which matches the documented "returns false and the stage is unchanged".
@@ -116,7 +119,7 @@ Alias script sections become instances when the quest attaches. Unlike other que
 keyed by the filled reference, not by the quest. A `ReferenceAlias` script runs on the reference in
 its alias, so this gives it the same `Self` and the same handle as the reference's own scripts. It
 also stops two aliases with the same script name from sharing one instance. The runtime remembers
-which quest owns which alias instances, so `Stop` retires exactly its own.
+which quest owns which alias instances, so a stop releases exactly its own.
 
 An empty alias gets no instance. An alias script section naming another quest is skipped, because
 filling that alias needs the other quest's table. A save restores the fills with the world state,

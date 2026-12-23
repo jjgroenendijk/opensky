@@ -230,11 +230,10 @@ struct QuestAcceptanceTests {
         #expect(chain.session.worldState.snapshot() == before)
     }
 
-    /// A stopped quest keeps what it reached and loses its aliases and its
-    /// scripts, and it leaves the journal's active page because it is no longer
-    /// running.
-    @Test("stopping the quest retires its scripts and clears its aliases")
-    func stoppingRetiresTheScriptsAndClearsTheAliases() throws {
+    /// A stopped quest keeps what it reached and its scripts, and loses its aliases.
+    /// The journal still lists it as open.
+    @Test("stopping the quest keeps its scripts and clears its aliases")
+    func stoppingKeepsTheScriptsAndClearsTheAliases() throws {
         let chain = try Chain()
         try chain.startQuest()
         chain.attachCell()
@@ -246,9 +245,10 @@ struct QuestAcceptanceTests {
         #expect(!state.isRunning)
         #expect(state.stagesReached == [Chain.leverStage])
         #expect(try chain.runtime.aliasState(of: Chain.questFormID).isEmpty)
-        #expect(chain.session.world.questInstanceKeys.isEmpty)
-        #expect(chain.session.world.questRuns.questAliasInstanceCount == 0)
-        #expect(try JournalMenuModel.build(runtime: chain.runtime, strings: nil).isEmpty)
+        #expect(chain.session.world.questInstanceKeys.count == 2)
+        let journal = try JournalMenuModel.build(runtime: chain.runtime, strings: nil)
+        #expect(journal.active.map(\.formID) == [Chain.questFormID])
+        #expect(journal.completed.isEmpty)
     }
 
     // MARK: - Helpers
