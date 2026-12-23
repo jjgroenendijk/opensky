@@ -61,8 +61,8 @@ struct NPCAIAcceptanceBudgetTests {
     @Test
     func aWorldWithoutInventoriesSwapsNoWeapon() throws {
         let chain = try NPCAIAcceptanceChain()
-        #expect(chain.combatCarriedWeapons(of: .player).isEmpty)
-        #expect(!chain.equipCombatWeapon(FormID(0x500), on: .player))
+        #expect(chain.combatEquipment(of: .player) == CombatEquipmentFacts())
+        #expect(!chain.holdCombatSet(CombatHeldSet(right: FormID(0x500)), on: .player))
     }
 
     // MARK: - Fixed-step bounds

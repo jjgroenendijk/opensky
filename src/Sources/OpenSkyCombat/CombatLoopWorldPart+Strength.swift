@@ -45,8 +45,8 @@ extension CombatLoopWorldPart {
             return CombatStrengthFacts(
                 attackFigures: weapons + spells,
                 unarmedDamage: values?(ActorValueIndex.unarmedDamage) ?? 0,
-                inventoryBest: key == .player ? nil : reads.carriedWeapons(of: key)
-                    .map { weaponFigure($0.profile, of: key) }.max(),
+                inventoryBest: key == .player ? nil : CombatEquipmentReads(owner: owner)
+                    .facts(of: key).weapons.map { weaponFigure($0.profile, of: key) }.max(),
                 armourRating: rating,
                 armourPieces: pieces.count { $0.type != .clothing },
                 health: health.current

@@ -43,54 +43,64 @@ struct CombatWeaponChoiceTests {
     @Test func aBowCountsAFifthOfItsSpeedAndAMarkedWeaponScoresNothing() {
         let style = Self.missileStyle
         let weapons = Self.carried()
-        #expect(abs(CombatWeaponChoice.baseScore(weapons[0], style: style) - 4.316) < 0.001)
-        #expect(abs(CombatWeaponChoice.baseScore(weapons[1], style: style) - 4.48) < 0.001)
+        #expect(abs(CombatEquipmentList.score(of: weapons[0], style: style) - 4.316) < 0.001)
+        #expect(abs(CombatEquipmentList.score(of: weapons[1], style: style) - 4.48) < 0.001)
         let kept = CombatCarriedWeapon(
             item: Self.dagger, profile: weapons[0].profile,
             flags: [.notUsedInNormalCombat, .boundWeapon], isEquipped: false
         )
-        #expect(CombatWeaponChoice.baseScore(kept, style: style) == 0)
+        #expect(CombatEquipmentList.score(of: kept, style: style) == 0)
         let bound = CombatCarriedWeapon(
             item: Self.dagger, profile: weapons[0].profile, flags: .boundWeapon, isEquipped: false
         )
-        #expect(CombatWeaponChoice.baseScore(bound, style: style) > 100_000)
+        #expect(CombatEquipmentList.score(of: bound, style: style) > 100_000)
     }
 
-    @Test func theRangeTermsPickTheDaggerCloseAndTheBowFar() {
-        let melee = CombatWeaponOption(
-            item: Self.dagger, score: 7, minimum: 0, maximum: 400, isEquipped: true
-        )
-        let ranged = CombatWeaponOption(
-            item: Self.bow, score: 1.3, minimum: 256, maximum: 4096, isEquipped: false
-        )
-        // Close: the bow is too close and keeps a tenth; the held dagger gains 0.1.
-        #expect(abs(CombatWeaponChoice.score(ranged, distance: 150, radii: 40) - 0.13) < 0.001)
-        #expect(CombatWeaponChoice.score(melee, distance: 150, radii: 40) == 7.1)
-        #expect(CombatWeaponChoice.best([melee, ranged], distance: 150, radii: 40)?.item
-            == Self.dagger)
-        // Far: both double; the dagger is out of reach even with its held slack.
-        let far = CombatWeaponChoice.score(melee, distance: 2000, radii: 40)
-        #expect(abs(far - (14 * 0.1 * 440 / 2000 + 0.1)) < 0.001)
-        #expect(CombatWeaponChoice.score(ranged, distance: 2000, radii: 40) == 2.6)
-        #expect(CombatWeaponChoice.best([melee, ranged], distance: 2000, radii: 40)?.item
-            == Self.bow)
-        // The held weapon keeps its reach 384 units longer.
-        #expect(CombatWeaponChoice.score(melee, distance: 800, radii: 40) == 7.1)
-    }
-
-    @Test func theClockChoosesAtOnceThenEverySecondAndHoldsAChoiceFiveSeconds() {
+    @Test func theClockChoosesAtOnceThenEverySecondAndHoldsAChangedHandFiveSeconds() {
         var clock = CombatWeaponClock()
-        var due: [Bool] = []
-        let steps: [(Float, Bool)] = [
-            (0.1, false), (0.5, false), (0.5, true), (1, false), (3.5, false), (1, false)
-        ]
-        for (seconds, chosen) in steps {
-            due.append(clock.advance(by: seconds))
-            if chosen {
-                clock.held = 0
-            }
-        }
-        #expect(due == [true, false, true, false, false, true])
+        #expect(clock.advance(by: 0.1))
+        #expect(clock.freeHands == .bothHands)
+        clock.noteChange(of: .leftHand)
+        #expect(!clock.advance(by: 0.5))
+        #expect(clock.freeHands == .rightHand)
+        clock.noteChange(of: .rightHand)
+        #expect(clock.advance(by: 0.5))
+        #expect(clock.freeHands.isEmpty)
+        #expect(clock.advance(by: 4))
+        #expect(clock.freeHands.isEmpty)
+        #expect(clock.advance(by: 1))
+        #expect(clock.freeHands == .bothHands)
+    }
+
+    /// A shield joins the sword in the first choice; the bow later takes both hands.
+    @Test func aSwordsmanTakesItsShieldInTheOtherHand() {
+        let (runtime, world) = Fixture.session()
+        let sword = CombatCarriedWeapon(
+            item: Self.dagger,
+            profile: MeleeWeaponProfile(damage: 7, reach: 1, speed: 1, handType: .sword),
+            flags: [], isEquipped: true
+        )
+        let shield = FormID(0x1003)
+        var facts = CombatEquipmentFacts(
+            weapons: [sword],
+            shields: [CombatCarriedShield(item: shield, armourRating: 2000, isEquipped: false)]
+        )
+        facts.blockSkill = 15
+        world.equipment[Fixture.opponent] = facts
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 3)
+        #expect(world.heldSets == [CombatHeldSet(right: Self.dagger, left: shield)])
+    }
+
+    /// A world that refuses the change is asked again only after the hold time.
+    @Test func aRefusedChangeWaitsForTheHoldTime() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(2000, 0, 0))
+        world.styles[Fixture.opponent] = Self.missileStyle
+        world.carriedWeapons[Fixture.opponent] = Self.carried()
+        world.refusesHeldSets = true
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 4)
+        #expect(world.heldSets.count == 1)
     }
 
     /// Far from the start, the bow is equipped before the first draw.

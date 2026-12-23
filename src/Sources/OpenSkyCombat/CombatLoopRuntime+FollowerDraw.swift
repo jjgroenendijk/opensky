@@ -35,14 +35,14 @@ extension CombatLoopRuntime.WeaponReadiness {
     func equipBestWeapon(
         of key: ReferenceKey, replacing: Bool = false, world: any CombatLoopWorld
     ) {
-        let carried = world.combatCarriedWeapons(of: key)
-        guard replacing || !carried.contains(where: \.isEquipped) else { return }
+        let facts = world.combatEquipment(of: key)
+        guard replacing || !facts.weapons.contains(where: \.isEquipped) else { return }
         let style = owner.styleTuning(of: key) ?? .neutral
-        let best = carried
-            .map { ($0, CombatWeaponChoice.baseScore($0, style: style)) }
+        let best = facts.weapons
+            .map { ($0, CombatEquipmentList.score(of: $0, style: style)) }
             .max { ($0.1, $0.0.value) < ($1.1, $1.0.value) }
         if let (weapon, score) = best, score > 0 {
-            _ = world.equipCombatWeapon(weapon.item, on: key)
+            _ = world.holdCombatSet(CombatHeldSet(held: facts).taking(weapon), on: key)
         }
     }
 }

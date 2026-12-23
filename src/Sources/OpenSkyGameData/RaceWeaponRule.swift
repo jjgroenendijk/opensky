@@ -75,16 +75,25 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
 
     /// Whether the combat AI may list `item` as a weapon.
     public func allows(_ item: EquippableItem) -> Bool {
-        guard item.isWeapon else { return true }
+        !item.isWeapon || allows(type: item.animationType, hands: item.occupancy.hands)
+    }
+
+    /// Whether the race allows a weapon of `type` that takes `occupied`.
+    public func allows(type: Weapon.AnimationType?, hands occupied: HandSlots) -> Bool {
         if
-            let equipmentTypes, let type = item.animationType,
+            let equipmentTypes, let type,
             equipmentTypes & (1 << Self.equipmentBit(of: type)) == 0
         {
             return false
         }
-        if let hands, !item.occupancy.hands.isSubset(of: hands) {
-            return false
-        }
-        return true
+        return hands.map(occupied.isSubset) ?? true
+    }
+
+    /// `VNAM` bits 1 to 6, the melee weapon types.
+    private static let meleeTypes: UInt32 = 0x7E
+
+    /// Whether the race may hold any melee weapon.
+    public var allowsMelee: Bool {
+        equipmentTypes.map { $0 & Self.meleeTypes != 0 } ?? true
     }
 }

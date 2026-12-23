@@ -140,6 +140,12 @@ nonisolated public struct CombatEquipmentEntry: Equatable, Sendable {
         isEquipped = false
     }
 
+    func reaching(_ reach: Float) -> Self {
+        var entry = self
+        entry.range = .melee(reach: reach)
+        return entry
+    }
+
     /// The left copy of a melee weapon scores this much less, so the right hand wins.
     static let leftMeleePenalty: Float = 0.01
 

@@ -32,7 +32,7 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
 
     /// The longest shot it takes, the closest it wants the target, and where it stands.
     let longest: Float
-    let minimum: Float
+    var minimum: Float
     let preferred: Float
     /// The style's offensive multiplier.
     let offense: Float
@@ -52,6 +52,11 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
         preferred = Self.preferredDistance(style: style) + reach
         offense = style.offensiveMultiplier.isFinite ? max(0, style.offensiveMultiplier) : 0
         self.radius = reach
+    }
+
+    /// How far a shot of `speed` flies under `gravity` before it falls back to its height.
+    static func ballisticRange(speed: Float, gravity: Float) -> Float {
+        gravity > 0 && speed.isFinite ? speed * speed / gravity : .infinity
     }
 
     /// From the defensive less the offensive multiplier: -1 stands at the minimum of the

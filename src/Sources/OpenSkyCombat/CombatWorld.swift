@@ -96,8 +96,12 @@ public protocol CombatGearReads {
     /// Adds `count` of `item` to `key`'s inventory. False where it holds none.
     @discardableResult
     func addItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool
-    /// Equips the weapon `item` that `key` carries. False when it could not.
-    func equipWeapon(_ item: FormID, on key: ReferenceKey) -> Bool
+    /// How many of `item` `key` carries.
+    func itemCount(_ item: FormID, of key: ReferenceKey) -> Int
+    /// Which weapons `key`'s race and combat style let its combat AI hold.
+    func weaponRule(of key: ReferenceKey) -> RaceWeaponRule
+    /// Gives both of `key`'s hands what `set` names. False when it could not.
+    func hold(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool
 }
 
 /// What `CombatCoordinator` reads from the running world. The hit, skill,
@@ -355,7 +359,15 @@ extension CombatGearReads {
         []
     }
 
-    public func equipWeapon(_: FormID, on _: ReferenceKey) -> Bool {
+    public func itemCount(_ item: FormID, of key: ReferenceKey) -> Int {
+        carriedItems(of: key).contains(item) ? 1 : 0
+    }
+
+    public func weaponRule(of _: ReferenceKey) -> RaceWeaponRule {
+        .any
+    }
+
+    public func hold(_: CombatHeldSet, on _: ReferenceKey) -> Bool {
         false
     }
 

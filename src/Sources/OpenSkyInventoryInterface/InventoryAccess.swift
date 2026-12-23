@@ -97,6 +97,12 @@ public protocol EquipmentAccess {
     @discardableResult
     func equip(_ item: FormID, on holder: InventoryHolder) throws -> EquipmentChange
 
+    /// Equips `item` into `hand`. Only a one-handed weapon goes to the left hand.
+    @discardableResult
+    func equip(
+        _ item: FormID, on holder: InventoryHolder, hand: HandSlots
+    ) throws -> EquipmentChange
+
     /// Unequips `item` on `holder`. Returns true when the stored state changed.
     @discardableResult
     func unequip(_ item: FormID, on holder: InventoryHolder) -> Bool
