@@ -63,7 +63,7 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 | `0x200` | Continue if the player is near | Acts only together with `0x1`; see below |
 | `0x400` | Once per day | Not picked again on the game day it ran |
 | `0x2000` | Use preferred speed | The speed byte applies |
-| `0x20000` | Always sneak | The actor sneaks while it is not in combat, and stands up when the package ends |
+| `0x20000` | Always sneak | The actor sneaks while it is not in combat, and stands up when the package ends. A script's [`StartSneaking`](../scripting/papyrus-actor-natives.md#startsneaking) is undone at the next update |
 | `0x40000` | Allow swimming | Out of combat, an actor that can walk and swim enters water only with it ([navigation](../ai/navigation.md#search)) |
 | `0x100000` | Ignore combat | A combat package does not replace this one |
 | `0x200000` | Weapons unequipped | The actor puts its weapon away |

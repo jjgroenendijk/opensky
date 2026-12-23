@@ -28,6 +28,12 @@ The game keeps the pose of each bone of a corpse: it captures each body's pose f
 in the same form as a placed reference's `XRGD` ([placed
 references](../formats/placed-references.md)).
 
+A death has two moments. At "dying" the kill happens and the body can be looted. "Dead" comes when a
+timer ends, the longer of 2.0 s and the death clip ([dying and
+dead](../scripting/papyrus-actor-natives.md#dying-and-dead)). The timer does not start the ragdoll.
+With no death animation the ragdoll starts at the kill. With one, the animation most likely starts
+it. An actor far from the player goes straight to dead.
+
 ## Looting a corpse
 
 A living actor gets the [Talk prompt](../world/interaction.md#prompt-of-an-actor); a dead one gets

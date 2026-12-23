@@ -20,8 +20,8 @@ The CK wiki puts a summoned or reanimated actor "under the caster's control".
 
 ## NPC foes
 
-The game checks detection every 1 to 2 seconds per
-actor ([detection](../ai/detection-schedule.md#who-runs-detection-in-the-game)). Each High-level actor
+The game checks detection every 1 to 2 seconds per actor
+([detection](../ai/detection-schedule.md#who-runs-detection-in-the-game)). Each High-level actor
 runs its own detection pass. The game waits 2.5 to 5 seconds in a
 [complex scene](../ai/detection-schedule.md#complex-scenes). A loaded marker object makes a scene
 complex, and not the number of actors.
@@ -40,6 +40,8 @@ actor gets on the list in four ways:
 3. Joining: an actor that joins an ally's fight shares the group's whole list, with targets it
    never noticed.
 4. A direct start of combat, by a script, a crime, an alarm, or a warning that turns into an attack.
+   A script's [`StartCombat`](../scripting/papyrus-actor-natives.md#startcombat) is refused against
+   a friend or an ally, unless one side is frenzied.
 
 Being hostile alone puts nobody on the list. For example, a bandit is hostile to the player but has
 not noticed the player. A guard attacks the bandit. The bandit fights the guard, and the player is
@@ -62,7 +64,8 @@ not Frenzied. The player's blows on friends and allies go through the
 An actor that starts combat with another one, without a hit, puts only that one on its own list. The
 other is not alerted, and adds the attacker by one of the four ways.
 
-A target leaves the list by the rules of
+A target on the list is not tested again for hostility, so two neutral NPCs that a script sends
+against each other fight on. A target leaves the list by the rules of
 [keeping a combat target](../ai/detection.md#keeping-a-combat-target).
 
 ## Which target an actor chooses
@@ -121,8 +124,8 @@ tie:
 - A target that a dragon's rider orders beats the score until it leaves the list.
 
 For example, the current target stands at 1024 units and has 1000 + 100 + 100 + 100 + 500 = 1800
-points. A new one of the same kind at 256 units has 1000 + 100 + 100 + 875 = 2075. Both are in sight.
-The actor changes its target at the next choice.
+points. A new one of the same kind at 256 units has 1000 + 100 + 100 + 875 = 2075. Both are in
+sight. The actor changes its target at the next choice.
 
 ## Who an assisting actor fights
 
@@ -160,7 +163,8 @@ An actor gets the mark of having started a fight when it starts fighting while i
 - It attacks the player while hostile to the player by its own Aggression and reaction. Fighting
   the player for the player's crimes gives no mark.
 - It joins a fight on a side whose first fighter has the mark: it takes that fighter's mark.
-- A script starts its fight, and it is not a guard.
+- A script starts its fight, and it is not a guard. A guard that a script sends against the player
+  gets no mark, but its crime faction counts the player as an enemy for 24 game hours.
 
 The mark goes when that actor's fight ends. A helper still helps a marked B when the helper
 already fights, or is hostile to, one of B's opponents.
