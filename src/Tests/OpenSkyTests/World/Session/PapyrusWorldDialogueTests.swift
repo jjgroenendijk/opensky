@@ -191,7 +191,15 @@ struct PapyrusWorldDialogueTests {
         #expect(choice.dispatchedFragments == ["Fragment_0", "Fragment_1"])
         #expect(choice.unrunFragmentCount == 0)
 
+        let response = try info()
+        func isEndRunning() -> Bool {
+            session.bridge.fragments.isTopicInfoFragmentRunning(
+                of: response, key: infoKey, phase: .end
+            )
+        }
+        #expect(isEndRunning(), "it waits in the queue")
         PapyrusWorldFixture.drain(session.world)
+        #expect(!isEndRunning())
         let quests = try QuestRuntime(
             store: session.worldState,
             quests: PapyrusQuestFixture.store(PapyrusQuestFixture.quest())

@@ -127,6 +127,32 @@ struct DialogueCoordinatorTests {
         #expect(runtime.hasBeenSaid(greeting))
     }
 
+    /// The begin script runs at the choice, the end script after the last part, and the menu
+    /// waits until that one is over.
+    @Test func theMenuWaitsForTheEndScript() throws {
+        let world = try world()
+        let dispatcher = RecordingDialogueDispatcher()
+        world.fragments = dispatcher
+        let store = WorldStateStore()
+        let coordinator = try coordinator(world: world, store: store)
+        let id = FormID(DialogueRuntimeFixture.ordinaryInfo)
+        _ = coordinator.begin(with: speaker)
+        _ = coordinator.choose(id, speaker: speaker)
+        #expect(dispatcher.phases == [.begin])
+        dispatcher.isRunning = true
+        #expect(coordinator.waitsForEndScript())
+        #expect(coordinator.waitsForEndScript())
+        #expect(dispatcher.phases == [.begin, .end], "it runs once")
+        dispatcher.isRunning = false
+        #expect(!coordinator.waitsForEndScript())
+        guard case .topics = coordinator.finishResponse(speaker: speaker) else {
+            Issue.record("the linked topics come after the script")
+            return
+        }
+        #expect(dispatcher.phases == [.begin, .end])
+        #expect(try #require(coordinator.runtime).saidState(of: id).saidCount == 1)
+    }
+
     /// The response's topic links become the follow-up, and the list after the
     /// line shows them.
     @Test func choosingFollowsTheTopicLinks() throws {
@@ -255,9 +281,7 @@ final class FakeDialogueWorld: DialogueWorld {
         context.using(.dialogueTests)
     }
 
-    var fragments: (any DialogueFragmentDispatching)? {
-        nil
-    }
+    var fragments: (any DialogueFragmentDispatching)?
 
     func loadStrings() -> LocalizedStrings? {
         stringLoads += 1

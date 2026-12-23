@@ -34,16 +34,16 @@ protocol DialogueMenuSpeechHost: AnyObject, SendableMetatype {
     var subtitles: any SubtitlePort { get }
 }
 
-extension DialogueMenuController {
-    /// A speaker after its menu closed.
-    struct PartedSpeaker {
-        let key: ReferenceKey
-        /// Its voice was heard since the last line ended.
-        var sounds: Bool
-        /// The parting line that waits for the end of the voice.
-        var farewell: FormID?
-    }
+/// A speaker after its menu closed.
+struct PartedSpeaker {
+    let key: ReferenceKey
+    /// Its voice was heard since the last line ended.
+    var sounds: Bool
+    /// The parting line that waits for the end of the voice.
+    var farewell: FormID?
+}
 
+extension DialogueMenuController {
     /// Part of `DialogueMenuController`, over its own narrow host.
     struct SpeechAdapter {
         unowned let owner: DialogueMenuController
@@ -58,6 +58,8 @@ extension DialogueMenuController.SpeechAdapter {
     func close(_ close: ConversationClose) {
         guard owner.isOpen else { return }
         owner.isOpen = false
+        owner.awaitsScript = false
+        let partsLeft = owner.model.line.map { $0.count - $0.index - 1 } ?? 0
         if let speaker = owner.model.speakerKey {
             game.headTracking.clearLook(.dialogue, for: speaker)
         }
@@ -68,6 +70,7 @@ extension DialogueMenuController.SpeechAdapter {
         // Its death or its unload cuts the voice; a close alone does not.
         if close == .dismissed, let speaker = owner.model.speakerKey {
             game.audio.stopSpeaking(speaker)
+            owner.dialogue.voiceCut(of: speaker, partsLeft: partsLeft)
         }
         owner.model.showTopicList()
         game.menuMode.dismiss(DialogueMenuController.identifier)
@@ -83,6 +86,9 @@ extension DialogueMenuController.SpeechAdapter {
     /// A walk-away line cuts the voice. A parting line waits for the line that still plays.
     private func sayFarewell(_ farewell: DialogueFarewell?, speaker: ReferenceKey) {
         var parted = PartedSpeaker(key: speaker, sounds: game.audio.isSpeaking(speaker))
+        if !parted.sounds || farewell?.cutsVoice == true {
+            owner.dialogue.voiceCut(of: speaker, partsLeft: 0)
+        }
         if let farewell {
             if farewell.cutsVoice || !parted.sounds {
                 game.storyWorld.say(farewell.info, speaker: speaker)
@@ -144,7 +150,34 @@ extension DialogueMenuController.SpeechAdapter {
 
     /// The last run ended or was skipped. Its voice plays on until it ends, a topic is
     /// picked, or a walk-away line cuts it (docs/opensky/dialogue/runtime.md#pacing-in-the-menu).
-    func finishResponse() {
+    /// A skipped goodbye closes at once, and its end script waits for the voice.
+    func finishResponse(skips: Bool) {
+        if
+            skips, let speaker = owner.model.speakerKey, game.audio.isSpeaking(speaker),
+            let info = owner.model.line.flatMap({ owner.dialogue.index?.info($0.info) })
+        {
+            guard !info.flags.contains(.goodbye) else { return close(.goodbye) }
+            if info.flags.contains(.invisibleContinue) {
+                game.audio.stopSpeaking(speaker)
+            }
+        }
+        owner.awaitsScript = owner.dialogue.waitsForEndScript()
+        if !owner.awaitsScript {
+            showNext()
+        }
+    }
+
+    /// Goes on once the end script is over.
+    func followEndScript() {
+        guard !owner.dialogue.waitsForEndScript() else { return }
+        owner.awaitsScript = false
+        showNext()
+        publishModel()
+        publishSubtitle()
+    }
+
+    /// The next topics, the next response, or the close, by the world after the end script.
+    private func showNext() {
         switch owner.dialogue.finishResponse(speaker: owner.model.speakerKey) {
         case let .close(close):
             self.close(close)

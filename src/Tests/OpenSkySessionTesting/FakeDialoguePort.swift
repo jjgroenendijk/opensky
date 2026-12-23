@@ -55,6 +55,9 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var dialogueModeValue: DialogueModeState?
     public var advanceDialogueModeCalls: [Double] = []
     public var advanceDialogueModeResult: [DialogueCommand] = []
+    public var waitsForEndScriptCallCount = 0
+    public var waitsForEndScriptResult = false
+    public var voiceCutCalls: [(speaker: ReferenceKey, partsLeft: Int)] = []
     public var finishResponseCalls: [ReferenceKey?] = []
     public var finishResponseResult: DialogueResponseEnd?
     public var forcedGoodbyeCalls: [ReferenceKey] = []
@@ -250,6 +253,15 @@ nonisolated extension FakeDialoguePort {
     public func advanceDialogueMode(now: Double) -> [DialogueCommand] {
         advanceDialogueModeCalls.append(now)
         return advanceDialogueModeResult
+    }
+
+    public func waitsForEndScript() -> Bool {
+        waitsForEndScriptCallCount += 1
+        return waitsForEndScriptResult
+    }
+
+    public func voiceCut(of speaker: ReferenceKey, partsLeft: Int) {
+        voiceCutCalls.append((speaker: speaker, partsLeft: partsLeft))
     }
 
     public func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd {

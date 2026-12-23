@@ -5,7 +5,6 @@
 
 import OpenSkyConditions
 public import OpenSkyDialogueInterface
-public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldState
@@ -51,8 +50,12 @@ public final class DialogueCoordinator {
     public internal(set) var greetingMemory = DialogueGreetingMemory()
     /// The speakers that stand after their conversation closed, until their countdown ends.
     var stays: Set<ReferenceKey> = []
-    /// The speaker whose response still sounded when the menu closed.
-    var unfinishedSpeaker: ReferenceKey?
+    /// The response being said in the menu, until its end script runs.
+    var openResponse: OpenResponse?
+    /// The response whose end script the menu waits for.
+    var endedResponse: FormID?
+    /// The response whose end script waits for the voice after the menu closed.
+    var unheardResponse: OpenResponse?
     /// Set while the speaker's voice or face holds the countdown of the open conversation.
     public var holdsCountdown = false
     /// The countdown of the open conversation ran out, so its menu closes.
@@ -114,6 +117,9 @@ public final class DialogueCoordinator {
     /// Selects what `speaker` offers. Nil, with the reason in `lastOutcome`,
     /// when no conversation can run.
     public func begin(with speaker: ReferenceKey) -> DialogueRuntime? {
+        if let unheardResponse {
+            runUnheardScript(of: unheardResponse.speaker)
+        }
         conversationSpeaker = speaker
         countdownRanOut = false
         guard let runtime else {
@@ -123,7 +129,6 @@ public final class DialogueCoordinator {
             return nil
         }
         stays.remove(speaker)
-        unfinishedSpeaker = nil
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
         selection = runtime.topics(for: speaker)
         return runtime
@@ -161,6 +166,7 @@ public final class DialogueCoordinator {
         guard let runtime else { return [] }
         do {
             _ = try runtime.chooseInMenu(info, speaker: speaker)
+            openResponse = OpenResponse(info: info, speaker: speaker)
             spokenLine = DialogueSpokenLine(
                 runtime.dialogue.info(info),
                 speaker: speaker,
@@ -190,6 +196,7 @@ public final class DialogueCoordinator {
             selection = choice.next
             followUp = choice
             followInfo = info
+            openResponse = OpenResponse(info: id, speaker: speaker)
             walkAwayTopic = info.walkAwayLineTopic
             lastOutcome = DialogueCore.saidText(info: id, choice: choice)
             spokenLine = DialogueSpokenLine(info, speaker: speaker, greeting: false)
@@ -205,11 +212,13 @@ public final class DialogueCoordinator {
         }
     }
 
-    /// Ends the response being said. Without topic links the speaker offers
-    /// what they generally offer, selected again, because a say-once line
-    /// just changed it. With nothing left to offer the conversation ends
-    /// (<https://ck.uesp.net/wiki/Bethesda_Tutorial_Dialogue>).
+    /// Ends the response being said, whose end script is over (`waitsForEndScript`). The linked
+    /// topics are selected again, because the script may have changed what passes. Without any
+    /// the speaker offers what they generally offer. With nothing left to offer the conversation
+    /// ends (<https://ck.uesp.net/wiki/Bethesda_Tutorial_Dialogue>).
     public func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd {
+        _ = waitsForEndScript()
+        endedResponse = nil
         let follow = followUp
         let info = followInfo
         followUp = nil
@@ -219,18 +228,18 @@ public final class DialogueCoordinator {
         if follow?.endsConversation == true {
             return .close(.goodbye)
         }
-        if
-            let info, info.flags.contains(.invisibleContinue),
-            let next = follow?.next.offers.first
-        {
-            return .continueWith(next.info)
+        guard let runtime, let speaker else { return .unchanged }
+        if let info {
+            let linked = runtime.topics(linked: info.topicLinks, speaker: speaker)
+            if info.flags.contains(.invisibleContinue), let next = linked.offers.first {
+                return .continueWith(next.info)
+            }
+            if !linked.offers.isEmpty {
+                selection = linked
+                walkAwayTopic = info.walkAwayLineTopic
+                return .topics(Self.hidingWalkAway(linked, of: info))
+            }
         }
-        guard let runtime else { return .unchanged }
-        if let follow, !follow.next.offers.isEmpty {
-            walkAwayTopic = info?.walkAwayLineTopic
-            return .topics(Self.hidingWalkAway(follow.next, of: info))
-        }
-        guard let speaker else { return .unchanged }
         selection = runtime.topics(for: speaker)
         return selection.offers.isEmpty ? .close(.leaving) : .topics(selection)
     }
@@ -240,6 +249,8 @@ public final class DialogueCoordinator {
         followInfo = nil
         walkAwayTopic = nil
         spokenLine = nil
+        openResponse = nil
+        endedResponse = nil
         if let conversationSpeaker {
             speech.conversationEnded(with: conversationSpeaker)
         }
@@ -255,28 +266,6 @@ public final class DialogueCoordinator {
         guard let topic = walkAwayTopic else { return nil }
         walkAwayTopic = nil
         return sayAlone(runtime?.topics(linked: [topic], speaker: speaker), speaker: speaker)
-    }
-
-    /// Records the speaker's line for one Favors tab event, such as `SHOW` when a
-    /// follower enters the favour state (<https://ck.uesp.net/wiki/Favors_Tab>).
-    public func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID? {
-        let selection = runtime?.topics(subtype: subtype, speaker: speaker)
-        return sayAlone(selection, speaker: speaker)
-    }
-
-    /// The blocking greeting that is a Force Goodbye, recorded as said: the speaker
-    /// says it and the menu does not open (<https://ck.uesp.net/wiki/Dialogue_Branch>).
-    public func forcedGoodbye(for speaker: ReferenceKey) -> FormID? {
-        guard let runtime, let info = runtime.forcedGoodbye(for: speaker) else { return nil }
-        return attempt { try runtime.choose(info, speaker: speaker) } == nil ? nil : info
-    }
-
-    func sayAlone(_ selection: DialogueSelection?, speaker: ReferenceKey) -> FormID? {
-        guard
-            let runtime, let offer = selection?.offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil
-        else { return nil }
-        return offer.info
     }
 
     /// Walk Away Invisible in Menu keeps the walk-away topic off the choice list.
