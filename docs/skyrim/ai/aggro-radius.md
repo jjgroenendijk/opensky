@@ -100,7 +100,9 @@ While it warns:
 - When a warning turns into an attack on the player, the actor is also marked as angry with the
   player.
 - A warning actor can change to a nearer actor that it detects now, or detected in the last 5 s,
-  inside the largest distance.
+  inside the largest distance. That distance is flat, and a guard measures it from the centre of the
+  place it guards. For a guard, the new actor must also pass the owner and SuspiciousOf tests of the
+  [Guard procedure](package-schedules.md#guard).
 - When the target leaves all three distances, the count and the timer are cleared, the actor
   sheathes, and it keeps its head on the target for 5 s. The target then drops to the lowest
   head-tracking priority, look slot 0, so any other look target wins. The head follows the
