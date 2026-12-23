@@ -135,25 +135,6 @@ struct WorldAudioFootstepDirectorTests {
         #expect(director.footstepSetDescription == FootstepStore.defaultSetEditorID)
     }
 
-    /// Boots and hooves both answer: each set that knows the tag plays its own sound.
-    @Test func twoWornSetsPlayTwoSoundsForOneStep() throws {
-        let engine = try Fixture.makeRunningEngine()
-        let director = makeDirector(engine: engine)
-        director.updateFootstepSets(armatures: [FormID(0x900), FormID(0x903)])
-        #expect(director.footstepSetDescription == "BootSet, CuirassSet")
-        #expect(director.tags(for: .walk) == ["FootLeft"])
-
-        director.handleGraphEvents(["FootLeft"], gait: .walk, position: .zero)
-        #expect(engine.sources.count == 2)
-        #expect(director.forcePlayFootstep(tag: "FootLeft", gait: .walk, position: .zero) == nil)
-        #expect(engine.sources.count == 4)
-        director.handleActorGraphEvents(
-            ["FootLeft"], gait: .walk, position: .zero,
-            armatures: [FormID(0x900), FormID(0x903)]
-        )
-        #expect(engine.sources.count == 6)
-    }
-
     @Test func forcePlayReportsWhyATagDidNotSound() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = makeDirector(engine: engine)
@@ -212,6 +193,44 @@ struct WorldAudioFootstepDirectorTests {
         #expect(engine.sources.count == 1)
         #expect(engine.sources.first?.streamer == nil, "a `.wav` plays from one buffer")
     }
+}
+
+/// The fixtures, and the tests of what one step plays.
+extension WorldAudioFootstepDirectorTests {
+    /// A boot and a cuirass both answer: each set that knows the tag plays its own sound.
+    @Test func twoWornSetsPlayTwoSoundsForOneStep() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = makeDirector(engine: engine)
+        director.updateFootstepSets(armatures: [FormID(0x900), FormID(0x903)])
+        #expect(director.footstepSetDescription == "BootSet, CuirassSet")
+        #expect(director.tags(for: .walk) == ["FootLeft"])
+
+        director.handleGraphEvents(["FootLeft"], gait: .walk, position: .zero)
+        #expect(engine.sources.count == 2)
+        #expect(director.forcePlayFootstep(tag: "FootLeft", gait: .walk, position: .zero) == nil)
+        #expect(engine.sources.count == 4)
+        director.handleActorGraphEvents(
+            ["FootLeft"], gait: .walk, position: .zero,
+            armatures: [FormID(0x900), FormID(0x903)]
+        )
+        #expect(engine.sources.count == 6)
+    }
+
+    /// The wood impact's `NAM1` is in the sound store and its `SNAM` is not.
+    @Test func onlyThePlayersStepPlaysTheSecondSound() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = makeDirector(engine: engine)
+
+        director.handleActorGraphEvents(
+            ["FootLeft"], gait: .walk, position: .zero, material: Self.wood
+        )
+        #expect(engine.sources.isEmpty)
+        director.handleGraphEvents(
+            ["FootLeft"], gait: .walk, position: .zero, material: Self.wood
+        )
+        #expect(engine.sources.count == 1)
+        #expect(director.forcePlayFootstep(tag: "FootLeft", gait: .walk, position: .zero) == nil)
+    }
 
     // MARK: - Fixture
 
@@ -266,9 +285,10 @@ struct WorldAudioFootstepDirectorTests {
         )
     }
 
-    /// Two MATT materials the fixture table pairs with different impacts.
+    /// The MATT materials the fixture table pairs with different impacts.
     private static let stone = FormID(0x501)
     private static let snow = FormID(0x502)
+    private static let wood = FormID(0x503)
 
     static func makeFootstepStore() -> FootstepStore {
         let lists: [FootstepGait: [FormID]] = [
@@ -303,7 +323,8 @@ struct WorldAudioFootstepDirectorTests {
                     entries: [
                         ImpactDataSet.Entry(material: FormID(1), impact: FormID(0x300)),
                         ImpactDataSet.Entry(material: stone, impact: FormID(0x300)),
-                        ImpactDataSet.Entry(material: snow, impact: FormID(0x301))
+                        ImpactDataSet.Entry(material: snow, impact: FormID(0x301)),
+                        ImpactDataSet.Entry(material: wood, impact: FormID(0x302))
                     ]
                 )
             ],
@@ -314,7 +335,8 @@ struct WorldAudioFootstepDirectorTests {
             // descriptor fixture.
             impacts: [
                 decodeImpact(0x300, sound: 0xAAA),
-                decodeImpact(0x301, sound: 0xBBB)
+                decodeImpact(0x301, sound: 0xBBB),
+                decodeImpact(0x302, sound: 0xBBB, playerSound: 0xAAA)
             ],
             armatureSets: [
                 FormID(0x900): FormID(0x11), FormID(0x902): FormID(0x12),
@@ -331,8 +353,11 @@ struct WorldAudioFootstepDirectorTests {
         }
     }
 
-    private static func decodeImpact(_ id: UInt32, sound: UInt32) -> Impact {
+    private static func decodeImpact(
+        _ id: UInt32, sound: UInt32, playerSound: UInt32? = nil
+    ) -> Impact {
         let fields = ESMFixture.field("SNAM", uint32(sound))
+            + (playerSound.map { ESMFixture.field("NAM1", uint32($0)) } ?? Data())
         return decode(ESMFixture.record("IPCT", formID: id, data: fields)) {
             try Impact(record: $0)
         }

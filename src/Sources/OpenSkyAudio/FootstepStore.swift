@@ -1,6 +1,6 @@
 // Footstep records and tag -> sound resolution. The chain one step walks:
 // graph event ("FootLeft") -> FSTP with that ANAM tag in the gait's FSTS list
-// -> IPDS -> IPCT for the surface -> SNDR. ARMA.SNDD on the foot armature picks
+// -> IPDS -> IPCT for the surface -> SNDR. ARMA.SNDD on the worn armatures picks
 // the FSTS. A missing link ends the walk with nil, because vanilla fires far
 // more footstep events than it has sounds for.
 
@@ -174,12 +174,13 @@ nonisolated public final class FootstepStore {
 
     /// Walks one graph event name to its sound. `material` is the MATT under
     /// the foot, tried with its parents; nil makes the impact table use its
-    /// representative entry.
+    /// representative entry. The player's own step plays the impact's `NAM1` when it has one.
     public func resolve(
         tag: String,
         gait: FootstepGait,
         in set: FootstepSet,
-        material: FormID? = nil
+        material: FormID? = nil,
+        isPlayer: Bool = false
     ) -> ResolvedFootstep? {
         // No vanilla humanoid set repeats a tag in one gait, so the first wins.
         for id in set.footsteps(for: gait) {
@@ -192,7 +193,7 @@ nonisolated public final class FootstepStore {
                 let dataSet = impactDataSets[dataSetID.rawValue],
                 let impactID = dataSet.impact(forFirstOf: materialParents.chain(from: material)),
                 let impact = impacts[impactID.rawValue],
-                let sound = impact.sound
+                let sound = (isPlayer ? impact.secondarySound : nil) ?? impact.sound
             else { return nil }
             return ResolvedFootstep(footstep: footstep, impact: impact, sound: sound)
         }
