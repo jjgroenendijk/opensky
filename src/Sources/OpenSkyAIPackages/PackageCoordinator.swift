@@ -201,14 +201,14 @@ public final class PackageCoordinator {
     weak let world: (any PackageWorld)?
     let store: PackageStore?
     /// Real seconds until the alias stacks are read again.
-    private var aliasRefreshSeconds: Float = 0
+    var aliasRefreshSeconds: Float = 0
     /// Actors that keep watching a fight that just ended.
     var spectators = SpectatorMemory()
     private static let aliasRefreshInterval: Float = 1
     static let departureGraceFrames = PackageAbsence.graceFrames
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)
-    private(set) var absences: [ReferenceKey: PackageAbsence] = [:]
+    var absences: [ReferenceKey: PackageAbsence] = [:]
     /// The actors that offer services in a cell they own while the player is near.
     var services: [ReferenceKey: OwnedCellService] = [:]
     /// One condition context for every actor in one `advance(by:)`. A context walks every

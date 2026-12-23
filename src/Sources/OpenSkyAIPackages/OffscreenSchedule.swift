@@ -64,6 +64,22 @@ public final class OffscreenSchedule {
         steps[actor]?.readout
     }
 
+    /// Forgets every actor, for a session that replaces this one.
+    func reset() {
+        for actor in registered.keys {
+            unregister(actor)
+        }
+        runs = [:]
+        steps = [:]
+        levels = [:]
+        lastUpdates = [:]
+        turn = AIProcessTurn()
+        turnActors = [:]
+        wantedPaths = []
+        placed = []
+        aliasStacks = [:]
+    }
+
     /// The registered actors on `level`.
     func count(of level: AIProcessLevel) -> Int {
         registered.keys.count { (levels[$0] ?? .low) == level }

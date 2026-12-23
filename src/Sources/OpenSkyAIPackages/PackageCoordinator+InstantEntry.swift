@@ -56,9 +56,37 @@ struct PackageInstantEntries {
 
 extension PackageCoordinator {
     /// A loaded save or a new game replaced the world. Actors of the old one leave at the next
-    /// update without them, and the new ones may start on their seats.
+    /// update without them, and the new ones may start on their seats. No package of the old
+    /// world stays, on a loaded or an unloaded actor, so a scene of the new one gives its
+    /// package again. No fragment of the old world runs.
     public func sessionReplaced() {
         instantEntries.awaitSession()
+        for (actor, base) in registeredActors {
+            dropSteps(of: actor)
+            runtime?.unregister(actor: actor)
+            let roll = world?.packageLeveledRoll(of: actor, base: base)
+            _ = attempt { try runtime?.register(actor: actor, base: base, roll: roll) }
+        }
+        absences = [:]
+        packageStarts = [:]
+        services = [:]
+        aliasRefreshSeconds = 0
+        offscreen.reset()
+    }
+
+    /// The actor's walk ends. A seat it sits in waits for its next package.
+    private func dropSteps(of actor: ReferenceKey) {
+        let execution = executions.removeValue(forKey: actor)
+        endTransientSteps(of: actor)
+        heldSteps[actor] = nil
+        seatTurns[actor] = nil
+        guard let execution else { return }
+        if execution.runner.mover != nil {
+            world?.stopPackageActor(mounts[actor] ?? actor)
+        }
+        if let seat = execution.seat, world?.packageActorSeat(actor) == seat {
+            keptSeats[actor] = seat
+        }
     }
 
     /// Ends the walk of each noted actor whose running step is on its way to a seat or a

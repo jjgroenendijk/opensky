@@ -171,6 +171,43 @@ struct PackageSceneTests {
         #expect(world.offscreenMoves.isEmpty)
     }
 
+    /// A new session has no package of the old one, and a scene can give its package again.
+    @Test(arguments: [true, false])
+    func aNewSessionForgetsTheScenePackage(isLoaded: Bool) throws {
+        let (coordinator, world) = try isLoaded ? Self.loaded() : Self.unloaded()
+        let action = Self.action(0, [Self.walk])
+        let other = Self.action(1, [Self.morning])
+        for scene in [action, other] {
+            #expect(coordinator.runOverride(scene, actor: Self.actor) == .running)
+        }
+        Self.pass(coordinator, world)
+        let events = world.scriptEvents
+        coordinator.sessionReplaced()
+        #expect(world.scriptEvents == events, "no fragment of the old session runs")
+        #expect(coordinator.executions.isEmpty)
+        #expect(coordinator.offscreen.runs.isEmpty)
+        #expect(!coordinator.isOverrideReplaced(owner: action.owner, actor: Self.actor))
+
+        coordinator.advance()
+        let runtime = isLoaded ? coordinator.runtime : coordinator.offscreen.runtime
+        #expect(runtime?.override(for: Self.actor) == nil)
+        #expect(runtime?.currentPackage(for: Self.actor)?.package.formID == Self.own)
+        #expect(coordinator.runOverride(other, actor: Self.actor) == .running)
+    }
+
+    /// The old actor leaves with its own package, not with the one of the old scene.
+    @Test func anActorOfTheOldSessionLeavesWithoutItsScenePackage() throws {
+        let (coordinator, world) = try Self.loaded()
+        _ = coordinator.runOverride(Self.action(0, [Self.walk]), actor: Self.actor)
+        coordinator.sessionReplaced()
+        world.residents = []
+        world.offscreenActorList = [Self.resident]
+        coordinator.advance()
+        #expect(coordinator.offscreen.runtime?.override(for: Self.actor) == nil)
+        #expect(coordinator.offscreen.runtime?.currentPackage(for: Self.actor)?.package.formID
+            == Self.own)
+    }
+
     @Test func anActorNoUpdateListedWaits() throws {
         let (coordinator, world) = try Self.coordinator()
         let action = Self.action(0, [Self.walk])
