@@ -69,6 +69,15 @@ extension IdleCoordinator {
         return true
     }
 
+    /// The meal of an actor that left the loaded cells ends, so its idle plays again when the
+    /// actor comes back.
+    func endDepartedMeals(actors: [ReferenceKey: IdleActorPresence]) {
+        for actor in fedActors where actors[actor] == nil && actor != .player {
+            stopEating(actor)
+            sessions[actor] = nil
+        }
+    }
+
     /// Ends the idle of a standing eater. A seat's exit replaces the idle of a seated one.
     public func stopEating(_ actor: ReferenceKey) {
         meals[actor] = nil

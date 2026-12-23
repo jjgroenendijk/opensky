@@ -269,6 +269,7 @@ public final class IdleCoordinator {
         )
         replaySavedPlays(actors: actors)
         releaseDeparted(actors: actors, now: now)
+        endDepartedMeals(actors: actors)
         advanceSitStates(now: now)
         advanceKillMoveHolds(by: now - (lastHoldTime ?? now), actors: actors)
         lastHoldTime = now
