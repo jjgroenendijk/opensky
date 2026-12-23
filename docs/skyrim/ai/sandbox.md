@@ -26,9 +26,7 @@ The kinds are Furniture, IdleMarker, EatSitting, EatStanding, Sitting, Sleeping,
 Wandering. Example: an idle marker with Energy 50 lasts 0.2 x 1.5 x (1 + 50 x 0.05 x -0.05)
 = 0.26 game hours, about 47 real seconds at timescale 20.
 
-- An actor inside the place starts at once. Inside means within the radius plus
-  `fSandBoxRadiusHysteresis`, and between `fSandboxCylinderBottom` below and
-  `fSandboxCylinderTop` above the centre. An actor outside walks in first.
+- An actor [inside the place](#a-centre-that-moves) starts at once. An actor outside walks in first.
 - After a walk to a random point, the actor stands for a Wandering activity. When the idle
   runtime gave it an idle marker, it uses the marker for an IdleMarker activity instead. A
   marker that the idle runtime gives during a Wandering activity ends it and starts an
