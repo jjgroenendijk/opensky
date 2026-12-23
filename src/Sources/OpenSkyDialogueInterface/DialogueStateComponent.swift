@@ -31,8 +31,6 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
     /// `GameDaysPassed` when each speaker last said the response, kept for a response
     /// with a reset time or Say Once. A Say Once line said without a clock stores day 0.
     public private(set) var saidDays: [ReferenceKey: Double]
-    /// Said in the topic's current "do all before repeating" round. Not saved.
-    public private(set) var usedInRound = false
 
     /// The state an INFO has before anything says it, which is the baseline of
     /// every INFO in every plugin: a response nothing has spoken.
@@ -82,13 +80,6 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
     public func hasReset(resetHours: Float, onDay day: Double?) -> Bool {
         guard resetHours > 0, let last = saidDays.values.max(), let day else { return true }
         return (day - last) * 24 >= Double(resetHours)
-    }
-
-    /// This state with its round mark set or cleared.
-    public func usedInRound(_ used: Bool) -> Self {
-        var state = self
-        state.usedInRound = used
-        return state
     }
 }
 

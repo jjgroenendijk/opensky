@@ -37,9 +37,14 @@ public protocol DialoguePort: AnyObject {
     func begin(with speaker: ReferenceKey) -> DialogueRuntime?
     func resumesConversation(with speaker: ReferenceKey) -> Bool
     func choose(_ id: FormID, speaker: ReferenceKey) -> DialogueResult<TopicInfo?>
-    func endConversation()
+    /// Ends the open conversation and returns the speaker's last words.
+    func closeConversation(_ close: ConversationClose) -> DialogueFarewell?
+    /// Set while the speaker's voice or face holds the countdown of the open conversation.
+    var holdsCountdown: Bool { get set }
+    /// The countdown of the open conversation ran out, so its menu closes.
+    var countdownRanOut: Bool { get }
     var dialogueMode: DialogueModeState { get }
-    func advanceDialogueMode(now: Double)
+    func advanceDialogueMode(now: Double) -> [DialogueCommand]
     func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd
     func forcedGoodbye(for speaker: ReferenceKey) -> FormID?
     /// The response a force greet opens with, stored as the opening of the conversation, or
@@ -47,6 +52,4 @@ public protocol DialoguePort: AnyObject {
     func forcedGreeting(_ topic: Package.GreetingTopic, speaker: ReferenceKey) -> FormID?
     func recordGreeting(_ info: FormID, speaker: ReferenceKey) -> [DialogueCommand]
     var selection: DialogueSelection { get }
-
-    func walkAway(speaker: ReferenceKey) -> FormID?
 }

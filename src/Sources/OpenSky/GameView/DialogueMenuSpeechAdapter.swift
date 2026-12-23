@@ -43,23 +43,57 @@ extension DialogueMenuController {
 }
 
 extension DialogueMenuController.SpeechAdapter {
-    func close() {
+    /// docs/skyrim/dialogue/mode.md#the-countdown
+    private static let holdingEmotion = 50
+
+    func close(_ close: ConversationClose) {
         guard owner.isOpen else { return }
         owner.isOpen = false
         if let speaker = owner.model.speakerKey {
-            game.audio.stopSpeaking(speaker)
             game.headTracking.clearLook(.dialogue, for: speaker)
         }
         if let face = speakerFace {
             game.faceMorphs.clearEmotion(on: face)
         }
-        owner.dialogue.endConversation()
+        let farewell = owner.dialogue.closeConversation(close)
         owner.model.showTopicList()
         game.menuMode.dismiss(DialogueMenuController.identifier)
         // Hands the view and the speaker back, unless the readout forces the camera.
         game.dialogueCamera.refreshFocus()
         owner.movie.stop()
         publishSubtitle()
+        if let speaker = owner.model.speakerKey {
+            sayFarewell(farewell, speaker: speaker)
+        }
+    }
+
+    /// A walk-away line cuts the voice. A parting line waits for the line that still plays.
+    private func sayFarewell(_ farewell: DialogueFarewell?, speaker: ReferenceKey) {
+        guard let farewell else { return }
+        if farewell.cutsVoice || !game.audio.isSpeaking(speaker) {
+            game.storyWorld.say(farewell.info, speaker: speaker)
+        } else {
+            owner.pendingFarewell = (farewell.info, speaker)
+        }
+    }
+
+    func sayPendingFarewell() {
+        guard
+            let (info, speaker) = owner.pendingFarewell, !game.audio.isSpeaking(speaker)
+        else { return }
+        owner.pendingFarewell = nil
+        game.storyWorld.say(info, speaker: speaker)
+    }
+
+    /// The menu closes when the speaker's countdown runs out. Its voice holds the countdown,
+    /// and so does a face at the emotion value 50.
+    func watchCountdown() {
+        guard let speaker = owner.model.speakerKey else { return }
+        owner.dialogue.holdsCountdown = game.audio.isSpeaking(speaker)
+            || speakerFace.flatMap { game.faceMorphs.emotionValues[$0] } == Self.holdingEmotion
+        if owner.dialogue.countdownRanOut {
+            close(.leaving)
+        }
     }
 
     func say(_ id: FormID) {
@@ -86,8 +120,8 @@ extension DialogueMenuController.SpeechAdapter {
     /// picked, or the menu closes (docs/opensky/dialogue/runtime.md#pacing-in-the-menu).
     func finishResponse() {
         switch owner.dialogue.finishResponse(speaker: owner.model.speakerKey) {
-        case .close:
-            close()
+        case let .close(close):
+            self.close(close)
             return
         case let .continueWith(info):
             say(info)
@@ -129,7 +163,7 @@ extension DialogueMenuController.SpeechAdapter {
             prepare: DialogueMenuMovieBridge.prepare(runtime:),
             activate: { [weak owner] runtime in
                 DialogueMenuMovieBridge.activate(runtime: runtime) { [weak owner] in
-                    owner?.speech.close()
+                    owner?.speech.close(.leaving)
                 }
             },
             didLoad: { [weak owner] in owner?.speech.publishModel() }

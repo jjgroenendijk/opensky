@@ -14,10 +14,28 @@ The game's rules are on [the Skyrim page](../../skyrim/dialogue/mode.md).
 - Opening a conversation adds the dialogue mode time to the actor and to the player. A hello, a
   greeting, and each line of the conversation write the actor's countdown by the 1 second rule.
   The time comes from `fAIInDialogueModewithPlayerTimer`.
-- Closing the conversation sets the player's countdown to 0. The actor keeps its own, and it
-  drops by the frame time while the actor says no line of an open conversation.
+- Closing the conversation sets the player's countdown to 0. The actor's own drops by the frame time
+  while the actor says no line of an open conversation.
 - While the countdown is above 0, `IsInDialogueWithPlayer` is true for the actor, and activating
   it again opens the topic list without a new greeting.
 - `openskycli game state social` shows each countdown under `dialogueMode`.
+
+## A close
+
+`ConversationClose` names what closed the menu, and `DialogueCoordinator.closeConversation` runs the
+rules and returns the last words.
+
+| Close | When | After it |
+| --- | --- | --- |
+| `goodbye` | A response with the goodbye flag ended | The package at once, and a new greeting timer |
+| `leaving` | The back key, nothing left to offer, no choice in time, or the player was moved | A walk-away or `GBYE` line. The speaker stands for 5 seconds |
+| `dismissed` | The speaker died or left, or another menu replaces this one | The package at once, with no line |
+
+- While the speaker stands, its package stays suspended. `advanceDialogueMode` returns the command
+  that resumes it. Talking to it again ends the standing time.
+- The menu tells the coordinator each frame whether the voice or a face at the emotion value 50 holds
+  the countdown (`holdsCountdown`), and closes itself when `countdownRanOut` is set.
+- The look at the player needs no step of its own: a target that leaves its look slot stays the
+  default target for 5 seconds.
 
 Combat lines, idle chatter, and scene lines do not write the countdown.

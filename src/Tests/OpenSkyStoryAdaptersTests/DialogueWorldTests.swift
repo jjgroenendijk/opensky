@@ -78,7 +78,7 @@ struct DialogueWorldTests {
         adapter.closeMenuWhenConversationEnds(playerPlacements: 0)
         host.fakeActorWorld.combatActorResult = nil
         adapter.closeMenuWhenConversationEnds(playerPlacements: 0)
-        #expect(host.fakeDialogueMenu.closeCallCount == (wasResident ? 1 : 0))
+        #expect(host.fakeDialogueMenu.closeCalls == (wasResident ? [.dismissed] : []))
     }
 
     @Test(arguments: [false, true])
@@ -89,7 +89,7 @@ struct DialogueWorldTests {
             key: Self.speaker, feet: .zero, isDead: dead
         )
         adapter.closeMenuWhenConversationEnds(playerPlacements: 0)
-        #expect(host.fakeDialogueMenu.closeCallCount == (dead ? 1 : 0))
+        #expect(host.fakeDialogueMenu.closeCalls == (dead ? [.dismissed] : []))
     }
 
     @Test(arguments: [false, true])
@@ -99,7 +99,7 @@ struct DialogueWorldTests {
         host.fakeDialogueMenu.speakerOrTarget = Self.speaker
         adapter.closeMenuWhenConversationEnds(playerPlacements: 3)
         adapter.closeMenuWhenConversationEnds(playerPlacements: moved ? 4 : 3)
-        #expect(host.fakeDialogueMenu.closeCallCount == (moved ? 1 : 0))
+        #expect(host.fakeDialogueMenu.closeCalls == (moved ? [.leaving] : []))
     }
 
     @Test func theConditionContextCarriesSpeechCheckFactors() {

@@ -46,9 +46,13 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var resumesConversationResult = false
     public var chooseCalls: [(id: FormID, speaker: ReferenceKey)] = []
     public var chooseResult: DialogueResult<TopicInfo?>?
-    public var endConversationCallCount = 0
+    public var closeConversationCalls: [ConversationClose] = []
+    public var closeConversationResult: DialogueFarewell?
+    public var holdsCountdown = false
+    public var countdownRanOut = false
     public var dialogueModeValue: DialogueModeState?
     public var advanceDialogueModeCalls: [Double] = []
+    public var advanceDialogueModeResult: [DialogueCommand] = []
     public var finishResponseCalls: [ReferenceKey?] = []
     public var finishResponseResult: DialogueResponseEnd?
     public var forcedGoodbyeCalls: [ReferenceKey] = []
@@ -58,8 +62,6 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var recordGreetingCalls: [(info: FormID, speaker: ReferenceKey)] = []
     public var recordGreetingResult: [DialogueCommand] = []
     public var selectionValue: DialogueSelection?
-    public var walkAwayCalls: [ReferenceKey] = []
-    public var walkAwayResult: FormID?
 
     public init() {}
 }
@@ -224,8 +226,9 @@ nonisolated extension FakeDialoguePort {
         return chooseResult
     }
 
-    public func endConversation() {
-        endConversationCallCount += 1
+    public func closeConversation(_ close: ConversationClose) -> DialogueFarewell? {
+        closeConversationCalls.append(close)
+        return closeConversationResult
     }
 
     public var dialogueMode: DialogueModeState {
@@ -237,8 +240,9 @@ nonisolated extension FakeDialoguePort {
         set { dialogueModeValue = newValue }
     }
 
-    public func advanceDialogueMode(now: Double) {
+    public func advanceDialogueMode(now: Double) -> [DialogueCommand] {
         advanceDialogueModeCalls.append(now)
+        return advanceDialogueModeResult
     }
 
     public func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd {
@@ -271,10 +275,5 @@ nonisolated extension FakeDialoguePort {
             return selectionValue
         }
         set { selectionValue = newValue }
-    }
-
-    public func walkAway(speaker: ReferenceKey) -> FormID? {
-        walkAwayCalls.append(speaker)
-        return walkAwayResult
     }
 }

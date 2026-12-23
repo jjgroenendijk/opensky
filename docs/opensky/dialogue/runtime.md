@@ -62,6 +62,10 @@ Say Once and the reset time count for every speaker, as selection rules 4 and 5 
 save stores one said flag per `INFO` change form, which fits. OpenSky still stores the day per
 speaker, and reads the latest one.
 
+The marks of "do all before repeating" are not part of it. `DialogueCoordinator` holds them in
+`DialogueRounds` for as long as the session runs, so a load keeps them and a save has none. Only
+`chooseInMenu` sets one.
+
 ## Choosing a response
 
 Choosing does three things, in this order:
