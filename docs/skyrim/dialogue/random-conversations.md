@@ -109,6 +109,8 @@ with flag 0x02, be within 3000 units of the player, stand or sit (not part way i
 seat), say no line, and not talk with the player. No pair is searched while an NPC's talk
 package aims at the player.
 
+No test of hostility between the two was found. Neither of them may be in a fight.
+
 Each actor keeps a list of recent partners, and a partner on the list is skipped. A timer of 120 s
 empties the whole list, then starts again. It goes down by the frame time once for each candidate
 that the check tests, not once per frame. So the 120 s pass faster in a crowd. Example: with 4
