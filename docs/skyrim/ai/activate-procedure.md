@@ -103,6 +103,9 @@ Each activation of a target that is not an actor takes from Number to Activate t
 count left and the target's item count. The count drops even when the activation is refused, and a
 refused activation is not tried again.
 
+The repeats of the `ActivateSpecialFurniture` template come once in each update, and they send no end
+event ([when a package ends](package-schedules.md#when-a-package-ends)).
+
 An actor target is not counted. Its first successful activation ends the procedure with success,
 also when the number is above 1. The actor itself as the target counts one use, with no activation.
 
