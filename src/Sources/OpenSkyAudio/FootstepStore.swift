@@ -61,7 +61,7 @@ nonisolated public struct DecalLayer: Equatable, Sendable {
 }
 
 nonisolated public final class FootstepStore {
-    /// The set for an actor with no boot armature. Vanilla has one (`00012F16`).
+    /// The set for an actor with no piece that names one. Vanilla has one (`00012F16`).
     public static let defaultSetEditorID = "DefaultFootstepSet"
 
     public let sets: [UInt32: FootstepSet]
@@ -144,15 +144,17 @@ nonisolated public final class FootstepStore {
         sets[id.rawValue]
     }
 
-    /// The set of the first armature that names one, else `defaultSet`. Callers
-    /// pass the feet-slot armatures, boot before skin.
-    public func set(forArmatures armatures: [FormID]) -> FootstepSet? {
-        for armature in armatures {
-            if let id = armatureSets[armature.rawValue], let set = set(id) {
-                return set
-            }
+    /// Every distinct set `armatures` name, in their order; `defaultSet` when none does.
+    public func sets(forArmatures armatures: [FormID]) -> [FootstepSet] {
+        var seen: Set<UInt32> = []
+        let named = armatures.compactMap { armature -> FootstepSet? in
+            guard
+                let id = armatureSets[armature.rawValue], let set = set(id),
+                seen.insert(id.rawValue).inserted
+            else { return nil }
+            return set
         }
-        return defaultSet
+        return named.isEmpty ? [defaultSet].compactMap(\.self) : named
     }
 
     /// Footstep annotations in vanilla clips that no `FSTP` tag matches. `resolve`

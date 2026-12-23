@@ -160,7 +160,10 @@ extension CombatShared {
         /// fall before it lands, so a caller never reports one. Returns the damage dealt.
         @discardableResult
         func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
-            let damage = fallDamage(height: height, speed: speed, to: actor)
+            let perked = fallDamage(height: height, speed: speed, to: actor)
+            // UESP: easier levels lower the player's fall damage; harder ones do not raise it.
+            let scale = actor == .player ? min(difficultyMultipliers.damageToPlayer.value, 1) : 1
+            let damage = max(perked * scale, 0)
             if damage > 0 {
                 _ = shared.world.damageHealth(by: damage, of: actor)
                 shared.world.movement.recordHealthHit(
@@ -172,23 +175,25 @@ extension CombatShared {
                 actor: actor,
                 height: height,
                 speed: speed,
-                damage: damage
+                damage: damage,
+                perkedDamage: perked
             )
             return damage
         }
 
-        func fallDamage(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
+        /// The damage after perks and before the difficulty. A flying race takes none.
+        private func fallDamage(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
             let isPlayer = actor == .player
             let base = shared.falls.damage(height: height, speed: speed, isPlayer: isPlayer)
             let influence = shared.world.gearReads.magicInfluence(of: actor)
-            guard base > 0, !influence.isEthereal, !influence.isParalysed else { return 0 }
-            let perked = shared.perks.perkValue(
+            guard
+                base > 0, !influence.isEthereal, !influence.isParalysed,
+                !shared.world.actorFlies(actor)
+            else { return 0 }
+            return shared.perks.perkValue(
                 base, at: .modFallingDamage, on: actor,
                 subjects: PerkEvaluationSubjects(owner: actor)
             )
-            // UESP: easier levels lower the player's fall damage; harder ones do not raise it.
-            let scale = isPlayer ? min(difficultyMultipliers.damageToPlayer.value, 1) : 1
-            return max(perked * scale, 0)
         }
 
         var difficultyMultipliers: DifficultyMultipliers {

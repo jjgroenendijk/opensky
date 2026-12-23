@@ -7,6 +7,7 @@ import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
+@testable import OpenSkyPlayer
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -71,6 +72,27 @@ struct CombatMotionTests {
             allowsPickUp: true, disableSound: nil, position: .zero
         )
         #expect(adapter.stuckProjectileRefusal(for: stuck) == nil)
+    }
+
+    /// The landing sound has no position; a landing without one plays nothing.
+    @Test func aHardLandingAsksForItsSoundWithoutAPosition() throws {
+        let session = FakeGameSessionPort()
+        let sounds = FakeWorldAudioSoundDirectorPort()
+        session.audio.soundDirector = sounds
+        host.gameSession = session
+        let landing = WalkLanding(height: 1400, speed: 3000)
+        adapter.frames.landPlayer(landing)
+        #expect(host.fakeCombat.applyFallCalls.count == 1)
+        #expect(sounds.playAnimationSoundCalls.isEmpty)
+
+        host.fakeCombat.lastFall = FallOutcome(
+            actor: .player, height: 1400, speed: 3000, damage: 540
+        )
+        adapter.frames.landPlayer(landing)
+        let call = try #require(sounds.playAnimationSoundCalls.first)
+        #expect(call.editorID == "FSTLandHardHeavy")
+        #expect(call.source == .player)
+        #expect(call.position == nil)
     }
 
     @Test func theStuckProjectileCheckJoinsTheActivationGate() {

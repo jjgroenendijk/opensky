@@ -54,4 +54,21 @@ nonisolated public struct ActorMovementSpeeds: Equatable, Sendable {
         guard canRun else { return walk }
         return runShare >= 0 ? max(runShare * run, walk) : run
     }
+
+    /// Where `velocity`, x to the right and y forward, lies from walk (0) to run (1) along the
+    /// nearest of the four directions. Nil without speeds. See
+    /// docs/skyrim/audio/footstep-sounds.md#the-gait-list.
+    public func walkRunPlace(
+        of velocity: SIMD2<Float>, scale: Float = 1, defaultType: MovementType.Speeds? = nil
+    ) -> Float? {
+        guard let speeds = speeds ?? defaultType else { return nil }
+        let isSideways = abs(velocity.x) > abs(velocity.y)
+        let along = isSideways ? SIMD2(velocity.x, 0) : SIMD2(0, velocity.y)
+        let speed = isSideways ? abs(velocity.x) : abs(velocity.y)
+        let factor = scale * multiplier
+        let walk = speeds.speed(along: along, running: false) * factor
+        let run = run(speeds.speed(along: along, running: true) * factor, walk: walk)
+        guard run > walk else { return 0.5 }
+        return speed > run ? speed / run : max(speed - walk, 0) / (run - walk)
+    }
 }

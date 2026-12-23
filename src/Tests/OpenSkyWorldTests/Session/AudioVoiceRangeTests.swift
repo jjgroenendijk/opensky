@@ -17,7 +17,7 @@ private final class FakeSpeakerWorld: AudioWorld {
     var audioWorldData: (any AudioRecordsPort)?
     var audioFileSystem: (any GameFileSource)?
     var audioListenerPose: (position: SIMD3<Float>, yaw: Float) = (.zero, 0)
-    var playerFeetArmatures: [FormID]?
+    var playerFootstepArmatures: [FormID]?
     var playerGait: LocomotionGait?
     var playerFeetPosition: SIMD3<Float>?
     var audioAnimationTime: Float = 0

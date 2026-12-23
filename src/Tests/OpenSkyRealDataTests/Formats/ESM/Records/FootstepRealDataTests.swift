@@ -82,8 +82,8 @@ struct FootstepRealDataTests {
 
         let feet = visual.parts.filter { $0.slots.contains(.feet) }.map(\.armature)
         #expect(!feet.isEmpty, "the player resolved no armature on its feet")
-        let set = try #require(store.set(forArmatures: feet))
-        #expect(set.editorID == "FSTArmorHeavyFootstepSet")
+        let sets = store.sets(forArmatures: visual.parts.map(\.armature))
+        #expect(sets.map(\.editorID) == ["FSTArmorHeavyFootstepSet"])
     }
 
     /// Drives the real graph through a second of walking and checks that at

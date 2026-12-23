@@ -73,6 +73,16 @@ extension CombatWorldAdapter {
 }
 
 extension CombatFrameSteps {
+    /// The fall damage of a landing, and the player's hard-landing sound. The sound has no
+    /// position, and no vanilla record has its name.
+    func landPlayer(_ landing: WalkLanding) {
+        hosts.combat.applyFall(height: landing.height, speed: landing.speed, to: .player)
+        guard let name = hosts.combat.lastFall?.hardLandingSound else { return }
+        hosts.gameSession?.soundDirector?.playAnimationSound(
+            editorID: name, source: .player, node: nil, at: nil
+        )
+    }
+
     func registerCombatMelee(stage: SessionStage) {
         let gameSession = stage.gameSession
         // A frame step, not the audio tick: a swing must resolve with audio off.
@@ -85,7 +95,7 @@ extension CombatFrameSteps {
                 combat.notePlayerSneaking(hosts.player.isSneaking)
             }
             if let landing = gameSession.walkController.takeLanding() {
-                combat.applyFall(height: landing.height, speed: landing.speed, to: .player)
+                landPlayer(landing)
             }
             for (name, value) in combat.perkGraphFlagChanges() {
                 locomotion.write(.bool(value), to: name)

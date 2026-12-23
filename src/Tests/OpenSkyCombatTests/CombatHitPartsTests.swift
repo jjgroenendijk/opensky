@@ -153,6 +153,31 @@ struct CombatRulePartsTests {
         #expect(coordinator.applyFall(height: 1, speed: 1, to: Self.foe) == 0)
     }
 
+    /// Above 500 damage the landing is heavy. The difficulty lowers the damage, but not the
+    /// value that picks the sound, and an NPC gets no sound.
+    @Test func aHardLandingOfThePlayerNamesItsSound() throws {
+        let coordinator = Self.coordinator(FakeCoordinatorWorld())
+        coordinator.difficulty = .novice
+        for (height, name) in [(Float(1400), "FSTLandHardHeavy"), (900, "FSTLandHardLight")] {
+            coordinator.applyFall(height: height, speed: 3000, to: .player)
+            let fall = try #require(coordinator.lastFall)
+            #expect(fall.hardLandingSound == name)
+            #expect(fall.perkedDamage > fall.damage && fall.damage > 0)
+        }
+        coordinator.applyFall(height: 1, speed: 1, to: .player)
+        #expect(coordinator.lastFall?.hardLandingSound == nil)
+        coordinator.applyFall(height: 1400, speed: 3000, to: Self.foe)
+        #expect(coordinator.lastFall?.hardLandingSound == nil)
+    }
+
+    @Test func aFlyingRaceTakesNoFallDamage() {
+        let world = FakeCoordinatorWorld()
+        world.flyers = [.player]
+        let coordinator = Self.coordinator(world)
+        #expect(coordinator.applyFall(height: 2000, speed: 3000, to: .player) == 0)
+        #expect(coordinator.lastFall?.hardLandingSound == nil)
+    }
+
     @Test func aKnockBackNeedsHealthAndAnImpulseWorld() {
         let world = FakeCoordinatorWorld()
         world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(50, 0, 0))]

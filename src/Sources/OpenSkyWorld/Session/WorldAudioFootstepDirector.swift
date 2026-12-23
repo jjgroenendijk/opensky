@@ -41,9 +41,9 @@ public final class WorldAudioFootstepDirector {
     /// Nil — the default — follows the ground.
     var forcedMaterial: FormID?
 
-    /// The set the player currently walks with. Starts at the store's default
-    /// set and is replaced when the player's feet armature resolves to one.
-    public private(set) var footstepSet: FootstepSet?
+    /// The distinct sets of the pieces the player wears, or the store's default set. A step
+    /// plays one sound per set.
+    public private(set) var footstepSets: [FootstepSet]
 
     private(set) var lastFootstepError: String?
     /// Events routed and events played since construction. The two differ by
@@ -62,7 +62,7 @@ public final class WorldAudioFootstepDirector {
         self.footstepStore = footstepStore
         self.soundStore = soundStore
         self.assets = assets
-        footstepSet = footstepStore?.defaultSet
+        footstepSets = footstepStore?.sets(forArmatures: []) ?? []
     }
 
     /// Test seam: same shape, with the file loader injected directly.
@@ -76,17 +76,16 @@ public final class WorldAudioFootstepDirector {
         self.footstepStore = footstepStore
         self.soundStore = soundStore
         assets = AudioAssetLoader(immediate: fileLoader)
-        footstepSet = footstepStore?.defaultSet
+        footstepSets = footstepStore?.sets(forArmatures: []) ?? []
     }
 
-    /// Picks the footstep set from the armatures on the player's feet, falling
-    /// back to the store's default. Called when the player body is assembled or
-    /// re-equipped; passing an empty list restores the default.
-    public func updateFootstepSet(feetArmatures: [FormID]) {
-        footstepSet = footstepStore?.set(forArmatures: feetArmatures)
+    /// Picks the footstep sets of the armatures the player wears. Called when the player body
+    /// is assembled or re-equipped; an empty list restores the default.
+    public func updateFootstepSets(armatures: [FormID]) {
+        footstepSets = footstepStore?.sets(forArmatures: armatures) ?? []
     }
 
-    /// Routes one frame's graph events. Events with no tag in the gait's footstep list are
+    /// Routes one frame's graph events. Events with no tag in the gait's footstep lists are
     /// dropped. Steps play at the player's feet with the ground contact's MATT, so snow and
     /// wood sound different.
     func handleGraphEvents(
@@ -96,13 +95,12 @@ public final class WorldAudioFootstepDirector {
         material: FormID? = nil
     ) {
         groundMaterial = material
-        guard let footstepSet else { return }
-        let walker = Walker(set: footstepSet, material: activeMaterial, isPlayer: true)
+        let walker = Walker(sets: footstepSets, material: activeMaterial, isPlayer: true)
         route(names, gait: gait, position: position, walker: walker)
     }
 
     /// Routes one NPC's or creature's graph events and leaves the player's readout alone.
-    /// The set is that of the first of `armatures` that names one, else the default set.
+    /// Each distinct set of `armatures` plays, else the default set.
     /// A horse's skin names the set that answers `FootFront`.
     public func handleActorGraphEvents(
         _ names: [String],
@@ -111,15 +109,15 @@ public final class WorldAudioFootstepDirector {
         armatures: [FormID] = [],
         material: FormID? = nil
     ) {
-        guard let set = footstepStore?.set(forArmatures: armatures) else { return }
-        let walker = Walker(set: set, material: material, isPlayer: false)
+        let sets = footstepStore?.sets(forArmatures: armatures) ?? []
+        let walker = Walker(sets: sets, material: material, isPlayer: false)
         route(names, gait: gait, position: position, walker: walker)
     }
 
-    /// Whose steps a route plays: their set, the ground under them, and whether a
+    /// Whose steps a route plays: their sets, the ground under them, and whether a
     /// step out of the listener's range may be skipped.
     private struct Walker {
-        let set: FootstepSet
+        let sets: [FootstepSet]
         let material: FormID?
         let isPlayer: Bool
     }
@@ -133,12 +131,15 @@ public final class WorldAudioFootstepDirector {
         guard footstepsEnabled, engine.isRunning, !names.isEmpty, let footstepStore else {
             return
         }
-        for name in names {
+        let steps = names.flatMap { name in
+            walker.sets.map { (name: name, set: $0) }
+        }
+        for (name, set) in steps {
             guard
                 let resolved = footstepStore.resolve(
                     tag: name,
                     gait: Self.footstepGait(for: gait),
-                    in: walker.set,
+                    in: set,
                     material: walker.material
                 )
             else { continue }
@@ -160,10 +161,13 @@ public final class WorldAudioFootstepDirector {
         }
     }
 
-    /// The tags the current set answers to for one gait, for the readout.
+    /// The tags the current sets answer to for one gait, each once, for the readout.
     func tags(for gait: LocomotionGait) -> [String] {
-        guard let footstepStore, let footstepSet else { return [] }
-        return footstepStore.tags(for: Self.footstepGait(for: gait), in: footstepSet)
+        guard let footstepStore else { return [] }
+        return footstepSets.reduce(into: []) { tags, set in
+            tags += footstepStore.tags(for: Self.footstepGait(for: gait), in: set)
+                .filter { !tags.contains($0) }
+        }
     }
 
     /// Plays one footstep for `tag` without waiting for the graph to fire it.
@@ -174,18 +178,24 @@ public final class WorldAudioFootstepDirector {
         position: SIMD3<Float>
     ) -> AudioTriggerRefusal? {
         guard engine.isRunning else { return .engineNotRunning }
-        guard let footstepStore, let footstepSet else { return .noFootstepRecords }
-        guard
-            let resolved = footstepStore.resolve(
+        guard let footstepStore, !footstepSets.isEmpty else { return .noFootstepRecords }
+        let resolved = footstepSets.compactMap { set in
+            footstepStore.resolve(
                 tag: tag,
                 gait: Self.footstepGait(for: gait),
-                in: footstepSet,
+                in: set,
                 material: activeMaterial
             )
-        else { return .tagUnresolved(tag: tag, footstepSet: describe(footstepSet)) }
-        routedEventCount += 1
-        onImpact?(resolved.impact, position)
-        return play(resolved, tag: tag, at: position)
+        }
+        guard !resolved.isEmpty else {
+            return .tagUnresolved(tag: tag, footstepSet: footstepSetDescription)
+        }
+        let refusals = resolved.map { step in
+            routedEventCount += 1
+            onImpact?(step.impact, position)
+            return play(step, tag: tag, at: position)
+        }
+        return refusals.contains(nil) ? nil : refusals[0]
     }
 
     /// The material every resolution is made against: the readout's pinned one
@@ -194,10 +204,11 @@ public final class WorldAudioFootstepDirector {
         forcedMaterial ?? groundMaterial
     }
 
-    /// How the readout names the current set.
+    /// How the readout names the current sets.
     var footstepSetDescription: String {
-        guard let footstepSet else { return "none" }
-        return describe(footstepSet)
+        footstepSets.isEmpty ? "none" : footstepSets
+            .map { $0.editorID ?? $0.formID.description }
+            .joined(separator: ", ")
     }
 
     /// How the readout names the surface footsteps currently resolve against.
@@ -205,10 +216,6 @@ public final class WorldAudioFootstepDirector {
         guard let material = activeMaterial else { return "none" }
         let name = materialTypes.describe(material)
         return forcedMaterial == nil ? name : "\(name) (forced)"
-    }
-
-    private func describe(_ set: FootstepSet) -> String {
-        set.editorID ?? set.formID.description
     }
 
     /// Nil when the step played or waits for its file; else the reason it did not.

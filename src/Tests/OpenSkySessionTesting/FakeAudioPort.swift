@@ -25,7 +25,7 @@ nonisolated public final class FakeAudioPort: AudioPort {
     public var isInVoiceRangeCalls: [(speaker: ReferenceKey, options: SpokenLineOptions)] = []
     public var isInVoiceRangeResult = false
     public var speechReadoutValue: SpeechReadout?
-    public var updateFootstepSetCalls: [[FormID]] = []
+    public var updateFootstepSetsCalls: [[FormID]] = []
 
     public init() {}
 }
@@ -86,7 +86,7 @@ nonisolated extension FakeAudioPort {
         set { speechReadoutValue = newValue }
     }
 
-    public func updateFootstepSet(feetArmatures: [FormID]) {
-        updateFootstepSetCalls.append(feetArmatures)
+    public func updateFootstepSets(armatures: [FormID]) {
+        updateFootstepSetsCalls.append(armatures)
     }
 }

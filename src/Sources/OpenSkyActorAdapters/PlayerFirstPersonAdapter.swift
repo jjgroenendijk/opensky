@@ -37,7 +37,7 @@ public struct PlayerFirstPersonAdapter {
 extension PlayerFirstPersonAdapter {
     /// The footstep set follows the boots of the assembly just built.
     public func showPlayerBody(_ body: PlayerBody) throws {
-        game.audio.updateFootstepSet(feetArmatures: body.feetArmatures)
+        game.audio.updateFootstepSets(armatures: body.footstepArmatures)
         try game.setPlayerBody(body)
     }
 

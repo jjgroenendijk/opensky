@@ -11,6 +11,7 @@ import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
+import OpenSkyWeather
 @testable import OpenSkyWorld
 import simd
 import Testing
@@ -20,7 +21,7 @@ private final class FakeAudioWorld: AudioWorld {
     var audioWorldData: (any AudioRecordsPort)?
     var audioFileSystem: (any GameFileSource)?
     var audioListenerPose: (position: SIMD3<Float>, yaw: Float) = (.zero, 0)
-    var playerFeetArmatures: [FormID]?
+    var playerFootstepArmatures: [FormID]?
     var playerGait: LocomotionGait?
     var playerFeetPosition: SIMD3<Float>?
     var audioAnimationTime: Float = 0
@@ -408,4 +409,35 @@ extension AudioCoordinatorTests {
         #expect(!audio.startCreatureLips(Self.dragon, track: creature))
         #expect(world.lipValues.isEmpty)
     }
+}
+
+extension AudioCoordinatorTests {
+    /// The body is often dressed before audio starts, and again at each equip change.
+    @Test
+    func thePlayersFootstepSetsFollowTheWornArmatures() {
+        let (audio, world) = Self.makeCoordinator()
+        defer { withExtendedLifetime(world) {} }
+        world.audioWorldData = FootstepRecordsOnly(
+            footstepStore: WorldAudioFootstepDirectorTests.makeFootstepStore()
+        )
+        world.playerFootstepArmatures = [FormID(0x900)]
+        AudioCoordinator.EngineBuild(owner: audio).build()
+        #expect(audio.footstepDirector?.footstepSetDescription == "BootSet")
+        audio.updateFootstepSets(armatures: [FormID(0x900), FormID(0x903)])
+        #expect(audio.footstepDirector?.footstepSetDescription == "BootSet, CuirassSet")
+        audio.updateFootstepSets(armatures: [])
+        #expect(
+            audio.footstepDirector?.footstepSetDescription == FootstepStore.defaultSetEditorID
+        )
+    }
+}
+
+private struct FootstepRecordsOnly: AudioRecordsPort {
+    var soundStore: SoundRecordStore?
+    var footstepStore: FootstepStore?
+    var musicStore: MusicRecordStore?
+    var aspcStore: AcousticSpaceStore?
+    var materialTypes: MaterialTypeIndex?
+    var effectRecords: EffectRecordStore?
+    var weatherSystem: WeatherSystem?
 }

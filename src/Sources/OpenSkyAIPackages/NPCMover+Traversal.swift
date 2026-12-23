@@ -175,19 +175,35 @@ extension NPCMover {
     struct WalkReads {
         let owner: NPCMover
 
-        /// The graph drive of a walker that moves forward at its gait.
-        func walkingDrive() -> NPCLocomotionDriveUpdate {
+        /// The graph drive of a walker that moves forward at its gait and at `speed`.
+        func walkingDrive(speed: Float) -> NPCLocomotionDriveUpdate {
             NPCLocomotionDriveUpdate(
                 actor: owner.actor,
                 intent: LocomotionIntent(moveForward: 1, run: owner.gait == .run),
                 gait: owner.gait,
-                groundMaterial: owner.controller.groundMaterial
+                groundMaterial: owner.controller.groundMaterial,
+                footstepGait: footstepGait(owner.gait, speed: speed)
             )
+        }
+
+        private func footstepGait(_ gait: LocomotionGait, speed: Float) -> LocomotionGait {
+            gait.footsteps(walkRunPlace: owner.movementSpeeds.walkRunPlace(
+                of: SIMD2(0, speed), scale: size, defaultType: owner.configuration.walkingTypeSpeeds
+            ))
+        }
+
+        /// The reference scale times the actor's height.
+        private var size: Float {
+            let size = owner.scale * owner.heightScale
+            return size > 0 && size.isFinite ? size : 1
         }
 
         /// The graph drive of a walker that stopped.
         func stillDrive() -> NPCLocomotionDriveUpdate {
-            NPCLocomotionDriveUpdate(actor: owner.actor, intent: .still, gait: .walk)
+            NPCLocomotionDriveUpdate(
+                actor: owner.actor, intent: .still, gait: .walk,
+                footstepGait: footstepGait(.walk, speed: 0)
+            )
         }
 
         var instanceDelta: float4x4 {
@@ -292,8 +308,7 @@ extension NPCMover {
             case .sneak: owner.configuration.sneakSpeed.value
             case .walk: walk
             }
-            let size = owner.scale * owner.heightScale
-            let factor = (size > 0 && size.isFinite ? size : 1) * owner.movementSpeeds.multiplier
+            let factor = size * owner.movementSpeeds.multiplier
             guard gait == .run || gait == .sprint else { return base * factor }
             return owner.movementSpeeds.run(base * factor, walk: walk * factor)
         }
