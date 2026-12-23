@@ -10,7 +10,7 @@ tags: [engine, ai, packages, dialogue]
 A force greet makes an actor open a conversation with the player. The procedure itself reads only
 three inputs: the topic, the NPC wait location, and the trigger location
 (<https://ck.uesp.net/wiki/ForceGreet_(Procedure)>). The other inputs of the vanilla `ForceGreet`
-template work in its [procedure tree](package-schedules.md#procedure-tree): the forcegreet distance,
+template work in its [procedure tree](package-steps.md#procedure-tree): the forcegreet distance,
 "Player must be detected?", and "Forcegreet if player on horseback?" are conditions, and "Greet
 Using Preferred Path?" goes to the Travel steps.
 

@@ -1,0 +1,96 @@
+---
+type: Game Behaviour
+title: Package steps
+description: How the procedure tree of an AI package runs, what follows a step that fails, what the
+  last step does after its success, and when a package ends.
+tags: [ai, actors, packages, procedures]
+---
+
+# Package steps
+
+## Procedure tree
+
+A template's branches form a tree ([packages](../formats/packages.md#procedure-tree)). The branch
+rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Package_Templates>:
+
+- Sequence runs its children in order. After its last child it reports success.
+- Stacked runs the first child whose conditions are true.
+- Random runs one child with true conditions, picked at random.
+- Simultaneous runs all its children at once. It ends when any child is finished. With flag 2 in
+  `PRCB` it ends when all of them are finished in the same update. `SitTarget`, `Sit`, and `Eat` use
+  that flag. The branch never reports a failure.
+- A Sequence, Stacked, or Random whose `PRCB` repeat flag is set starts again when it succeeds, and
+  reports no success. A repeating Random shuffles its children again once all of them were used. No
+  repeat was seen for Simultaneous.
+- A procedure with `FNAM` set ends the whole package when it succeeds.
+- Each step of a Sequence, and each repeat, starts fresh and reads its inputs again.
+- The next step of a Sequence, and the next repeat, starts in the next update. Only a Find that
+  succeeds lets the tree go on in the same update, with up to 20 passes. There is no other wait.
+
+## A step that fails
+
+A failed step is finished, like a step that succeeded, but it never ends the package. This holds at
+every process level, in and outside scenes.
+
+- After a failed step of a Sequence the next step with true conditions starts in the next update. The
+  failed step is not tried again. That this also holds after the actor's cell loads is inferred.
+- The last step of a tree keeps its state and runs again at each update, after a success and after a
+  failure. There is no wait and no limit. Only the repeat flag takes a Sequence back to its first
+  step. What the step then does depends on its [kind](#a-repeat-of-the-last-step).
+- A Sequence or a Stacked fails itself only when no child has true conditions. It starts at its first
+  child again in the next update.
+- A refused cast is no failure. At the High level UseMagic asks again at each update, and the number
+  of casts left stays. Without a target, a spell, or a place the step fails.
+
+Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one update
+later and never casts. A package with only that UseMagic casts as soon as the alias is filled.
+
+## A repeat of the last step
+
+A repeat is one more update of the same state. A kind with a count or a "done" mark does nothing
+more. A kind that tests a place or a condition tests it again. With a repeat flag on the parent the
+state is new, so the counts are full again.
+
+| Kind | A repeat after a success |
+| --- | --- |
+| Travel | Outside its place the actor walks back. Inside it does not walk, but a standing actor turns to the heading of the place again. The place moves with its reference |
+| Sit, Sleep | Out of the seat or bed the actor walks there and enters again. In it nothing happens |
+| Follow, with an end area | Follows again once the actor or the target is outside the area. This row is only partly read |
+| Escort | Walks back from outside the goal. An escorted actor that is away makes the escort go on |
+| Patrol, not repeatable | Stays at the last marker. A push alone does not bring it back |
+| Activate | An object or furniture: nothing. An actor: activated again at each update, and walked to when it is out of reach |
+| Find | Empties its list and searches again. When it finds nothing now, it looks again after 3 to 5 s |
+| UseWeapon | No new attack. Outside its place the actor walks back. The weapon stays out |
+| Flee | A new threat inside the distance makes it flee again |
+| UseIdleMarker | Goes on with the idles of the marker. An actor whose walk was replaced walks there again |
+| Wait | Counts its time again, so one success for each wait time |
+| Acquire, UseMagic, Shout, Say, ForceGreet, LockDoors, UnlockDoors | Nothing more, and no walk back |
+
+Eat, Wander, Sandbox, Guard, HoldPosition, a plain Follow, and a repeatable Patrol with two or more
+markers never succeed.
+
+At Middle-low and Low, Travel tests its place in the same way and walks with the cheap walk. Find
+gets only the actor's own items. Flee walks again from outside its goal area. A Patrol does nothing
+more. Sit, Sleep, and UseIdleMarker only walk and never succeed.
+
+## When a package ends
+
+Only the success of a step with `FNAM` ends a package. The end of the tree does not, and a branch
+never does, whatever its flags. So a tree that reaches its end without such a success leaves its
+package running. The repeat flag has no part in this.
+
+- The end fragment and `OnPackageEnd` run together at the first success of a step with `FNAM`, and at
+  most once in one run of the package. Later successes send nothing. A new run starts when the actor
+  changes package, or when its package is restarted.
+- The tree of an ended package keeps running, except at the Middle-high level.
+- When the next pick gives the same package, nothing is sent, and the package stays ended.
+- A package that another one replaces gets `OnPackageChange`, not `OnPackageEnd`.
+
+Example: the root of `ActivateSpecialFurniture` repeats, and its Activate step has no `FNAM`. The
+actor sits, the step succeeds at each update, and no end event ever comes. `UseMagicRepeat` has the
+flag on its step: the event comes after the first cast, and the casts go on.
+
+Each procedure reads its parameters through its `PKC2` indexes. A Find writes what it found
+into its third parameter, an object list. A later procedure that names the same input, such
+as an Acquire, takes that list as its targets. A package with no branch list runs its own
+procedure, with its first location and its first target as inputs.

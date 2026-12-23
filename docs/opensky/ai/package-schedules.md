@@ -59,7 +59,7 @@ reference, use the link of the actor's own placed record with the right keyword.
 reference counts as in memory, loaded or not, also in another cell or worldspace. A walk to it names
 the interior or worldspace of its goal, so the route goes [through load doors](npc-door-travel.md).
 Without a place the procedure fails, and its step then follows the rule of [a step that
-fails](../../skyrim/ai/package-schedules.md#a-step-that-fails). When the reference of a running
+fails](../../skyrim/ai/package-steps.md#a-step-that-fails). When the reference of a running
 procedure is gone and the link gives no place, the machine gets `placeLost` and fails the same way.
 
 The place of a running procedure follows its reference. `PackageCoordinator` reads the position on
@@ -121,7 +121,14 @@ The next step of a Sequence and each repeat start on the actor's next update, an
 on at once. A failed step that nothing follows is kept in `retries` and runs again on the next
 update, while the steps beside it go on. The package ends at the first success of a step with
 `FNAM`, and its tree runs on ([when a package
-ends](../../skyrim/ai/package-schedules.md#when-a-package-ends)). A scene action waits for that end.
+ends](../../skyrim/ai/package-steps.md#when-a-package-ends)). A scene action waits for that end.
+
+When the tree is over, its last step stays in `running` in the state `complete`. On each tick the
+machine gets the event `repeated` with the actor's place, and does what [a repeat of its
+kind](../../skyrim/ai/package-steps.md#a-repeat-of-the-last-step) asks. A repeat does not move the
+tree on and sends no event. A Travel, Escort, UseWeapon, or UseIdleMarker counts as outside its place
+by the flat radius and the height limit of a Travel. An unloaded actor repeats Travel, Flee, and
+Find only.
 
 An act that the world finishes at once feeds its result back in the same call. One actor goes at
 most 20 results deep in one call. A deeper result waits for the actor's next tick.
@@ -164,7 +171,7 @@ After a walk that gave up, most procedures ask for it again by the [rule of thei
 kind](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails). `PackageProcedure+FailedWalk.swift`
 holds the rules. The blocked wait counts game hours on the world clock. A Wander counts as near its
 area when the actor stands inside the radius. Any other kind fails, and its step then follows the
-rule of [a step that fails](../../skyrim/ai/package-schedules.md#a-step-that-fails).
+rule of [a step that fails](../../skyrim/ai/package-steps.md#a-step-that-fails).
 
 A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
 such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.

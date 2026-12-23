@@ -33,7 +33,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Whether the machine must hear that its reference stands at `point`.
     func needsPlace(_ point: SIMD3<Float>) -> Bool {
-        !isFinished && (place.isNew || point != center)
+        state != .failed && (place.isNew || point != center)
     }
 
     /// The reference stands at `point` now, and the actor at `actor`.

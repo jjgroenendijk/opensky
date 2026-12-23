@@ -328,7 +328,7 @@ After `XNAM`, a template lists its branches. Each branch starts with an `ANAM` b
 type. Its conditions, `PRCB` root data (branch count and flags), `PNAM` procedure type,
 `FNAM` success flag, `PKC2` data input indexes, `PFO2` flag overrides, and `PFOR` follow.
 `PFOR` has no explained layout. The game runs this tree
-([package schedules](../ai/package-schedules.md#procedure-tree)).
+([package schedules](../ai/package-steps.md#procedure-tree)).
 
 After the branches come the template's own data inputs. Each one is a `UNAM` index, a `BNAM` name,
 and a 4-byte `PNAM` public flag. The game uses neither the name nor the flag while it runs; they

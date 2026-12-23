@@ -239,7 +239,9 @@ extension OffscreenStepper {
         var updated: Set<Int> = []
         for _ in 0 ..< PackageCoordinator.maxStepDepth {
             guard
-                let node = runner.runningNodes.first(where: { !updated.contains($0) }),
+                let node = runner.runningNodes.first(where: {
+                    !updated.contains($0) && runner.running[$0].map(Self.isUpdated) == true
+                }),
                 var leaf = runner.running[node]
             else { break }
             updated.insert(node)
@@ -255,10 +257,15 @@ extension OffscreenStepper {
         }
         guard !keepsWalk, let walk else { return }
         // The walk of a greeting outlives its step.
-        if runner.running.isEmpty {
+        if runner.runningMachines.allSatisfy(\.isFinished) {
             go(to: walk.goal, within: walk.radius)
         } else {
             self.walk = nil
         }
+    }
+
+    /// The last step stays after its success, and these kinds are tested again.
+    private static func isUpdated(_ leaf: PackageRunningLeaf) -> Bool {
+        leaf.machine.state != .complete || [.travel, .flee, .find].contains(leaf.leaf.kind)
     }
 }

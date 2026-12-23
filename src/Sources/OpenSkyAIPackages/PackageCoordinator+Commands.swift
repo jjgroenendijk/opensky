@@ -120,8 +120,21 @@ extension PackageCoordinator {
                 {
                     host.step(actor, with: .arrivedAtIdleMarker, leaf: leaf)
                 }
+                repeatLastStep(of: actor, leaf: leaf)
                 host.step(actor, with: .tick(delta), leaf: leaf)
             }
+        }
+
+        /// A step that succeeded and stays is tested against where its actor is now.
+        private func repeatLastStep(of actor: ReferenceKey, leaf: Int) {
+            guard
+                let world = host.world, let execution = host.executions[actor],
+                execution.runner.running[leaf]?.machine.isRepeated == true,
+                let feet = world.packageActorPosition(actor)
+            else { return }
+            let sits = host.seatTurns[actor] != nil
+                || world.packageActorSeat(actor) == execution.seat(of: leaf)
+            host.step(actor, with: .repeated(feet: feet, sits: sits), leaf: leaf)
         }
 
         /// Whether the actor stands in the space of what the procedure walks to.
@@ -240,7 +253,7 @@ extension PackageCoordinator {
                     answerPursuit(tagged, actor: actor)
                 case .eat, .takeFood:
                     answerMeal(tagged, actor: actor)
-                case .move, .moveAlong, .stop, .turn, .pace:
+                case .move, .moveAlong, .stop, .turn, .face, .pace:
                     applyMovement(tagged, actor: actor)
                 }
             }
@@ -322,6 +335,11 @@ extension PackageCoordinator.CommandSteps {
         case let .turn(heading):
             movement.waiting[actor] = nil
             world?.stopPackageActor(actor)
+            _ = world?.turnPackageActor(
+                actor, toHeading: heading,
+                within: PackageProcedureMachine.endHeadingTolerance
+            )
+        case let .face(heading):
             _ = world?.turnPackageActor(
                 actor, toHeading: heading,
                 within: PackageProcedureMachine.endHeadingTolerance

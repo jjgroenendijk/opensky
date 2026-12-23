@@ -24,7 +24,10 @@ struct CellStreamerNPCSkipTests {
         #expect(streamer.actors.moveActor(Self.actor, to: goal) == .started)
         streamer.actors.skipNPCWalks(seconds: 900)
         #expect(try simd_distance(Self.position(streamer), goal) < 1)
-        streamer.actors.advanceNPCMovement(frameTime: 1 / 60)
+        // A walker far from the camera does not step in every frame.
+        for _ in 0 ..< 60 {
+            streamer.actors.advanceNPCMovement(frameTime: 1 / 60)
+        }
         #expect(!streamer.actors.isActorWalking(Self.actor))
     }
 

@@ -64,6 +64,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case stop
     /// Stop, and turn once to the heading the place of a Travel asks for.
     case turn(toHeading: Float)
+    /// Turn to this heading, unless the actor walks.
+    case face(heading: Float)
     /// A sandbox activity's time ran out; the world lets go of what it used.
     case endActivity(SandboxActivity)
     /// A sandbox picks its next activity; the world answers with `activitiesOffered`.
@@ -111,6 +113,9 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case resumed(at: SIMD3<Float>)
     case movementFailed
     case tick(Float)
+    /// Where the actor stands while its last step is tested again, and whether it is in the
+    /// seat of that step.
+    case repeated(feet: SIMD3<Float>, sits: Bool)
     /// Where the reference of the procedure's place stands, and where the actor stands.
     case placed(SIMD3<Float>, actor: SIMD3<Float>)
     /// The linked reference of the procedure's place is gone.
@@ -151,15 +156,15 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var skyMarkers: [SkyMarker] = []
     /// What the markers of a patrol ask of the walk to them.
     var patrolMarkers: [PatrolMarker] = []
+    /// The point a repeatable patrol starts at, and the one its last marker leads back to:
+    /// 0 is the destination, 1 the first of `path`.
+    var firstStop = 0
+    var loopStop: Int?
     var repeats = false
     /// A patrol that walks one smoothed path through all its markers, with no navmesh
     /// (docs/skyrim/ai/static-pathing-patrols.md).
     var staticPathing = false
     var seed: UInt64 = 0
-    /// The point a repeatable patrol starts at, and the one its last marker leads back to:
-    /// 0 is the destination, 1 the first of `path`.
-    var firstStop = 0
-    var loopStop: Int?
     /// The references it acts on, in order.
     var targets: [ReferenceKey] = []
     /// The reference it follows, flees, or greets.
@@ -317,12 +322,12 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
 
     init(setup: PackageProcedureSetup) {
         self.setup = setup
+        pathIndex = setup.firstStop
         random = ConditionRandom(seed: setup.seed)
         place.isElsewhere = setup.startsElsewhere
     }
 
     init(
-        pathIndex = setup.firstStop
         kind: PackageProcedureKind,
         center: SIMD3<Float>,
         destination: SIMD3<Float>? = nil,
@@ -341,7 +346,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     }
 
     mutating func handle(_ event: PackageProcedureEvent) -> [PackageProcedureCommand] {
-        guard !isFinished else { return [] }
+        guard !isFinished else { return hearAfterSuccess(event) }
         switch event {
         case .movementFailed:
             guard state == .moving else { return [] }
@@ -361,7 +366,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
              .placeLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame,
-             .interrupted, .resumed:
+             .interrupted, .resumed, .repeated:
             return handlePlaceEvent(event)
         }
     }
@@ -389,17 +394,19 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case .placedByGame: handleForcedPick()
         case .interrupted: handleInterruption()
         case let .resumed(feet): handleResumption(at: feet)
-        default: handleMealEvent(event)
+        default: handleStayEvent(event)
         }
     }
 
-    private mutating func handleMealEvent(
+    /// What happens to an actor that eats, sits, or lies.
+    private mutating func handleStayEvent(
         _ event: PackageProcedureEvent
     ) -> [PackageProcedureCommand] {
         switch event {
         case .noFood: handleNoFood()
         case let .foodTaken(food): handleFoodTaken(food)
         case .eats: handleMealIdle()
+        case let .repeated(_, sits): sitAgain(sits: sits)
         default: []
         }
     }
@@ -416,20 +423,12 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         return [.act(action)]
     }
 
-    /// A sandbox never completes, so it waits where it stands and then tries a new point.
     /// A patrol keeps its point: a blocked walk does not end it
     /// (docs/skyrim/ai/navigation.md#blocked-walks). A static-pathing patrol does not ask
     /// again: it stays idle until the package starts again.
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
-        if kind == .sandbox, sandbox.returnsToCentre {
-            state = .blocked(untilHours: nil)
-            return []
-        }
         if kind == .sandbox {
-            sandbox.walkFailed = true
-            return walksWhileWandering
-                ? standWhileWandering()
-                : leaveSandboxPlace() + beginSandboxActivity(.wandering)
+            return handleFailedSandboxWalk()
         }
         if kind == .keepAnEyeOn || kind == .follow || kind == .followTo {
             // The next update asks for the walk again.

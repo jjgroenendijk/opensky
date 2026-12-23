@@ -2,7 +2,7 @@
 type: Game Behaviour
 title: Actor package schedules
 description: How an actor's AI package is picked from its ordered stack, when it is picked again, the
-  package flags, the procedure tree, furniture, alias and scene packages, and Travel arrival
+  package flags, furniture, alias and scene packages, and Travel arrival
   in the game.
 tags: [engine, ai, actors, packages, schedules, navigation]
 ---
@@ -183,62 +183,8 @@ approach](../combat/approach.md#sprint).
 
 ## Procedure tree
 
-A template's branches form a tree ([packages](../formats/packages.md#procedure-tree)). The branch
-rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Package_Templates>:
-
-- Sequence runs its children in order. After its last child it reports success.
-- Stacked runs the first child whose conditions are true.
-- Random runs one child with true conditions, picked at random.
-- Simultaneous runs all its children at once. It ends when any child is finished. With flag 2 in
-  `PRCB` it ends when all of them are finished in the same update. `SitTarget`, `Sit`, and `Eat` use
-  that flag. The branch never reports a failure.
-- A Sequence, Stacked, or Random whose `PRCB` repeat flag is set starts again when it succeeds, and
-  reports no success. A repeating Random shuffles its children again once all of them were used. No
-  repeat was seen for Simultaneous.
-- A procedure with `FNAM` set ends the whole package when it succeeds.
-- Each step of a Sequence, and each repeat, starts fresh and reads its inputs again.
-- The next step of a Sequence, and the next repeat, starts in the next update. Only a Find that
-  succeeds lets the tree go on in the same update, with up to 20 passes. There is no other wait.
-
-### A step that fails
-
-A failed step is finished, like a step that succeeded, but it never ends the package. This holds at
-every process level, in and outside scenes.
-
-- After a failed step of a Sequence the next step with true conditions starts in the next update. The
-  failed step is not tried again. That this also holds after the actor's cell loads is inferred.
-- The last step of a tree keeps its state and runs again at each update, after a success and after a
-  failure. There is no wait and no limit. Only the repeat flag takes a Sequence back to its first
-  step.
-- A Sequence or a Stacked fails itself only when no child has true conditions. It starts at its first
-  child again in the next update.
-- A refused cast is no failure. At the High level UseMagic asks again at each update, and the number
-  of casts left stays. Without a target, a spell, or a place the step fails.
-
-Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one update
-later and never casts. A package with only that UseMagic casts as soon as the alias is filled.
-
-### When a package ends
-
-Only the success of a step with `FNAM` ends a package. The end of the tree does not, and a branch
-never does, whatever its flags. So a tree that reaches its end without such a success leaves its
-package running. The repeat flag has no part in this.
-
-- The end fragment and `OnPackageEnd` run together at the first success of a step with `FNAM`, and at
-  most once in one run of the package. Later successes send nothing. A new run starts when the actor
-  changes package, or when its package is restarted.
-- The tree of an ended package keeps running, except at the Middle-high level.
-- When the next pick gives the same package, nothing is sent, and the package stays ended.
-- A package that another one replaces gets `OnPackageChange`, not `OnPackageEnd`.
-
-Example: the root of `ActivateSpecialFurniture` repeats, and its Activate step has no `FNAM`. The
-actor sits, the step succeeds at each update, and no end event ever comes. `UseMagicRepeat` has the
-flag on its step: the event comes after the first cast, and the casts go on.
-
-Each procedure reads its parameters through its `PKC2` indexes. A Find writes what it found
-into its third parameter, an object list. A later procedure that names the same input, such
-as an Acquire, takes that list as its targets. A package with no branch list runs its own
-procedure, with its first location and its first target as inputs.
+How the steps of a package follow each other, what happens after a step fails or succeeds, and when
+a package ends, is in [package steps](package-steps.md).
 
 ## Furniture
 
@@ -269,12 +215,15 @@ start marker, then each unkeyed linked reference (`XLKR`) after it, until the ch
 back to a marker it already passed. A plain patrol whose chain comes back ends at that marker.
 
 The patrol template's four Bool inputs are "Repeatable?", "Start At Nearest?", "Ride Horse if
-Possible?", and "Static Pathing?". A repeatable patrol walks from its last marker back to its first
-and goes on. Its step has `FNAM` and succeeds at the end of each lap, so by the [general
-rule](#when-a-package-ends) only the first lap ends the package. The end fragment and `OnPackageEnd`
-then run once, and a scene action that waits for the package is done. That later laps send nothing is
-inferred from these facts. The actor keeps walking for as long as it holds the package. A one-marker
-patrol has no lap and ends.
+Possible?", and "Static Pathing?". A repeatable patrol with two or more markers never succeeds,
+at any process level. So its package does not end, no end fragment or `OnPackageEnd` comes, and a
+scene action that waits for it is never done by the patrol.
+
+- A chain whose last marker links to nothing is walked there and back: 1, 2, 3, 2, 1, 2.
+- A chain that links back to an earlier marker goes on from that marker. The markers before it are
+  walked once.
+- A patrol with one marker succeeds when its waiting time is over, repeatable or not.
+
 "Start At Nearest?" starts the walk at the marker nearest the actor, by horizontal distance among
 the markers in the actor's worldspace. A repeatable patrol walks the markers it skipped on the way
 round. A plain one drops them. A static-pathing patrol ignores this input
@@ -306,7 +255,7 @@ actor that already has it, or that is, for example, sitting down or in dialogue,
 | Follow | Asks again in the next frame |
 | KeepAnEyeOn | Asks again at the next update while the target is out of view, as Follow does |
 | Sandbox, on its way to its area | Blocked wait, then it asks again |
-| Sandbox, on its way to an activity | That activity gets a weight of 0, and another one is picked |
+| Sandbox, on its way to an activity | The object of that activity gets a [weight of 0](sandbox.md#weights), and another activity is picked |
 | Sleep, Sit | Blocked wait, then it asks again. It fails only when there is no usable furniture |
 | Acquire | Tries another target that it can reach, else blocked wait |
 | Use idle marker | The procedure fails |
@@ -375,10 +324,10 @@ actor keeps the direction it walked in.
 The goal follows a reference that moves. The actor gets a new path when the reference is more than
 300 units from the present goal, or 100 units when the reference is an actor.
 
-The next step of a Sequence starts in the [next update](#procedure-tree), at the High level one frame
-later. In the shop template, Sequence[Travel, UnlockDoors, Simultaneous[Sandbox, KeepAnEyeOn]], the
-doors open in the update after the one in which the Travel ends ([owners lock and
-unlock](../crime/bounty.md#owners-lock-and-unlock)).
+The next step of a Sequence starts in the [next update](package-steps.md#procedure-tree), at the
+High level one frame later. In the shop template, Sequence[Travel, UnlockDoors,
+Simultaneous[Sandbox, KeepAnEyeOn]], the doors open in the update after the one in which the Travel
+ends ([owners lock and unlock](../crime/bounty.md#owners-lock-and-unlock)).
 
 While the actor's cell is not loaded, the tree keeps running. Travel walks the actor over game time.
 An actor outdoors, or in no cell, whose position gives no path data can be moved straight to the

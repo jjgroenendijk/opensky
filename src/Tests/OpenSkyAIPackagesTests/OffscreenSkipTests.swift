@@ -42,7 +42,7 @@ struct OffscreenSkipTests {
 
     /// The walk stops behind a door into a loaded cell, but not in a skip.
     @Test func aSkipWalksOnInsideLoadedCells() {
-        for (skip, x) in [(Self.step, Float(965)), (nil, 500)] {
+        for (skip, x) in [(Self.step, Float(900)), (nil, 500)] {
             var bench = Bench(
                 .travel, [Bench.near(0x701)], place: Bench.outside(1000, near: .other)
             )

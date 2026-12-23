@@ -15,6 +15,11 @@ import OpenSkyWorldInterface
                 ? old.setup : host.setup(for: old.leaf, objectLists: objectLists)
             var machine = PackageProcedureMachine(setup: setup.setup)
             machine.takeProgress(of: old.machine)
+            guard old.machine.state != .complete else {
+                machine.state = .complete
+                running[node] = PackageRunningLeaf(leaf: old.leaf, machine: machine, setup: setup)
+                continue
+            }
             let produced = host.startsProcedures ? machine.goOn() : []
             running[node] = PackageRunningLeaf(leaf: old.leaf, machine: machine, setup: setup)
             collect(produced, from: node)

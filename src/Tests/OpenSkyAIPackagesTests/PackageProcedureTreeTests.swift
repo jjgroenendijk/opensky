@@ -211,7 +211,7 @@ struct PackageProcedureTreeTests {
         _ = runner.start(host: &host)
         #expect(runner.handle(.arrived, leaf: 1, host: &host) == [.init(leaf: 1, command: .sit)])
         #expect(runner.hasEnded)
-        #expect(runner.running[1] == nil)
+        #expect(runner.runningNodes == [1], "its last step stays")
         #expect(runner.finishedSeats[1] == FakeTreeHost.seat)
     }
 

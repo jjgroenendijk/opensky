@@ -311,6 +311,7 @@ values](rendering/unverified-values.md).
 | Followers of a leader at a door | The followers count in the order of their keys, so the first key is the follower whose radius the landing distance leaves out. One that is not loaded counts with the player's radius | [NPC door travel](ai/npc-door-travel.md#in-opensky) |
 | Equal movers | Of two moving actors of the same size, the one with the lower object ID gives way. The game goes by a number it gives each reference while it runs, which nothing shows | [velocity obstacles](ai/velocity-obstacles.md) |
 | Points tried for an arriving actor | An actor that must move clear of others takes, on each triangle outward, the point nearest to its place, then the triangle's middle | [unloaded actors](actors/unloaded-actors.md#placement) |
+| Wander near its area | After a failed walk, an actor inside the wander radius counts as near the area | [package schedules](ai/package-schedules.md) |
 | Must Complete without an hour | A Must Complete package whose schedule names no hour has no start, so a time skip never places an actor at it | [unloaded actors](actors/unloaded-actors.md#time-skips) |
 | `EFSH` flags word missing | A `DATA` too short to hold the flags word reads it as 0 before the legacy rule | [effect shaders](../skyrim/formats/effect-shaders.md#data) |
 | Script unequip of a locked item | `UnequipItem` from a script takes off an item equipped with prevent removal, and clears the lock | [armour](../skyrim/formats/armor.md#equip-rule) |
