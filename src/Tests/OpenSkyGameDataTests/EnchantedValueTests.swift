@@ -32,8 +32,16 @@ struct EnchantedValueTests {
                     "DATA", InventoryFixture.valueWeightData(value: 125, weight: 30)
                 )
         )
+        let worthless = ESMFixture.record(
+            "WEAP", formID: 0x501,
+            data: InventoryFixture.formIDField("EITM", 0x42)
+                + ESMFixture.field("EAMT", EnchantmentFixture.chargeField(1500))
+                + ESMFixture.field(
+                    "DATA", InventoryFixture.weaponData(value: 0, weight: 12, damage: 9)
+                )
+        )
         let file = try SpellStoreFixture.plugin(
-            records: SpellStoreFixture.effectRecords + [enchantment, weapon, armour]
+            records: SpellStoreFixture.effectRecords + [enchantment, weapon, worthless, armour]
         )
         let index = RecordIndex(plugins: [("Base.esm", file)], recordTypes: ["MGEF", "ENCH"])
         return ItemDefinitionStore(
@@ -48,6 +56,10 @@ struct EnchantedValueTests {
         let store = try store()
         // 100 + floor(0.12 * 1500 + 8 * 60) = 100 + 660.
         #expect(store.gameValue(of: FormID(0x500)) == 760)
+    }
+
+    @Test func anEnchantmentAddsNothingToAWorthlessWeapon() throws {
+        #expect(try store().gameValue(of: FormID(0x501)) == 0)
     }
 
     @Test func anArmourAddsItsCost() throws {

@@ -10,23 +10,20 @@ import OpenSkyMagicInterface
 import OpenSkyWorldState
 
 extension InventoryRuntime {
-    /// `copy`'s gold value. Zero when no loaded plugin describes `item`.
+    /// `copy`'s gold value: the record's value with the temper, and then the enchantments.
+    /// Zero when no loaded plugin describes `item`, or when the record's value is zero.
     public func value(of item: FormID, copy: ItemCopy) -> Int32 {
         let items = baselines.items
-        var value = Int64(items.gameValue(of: item))
-        if
-            let id = copy.enchantment, let made = madeEnchantment(id),
-            let definition = items.definition(item)
-        {
-            value += Int64(made.addedValue(
+        guard let definition = items.definition(item), definition.value > 0 else { return 0 }
+        var added = Int64(items.gameValue(of: item)) - Int64(definition.value)
+        if let id = copy.enchantment, let made = madeEnchantment(id) {
+            added += Int64(made.addedValue(
                 isWeapon: definition.family == .weapon, settings: items.enchantedValueSettings
             ))
         }
-        let clamped = Int32(clamping: value)
-        guard copy.level > 0 else { return clamped }
-        let tempered = (Float(clamped) * Tempering.valueMultiplier(level: copy.level))
+        let tempered = (Float(definition.value) * Tempering.valueMultiplier(level: copy.level))
             .rounded(.down)
-        return Int32(clamping: Int(min(tempered, Float(Int32.max))))
+        return Int32(clamping: Int64(min(tempered, Float(Int32.max))) + added)
     }
 
     /// The best held copy's value, which is the copy an item card shows.

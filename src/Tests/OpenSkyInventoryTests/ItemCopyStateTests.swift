@@ -107,6 +107,12 @@ struct ItemCopyStateTests {
         #expect(inventory
             .value(of: cuirass, copy: ItemCopy(enchantment: FormID(0xFF60_0099))) == plain)
         #expect(inventory.value(of: cuirass, copy: ItemCopy(level: 2)) >= plain)
+        #expect(inventory.value(of: cuirass, copy: ItemCopy(level: 6)) == plain * 2)
+        #expect(
+            inventory.value(of: cuirass, copy: ItemCopy(level: 6, enchantment: id))
+                == plain * 2 + 31, "the temper does not multiply the enchantment"
+        )
+        #expect(inventory.value(of: FormID(0x00FF_FF01), copy: enchanted) == 0)
         try inventory.add(cuirass, count: 2, to: .player, copies: [enchanted])
         #expect(inventory.bestCopyValue(of: cuirass, in: .player) == plain + 31)
     }
