@@ -33,9 +33,11 @@ public enum NavigationRuntimeFixture {
         id: UInt32,
         columns: Int,
         rows: Int,
-        spacing: Float = 10
+        spacing: Float = 10,
+        origin: SIMD3<Float> = .zero
     ) throws -> Navmesh {
         let vertices = gridVertices(columns: columns, rows: rows, spacing: spacing)
+            .map { $0 + origin }
         var triangles = gridTriangles(columns: columns, rows: rows)
         connectSharedEdges(in: &triangles)
         return try navmesh(id: id, vertices: vertices, triangles: triangles)

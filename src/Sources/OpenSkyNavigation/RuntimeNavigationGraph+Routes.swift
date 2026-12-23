@@ -114,14 +114,15 @@ nonisolated extension RuntimeNavigationGraph {
     private func goalNavmesh(
         from start: NavigationProjection, query: NavigationPathQuery, routes: NavmeshRouteMap
     ) -> FormID? {
-        switch query.targetSpace {
-        case let .interior(cell)?: return routes.navmesh(at: query.target, interior: cell)
-        case let .world(world)?: return routes.navmesh(at: query.target, world: world)
-        case nil: break
+        var space = query.targetSpace
+        if space == nil, case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?
+            .location
+        {
+            space = .world(world)
         }
-        guard case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?.location
-        else { return nil }
-        return routes.navmesh(at: query.target, world: world)
+        return space.flatMap {
+            routes.navmesh(at: query.target, in: $0, loaded: loadedNavmesh(among:at:))
+        }
     }
 
     /// The route to a goal whose navmesh is not loaded: in the start's worldspace, or in

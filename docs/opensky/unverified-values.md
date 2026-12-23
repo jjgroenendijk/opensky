@@ -312,6 +312,7 @@ values](rendering/unverified-values.md).
 | `EFSH` flags word missing | A `DATA` too short to hold the flags word reads it as 0 before the legacy rule | [effect shaders](../skyrim/formats/effect-shaders.md#data) |
 | Script unequip of a locked item | `UnequipItem` from a script takes off an item equipped with prevent removal, and clears the lock | [armour](../skyrim/formats/armor.md#equip-rule) |
 | Newly active master's place | A master that joins only because another plugin needs it, and is not a master file, goes at the end of the list | [load order](core/plugins-txt.md#plugin-masters) |
+| Navmesh order of a cell | When several navmeshes of one cell fit a route's end, "first" and "last" go by their FormID. The game uses an order it makes while it loads the records | [navmesh](../skyrim/formats/navmesh.md#the-navmesh-of-a-routes-end) |
 | Backward navmesh search | The search back from the goal uses the same links in reverse, and a door becomes its far door | [navmesh](../skyrim/formats/navmesh.md#how-the-game-uses-an-entry) |
 | Held weapon membrane | A weapon enchantment shader covers every held weapon model of the actor, not only the enchanted one | [effect shaders](../skyrim/formats/effect-shaders.md#weapon-enchantment-target) |
 | Missing water multiplier | A weather of form version 36 or above without `NAM0` component 14 multiplies the water by white; a `VTXT` grass share becomes a byte by truncating `share x 255` | [weather records](../skyrim/formats/weather.md#nam0-colors), [grass](../skyrim/world/grass.md#texture-shares) |

@@ -49,7 +49,8 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
             )
         }
         return NavmeshRouteMap(
-            nodes: infos.values.map(NavmeshRouteNode.init(info:)), doors: doors, pathing: pathing
+            nodes: infos.values.filter { !$0.isDropped }.map(NavmeshRouteNode.init(info:)),
+            doors: doors, pathing: pathing
         )
     }
 }

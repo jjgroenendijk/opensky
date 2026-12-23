@@ -160,7 +160,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         uninstallCell(location)
         installedCells[location] = contents.stateSequence
         let meshIDs = contents.navmeshes.map(\.formID.rawValue)
-        cellNavmeshes[location] = meshIDs
+        cellNavmeshes[location] = meshIDs.sorted()
         for navmesh in contents.navmeshes {
             let runtime = RuntimeNavigationMesh(navmesh: navmesh, cell: location)
             navmeshes[navmesh.formID.rawValue] = runtime

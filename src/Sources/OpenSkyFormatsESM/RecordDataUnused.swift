@@ -106,7 +106,6 @@ nonisolated public enum RecordDataUnused: Sendable {
             "Destructible.Stage.isClosed",
             "LockData.size",
             "MaterialObject.Properties.size",
-            "NavmeshInfo.hasIslandData",
             "ShaderParticleGeometry.Properties.size",
             "Explosion.Properties.size",
             "PlacedReferenceDetails.Room.flags",

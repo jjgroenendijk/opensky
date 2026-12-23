@@ -25,14 +25,16 @@ struct PlacedRecordLookupRoutesTests {
                 )
                 + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
                     infos: NavmeshFixture.info(navmesh: 0x300, doors: [0x210, 0x211])
-                        + NavmeshFixture.info(navmesh: 0x301)
+                        + NavmeshFixture.info(navmesh: 0x301, edgeLinks: [0x300])
                         + NavmeshFixture.info(navmesh: 0x302)
                 ))
         )
         let mod = try ESMFile(
             data: ESMFixture.tes4(masters: ["Skyrim.esm"])
                 + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
-                    infos: NavmeshFixture.info(navmesh: 0x300, location: SIMD3(7, 8, 9)),
+                    infos: NavmeshFixture.info(
+                        navmesh: 0x300, location: SIMD3(7, 8, 9), island: true
+                    ) + NavmeshFixture.info(navmesh: 0x303),
                     deleted: [0x302]
                 ))
         )
@@ -40,6 +42,7 @@ struct PlacedRecordLookupRoutesTests {
             plugins: [("Skyrim.esm", master), ("Mod.esp", mod)]
         ))
         let routes = lookup.navmeshRoutes()
+        // 0x303 has no neighbour, no door, and no island data, so it is dropped.
         #expect(routes.nodes.keys.map(\.rawValue).sorted() == [0x300, 0x301])
         #expect(routes.nodes[FormID(0x300)]?.centre == SIMD3(7, 8, 9))
         #expect(routes.nodes[FormID(0x301)]?.location == .interior(cell: FormID(0x1234)))

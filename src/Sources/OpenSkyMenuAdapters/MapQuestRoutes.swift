@@ -168,13 +168,14 @@ extension MapQuestsAdapter {
 
     func navmesh(at point: QuestRoutePoint, lookup: PlacedRecordLookup) -> FormID? {
         guard let map = game.streamer.navmeshRoutes else { return nil }
-        switch point.space {
-        case let .interior(cell):
-            return map.navmesh(at: point.position, interior: cell)
-        case let .world(world):
-            return worldspaces(lookup: lookup).formID(of: world).flatMap {
-                map.navmesh(at: point.position, world: $0)
-            }
+        let space: NavigationTargetSpace? = switch point.space {
+        case let .interior(cell): .interior(cell)
+        case let .world(world): worldspaces(lookup: lookup).formID(of: world).map { .world($0) }
+        }
+        return space.flatMap {
+            map.navmesh(
+                at: point.position, in: $0, loaded: game.streamer.loadedNavmesh(among:at:)
+            )
         }
     }
 

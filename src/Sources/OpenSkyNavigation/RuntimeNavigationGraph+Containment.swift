@@ -25,10 +25,16 @@ nonisolated extension RuntimeNavigationGraph {
     /// The triangle of the point's own cell that holds it, the nearest in height; nil when
     /// the point is off the navmesh.
     public func triangle(holding point: SIMD3<Float>) -> NavigationTriangleID? {
+        let cell = cellNavmeshes[homeCell(of: point)] ?? []
+        return triangle(holding: point, in: cell.compactMap { navmeshes[$0] })
+    }
+
+    func triangle(
+        holding point: SIMD3<Float>, in meshes: [RuntimeNavigationMesh]
+    ) -> NavigationTriangleID? {
         let flat = SIMD2(point.x, point.y)
         var best: (triangle: NavigationTriangleID, gap: Float)?
-        for meshID in cellNavmeshes[homeCell(of: point)] ?? [] {
-            guard let mesh = navmeshes[meshID], mesh.covers(flat, margin: 0) else { continue }
+        for mesh in meshes where mesh.covers(flat, margin: 0) {
             for index in mesh.triangles.indices {
                 let triangle = mesh.triangles[index]
                 guard

@@ -46,6 +46,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var leaveInteriorCalls: [SceneCamera] = []
     public var placedRecords: PlacedRecordLookup?
     public var navmeshRoutes: NavmeshRouteMap?
+    public var loadedNavmeshCalls: [(candidates: [FormID], point: SIMD3<Float>)] = []
+    public var loadedNavmeshResult: FormID?
     public var playerRegions: [FormID] = []
     public var playerCellNamesValue: (cell: LString?, world: LString?)?
     public var poseMovingCollisionCallCount = 0
@@ -141,6 +143,11 @@ nonisolated extension FakeCellStreamerPort {
 
     public func leaveInterior(camera: SceneCamera) {
         leaveInteriorCalls.append(camera)
+    }
+
+    public func loadedNavmesh(among candidates: [FormID], at point: SIMD3<Float>) -> FormID? {
+        loadedNavmeshCalls.append((candidates: candidates, point: point))
+        return loadedNavmeshResult
     }
 
     public var playerCellNames: (cell: LString?, world: LString?) {

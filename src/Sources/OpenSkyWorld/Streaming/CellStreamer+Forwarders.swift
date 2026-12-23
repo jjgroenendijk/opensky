@@ -155,6 +155,10 @@ extension CellStreamer {
         navigation.findPath(query)
     }
 
+    public func loadedNavmesh(among candidates: [FormID], at point: SIMD3<Float>) -> FormID? {
+        navigationState.graph.loadedNavmesh(among: candidates, at: point)
+    }
+
     public func navmeshSpots(
         near point: SIMD3<Float>, within radius: Float, largeActor: Bool
     ) -> [SIMD3<Float>] {

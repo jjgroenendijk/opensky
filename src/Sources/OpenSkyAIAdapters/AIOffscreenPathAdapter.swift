@@ -35,13 +35,17 @@ struct AIOffscreenPathAdapter {
 
     func navmesh(at place: OffscreenPlace) -> FormID? {
         guard let routes = game.streamer.navmeshRoutes else { return nil }
-        switch place.location {
-        case let .interior(cell):
-            return routes.navmesh(at: place.point, interior: cell)
+        let space: NavigationTargetSpace? = switch place.location {
+        case let .interior(cell): .interior(cell)
         case .exterior:
-            return place.worldspace
+            place.worldspace
                 .flatMap { schedule.packageMoves.worldspaces?.formID(ignoringCaseOf: $0) }
-                .flatMap { routes.navmesh(at: place.point, world: $0) }
+                .map { .world($0) }
+        }
+        return space.flatMap {
+            routes.navmesh(
+                at: place.point, in: $0, loaded: game.streamer.loadedNavmesh(among:at:)
+            )
         }
     }
 

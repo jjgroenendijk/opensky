@@ -116,17 +116,6 @@ struct NavmeshRouteSearchTests {
         ) == nil)
     }
 
-    @Test func theGoalNavmeshHasTheNearestCentreInTheGoalSquare() {
-        let map = NavmeshRouteMap(nodes: [
-            Self.node(0xA, at: SIMD3(4200, 100, 0)),
-            Self.node(0xB, at: SIMD3(7000, 100, 0)),
-            Self.node(0xC, at: SIMD3(100, 100, 0))
-        ], doors: [:])
-        #expect(map.navmesh(at: SIMD3(6500, 50, 0), world: Self.world) == FormID(0xB))
-        #expect(map.navmesh(at: SIMD3(4100, 50, 0), world: Self.world) == FormID(0xA))
-        #expect(map.navmesh(at: SIMD3(6500, 50, 0), world: FormID(0x3D)) == nil)
-    }
-
     /// A door often stands in a wall, so a walker uses it from the marker in front of it,
     /// which the far door's `XTEL` names, and lands on the marker its own `XTEL` names.
     @Test func aWalkerUsesADoorFromTheMarkerInFrontOfIt() {

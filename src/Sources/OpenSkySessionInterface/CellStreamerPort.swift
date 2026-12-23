@@ -49,6 +49,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     func leaveInterior(camera: SceneCamera)
     var placedRecords: PlacedRecordLookup? { get }
     var navmeshRoutes: NavmeshRouteMap? { get }
+    /// The candidate whose triangles hold `point` or lie nearest it; nil when none is loaded.
+    func loadedNavmesh(among candidates: [FormID], at point: SIMD3<Float>) -> FormID?
     var playerRegions: [FormID] { get }
     /// The `FULL` names of the player's cell and its worldspace.
     var playerCellNames: (cell: LString?, world: LString?) { get }

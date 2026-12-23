@@ -252,8 +252,7 @@ public enum NavmeshFixture: Sendable {
         return data
     }
 
-    /// The island summary block the decoder consumes and discards: bounds,
-    /// one triangle, three vertices.
+    /// The island summary block: bounds, one triangle, three vertices.
     private static func islandData() -> Data {
         var data = Data()
         for value in [Float(0), 0, 0, 1, 1, 1] {
