@@ -41,6 +41,31 @@ extension CellStreamerTests {
         #expect(emitted.count == 2)
     }
 
+    /// The list of regions keeps the place where the player entered the cell.
+    @Test
+    func theAmbienceContextHoldsThePlaceOfTheEntry() {
+        let runner = ManualCellBuildRunner()
+        var emitted: [AmbienceContext] = []
+        let streamer = Fixture.makeStreamer(runner: runner)
+        streamer.events.onAmbienceContextChanged = { emitted.append($0) }
+        streamer.update(cameraPosition: Fixture.center)
+        #expect(emitted.last?.place == nil)
+
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            regions: [FormID(0x1)], worldspace: FormID(0x3C)
+        )))
+        streamer.update(cameraPosition: Fixture.center)
+        let entry = AmbiencePlace(
+            worldspace: FormID(0x3C), position: SIMD2(Fixture.center.x, Fixture.center.y)
+        )
+        #expect(emitted.last?.place == entry)
+
+        streamer.events.placedAcousticSpace = FormID(0x9)
+        streamer.update(cameraPosition: Fixture.center + SIMD3(50, 0, 0))
+        #expect(emitted.contains { $0.placedSpace == FormID(0x9) })
+        #expect(emitted.dropFirst().allSatisfy { $0.place == entry })
+    }
+
     @Test
     func exteriorAmbienceContextEmitsEmptyWhenCenterHasNoRegions() {
         let runner = ManualCellBuildRunner()

@@ -77,11 +77,12 @@ public final class WorldAudioSoundDirector {
     var rumbleSends: [Int: SoundDescriptor.RumbleSend] = [:]
     /// Continuous ambience bed. Same default policy as `sfxEnabled`. Toggling
     /// it takes effect immediately: switching off retires the playing bed,
-    /// switching back on restarts the bed the last context resolved.
+    /// switching back on starts the bed the last context resolved at the next step.
     public var ambienceEnabled = true {
         didSet {
-            guard ambienceEnabled != oldValue else { return }
-            applyAmbienceState()
+            if !ambienceEnabled {
+                retireAmbience()
+            }
         }
     }
 
@@ -89,8 +90,6 @@ public final class WorldAudioSoundDirector {
     /// against a fresh context to skip no-op restarts, and re-used as the bed
     /// to start when ambience is switched back on.
     var desiredBed = AmbienceBed.empty
-    /// The context the bed came from, to tell a box entered in the same cell from a cell change.
-    var lastAmbienceContext: AmbienceContext?
     /// How long a new bed loop fades in: an acoustic space's loop is quicker than a region's.
     var ambienceLoopFadeIn = RegionSoundScheduler.loopFadeInSeconds
     /// Authored motion loops by placed reference. A close or cancelled
@@ -161,10 +160,9 @@ public final class WorldAudioSoundDirector {
 
     // MARK: - Streamer event hooks
 
-    /// CellStreamer.onAmbienceContextChanged subscriber. Resolves the new bed
-    /// and, when it differs from the last resolved one, retires the previous
-    /// sources and starts the new ones. A bed that did not change is a no-op;
-    /// a bed resolved while ambience is off is remembered but not started.
+    /// CellStreamer.onAmbienceContextChanged subscriber. Resolves the new bed. The next check
+    /// fades the loops it lacks and starts its own. A bed resolved while ambience is off is
+    /// remembered but not started.
     public func handleAmbienceContext(_ context: AmbienceContext) {
         let bed = AmbienceBed.resolve(
             context: context,
@@ -172,21 +170,15 @@ public final class WorldAudioSoundDirector {
             aspcStore: aspcStore
         )
         applyReverb(context)
-        let sameCell = lastAmbienceContext.map {
-            $0.regions == context.regions && $0.acousticSpace == context.acousticSpace
-                && $0.isInterior == context.isInterior
-        } ?? false
-        lastAmbienceContext = context
         guard bed != desiredBed else { return }
         desiredBed = bed
         ambienceLoopFadeIn = context.currentSpace == nil
             ? RegionSoundScheduler.loopFadeInSeconds : Self.spaceLoopFadeInSeconds
-        applyAmbienceState(fadeOut: sameCell ? Self.spaceLoopFadeOutSeconds : 0)
+        applyDesiredBed()
     }
 
-    /// The game's acoustic space loop fades, `[Audio]` INI defaults.
+    /// The game's acoustic space loop fade in, an `[Audio]` INI default.
     static let spaceLoopFadeInSeconds: Float = 3
-    static let spaceLoopFadeOutSeconds: Float = 8
 
     /// The acoustic space's reverb, or off outdoors and in a space without one.
     private func applyReverb(_ context: AmbienceContext) {

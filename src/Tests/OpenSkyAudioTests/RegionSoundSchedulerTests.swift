@@ -4,75 +4,96 @@ import OpenSkyFormatsESM
 import Testing
 
 struct RegionSoundSchedulerTests {
-    private let wind = RegionSound(entry: AmbienceBed.Entry(sound: FormID(1)), loops: true)
-    private let gust = RegionSound(
-        entry: AmbienceBed.Entry(sound: FormID(2), chance: 0.5), loops: false
-    )
-    private let bird = RegionSound(
-        entry: AmbienceBed.Entry(sound: FormID(3), chance: 1), loops: false
-    )
+    private let wind = RegionSound(entry: AmbienceBed.Entry(sound: FormID(1)))
+    private let rain = RegionSound(entry: AmbienceBed.Entry(sound: FormID(4)))
+    private let gust = RegionSound(entry: AmbienceBed.Entry(sound: FormID(2), chance: 0.5))
 
-    @Test func onlyLoopingSoundsStartAsLoops() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        let commands = scheduler.replace([wind, gust, bird]) { _ in true }
-        #expect(commands.startLoops == [FormID(1)])
-        #expect(commands.oneShot == nil)
+    /// Seeded, with `sounds` as its list.
+    private func makeScheduler(_ sounds: [RegionSound], seed: UInt64 = 7) -> RegionSoundScheduler {
+        var scheduler = RegionSoundScheduler(seed: seed)
+        scheduler.replace(sounds)
+        return scheduler
     }
 
-    @Test func oneShotsWaitForARoll() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        _ = scheduler.replace([bird]) { _ in true }
-        let early = scheduler.advance(deltaTime: 0.5) { _ in true }
-        #expect(early.oneShot == nil)
-        let late = scheduler.advance(deltaTime: 5) { _ in true }
-        #expect(late.oneShot == FormID(3))
+    @Test func theChanceDecidesWhatLoops() {
+        #expect(wind.loops)
+        #expect(RegionSound(entry: AmbienceBed.Entry(sound: FormID(1), chance: 2)).loops)
+        #expect(!gust.loops)
     }
 
-    @Test func aRareOneShotPlaysAboutAsOftenAsItsChance() {
-        var scheduler = RegionSoundScheduler(seed: 11)
-        _ = scheduler.replace([gust]) { _ in true }
+    @Test func aCheckStartsOneNewSoundAtMost() {
+        var scheduler = makeScheduler([wind, rain])
+        let first = scheduler.advance(deltaTime: 0) { _ in true }
+        #expect(first.startLoop == FormID(1))
+        #expect(scheduler.playingLoops == [FormID(1)])
+        // Exactly 500 ms is not yet enough.
+        #expect(scheduler.advance(deltaTime: 0.5) { _ in true } == RegionSoundCommands())
+        let second = scheduler.advance(deltaTime: 0.01) { _ in true }
+        #expect(second.startLoop == FormID(4))
+        #expect(second.fadeLoops.isEmpty)
+        #expect(scheduler.advance(deltaTime: 1) { _ in true }.startLoop == nil)
+    }
+
+    /// The gust of the Helgen road starts in chance x 0.5 of the checks.
+    @Test func aOneShotStartsInHalfItsChanceOfTheChecks() {
+        var scheduler = makeScheduler([gust], seed: 11)
         let plays = (0 ..< 1000).count { _ in
-            scheduler.advance(deltaTime: 5) { _ in true }.oneShot != nil
+            scheduler.advance(deltaTime: 1) { _ in true }.oneShot == FormID(2)
         }
-        #expect((400 ... 600).contains(plays))
+        #expect((200 ... 300).contains(plays))
     }
 
-    @Test func anEmptyListFadesTheLoopsQuicklyWithinTheCheckInterval() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        _ = scheduler.replace([wind]) { _ in true }
-        let early = scheduler.advance(deltaTime: 0.4) { _ in false }
-        #expect(early.fadeLoops.isEmpty)
-        let commands = scheduler.advance(deltaTime: 0.1) { _ in false }
+    @Test func aLoopThatStartsLeavesNoRoomForAOneShot() {
+        let sure = RegionSound(entry: AmbienceBed.Entry(sound: FormID(3), chance: 0.999))
+        for seed in UInt64(1) ... 20 {
+            var scheduler = makeScheduler([wind, sure], seed: seed)
+            #expect(scheduler.advance(deltaTime: 0) { _ in true }.oneShot == nil)
+        }
+    }
+
+    @Test func anEmptyListFadesTheLoopsQuickly() {
+        var scheduler = makeScheduler([wind])
+        _ = scheduler.advance(deltaTime: 0) { _ in true }
+        let commands = scheduler.advance(deltaTime: 1) { _ in false }
         #expect(commands.fadeLoops == [FormID(1)])
         #expect(commands.fadeSeconds == 0.3)
-        #expect(commands.stopLoops.isEmpty)
         #expect(scheduler.playingLoops.isEmpty)
     }
 
     @Test func oneBlockedLoopFadesSlowlyWhileAnotherSoundMayPlay() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        let rain = RegionSound(entry: AmbienceBed.Entry(sound: FormID(4)), loops: true)
-        _ = scheduler.replace([wind, rain]) { _ in true }
-        let commands = scheduler.advance(deltaTime: 0.5) { $0 == rain }
+        var scheduler = makeScheduler([wind, rain])
+        _ = scheduler.advance(deltaTime: 0) { _ in true }
+        let commands = scheduler.advance(deltaTime: 1) { $0 == rain }
         #expect(commands.fadeLoops == [FormID(1)])
         #expect(commands.fadeSeconds == 8)
         #expect(scheduler.playingLoops == [FormID(4)])
     }
 
-    @Test func anAllowedLoopStartsWithinTheCheckInterval() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        _ = scheduler.replace([wind]) { _ in false }
-        let commands = scheduler.advance(deltaTime: 0.5) { _ in true }
-        #expect(commands.startLoops == [FormID(1)])
-        #expect(commands.oneShot == nil)
+    @Test func aNewListKeepsTheLoopItShares() {
+        var scheduler = makeScheduler([wind])
+        _ = scheduler.advance(deltaTime: 0) { _ in true }
+        scheduler.replace([rain, wind])
+        let commands = scheduler.advance(deltaTime: 1) { _ in true }
+        #expect(commands.fadeLoops.isEmpty)
+        #expect(commands.startLoop == FormID(4))
+        scheduler.replace([rain])
+        #expect(scheduler.advance(deltaTime: 1) { _ in true }.fadeLoops == [FormID(1)])
     }
 
-    @Test func aNewBedStopsTheOldLoops() {
-        var scheduler = RegionSoundScheduler(seed: 7)
-        _ = scheduler.replace([wind]) { _ in true }
-        let commands = scheduler.replace([]) { _ in true }
-        #expect(commands.stopLoops == [FormID(1)])
-        #expect(commands.startLoops.isEmpty)
+    @Test func aStoppedListStartsAgainAtTheNextStep() {
+        var scheduler = makeScheduler([wind])
+        _ = scheduler.advance(deltaTime: 0) { _ in true }
+        scheduler.stopAll()
+        #expect(scheduler.advance(deltaTime: 0) { _ in true }.startLoop == FormID(1))
+    }
+
+    @Test func aOneShotPlaysAroundTheListener() {
+        var scheduler = RegionSoundScheduler(seed: 5)
+        let places = (0 ..< 200).map { _ in scheduler.place(around: SIMD3(1000, 2000, 10)) }
+        #expect(places.allSatisfy { (100 ... 650).contains(abs($0.x - 1000)) })
+        #expect(Set(places.map(\.y)) == [1900, 2100])
+        #expect(places.allSatisfy { $0.z == 266 })
+        #expect(places.contains { $0.x < 1000 } && places.contains { $0.x > 1000 })
     }
 
     @Test func pickStaysInsideTheList() {

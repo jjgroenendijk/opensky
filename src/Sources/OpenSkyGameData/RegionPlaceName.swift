@@ -87,7 +87,7 @@ nonisolated public struct RegionMapNames: Sendable {
     }
 
     /// Even-odd test: a point on a ray that crosses the outline an odd number of times.
-    static func holds(_ outline: [SIMD2<Float>], _ point: SIMD2<Float>) -> Bool {
+    public static func holds(_ outline: [SIMD2<Float>], _ point: SIMD2<Float>) -> Bool {
         guard outline.count >= 3 else { return false }
         var inside = false
         var previous = outline[outline.count - 1]
