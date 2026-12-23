@@ -227,6 +227,22 @@ struct SceneRuntimeTests {
         #expect(driver.host.running.isEmpty)
     }
 
+    /// A done action whose package something replaced runs again and holds its phase.
+    @Test func aReplacedPackageStartsItsDoneActionAgain() throws {
+        let driver = try SceneDriver(SceneFixture.packageScene(walkEndPhase: 1))
+        driver.host.packageDone = true
+        try driver.start()
+        _ = try driver.run(until: .phaseStarted(1))
+        driver.host.packageDone = false
+        driver.host.wasReplaced = true
+        _ = try driver.run(until: .packageStarted(0, actor: speaker))
+        driver.host.wasReplaced = false
+        #expect(try driver.frames(80).joined().contains(.phaseCompleted(1, byConditions: false))
+            == false)
+        driver.host.packageDone = true
+        #expect(try driver.frames(2).joined().contains(.phaseCompleted(1, byConditions: false)))
+    }
+
     /// The end of a scene hands the package actor back to its schedule.
     @Test func stoppingASceneReleasesItsPackageActor() throws {
         let driver = try SceneDriver(SceneFixture.packageScene())

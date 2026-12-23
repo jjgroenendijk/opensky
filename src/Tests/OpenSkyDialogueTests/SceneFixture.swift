@@ -234,6 +234,7 @@ final class FakeSceneHost: SceneWorld {
 
     var packageDone = false
     private(set) var running: [ReferenceKey: [FormID]] = [:]
+    var wasReplaced = false
     private(set) var released: [ReferenceKey] = []
     var statuses: [ReferenceKey: SceneActorStatus] = [:]
     var partnersMet = true
@@ -273,6 +274,10 @@ final class FakeSceneHost: SceneWorld {
     ) -> ScenePackageState {
         running[actor] = packages
         return packageDone ? .done : .running
+    }
+
+    func scenePackagesWereReplaced(actor _: ReferenceKey, owner _: ScenePackageOwner) -> Bool {
+        wasReplaced
     }
 
     func releaseScenePackages(actor: ReferenceKey, owner: ScenePackageOwner) {

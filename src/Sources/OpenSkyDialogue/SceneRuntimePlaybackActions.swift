@@ -228,6 +228,7 @@ extension SceneRuntime.Playback {
     /// One update of every running action. `earlier` ran before this frame; of the ones
     /// that started in it, only packages and timers get an update.
     mutating func updateActions(_ earlier: [UInt32]) {
+        restartReplacedPackages()
         for progress in state.running {
             let index = progress.action
             let action = scene.actions[Int(index)]
@@ -245,6 +246,24 @@ extension SceneRuntime.Playback {
                 complete(index)
                 repeatIfLooping(index)
             }
+        }
+    }
+
+    /// A done package action runs again once something replaced its package
+    /// (docs/skyrim/dialogue/scene-package-actions.md).
+    private mutating func restartReplacedPackages() {
+        for index in state.completed {
+            let action = scene.actions[Int(index)]
+            guard
+                case .package = action.payload, let actor = actor(of: action), isAvailable(
+                    actor,
+                    alias: action.aliasID
+                ),
+                !isTalkingToPlayer(action),
+                runtime.host?.scenePackagesWereReplaced(actor: actor, owner: owner(index)) == true
+            else { continue }
+            state.reopen(index)
+            start(index, action)
         }
     }
 

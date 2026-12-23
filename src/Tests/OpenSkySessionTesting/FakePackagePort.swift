@@ -47,6 +47,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var resumeCalls: [ReferenceKey] = []
     public var runOverrideCalls: [(override: PackageOverride, actor: ReferenceKey)] = []
     public var runOverrideResult: PackageOverrideProgress?
+    public var isOverrideReplacedCalls: [(owner: PackageOverrideOwner, actor: ReferenceKey)] = []
+    public var isOverrideReplacedResult = false
     public var runtime: ActorPackageRuntime?
     public var suspendCalls: [ReferenceKey] = []
     public var isSuspendedCalls: [ReferenceKey] = []
@@ -181,6 +183,11 @@ nonisolated extension FakePackagePort {
             preconditionFailure("FakePackagePort.runOverride has no result")
         }
         return runOverrideResult
+    }
+
+    public func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool {
+        isOverrideReplacedCalls.append((owner: owner, actor: actor))
+        return isOverrideReplacedResult
     }
 
     public func suspend(_ actor: ReferenceKey) {

@@ -63,6 +63,14 @@ extension StorySceneCastAdapter {
         return game.packages.runOverride(override, actor: actor) == .done ? .done : .running
     }
 
+    public func scenePackagesWereReplaced(
+        actor: ReferenceKey, owner: ScenePackageOwner
+    ) -> Bool {
+        game.packages.isOverrideReplaced(
+            owner: PackageOverrideOwner(source: owner.scene, slot: owner.action), actor: actor
+        )
+    }
+
     public func releaseScenePackages(actor: ReferenceKey, owner: ScenePackageOwner) {
         game.packages.clearOverride(
             owner: PackageOverrideOwner(source: owner.scene, slot: owner.action), actor: actor

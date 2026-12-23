@@ -43,4 +43,8 @@ extension PackageCoordinator {
         leaveExecution(of: actor)
         updateMount(actor, rides: false)
     }
+
+    public func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool {
+        runtime?.actors[actor]?.replacedOwners.contains(owner) == true
+    }
 }

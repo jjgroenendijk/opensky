@@ -111,6 +111,11 @@ nonisolated public struct SceneRuntimeState: WorldStateComponent, Sendable {
         completed.sort()
     }
 
+    /// A done action starts again.
+    public mutating func reopen(_ action: UInt32) {
+        completed.removeAll { $0 == action }
+    }
+
     /// Takes out an action that a later phase cut off.
     public mutating func cut(_ action: UInt32) {
         running.removeAll { $0.action == action }

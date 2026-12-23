@@ -44,6 +44,13 @@ struct StorySceneTalkTests {
         #expect(host.fakePackages.clearOverrideCalls.map(\.actor) == [Self.speaker])
     }
 
+    @Test func aReplacedOverrideIsAReplacedScenePackage() {
+        host.fakePackages.isOverrideReplacedResult = true
+        #expect(adapter.scenePackagesWereReplaced(actor: Self.speaker, owner: Self.owner))
+        #expect(host.fakePackages.isOverrideReplacedCalls.map(\.owner)
+            == [PackageOverrideOwner(source: FormID(0x80), slot: 1)])
+    }
+
     @Test func aPlacedThingIsNoActor() throws {
         let entry = try Self.actorEntry()
         adapter.state.persistentReferences = RuntimeReferenceIndex(entries: [entry])
