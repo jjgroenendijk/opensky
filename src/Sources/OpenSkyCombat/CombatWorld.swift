@@ -199,6 +199,7 @@ public protocol CombatWorld: AnyObject {
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool
     /// Whether `key` is the player's follower.
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool
+    func ignoresFriendlyHits(_ key: ReferenceKey) -> Bool
     /// Whether `helper` counts `actor` a criminal.
     func crimeStanding(of actor: ReferenceKey, judgedBy helper: ReferenceKey)
         -> CombatCrimeStanding
@@ -371,6 +372,10 @@ extension CombatWorld where Self: CombatReporting {
 }
 
 extension CombatWorld {
+    public func ignoresFriendlyHits(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func isPlayerTeammate(_: ReferenceKey) -> Bool {
         false
     }

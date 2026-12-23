@@ -68,7 +68,7 @@ struct ConditionScriptStateFunctionTests {
         }
         #expect(try Self.evaluate(579, equals: 1, parameter1: Self.keyword, set) == .true)
         #expect(try Self.evaluate(579, equals: 0, parameter1: Self.location, set) == .true)
-        for function: UInt16 in [676, 226, 227] {
+        for function: UInt16 in [226, 227] {
             #expect(try Self.evaluate(function, equals: 0, set) == .true)
         }
         #expect(try Self.evaluate(50, equals: 0, Self.states([:])) == .true)
@@ -130,7 +130,7 @@ struct ConditionScriptStateFunctionTests {
             victim: ScriptedReferenceState(forms: [ScriptedStateName.killer: Self.subject]),
             Self.subject: ScriptedReferenceState(
                 flags: [ScriptedStateName.destroyed: true],
-                values: [ScriptedStateName.destructionStage: 2, ScriptedStateName.friendHits: 3]
+                values: [ScriptedStateName.destructionStage: 2]
             ),
             .player: ScriptedReferenceState(
                 forms: [ScriptedStateName.lastHostileActor: Self.subject]
@@ -141,7 +141,6 @@ struct ConditionScriptStateFunctionTests {
         #expect(try Self.evaluate(408, equals: 0, parameter1: Self.location, set) == .true)
         #expect(try Self.evaluate(203, equals: 1, set) == .true)
         #expect(try Self.evaluate(470, equals: 2, set) == .true)
-        #expect(try Self.evaluate(288, equals: 3, set) == .true)
         #expect(try Self.evaluate(674, equals: 1, set) == .true)
         #expect(try Self.evaluate(203, equals: 0, Self.states([:])) == .true)
     }

@@ -125,6 +125,9 @@ extension RuntimeStateSaveContentsAdapter {
     /// Writes the state just before the snapshot is taken.
     public func storeRuntimeExtras() {
         RuntimeStateRunningStateSave.store(from: game)
+        RuntimeStateFriendlyHitsSave.store(
+            game.combat.loop?.friendlyHitAges() ?? [:], in: game.worldState
+        )
         guard let bridge = game.scripts.bridge else { return }
         let cooldown = game.magic.shoutMachine.cooldown
         let stay = game.crime.jailStay
@@ -147,6 +150,8 @@ extension RuntimeStateSaveContentsAdapter {
     /// Reads the state back after the world state of a save is restored.
     public func restoreRuntimeExtras() {
         RuntimeStateRunningStateSave.restore(into: game)
+        let hits = RuntimeStateFriendlyHitsSave.take(from: game.worldState)
+        game.combat.loop?.restoreFriendlyHits(hits)
         guard let bridge = game.scripts.bridge else { return }
         let state = bridge.scriptedState(of: .player)
         game.magic.shoutVoice.restoreShoutCooldown(state.value(Extra.shoutCooldown) ?? 0)

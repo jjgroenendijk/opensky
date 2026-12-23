@@ -53,7 +53,8 @@ nonisolated public struct TopicInfo: Sendable {
         public let emotionValue: UInt32
         public let number: UInt8
         let sound: FormID?
-        let usesEmotionAnimation: Bool
+        /// The game plays the emotion as an animation (`TRDT` flag).
+        public let usesEmotionAnimation: Bool
         public var text: LString?
         var scriptNotes: String?
         var edits: String?

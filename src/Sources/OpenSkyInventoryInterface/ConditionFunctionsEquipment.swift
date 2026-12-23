@@ -1,7 +1,7 @@
 // Equipment condition functions, indices from xEdit wbDefinitionsTES5.pas: 41
 // GetClothingValue, 108 GetWeaponAnimType, 109 IsWeaponSkillType, 398 IsWeaponInList,
-// 465 GetKeywordItemCount, 597 GetEquippedItemType, 664 GetReplacedItemType, 682
-// WornHasKeyword, 706 HasBoundWeaponEquipped, 722 WornApparelHasKeywordCount.
+// 465 GetKeywordItemCount, 597 GetEquippedItemType, 682 WornHasKeyword,
+// 706 HasBoundWeaponEquipped, 722 WornApparelHasKeywordCount.
 // See docs/skyrim/scripting/condition-functions-world.md#equipment.
 
 import Foundation
@@ -16,12 +16,6 @@ nonisolated enum ConditionFunctionsEquipment {
         ) { call in
             let source = call.parameter1?.asInt32 ?? 0
             return equipment(call) { Float($0.itemType(source: source)) }
-        })
-        // OpenSky keeps no record of the item an equip replaced, so this answers 0.
-        registry.register(ConditionFunction(
-            index: 664, name: "GetReplacedItemType", parameter1: .integer
-        ) { call in
-            equipment(call) { _ in 0 }
         })
         registry.register(ConditionFunction(
             index: 706, name: "HasBoundWeaponEquipped", parameter1: .integer

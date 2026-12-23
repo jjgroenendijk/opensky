@@ -128,7 +128,7 @@ open gate's leaves are solid to actors and carts, and a moving leaf pushes them 
 ([GetOpenState](https://ck.uesp.net/wiki/GetOpenState_-_ObjectReference)). A door told to move
 answers opening or closing at once, before its next step.
 `GetOpenState` answers 0 for a resident reference that cannot open: one whose use action is
-neither open nor search.
+none of activate, open, and search. So an activator, such as a lever, has an open state too.
 
 ## Node controllers
 

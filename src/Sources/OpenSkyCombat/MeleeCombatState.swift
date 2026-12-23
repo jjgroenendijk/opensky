@@ -27,6 +27,8 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     public private(set) var isBlocking = false
     /// Whether a stagger is playing, from `staggerStart` and `staggerStop`.
     private(set) var isStaggering = false
+    /// Whether a recoil plays, from its accepted start event to `recoilStop`.
+    private(set) var isRecoiling = false
     /// How long the stagger has played.
     private var staggerSeconds: Float = 0
     /// Whether the swing's combo window is open, from `AttackWinStart` to
@@ -147,6 +149,7 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
             isBlocking = false
         case CombatGraphNames.staggerStart:
             isStaggering = true
+            isRecoiling = false
             staggerSeconds = 0
             // The stagger transition is what takes the attack state away, so
             // the phase follows it rather than being cancelled independently.
@@ -154,10 +157,17 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
         case CombatGraphNames.staggerStop:
             guard isStaggering else { return nil }
             isStaggering = false
+        case CombatGraphNames.recoilStop:
+            isRecoiling = false
         default:
             return nil
         }
         return change()
+    }
+
+    /// The graph took `recoilStart` or `recoilLargeStart`.
+    mutating func beginRecoil() {
+        isRecoiling = true
     }
 
     /// Drops the stagger mark once it has lasted `limit` seconds, for a graph that never

@@ -28,6 +28,8 @@ public protocol RuntimeStateInventoryFactsHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
     var menuWorld: any MenuWorldPort { get }
+    var ragdoll: any RagdollPort { get }
+    var vehicleWorld: any VehicleWorldPort { get }
 }
 
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
@@ -126,10 +128,12 @@ extension RuntimeStateInventoryFactsAdapter {
     public func playerIsOverEncumbered() -> Bool? {
         guard
             game.inventory.runtime != nil,
-            let capacity = game.actorValues.runtime?.value(
-                at: ActorValueIdentity.carryWeightIndex, on: .player
-            )
+            let values = game.actorValues.runtime,
+            let capacity = values.value(at: ActorValueIdentity.carryWeightIndex, on: .player)
         else { return nil }
+        guard
+            !values.godMode, game.vehicleWorld.vehicles.core.mounts[.player] == nil
+        else { return false }
         return FastTravelRule.isOverencumbered(
             carried: game.inventory.armourWeights.playerCarriedWeight, capacity: capacity
         )

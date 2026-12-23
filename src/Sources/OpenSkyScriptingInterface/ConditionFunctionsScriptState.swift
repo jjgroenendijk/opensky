@@ -125,8 +125,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let pickpocketCaughtDay = "pickpocketCaughtDay"
     /// The crime faction that catch was charged to, until a guard settles it.
     public static let pickpocketCaughtFaction = "pickpocketCaughtFaction"
-    /// How often the player hit an actor that was not hostile to them.
-    public static let friendHits = "friendHits"
+    /// `ObjectReference.IgnoreFriendlyHits`: the player's blows never turn the actor.
+    public static let ignoreFriendlyHits = "ignoreFriendlyHits"
     /// On the player: the last actor that attacked them.
     public static let lastHostileActor = "lastHostileActor"
 
@@ -207,11 +207,7 @@ nonisolated public enum ConditionFunctionsScriptState {
                 }
             }
         })
-        // OpenSky shouts no variations, and feeding plays no animation, so the actor is
-        // never in the middle of it: these read 0.
-        let acts: [String: UInt16] = [
-            "GetCurrentShoutVariation": 676, "GetVampireFeed": 226, "GetCannibal": 227
-        ]
+        let acts: [String: UInt16] = ["GetVampireFeed": 226, "GetCannibal": 227]
         for (name, index) in acts.sorted(by: { $0.key < $1.key }) {
             registry.register(ConditionFunction(index: index, name: name) { call in
                 call.referenceKey()

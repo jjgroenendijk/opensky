@@ -8,6 +8,11 @@ import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 
 extension CombatReportsAdapter {
+    public func ignoresFriendlyHits(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: key)
+            .flag(ScriptedStateName.ignoreFriendlyHits) == true
+    }
+
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         game.scripts.bridge?.scriptedState(of: key).flag(ScriptedStateName.playerTeammate) == true
     }

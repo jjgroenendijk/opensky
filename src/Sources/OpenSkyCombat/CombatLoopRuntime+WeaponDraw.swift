@@ -14,6 +14,8 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// a difference from the graph's own value
     /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     func stepHandTypes(world: any CombatLoopWorld) {
+        var replaced: [ReferenceKey: ReplacedHandTypes] = [:]
+        defer { owner.replacedHands = replaced }
         for actor in world.combatActors() where actor.key != .player && !actor.isDead {
             let key = actor.key
             guard
@@ -24,6 +26,11 @@ extension CombatLoopRuntime.WeaponReadiness {
                 let left = world.combatActorVariable(named: CombatGraphNames.leftHandType, on: key)
             else { continue }
             let hands = WeaponDrawGraph().handTypes(of: key, world: world)
+            replaced[key] = owner.replacedHands[key] ?? ReplacedHandTypes()
+            replaced[key]?.note(
+                left: hands.left ?? .handToHand, right: hands.right,
+                isOut: owner.drawState(of: key)?.isWeaponInHand == true
+            )
             guard
                 right.intValue != hands.right.rawValue
                 || left.intValue != (hands.left?.rawValue ?? 0)
@@ -71,6 +78,7 @@ extension CombatLoopRuntime.WeaponReadiness {
             let asksGraph = draw.advance(wantsDrawn: wantsDrawn, clip: clip)
             owner.weaponDraws[key] = draw.state == .sheathed && !wantsDrawn ? nil : draw
             if asksGraph {
+                owner.replacedHands[key]?.equipChangeSent()
                 WeaponDrawGraph().ask(of: key, to: draw.state, world: world)
             } else if draw.state != before {
                 WeaponDrawGraph()

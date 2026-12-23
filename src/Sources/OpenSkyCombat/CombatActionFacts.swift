@@ -9,11 +9,13 @@ import OpenSkyFormatsESM
 
 nonisolated extension MeleeCombatState {
     var actionFacts: ActorActionFacts {
-        ActorActionFacts(
+        var facts = ActorActionFacts(
             attackState: attackState,
             isBlocking: isBlocking,
             isStaggered: isStaggering
         )
+        facts.isRecoiling = isRecoiling
+        return facts
     }
 
     /// After contact, an open combo window reads as the next attack.
@@ -27,6 +29,7 @@ extension MeleeCombatRuntime {
     /// `IsAttackType` read.
     var actionFacts: ActorActionFacts {
         var facts = state.actionFacts
+        facts.replacedHands = replacedHands
         guard state.attackPhase != .idle else { return facts }
         if strikeKind.isBash {
             facts.attackState = .bash

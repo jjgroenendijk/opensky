@@ -26,6 +26,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakeActorWorld = FakeActorWorldPort()
     let fakeAiWorld = FakeAIWorldPort()
     let fakeAudio = FakeAudioPort()
+    let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
     let fakeCombat = FakeCombatPort()
     let fakeCombatWorld = FakeCombatWorldPort()
     let fakeControllerRumble = FakeControllerRumblePort()
@@ -34,6 +35,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakeDialogue: FakeDialoguePort = {
         let fake = FakeDialoguePort()
         fake.dialogueMode = DialogueModeState()
+        fake.speech = ActorSpeechMemory()
         return fake
     }()
 
@@ -110,6 +112,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var aiWorld: any AIWorldPort {
         fakeAiWorld
+    }
+
+    var objectAnimationWorld: any ObjectAnimationWorldPort {
+        fakeObjectAnimationWorld
     }
 
     var audio: any AudioPort {

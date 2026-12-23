@@ -2,6 +2,7 @@ import Foundation
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyAIPackages
+import OpenSkyAudio
 import OpenSkyCombatInterface
 public import OpenSkyConditions
 import OpenSkyCrimeInterface
@@ -28,15 +29,16 @@ import OpenSkyWorldState
 public protocol RuntimeStateLiveSeamsHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var aiWorld: any AIWorldPort { get }
+    var audio: any AudioPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
-    var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var inventory: any InventoryPort { get }
     var menuMode: any MenuModePort { get }
     var packages: any PackagePort { get }
     var scenes: any ScenePort { get }
     var scripts: any ScriptPort { get }
+    var storyManager: any StoryManagerPort { get }
 }
 
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
@@ -60,7 +62,7 @@ extension RuntimeStateLiveSeamsAdapter {
             game.scripts.bridge?.scriptedStateResolution() ?? ScriptedStateConditionResolution.empty
         }
         context.setDeferred { [game] in game.scenes.conditionResolution(aliases: aliases) }
-        context.setDeferred { weatherResolution() }
+        context.setDeferred { [surroundings] in surroundings.weatherResolution() }
         context.setDeferred { [game] in game.idleWorld.idles.furnitureResolution }
         context.setDeferred { [game] in game.actorGraphWorld.graphVariableResolution() }
         context.transform(CrimeConditionResolution.self) { [game] crime in
@@ -92,17 +94,20 @@ extension RuntimeStateLiveSeamsAdapter {
         }
         context.setDeferred { [game] in
             var resolution = DialogueResolution(
-                speakerInDialogue: game.dialogue.conversationSpeaker,
-                line: game.dialogue.spokenLine
+                speakerInDialogue: game.dialogue.conversationSpeaker
             )
+            let speech = game.dialogue.speech
+            resolution.speech = speech.speakers.reduce(into: [:]) { facts, speaker in
+                let moment = game.audio.speechMoment(of: speaker)
+                facts[speaker] = speech.facts(
+                    of: speaker, saying: moment?.file, isTalking: moment?.isTalking == true
+                )
+            }
             resolution.talkingActors = game.dialogue.dialogueMode.talkingActors
             return resolution
         }
-        context.setDeferred { [game] in
-            game.packages.runtime?.conditionResolution { location, actor in
-                game.aiWorld.isWithin(location, actor: actor)
-            } ?? PackageConditionResolution.empty
-        }
+        let actorSource = context
+        context.setDeferred { packageResolution(in: actorSource) }
         context.setDeferred { [game] in
             ServicesConditionResolution { [game] actor in
                 game.inventory.vendors?.offersServices(actor) ?? false
@@ -110,16 +115,14 @@ extension RuntimeStateLiveSeamsAdapter {
         }
     }
 
-    private func weatherResolution() -> WeatherConditionResolution {
-        guard let session = game.gameSession else { return .empty }
-        guard let weather = session.weather else {
-            return WeatherConditionResolution(incoming: nil, windSpeed: nil)
+    private func packageResolution(in context: ConditionContext) -> PackageConditionResolution {
+        let own = game.packages.runtime?.conditionResolution { location, actor in
+            game.aiWorld.isWithin(location, actor: actor)
+        } ?? .empty
+        // The package of a body finder is the game's own: a walk, then the look at the body.
+        let finders = game.storyManager.social.state.finders.mapValues { finder in
+            finder.examinesSince == nil ? PackageStepNumber.travel : .examineBody
         }
-        let read = { (id: FormID) in ConditionWeather(id, record: weather.store.weather(id)) }
-        return WeatherConditionResolution(
-            incoming: weather.currentWeatherID.map(read),
-            outgoing: weather.outgoingWeatherID.map(read),
-            share: weather.transitionFraction, windSpeed: weather.windSpeed
-        )
+        return own.with(gameSteps: finders) { context.actors.state(for: $0)?.isDead == true }
     }
 }

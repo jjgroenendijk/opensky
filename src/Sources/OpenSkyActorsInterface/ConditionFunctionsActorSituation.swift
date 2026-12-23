@@ -1,7 +1,7 @@
 // Actor condition functions over load, fights, and reactions, indices from xEdit
 // wbDefinitionsTES5.pas: 734 `IsOverEncumbered`, 645 `GetIsInjured`, 415
-// `GetGroupMemberCount`, 697 `IsAttackType`, 247 `GetIsUsedItemType`, 305
-// `GetPlayerAction`, 274 `IsSmallBump`, and 642 `GetLastBumpDirection`.
+// `GetGroupMemberCount`, 697 `IsAttackType`, 305 `GetPlayerAction`,
+// 274 `IsSmallBump`, and 642 `GetLastBumpDirection`.
 // See docs/skyrim/scripting/condition-functions-world.md#actor-situation.
 
 import Foundation
@@ -37,29 +37,18 @@ nonisolated enum ConditionFunctionsActorSituation {
         registry.register(ConditionFunction(index: 645, name: "GetIsInjured") { call in
             call.actorState().map { ConditionFunctions.isTrue($0.isInjured) }
         })
+        // A run-on that is no actor answers 0.
+        registry.register(ConditionFunction(index: 288, name: "GetFriendHit") { call in
+            call.referenceKey().map { Float(call.context.actors.state(for: $0)?.friendlyHits ?? 0) }
+        })
         installAttackType(&registry)
-        installUsedItemType(&registry)
-        // OpenSky has no reaction to a player action and no bump reaction, so these read 0.
         for function in [
-            unmodelled(305, "GetPlayerAction"),
-            unmodelled(274, "IsSmallBump"),
-            unmodelled(642, "GetLastBumpDirection")
+            reaction(305, "GetPlayerAction") { Float($0.action?.rawValue ?? 0) },
+            reaction(274, "IsSmallBump") { ConditionFunctions.isTrue($0.isSmallBump) },
+            reaction(642, "GetLastBumpDirection") { $0.bumpDirection }
         ] {
             registry.register(function)
         }
-    }
-
-    /// Run on the used item, which is no actor. Without a used item an actor reads 0.
-    private static func installUsedItemType(_ registry: inout ConditionFunctionRegistry) {
-        registry.register(ConditionFunction(
-            index: 247, name: "GetIsUsedItemType", parameter1: .integer
-        ) { call in
-            let used = call.context[resolution: UsedItemResolution.self]
-            return call.referenceKey().flatMap { key in
-                guard key == used.item else { return call.actorState().map { _ in 0 } }
-                return .success(ConditionFunctions.isTrue(call.parameter1?.rawValue == used.type))
-            }
-        })
     }
 
     /// The keyword parameter against the race attack in progress.
@@ -82,9 +71,17 @@ nonisolated enum ConditionFunctionsActorSituation {
         })
     }
 
-    private static func unmodelled(_ index: UInt16, _ name: String) -> ConditionFunction {
+    /// 0 outside the moment in which the actor picks its reaction idle.
+    private static func reaction(
+        _ index: UInt16, _ name: String,
+        read: @escaping @Sendable (ReactionMomentResolution) -> Float
+    ) -> ConditionFunction {
         ConditionFunction(index: index, name: name) { call in
-            call.actorState().map { _ in 0 }
+            let moment = call.context[resolution: ReactionMomentResolution.self]
+            return call.referenceKey().flatMap { key in
+                guard key == moment.actor else { return call.actorState().map { _ in 0 } }
+                return .success(read(moment))
+            }
         }
     }
 }

@@ -22,6 +22,11 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var dismissCalls: [ReferenceKey] = []
     public var drawStateCalls: [ReferenceKey] = []
     public var drawStateResult: WeaponDrawState?
+    public var friendlyHitsCalls: [ReferenceKey] = []
+    public var friendlyHitsResult = 0
+    public var friendlyHitAgesCallCount = 0
+    public var friendlyHitAgesResult: [ReferenceKey: [Double]] = [:]
+    public var restoreFriendlyHitsCalls: [[ReferenceKey: [Double]]] = []
     public var fightsRangedCalls: [ReferenceKey] = []
     public var fightsRangedResult = false
     public var watchedPairs: Set<CombatFoePair> = []
@@ -86,6 +91,20 @@ nonisolated extension FakeCombatLoopRuntimePort {
     public func drawState(of key: ReferenceKey) -> WeaponDrawState? {
         drawStateCalls.append(key)
         return drawStateResult
+    }
+
+    public func friendlyHits(on key: ReferenceKey) -> Int {
+        friendlyHitsCalls.append(key)
+        return friendlyHitsResult
+    }
+
+    public func friendlyHitAges() -> [ReferenceKey: [Double]] {
+        friendlyHitAgesCallCount += 1
+        return friendlyHitAgesResult
+    }
+
+    public func restoreFriendlyHits(_ ages: [ReferenceKey: [Double]]) {
+        restoreFriendlyHitsCalls.append(ages)
     }
 
     public func fightsRanged(_ key: ReferenceKey) -> Bool {

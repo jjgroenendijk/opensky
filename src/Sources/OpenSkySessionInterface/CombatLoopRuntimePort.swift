@@ -21,6 +21,11 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func dismiss(_ actor: ReferenceKey)
     /// Where an NPC's weapon is, or nil when the loop tracks no draw for `key`.
     func drawState(of key: ReferenceKey) -> WeaponDrawState?
+    /// The player's recent blows on a friendly `key`.
+    func friendlyHits(on key: ReferenceKey) -> Int
+    /// The seconds since each of those blows, by actor, for a save.
+    func friendlyHitAges() -> [ReferenceKey: [Double]]
+    func restoreFriendlyHits(_ ages: [ReferenceKey: [Double]])
     /// True when `key` fights with a bow or a crossbow.
     func fightsRanged(_ key: ReferenceKey) -> Bool
     /// The NPC pairs perception tracks: the foe pairs, and each calm actor beside an

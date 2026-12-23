@@ -93,7 +93,7 @@ extension CombatReportsAdapter {
         if hit.aggressor == .player {
             game.perception.runtime?.noteAttack(by: .player)
         }
-        game.scripts.bridge?.recordHit(hit, targetWasHostile: wasHostile)
+        game.scripts.bridge?.recordHit(hit)
     }
 
     /// The player's own weapon blow shakes the controller with the weapon's Rumble tab.

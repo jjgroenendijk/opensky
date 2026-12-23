@@ -6,6 +6,13 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 
 extension MeleeCombatRuntime {
+    /// Notes an equipment change with the weapon out, before its events go out.
+    func noteHands() {
+        replacedHands.note(
+            left: offHand, right: weapon.handType, isOut: state.drawState.isWeaponInHand
+        )
+    }
+
     /// The left button is a level, so its press is the frame it goes down.
     func noteLeftButton(_ held: Bool) {
         if held, !wasLeftHeld {
@@ -170,5 +177,15 @@ extension MeleeCombatRuntime {
 
     func clearAttackState() {
         state.clearAttack()
+    }
+
+    /// Ages the player's stagger mark, which lasts at most `fStaggerMaxDuration`.
+    func advanceStagger(by seconds: Float) {
+        state.ageStagger(by: seconds, limit: staggers.maxDuration)
+    }
+
+    /// The player's graph plays a recoil.
+    func beginRecoil() {
+        state.beginRecoil()
     }
 }

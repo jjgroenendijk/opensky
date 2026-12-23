@@ -119,15 +119,8 @@ extension PapyrusWorldStateBridge.RecordReads {
         bridge.ports.presenter?.postWorldNotice(.locationCleared)
     }
 
-    /// A blow by the player on an actor that was not hostile counts for `GetFriendHit`.
     /// A blow on the player names its aggressor for `IsLastHostileActor`.
-    public func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool) {
-        if hit.aggressor == .player, hit.target != .player, !targetWasHostile {
-            bridge.updateScriptedState(of: hit.target) { state in
-                let hits = state.value(ScriptedStateName.friendHits) ?? 0
-                state.setValue(ScriptedStateName.friendHits, hits + 1)
-            }
-        }
+    public func recordHit(_ hit: ScriptHitEvent) {
         if hit.target == .player, hit.aggressor != .player {
             bridge.updateScriptedState(of: .player) {
                 $0.setForm(ScriptedStateName.lastHostileActor, hit.aggressor)

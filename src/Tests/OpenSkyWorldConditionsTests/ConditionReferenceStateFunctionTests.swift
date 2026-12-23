@@ -55,6 +55,9 @@ struct ConditionReferenceStateFunctionTests {
         #expect(try Self
             .outcome(157, equals: 1, facts: ReferenceConditionFacts(isOpen: true)) == .true)
         #expect(try Self.outcome(157, equals: 3, facts: ReferenceConditionFacts()) == .true)
+        var moving = ReferenceConditionFacts()
+        moving.movingDoorState = 2
+        #expect(try Self.outcome(157, equals: 2, facts: moving) == .true)
         let fixed = ReferenceConditionFacts(isOpen: true, canOpen: false)
         #expect(try Self.outcome(157, equals: 0, facts: fixed) == .true)
     }

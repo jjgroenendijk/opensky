@@ -27,6 +27,11 @@ public protocol DialoguePort: AnyObject {
     func npcLine(_ line: NPCSpeechLine, speaker: ReferenceKey, now: Double) -> FormID?
     func releaseSpeakerFocus() -> [DialogueCommand]
     var runtime: DialogueRuntime? { get }
+    /// The last line of each actor, for the dialogue line conditions.
+    var speech: ActorSpeechMemory { get }
+    func noteSpoken(
+        _ responses: [TopicInfo.Response], by speaker: ReferenceKey, greetsPlayer: Bool
+    )
     var speechTimers: SpeechTimerSettings { get }
     var spokenLine: DialogueSpokenLine? { get }
     var strings: LocalizedStrings? { get }

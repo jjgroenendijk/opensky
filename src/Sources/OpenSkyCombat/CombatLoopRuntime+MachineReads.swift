@@ -13,9 +13,16 @@ extension CombatLoopRuntime {
     /// What `key`'s combat mind is doing, as the condition functions read it.
     /// A swing in progress carries its picked attack's type keyword.
     public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
-        guard var facts = behaviors[key].map(ActorActionFacts.init) else { return nil }
+        let hands = replacedHands[key]
+        guard var facts = behaviors[key].map(ActorActionFacts.init) ?? hands.map({ _ in .still })
+        else { return nil }
+        facts.replacedHands = hands ?? ReplacedHandTypes()
         if facts.attackState != .none {
             facts.attackType = swings.pickedAttacks[key]?.data.attackType
+        }
+        if isRecoiling(key) {
+            facts.isRecoiling = true
+            facts.isStaggered = false
         }
         return facts
     }

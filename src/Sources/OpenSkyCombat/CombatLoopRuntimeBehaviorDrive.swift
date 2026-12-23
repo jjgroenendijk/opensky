@@ -100,8 +100,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         owner.setTarget(target, of: actor)
         owner.archers.graphShots[actor] = owner.archers.graphShots[actor]?
             .aged(by: CombatLoopRuntime.fixedStepSeconds)
-        if owner.behaviors[actor]?.phase != .staggered {
-            owner.recoilers.remove(actor)
+        if !owner.isRecoiling(actor) {
+            owner.recoilers.removeValue(forKey: actor)
         }
     }
 
@@ -418,8 +418,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.noteStagger(of: target)
         }
         if reaction.recoils {
-            owner.noteStagger(of: actor.key)
-            owner.recoilers.insert(actor.key)
+            owner.startRecoil(of: actor.key, world: world)
         }
     }
 

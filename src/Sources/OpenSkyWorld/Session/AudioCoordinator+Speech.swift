@@ -164,6 +164,15 @@ extension AudioCoordinator {
         speech.channels[speaker] != nil
     }
 
+    public func speechMoment(of speaker: ReferenceKey) -> SpeechMoment? {
+        speech.channels[speaker].map { channel in
+            SpeechMoment(
+                file: channel.queue.position - 1,
+                isTalking: channel.isWaiting || channel.delayed != nil || channel.playing != nil
+            )
+        }
+    }
+
     /// Where a line sounds from: the speaker's head, the place of a speaker with no head, or
     /// nowhere for a line in the player's head.
     func voicePosition(

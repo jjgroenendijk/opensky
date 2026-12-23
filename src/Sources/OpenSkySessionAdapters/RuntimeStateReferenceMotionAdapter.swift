@@ -30,6 +30,7 @@ public protocol RuntimeStateReferenceMotionHost: AnyObject, SendableMetatype {
     var dragonFlightWorld: any DragonFlightWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var mountWorld: any MountWorldPort { get }
+    var objectAnimationWorld: any ObjectAnimationWorldPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -159,8 +160,9 @@ struct ReferenceConditionReads {
     {
         let streamer = game.streamer
         let worldState = game.worldState
+        let objects = game.objectAnimationWorld
         let leveling = game.actorValues.runtime?.baselines.leveling
-        return ReferenceConditionResolution { [weak streamer, weak worldState] key in
+        return ReferenceConditionResolution { [weak streamer, weak worldState, weak objects] key in
             guard let streamer, let worldState, let entry = references[key] else { return nil }
             let state = worldState.resolvedState(for: entry)
             let action = streamer.residentInteraction(reference: entry.formID)?.action
@@ -169,7 +171,7 @@ struct ReferenceConditionReads {
                 baseline: baseline,
                 delta: worldState.component(ReferenceLockState.self, for: key)
             )
-            return ReferenceConditionFacts(
+            var facts = ReferenceConditionFacts(
                 lock: lock,
                 shownLockLevel: lock.map { lock in
                     LeveledLockRule.shownLevel(of: lock, baseline: baseline) {
@@ -179,8 +181,10 @@ struct ReferenceConditionReads {
                 isOpen: state.activation.isOpen,
                 isDoor: action == .open,
                 isDeleted: state.deletion.isDeleted,
-                canOpen: action == .open || action == .search
+                canOpen: action?.hasOpenState == true
             )
+            facts.movingDoorState = objects?.openStateCode(of: key)
+            return facts
         }
     }
 }

@@ -46,13 +46,15 @@ struct ConditionPlaceFunctionTests {
     private static func evaluate(
         _ function: UInt16, equals value: Float,
         parameter1: UInt32 = 0, parameter2: UInt32 = 0,
-        places: PlaceConditionResolution = PlaceConditionResolution(deadReferences: [])
+        places: PlaceConditionResolution = PlaceConditionResolution(deadReferences: []),
+        loaded: Set<UInt32> = []
     ) throws -> ConditionOutcome {
         var context = try ConditionEvaluatorFixture.populatedContext()
         let townID = ResolvedFormID(plugin: plugin, objectID: town)
         context.data = try ConditionDataResolution(
             locations: locations(), sourcePlugin: plugin,
-            currentLocations: [subject: townID, .player: townID]
+            currentLocations: [subject: townID, .player: townID],
+            loadedLocations: Set(loaded.map { ResolvedFormID(plugin: plugin, objectID: $0) })
         )
         context[resolution: PlaceConditionResolution.self] = places
         var evaluator = ConditionEvaluator(context: context.using(Self.registry))
@@ -84,7 +86,11 @@ struct ConditionPlaceFunctionTests {
         let inRegion = PlaceConditionResolution(playerRegions: [FormID(0x800)])
         #expect(try Self.evaluate(117, equals: 1, parameter1: 0x800, places: inRegion) == .true)
         #expect(try Self.evaluate(117, equals: 0, parameter1: 0x801, places: inRegion) == .true)
-        #expect(try Self.evaluate(625, equals: 1, parameter1: Self.town) == .true)
+        #expect(try Self.evaluate(
+            625, equals: 1, parameter1: Self.town, loaded: [Self.town]
+        ) == .true)
+        // The player's own location is not enough: a cell of it must be loaded.
+        #expect(try Self.evaluate(625, equals: 0, parameter1: Self.town) == .true)
     }
 
     @Test func markerVisibilityReadsTheRunOn() throws {

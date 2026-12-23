@@ -54,13 +54,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var staggerRandom = ConditionRandom()
     /// Seeded like the stagger roll; drawn from for the sample time, the chance, and the side.
     var dangerRandom = ConditionRandom(seed: 0xD0D6_E000)
-    /// Attackers whose blocked blow made them recoil, until their machine leaves the phase.
-    var recoilers: Set<ReferenceKey> = []
-
-    /// True while `key` plays the recoil of a blocked blow.
-    func isRecoiling(_ key: ReferenceKey) -> Bool {
-        recoilers.contains(key) && behaviors[key]?.phase == .staggered
-    }
+    /// The actors that recoil, and what ends each recoil.
+    var recoilers: [ReferenceKey: RecoilEnd] = [:]
 
     /// Each fighter's watch on the threat list.
     public internal(set) var dangerWatches: [ReferenceKey: CombatDangerWatch] = [:]
@@ -120,6 +115,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var aggroWatches: [ReferenceKey: AggroWatch] = [:]
     /// The draw state of each NPC whose weapon is not away.
     public internal(set) var weaponDraws: [ReferenceKey: NPCWeaponDraw] = [:]
+    /// What each living NPC holds, and what a change replaced with the weapon out.
+    var replacedHands: [ReferenceKey: ReplacedHandTypes] = [:]
     /// Each NPC fighter's weapon choice clock and the weapon it waits to swap in.
     public internal(set) var weaponChoices: [ReferenceKey: CombatWeaponClock] = [:]
     /// NPC pairs whose observer attacks its target on sight, from the last foe scan.
@@ -356,7 +353,7 @@ public final class CombatLoopRuntime: CombatControlling {
         dangerWatches.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)
-        recoilers.remove(key)
+        recoilers.removeValue(forKey: key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)
         CombatFightJoining(owner: self).forgetMark(of: key)
@@ -437,7 +434,11 @@ extension CombatLoopRuntime {
     /// Every landed melee hit the player's swing produced: provokes each target and
     /// puts it in the fight. A hit that staggered also interrupts what it was doing.
     public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey> = []) {
-        for target in targets where target != .player && commanders[target] != .player {
+        for target in targets where target != .player {
+            guard commanders[target] != .player else {
+                noteHitOnCommanded(target)
+                continue
+            }
             guard FightSteps(owner: self).turnsOnPlayer(target) else { continue }
             provoke(target)
             provoked.insert(target)
@@ -564,18 +565,21 @@ extension CombatLoopRuntime {
                 on: target,
                 reaction: owner.world?.combatReaction(toPlayerOf: target),
                 inCombat: owner.behaviors[target]?.phase.isEngaged == true,
+                ignoresFriendlyHits: owner.world?.combatIgnoresFriendlyHits(target) == true,
                 now: owner.stepSeconds
             )
         }
 
-        func noteStagger(of key: ReferenceKey) {
+        func noteStagger(of key: ReferenceKey, playsClip: Bool = true) {
             var machine = owner.behaviors[key] ?? owner.makeMachine(for: key)
             if machine.pendingCast != nil {
                 owner.world?.cancelCombatCast(by: key)
             }
             guard machine.stagger() else { return }
             owner.behaviors[key] = machine
-            owner.world?.playCombatClip(.stagger, on: key)
+            if playsClip {
+                owner.world?.playCombatClip(.stagger, on: key)
+            }
         }
     }
 }

@@ -28,5 +28,7 @@ struct ResidentReferencePlaces {
     let count: Int
     let current: CellSceneLocation?
     let places: ReferencePlaces
+    /// The location of each cell in memory.
+    let loadedLocations: Set<ResolvedFormID>
     let editorLocations: [ReferenceKey: ResolvedFormID]
 }

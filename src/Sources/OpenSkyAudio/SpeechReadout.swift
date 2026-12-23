@@ -67,3 +67,16 @@ nonisolated public struct SpeechReadout: Equatable, Sendable {
     /// How many ended lines the readout keeps.
     public static let endedLimit = 32
 }
+
+/// Where an actor is in its line.
+nonisolated public struct SpeechMoment: Equatable, Sendable {
+    /// The voice file of the line it says, counted from 0.
+    public let file: Int
+    /// The file loads, moves the lips, or sounds. False in the pause after it.
+    public let isTalking: Bool
+
+    public init(file: Int, isTalking: Bool) {
+        self.file = file
+        self.isTalking = isTalking
+    }
+}

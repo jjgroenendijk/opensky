@@ -116,11 +116,13 @@ struct DialogueWorldTests {
     @Test func theConditionContextKeepsTheSpeakerAndAddsVoiceTypes() {
         var base = ConditionContext()
         base[resolution: DialogueResolution.self] = DialogueResolution(
-            speakerInDialogue: Self.speaker, line: nil
+            speakerInDialogue: Self.speaker
         )
+        base[resolution: DialogueResolution.self].speech = [Self.speaker: ActorSpeechFacts()]
         host.fakeRuntimeState.conditionContextResult = base
         let dialogue = adapter.conditionContext()[resolution: DialogueResolution.self]
         #expect(dialogue.speakerInDialogue == Self.speaker)
+        #expect(dialogue.speech.count == 1)
     }
 
     @Test func withoutScriptsOrStringsTheReadsAreEmpty() {

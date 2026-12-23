@@ -61,6 +61,10 @@ nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Se
     public var isCommanded = false
     /// What the actor is doing in a fight. Nil when nothing observes it.
     public var action: ActorActionFacts?
+    /// The `GetKnockedStateEnum` number.
+    public var knockedState = 0
+    /// The player's recent blows on the actor as a friend or an ally.
+    public var friendlyHits = 0
     /// Carried weight above the carry weight. Nil when nothing weighs the inventory.
     public var isOverEncumbered: Bool?
     /// Whether a weapon is equipped in either hand. Nil when nothing reads equipment.

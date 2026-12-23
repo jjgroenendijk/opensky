@@ -33,6 +33,14 @@ struct CombatActionFactsTests {
         #expect(!state.actionFacts.isStaggered)
     }
 
+    @Test func thePlayerRecoilsFromItsStartToTheGraphsStop() {
+        var state = MeleeCombatState()
+        state.beginRecoil()
+        #expect(state.actionFacts.isRecoiling)
+        state.handle(CombatGraphNames.recoilStop)
+        #expect(!state.actionFacts.isRecoiling)
+    }
+
     @Test func behaviourPhasesMapOntoActionFacts() {
         #expect(CombatBehaviorPhase.blocking.actionFacts.isBlocking)
         #expect(CombatBehaviorPhase.fleeing.actionFacts.isFleeing)

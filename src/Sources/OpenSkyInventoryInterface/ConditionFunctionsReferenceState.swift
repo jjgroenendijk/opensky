@@ -17,8 +17,10 @@ nonisolated public struct ReferenceConditionFacts: Equatable, Sendable {
     public var isDoor: Bool
     /// Picked up or otherwise deleted at runtime.
     public var isDeleted: Bool
-    /// A door or container: something the use key opens.
+    /// An activator, a container, or a door.
     public var canOpen: Bool
+    /// The `GetOpenState` code of a door that its mesh moves; nil for any other reference.
+    public var movingDoorState: Int32?
 
     public init(
         lock: ReferenceLockState? = nil,
@@ -36,11 +38,11 @@ nonisolated public struct ReferenceConditionFacts: Equatable, Sendable {
         self.canOpen = canOpen
     }
 
-    /// `GetOpenState` codes: 1 open, 3 closed, 0 for a reference that cannot open. The
-    /// native also answers 2 opening and 4 closing; the condition reads no door motion.
+    /// `GetOpenState` codes: 1 open, 2 opening, 3 closed, 4 closing, and 0 for a reference
+    /// that cannot open.
     public var openState: Float {
         guard canOpen else { return 0 }
-        return isOpen ? 1 : 3
+        return movingDoorState.map(Float.init) ?? (isOpen ? 1 : 3)
     }
 }
 

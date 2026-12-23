@@ -46,6 +46,26 @@ struct CombatLoopWeaponDrawTests {
         #expect(hands?[CombatGraphNames.leftHandEquipped] == .int(0))
     }
 
+    @Test func aDrawnNPCKeepsTheTypeOfTheHandItChanged() {
+        let (runtime, world) = Fixture.session()
+        world.weapons[Fixture.opponent] = MeleeWeaponProfile(
+            damage: 10, reach: 1, handType: .sword
+        )
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+        world.weapons[Fixture.opponent] = MeleeWeaponProfile(
+            damage: 10, reach: 1, handType: .mace
+        )
+        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
+        let hands = runtime.actionFacts(of: Fixture.opponent)?.replacedHands
+        #expect(hands?.itemType(source: 1) == 1)
+        #expect(hands?.itemType(source: 0) == -1)
+        runtime.setHostility(.neutral, on: Fixture.opponent)
+        Self.step(runtime, while: .drawn)
+        #expect(runtime.replacedHands[Fixture.opponent]?.itemType(source: 1) == -1)
+    }
+
     @Test func aDeadActorsGraphHearsNoSheathe() {
         let (runtime, world) = Fixture.session()
         Fixture.engage(runtime, world)

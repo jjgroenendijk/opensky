@@ -19,6 +19,8 @@ The combat loop fills the combat functions for NPCs, and the melee state for the
 - The player's bow shot gives 9 while nocking and drawing, 10 at full draw, and 12 on the release
   frame. A shield or weapon bash gives 6 for its whole length. After the contact frame, the swing's
   combo window gives 4 (next attack) ([melee combat](../combat/melee.md#combos)).
+- An NPC recoils from the `recoilStart` event of its own blocked blow until its graph ends the
+  recoil or starts a stagger.
 - A draw follows the clip, for the player and for NPCs. An NPC draws when it starts to fight or
   search, and sheathes when that ends. The draw ends when the clip sends `weaponDraw`, and the
   sheathe when it sends `BeginWeaponSheathe`. When the graph refuses the draw, the NPC asks again. An
@@ -37,15 +39,10 @@ The combat loop fills the combat functions for NPCs, and the melee state for the
 - The record index does not hold the light carry flag, so a `LIGH` base fails
   as unavailable for `IsCarryable`.
 
-## Packages
+## Replaced hand items
 
-- `GetCurrentAIProcedure` (143): every other procedure answers -1, OpenSky's choice.
-
-## Used items
-
-`GetIsUsedItemType` (247) answers for the food an actor eats while OpenSky picks its idle
-([sandbox](../ai/sandbox.md#eating)). `UsedItemResolution` maps the food's record type to the kind.
-For an actor that uses no item it answers 0.
+The melee state and the combat loop note what each hand holds. A change with the weapon out keeps
+the old type for `GetReplacedItemType` until the draw or sheathe event goes to the graph.
 
 ## Script-set actor state
 
@@ -76,12 +73,15 @@ for, or else its root motion; for the player it is the stick or key input.
 The engine records these on the form
 when they happen, in the [script state](papyrus-script-state.md), and the function
 reads them back. The ragdoll step records the killer when an actor dies.
+The combat loop keeps the time of each of the player's blows on a friendly actor. A save stores
+how long ago each blow landed.
 
 ## Dialogue lines
 
-The coordinator
-sets the line when the speaker greets the player or answers a topic, and clears it when the
-response ends. An actor that is not the speaker reads 0.
+The dialogue coordinator remembers the last line of each actor (`ActorSpeechMemory`): a menu line, a
+hello, an ambient line, a scene line, and a scripted `Say` all go through `noteSpoken`. The speech
+channel of the actor says which response plays now. The end of a conversation clears the partner's
+entry.
 
 ## Interface and player
 

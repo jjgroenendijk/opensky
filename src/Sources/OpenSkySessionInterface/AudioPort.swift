@@ -23,6 +23,8 @@ public protocol AudioPort: AnyObject {
     func stopSpeaking(_ speaker: ReferenceKey)
     /// Whether `speaker` is saying or loading a line.
     func isSpeaking(_ speaker: ReferenceKey) -> Bool
+    /// The voice file `speaker` says now, or nil when it says none.
+    func speechMoment(of speaker: ReferenceKey) -> SpeechMoment?
     /// Whether a line of `speaker` with `options` may start this far from the listener.
     func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool
     /// The lines said now and the newest ones that ended, for `state speech`.

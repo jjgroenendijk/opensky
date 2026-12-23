@@ -68,8 +68,19 @@ class CombatSharedPart {
     func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool {
         guard
             let target,
-            target != .player else { return shared.world.movement.raisePlayerGraphEvent(name) }
+            target != .player else { return raiseOnPlayer(name) }
         return shared.world.movement.raiseActorGraphEvent(name, on: target)
+    }
+
+    private func raiseOnPlayer(_ name: String) -> Bool {
+        let isAccepted = shared.world.movement.raisePlayerGraphEvent(name)
+        if
+            isAccepted,
+            [CombatGraphNames.recoilStart, CombatGraphNames.recoilLargeStart].contains(name)
+        {
+            shared.melee?.beginRecoil()
+        }
+        return isAccepted
     }
 
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {

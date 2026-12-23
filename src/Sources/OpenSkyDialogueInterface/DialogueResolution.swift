@@ -8,21 +8,14 @@ import Foundation
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 
-/// The line an actor says to the player now: its first response's `TRDT` emotion.
+/// The line the menu's speaker says to the player now.
 nonisolated public struct DialogueSpokenLine: Equatable, Sendable {
     public let speaker: ReferenceKey
-    /// 0 neutral to 7 puzzled, as the response stores it.
-    public let emotion: UInt32
-    public let emotionValue: UInt32
-    public let isGreeting: Bool
     /// A greeting whose `INFO` lets the speaker keep moving (`ENAM` `0x400`).
     public var keepsSpeakerMoving = false
 
-    public init(speaker: ReferenceKey, emotion: UInt32, emotionValue: UInt32, isGreeting: Bool) {
+    public init(speaker: ReferenceKey) {
         self.speaker = speaker
-        self.emotion = emotion
-        self.emotionValue = emotionValue
-        self.isGreeting = isGreeting
     }
 }
 
@@ -34,8 +27,8 @@ nonisolated public struct DialogueResolution: Sendable {
     /// The actor currently in conversation with the player, or nil when the
     /// player is not talking to anybody.
     public let speakerInDialogue: ReferenceKey?
-    /// The line being said, or nil between lines.
-    public let line: DialogueSpokenLine?
+    /// Each actor that has spoken. Any other actor has said nothing.
+    public var speech: [ReferenceKey: ActorSpeechFacts] = [:]
     /// The actors whose dialogue mode countdown still runs (docs/skyrim/dialogue/mode.md).
     public var talkingActors: Set<ReferenceKey> = []
     /// False in a context with no dialogue seam, so the line functions fail honestly.
@@ -46,12 +39,10 @@ nonisolated public struct DialogueResolution: Sendable {
     public init(
         voiceTypes: [ReferenceKey: FormID] = [:],
         speakerInDialogue: ReferenceKey? = nil,
-        line: DialogueSpokenLine? = nil,
         isAvailable: Bool = true
     ) {
         self.voiceTypes = voiceTypes
         self.speakerInDialogue = speakerInDialogue
-        self.line = line
         self.isAvailable = isAvailable
     }
 
@@ -65,24 +56,14 @@ nonisolated public struct DialogueResolution: Sendable {
         speakerInDialogue == key || talkingActors.contains(key)
     }
 
-    /// This resolution with `line` as the line being said.
-    public func saying(_ line: DialogueSpokenLine?) -> Self {
-        var copy = DialogueResolution(
-            voiceTypes: voiceTypes, speakerInDialogue: speakerInDialogue, line: line,
-            isAvailable: isAvailable
-        )
-        copy.talkingActors = talkingActors
-        return copy
-    }
-
     /// This resolution with `speaker` marked as the conversation partner, which
     /// is what opening a conversation produces.
     public func talking(to speaker: ReferenceKey?) -> Self {
         var copy = DialogueResolution(
-            voiceTypes: voiceTypes, speakerInDialogue: speaker, line: line,
-            isAvailable: isAvailable
+            voiceTypes: voiceTypes, speakerInDialogue: speaker, isAvailable: isAvailable
         )
         copy.talkingActors = talkingActors
+        copy.speech = speech
         return copy
     }
 }

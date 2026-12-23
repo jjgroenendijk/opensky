@@ -278,8 +278,8 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return queueStoryStartEventResult
     }
 
-    public func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool) {
-        recordHitCalls.append((hit: hit, targetWasHostile: targetWasHostile))
+    public func recordHit(_ hit: ScriptHitEvent) {
+        recordHitCalls.append(hit)
     }
 
     public func recordKill(victim: ReferenceKey, killer: ReferenceKey?) {

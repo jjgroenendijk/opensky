@@ -60,7 +60,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         ScriptedFlag("Actor", "SetPlayerResistingArrest", "resistingArrest"),
         ScriptedFlag("Actor", "AllowBleedoutDialogue", "bleedoutDialogue"),
         ScriptedFlag("Actor", "AllowPCDialogue", ScriptedStateName.pcDialogue),
-        ScriptedFlag("ObjectReference", "IgnoreFriendlyHits", "ignoreFriendlyHits"),
+        ScriptedFlag("ObjectReference", "IgnoreFriendlyHits", ScriptedStateName.ignoreFriendlyHits),
         ScriptedFlag("ObjectReference", "SetNoFavorAllowed", "noFavorAllowed"),
         ScriptedFlag("ActorBase", "SetEssential", ScriptedStateName.essential),
         ScriptedFlag("ActorBase", "SetInvulnerable", ScriptedStateName.invulnerable),
