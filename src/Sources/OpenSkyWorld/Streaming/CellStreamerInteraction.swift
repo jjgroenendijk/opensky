@@ -13,12 +13,35 @@ public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 import simd
 
+/// The Filter Activation answers of one pick, each asked once.
+private struct ActivationFilter {
+    let isFiltered: ((FormID) -> Bool)?
+    private var answers: [FormID: Bool] = [:]
+
+    init(isFiltered: ((FormID) -> Bool)?) {
+        self.isFiltered = isFiltered
+    }
+
+    mutating func refuses(_ reference: FormID) -> Bool {
+        guard let isFiltered else { return false }
+        if let known = answers[reference] {
+            return known
+        }
+        let answer = isFiltered(reference)
+        answers[reference] = answer
+        return answer
+    }
+}
+
 extension CellStreamer.ResidentSteps {
     public func updateInteractionTarget(ray: InteractionRay?) {
-        let hit = ray.flatMap(streamer.collision.nearestCollisionHit(ray:))
+        var filter = ActivationFilter(isFiltered: streamer.activationGate.isFiltered)
+        let hit = ray.flatMap { ray in
+            streamer.collision.nearestCollisionHit(ray: ray) { filter.refuses($0) }
+        }
         streamer.interactionRayHit = hit
         // With no pick the To line of an automatic door still shows (#2920 tracks its own line).
-        let pick = ray.map { pickInteraction(ray: $0, hit: hit) }
+        let pick = ray.map { pickInteraction(ray: $0, hit: hit, filter: &filter) }
             ?? (target: streamer.transitions.shownAutomaticDoor(), speaker: nil)
         streamer.talk.speaker = pick.speaker
         guard pick.target != streamer.interactionTarget else { return }
@@ -30,12 +53,15 @@ extension CellStreamer.ResidentSteps {
     /// `ActivationPick` chooses between the usable ones, and the reach is checked last, so a
     /// winner that is too far leaves no target.
     private func pickInteraction(
-        ray: InteractionRay, hit: InteractionRayHit?
+        ray: InteractionRay, hit: InteractionRayHit?, filter: inout ActivationFilter
     ) -> (target: InteractionTarget?, speaker: ReferenceKey?) {
-        let actors = streamer.talk.candidateSource?(ray) ?? []
+        let actors = (streamer.talk.candidateSource?(ray) ?? [])
+            .filter { !filter.refuses($0.reference) }
         let bodies = actors.flatMap(\.exactShapes)
-        let nearest = { (hit: InteractionRayHit?, ray: InteractionRay) in
-            [hit, InteractionRaycaster.nearestHit(ray: ray, shapes: bodies)]
+        let nearest = { (hit: InteractionRayHit?, ray: InteractionRay) -> InteractionRayHit? in
+            // The land hides what is behind it. A land hit names no reference.
+            let land = streamer.collision.terrainCollisionCandidates(overlapping: ray.bounds)
+            return [hit, InteractionRaycaster.nearestHit(ray: ray, shapes: bodies + land)]
                 .compactMap(\.self).min { $0.distance < $1.distance }
         }
         let touches = ActivationPick.touches(
@@ -43,7 +69,7 @@ extension CellStreamer.ResidentSteps {
             shapes: streamer.collision
                 .collisionCandidates(overlapping: ActivationPick.bounds(of: ray))
                 .filter { !$0.isFixedScenery } + actors.flatMap(\.touchShapes)
-        )
+        ).filter { !filter.refuses($0.reference) }
         let fuzzy = ActivationPick.fuzzyWinner(of: touches, along: ray) { sight in
             nearest(streamer.collision.nearestCollisionHit(ray: sight), sight)
         }

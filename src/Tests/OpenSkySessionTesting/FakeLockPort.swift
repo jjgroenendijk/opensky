@@ -10,6 +10,8 @@ public import OpenSkyWorldState
 public final class FakeLockPort: LockPort {
     public var difficultyCalls: [ReferenceLockState] = []
     public var difficultyResult: LockDifficulty?
+    public var filtersActivationCalls: [FormID] = []
+    public var filtersActivationResult = false
     public var gateCalls: [InteractionTarget] = []
     public var gateResult: InventoryResult<ActivationRefusal?>?
     public var lockCalls: [PlacedInteraction] = []
@@ -44,6 +46,11 @@ extension FakeLockPort {
             preconditionFailure("FakeLockPort.difficulty has no result")
         }
         return difficultyResult
+    }
+
+    public func filtersActivation(of reference: FormID) -> Bool {
+        filtersActivationCalls.append(reference)
+        return filtersActivationResult
     }
 
     public func gate(_ target: InteractionTarget) -> InventoryResult<ActivationRefusal?> {

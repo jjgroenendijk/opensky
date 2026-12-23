@@ -36,6 +36,9 @@ extension LockWorldAdapter {
             guard let game else { return nil }
             return game.inventoryWorld.run(game.inventory.locks.gate(target))
         }
+        streamer.activationGate.isFiltered = { [weak game = self.game] reference in
+            game?.inventory.locks.filtersActivation(of: reference) == true
+        }
         streamer.activationGate.refusals.register(.lockpicking) { [weak game = self.game] refusal in
             game?.lockpickingMenu.handle(refusal)
         }

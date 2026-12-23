@@ -2,22 +2,25 @@
 // every shape in the ray's bounding box. The result is the one `nearestHit(ray:shapes:)`
 // gives for the same shapes in the same order.
 
+public import OpenSkyFormatsESM
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 
 nonisolated extension InteractionRaycaster {
     /// The nearest hit over the trees in `sets`, then the loose `shapes`, which are
-    /// tested one by one. Ties break as in `nearestHit(ray:shapes:)`.
+    /// tested one by one. Ties break as in `nearestHit(ray:shapes:)`. The ray passes
+    /// through a hit on a reference that `skipping` names.
     public static func nearestHit(
         ray: InteractionRay,
         sets: [StaticCollisionSet],
-        shapes: [StaticCollisionShape]
+        shapes: [StaticCollisionShape],
+        skipping: (FormID) -> Bool = { _ in false }
     ) -> InteractionRayHit? {
         var found: [OrderedHit] = []
         var nearest = Float.infinity
         for (setIndex, set) in sets.enumerated() {
             set.walk(along: segment(ray)) { shape, element in
-                if let hit = hit(ray: ray, shape: shape) {
+                if let hit = hit(ray: ray, shape: shape), !skipping(hit.reference) {
                     found.append(OrderedHit(set: setIndex, element: element, hit: hit))
                     nearest = min(nearest, hit.distance)
                 }
@@ -27,6 +30,7 @@ nonisolated extension InteractionRaycaster {
         }
         found.sort { ($0.set, $0.element) < ($1.set, $1.element) }
         let loose = shapes.compactMap { hit(ray: ray, shape: $0) }
+            .filter { !skipping($0.reference) }
         return Self.nearest(of: found.map(\.hit) + loose)
     }
 

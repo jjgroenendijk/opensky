@@ -104,12 +104,20 @@ extension CellStreamer.CollisionSteps {
     /// The nearest hit over every collision candidate, the per-cell trees walked
     /// along the ray. The same hit as `collisionCandidates(overlapping: ray.bounds)`.
     public func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit? {
+        nearestCollisionHit(ray: ray) { _ in false }
+    }
+
+    /// The nearest hit on a reference that `skipping` does not name.
+    func nearestCollisionHit(
+        ray: InteractionRay, skipping: (FormID) -> Bool
+    ) -> InteractionRayHit? {
         InteractionRaycaster.nearestHit(
             ray: ray,
             sets: fixedCollisionSets,
             shapes: vehicleCollisionCandidates(overlapping: ray.bounds)
                 + doorCollisionCandidates(overlapping: ray.bounds)
-                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
+                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds),
+            skipping: skipping
         )
     }
 
