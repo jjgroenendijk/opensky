@@ -22,8 +22,12 @@ extension PerceptionRuntime {
 
     /// `observer` detects `target` outright, as the target of a caught pickpocket does.
     /// The level then decays as usual, and the shared record holds a hostile observer
-    /// on the target while it stays noticed.
+    /// on the target while it stays noticed. The player as `observer` gets a stored record.
     public func reveal(_ target: ReferenceKey, to observer: ReferenceKey) {
+        guard observer != .player else {
+            recordPlayerDetects(target)
+            return
+        }
         let key = DetectionPairKey(observer: observer, target: target)
         var pair = pairs[key] ?? .unaware
         pair.level = max(pair.level, settings.detectedLevel.value)
