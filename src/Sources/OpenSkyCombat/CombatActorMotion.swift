@@ -76,6 +76,8 @@ public protocol CombatActorMotion {
     func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts
     /// True while `key`'s current AI package has the Ignore Combat flag.
     func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
+    /// The area `key`'s AI package keeps it in during a fight.
+    func packageHoldPlace(of key: ReferenceKey) -> CombatHoldPlace?
     /// The actors whose AI package holds the weapon drawn now.
     func packageWeaponDrawnActors() -> Set<ReferenceKey>
     /// True while `key` lies knocked down or gets up.
@@ -136,6 +138,10 @@ extension CombatActorMotion {
 
     public func packageIgnoresCombat(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func packageHoldPlace(of _: ReferenceKey) -> CombatHoldPlace? {
+        nil
     }
 
     public func packageWeaponDrawnActors() -> Set<ReferenceKey> {

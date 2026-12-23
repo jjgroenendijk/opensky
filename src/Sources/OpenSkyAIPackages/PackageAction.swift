@@ -56,6 +56,9 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     /// Guard: the warning is over. The weapon stays out when the guard attacks or takes
     /// another package.
     case endWarning(ReferenceKey, sheathes: Bool)
+    /// A pursuit holds the head on its target, and lets it go after a hold.
+    case lookAt(ReferenceKey)
+    case endLook(ReferenceKey)
     /// The actor takes the weapons and the shield out of its hands.
     case emptyHands
     /// The actor takes its best weapon in hand.
@@ -83,6 +86,8 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     var intruder: ReferenceKey?
     /// What a guard knows of its intruder.
     var awareness = AggroAwareness.detected
+    /// The targets of a KeepAnEyeOn that live, in its order.
+    var watchTargets: [PackageWatchedTarget] = []
 
     init(
         actor: SIMD3<Float>, watched: SIMD3<Float>?, watchedGait: LocomotionGait? = nil

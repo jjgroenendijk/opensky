@@ -378,5 +378,8 @@ extension CombatLoopRuntime {
         targetPicks = targetPicks.filter { kept.contains($0.key) }
         groupFighters = groupFighters.filter { kept.contains($0.key) }
         unreachables = unreachables.filter { kept.contains($0.key) }
+        holdAreas = holdAreas.filter {
+            kept.contains($0.key) && behaviors[$0.key]?.isEngaged == true
+        }
     }
 }

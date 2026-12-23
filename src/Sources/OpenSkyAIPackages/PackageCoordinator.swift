@@ -40,6 +40,10 @@ public protocol PackageWorld: AnyObject {
     func packageActorAwareness(
         of actor: ReferenceKey, toward target: ReferenceKey
     ) -> AggroAwareness
+    /// What the actor knows of another actor by its own detection.
+    func packageSight(of actor: ReferenceKey, toward target: ReferenceKey) -> PackageSight
+    /// The radius of the actor's body, by the longer flat side of its bounds.
+    func packageActorRadius(_ actor: ReferenceKey) -> Float
     /// How the actor moves now: sprint and sneak make a follower match it.
     func packageActorGait(_ actor: ReferenceKey) -> LocomotionGait?
     /// The world point a package location names, or nil when OpenSky cannot place it.
@@ -218,6 +222,10 @@ public final class PackageCoordinator {
     var seatTurns: [ReferenceKey: PackageSeat] = [:]
     /// The last attack each running UseWeapon asked for.
     var weaponUses: [ReferenceKey: PackageWeaponUse] = [:]
+    /// The HoldPosition each fighting actor ran when its fight began.
+    var heldPositions: [ReferenceKey: PackageHeldPosition] = [:]
+    /// The actors that follow a target their KeepAnEyeOn lost, in the order they started.
+    var pursuits: [PackagePursuit] = []
     /// Actors that arrived with the loaded cells and may start on their seat.
     var instantEntries = PackageInstantEntries()
     /// Seats whose package ended while the actor sat in them, for the next package.

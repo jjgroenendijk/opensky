@@ -197,6 +197,6 @@ struct CombatWorldFactsTests {
     /// Without race records there is no animation project, so no travel and no size.
     @Test func withoutRecordsAnAttackHasNoTravelAndNoSize() {
         #expect(adapter.attackTravel(of: Self.foe, right: .sword, left: .handToHand) == 0)
-        #expect(adapter.forwardHalfSize(of: Self.foe) == nil)
+        #expect(adapter.flatHalfSize(of: Self.foe) == nil)
     }
 }

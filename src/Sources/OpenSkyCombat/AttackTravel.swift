@@ -56,9 +56,12 @@ nonisolated public enum AttackTravel {
         return forwardHalfSize * scale
     }
 
-    /// The forward (Y) half size of `bounds`.
-    public static func forwardHalfSize(of bounds: ObjectBounds) -> Float {
-        Float(Int(bounds.maximum.y) - Int(bounds.minimum.y)) / 2
+    /// Half the width (X) and half the depth (Y, forward) of `bounds`.
+    public static func flatHalfSize(of bounds: ObjectBounds) -> SIMD2<Float> {
+        SIMD2(
+            Float(Int(bounds.maximum.x) - Int(bounds.minimum.x)) / 2,
+            Float(Int(bounds.maximum.y) - Int(bounds.minimum.y)) / 2
+        )
     }
 
     /// The project a behaviour graph file names: `Actors\Character\DefaultMale.hkx` gives

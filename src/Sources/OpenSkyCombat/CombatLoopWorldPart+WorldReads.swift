@@ -79,7 +79,7 @@ extension CombatLoopWorldPart {
 
         func combatBodyRadius(of key: ReferenceKey) -> Float {
             AttackTravel.radius(
-                forwardHalfSize: owner.shared.world.forwardHalfSize(of: key),
+                forwardHalfSize: owner.shared.world.flatHalfSize(of: key)?.y,
                 scale: owner.combatActor(key: key)?.scale ?? 1
             )
         }

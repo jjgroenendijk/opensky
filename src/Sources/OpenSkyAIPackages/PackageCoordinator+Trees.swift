@@ -68,6 +68,7 @@ extension PackageCoordinator {
             ? execution.runner.start(host: &session)
             : execution.runner.changeLevel(host: &session)
         executions[actor] = execution
+        heldPositions[actor] = nil
         settleKeptSeat(of: actor, next: execution)
         // An own or quest alias package with "Must Complete" stays until its tree ends; a
         // scene package does not (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
@@ -118,6 +119,7 @@ extension PackageCoordinator {
         movement.forget(actor)
         seatTurns[actor] = nil
         guard let execution = executions.removeValue(forKey: actor) else { return }
+        keepHeldPosition(of: actor, from: execution)
         let eats = execution.runner.running.values.contains { $0.machine.state == .eating }
         if eats || execution.sandboxMachine?.state == .sandboxing(.eatStanding) {
             world?.packageSandboxActivityEnded(.eatStanding, actor: actor)
@@ -125,6 +127,7 @@ extension PackageCoordinator {
         if let intruder = execution.warnedIntruder {
             _ = world?.packageAction(.endWarning(intruder, sheathes: false), actor: actor)
         }
+        endPursuit(of: actor)
         if let use = weaponUses.removeValue(forKey: actor) {
             _ = world?.packageAction(.endWeaponUse(use), actor: actor)
         }

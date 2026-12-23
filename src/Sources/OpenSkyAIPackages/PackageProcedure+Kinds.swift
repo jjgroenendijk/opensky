@@ -44,7 +44,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Kinds that watch their target and move when it does.
     private static let watchers: Set<PackageProcedureKind> = [
-        .follow, .followTo, .escort, .flee, .forceGreet, .keepAnEyeOn, .guardArea,
+        .follow, .followTo, .escort, .flee, .forceGreet, .guardArea,
         .dialogueActivate
     ]
 
@@ -85,7 +85,9 @@ nonisolated extension PackageProcedureMachine {
             return move(to: nextWanderPoint())
         case .sandbox:
             return startSandbox()
-        case .wait, .keepAnEyeOn:
+        case .keepAnEyeOn:
+            return startWatching()
+        case .wait, .holdPosition:
             state = .waiting
             timer = kind == .wait && setup.seconds > 0 ? setup.seconds : nil
             return []
@@ -236,6 +238,11 @@ nonisolated extension PackageProcedureMachine {
     mutating func handleSenses(_ senses: PackageSenses) -> [PackageProcedureCommand] {
         if kind == .guardArea {
             return guardArea(senses)
+        }
+        if kind == .keepAnEyeOn {
+            return keepAnEye(
+                on: senses.watchTargets, from: senses.actor, gait: senses.watchedGait
+            )
         }
         guard let target = senses.watched else { return [] }
         let distance = simd_distance(senses.actor, target)

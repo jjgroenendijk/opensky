@@ -127,6 +127,16 @@ extension AIWorlds {
         guards.isDown(actor)
     }
 
+    public func packageSight(
+        of actor: ReferenceKey, toward target: ReferenceKey
+    ) -> PackageSight {
+        guards.sight(of: actor, toward: target)
+    }
+
+    public func packageActorRadius(_ actor: ReferenceKey) -> Float {
+        guards.radius(of: actor)
+    }
+
     public func packageActorAwareness(
         of actor: ReferenceKey, toward target: ReferenceKey
     ) -> AggroAwareness {

@@ -17,8 +17,8 @@ extension PackageCoordinator {
         }
     }
 
-    /// The NPCs each guard may take for an intruder, so detection tracks the pairs. The
-    /// player is always tracked.
+    /// The NPCs each guard may take for an intruder and each KeepAnEyeOn watches, so detection
+    /// tracks the pairs. The player is always tracked.
     public var guardSuspects: [ReferenceKey: [ReferenceKey]] {
         executions.compactMapValues { execution in
             let suspects = execution.runner.runningMachines.flatMap(\.guardSuspects)

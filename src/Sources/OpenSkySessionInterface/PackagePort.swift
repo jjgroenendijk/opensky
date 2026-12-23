@@ -1,3 +1,4 @@
+public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
@@ -16,6 +17,8 @@ public protocol PackagePort: AnyObject {
     func ignoresCombat(_ actor: ReferenceKey) -> Bool
     /// The actors whose package holds the weapon drawn now.
     func weaponDrawnActors() -> Set<ReferenceKey>
+    /// The area a HoldPosition package gives the actor for a fight.
+    func combatHoldPlace(of actor: ReferenceKey) -> CombatHoldPlace?
     func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason)
     func packageLocation(of actor: ReferenceKey) -> SIMD3<Float>?
     /// Where the actor stood when its current package was picked.

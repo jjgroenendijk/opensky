@@ -47,7 +47,7 @@ struct AIPackageWeaponAdapter {
         case .inHand: break
         }
         if use.headtracks {
-            game.headTracking.setLookTarget(target, for: actor)
+            game.headTracking.setWarningLookTarget(target, for: actor, seconds: nil)
         }
         let progress = loop.useWeapon(
             WeaponUse(target: target, aim: aim, options: use.options), by: actor
@@ -57,9 +57,9 @@ struct AIPackageWeaponAdapter {
 
     func end(_ use: PackageWeaponUse, by actor: ReferenceKey) {
         game.combat.loop?.endWeaponUse(by: actor)
-        if use.headtracks {
-            game.headTracking.setLookTarget(
-                use.target, for: actor, seconds: Self.lookHoldSeconds
+        if use.headtracks, let target = use.target {
+            game.headTracking.setWarningLookTarget(
+                target, for: actor, seconds: Self.lookHoldSeconds
             )
         }
     }
@@ -79,7 +79,7 @@ struct AIPackageWeaponAdapter {
 
     private func takeWeapon(_ selector: Package.Target?, actor: ReferenceKey) -> Hand {
         guard let selector else { return .none }
-        let held = items.scriptEquippedWeapon(on: actor, leftHand: false) ?? nil
+        let held = items.scriptEquippedWeapon(on: actor, leftHand: false).flatMap(\.self)
         if selector.kind == .objectType, selector.value == Self.unarmedType {
             if let held {
                 _ = game.inventoryWorld.run(items.scriptUnequipItem(held, on: actor))
@@ -87,7 +87,10 @@ struct AIPackageWeaponAdapter {
             return .inHand
         }
         guard let weapon = weapon(selector, held: held, of: actor) else { return .none }
-        guard weapon != held else { return .inHand }
+        return weapon == held ? .inHand : equip(weapon, on: actor)
+    }
+
+    private func equip(_ weapon: FormID, on actor: ReferenceKey) -> Hand {
         guard isWeapon(weapon) else { return .notAWeapon }
         guard items.scriptItemCount(weapon, in: actor) ?? 0 > 0 else { return .none }
         let equipped = game.inventoryWorld.run(

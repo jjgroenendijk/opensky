@@ -20,6 +20,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         world: any CombatLoopWorld
     ) {
         note(actor.key, fighting: target.key)
+        CombatLoopRuntime.AreaHolding(owner: owner)
+            .advance(actor, target: target.key, world: world)
         guard !owner.dodges(actor, goal: target.feet, world: world) else { return }
         let right = world.combatWeapon(of: actor.key)
         let shoots = right.handType.isRanged
@@ -69,10 +71,26 @@ extension CombatLoopRuntime.BehaviorStrikes {
         if step.endedPursuit {
             world.resumeCombatPackage(for: actor.key)
         }
+        steer(actor, against: target.key, by: step, world: world)
+    }
+
+    /// The step's movement, unless the fighter walks back into the area it holds.
+    private func steer(
+        _ actor: CombatActorObservation, against target: ReferenceKey,
+        by step: CombatBehaviorStep, world: any CombatLoopWorld
+    ) {
+        let holding = CombatLoopRuntime.AreaHolding(owner: owner)
+        if owner.holdAreas[actor.key] == nil {
+            // The first step of a fight already walks, so its area must count by now.
+            holding.advance(actor, target: target, world: world)
+        }
+        guard !holding.goesBack(actor, movesNext: step.command != nil, world: world)
+        else { return }
         if let command = step.command {
             route(command, pace: step.pace, actor: actor.key, world: world)
         } else if let point = step.repaces, let pace = step.pace {
-            world.repaceCombatActor(actor.key, to: point, pace: pace)
+            let goal = owner.holdAreas[actor.key]?.walkGoal(for: point) ?? point
+            world.repaceCombatActor(actor.key, to: goal, pace: pace)
         }
     }
 
@@ -218,7 +236,11 @@ extension CombatLoopRuntime.BehaviorStrikes {
         actor: ReferenceKey,
         world: any CombatLoopWorld
     ) {
-        guard let destination = command.destination else {
+        let holding = CombatLoopRuntime.AreaHolding(owner: owner)
+        let destination = command.destination.flatMap {
+            holding.goal($0, of: actor, world: world)
+        }
+        guard let destination else {
             world.stopCombatMovement(of: actor)
             return
         }
@@ -246,7 +268,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
         )
         guard
             !world.moveCombatActor(actor, to: point, pace: pace, within: tolerance),
-            let other = owner.refuseCloseMove(of: actor),
+            let other = owner.refuseCloseMove(of: actor).flatMap({
+                CombatLoopRuntime.AreaHolding(owner: owner).goal($0, of: actor, world: world)
+            }),
             !world.moveCombatActor(actor, to: other, pace: pace, within: tolerance)
         else { return }
         _ = owner.refuseCloseMove(of: actor)

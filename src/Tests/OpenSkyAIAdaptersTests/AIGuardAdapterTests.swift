@@ -130,6 +130,49 @@ struct AIGuardAdapterTests {
         #expect(isKnown(pair) == false)
     }
 
+    /// A KeepAnEyeOn follows only whom the actor detected before.
+    @Test func whatAnActorSeesComesFromItsDetection() {
+        func sight() -> PackageSight {
+            adapter.worlds.packageSight(of: Self.guardKey, toward: Self.bandit)
+        }
+        #expect(sight() == PackageSight())
+        let runtime = FakePerceptionRuntimePort()
+        var pair = DetectionPairState()
+        pair.hasLineOfSight = true
+        runtime.stateResult = pair
+        host.fakePerception.runtime = runtime
+        #expect(sight() == PackageSight(hasLineOfSight: true))
+        pair.isInViewCone = true
+        pair.secondsSinceDetected = 900
+        runtime.stateResult = pair
+        #expect(sight() == PackageSight(
+            wasDetected: true, hasLineOfSight: true, isInViewCone: true
+        ))
+    }
+
+    /// Half the longer flat side of the record's box, scaled, and 16 at the least.
+    @Test func theRadiusOfAnActorComesFromItsRecord() throws {
+        #expect(adapter.worlds.packageActorRadius(Self.bandit) == 16)
+        var box = Data()
+        for side: Int16 in [-20, -30, 0, 20, 30, 128] {
+            box.appendUInt16(UInt16(bitPattern: side))
+        }
+        let actor = try PackageRuntimeFixture.actorBase(
+            id: 0x601, packages: [], extraFields: ESMFixture.field("OBND", box)
+        )
+        let records = FakeAIRecords()
+        records.actorValueBaselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(actors: [0x601: actor], leveledActors: [:]),
+            races: [:], pluginName: "Skyrim.esm"
+        ))
+        host.aiRecords = records
+        #expect(adapter.worlds.packageActorRadius(Self.bandit) == 30)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.bandit, feet: .zero, scale: 2
+        )
+        #expect(adapter.worlds.packageActorRadius(Self.bandit) == 60)
+    }
+
     @Test func anActorThatIsDownIsNoIntruder() {
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
         #expect(adapter.worlds.packageActorIsDown(Self.bandit))

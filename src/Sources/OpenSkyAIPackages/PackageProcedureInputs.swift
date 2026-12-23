@@ -70,7 +70,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .forceGreet: Self(place: 2, topic: 0, approach: 1),
         .guardArea: Self(place: 0, watched: 1, near: 3, far: 2),
         .holdPosition: Self(place: 0),
-        .hover: Self(place: 0, height: 1), .keepAnEyeOn: Self(watched: 0),
+        .hover: Self(place: 0, height: 1), .keepAnEyeOn: Self(target: 0),
         .lockDoors: Self(place: 0, warning: 1), .unlockDoors: Self(place: 0),
         .orbit: Self(place: 0, near: 1, far: 2, height: 3),
         .say: Self(target: 1, topic: 0),

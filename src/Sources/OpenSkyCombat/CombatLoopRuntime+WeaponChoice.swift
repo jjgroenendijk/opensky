@@ -68,7 +68,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         }
     }
 
-    private func weaponOption(
+    func weaponOption(
         _ weapon: CombatCarriedWeapon, of actor: CombatActorObservation, style: CombatStyleTuning
     ) -> CombatWeaponOption {
         let range: (minimum: Float, maximum: Float)

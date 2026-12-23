@@ -20,8 +20,22 @@ extension AIPackageActsAdapter {
         case let .watchIntruder(intruder): speech.watch(intruder, from: actor)
         case let .useWeapon(use): weapon.use(use, by: actor)
         case let .endWeaponUse(use): endWeaponUse(use, by: actor)
+        case let .lookAt(target): look(at: target, actor: actor)
+        case let .endLook(target): endLook(at: target, actor: actor)
         default: nil
         }
+    }
+
+    private func look(at target: ReferenceKey, actor: ReferenceKey) -> PackageActionResult {
+        game.headTracking.setLookTarget(target, for: actor)
+        return .done
+    }
+
+    private func endLook(at target: ReferenceKey, actor: ReferenceKey) -> PackageActionResult {
+        game.headTracking.setLookTarget(
+            target, for: actor, seconds: AIPackageWeaponAdapter.lookHoldSeconds
+        )
+        return .done
     }
 
     private func endWeaponUse(

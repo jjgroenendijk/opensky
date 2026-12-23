@@ -66,7 +66,10 @@ extension CombatLoopRuntime {
                 )
             guard Float(owner.dangerRandom.percent()) < chance * 100 else { return false }
             let coin = owner.dangerRandom.percent() < 50
-            let reaches: (SIMD3<Float>) -> Bool = { world.moveCombatActor(actor.key, to: $0) }
+            let reaches: (SIMD3<Float>) -> Bool = {
+                let goal = AreaHolding(owner: owner).goal($0, of: actor.key, world: world)
+                return goal.map { world.moveCombatActor(actor.key, to: $0) } ?? false
+            }
             let found = DangerRule.dodge(
                 from: threats, for: fighter, settings: (owner.tuning.danger, coin), reaches: reaches
             )

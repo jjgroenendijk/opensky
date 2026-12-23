@@ -73,6 +73,18 @@ final class FakePackageWorld: PackageWorld {
     var linkedPlace: PackagePlace?
     var nextPlaces: [ReferenceKey: PackagePlaceStep] = [:]
 
+    /// What every actor knows of each target.
+    var sights: [ReferenceKey: PackageSight] = [:]
+    var radius: Float = 20
+
+    func packageSight(of _: ReferenceKey, toward target: ReferenceKey) -> PackageSight {
+        sights[target] ?? PackageSight()
+    }
+
+    func packageActorRadius(_: ReferenceKey) -> Float {
+        radius
+    }
+
     func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
         guard !missing.contains(key) else { return nil }
         return positions[key] ?? feet

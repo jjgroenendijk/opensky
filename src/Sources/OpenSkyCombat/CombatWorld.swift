@@ -247,8 +247,8 @@ public protocol CombatWorld: AnyObject {
     func attackEvents(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Set<String>?
-    /// The forward (Y) half size of `key`'s bounds before scale, or nil without bounds.
-    func forwardHalfSize(of key: ReferenceKey) -> Float?
+    /// Half the width and half the depth of `key`'s bounds before scale, or nil without bounds.
+    func flatHalfSize(of key: ReferenceKey) -> SIMD2<Float>?
     /// How the fighters move and look, and what their graphs and bodies do.
     var movement: any CombatActorMotion { get }
 }
@@ -279,7 +279,7 @@ extension CombatWorld {
         0
     }
 
-    public func forwardHalfSize(of _: ReferenceKey) -> Float? {
+    public func flatHalfSize(of _: ReferenceKey) -> SIMD2<Float>? {
         nil
     }
 
