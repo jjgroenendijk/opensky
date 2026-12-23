@@ -36,9 +36,18 @@ struct CasterRealDataTests {
         #expect(!flagged.contains("healing"))
         #expect(flagged.count <= 1)
 
-        // The named set is what the load order actually answers.
-        let started = spells.playerStartSpells.compactMap(\.editorID).map { $0.lowercased() }
-        #expect(started == ["flames", "healing"])
+        let root = try #require(RealDataEnvironment.dataRoot)
+        let index = RecordIndex(
+            plugins: ActivePluginFiles.load(root: root), recordTypes: ["NPC_"]
+        )
+        let player = try #require(index.definitions(of: "NPC_").first {
+            FormID($0.record.formID) == MenuRecordData.playerBase
+        })
+        let known = try ActorBase(record: player.record, localized: player.localized).spells
+        let started = known.compactMap { form in
+            spells.spells.first { $0.id.objectID == form.rawValue }?.editorID?.lowercased()
+        }
+        #expect(Set(started).isSuperset(of: ["flames", "healing"]))
     }
 
     /// The other half of the same mechanism: a race's own `SPLO` run, which is

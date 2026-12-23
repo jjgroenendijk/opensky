@@ -1,4 +1,5 @@
-// PTHF chunk: how often each actor's path failed at one spot, and the move that waits. Merged into the `RDLT` deltas
+// PTHF chunk: how often each actor's path failed at one spot, and the move that waits. Merged into
+// the `RDLT` deltas
 // by key. Layout: docs/opensky/formats/save.md.
 
 import Foundation

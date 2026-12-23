@@ -152,6 +152,10 @@ struct SpellDeliveryAcceptanceRealDataTests {
             false
         }
 
+        func applyProjectileDamageFromNobody(_: Float, to _: ReferenceKey) -> Bool {
+            false
+        }
+
         func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {}
         func noteProjectileSound(level _: UInt32?, at _: SIMD3<Float>, by _: ReferenceKey) {}
         @discardableResult

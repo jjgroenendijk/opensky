@@ -115,8 +115,9 @@ nonisolated extension RuntimeNavigationGraph {
         from start: NavigationProjection, query: NavigationPathQuery, routes: NavmeshRouteMap
     ) -> FormID? {
         var space = query.targetSpace
-        if space == nil, case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?
-            .location
+        if
+            space == nil, case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?
+                .location
         {
             space = .world(world)
         }

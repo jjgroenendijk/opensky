@@ -199,6 +199,17 @@ struct CombatLoopWeaponDrawTests {
         #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
     }
 
+    /// Steps for at most two seconds while the opponent's weapon stays `state`.
+    private static func step(_ runtime: CombatLoopRuntime, while state: WeaponDrawState) {
+        for _ in 0 ..< 120 where runtime.drawState(of: Fixture.opponent) == state {
+            Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
+        }
+    }
+}
+
+// MARK: - Followers, furniture, and packages
+
+extension CombatLoopWeaponDrawTests {
     /// A follower matches the player's drawn weapon within 2,000 units.
     @Test func aFollowerDrawsAndSheathesWithThePlayer() {
         let (runtime, world) = Fixture.session()
@@ -308,12 +319,5 @@ struct CombatLoopWeaponDrawTests {
         world.carriedWeapons[Fixture.opponent] = carried(holdsDagger: true)
         runtime.equipBestWeapon(of: Fixture.opponent)
         #expect(world.carriedWeapons[Fixture.opponent]?.last?.isEquipped == true)
-    }
-
-    /// Steps for at most two seconds while the opponent's weapon stays `state`.
-    private static func step(_ runtime: CombatLoopRuntime, while state: WeaponDrawState) {
-        for _ in 0 ..< 120 where runtime.drawState(of: Fixture.opponent) == state {
-            Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
-        }
     }
 }
