@@ -26,7 +26,10 @@ extension PapyrusNativeFunctions.StoryNatives {
             guard let story = world.ports.story, let runtime = world.world else {
                 return .returned(.boolean(false))
             }
-            return runtime.questRuns.awaitStoryWalk { story.sendStoryEvent(event, answer: $0) }
+            return runtime.questRuns.awaitStoryWalk {
+                story.sendStoryEvent(event, answer: $0)
+                return story.newestStoryEventNumber
+            }
         }
         // `Start()` and `ForceStart()` (<https://ck.uesp.net/wiki/Scene_Script>).
         for (name, force) in [("Start", false), ("ForceStart", true)] {

@@ -12,6 +12,8 @@ nonisolated public final class FakeStoryManagerPort: StoryManagerPort {
     public var beginQueueFrameCallCount = 0
     public var queueHasTime = false
     public var queuedEventCount = 0
+    public var newestEventNumber: UInt64 = 0
+    public var awaitEventCalls: [UInt64] = []
     public var walkQueueCallCount = 0
     public var firedCounts: [FourCC: Int] = [:]
     public var recentEvents: [StoryEventData] = []
@@ -30,6 +32,10 @@ nonisolated extension FakeStoryManagerPort {
 
     public func beginQueueFrame() {
         beginQueueFrameCallCount += 1
+    }
+
+    public func awaitEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
+        awaitEventCalls.append(number)
     }
 
     public func walkQueue() {

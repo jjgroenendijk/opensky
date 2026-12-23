@@ -41,10 +41,14 @@ state that is stopped, never run, and at no stage, so it does not run from its f
 after a load starts each start-game quest that has no stored state, and tries again each one
 with that failed state. A quest that started is marked as run. Quests start first; then scripts
 attach once; then each quest runs its start-up stage and starts its begin-on-start scenes. That
-order lets a start-up stage fragment see the other start-game quests running.
+order lets a start-up stage fragment see the other start-game quests running. The first pass of a
+new game leaves a mark in the world state, which switches the
+[reserved rule](../../skyrim/quests/story-manager.md#start-game-pass) on for every later pass.
 
 ## State and saving
 
 OpenSky keeps the time of the last start per quest and per node of the tree. The world-state
 component is `storyManager`, keyed by the `QUST`, and a save stores it in the `SMNS` chunk
-([script chunks](../formats/save-script-chunks.md)).
+([script chunks](../formats/save-script-chunks.md)). The events that wait, their numbers, and the
+mark of the start-game pass are one component on the player, `storyManagerState`. It is in the `SMST`
+chunk.

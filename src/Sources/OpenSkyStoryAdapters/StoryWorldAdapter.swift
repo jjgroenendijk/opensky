@@ -189,6 +189,14 @@ extension StoryWorldAdapter: PapyrusStoryBridge {
         storyManager.queueHasTime
     }
 
+    public var newestStoryEventNumber: UInt64 {
+        storyManager.newestEventNumber
+    }
+
+    public func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
+        storyManager.awaitEvent(number, answer: answer)
+    }
+
     public func walkQueuedStoryEvents() {
         storyManager.walkQueue()
     }

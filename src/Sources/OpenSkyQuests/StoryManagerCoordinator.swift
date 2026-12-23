@@ -4,6 +4,7 @@
 
 public import OpenSkyConditions
 public import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyQuestsInterface
 import OpenSkyWorldState
@@ -35,14 +36,10 @@ public final class StoryManagerCoordinator {
     /// NPC conversations, hellos, and found bodies, which fire through this coordinator.
     public let social: SocialEventCoordinator
     let world: any StoryManagerWorld
-    private struct QueuedEvent {
-        let event: StoryEventData
-        let answer: ((Bool) -> Void)?
-    }
-
-    /// `AFAV` events, which go before every other event, then the others. Oldest first.
-    private var priorityQueue: [QueuedEvent] = []
-    private var queue: [QueuedEvent] = []
+    /// Who hears whether an event started a quest, by the event's number.
+    private var answers: [UInt64: (Bool) -> Void] = [:]
+    /// The queue of a session without game data.
+    private var unstoredState = StoryManagerState()
     /// The real time one frame's work on the queue may take.
     static let queueBudgetSeconds = 0.002
     private var queueFrameStart = 0.0
@@ -73,12 +70,47 @@ public final class StoryManagerCoordinator {
             fire(event)
             return
         }
-        let queued = QueuedEvent(event: event, answer: answer)
+        var state = state
+        state.newestNumber += 1
+        let queued = QueuedStoryEvent(number: state.newestNumber, event: event)
         if event.event == "AFAV" {
-            priorityQueue.append(queued)
+            state.priorityEvents.append(queued)
         } else {
-            queue.append(queued)
+            state.events.append(queued)
         }
+        self.state = state
+        answers[queued.number] = answer
+    }
+
+    /// The queue is part of the world state, so a save keeps it.
+    private var state: StoryManagerState {
+        get {
+            guard let store = world.questRuntime?.store else { return unstoredState }
+            return store.component(StoryManagerState.self, for: .player) ?? StoryManagerState()
+        }
+        set {
+            guard let store = world.questRuntime?.store else {
+                unstoredState = newValue
+                return
+            }
+            store.set(newValue, for: .player)
+        }
+    }
+
+    /// The number of the event sent last.
+    public var newestEventNumber: UInt64 {
+        state.newestNumber
+    }
+
+    /// Hears the walk of an event that waits, for a script call that a load brought back.
+    /// An event that no longer waits answers false.
+    public func awaitEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
+        let state = state
+        guard (state.priorityEvents + state.events).contains(where: { $0.number == number }) else {
+            answer(false)
+            return
+        }
+        answers[number] = answer
     }
 
     public func beginQueueFrame() {
@@ -91,7 +123,7 @@ public final class StoryManagerCoordinator {
 
     /// Events that wait for their walk.
     public var queuedEventCount: Int {
-        priorityQueue.count + queue.count
+        state.priorityEvents.count + state.events.count
     }
 
     /// Walks the events that wait now, one after the other, until the time of this frame is
@@ -99,9 +131,12 @@ public final class StoryManagerCoordinator {
     public func walkQueue() {
         var left = queuedEventCount
         while left > 0, queueHasTime {
-            let next = priorityQueue.isEmpty ? queue.removeFirst() : priorityQueue.removeFirst()
+            var state = state
+            let next = state.priorityEvents.isEmpty
+                ? state.events.removeFirst() : state.priorityEvents.removeFirst()
+            self.state = state
             let walk = fire(next.event)
-            next.answer?(walk?.startedQuests.isEmpty == false)
+            answers.removeValue(forKey: next.number)?(walk?.startedQuests.isEmpty == false)
             left -= 1
         }
     }
@@ -130,11 +165,10 @@ public final class StoryManagerCoordinator {
         return walk
     }
 
-    /// Starts every start-game quest that has no state yet, or whose start failed.
+    /// Starts every start-game quest that has no state yet, or whose start failed. The events
+    /// that wait stay: a load brings its own, and a new game clears them with the world.
     @discardableResult
     public func runSessionStart() -> SessionStartReport {
-        priorityQueue = []
-        queue = []
         guard let quests = world.questRuntime else { return sessionStart }
         sessionStart = quests.runSessionStart(starter: world.questStarter)
         return sessionStart

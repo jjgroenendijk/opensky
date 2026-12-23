@@ -15,6 +15,12 @@ private final class FakeStoryBridge: PapyrusStoryBridge {
         answer?(false)
     }
 
+    let newestStoryEventNumber: UInt64 = 0
+
+    func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
+        answer(false)
+    }
+
     func beginStoryQueueFrame() {}
 
     var storyQueueHasTime: Bool {

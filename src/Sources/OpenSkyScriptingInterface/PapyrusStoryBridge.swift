@@ -8,6 +8,10 @@ public protocol PapyrusStoryBridge: AnyObject {
     /// Puts one event in the story queue. `answer` hears after the walk whether the event
     /// started a quest.
     func sendStoryEvent(_ event: StoryEventData, answer: ((Bool) -> Void)?)
+    /// The number of the event sent last, which names it in a save.
+    var newestStoryEventNumber: UInt64 { get }
+    /// Hears the walk of an event that a save brought back.
+    func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void)
     /// The story queue starts its work of this frame, so its time budget runs from here.
     func beginStoryQueueFrame()
     /// False once this frame's work on the queue has used its time.

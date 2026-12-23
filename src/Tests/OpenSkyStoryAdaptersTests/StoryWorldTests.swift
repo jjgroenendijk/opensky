@@ -248,4 +248,11 @@ struct StoryWorldTests {
         #expect(host.fakeStoryManager.beginQueueFrameCallCount == 1)
         #expect(host.fakeStoryManager.walkQueueCallCount == 1)
     }
+
+    @Test func aRestoredCallAsksTheStoryManagerForItsEvent() {
+        host.fakeStoryManager.newestEventNumber = 6
+        #expect(adapter.newestStoryEventNumber == 6)
+        adapter.awaitStoryEvent(6) { _ in }
+        #expect(host.fakeStoryManager.awaitEventCalls == [6])
+    }
 }
