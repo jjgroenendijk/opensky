@@ -35,8 +35,13 @@ steps go into one list:
 2. Unless "In Loaded Area" (bit 5) is set: every interior cell in memory, in data order, then
    every worldspace in data order. A worldspace gives its list of references first, then its
    persistent references by cell coordinate, x outer and y inner.
-3. Unless "In Loaded Area" is set: the references each `LCTN` stores for its cells that are not
-   loaded. A pick from this step creates the actor at its stored place.
+3. Unless "In Loaded Area" is set: the unique actors in the `LCUN` and `ACUN` lists of every `LCTN`,
+   without the entries that are taken out. The other lists are not used, so this step finds only
+   unique actors.
+
+A pick from step 3 is a stand-in actor with the right base and form ID, at the map marker of the
+location. Then the data of its cell loads, and the real reference takes its place. When it cannot be
+found, the alias becomes empty.
 
 Inside a cell, references come in storage order. The list has no duplicate check, so a
 reference that two steps see, such as a persistent reference in the loaded exterior, is in the
@@ -46,11 +51,11 @@ Each candidate is tested in this order: the player, a deleted reference, and an 
 skipped; the conditions run; then the reserved, dead, disabled, and destroyed rules refuse it
 unless the alias allows it.
 
-"Closest" (bit 13) takes the candidate with the smallest distance to the player among the
-step 1 and step 2 candidates. A step 3 candidate has no place to measure, so it is never the
-closest. On a tie, the candidate found first wins. Without "Closest", the pick is a uniform
-random index over the whole list. A pick that another alias of the quest holds is dropped, and
-the pick is made again, unless "Allow Reuse in Quest" (bit 3) is set.
+"Closest" (bit 13) takes the candidate with the smallest distance to the player among the step 1 and
+step 2 candidates. A step 3 candidate has no place to measure, so it is never the closest. When only
+step 3 has candidates, the alias stays empty. On a tie, the candidate found first wins. Without
+"Closest", the pick is a uniform random index over the whole list. A pick that another alias of the
+quest holds is dropped, and the pick is made again, unless "Allow Reuse in Quest" (bit 3) is set.
 
 ### Condition work
 
@@ -84,12 +89,17 @@ save restored them. The conditions run on the real reference.
 A reference that a location stores for a cell that is not loaded (step 3) has no state in
 memory. The game checks it from saved data before the conditions, without loading the cell:
 
-- **Dead:** the candidate counts as dead when the dead count of its base actor is not 0, the
-  number `GetDeadCount` reports. So once one actor of that base has died, every stored reference
-  of that base counts as dead. A count of -1, as after a `Reset` of a living unique actor, also
-  counts as dead.
-- **Disabled:** the answer comes from the location records, not from the reference's own
-  record ([locations](../formats/locations.md#enable-state-of-a-reference-that-is-not-loaded)).
+- **Dead:** the candidate counts as dead when the dead count of its base actor is not 0, the number
+  `GetDeadCount` reports. So once one actor of that base has died, every stored reference of that
+  base counts as dead.
+- **Disabled:** the first of these that has an answer decides
+  ([locations](../formats/locations.md#enable-state-of-a-reference-that-is-not-loaded)):
+  1. The enable parent (`LCEP`, `ACEP`). The entry follows the state of the parent, or the opposite
+     when the flag is set. A parent that is not in memory gives "not disabled".
+  2. The state that the save has for that reference.
+  3. The start-disabled lists (`LCID`, `ACID`).
+
+The order is: dead, disabled, reserved, then the conditions.
 
 Its conditions then run on a blank stand-in actor with the candidate's base, form ID, and cell,
 and nothing else. `GetDead` and `GetDisabled` answer false on it, `GetIsID` answers correctly,
@@ -97,15 +107,29 @@ and `GetDistance` is not reliable, because the stand-in has no position.
 
 ## Flags by fill type
 
-| Fill | "Allow Dead", "Allow Disabled" | "Allow Reserved", "Allow Destroyed" | Condition subject |
-| --- | --- | --- | --- |
-| Find Matching Reference | Apply | Apply | The candidate |
-| Specific Reference | Do not apply: a dead or disabled reference fills | "Allow Reserved" applies; a deleted reference fails | The reference |
-| Unique Actor | Apply; an actor not in memory is checked by the step 3 rules | Apply | The player |
-| Create Reference | | | The player |
+| Fill | "Allow Dead", "Allow Disabled" | "Allow Reserved" | "Allow Destroyed" | Reuse rule | Condition subject |
+| --- | --- | --- | --- | --- | --- |
+| Find Matching Reference | Apply | Applies | Applies | Yes | The candidate |
+| Near alias | Apply | Applies | Applies | Yes | The candidate |
+| Location Alias Reference | Apply | Applies | Applies | Yes | The player |
+| Specific Reference | Do not apply | Applies | Does not apply | No | The reference |
+| Unique Actor | Apply; an actor not in memory is checked by the step 3 rules | Applies | Does not apply to an actor in memory | No | The player |
+| From Event | Do not apply | Applies | Does not apply | No | The reference |
+| External Alias | Do not apply | Does not apply | Does not apply | No | The reference |
+| Create Reference | Do not apply | Does not apply | Does not apply | No | The player |
 
-A near alias with type 0 ("Linked Ref Child") narrows the candidates to the references whose
-untagged linked ref (`XLKR`) is the near alias's reference.
+A deleted reference fails for a Specific Reference. The rest of each fill type is on [alias
+fills](alias-fills.md).
+
+## Near alias
+
+A candidate is a reference whose linked reference (`XLKR`) without a keyword is the near alias's
+reference. Only type 0 (`ALNT`, "Linked Ref Child") works, and any other value finds nothing. The
+player and deleted references are never taken.
+
+There is no rule for the loaded area, and "Closest" is ignored: the pick is random. When the near
+alias is empty, or its reference is not loaded yet, this alias stays empty. A required one stops the
+start.
 
 `Skyrim.esm` has 12,891 aliases across 1,607 quests. 5,591 fill: 2,688 specific references,
 162 direct locations, and 2,741 unique actors.
