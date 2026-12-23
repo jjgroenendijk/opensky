@@ -34,7 +34,7 @@ struct StaticPatrolTests {
         var machine = Self.patrol(repeats: true)
         _ = machine.start()
         #expect(machine.handle(.arrived) == Self.walk)
-        #expect(machine.laps == 1)
+        #expect(machine.state == .moving, "it is never done")
     }
 
     /// The patrol asks for its path once: a walk that cannot start leaves it idle until the

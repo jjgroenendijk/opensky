@@ -59,8 +59,6 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     /// A step with `FNAM` succeeded in this run of the package
     /// (docs/skyrim/ai/package-schedules.md#when-a-package-ends).
     var completed = false
-    /// A repeatable patrol or orbit with `FNAM` finished its first lap.
-    var lapped = false
     /// The branches that go on in the next update, with the child each one starts at.
     var pending: [Int: Int] = [:]
     /// The failed steps with nothing after them. Each runs again in the next update.

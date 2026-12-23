@@ -156,6 +156,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     /// (docs/skyrim/ai/static-pathing-patrols.md).
     var staticPathing = false
     var seed: UInt64 = 0
+    /// The point a repeatable patrol starts at, and the one its last marker leads back to:
+    /// 0 is the destination, 1 the first of `path`.
+    var firstStop = 0
+    var loopStop: Int?
     /// The references it acts on, in order.
     var targets: [ReferenceKey] = []
     /// The reference it follows, flees, or greets.
@@ -241,8 +245,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     static let followSprintDistance: Float = 300
 
     public let setup: PackageProcedureSetup
-    /// Times a repeatable patrol went back to its first point.
-    var laps = 0
+    /// A repeatable patrol walks its open chain back to the first marker.
+    var walksBack = false
     var state: PackageProcedureState = .ready
     var pathIndex = 0
     /// What a find found, for the object list it fills.
@@ -318,6 +322,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     }
 
     init(
+        pathIndex = setup.firstStop
         kind: PackageProcedureKind,
         center: SIMD3<Float>,
         destination: SIMD3<Float>? = nil,

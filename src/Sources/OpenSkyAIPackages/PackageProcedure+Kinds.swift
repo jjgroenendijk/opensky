@@ -105,6 +105,8 @@ nonisolated extension PackageProcedureMachine {
             return []
         case .patrol where setup.staticPathing:
             return walkStaticPatrol()
+        case .patrol where setup.walks:
+            return move(to: patrolGoal)
         default:
             guard setup.walks else {
                 state = .moving
@@ -163,8 +165,8 @@ nonisolated extension PackageProcedureMachine {
         pathIndex > 0 && pathIndex <= path.count ? path[pathIndex - 1] : goal
     }
 
-    /// One walk from where the actor stands through every marker. It is done only at the
-    /// last marker, and a repeatable patrol walks all of them again from there.
+    /// One walk from where the actor stands through every marker. A repeatable patrol walks all
+    /// of them again from the last one, and is never done.
     mutating func walkStaticPatrol() -> [PackageProcedureCommand] {
         state = .moving
         pathIndex = 0
@@ -182,18 +184,30 @@ nonisolated extension PackageProcedureMachine {
             laps += 1
             return walkStaticPatrol()
         }
-        guard pathIndex < path.count else {
-            // A one-point patrol has nowhere to go back from, so it ends.
-            if repeats, !path.isEmpty, let first = destination {
-                pathIndex = 0
-                laps += 1
-                return [.move(to: first)]
-            }
+        guard goToNextStop() else {
             state = .complete
             return []
         }
-        pathIndex += 1
-        return [.move(to: path[pathIndex - 1])]
+        return [.move(to: patrolGoal)]
+    }
+
+    /// Turns a patrol to its next marker. False when it is done: a patrol that is not
+    /// repeatable at its last marker, and one with a single marker. A repeatable patrol goes on
+    /// at the marker its last one leads to, or walks an open chain there and back
+    /// (docs/skyrim/ai/package-schedules.md#alias-packages).
+    mutating func goToNextStop() -> Bool {
+        if pathIndex >= path.count {
+            guard repeats, !path.isEmpty else { return false }
+            if let loop = setup.loopStop {
+                pathIndex = loop
+                return true
+            }
+            walksBack = true
+        } else if pathIndex == 0 {
+            walksBack = false
+        }
+        pathIndex += walksBack ? -1 : 1
+        return true
     }
 
     /// The act a kind does at its place, or nil when it lacks the target it needs.

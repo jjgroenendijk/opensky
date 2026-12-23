@@ -68,4 +68,25 @@ struct PackageLinkedPlaceTests {
         #expect(coordinator.executions[Self.actor]?.runner.goesOn == true)
         #expect(world.stops == [Self.actor])
     }
+
+    /// A Travel that succeeded is tested again at each update.
+    @Test func anActorThatLeavesItsPlaceWalksBack() throws {
+        world.linkedPlace = PackagePlace(
+            point: SIMD3(700, 0, 0), radius: 10,
+            reference: PackagePlaceReference(key: Self.post, kind: .marker, endHeading: 1)
+        )
+        world.positions[Self.post] = Self.place.point
+        coordinator.advance(by: 0.1)
+        let leaf = try #require(coordinator.executions[Self.actor]?.runner.runningNodes.first)
+        world.positions[Self.actor] = Self.place.point
+        coordinator.step(Self.actor, with: .arrived, leaf: leaf)
+        coordinator.advance(by: 0.1)
+        #expect(world.moves == [Self.place.point], "it stands in its place")
+        #expect(coordinator.executions[Self.actor]?.runner.hasEnded == true)
+
+        world.positions[Self.actor] = SIMD3(600, 0, 0)
+        coordinator.advance(by: 0.1)
+        #expect(world.moves == [Self.place.point, Self.place.point])
+        #expect(world.scriptEvents == [.begin, .end], "the end comes once")
+    }
 }

@@ -156,6 +156,10 @@ struct OffscreenTreeSession: PackageTreeHost, PackageInputResolving {
         world.offscreenPatrol(from: start, actor: actor).map(\.place.point)
     }
 
+    func patrolMarkers(from start: Package.Target) -> [PatrolMarker] {
+        world.packagePatrolMarkers(from: start, actor: actor.key, aliasQuest: actor.aliasQuest)
+    }
+
     /// Nobody sits at the low levels.
     func seat(in _: ReferenceKey, animation _: UInt16) -> PackageSeat? {
         nil

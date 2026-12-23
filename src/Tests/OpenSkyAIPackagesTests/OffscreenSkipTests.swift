@@ -105,8 +105,9 @@ struct OffscreenSkipTests {
         empty.world.offscreenStops = []
         #expect(empty.update(skip: Self.step) == .failure)
         var turning = Self.patrol(repeats: true)
-        #expect(turning.update(skip: Self.step) == nil)
-        #expect(turning.machine.laps > 0)
+        #expect(turning.update(skip: .travel(seconds: 6, timescale: 20)) == nil)
+        #expect(turning.machine.walksBack)
+        #expect(turning.here.point.x == 100)
     }
 
     /// Reaching the player ends a rest, and nothing is activated.

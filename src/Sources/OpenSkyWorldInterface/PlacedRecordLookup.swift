@@ -128,7 +128,8 @@ nonisolated public struct PlacedRecordLookup: Sendable {
     public func linkedPatrolMarkers(
         from start: ReferenceKey, limit: Int = 64
     ) -> [PatrolMarker] {
-        linkedKeys(from: start, limit: limit).compactMap { key in
+        let keys = linkedKeys(from: start, limit: limit)
+        var markers = keys.compactMap { key -> PatrolMarker? in
             guard let marker = entry(for: key)?.placedReference else { return nil }
             let isIdleMarker = recordType(ofBase: marker.base) == "IDLM"
             return PatrolMarker(
@@ -137,6 +138,23 @@ nonisolated public struct PlacedRecordLookup: Sendable {
                 asksFacing: isIdleMarker || marker.base == Self.headingMarker
             )
         }
+        if
+            let last = keys.last, let next = link(from: last), keys.contains(next),
+            let end = markers.indices.last
+        {
+            markers[end].leadsBackTo = entry(for: next)?
+                .placedReference?.placement.position
+        }
+        return markers
+    }
+
+    /// The unkeyed linked reference of `key`.
+    private func link(from key: ReferenceKey) -> ReferenceKey? {
+        let entry = entry(for: key)
+        let links = entry?.placedReference?.linkedReferences
+            ?? entry?.placedActor?.details.linkedReferences ?? []
+        return links.first { $0.keyword == nil }
+            .flatMap { ReferenceKey.resolve($0.ref, using: resolver) }
     }
 
     /// The references of that path.
@@ -146,13 +164,10 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         var next: ReferenceKey? = start
         while
             let key = next, keys.count < limit, visited.insert(key).inserted,
-            let entry = entry(for: key)
+            entry(for: key) != nil
         {
             keys.append(key)
-            let links = entry.placedReference?.linkedReferences
-                ?? entry.placedActor?.details.linkedReferences ?? []
-            let link = links.first { $0.keyword == nil }
-            next = link.flatMap { ReferenceKey.resolve($0.ref, using: resolver) }
+            next = link(from: key)
         }
         return keys
     }

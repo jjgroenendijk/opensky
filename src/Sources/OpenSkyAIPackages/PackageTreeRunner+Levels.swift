@@ -28,7 +28,7 @@ import OpenSkyWorldInterface
 
 nonisolated extension PackageProcedureMachine {
     fileprivate mutating func takeProgress(of old: PackageProcedureMachine) {
-        laps = old.laps
+        walksBack = old.walksBack
         pathIndex = old.pathIndex
         targetIndex = old.targetIndex
         activations = old.activations
