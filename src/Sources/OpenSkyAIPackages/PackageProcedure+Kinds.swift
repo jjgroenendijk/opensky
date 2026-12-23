@@ -58,7 +58,7 @@ nonisolated extension PackageProcedureMachine {
             state = .failed
             return []
         }
-        if setup.lacksPlace {
+        if setup.lacksPlace || setup.lacksTarget {
             state = .failed
             return []
         }

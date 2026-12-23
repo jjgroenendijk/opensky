@@ -142,6 +142,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var linkedPlace: Package.Location?
     /// The place is near a reference that is not in memory, or a link the actor lacks.
     var lacksPlace = false
+    /// A UseMagic whose target input names nothing there now.
+    var lacksTarget = false
     var radius: Float
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []
@@ -447,7 +449,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 state = .searching(retrySeconds: retry - delta)
                 return []
             }
-            return start()
+            // A refused cast asks again where the actor stands.
+            return kind == .useMagic ? handleArrival() : start()
         case let .acting(remaining?):
             state = remaining - delta <= 0 ? .complete :
                 .acting(secondsRemaining: remaining - delta)

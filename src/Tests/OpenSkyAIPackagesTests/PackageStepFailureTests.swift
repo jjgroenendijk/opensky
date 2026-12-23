@@ -144,4 +144,21 @@ struct PackageStepFailureTests {
         #expect(runner.hasEnded)
         #expect(!runner.goesOn)
     }
+
+    /// The number of casts left does not drop, and the actor does not walk again.
+    @Test func aRefusedCastAsksAgainAtTheNextUpdate() {
+        var setup = PackageProcedureSetup(kind: .useMagic, center: .zero, destination: .zero)
+        setup.selector = Package.Target(rawKind: 1, value: 10, countOrDistance: 0)
+        var machine = PackageProcedureMachine(setup: setup)
+        _ = machine.start()
+        let cast = machine.handle(.arrived)
+        #expect(cast.count == 1)
+        #expect(machine.handle(.acted(.retry(afterSeconds: 0))).isEmpty)
+        #expect(machine.handle(.tick(0.1)) == cast)
+
+        setup.lacksTarget = true
+        var empty = PackageProcedureMachine(setup: setup)
+        #expect(empty.start().isEmpty)
+        #expect(empty.state == .failed)
+    }
 }

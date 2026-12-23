@@ -118,6 +118,8 @@ extension PackageProcedureInputs {
         case .keepAnEyeOn: setup = watchSetup(setup, resolver: resolver)
         case .guardArea: setup = guardSetup(setup, parameters: parameters)
         case .acquire: setup.acquireRules = acquireRules
+        case .useMagic:
+            setup.lacksTarget = setup.targets.isEmpty && target(at: parameters.target) != nil
         case .find: findSetup(&setup, parameters: parameters)
         case .eat:
             setup.meal = setup.selector.flatMap(Self.meal(of:))
