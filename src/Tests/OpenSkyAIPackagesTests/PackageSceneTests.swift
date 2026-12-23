@@ -60,6 +60,26 @@ struct PackageSceneTests {
         return (coordinator, world)
     }
 
+    private static func unloaded() throws -> (PackageCoordinator, FakePackageWorld) {
+        let (coordinator, world) = try coordinator()
+        world.offscreenActorList = [resident]
+        coordinator.advance()
+        return (coordinator, world)
+    }
+
+    private static let resident = OffscreenActor(
+        key: actor, base: FormID(0x600), place: OffscreenScheduleTests.house
+    )
+
+    /// The next update of the Low level, some game seconds later.
+    private static func pass(
+        _ coordinator: PackageCoordinator, _ world: FakePackageWorld, seconds: Double = 60
+    ) {
+        let now = world.packageClock?.totalGameSeconds ?? 0
+        world.packageClock = GameClock(totalGameSeconds: now + seconds)
+        coordinator.advance()
+    }
+
     @Test func aScenePackageStaysWhenItCouldNoLongerBePicked() throws {
         let (coordinator, world) = try Self.loaded()
         let action = Self.action(0, [Self.morning, Self.walk])
@@ -102,5 +122,59 @@ struct PackageSceneTests {
         _ = coordinator.runOverride(first, actor: Self.actor)
         #expect(coordinator.isOverrideReplaced(owner: second.owner, actor: Self.actor))
         #expect(world.scriptEvents.filter { $0 == .begin }.count == 4)
+    }
+
+    @Test func anUnloadedActorTakesAScenePackageAtOnceAndEndsIt() throws {
+        let (coordinator, world) = try Self.unloaded()
+        world.offscreenPathPoints = nil
+        let action = Self.action(0, [Self.walk])
+        #expect(coordinator.runOverride(action, actor: Self.actor) == .running)
+        #expect(coordinator.offscreen.runtime?.currentPackage(for: Self.actor)?.package.formID
+            == Self.walk)
+        for _ in 0 ..< 20 {
+            Self.pass(coordinator, world, seconds: 600)
+        }
+        #expect(coordinator.runOverride(action, actor: Self.actor) == .done)
+        #expect(world.scriptEvents.filter { $0 == .end }.count == 1)
+
+        coordinator.clearOverride(owner: action.owner, actor: Self.actor)
+        #expect(coordinator.offscreen.runtime?.currentPackage(for: Self.actor)?.package.formID
+            == Self.own)
+        #expect(world.scriptEvents.last == .change)
+        let late = Self.action(1, [Self.morning])
+        #expect(coordinator.runOverride(late, actor: Self.actor) == .done, "it is past 12")
+    }
+
+    @Test func aScenePackageGoesWithItsActorThroughALoadAndAnUnload() throws {
+        let (coordinator, world) = try Self.unloaded()
+        let action = Self.action(0, [Self.morning, Self.walk])
+        _ = coordinator.runOverride(action, actor: Self.actor)
+        Self.pass(coordinator, world)
+        // Past 12 a new pick would give the other package.
+        world.packageClock = GameClock(hour: 13)
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        #expect(coordinator.readout(for: Self.actor)?.currentPackage == Self.morning)
+        #expect(coordinator.readout(for: Self.actor)?.override == action.owner)
+        #expect(coordinator.offscreen.registered.isEmpty)
+        #expect(world.offscreenMoves.isEmpty, "an actor of a scene is not placed")
+
+        world.residents = []
+        for _ in 0 ... PackageCoordinator.departureGraceFrames {
+            coordinator.advance(by: 0.5)
+        }
+        #expect(coordinator.registeredActors.isEmpty)
+        #expect(coordinator.offscreen.runtime?.override(for: Self.actor) == action)
+        #expect(coordinator.offscreen.runtime?.currentPackage(for: Self.actor)?.package.formID
+            == Self.morning)
+        coordinator.placeActorsAtPackagePlaces()
+        #expect(world.offscreenMoves.isEmpty)
+    }
+
+    @Test func anActorNoUpdateListedWaits() throws {
+        let (coordinator, world) = try Self.coordinator()
+        let action = Self.action(0, [Self.walk])
+        #expect(coordinator.runOverride(action, actor: Self.actor) == .notSimulated)
+        #expect(world.scriptEvents.isEmpty)
     }
 }

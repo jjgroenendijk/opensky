@@ -131,7 +131,9 @@ extension PackageCoordinator.Placement {
 
     private func isBusy(_ actor: ReferenceKey, world: any PackageWorld) -> Bool {
         guard actor != .player else { return true }
-        guard owner.registeredActors[actor] != nil else { return false }
+        guard owner.registeredActors[actor] != nil else {
+            return owner.offscreen.runtime?.override(for: actor) != nil
+        }
         return owner.commandedActors.contains(actor) || owner.mounts[actor] != nil
             || owner.runtime?.isSuspended(actor) == true || owner.runtime?
             .override(for: actor) != nil
