@@ -17,8 +17,8 @@ This page gives the game's rules for what happens after a crime is seen.
   ([crimes of a follower](bounty.md#crimes-of-a-follower)). The game follows the chain of
   teammates up to the player.
 - An assault by a guard is no crime.
-- The [cause of a trap body or an explosion](../physics/traps.md#the-cause-of-a-trap) is charged with
-  the assault, and never with the murder.
+- The [cause of a trap body or an explosion](../physics/traps.md#the-cause-of-a-trap) is charged
+  with the assault, and never with the murder.
 - A theft is charged to the victim's crime faction. A pickpocket or an assault is charged to the
   crime faction of the first guard among the witnesses, else of the first other witness. That
   faction must have a non-zero price for the crime.
@@ -29,9 +29,9 @@ An actor joins the crime's witness list when it has full AI processing and sees 
 criminal. These never join: the player's teammates, dead or disabled actors, the criminal, and
 summoned or commanded actors.
 
-- Each placed actor is its own witness. Two guards with the same base (`NPC_`) are two witnesses, and
-  to erase the crime the player must kill both. The base matters only in a rule that compares a base,
-  such as "is this actor the owner".
+- Each placed actor is its own witness. Two guards with the same base (`NPC_`) are two witnesses,
+  and to erase the crime the player must kill both. The base matters only in a rule that compares a
+  base, such as "is this actor the owner".
 - An animal can be a witness. To erase the crime, the player must kill it too. An animal has no
   crime faction, so it never hears or raises an alarm, and no bounty comes from it.
 - A child is a normal witness, and a child with a crime faction is a normal alarm hearer. No rule
@@ -59,11 +59,11 @@ When the player changes form while the script's beast form flag is on, the game 
 in this order:
 
 1. It walks the actors with full AI processing, in the order of its own list. The first one that is
-   alive, has its AI on, detects the player (detection above 0), and does not ignore this crime is the
-   reporting witness. It decides the crime faction.
-2. Each other actor with full AI processing that can be a witness joins the list, one by one. It need
-   not detect the player. It must not be dead, disabled, the criminal, a teammate, or a summoned or
-   commanded actor, and it must not ignore the crime.
+   alive, has its AI on, detects the player (detection above 0), and does not ignore this crime is
+   the reporting witness. It decides the crime faction.
+2. Each other actor with full AI processing that can be a witness joins the list, one by one. It
+   need not detect the player. It must not be dead, disabled, the criminal, a teammate, or a
+   summoned or commanded actor, and it must not ignore the crime.
 3. The gold and the alarm follow only when at least one actor of step 2 detects the player or the
    reporting witness.
 
@@ -183,8 +183,8 @@ Then the first match wins:
    player, the stolen items go back to it and those crimes are deleted. After 20 seconds without
    reaching the player it decides again.
 
-- **Pursue.** Only a guard. It goes after the criminal and says its Pursue idle line (`DIAL`
-  subtype `PURS`) every 3 seconds.
+- **Pursue.** Only a guard ([its crimes](#the-crimes-a-guard-takes)). It goes after the criminal and
+  says its Pursue idle line (`DIAL` subtype `PURS`) every 3 seconds.
 
 The package also ends when the witness enters combat.
 
@@ -249,6 +249,39 @@ When a guard answers an alarm:
    follows resisting arrest. That enemy state lasts 300 seconds of real time, and a faction cools
    down after 24 game hours.
 
+### The crimes a guard takes
+
+Each guard keeps a list of the crimes it is chasing. The first crime starts the pursuit. A later
+crime by the same criminal goes in front of the list, each crime once. The [arrest
+event](../quests/story-manager.md#the-arrest-event) names the crime in front.
+
+| Crime | On the list? |
+| --- | --- |
+| Theft, pickpocket, assault, murder, werewolf | Yes |
+| Trespass | Yes, when the warnings have run out and the crime is made |
+| Escape | Never. The game makes no crime of this type; only the price is added to the bounty |
+
+A guard takes a crime at one of these moments, and not at the arrest:
+
+- At the crime, when an owner, a victim, or a guard detects a theft or a pickpocket directly.
+- At its next AI update, when the guard saw the crime. It must detect the criminal, care about the
+  faction, and not ignore the crime.
+- At once, when it hears an alarm within 4000 units and no guard has taken the crime yet.
+
+A crime is not added when the guard is dead, unconscious, or in combat, when the criminal is already
+marked as being arrested, or when the guard attacks and does not arrest. It is also not added when
+four guards already answer. That test comes before the adding, so it can stop a further crime of a
+guard that already pursues.
+
+A single crime never leaves the list. The whole list goes when the pursuit ends:
+
+- the criminal gets the "being arrested" mark, which ends the pursuit of every guard;
+- the criminal owes that faction nothing at the arrest step;
+- the guard enters combat;
+- another package replaces the pursuit.
+
+### NPC criminals
+
 An NPC criminal that is not in combat flees from the guard. Guards never arrest an NPC: they
 pursue it and fight it.
 
@@ -274,7 +307,7 @@ sequenceDiagram
 
 ## Statistics
 
-The game itself changes only the bounty statistics. It does this on the "bounty changed" event,
+The game changes the bounty statistics on the "bounty changed" event,
 which carries the faction, the new bounty, and the old bounty.
 
 1. The faction counts only when its `FACT` `DATA` flag `0x40` (Track Crime) is set and its flag
