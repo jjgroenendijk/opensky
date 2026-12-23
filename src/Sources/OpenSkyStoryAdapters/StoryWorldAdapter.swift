@@ -162,13 +162,29 @@ extension StoryWorldAdapter: StoryManagerWorld {
     public var questStarter: (any QuestStarting)? {
         self
     }
+
+    public var queueClockSeconds: Double {
+        frames.now().timeIntervalSinceReferenceDate
+    }
 }
 
 extension StoryWorldAdapter: SceneWorld {}
 
 extension StoryWorldAdapter: PapyrusStoryBridge {
-    public func sendStoryEvent(_ event: StoryEventData) -> Bool {
-        StoryEvents(host: self).sendStoryEvent(event)
+    public func sendStoryEvent(_ event: StoryEventData, answer: ((Bool) -> Void)?) {
+        storyManager.send(event, answer: answer)
+    }
+
+    public func beginStoryQueueFrame() {
+        storyManager.beginQueueFrame()
+    }
+
+    public var storyQueueHasTime: Bool {
+        storyManager.queueHasTime
+    }
+
+    public func walkQueuedStoryEvents() {
+        storyManager.walkQueue()
     }
 
     public func sayTopicLine(
@@ -260,7 +276,7 @@ final class StoryQuestStarts {
             for stage in OpeningSkip.openingStages {
                 _ = try bridge.setQuestStage(stage, for: openingKey)
             }
-            try bridge.stopQuest(for: openingKey)
+            try bridge.dropQuest(for: openingKey)
             return true
         } catch {
             game.hud.showNotification("New game: the opening could not be skipped")
@@ -284,16 +300,17 @@ final class StoryQuestStarts {
         game.scripts.bridge?.questRuntime as? QuestRuntime
     }
 
-    /// Sets the start-up stage through the bridge, so its fragments queue, then
+    /// Sets the start-up stages through the bridge, so its fragments queue, then
     /// starts the quest's begin-on-start scenes.
     private func finishStart(_ quest: FormID) {
         if
             let runtime = questRuntime,
             let record = runtime.quests.quest(quest),
-            let stage = record.stages.first(where: { $0.flags.contains(.startUpStage) }),
             let key = runtime.quests.key(for: quest)
         {
-            _ = attempt { try game.scripts.bridge?.setQuestStage(stage.index, for: key) }
+            for stage in record.startUpStages {
+                _ = attempt { try game.scripts.bridge?.setQuestStage(stage, for: key) }
+            }
         }
         scenes.questDidStart(quest)
     }
@@ -306,17 +323,20 @@ final class StoryQuestStarts {
         game.hud.showNotification("\(name) failed")
     }
 
+    /// A start by a story event only fills the aliases here. The scripting world runs its
+    /// start-up on the next step.
     func startQuest(_ quest: FormID, event: StoryEventData?) throws {
         guard let runtime = questRuntime else { throw QuestError.unknownQuest(quest) }
+        if let event, game.scripts.bridge != nil {
+            try runtime.prepareStart(quest, event: event)
+            return
+        }
         try runtime.startQuest(quest, event: event)
         if deferredStarts != nil {
             deferredStarts?.append(quest)
             return
         }
         game.scripts.bridge?.attachScripts(ofQuest: quest)
-        if let event {
-            game.scripts.bridge?.queueStoryStartEvent(quest: quest, event: event)
-        }
         finishStart(quest)
     }
 }
@@ -352,12 +372,12 @@ final class StoryLocationEvents {
         {
             rank = known ?? 0
         }
-        storyManager.fire(.kill(
+        storyManager.send(.kill(
             (killer, victim),
             location: game.runtimeState.conditionContext().data.currentLocation(of: victim),
             status: game.crime.killStatus(of: victim, by: killer),
             rankBeforeDeath: rank
-        ))
+        ), answer: nil)
     }
 
     /// `CLOC` when the player's location changes: actor, old location, new location.
@@ -372,7 +392,7 @@ final class StoryLocationEvents {
         event.actor1 = .player
         event.location1 = previous
         event.location2 = current
-        storyManager.fire(event)
+        storyManager.send(event, answer: nil)
     }
 }
 
@@ -442,7 +462,7 @@ extension StoryWorldAdapter {
 
         func reportStoryEvent(_ event: StoryEventData) {
             let game = host.game
-            host.storyManager.fireLocated(event) { [game] in game.runtimeState.conditionContext() }
+            host.storyManager.sendLocated(event) { [game] in game.runtimeState.conditionContext() }
         }
 
         func conditionContext() -> ConditionContext {
@@ -450,8 +470,5 @@ extension StoryWorldAdapter {
             return game.dialogueWorld.conditionContext()
         }
 
-        func sendStoryEvent(_ event: StoryEventData) -> Bool {
-            !(host.storyManager.fire(event)?.startedQuests.isEmpty ?? true)
-        }
     }
 }

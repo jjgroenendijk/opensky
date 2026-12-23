@@ -44,7 +44,7 @@ extension InventoryCoordinator.ContainerTrade {
             request.name
         )
         let container = request.container
-        let (merchant, acceptingLess) = (request.merchant, request.acceptingLess)
+        let acceptingLess = request.acceptingLess
         guard let runtime = coordinator.runtime else { return .unavailable }
         if transfer == .store || transfer == .sell, coordinator.scriptItems.isQuestItem(item) {
             return .questItem
@@ -59,11 +59,6 @@ extension InventoryCoordinator.ContainerTrade {
             return .took(item: name, bounty: bounty)
         case .store:
             try runtime.inventory.transfer(item, count: count, from: .player, to: container)
-            coordinator.storyEvents?.reportStoryEvent(.removeItem(
-                item, reference: container.key,
-                owner: ContainerSession(runtime: runtime, container: container).actorOwner,
-                how: .putInContainer
-            ))
             return .stored(name)
         case .buy:
             let bought: BarterTransaction
@@ -73,7 +68,7 @@ extension InventoryCoordinator.ContainerTrade {
                 return .tooExpensive
             }
             coordinator.storyEvents?.reportStoryEvent(.addItem(
-                item, from: container.key, owner: merchant, how: .buy
+                item, from: nil, owner: nil, how: .buy
             ))
             reportTrade(bought)
             return .bought(item: name, gold: bought.gold)
@@ -85,9 +80,6 @@ extension InventoryCoordinator.ContainerTrade {
             } catch let BarterError.merchantCannotAfford(price, gold) {
                 return .merchantShort(price: price, gold: gold)
             }
-            coordinator.storyEvents?.reportStoryEvent(.removeItem(
-                item, reference: container.key, owner: merchant, how: .given
-            ))
             reportTrade(sold)
             return .sold(item: name, gold: sold.gold)
         }
@@ -146,19 +138,23 @@ extension InventoryCoordinator.ContainerTrade {
         ))
     }
 
-    /// `AIPL` per stack taken. A container that is an actor is a dead body here,
-    /// because pickpocketing does not use this path.
+    /// `AIPL` per stack taken, the same for a stolen one. A living actor here is a follower
+    /// who trades, because pickpocketing does not use this path.
     func reportTaken(_ stacks: [InventoryStack], from session: ContainerSession) {
+        let container = session.container.key
+        let crime = coordinator.runtime?.crime
+        let owner: ReferenceKey?
+        var how = StoryAcquireType.container
+        if case .actor = session.container.owner {
+            let isDead = coordinator.world.isDead(container)
+            how = isDead ? .deadBody : .container
+            owner = isDead ? crime?.storyActor(sharingBaseOf: container) ?? container : container
+        } else {
+            owner = session.ownership.owner.flatMap { crime?.storyActor(of: $0) }
+        }
         for stack in stacks {
-            let how: StoryAcquireType = switch (
-                session.stolenItems.contains(stack.item), session.container.owner
-            ) {
-            case (true, _): .steal
-            case (false, .actor): .deadBody
-            default: .container
-            }
             coordinator.storyEvents?.reportStoryEvent(.addItem(
-                stack.item, from: session.container.key, owner: session.actorOwner, how: how
+                stack.item, from: container, owner: owner, how: how
             ))
         }
     }

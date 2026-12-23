@@ -40,14 +40,8 @@ nonisolated extension ArrestOutcome {
 }
 
 extension StoryEventReporting {
-    /// `ARRT`, and `JAIL` when the player serves time. Without a known crime, `ARRT`
-    /// names theft.
-    func reportArrest(
-        by guardKey: ReferenceKey, settlement: ArrestSettlement, crime: StoryCrimeType?
-    ) {
-        reportStoryEvent(.arrest(
-            guardActor: guardKey, criminal: .player, location: nil, crime: crime ?? .steal
-        ))
+    /// `JAIL` when the player serves time.
+    func reportArrest(by guardKey: ReferenceKey, settlement: ArrestSettlement) {
         guard settlement.sentenceDays > 0 else { return }
         reportStoryEvent(.jail(
             location: nil, guardActor: guardKey, crimeFaction: settlement.faction,
@@ -164,17 +158,15 @@ extension CrimeCoordinator {
             ))
         }
 
-        /// `ARRT`, and `JAIL` when the player serves time. The location is left for
-        /// the story manager to fill. `ARRT` names the faction's last crime that cost gold.
+        /// `JAIL` when the player serves time. The location is left for the story manager
+        /// to fill.
         func reportArrest(_ settlement: ArrestSettlement) {
             let storyEvents = owner.storyEvents
             guard
                 case let .confront(guardKey, faction, _) = owner.guards.active,
                 faction == settlement.faction
             else { return }
-            storyEvents?.reportArrest(
-                by: guardKey, settlement: settlement, crime: owner.reporter?.lastCrimeTypes[faction]
-            )
+            storyEvents?.reportArrest(by: guardKey, settlement: settlement)
         }
     }
 }

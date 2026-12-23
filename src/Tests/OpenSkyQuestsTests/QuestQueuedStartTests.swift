@@ -2,7 +2,9 @@
 // with what a script reads in each phase. Quests come from `QuestFixture`.
 
 import Foundation
+import OpenSkyConditions
 import OpenSkyEngineTesting
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -33,7 +35,7 @@ struct QuestQueuedStartTests {
 
     @Test func aQueuedQuestStaysStoppedForScripts() throws {
         let quests = try runtime()
-        let state = try quests.queueStart(first, stage: nil, objective: nil)
+        let state = try quests.queueStart(first, stage: nil)
         #expect(state.start.phase == .queued)
         #expect(!state.reportsRunning && !state.isStarting && state.reportsStopped)
         #expect(state.awaitsStart)
@@ -42,10 +44,10 @@ struct QuestQueuedStartTests {
 
     @Test func theOldestRequestComesFirstAndASecondCallKeepsItsPlace() throws {
         let quests = try runtime()
-        try quests.queueStart(second, stage: nil, objective: nil)
-        try quests.queueStart(first, stage: nil, objective: nil)
-        let again = try quests.queueStart(second, stage: 10, objective: 10)
-        #expect(again.start.stages == [10] && again.start.objectives == [10])
+        try quests.queueStart(second, stage: nil)
+        try quests.queueStart(first, stage: nil)
+        let again = try quests.queueStart(second, stage: 10)
+        #expect(again.start.stages == [10])
         #expect(quests.pendingStarts().map(\.quest.formID) == [second, first])
     }
 
@@ -57,8 +59,8 @@ struct QuestQueuedStartTests {
         try quests.stopQuest(first)
         #expect(try quests.state(of: first).isStageDone(10))
 
-        try quests.queueStart(first, stage: nil, objective: nil)
-        let prepared = try quests.prepareStart(first)
+        try quests.queueStart(first, stage: nil)
+        let prepared = try quests.prepareStart(first, event: nil)
         #expect(prepared.start.phase == .prepared)
         #expect(prepared.stagesReached.isEmpty && prepared.objectives.isEmpty)
         #expect(!prepared.isCompleted && !prepared.isRunning)
@@ -74,11 +76,32 @@ struct QuestQueuedStartTests {
 
     @Test func aStopDuringStartUpEndsTheStart() throws {
         let quests = try runtime()
-        try quests.queueStart(first, stage: nil, objective: nil)
-        try quests.prepareStart(first)
+        try quests.queueStart(first, stage: nil)
+        try quests.prepareStart(first, event: nil)
         try quests.beginStartUp(first)
         let stopped = try quests.stopQuest(first)
         #expect(stopped.start.phase == .idle && stopped.reportsStopped && stopped.start.hasRun)
+    }
+
+    @Test func aScriptStopRunsThroughItsPhases() throws {
+        let quests = try runtime()
+        try quests.startQuest(first)
+        let asked = try quests.requestStop(first)
+        #expect(asked.reportsStopped && asked.isBusy && !asked.takesObjectives)
+        #expect(try quests.beginShutDown(first).isEmpty)
+        let shutting = try quests.state(of: first)
+        #expect(shutting.isStopping && !shutting.reportsStopped && shutting.takesObjectives)
+        let stopped = try quests.finishStop(first)
+        #expect(stopped.reportsStopped && !stopped.isBusy)
+    }
+
+    /// The scripts of the quest hear the event that started it at the start-up.
+    @Test func thePreparedStartKeepsItsEvent() throws {
+        let quests = try runtime()
+        let event = StoryEventData(event: "KILL")
+        #expect(try quests.prepareStart(first, event: event).start.event == event)
+        try quests.beginStartUp(first)
+        #expect(try quests.finishStart(first).start.event == nil)
     }
 
     @Test func aRequiredAliasThatStaysEmptyDropsTheRequest() throws {
@@ -91,8 +114,8 @@ struct QuestQueuedStartTests {
                 fields: QuestFixture.editorID("First") + QuestFixture.marker("ANAM") + alias
             )
         ))
-        try quests.queueStart(first, stage: nil, objective: nil)
-        #expect(throws: QuestError.self) { try quests.prepareStart(first) }
+        try quests.queueStart(first, stage: nil)
+        #expect(throws: QuestError.self) { try quests.prepareStart(first, event: nil) }
         let state = try quests.state(of: first)
         #expect(state.start.phase == .idle && !state.start.hasRun)
         #expect(quests.pendingStarts().isEmpty)

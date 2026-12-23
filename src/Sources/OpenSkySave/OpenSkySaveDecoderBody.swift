@@ -3,6 +3,7 @@
 // chunks. A nested `internal` type so the parent keeps saying `Body`.
 
 import Foundation
+import OpenSkyConditions
 public import OpenSkyActorsInterface
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
@@ -45,6 +46,8 @@ nonisolated extension OpenSkySaveDecoder {
         var questAliases: [SaveQuestAliasEntry] = []
         /// Absent QLOC means no persisted location-alias targets.
         var questLocationAliases: [SaveQuestLocationAliasEntry] = []
+        /// Absent `QSEV`: no quest waits to hear a story event.
+        var questStartEvents: [ReferenceKey: StoryEventData] = [:]
         /// Absent `QJLG`: the journal shows each quest's highest reached stage.
         var questJournalLogs: [ReferenceKey: QuestJournalLog] = [:]
         /// Absent `AVAL`: everyone re-derives their maximums and starts full.

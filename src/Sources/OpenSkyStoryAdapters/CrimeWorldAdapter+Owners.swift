@@ -23,6 +23,11 @@ extension CrimeWorldAdapter {
         sessionReads.takesOnlyOwnOwner(key)
     }
 
+    public func isUnconscious(_ key: ReferenceKey) -> Bool {
+        game.worldState.component(ScriptedReferenceState.self, for: key)?
+            .flag(ScriptedStateName.unconscious) == true
+    }
+
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         game.worldState.component(ScriptedReferenceState.self, for: key)?
             .flag(ScriptedStateName.playerTeammate) == true

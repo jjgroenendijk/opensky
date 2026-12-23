@@ -183,7 +183,9 @@ extension InventoryCoordinator.Pickpocketing {
             )
         ))
         coordinator.storyEvents?.reportStoryEvent(.addItem(
-            item, from: target.key, owner: target.key, how: .pickpocket
+            item, from: target.key,
+            owner: runtime.crime?.storyActor(sharingBaseOf: target.key) ?? target.key,
+            how: .pickpocket
         ))
         return .took(item: name, chance: Int(chance))
     }

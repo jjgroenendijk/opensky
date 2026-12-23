@@ -123,7 +123,9 @@ public final class PapyrusWorldRuntime {
     var heldCallRestores = PapyrusHeldCallRestores()
     /// High, so these tokens never meet the shell's own wait tokens.
     var nextLatentQuestToken: UInt64 = 1 << 62
-    /// Quests a shut-down stage stopped; their instances retire once the fragments ran.
+    /// Quests a script started while they were stopping, in this step.
+    var questRestarts: Set<ReferenceKey> = []
+    /// Quests that stopped; their instances retire once the fragments ran.
     var shutDownQuests: Set<ReferenceKey> = []
     /// Whether a quest runs again, so a restart keeps the instances a shut-down would retire.
     var isQuestRunning: (ReferenceKey) -> Bool = { _ in false }

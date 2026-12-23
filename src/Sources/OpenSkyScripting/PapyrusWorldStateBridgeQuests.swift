@@ -1,7 +1,7 @@
 // The session's `PapyrusWorldQuestBridge`. Every change goes through
 // `QuestRuntime`. This file adds the script side: start makes scripts, stop
-// retires them, and a stage change queues its fragments. Unlike the game,
-// `SetStage` and `Start` do not wait (docs/skyrim/scripting/papyrus-quests.md).
+// retires them, and a stage change queues its fragments
+// (docs/skyrim/scripting/papyrus-quests.md).
 
 import Foundation
 import OpenSkyConditions
@@ -26,8 +26,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
         return try resolved.runtime.state(of: resolved.quest.formID)
     }
 
-    /// Starts the quest, instantiates its scripts, and sets its start-up stage, so
-    /// `Start()` returns with the quest at that stage
+    /// Starts the quest, instantiates its scripts, and sets its start-up stages, so
+    /// it returns with the quest at the highest of them
     /// (<https://ck.uesp.net/wiki/Start_-_Quest>). A running quest keeps its instances.
     @discardableResult
     func startQuest(for key: ReferenceKey) throws -> Bool {
@@ -39,8 +39,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
         }
         attachQuestScripts(resolved.quest, key: key)
         guard !wasRunning else { return state.isRunning }
-        if let startUp = resolved.quest.stages.first(where: { $0.flags.contains(.startUpStage) }) {
-            try setQuestStage(startUp.index, for: key)
+        for stage in resolved.quest.startUpStages {
+            try setQuestStage(stage, for: key)
         }
         bridge.natives.story.questStarted?(resolved.quest.formID)
         return try resolved.runtime.state(of: resolved.quest.formID).isRunning
@@ -52,17 +52,17 @@ extension PapyrusWorldStateBridge.QuestScripts {
     public func stopQuest(for key: ReferenceKey) throws {
         let resolved = try resolveQuest(key)
         let before = try resolved.runtime.state(of: resolved.quest.formID)
-        // A stop before the quest runs does nothing, so the queued start still runs.
-        guard !before.awaitsStart else { return }
-        defer {
-            if before.start.phase == .startUp {
-                bridge.world?.questRuns.answerStartWaits(of: key, started: true)
-            }
+        try resolved.runtime.requestStop(resolved.quest.formID)
+        if before.isStarting {
+            bridge.world?.questRuns.answerStartWaits(of: key, started: true)
         }
+    }
+
+    /// Ends the quest now: no shut-down stage runs, and its queued fragments go.
+    public func dropQuest(for key: ReferenceKey) throws {
+        let resolved = try resolveQuest(key)
         try resolved.runtime.stopQuest(resolved.quest.formID)
-        bridge.world?.questRuns.retireAfterStop(key)
-        // The table went with the stop, so the binding seam must not keep
-        // handing the old fills to the next attach.
+        bridge.world?.questRuns.dropEvents(of: key)
         bridge.world?.aliasResolution = resolved.runtime.aliasResolution()
     }
 
@@ -90,9 +90,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
 
     /// Sets one stage, then enqueues the fragments of every item whose conditions pass
     /// when it was not reached before, or each time when the quest allows repeated stages. A
-    /// stopped quest starts, so scripts attach before
-    /// fragments queue. A shut-down stage stops the quest; its instances retire once
-    /// this call's fragments have run.
+    /// stopped quest starts, so scripts attach before fragments queue.
     @discardableResult
     public func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool {
         let resolved = try resolveQuest(key)
@@ -101,9 +99,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
         let items = PapyrusWorldStateBridge.StageItems(bridge: bridge)
             .passingItems(of: resolved.quest, stage: stage)
         let state = try resolved.runtime.setStage(stage, on: id, items: items)
-        if state.isRunning || !before.isRunning {
-            attachQuestScripts(resolved.quest, key: key)
-        }
+        attachQuestScripts(resolved.quest, key: key)
         if !before.isStageDone(stage) || resolved.quest.allowsRepeatedStages {
             let chosen = items ?? resolved.quest.stages.first { $0.index == stage }?
                 .defaultItems ?? []
@@ -111,9 +107,6 @@ extension PapyrusWorldStateBridge.QuestScripts {
                 of: resolved.quest, stage: stage, key: key,
                 logEntries: Set(chosen.map(Int32.init))
             )
-        }
-        if !state.isRunning {
-            bridge.world?.questRuns.retireAfterShutDown(key)
         }
         if state.isFailed, !before.isFailed {
             bridge.natives.story.questFailed?(id)

@@ -5,8 +5,15 @@ public import OpenSkyFormatsESM
 
 /// What the story and scene natives reach. The app answers it.
 public protocol PapyrusStoryBridge: AnyObject {
-    /// Fires one event. True when it started a quest.
-    func sendStoryEvent(_ event: StoryEventData) -> Bool
+    /// Puts one event in the story queue. `answer` hears after the walk whether the event
+    /// started a quest.
+    func sendStoryEvent(_ event: StoryEventData, answer: ((Bool) -> Void)?)
+    /// The story queue starts its work of this frame, so its time budget runs from here.
+    func beginStoryQueueFrame()
+    /// False once this frame's work on the queue has used its time.
+    var storyQueueHasTime: Bool { get }
+    /// Walks the events that wait, until the time is used up.
+    func walkQueuedStoryEvents()
     /// `speaker` says the first line of the `DIAL` that passes. A speaker that is not an
     /// actor picks the line as `speakAs`. `inPlayersHead` plays the line of a speaker that
     /// is not near without a place. False when no line passed

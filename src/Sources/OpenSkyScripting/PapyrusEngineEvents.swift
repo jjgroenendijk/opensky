@@ -3,6 +3,7 @@
 // A SwiftLint rule rejects an event-name literal elsewhere in the scripting module.
 
 import Foundation
+public import OpenSkyFormatsCore
 
 nonisolated public enum PapyrusEngineEvents: Sendable {
     public static let onInit = "OnInit"
@@ -51,13 +52,6 @@ nonisolated public enum PapyrusEngineEvents: Sendable {
     public static let onTrackedStatsEvent = "OnTrackedStatsEvent"
     public static let onLycanthropyStateChanged = "OnLycanthropyStateChanged"
     public static let onVampirismStateChanged = "OnVampirismStateChanged"
-    public static let onStoryKillActor = "OnStoryKillActor"
-    public static let onStoryChangeLocation = "OnStoryChangeLocation"
-    public static let onStoryAddToPlayer = "OnStoryAddToPlayer"
-    public static let onStoryAssaultActor = "OnStoryAssaultActor"
-    public static let onStoryCrimeGold = "OnStoryCrimeGold"
-    public static let onStoryIncreaseSkill = "OnStoryIncreaseSkill"
-    public static let onStoryScript = "OnStoryScript"
     public static let onSit = "OnSit"
     public static let onGetUp = "OnGetUp"
     public static let onSpellCast = "OnSpellCast"
@@ -80,6 +74,22 @@ nonisolated public enum PapyrusEngineEvents: Sendable {
     public static let onVampireFeed = "OnVampireFeed"
     public static let onWardHit = "OnWardHit"
 
+    /// The event a quest's scripts hear when a story event started it, by event code.
+    public static let storyStarts: [FourCC: String] = [
+        "KILL": "OnStoryKillActor", "ASSU": "OnStoryAssaultActor",
+        "CLOC": "OnStoryChangeLocation", "SCPT": "OnStoryScript", "ADIA": "OnStoryDialogue",
+        "AHEL": "OnStoryHello", "AFAV": "OnStoryActivateActor", "AIPL": "OnStoryAddToPlayer",
+        "REMP": "OnStoryRemoveFromPlayer", "CRFT": "OnStoryCraftItem",
+        "LOCK": "OnStoryPickLock", "INFC": "OnStoryInfection", "CURE": "OnStoryCure",
+        "NVPE": "OnStoryNewVoicePower", "DEAD": "OnStoryDiscoverDeadBody",
+        "SKIL": "OnStoryIncreaseSkill", "LEVL": "OnStoryIncreaseLevel",
+        "CHRR": "OnStoryRelationshipChange", "INTM": "OnStoryIntimidateNPC",
+        "BRIB": "OnStoryBribeNPC", "FLAT": "OnStoryFlatterNPC",
+        "PRFV": "OnStoryPlayerGetsFavor", "PFIN": "OnStoryPayFine", "JAIL": "OnStoryJail",
+        "STIJ": "OnStoryServedTime", "ESJA": "OnStoryEscapeJail", "TRES": "OnStoryTrespass",
+        "ADCR": "OnStoryCrimeGold", "ARRT": "OnStoryArrest", "CAST": "OnStoryCastMagic"
+    ]
+
     /// Every event above, lowercased, as Papyrus matches names.
     public static let sent: Set<String> = Set([
         onInit, onCellAttach, onLoad, onCellLoad, onAnimationEvent, onActivate, onTriggerEnter,
@@ -91,11 +101,10 @@ nonisolated public enum PapyrusEngineEvents: Sendable {
         onOpen, onClose, onLockStateChanged,
         onContainerChanged, onTrigger, onDestructionStageChanged, onGainLOS, onLostLOS,
         onTrackedStatsEvent, onLycanthropyStateChanged, onVampirismStateChanged,
-        onStoryKillActor, onStoryChangeLocation, onStoryAddToPlayer, onStoryAssaultActor,
-        onStoryCrimeGold, onStoryIncreaseSkill, onStoryScript, onSit, onGetUp, onSpellCast,
+        onSit, onGetUp, onSpellCast,
         onPlayerFastTravelEnd, onSleepStart, onSleepStop, onReset, onAnimationEventUnregistered,
         onAttachedToCell, onDetachedFromCell, onEquipped, onUnequipped, onRead, onEnterBleedout,
         onTrapHitStart, onTrapHit, onTrapHitStop, onGrab, onRelease, onPlayerBowShot,
         onVampireFeed, onWardHit
-    ].map { $0.lowercased() })
+    ].map { $0.lowercased() }).union(storyStarts.values.map { $0.lowercased() })
 }

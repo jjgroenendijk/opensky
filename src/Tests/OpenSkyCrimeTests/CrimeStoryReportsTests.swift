@@ -14,19 +14,19 @@ import Testing
 struct CrimeStoryReportsTests {
     private static let faction = CrimeFixture.key(CrimeFixture.Factions.shopkeepers)
 
-    @Test func anArrestWithASentenceAndTheServedTimeRaiseThreeEvents() {
+    @Test func anArrestWithASentenceAndTheServedTimeRaiseTwoEvents() {
         let recorder = StoryEventRecorder()
         let settlement = ArrestSettlement(
             faction: Self.faction, bounty: 40, goldPaid: 0, confiscated: [],
             evidenceChest: nil, sentenceDays: 1, releaseMarker: nil
         )
-        recorder.reportArrest(by: .generated(3), settlement: settlement, crime: nil)
+        recorder.reportArrest(by: .generated(3), settlement: settlement)
         recorder.reportServedTime(JailStay(
             faction: Self.faction, nonViolentGold: 40, violentGold: 0, sentenceDays: 1,
             exteriorMarker: .generated(4), belongings: nil, outfit: [], arrestedIn: nil
         ))
-        #expect(recorder.events.count == 3)
-        #expect(["ARRT", "JAIL", "STIJ"].map { recorder.events($0).count } == [1, 1, 1])
+        #expect(recorder.events.count == 2)
+        #expect(["ARRT", "JAIL", "STIJ"].map { recorder.events($0).count } == [0, 1, 1])
     }
 
     @Test func aScriptedOwnerIsKeptAndRaisesTheRevision() throws {

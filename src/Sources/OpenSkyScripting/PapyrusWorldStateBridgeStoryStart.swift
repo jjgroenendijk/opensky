@@ -25,41 +25,45 @@ extension PapyrusWorldStateBridge.StoryEvents {
     private func storyStartEvent(
         _ event: StoryEventData
     ) -> (name: String, arguments: [PapyrusValue])? {
-        let values = [event.value1, event.value2]
-            .map { PapyrusValue.integer(Int32(clamping: Int($0))) }
-        switch event.event {
-        case "KILL":
-            return (PapyrusEngineEvents.onStoryKillActor, [
-                reference(event.actor2), reference(event.actor1), location(event.location1)
-            ] + values)
-        case "CLOC":
-            return (PapyrusEngineEvents.onStoryChangeLocation, [
-                reference(event.actor1), location(event.location1), location(event.location2)
-            ])
-        case "AIPL":
-            return (PapyrusEngineEvents.onStoryAddToPlayer, [
-                reference(event.actor2), reference(event.actor1), location(event.location1),
-                form(event.form), values[0]
-            ])
-        case "ASSU":
-            return (PapyrusEngineEvents.onStoryAssaultActor, [
-                reference(event.actor2), reference(event.actor1), location(event.location1),
-                values[0]
-            ])
-        case "ADCR":
-            return (PapyrusEngineEvents.onStoryCrimeGold, [
-                reference(event.actor2), reference(event.actor1), form(event.form)
-            ] + values)
-        case "SKIL":
-            return (PapyrusEngineEvents.onStoryIncreaseSkill, [.string(skillName(event.value1))])
-        case "SCPT":
-            return (PapyrusEngineEvents.onStoryScript, [
-                form(event.keyword), location(event.location1), reference(event.actor1),
-                reference(event.actor2)
-            ] + values)
-        default:
-            return nil
+        PapyrusEngineEvents.storyStarts[event.event].map { ($0, arguments(of: event)) }
+    }
+
+    /// The parameters each event declares, in order.
+    private func arguments(of event: StoryEventData) -> [PapyrusValue] {
+        let (first, second) = (reference(event.actor1), reference(event.actor2))
+        let place = location(event.location1)
+        let form = form(event.form)
+        let value1 = number(event.value1)
+        let value2 = number(event.value2)
+        return switch event.event {
+        case "KILL": [first, second, place, value1, value2]
+        case "ASSU", "ARRT", "TRES": [first, second, place, value1]
+        case "CLOC": [first, place, location(event.location2)]
+        case "SCPT": [self.form(event.keyword), place, first, second, value1, value2]
+        case "ADIA", "AHEL": [place, first, second]
+        case "AFAV": [place, first]
+        case "AIPL", "REMP": [first, second, place, form, value1]
+        case "CRFT": [second, place, self.form(event.createdObject)]
+        case "LOCK": [first, second]
+        case "INFC", "NVPE": [first, form]
+        case "CURE": [form]
+        case "DEAD": [first, second, place]
+        case "SKIL": [.string(skillName(event.value1))]
+        case "LEVL": [value1]
+        case "CHRR": [first, second, value1, value2]
+        case "INTM", "BRIB", "FLAT", "PRFV": [first]
+        case "PFIN": [first, second, form, value1]
+        case "JAIL": [first, form, place, value1]
+        case "STIJ": [place, form, value1, value2]
+        case "ESJA": [place, form]
+        case "ADCR": [first, second, form, value1, value2]
+        case "CAST": [first, second, place, form]
+        default: []
         }
+    }
+
+    private func number(_ value: Float) -> PapyrusValue {
+        .integer(Int32(clamping: Int(value)))
     }
 
     private func skillName(_ index: Float) -> String {

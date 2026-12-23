@@ -34,6 +34,10 @@ extension PapyrusWorldStateBridge {
         try questScripts.stopQuest(for: key)
     }
 
+    public func dropQuest(for key: ReferenceKey) throws {
+        try questScripts.dropQuest(for: key)
+    }
+
     @discardableResult
     public func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool {
         try questScripts.setQuestStage(stage, for: key)

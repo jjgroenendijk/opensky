@@ -4,6 +4,7 @@
 import OpenSkyConditions
 public import OpenSkyDialogue
 import OpenSkyDialogueInterface
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkySessionInterface
@@ -53,15 +54,16 @@ public final class StoryPartState {
 }
 
 extension StoryManagerPort {
-    /// An event with no `L1` takes the location of its `R1`, or the player's.
-    @discardableResult
-    func fireLocated(
-        _ event: StoryEventData, context: () -> ConditionContext
-    ) -> StoryManagerWalk? {
+    /// An event with no `L1` takes the location of its `R1`, or the player's. An item the
+    /// player gets always has the player's.
+    func sendLocated(
+        _ event: StoryEventData, answer: ((Bool) -> Void)? = nil, context: () -> ConditionContext
+    ) {
         var event = event
         if event.location1 == nil {
-            event.location1 = context().data.currentLocation(of: event.actor1 ?? .player)
+            let place = event.event == "AIPL" ? .player : event.actor1 ?? .player
+            event.location1 = context().data.currentLocation(of: place)
         }
-        return fire(event)
+        send(event, answer: answer)
     }
 }

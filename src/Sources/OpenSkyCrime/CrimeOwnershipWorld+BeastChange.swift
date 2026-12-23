@@ -51,7 +51,7 @@ extension CrimeOwnershipWorld {
             }?.key
     }
 
-    private func residentActor(placedFrom base: ReferenceKey) -> ReferenceKey? {
+    func residentActor(placedFrom base: ReferenceKey) -> ReferenceKey? {
         world.references?.residentActorEntries().map(\.key).sorted()
             .first { actorBaseKey(of: $0) == base }
     }

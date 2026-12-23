@@ -75,12 +75,12 @@ public struct StorySocialActsAdapter {
         if event.event == "ADIA", let speaker = event.actor1, let partner = event.actor2 {
             ambientTalk.noteConversation(of: speaker, with: partner)
         }
-        let walk = game.storyManager.fireLocated(event) { [game] in
+        let social = game.storyManager.social
+        game.storyManager.sendLocated(event, answer: { started in
+            social.storyEventAnswered(event, startedQuest: started)
+        }, context: { [game] in
             game.runtimeState.conditionContext()
-        }
-        game.storyManager.social.storyEventAnswered(
-            event, startedQuest: !(walk?.startedQuests.isEmpty ?? true)
-        )
+        })
     }
 
     static let sheatheEvent = "Unequip"

@@ -91,12 +91,12 @@ nonisolated enum OpenSkySaveQuestsWriter {
     ) {
         writer.writeUInt8(start.phase.rawValue)
         writer.writeUInt32(start.order)
-        for list in [start.stages, start.objectives] {
-            writer.writeUInt32(UInt32(clamping: list.count))
-            for index in list {
-                writer.writeUInt16(index)
-            }
+        writer.writeUInt32(UInt32(clamping: start.stages.count))
+        for index in start.stages {
+            writer.writeUInt16(index)
         }
+        // The objective list of older builds. No objective waits for a start any more.
+        writer.writeUInt32(0)
     }
 
     /// The `QALS` chunk: every non-empty alias table, in key order. An empty table is

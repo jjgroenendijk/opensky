@@ -135,16 +135,16 @@ struct QuestRuntimeTests {
         #expect(store.journalEntries.count == entriesAfterFirst)
     }
 
-    /// A stage flagged `startUpStage` is the one way to advance a quest that is
-    /// not running, and one flagged `shutDownStage` stops it again.
-    @Test func stageFlagsStartAndStopTheQuest() throws {
+    /// Setting a stage starts a stopped quest, and no stage stops one, also not one flagged
+    /// `shutDownStage`.
+    @Test func aStageStartsAQuestAndNeverStopsIt() throws {
         let quests = try runtime()
         let started = try quests.setStage(5, on: sideQuest)
         #expect(started.isRunning)
         #expect(started.stagesReached == [5])
 
         let ended = try quests.setStage(200, on: mainQuest)
-        #expect(!ended.isRunning)
+        #expect(ended.isRunning)
         #expect(ended.isStageDone(200))
     }
 
@@ -188,28 +188,28 @@ struct QuestRuntimeTests {
         }
     }
 
-    /// Completing or hiding on a stopped quest refuses and writes nothing.
-    @Test func mutatingAStoppedQuestFailsAndWritesNothing() throws {
+    /// A stopped quest cannot complete, and an objective call on it does nothing.
+    @Test func changingAStoppedQuestWritesNothing() throws {
         let store = WorldStateStore()
         let quests = try runtime(store)
         #expect(throws: QuestError.questNotRunning(sideQuest)) {
             try quests.completeQuest(sideQuest)
         }
-        #expect(throws: QuestError.questNotRunning(sideQuest)) {
-            try quests.setObjectiveCompleted(5, on: sideQuest)
-        }
+        try quests.setObjectiveDisplayed(5, on: sideQuest)
+        try quests.setObjectiveCompleted(5, on: sideQuest)
+        try quests.setObjectiveFailed(5, on: sideQuest)
         #expect(store.component(QuestRuntimeState.self, for: key(0x0200)) == nil)
     }
 
-    /// Setting any stage, or showing an objective, starts a stopped quest.
-    @Test func aStageOrAShownObjectiveStartsAStoppedQuest() throws {
+    /// Setting any stage starts a stopped quest. Showing an objective does not.
+    @Test func aStageStartsAStoppedQuestAndAnObjectiveDoesNot() throws {
         let quests = try runtime()
         try quests.stopQuest(mainQuest)
         let staged = try quests.setStage(20, on: mainQuest)
         #expect(staged.isRunning)
         #expect(staged.stagesReached == [20])
         try quests.setObjectiveDisplayed(5, on: sideQuest)
-        #expect(try quests.state(of: sideQuest).isRunning)
+        #expect(try !quests.state(of: sideQuest).isRunning)
         #expect(throws: QuestError.unknownObjective(quest: sideQuest, objective: 9)) {
             try quests.setObjectiveDisplayed(9, on: FormID(0x0200))
         }

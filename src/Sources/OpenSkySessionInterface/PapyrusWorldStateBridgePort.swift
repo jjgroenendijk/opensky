@@ -122,6 +122,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     @discardableResult func startActorCombat(_ key: ReferenceKey, target: ReferenceKey) -> Bool
     @discardableResult func stopActorCombat(_ key: ReferenceKey) -> Bool
     func stopQuest(for key: ReferenceKey) throws
+    /// Ends the quest now, without its shut-down stages.
+    func dropQuest(for key: ReferenceKey) throws
     func updateScriptedState(of key: ReferenceKey, _ change: (inout ScriptedReferenceState) -> Void)
     /// Sets `key`'s owner as `SetActorOwner` or `SetFactionOwner` would.
     func setScriptedOwner(_ owner: ReferenceOwner, of key: ReferenceKey)

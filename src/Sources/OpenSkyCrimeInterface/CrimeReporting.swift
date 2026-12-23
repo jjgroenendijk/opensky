@@ -28,6 +28,13 @@ public protocol CrimeReporting: AnyObject {
     /// `owner` as the mark an item copy holds. Nil when no loaded plugin has the record.
     func ownerMark(for owner: ReferenceOwner) -> ItemOwner?
 
+    /// The actor a story event names for `owner`
+    /// (docs/skyrim/quests/story-manager.md#items-the-player-gets-and-drops).
+    func storyActor(of owner: ReferenceOwner) -> ReferenceKey?
+
+    /// The actor a story event names for the actor `actor`: one with the same base.
+    func storyActor(sharingBaseOf actor: ReferenceKey) -> ReferenceKey?
+
     /// Whether `actor` stands in an owned cell that it may not use.
     func isTrespassing(_ actor: ReferenceKey) -> Bool
 
@@ -78,6 +85,14 @@ public protocol CrimeReporting: AnyObject {
 }
 
 extension CrimeReporting {
+    public func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+        nil
+    }
+
+    public func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     /// Whether the player taking `reference` would be theft.
     public func verdict(on reference: ReferenceKey) -> OwnershipVerdict {
         verdict(on: reference, item: nil, by: .player)

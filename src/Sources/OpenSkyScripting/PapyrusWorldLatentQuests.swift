@@ -53,14 +53,14 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
 }
 
 extension PapyrusWorldRuntime.QuestScriptRuns {
-    /// A shut-down stage stopped `quest`; its instances retire after its fragments run.
+    /// The stop of `quest` ended; its instances retire once nothing of theirs runs.
     public func retireAfterShutDown(_ quest: ReferenceKey) {
         world.shutDownQuests.insert(quest)
     }
 
-    /// `Stop` drops the quest's queued events at once. Its instances stay until the
-    /// call that stopped it has ended.
-    public func retireAfterStop(_ quest: ReferenceKey) {
+    /// Drops the quest's queued events at once. Its instances stay until the call that
+    /// stopped it has ended.
+    func dropEvents(of quest: ReferenceKey) {
         if let cursor = world.drainCursor {
             world.drainCursor = cursor - world.eventQueue.prefix(cursor)
                 .count { $0.target.reference == quest }

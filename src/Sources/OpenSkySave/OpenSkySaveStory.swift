@@ -1,4 +1,4 @@
-// SCNS, SCNP, SMQS, and DLBS chunks: playing scenes, the story manager's per-quest
+// SCNS, SCNP, SMQS, SMNS, and DLBS chunks: playing scenes, the story manager's per-quest
 // start record, and the exclusive dialogue branch a speaker is in. Each merges
 // into the `RDLT` deltas by key. Layout: docs/opensky/formats/save-world-chunks.md.
 
@@ -68,17 +68,37 @@ nonisolated enum OpenSkySaveStoryWriter {
         }
     }
 
-    /// Every quest the story manager started.
+    /// The start times of each quest by node (`SMNS`), and those an older save gave without
+    /// a node (`SMQS`).
     static func writeStoryManagerQuests(
         _ entries: [WorldStateSnapshotEntry],
         into writer: inout BinaryWriter
     ) {
+        let unnamed = entries.filter {
+            $0.delta.component(StoryManagerQuestState.self)?.unnamedStart != nil
+        }
         writeStory(
             (StoryManagerQuestState.self, OpenSkySaveFormat.ChunkTag.storyManagerQuests),
-            entries, &writer
+            unnamed, &writer
         ) { state, payload in
-            payload.writeUInt64(state.lastStartSeconds.bitPattern)
-            payload.writeUInt32(state.startCount)
+            payload.writeUInt64((state.unnamedStart ?? 0).bitPattern)
+            payload.writeUInt32(1)
+        }
+        writeStory(
+            (StoryManagerQuestState.self, OpenSkySaveFormat.ChunkTag.storyManagerNodes),
+            entries.filter {
+                $0.delta.component(StoryManagerQuestState.self)?.starts.isEmpty == false
+            },
+            &writer
+        ) { state, payload in
+            let starts = state.starts
+                .map { (key: ReferenceKey(resolved: $0.key), seconds: $0.value) }
+                .sorted { $0.key < $1.key }
+            payload.writeUInt32(UInt32(clamping: starts.count))
+            for start in starts {
+                payload.writeKey(start.key)
+                payload.writeUInt64(start.seconds.bitPattern)
+            }
         }
     }
 
@@ -191,14 +211,55 @@ nonisolated enum OpenSkySaveStoryDecoder: Sendable {
             payload, tag: OpenSkySaveFormat.ChunkTag.storyManagerQuests,
             minimumSize: OpenSkySaveFormat.minimumStoryManagerQuestEntrySize
         ) { reader in
-            let seconds = try Double(bitPattern: reader.uint64("SMQS last start"))
-            guard seconds.isFinite else {
-                throw OpenSkySaveError.invalidValue(context: "SMQS start time is not finite")
-            }
-            return try StoryManagerQuestState(
-                lastStartSeconds: seconds, startCount: reader.uint32("SMQS start count")
-            )
+            let seconds = try startTime(&reader)
+            _ = try reader.uint32("SMQS start count")
+            return StoryManagerQuestState(starts: [:], unnamedStart: seconds)
         }
+    }
+
+    /// The `SMNS` starts, joined with the `SMQS` ones of `older`.
+    static func decodeStoryManagerNodes(
+        _ payload: Data, joining older: [SaveStoryEntry<StoryManagerQuestState>]
+    ) throws -> [SaveStoryEntry<StoryManagerQuestState>] {
+        let named = try decode(
+            payload, tag: OpenSkySaveFormat.ChunkTag.storyManagerNodes,
+            minimumSize: OpenSkySaveFormat.minimumStoryManagerNodeEntrySize
+        ) { reader in
+            let count = try reader.uint32("SMNS node count")
+            try SaveCountCheck.validate(
+                count: count, minimumElementSize: OpenSkySaveFormat.minimumStoryNodeStartSize,
+                remaining: reader.bytesRemaining,
+                chunk: OpenSkySaveFormat.ChunkTag.storyManagerNodes
+            )
+            var starts: [ResolvedFormID: Double] = [:]
+            for _ in 0 ..< count {
+                guard
+                    case let .plugin(plugin, objectID) = try OpenSkySaveEntryDecoder
+                        .decodeKey(&reader)
+                else { throw OpenSkySaveError.invalidValue(context: "SMNS node is no record") }
+                let node = ResolvedFormID(plugin: plugin, objectID: objectID)
+                starts[node] = try startTime(&reader)
+            }
+            return StoryManagerQuestState(starts: starts)
+        }
+        var unnamed: [ReferenceKey: Double] = [:]
+        for entry in older {
+            unnamed[entry.key] = entry.state.unnamedStart
+        }
+        let keys = Set(named.map(\.key))
+        return older.filter { !keys.contains($0.key) } + named.map { entry in
+            SaveStoryEntry(key: entry.key, cell: entry.cell, state: StoryManagerQuestState(
+                starts: entry.state.starts, unnamedStart: unnamed[entry.key]
+            ))
+        }
+    }
+
+    private static func startTime(_ reader: inout SaveReader) throws -> Double {
+        let seconds = try Double(bitPattern: reader.uint64("story start time"))
+        guard seconds.isFinite else {
+            throw OpenSkySaveError.invalidValue(context: "a story start time is not finite")
+        }
+        return seconds
     }
 
     static func decodeDialogueBranches(
@@ -243,6 +304,10 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.scenes = try OpenSkySaveStoryDecoder.decodeScenes(payload)
         case OpenSkySaveFormat.ChunkTag.scenePauses:
             body.side.scenePauses = try OpenSkySaveStoryDecoder.decodeScenePauses(payload)
+        case OpenSkySaveFormat.ChunkTag.storyManagerNodes:
+            body.side.storyManagerQuests = try OpenSkySaveStoryDecoder.decodeStoryManagerNodes(
+                payload, joining: body.side.storyManagerQuests
+            )
         case OpenSkySaveFormat.ChunkTag.storyManagerQuests:
             body.side.storyManagerQuests = try OpenSkySaveStoryDecoder
                 .decodeStoryManagerQuests(payload)

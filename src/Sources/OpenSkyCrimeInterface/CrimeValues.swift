@@ -120,6 +120,12 @@ public protocol CrimeWorld: AnyObject {
     /// `owner` as the mark an item copy holds. Nil when no loaded plugin has the record.
     func ownerMark(for owner: ReferenceOwner) -> ItemOwner?
 
+    /// The loaded actor that stands for `owner` in a story event.
+    func storyActor(of owner: ReferenceOwner) -> ReferenceKey?
+
+    /// The first loaded actor with the base of `actor`.
+    func storyActor(sharingBaseOf actor: ReferenceKey) -> ReferenceKey?
+
     /// Whether `owner` is a friend of the player, or its faction has one.
     func isPlayerFriend(of owner: ReferenceOwner) -> Bool
 
@@ -168,6 +174,14 @@ public protocol CrimeWorld: AnyObject {
 
 extension CrimeWorld {
     public func ownerMark(for _: ReferenceOwner) -> ItemOwner? {
+        nil
+    }
+
+    public func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+        nil
+    }
+
+    public func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
         nil
     }
 

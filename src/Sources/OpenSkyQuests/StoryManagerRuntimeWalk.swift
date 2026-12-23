@@ -60,16 +60,16 @@ extension StoryManagerRuntime {
             }
             if
                 let max = record.maxConcurrentQuests, max > 0,
-                entries.count(where: { runtime.isRunning($0.quest) }) >= Int(max)
+                entries.count(where: { runtime.isBusy($0.quest) }) >= Int(max)
             {
                 note(.concurrentLimit)
                 return false
             }
             let limit = record.flags.contains(.numberOfQuestsToRun)
                 ? Int(record.questsToRun ?? 1) : 1
-            var startedHere = startRound(entries, record: record, limit: limit)
-            if startedHere == 0, runtime.forgetsRound(entries, record: record) {
-                startedHere = startRound(entries, record: record, limit: limit)
+            var startedHere = startRound(entries, of: node, limit: limit)
+            if startedHere == 0, runtime.forgetsRound(entries, of: node) {
+                startedHere = startRound(entries, of: node, limit: limit)
             }
             guard startedHere > 0, !record.flags.contains(.sharesEvent) else { return false }
             note(.consumed)
@@ -79,9 +79,10 @@ extension StoryManagerRuntime {
         /// One pass over the node's quests. Returns how many started.
         private mutating func startRound(
             _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
-            record: StoryManagerNode,
+            of node: ResolvedRecord<StoryManagerNode>,
             limit: Int
         ) -> Int {
+            let record = node.record
             var startedHere = 0
             for candidate in ordered(entries, random: record) {
                 guard startedHere < limit else {
@@ -89,7 +90,7 @@ extension StoryManagerRuntime {
                     continue
                 }
                 let rejection = tryStart(
-                    candidate.quest, entry: candidate.entry,
+                    candidate.quest, entry: candidate.entry, node: node.id,
                     once: record.flags.contains(.doAllBeforeRepeating)
                 )
                 if let rejection {
@@ -108,17 +109,18 @@ extension StoryManagerRuntime {
         private mutating func tryStart(
             _ quest: FormID,
             entry: StoryManagerNode.QuestEntry,
+            node: ResolvedFormID,
             once: Bool
         ) -> StoryQuestRejection? {
             guard let record = runtime.quests.quests.quest(quest) else { return .unknownQuest }
-            if runtime.isRunning(quest) {
+            if runtime.isBusy(quest) {
                 return .alreadyRunning
             }
-            if let state = runtime.state(of: quest) {
+            if let state = runtime.state(of: quest), state.lastStart(by: node) != nil {
                 if once || record.runsOnce {
                     return .startedBefore
                 }
-                if !state.hasReset(after: entry.resetHours, now: runtime.now) {
+                if !state.hasReset(by: node, after: entry.resetHours, now: runtime.now) {
                     return .resetPending
                 }
             }
@@ -128,7 +130,7 @@ extension StoryManagerRuntime {
                 return .conditionsFailed
             }
             do {
-                try runtime.start(quest, event: event)
+                try runtime.start(quest, by: node, event: event)
                 return nil
             } catch {
                 return .startFailed(String(describing: error))

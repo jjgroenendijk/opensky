@@ -110,17 +110,18 @@ struct CrimeCoordinatorTests {
         #expect(recorder.events("ADCR").isEmpty)
         coordinator.advanceReports(by: 31)
 
-        #expect(recorder.events("ASSU").map(\.actor2) == [Self.victim])
+        #expect(recorder.events("ASSU").map(\.actor1) == [Self.victim])
         let gold = recorder.events("ADCR")
         #expect(gold.map(\.value2) == [Float(StoryCrimeType.murder.rawValue)])
-        #expect(gold.allSatisfy { $0.actor1 == .player && $0.value1 > 0 && $0.form != nil })
+        #expect(gold.allSatisfy { $0.actor2 == .player && $0.value1 > 0 && $0.form != nil })
         #expect(coordinator.killStatus(of: Self.victim, by: .player) == .reportedMurder)
         #expect(coordinator.killStatus(of: Self.victim, by: Self.guardKey) == .notMurder)
     }
 
     @Test func aDetectingGuardWithNoDialogueIsHeldOffAndResumed() throws {
         let world = FakeCrimeSessionWorld()
-        let coordinator = try Self.coordinator(world)
+        let recorder = StoryEventRecorder()
+        let coordinator = try Self.coordinator(world, storyEvents: recorder)
         coordinator.reporter?.runtime.setCrimeGold(100, of: Self.hold)
         world.gameSeconds = 0
         world.playerFeet = .zero
@@ -135,6 +136,8 @@ struct CrimeCoordinatorTests {
         #expect(world.spokenTo == [Self.guardKey])
         #expect(world.resumed == [Self.guardKey])
         #expect(coordinator.lastGuard.text.hasPrefix("Guard could not open"))
+        // An old bounty with no crime this guard took counts as theft.
+        #expect(recorder.events("ARRT").first?.value1 == Float(StoryCrimeType.steal.rawValue))
         #expect(Self.hostility(commands)?.bounties.mapValues(\.gold) == [Self.hold: 100])
     }
 

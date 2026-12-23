@@ -40,17 +40,21 @@ nonisolated public struct WorldTakeOutcome: Equatable, Sendable {
     /// Bounty the take accrued, which is zero when nobody saw it, when the
     /// place answers to no crime faction, and whenever the take was not theft.
     public let bounty: Int32
+    /// Who owned it where it lay.
+    public let owner: ReferenceOwner?
 
     public init(
         item: FormID,
         count: Int32,
         stolen: Bool = false,
-        bounty: Int32 = 0
+        bounty: Int32 = 0,
+        owner: ReferenceOwner? = nil
     ) {
         self.item = item
         self.count = count
         self.stolen = stolen
         self.bounty = bounty
+        self.owner = owner
     }
 }
 
@@ -179,7 +183,8 @@ public final class WorldItemRuntime {
             item: interaction.base,
             count: count,
             stolen: verdict.isTheft,
-            bounty: bounty
+            bounty: bounty,
+            owner: verdict.owner
         )
     }
 

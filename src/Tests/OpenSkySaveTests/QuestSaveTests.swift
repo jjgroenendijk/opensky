@@ -4,6 +4,7 @@
 // component is this one.
 
 import Foundation
+import OpenSkyConditions
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyQuestsInterface
@@ -79,8 +80,14 @@ struct QuestSaveTests {
 
     /// A start that waits in the queue is saved, so the quest still starts after a load.
     @Test func aQueuedStartSurvivesAnEncodeAndDecode() throws {
+        var event = StoryEventData(event: "KILL")
+        event.actor1 = mainQuest
+        event.actor2 = .player
+        event.location1 = ResolvedFormID(plugin: "skyrim.esm", objectID: 0x18A56)
+        event.form = FormID(0x0001_397E)
+        event.value1 = 2
         let queued = QuestRuntimeState(stagesReached: [5]).restoringStart(QuestStartState(
-            phase: .queued, order: 7, stages: [10, 20], objectives: [3], hasRun: true
+            phase: .queued, order: 7, stages: [10, 20], event: event, hasRun: true
         ))
         let original = OpenSkySaveFixture.snapshot(
             [OpenSkySaveFixture.entry(key: mainQuest, cell: nil, components: [queued.erased])],

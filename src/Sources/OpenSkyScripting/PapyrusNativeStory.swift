@@ -13,14 +13,20 @@ extension PapyrusNativeFunctions.StoryNatives {
     public static func installStory(into registry: inout PapyrusNativeRegistry) {
         // `SendStoryEvent(Location akLoc = None, ObjectReference akRef1 = None,
         // ObjectReference akRef2 = None, int aiValue1 = 0, int aiValue2 = 0)`
-        // (<https://ck.uesp.net/wiki/SendStoryEvent_-_Keyword>). The walk is
-        // synchronous, so the wait form returns at once.
-        for (name, returnsStarted) in [("SendStoryEvent", false), ("SendStoryEventAndWait", true)] {
-            registerStory(&registry, script: "Keyword", name) { call, world, keyword in
-                let event = storyEvent(call, world: world, keyword: keyword)
-                let started = world.ports.story?.sendStoryEvent(event) ?? false
-                return .returned(returnsStarted ? .boolean(started) : .none)
+        // (<https://ck.uesp.net/wiki/SendStoryEvent_-_Keyword>).
+        registerStory(&registry, script: "Keyword", "SendStoryEvent") { call, world, keyword in
+            let event = storyEvent(call, world: world, keyword: keyword)
+            world.ports.story?.sendStoryEvent(event, answer: nil)
+            return .returned(.none)
+        }
+        registerStory(
+            &registry, script: "Keyword", "SendStoryEventAndWait"
+        ) { call, world, keyword in
+            let event = storyEvent(call, world: world, keyword: keyword)
+            guard let story = world.ports.story, let runtime = world.world else {
+                return .returned(.boolean(false))
             }
+            return runtime.questRuns.awaitStoryWalk { story.sendStoryEvent(event, answer: $0) }
         }
         // `Start()` and `ForceStart()` (<https://ck.uesp.net/wiki/Scene_Script>).
         for (name, force) in [("Start", false), ("ForceStart", true)] {

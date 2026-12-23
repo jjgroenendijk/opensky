@@ -16,6 +16,8 @@ public protocol StoryManagerWorld: AnyObject {
     func conditionContext() -> ConditionContext
     /// Starts quests with their scripts. Nil: the quest runtime starts them alone.
     var questStarter: (any QuestStarting)? { get }
+    /// Real seconds that only grow, for the time budget of the event queue.
+    var queueClockSeconds: Double { get }
 }
 
 @MainActor
@@ -33,6 +35,17 @@ public final class StoryManagerCoordinator {
     /// NPC conversations, hellos, and found bodies, which fire through this coordinator.
     public let social: SocialEventCoordinator
     let world: any StoryManagerWorld
+    private struct QueuedEvent {
+        let event: StoryEventData
+        let answer: ((Bool) -> Void)?
+    }
+
+    /// `AFAV` events, which go before every other event, then the others. Oldest first.
+    private var priorityQueue: [QueuedEvent] = []
+    private var queue: [QueuedEvent] = []
+    /// The real time one frame's work on the queue may take.
+    static let queueBudgetSeconds = 0.002
+    private var queueFrameStart = 0.0
 
     public init(
         world: any StoryManagerWorld, social: SocialEventCoordinator, story: StoryManagerStore?
@@ -53,7 +66,47 @@ public final class StoryManagerCoordinator {
         )
     }
 
-    /// Fires one event. Nil without a runtime, and for `QSTR`, whose quest starts with
+    /// Puts one event in the queue, which the next frame walks. `answer` hears whether a
+    /// quest started. `QSTR` names a start that already waits, so it is only counted.
+    public func send(_ event: StoryEventData, answer: ((Bool) -> Void)? = nil) {
+        if event.event == "QSTR" {
+            fire(event)
+            return
+        }
+        let queued = QueuedEvent(event: event, answer: answer)
+        if event.event == "AFAV" {
+            priorityQueue.append(queued)
+        } else {
+            queue.append(queued)
+        }
+    }
+
+    public func beginQueueFrame() {
+        queueFrameStart = world.queueClockSeconds
+    }
+
+    public var queueHasTime: Bool {
+        world.queueClockSeconds - queueFrameStart < Self.queueBudgetSeconds
+    }
+
+    /// Events that wait for their walk.
+    public var queuedEventCount: Int {
+        priorityQueue.count + queue.count
+    }
+
+    /// Walks the events that wait now, one after the other, until the time of this frame is
+    /// used up. An event sent by a walk waits for the next frame.
+    public func walkQueue() {
+        var left = queuedEventCount
+        while left > 0, queueHasTime {
+            let next = priorityQueue.isEmpty ? queue.removeFirst() : priorityQueue.removeFirst()
+            let walk = fire(next.event)
+            next.answer?(walk?.startedQuests.isEmpty == false)
+            left -= 1
+        }
+    }
+
+    /// Walks one event at once. Nil without a runtime, and for `QSTR`, whose quest starts with
     /// no walk of the event nodes.
     @discardableResult
     public func fire(_ event: StoryEventData) -> StoryManagerWalk? {
@@ -80,6 +133,8 @@ public final class StoryManagerCoordinator {
     /// Starts every start-game quest that has no state yet, or whose start failed.
     @discardableResult
     public func runSessionStart() -> SessionStartReport {
+        priorityQueue = []
+        queue = []
         guard let quests = world.questRuntime else { return sessionStart }
         sessionStart = quests.runSessionStart(starter: world.questStarter)
         return sessionStart

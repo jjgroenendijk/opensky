@@ -1,4 +1,4 @@
-// SCNS, SCNP, SCNG, SMQS, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused scene,
+// SCNS, SCNP, SCNG, SMQS, SMNS, DLBS, MSTS, and QTRK chunks: a scene mid-phase, a paused scene,
 // a story-manager start record, an exclusive branch, the misc stats, and an untracked
 // quest come back as they were; an untouched session writes none.
 
@@ -37,7 +37,13 @@ struct StorySaveTests {
         return state
     }()
 
-    private let questState = StoryManagerQuestState(lastStartSeconds: 86400.25, startCount: 3)
+    private let questState = StoryManagerQuestState(
+        starts: [
+            ResolvedFormID(plugin: "skyrim.esm", objectID: 0x0002_0010): 86400.25,
+            ResolvedFormID(plugin: "update.esm", objectID: 0x0800): 12
+        ],
+        unnamedStart: 7
+    )
     private let branchState = DialogueBranchState(exclusiveBranch: FormID(0x0002_1A3C))
     private let stats = MiscStatsState(
         values: ["Bribes": 2, "Quests Completed": -1],
@@ -70,7 +76,7 @@ struct StorySaveTests {
     @Test func storyStateSurvivesAnEncodeAndDecode() throws {
         let original = snapshot()
         let data = OpenSkySaveFixture.encode(original)
-        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) != nil)
         }
         let file = try OpenSkySaveDecoder.decode(data)
@@ -104,7 +110,7 @@ struct StorySaveTests {
         let data = OpenSkySaveFixture.encode(
             OpenSkySaveFixture.snapshot([], bystanderCell: OpenSkySaveFixture.riverwood)
         )
-        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "DLBS", "MSTS", "QTRK"] {
+        for tag in ["SCNS", "SCNP", "SCNG", "SMQS", "SMNS", "DLBS", "MSTS", "QTRK"] {
             #expect(data.range(of: Data(tag.utf8)) == nil)
         }
     }

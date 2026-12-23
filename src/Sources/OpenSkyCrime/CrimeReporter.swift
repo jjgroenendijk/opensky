@@ -22,8 +22,6 @@ public final class CrimeReporter: CrimeReporting {
     public weak var world: (any CrimeWorld)?
     /// Takes `ADCR` and `ASSU`.
     public weak var storyEvents: (any StoryEventReporting)?
-    /// The kind of the last crime that cost gold in each crime faction, for `ARRT`.
-    private(set) var lastCrimeTypes: [ReferenceKey: StoryCrimeType] = [:]
     /// The crime faction and the gold, each time a crime by the player costs gold.
     public var onPlayerBounty: ((ReferenceKey, Int32) -> Void)?
     /// Each crime that cost gold, with who saw it, so the report can wait for a guard.
@@ -94,6 +92,14 @@ public final class CrimeReporter: CrimeReporting {
 
     public func isTrespassing(_ actor: ReferenceKey) -> Bool {
         world?.isTrespassing(actor) ?? false
+    }
+
+    public func storyActor(of owner: ReferenceOwner) -> ReferenceKey? {
+        world?.storyActor(of: owner)
+    }
+
+    public func storyActor(sharingBaseOf actor: ReferenceKey) -> ReferenceKey? {
+        world?.storyActor(sharingBaseOf: actor)
     }
 
     public func ownOwner(of reference: ReferenceKey) -> ItemOwner? {
@@ -253,7 +259,6 @@ public final class CrimeReporter: CrimeReporting {
             default: (source ?? runtime.witnesses).witnesses(of: event.perpetrator)
             }
             onCrimeCharged?(event, outcome, witnesses)
-            lastCrimeTypes[faction] = event.kind.storyCrimeType
             if defersPlayerCrimeGold, event.perpetrator == .player, !witnesses.isEmpty {
                 return outcome
             }

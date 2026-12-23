@@ -11,9 +11,17 @@ import Testing
 private final class FakeStoryBridge: PapyrusStoryBridge {
     var scenes: [ReferenceKey: FormID] = [:]
 
-    func sendStoryEvent(_ event: StoryEventData) -> Bool {
-        false
+    func sendStoryEvent(_ event: StoryEventData, answer: ((Bool) -> Void)?) {
+        answer?(false)
     }
+
+    func beginStoryQueueFrame() {}
+
+    var storyQueueHasTime: Bool {
+        true
+    }
+
+    func walkQueuedStoryEvents() {}
 
     func startScene(_ scene: FormID, force: Bool) -> Bool {
         false

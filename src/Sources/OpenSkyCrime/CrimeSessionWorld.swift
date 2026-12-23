@@ -93,6 +93,7 @@ public protocol CrimeSessionWorld: AnyObject {
     /// Every living resident actor, where it stands.
     func livingActors() -> [CrimeObserver]
     func isDead(_ key: ReferenceKey) -> Bool
+    func isUnconscious(_ key: ReferenceKey) -> Bool
     /// Nil without a streamed world.
     func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> String?
     func stopActor(_ key: ReferenceKey)
@@ -139,6 +140,10 @@ extension CrimeSessionWorld {
 
     public func livingActors() -> [CrimeObserver] {
         []
+    }
+
+    public func isUnconscious(_: ReferenceKey) -> Bool {
+        false
     }
 
     public func isDead(_: ReferenceKey) -> Bool {

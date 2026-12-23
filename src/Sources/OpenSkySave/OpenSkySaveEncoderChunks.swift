@@ -30,6 +30,7 @@ nonisolated enum OpenSkySaveActorChunks {
         OpenSkySaveQuestsWriter.writeQuestAliases(entries, into: &writer)
         OpenSkySaveQuestsWriter.writeQuestLocationAliases(entries, into: &writer)
         OpenSkySaveQuestJournalLogsWriter.writeQuestJournalLogs(entries, into: &writer)
+        OpenSkySaveQuestStartEventsWriter.writeQuestStartEvents(entries, into: &writer)
         OpenSkySaveActorValuesWriter.writeActorValues(entries, into: &writer)
         OpenSkySaveActorValuesWriter.writeActorValueOverrides(entries, into: &writer)
         OpenSkySaveDeathsWriter.writeDeaths(entries, into: &writer)

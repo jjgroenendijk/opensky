@@ -135,28 +135,31 @@ public struct QuestRuntime: QuestAccess {
     @discardableResult
     public func startQuest(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState {
         let resolved = try resolve(id)
+        // A direct start does not wait for a stop, so the shut-down stages never run.
+        if state(of: resolved).awaitsStop {
+            try stopQuest(id)
+        }
         try fillAliases(of: resolved.quest, key: resolved.key, event: event)
         let quest = resolved.quest
         return try apply(to: id) { $0.isRunning ? $0 : startingRun($0.starting(), quest) }
     }
 
-    /// Starts the quest and sets its start-up stage, as the game does on a real
-    /// start. A quest with no start-up stage only starts.
+    /// Starts the quest and sets its start-up stages, as the game does on a real start.
     @discardableResult
     func startQuestWithStartUpStage(
         _ id: FormID,
         event: StoryEventData?
     ) throws -> QuestRuntimeState {
-        let state = try startQuest(id, event: event)
-        guard
-            let stage = quests.quest(id)?.stages
-                .first(where: { $0.flags.contains(.startUpStage) })
-        else { return state }
-        return try setStage(stage.index, on: id)
+        var state = try startQuest(id, event: event)
+        for stage in quests.quest(id)?.startUpStages ?? [] {
+            state = try setStage(stage, on: id)
+        }
+        return state
     }
 
-    /// Stops the quest. Reached stages and the completed flag stay; the alias table
-    /// goes, because an alias is filled only while the quest runs.
+    /// Stops the quest at once, without its shut-down stages. A session with scripts takes
+    /// the steps `requestStop`, `beginShutDown`, and `finishStop`. Reached stages and the
+    /// completed flag stay; the alias table goes.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func stopQuest(_ id: FormID) throws -> QuestRuntimeState {
@@ -183,7 +186,7 @@ public struct QuestRuntime: QuestAccess {
     /// Records `index` as reached and, the first time, applies the stage `items` that
     /// passed: the newest log entry, Complete Quest, and Fail Quest. Nil `items` takes
     /// `defaultItems`. A stopped quest starts, filling its aliases
-    /// (<https://ck.uesp.net/wiki/Quest_Stages_Tab>). Shut-down stops it after.
+    /// (<https://ck.uesp.net/wiki/Quest_Stages_Tab>). No stage stops the quest.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func setStage(
@@ -194,10 +197,9 @@ public struct QuestRuntime: QuestAccess {
         guard let stage = matching.first else {
             throw QuestError.unknownStage(quest: id, stage: index)
         }
-        let flags = matching.reduce(into: Quest.StageFlags()) { $0.formUnion($1.flags) }
         let before = state(of: resolved)
         var state = before
-        if !state.isRunning {
+        if !state.isBusy {
             try fillAliases(of: resolved.quest, key: resolved.key)
             state = startingRun(state.starting(), resolved.quest)
         }
@@ -205,9 +207,6 @@ public struct QuestRuntime: QuestAccess {
         let applies = !before.isStageDone(index) || resolved.quest.allowsRepeatedStages
         if applies {
             state = state.applying(items ?? stage.defaultItems, of: stage)
-        }
-        if flags.contains(.shutDownStage) {
-            state = endingRun(state.stopping(), of: resolved.quest)
         }
         store.set(state, for: resolved.key)
         if applies {
@@ -221,10 +220,10 @@ public struct QuestRuntime: QuestAccess {
 
     // MARK: - Objectives
 
-    /// Shows or hides one objective in the journal. Showing one starts a stopped
-    /// quest, as setting a stage does.
+    /// Shows or hides one objective in the journal. No objective call starts a quest: on
+    /// a stopped quest it changes nothing.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func setObjectiveDisplayed(
@@ -232,17 +231,10 @@ public struct QuestRuntime: QuestAccess {
         _ isDisplayed: Bool = true,
         on id: FormID
     ) throws -> QuestRuntimeState {
-        let resolved = try resolve(id)
-        if isDisplayed, !state(of: resolved).isRunning {
-            guard resolved.quest.objectives.contains(where: { $0.index == index }) else {
-                throw QuestError.unknownObjective(quest: id, objective: index)
-            }
-            try startQuest(id)
-        }
         let state = try applyToObjective(index, on: id) {
-            $0.settingObjectiveDisplayed(index, isDisplayed)
+            $0.isCompleted ? $0 : $0.settingObjectiveDisplayed(index, isDisplayed)
         }
-        if isDisplayed {
+        if isDisplayed, state.objective(index).isDisplayed {
             trackIfNothingIsTracked(id)
         }
         return state
@@ -250,7 +242,7 @@ public struct QuestRuntime: QuestAccess {
 
     /// Flags one objective completed, or clears that flag.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func setObjectiveCompleted(
@@ -262,7 +254,8 @@ public struct QuestRuntime: QuestAccess {
         let state = try applyToObjective(index, on: id) {
             $0.settingObjectiveCompleted(index, isCompleted)
         }
-        if isCompleted, !wasCompleted, quests.quest(id)?.kind == .miscellaneous {
+        let completes = !wasCompleted && state.objective(index).isCompleted
+        if completes, quests.quest(id)?.kind == .miscellaneous {
             store.incrementMiscStat("Misc Objectives Completed")
         }
         return state
@@ -270,7 +263,7 @@ public struct QuestRuntime: QuestAccess {
 
     /// Flags one objective failed, or clears that flag.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func setObjectiveFailed(
@@ -278,13 +271,15 @@ public struct QuestRuntime: QuestAccess {
         _ isFailed: Bool = true,
         on id: FormID
     ) throws -> QuestRuntimeState {
-        try applyToObjective(index, on: id) { $0.settingObjectiveFailed(index, isFailed) }
+        try applyToObjective(index, on: id) {
+            $0.isCompleted ? $0 : $0.settingObjectiveFailed(index, isFailed)
+        }
     }
 
     /// Flags every shown objective failed, completed ones too.
     @discardableResult
     public func failAllObjectives(on id: FormID) throws -> QuestRuntimeState {
-        try apply(to: id) { $0.failingAllObjectives() }
+        try apply(to: id) { $0.takesObjectives ? $0.failingAllObjectives() : $0 }
     }
 
     // MARK: - Reset
@@ -355,7 +350,7 @@ public struct QuestRuntime: QuestAccess {
     }
 
     /// The three objective mutations differ only in which flag they set, so
-    /// they share the index check and the running-quest rule here.
+    /// they share the index check and the rule for a stopped quest here.
     private func applyToObjective(
         _ index: UInt16,
         on id: FormID,
@@ -365,6 +360,7 @@ public struct QuestRuntime: QuestAccess {
         guard resolved.quest.objectives.contains(where: { $0.index == index }) else {
             throw QuestError.unknownObjective(quest: id, objective: index)
         }
-        return try apply(to: id, requiringRunning: true, change)
+        let state = state(of: resolved)
+        return state.takesObjectives ? try apply(to: id, change) : state
     }
 }

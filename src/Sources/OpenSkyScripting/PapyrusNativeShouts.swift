@@ -21,8 +21,9 @@ extension PapyrusNativeFunctions.ShoutsNatives {
                 $0.setFlag(ScriptedStateName.shout(shout), true)
             }
             if actor == bridge.playerKey, !knew {
-                _ = bridge.ports.story?.sendStoryEvent(
-                    .newVoicePower(actor: actor, power: StoryEventData.form(of: shout))
+                bridge.ports.story?.sendStoryEvent(
+                    .newVoicePower(actor: actor, power: StoryEventData.form(of: shout)),
+                    answer: nil
                 )
             }
             return .returned(.none)

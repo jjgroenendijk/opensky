@@ -26,15 +26,12 @@ OpenSky gives the event data members in the order of the list on each Creation K
 An event that does not set `L1` gets the current location of its `R1`, or of the player
 when it has no `R1`.
 
-`QSTR` is sent by OpenSky when the queued start has finished.
-
 `CLOC` is checked every 30 frames.
 
-`SendStoryEventAndWait()` returns at once with the result, because the walk is synchronous.
-
-OpenSky sends the same events from play. A start that a script asks for waits in a queue of
-its own and runs on later frames ([quest state](state.md#starting-a-quest)). `QSTR`
-is sent when that start has finished, only for the record and for mods.
+Events and the starts that scripts ask for share one queue, which runs once per frame with a budget
+of 2 ms. Script starts go first, then the other events, one at a time in the order they were sent.
+`SendStoryEventAndWait()` waits for the walk of its event and answers with the result. A test passes
+its own time source, so the budget never decides a test's result.
 
 ## Start-game pass
 
@@ -48,6 +45,6 @@ order lets a start-up stage fragment see the other start-game quests running.
 
 ## State and saving
 
-OpenSky keeps the time of the last start per quest, with a count that nothing reads. The world-state
-component is `storyManager`, keyed by the `QUST`, and a save stores it in the `SMQS` chunk
-([world chunks](../formats/save-world-chunks.md)).
+OpenSky keeps the time of the last start per quest and per node of the tree. The world-state
+component is `storyManager`, keyed by the `QUST`, and a save stores it in the `SMNS` chunk
+([script chunks](../formats/save-script-chunks.md)).
