@@ -78,6 +78,9 @@ away, and an innkeeper's cheese 50 units away. The list is apple, bread, cheese.
   game places the actor at the start of its package.
 - It succeeds when the list has at least one entry. It fails when the selector or the object list is
   missing.
+- As the last step of a package, after a success, it empties its list and searches again at
+  [each update](package-steps.md#a-repeat-of-the-last-step). When it now finds nothing, the list
+  stays empty, there is no success, and it looks again after 3 to 5 s.
 
 ## Taking what it found
 

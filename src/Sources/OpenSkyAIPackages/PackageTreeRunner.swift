@@ -3,7 +3,7 @@
 // a sequence runs its children in order, a stacked branch its first valid child, a
 // random branch one valid child, and a simultaneous branch all of them until one ends, or
 // until all have. A failed step is finished like any other
-// (docs/skyrim/ai/package-schedules.md#a-step-that-fails).
+// (docs/skyrim/ai/package-steps.md#a-step-that-fails).
 
 public import OpenSkyConditions
 import OpenSkyFormatsESM
@@ -57,7 +57,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     /// from then on.
     var allowsConversation = false
     /// A step with `FNAM` succeeded in this run of the package
-    /// (docs/skyrim/ai/package-schedules.md#when-a-package-ends).
+    /// (docs/skyrim/ai/package-steps.md#when-a-package-ends).
     var completed = false
     /// The branches that go on in the next update, with the child each one starts at.
     var pending: [Int: Int] = [:]
@@ -67,10 +67,10 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var drawn: [Int: Set<Int>] = [:]
     /// Travel steps that ended with success.
     var travelsEnded = 0
-    /// The tree stopped for good.
+    /// The tree is over: only its last step still runs, and it is tested again at each update.
     var hasEnded = false
-    /// The last procedure that ended, for the readout once nothing runs.
-    var lastFinished: PackageProcedureMachine?
+    /// The last procedure that ended.
+    var lastStep: PackageRunningLeaf?
     /// The seats of ended procedures, by node. A sit that completes its package ends
     /// in the same step that asks to sit, so the sit reads its seat here.
     var finishedSeats: [Int: PackageSeat] = [:]
@@ -89,12 +89,12 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         if let mover, let leaf = running[mover] {
             return leaf.machine
         }
-        return running.keys.min().flatMap { running[$0]?.machine } ?? lastFinished
+        return running.keys.min().flatMap { running[$0]?.machine } ?? lastStep?.machine
     }
 
     /// The package ended, though its tree may run on.
     var packageEnded: Bool {
-        completed || lapped
+        completed
     }
 
     @MainActor
@@ -103,7 +103,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         switch enter(0, host: &host) {
         case .running: break
         case .skipped: retries.insert(0)
-        case .succeeded, .failed: hasEnded = true
+        case .succeeded, .failed: end()
         }
         return drain()
     }

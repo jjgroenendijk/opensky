@@ -28,12 +28,12 @@ template's conditions, and its schedule must pass. The package takes its place a
 
 The Creation Kit says: "Package actions are completed when the package reaches the Done state.
 Actions with packages that have no Done state can never be completed." The Done state means that a
-step with `FNAM` succeeded ([when a package ends](../ai/package-schedules.md#when-a-package-ends)).
+step with `FNAM` succeeded ([when a package ends](../ai/package-steps.md#when-a-package-ends)).
 A running action is complete then, or when its actor dies or is disabled. These do not complete it:
 the end or a repeat of the tree without such a success, a failed step, and time. So a travel package
 is done when the actor arrives, and a sleep package when the actor is in the bed. Sandbox, Eat,
 Follow, GuardPost, and HoldPosition have no `FNAM` step. A failed last step runs again at each
-update ([a step that fails](../ai/package-schedules.md#a-step-that-fails)), so the action can still
+update ([a step that fails](../ai/package-steps.md#a-step-that-fails)), so the action can still
 become complete later. When the alias becomes empty, the game no longer updates the action, and it
 does not complete.
 

@@ -181,7 +181,6 @@ nonisolated extension PackageProcedureMachine {
                 state = .complete
                 return []
             }
-            laps += 1
             return walkStaticPatrol()
         }
         guard goToNextStop() else {

@@ -1,5 +1,5 @@
 // When a package ends, and which branches start again
-// (docs/skyrim/ai/package-schedules.md#procedure-tree). Synthetic branches only.
+// (docs/skyrim/ai/package-steps.md#procedure-tree). Synthetic branches only.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM

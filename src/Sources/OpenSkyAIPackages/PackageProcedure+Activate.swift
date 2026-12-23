@@ -30,7 +30,11 @@ nonisolated extension PackageProcedureMachine {
 
     /// Whether the walk of an Activate or an Acquire is near enough to its target to end.
     func isInActivateReach(_ feet: SIMD3<Float>) -> Bool {
-        guard state == .moving, !usesFurniture, let target = destination else { return false }
+        state == .moving && !usesFurniture && reachesTarget(from: feet)
+    }
+
+    private func reachesTarget(from feet: SIMD3<Float>) -> Bool {
+        guard let target = destination else { return false }
         let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(target.x, target.y))
         let extra = extraReach
         return across <= Self.activateReach + extra
@@ -48,6 +52,19 @@ nonisolated extension PackageProcedureMachine {
             ? setup.activateTargets[targetIndex] : nil
     }
 
+    /// An actor as target is not counted.
+    var activatesActor: Bool {
+        kind == .activate && !usesFurniture && activateTarget?.isActor == true
+    }
+
+    /// Activates the actor again at each update, and walks to it when it is out of reach.
+    mutating func activateActorAgain(from feet: SIMD3<Float>) -> [PackageProcedureCommand] {
+        if reachesTarget(from: feet) {
+            return activateTargetNow()
+        }
+        return destination.map { move(to: $0) } ?? []
+    }
+
     var extraReach: Float {
         activateTarget?.extraReach ?? 0
     }
@@ -55,8 +72,8 @@ nonisolated extension PackageProcedureMachine {
     /// The target whose place a walking Activate or Acquire follows.
     var followedTarget: ReferenceKey? {
         guard
-            kind == .activate || kind == .acquire, state == .moving || state == .facing,
-            !usesFurniture
+            kind == .activate || kind == .acquire, !usesFurniture,
+            state == .moving || state == .facing || (state == .complete && activatesActor)
         else { return nil }
         return setup.targets.indices.contains(targetIndex) ? setup.targets[targetIndex] : nil
     }
@@ -141,7 +158,7 @@ nonisolated extension PackageProcedureMachine {
     ///
     /// An actor is not counted: it is tried on each update until one try succeeds.
     mutating func activationCounted(_ result: PackageActionResult) -> [PackageProcedureCommand] {
-        if activateTarget?.isActor == true {
+        if activatesActor {
             if case .activated = result {
                 state = .complete
             } else {

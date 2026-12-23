@@ -302,7 +302,7 @@ struct OffscreenStepperTests {
             #expect(bench.update(after: 2) == nil)
             turns += bench.machine.walksBack == before ? 0 : 1
         }
-        #expect(bench.machine.laps > 0)
+        #expect(turns >= 2, "there and back")
         var lost = Bench(.patrol, [Bench.target(0x799)])
         lost.start()
         #expect(lost.update() == .failure)

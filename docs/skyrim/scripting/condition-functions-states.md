@@ -74,8 +74,8 @@ Guard, Find, ForceGreet, Say, UseMagic, UseWeapon, Hover, Orbit, or another one:
 
 Example: a Travel that still walks is -1, and 17 once the actor has arrived. A Sit is 17 when the
 actor sits, because the procedure is done then. A Sleep can finish too: its step succeeds when the
-actor is in the bed. A Patrol that repeats succeeds at the end of its first lap. A Sandbox does not
-finish, so it stays -1.
+actor is in the bed. A Sandbox and a Patrol that repeats do not finish,
+so they stay -1.
 
 | Actor | Answer |
 | --- | --- |

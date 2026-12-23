@@ -1,6 +1,6 @@
 // What the tree does after a procedure ends: the next child of a sequence, the end
 // of a simultaneous branch, and the end or restart of the whole tree
-// (docs/skyrim/ai/package-schedules.md#a-step-that-fails).
+// (docs/skyrim/ai/package-steps.md#a-step-that-fails).
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
@@ -38,7 +38,7 @@ nonisolated extension PackageTreeRunner {
     @MainActor
     mutating func settle(_ node: Int, host: inout some PackageTreeHost) {
         guard let leaf = running[node] else { return }
-        lapped = lapped || (leaf.leaf.completesPackage && leaf.machine.laps > 0)
+        guard !hasEnded else { return settleRepeat(of: leaf) }
         guard let success = finished(node) else { return }
         retire(node)
         completed = completed || (success && leaf.leaf.completesPackage)
@@ -88,7 +88,7 @@ nonisolated extension PackageTreeRunner {
     /// Drops a finished procedure. A find hands what it found to its object list.
     mutating func retire(_ node: Int) {
         guard let leaf = running.removeValue(forKey: node) else { return }
-        lastFinished = leaf.machine
+        lastStep = leaf
         if leaf.machine.kind == .travel, leaf.machine.state == .complete {
             travelsEnded += 1
         }
@@ -96,13 +96,47 @@ nonisolated extension PackageTreeRunner {
         if mover == node {
             mover = nil
         }
+        if leaf.machine.state == .complete {
+            fillList(from: leaf)
+        }
+    }
+
+    private mutating func fillList(from leaf: PackageRunningLeaf) {
         let output = PackageProcedureParameters.findOutput
         if
-            leaf.leaf.kind == .find, leaf.machine.state == .complete,
-            leaf.leaf.inputIndexes.indices.contains(output),
+            leaf.leaf.kind == .find, leaf.leaf.inputIndexes.indices.contains(output),
             let list = leaf.leaf.inputIndexes[output]
         {
             objectLists[list] = leaf.machine.found
+        }
+    }
+
+    /// The tree is over. Its last step keeps its state and stays, except in a Simultaneous
+    /// branch, which stopped with it.
+    mutating func end() {
+        hasEnded = true
+        guard let lastStep, lastStep.machine.state != .failed else { return }
+        let node = lastStep.leaf.node
+        let isBesideOthers = tree.nodes.indices.contains {
+            tree.nodes[$0].content == .branch(.simultaneous) && isDescendant(node, of: $0)
+        }
+        if !isBesideOthers {
+            running[node] = lastStep
+        }
+    }
+
+    /// A repeat of the last step moves nothing on. One that failed starts anew in the next
+    /// update.
+    private mutating func settleRepeat(of leaf: PackageRunningLeaf) {
+        let node = leaf.leaf.node
+        fillList(from: leaf)
+        guard let success = finished(node) else { return }
+        if mover == node {
+            mover = nil
+        }
+        if !success {
+            running[node] = nil
+            retries.insert(node)
         }
     }
 
@@ -137,7 +171,7 @@ nonisolated extension PackageTreeRunner {
     }
 
     /// True when the sequence `node` runs what follows `child` in the next update. Only a
-    /// Find that succeeds goes on at once (docs/skyrim/ai/package-schedules.md#procedure-tree).
+    /// Find that succeeds goes on at once (docs/skyrim/ai/package-steps.md#procedure-tree).
     mutating func waitsAfter(_ child: Int, in node: Int, failed: Bool) -> Bool {
         let next = (cursors[node] ?? 0) + 1
         guard next < tree.nodes[node].children.count, failed || !isFind(child)
@@ -179,7 +213,7 @@ nonisolated extension PackageTreeRunner {
             guard !restarts(parent) else { return }
             child = parent
         }
-        hasEnded = true
+        end()
     }
 
     /// Stops every procedure below `node`, as a simultaneous branch does when one child ends.

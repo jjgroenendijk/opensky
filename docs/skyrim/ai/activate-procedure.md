@@ -104,7 +104,7 @@ count left and the target's item count. The count drops even when the activation
 refused activation is not tried again.
 
 The repeats of the `ActivateSpecialFurniture` template come once in each update, and they send no end
-event ([when a package ends](package-schedules.md#when-a-package-ends)).
+event ([when a package ends](package-steps.md#when-a-package-ends)).
 
 An actor target is not counted. Its first successful activation ends the procedure with success,
 also when the number is above 1. The actor itself as the target counts one use, with no activation.
@@ -135,6 +135,12 @@ a lever nothing stops the repeat, so the actor most likely uses it again and aga
 The procedure fails at once when the target is missing, deleted, or disabled, or when the target's
 base object is the procedure's own object filter and that reference is dead, or destroyed for an
 object. No retry interval for busy furniture was found.
+
+As the last step of a package, a finished Activate step gets
+[one more update after another](package-steps.md#a-repeat-of-the-last-step). For an object or
+furniture that is a success and nothing else: no walk and no activation. An actor that left the seat
+does not go back. An actor target is activated again at each update, and walked to when it is out of
+reach.
 
 ## A blocked path
 

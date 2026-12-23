@@ -45,7 +45,7 @@ nonisolated struct WeaponBarrageProgress: Equatable, Sendable {
 nonisolated extension PackageProcedureMachine {
     /// At the use location.
     mutating func startBarrages() -> [PackageProcedureCommand] {
-        guard setup.barrages.neverEnds || setup.barrages.limit > 0 else {
+        guard setup.barrages.neverEnds || barrage.done < setup.barrages.limit else {
             state = .complete
             return []
         }

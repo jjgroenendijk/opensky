@@ -115,8 +115,8 @@ struct PackageStepChangeTests {
             coordinator.advance(by: 0.1)
         }
         #expect(world.moves.count == 7)
-        #expect(world.scriptEvents == [.begin, .end])
-        #expect(coordinator.executions[Self.actor]?.isDone == true)
+        #expect(world.scriptEvents == [.begin])
+        #expect(coordinator.executions[Self.actor]?.isDone == false)
     }
 
     /// The actor fights again for the same item, and takes it from the body.

@@ -1,5 +1,5 @@
 // What a procedure tree does after a step that failed
-// (docs/skyrim/ai/package-schedules.md#a-step-that-fails). Synthetic branches only.
+// (docs/skyrim/ai/package-steps.md#a-step-that-fails). Synthetic branches only.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM

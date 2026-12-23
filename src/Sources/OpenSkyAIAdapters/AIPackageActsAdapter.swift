@@ -89,7 +89,7 @@ extension AIPackageActsAdapter {
             return bridge.startActorCombat(actor, target: target) ? .done : .failed
         case let .cast(selector, target):
             guard let spell = selector.flatMap(references.selectedForm) else { return .failed }
-            // A refused cast is no failure (docs/skyrim/ai/package-schedules.md#a-step-that-fails).
+            // A refused cast is no failure (docs/skyrim/ai/package-steps.md#a-step-that-fails).
             return bridge.castSpell(spell, from: actor, at: target, blame: nil)
                 ? .done : .retry(afterSeconds: 0)
         case let .shout(selector, target, options):
