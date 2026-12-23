@@ -92,9 +92,11 @@ install: `AOExecutioneeChop.hkx` is 20 s long and raises `Decapitate` 8.161 s an
 `KillActor` kills the actor that plays the clip. When that actor plays a paired idle, the other
 actor of the pair is the killer; otherwise there is none. A killer who is a player teammate counts
 as the player. The kill is an ordinary one, with damage 0 and the death event on. It does nothing
-to a dead actor, and the protected and essential rules apply. The death clip plays, and the body
-goes to ragdoll after the longer of the game setting `fDyingTimer` and that clip. The crime check
-runs. The kill goes through a queue and lands in the same frame or the next.
+to a dead actor, and the protected and essential rules apply. The death clip plays, and the actor
+becomes [dead](../scripting/papyrus-actor-natives.md#dying-and-dead) after the longer of the game
+setting `fDyingTimer` (2.0 s, built in and not in `Skyrim.esm`) and that clip. This time decides
+`OnDeath`, not the start of the ragdoll ([death](../physics/ragdoll.md#death-and-the-hand-off)). The
+crime check runs. The kill goes through a queue and lands in the same frame or the next.
 
 `Decapitate` does not kill. It equips the race's decapitation armour for the actor's sex, marks the
 actor as decapitated, and cuts the head ([decapitation](../physics/ragdoll.md#decapitation)). It

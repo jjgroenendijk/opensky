@@ -175,7 +175,8 @@ have this last case. An actor that dies directly answers 0, and so does a corpse
 Outside combat, an NPC sneaks when one of these holds:
 
 - its package has the "Always Sneak" flag;
-- a script forced it with `StartSneaking`;
+- a script or another system forces it. [`StartSneaking`](papyrus-actor-natives.md#startsneaking)
+  does not: its sneak ends at the next update;
 - it is a teammate, the player sneaks, and the follower is free to copy the player.
 
 In combat, the combat behaviour decides. Death clears the state.
