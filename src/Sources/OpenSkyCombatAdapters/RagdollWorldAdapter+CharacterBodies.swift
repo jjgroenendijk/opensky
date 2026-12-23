@@ -1,9 +1,11 @@
 // The other characters the player's walk meets: each actor's controller as a wall, and the
-// keyframed hit bodies of a race with `DATA` flag `0x40000`, such as a dragon's wings
-// (docs/skyrim/physics/character-contacts.md).
+// keyframed hit bodies of a race with `DATA` flag `0x40000`, such as a dragon's wings, and of
+// a seated actor (docs/skyrim/physics/character-contacts.md,
+// docs/skyrim/world/furniture.md#sitting-down-and-standing-up).
 
 public import OpenSkyAIPackages
 import OpenSkyCombat
+import OpenSkyConditions
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
@@ -17,7 +19,8 @@ extension RagdollWorldAdapter {
 
     /// The bodies within `bounds`: `controllers` gives the walls of the standing actors and
     /// walkers but those it is passed. The actors of a pair the player plays are left out:
-    /// the pair places them on one mark.
+    /// the pair places them on one mark. A seated actor's controller meets no other one, so
+    /// its body stands in for it.
     public func characterBodies(
         standing: [NPCNeighbour], overlapping bounds: ModelBounds,
         controllers: (Set<ReferenceKey>) -> [StaticCollisionShape]
@@ -26,9 +29,11 @@ extension RagdollWorldAdapter {
         if let pair = game.idleWorld.idles.pairedAnimation(of: .player) {
             excluded.formUnion([pair.lead, pair.partner])
         }
-        let hit = standing.filter { !excluded.contains($0.key) }
-            .flatMap { HitBodies(owner: self).posed(of: $0.key, near: bounds) }
-        return (controllers(excluded) + hit).filter { $0.bounds.overlaps(bounds) }
+        let bodies = HitBodies(owner: self)
+        let present = standing.map(\.key).filter { !excluded.contains($0) }
+        let hit = present.flatMap { bodies.posed(of: $0, near: bounds) }
+        let seated = present.filter { !bodies.collision(of: $0).controllerCollides }
+        return (controllers(excluded.union(seated)) + hit).filter { $0.bounds.overlaps(bounds) }
     }
 
     public func hitBodies(of key: ReferenceKey) -> [StaticCollisionShape] {
@@ -41,11 +46,20 @@ extension RagdollWorldAdapter {
     struct HitBodies {
         let owner: RagdollWorldAdapter
 
-        /// The posed hit bodies of `actor` when its race puts them on `L_BIPED_NO_CC`.
+        /// A seat or a vehicle changes what an actor collides as.
+        func collision(of actor: ReferenceKey) -> ActorCollisionState {
+            owner.game.idleWorld.idles.seatedCollision.state(
+                of: actor,
+                vehicle: owner.game.vehicleWorld.vehicles.core.links[actor]?.carrier,
+                usesNoControllerLayer: owner.game.effectsWorld.race(of: actor)?.flags
+                    .contains(.bodyAvoidsControllers) == true
+            )
+        }
+
+        /// The posed hit bodies of `actor` while they are on `L_BIPED_NO_CC`.
         func posed(of actor: ReferenceKey, near bounds: ModelBounds) -> [StaticCollisionShape] {
             guard
-                owner.game.effectsWorld.race(of: actor)?.flags
-                    .contains(.bodyAvoidsControllers) == true,
+                collision(of: actor).bodyLayer == ActorCollisionState.bipedNoControllerLayer,
                 let pose = owner.poseReads.ragdollPose(of: actor)
             else { return [] }
             let origin = pose.actorToWorld.columns.3

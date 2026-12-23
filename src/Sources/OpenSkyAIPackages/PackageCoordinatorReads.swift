@@ -137,8 +137,8 @@ extension PackageProcedureMachine {
         state == .sandboxing(.wandering)
     }
 
-    /// A walking Travel with a radius is done once the actor stands in its area: within
-    /// the radius across and 100 units up or down, wherever its path would end
+    /// A walking Travel whose radius is above the base radius of its place is done where its
+    /// path enters the radius. Any other Travel walks to the centre
     /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     /// A patrol point is reached within the patrol radius plus 50 across and 180 up or
     /// down, so a walker blocked just short of it goes on
@@ -160,13 +160,18 @@ extension PackageProcedureMachine {
         if kind == .activate {
             return isInActivateReach(feet)
         }
-        guard kind == .travel, state == .moving, radius > 0 else { return false }
+        let base = placeReference?.kind.smallestRadius ?? 0
+        guard kind == .travel, state == .moving, radius > base else { return false }
         let goal = destination ?? center
         let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(goal.x, goal.y))
-        return across <= radius && abs(feet.z - goal.z) <= Self.areaHeightTolerance
+        return across <= radius - Self.areaMargin
+            && abs(feet.z - goal.z) <= Self.areaHeightTolerance
     }
 
-    static let areaHeightTolerance: Float = 100
+    private static let areaMargin: Float = 1
+    static let areaHeightTolerance: Float = 180
+    /// How closely the turn at the end of a Travel is asked for: `fDefaultAngleTolerance`.
+    static let endHeadingTolerance: Float = 5 * .pi / 180
     static let patrolArrivalSlack: Float = 50
     static let patrolHeightTolerance: Float = 180
 

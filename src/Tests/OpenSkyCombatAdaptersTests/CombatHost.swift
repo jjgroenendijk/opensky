@@ -64,6 +64,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeStreamer = FakeCellStreamerPort()
     let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
     let fakeTitleMenu = FakeTitleMenuPort()
+    let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var combatRecords: (any CombatRecordsPort)?
     var powerAttackHoldDelay: Float = 0.3
@@ -72,6 +73,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeMountWorld = FakeMountWorldPort()
     var mountWorld: any MountWorldPort {
         fakeMountWorld
+    }
+
+    var vehicleWorld: any VehicleWorldPort {
+        fakeVehicleWorld
     }
 
     var audioFileSystem: (any GameFileSource)?

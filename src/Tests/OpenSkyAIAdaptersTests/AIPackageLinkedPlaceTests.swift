@@ -142,6 +142,19 @@ struct AIPackageLinkedPlaceTests {
         #expect(worlds.packageReferenceKind(Self.actor) == .other)
     }
 
+    /// Only a heading marker gives the walk to it an end heading; a plain marker does not.
+    @Test func aHeadingMarkerGivesTheWalkAnEndHeading() throws {
+        let location = Package.Location(
+            rawKind: 0, value: Self.shop, radius: 0
+        )
+        for (base, heading) in [(UInt32(0x34), Float?(0)), (0x3B, nil), (0x100, nil)] {
+            host.fakeStreamer.referenceEntryKeyResult = try Self.marker(base: base)
+            let place = try #require(adapter.packageMoves.places
+                .packagePlace(of: location, actor: Self.actor, aliasQuest: nil))
+            #expect(place.reference?.endHeading == heading)
+        }
+    }
+
     private static let spot = SIMD3<Float>(5, 6, 7)
 
     /// A REFR of `base` at `spot`.
