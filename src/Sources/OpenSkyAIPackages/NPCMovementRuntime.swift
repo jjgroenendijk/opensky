@@ -411,7 +411,7 @@ public struct NPCMovementRuntime {
             ?? parked[actor]?.drawnPlacement
     }
 
-    private func publish(_ emissions: NPCMoverEmissions, actor: ReferenceKey) {
+    func publish(_ emissions: NPCMoverEmissions, actor: ReferenceKey) {
         if let landing = emissions.landing {
             onLanding?(actor, landing)
         }

@@ -16,6 +16,8 @@ public protocol PackagePort: AnyObject {
     func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget?
     /// Whether the actor runs a follow procedure whose target is the player.
     func followsPlayer(_ actor: ReferenceKey) -> Bool
+    /// The actors whose follow procedure has `leader` as its target.
+    func followers(of leader: ReferenceKey) -> [ReferenceKey]
     func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings?
     func holdCommanded(_ actor: ReferenceKey)
     func ignoresCombat(_ actor: ReferenceKey) -> Bool

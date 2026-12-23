@@ -23,7 +23,18 @@ The game's rules are on [the Skyrim page](../../skyrim/ai/npc-door-travel.md).
   point is the arrival marker in front of the door, the one the far door's `XTEL` names, because the
   door reference often stands in a wall; the far-side point is the door's own `XTEL` marker. This is
   OpenSky's choice.
-- At a load door the actor's walk jumps to the far side, and the door's open sound plays at the
-  door. When the far cell is not loaded, the actor is put on the arrival marker, with its heading
+- `NPCDoorTrips` steps each actor through [the steps at the
+  door](../../skyrim/ai/npc-door-travel.md#at-the-door): the activate action, the use, the fade, and
+  the move. The walker stands at the door meanwhile, and at an automatic door it walks on while it
+  fades. An actor that gets another path or stops before its body is gone fades in again and stays.
+- `ActionActivate` plays through the idle runtime. An actor without an idle for it, such as a wolf,
+  uses the door at once. The door is used on the `ActivationDone` event, or in the update after the
+  clip has ended.
+- `BodyFades` draws the fade, the same one a script's `Reset` uses. The actor moves in the update
+  after the one that hid it, and fades in when its new cell is loaded.
+- A leader lands ahead by the room of its followers: the actors whose follow procedure has it as the
+  target, and those it commands. They count in the order of their keys, which is OpenSky's choice. A
+  follower that is not loaded counts with the player's radius.
+- When the far cell is not loaded, the actor is put on the arrival marker, with its heading
   and pitch 0, in the far cell, and it leaves the loaded world. The off-screen schedule then runs
   its package there.

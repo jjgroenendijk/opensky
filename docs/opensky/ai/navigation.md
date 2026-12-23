@@ -93,8 +93,8 @@ long frame is clamped to 100 ms, so it cannot jump.
   path](../../skyrim/ai/navigation.md#doors-on-the-path), and the cell streamer finds the door: the
   one with the lowest FormID whose collision, where it is now, touches the box. The new path at an
   open door is found within the frame. `NPCDoorTurns` lets the walkers take turns, two in a frame.
-- At a load door, the mover reaches the door point, reports the door, and moves its capsule to the
-  paired door.
+- At a load door, the mover stands at the door point until its [door
+  trip](npc-door-travel.md#in-opensky) moves its capsule to the paired door.
 - At a ledge crossing, the mover leaves its walk controller and follows an arc to the landing
   point. The arc peaks 32 units above the higher end. It takes the horizontal distance over the
   run speed, between 0.35 and 1.2 seconds. The controller starts again at the landing.

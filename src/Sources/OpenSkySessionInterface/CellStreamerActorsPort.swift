@@ -42,6 +42,10 @@ public protocol CellStreamerActorsPort {
     func setVehiclePose(_ pose: float4x4, for formID: FormID)
     func npcTransform(for actor: ReferenceKey) -> ReferenceTransformOverride?
     func persistNPCMovementForSave()
+    /// The activate action of an actor reached its `ActivationDone` event.
+    func noteActivationDone(_ actor: ReferenceKey)
+    /// Opens a load door with its animation, for an NPC that uses it.
+    func swingLoadDoor(_ door: FormID)
     func placeStandingActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
     @discardableResult func releaseActorFacing(_ actor: ReferenceKey) -> Bool
     @discardableResult func releaseRiddenActor(_ actor: ReferenceKey) -> Bool

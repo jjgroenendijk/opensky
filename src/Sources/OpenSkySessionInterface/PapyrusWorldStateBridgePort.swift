@@ -107,6 +107,13 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func scriptedStateResolution() -> ScriptedStateConditionResolution
     @discardableResult func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool
     var silentDeath: ReferenceKey? { get }
+    /// Fades a loaded actor out, runs `finish`, and fades it in again. False for an actor
+    /// that is not loaded.
+    func fadeBodyOut(
+        _ key: ReferenceKey, seconds: Float, finish: @escaping () -> Void
+    ) -> Bool
+    /// Drops the `finish` of an actor that fades out, and fades it in again.
+    func fadeBodyBackIn(_ key: ReferenceKey)
     func spawnReference(of base: ReferenceKey, at anchor: ReferenceKey) -> ReferenceKey?
     /// A new reference of `base` at `placement`, in the cell the player stands in.
     func spawnReference(of base: ReferenceKey, placement: PlacedReference.Placement)

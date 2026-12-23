@@ -20,7 +20,7 @@ import Testing
 
 @MainActor
 struct AINPCMovementStepsTests {
-    private final class Hooks: NPCMovementHooks, NPCCellRebuilds {
+    final class Hooks: NPCMovementHooks, NPCCellRebuilds {
         var onNPCMovementPersist: ((NPCMovementPersistence) -> Void)?
         var onNPCCellHandoff: ((NPCMovementPersistence) -> Void)?
         var onNPCDoorCrossing: ((ReferenceKey, FormID) -> Void)?
@@ -37,6 +37,7 @@ struct AINPCMovementStepsTests {
         var npcDoorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)?
         var npcUseDoor: ((ReferenceKey, FormID) -> Void)?
         var npcAngularTolerance: ((ReferenceKey) -> Float?)?
+        var npcDoorTrips: NPCDoorTripHooks?
         var rebuilt: [CellSceneLocation] = []
         var cellStreamer: Hooks {
             self
@@ -109,7 +110,7 @@ struct AINPCMovementStepsTests {
     }
 
     /// A follower of the player is checked with the player's keys, but not in a fight.
-    @Test func aFollowerIsCheckedAsThePlayer() throws {
+    @Test func aFollowerIsCheckedAsThePlayer() {
         host.fakePackages.followsPlayerResult = true
         #expect(hooks.npcDoorRules?(Self.actor, [], false).ignoresMinimalUse == true)
         #expect(hooks.npcDoorRules?(Self.actor, [], true).ignoresMinimalUse == false)
@@ -166,6 +167,7 @@ struct AINPCMovementStepsTests {
         #expect(host.fakeStreamer.events.onCellAttached.registeredPhases == [.lockList])
         #expect(hooks.onNPCLanding != nil)
         #expect(hooks.npcStandingActors != nil)
+        #expect(hooks.npcDoorTrips != nil)
         #expect(hooks.npcIsImmobile?(Self.actor) == false)
         #expect(hooks.npcNeverOpensDoors?(Self.actor) == false)
         #expect(hooks.npcAvoidsRoads?(Self.actor) == false)
@@ -207,7 +209,6 @@ struct AINPCMovementStepsTests {
     }
 
     /// With a script bridge, a walker through a door into an unloaded cell is placed there.
-    /// A door that stood open is closed by the use.
     @Test func aDoorIntoAnUnloadedCellMovesTheWalkerThere() throws {
         let fixtures = try CellSceneFixture()
         let door = fixtures.refrRecord(
@@ -231,16 +232,11 @@ struct AINPCMovementStepsTests {
             record: .reference(PlacedReference(record: ESMFixture.parseRecord(door)))
         )
         host.fakeStreamer.referenceEntryFormIDResult = entry
-        var open = ReferenceState(baseline: entry)
-        open.activation.isOpen = true
-        host.fakeWorldState.resolvedStateResult = open
+        host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: entry)
         let bridge = FakePapyrusWorldStateBridgePort()
         host.fakeScripts.bridge = bridge
         hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
         #expect(bridge.relocateKeyToWorldspaceCalls.map(\.location) == [.interior(FormID(0x1235))])
-        let closed = host.fakeWorldState.setCalls.compactMap {
-            $0.component as? ReferenceActivationState
-        }
-        #expect(closed.map(\.isOpen) == [false], "the use closes the open door")
+        #expect(bridge.activateCalls.isEmpty, "the trip used the door before the fade")
     }
 }

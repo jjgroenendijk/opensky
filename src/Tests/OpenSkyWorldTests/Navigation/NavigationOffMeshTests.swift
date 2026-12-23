@@ -52,7 +52,7 @@ struct NavigationOffMeshTests {
         }
         #expect(reaches(SIMD3(100, 0, 0), Self.ground()))
         #expect(!reaches(SIMD3(100, 0, 0), Self.ground(wallAt: 50)))
-        #expect(!reaches(SIMD3(100, 0, 0), { _, _ in nil }), "no ground")
+        #expect(!reaches(SIMD3(100, 0, 0)) { _, _ in nil }, "no ground")
         #expect(reaches(SIMD3(100, 0, 63), Self.ground()))
         #expect(!reaches(SIMD3(100, 0, 64), Self.ground()))
         #expect(reaches(.zero, Self.ground()))
@@ -122,7 +122,10 @@ struct NavigationOffMeshTests {
         let goal = SIMD3<Float>(500, 0, 0)
         #expect(try Self.path(from: .zero, to: goal, in: bare)?.waypoints == [.zero, goal])
         #expect(try Self.path(from: .zero, to: SIMD3(512, 0, 0), in: bare) == nil)
-        #expect(try Self.path(from: .zero, to: goal, in: bare, configure: { $0.isCombat = true }) == nil)
+        let fighter = try Self.path(
+            from: .zero, to: goal, in: bare, configure: { $0.isCombat = true }
+        )
+        #expect(fighter == nil)
     }
 
     /// A fighter off the triangles tries the direct walk up to 1,024 units first.

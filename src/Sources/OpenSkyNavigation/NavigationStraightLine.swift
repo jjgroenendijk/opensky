@@ -106,6 +106,30 @@ nonisolated extension RuntimeNavigationGraph {
         return nil
     }
 
+    /// Walks straight from `start` toward `end`: the point at navmesh height where the walk
+    /// stops, and whether that is the end. Nil when no navmesh is under `start`.
+    public func clearLine(
+        from start: SIMD3<Float>, to end: SIMD3<Float>
+    ) -> (end: SIMD3<Float>, isClear: Bool)? {
+        guard var here = triangle(holding: start) else { return nil }
+        let origin = SIMD2(start.x, start.y)
+        let goal = SIMD2(end.x, end.y)
+        var reached = start
+        for _ in 0 ... NavigationStraightLine.triangleLimit {
+            guard let triangle = triangle(here) else { break }
+            if triangle.vertices.holds(goal) {
+                return (NavigationGeometry.closestPoint(on: triangle, to: end), true)
+            }
+            guard let exit = triangle.vertices.exit(from: origin, toward: goal - origin) else {
+                break
+            }
+            reached = exit.point
+            guard let step = step(from: here, across: exit.side) else { break }
+            here = step.node
+        }
+        return (reached, false)
+    }
+
     /// The step across a side, unless no line may cross there.
     private func step(from node: NavigationTriangleID, across side: Int) -> NavigationLineStep? {
         guard let mesh = mesh(containing: node), let triangle = mesh.triangle(node.triangle) else {

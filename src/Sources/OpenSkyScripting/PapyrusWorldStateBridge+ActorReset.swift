@@ -25,6 +25,21 @@ extension PapyrusWorldStateBridge {
 }
 
 extension PapyrusWorldStateBridge {
+    /// Fades a loaded actor out over `seconds`, runs `finish`, and fades it in again. False,
+    /// without the call of `finish`, for an actor that is not loaded.
+    public func fadeBodyOut(
+        _ key: ReferenceKey, seconds: Float, finish: @escaping () -> Void
+    ) -> Bool {
+        natives.actor.fadeOutBody?(key, seconds, finish) ?? false
+    }
+
+    /// Drops the `finish` of an actor that fades out, and fades it in again.
+    public func fadeBodyBackIn(_ key: ReferenceKey) {
+        natives.actor.fadeBodyBackIn?(key)
+    }
+}
+
+extension PapyrusWorldStateBridge {
     /// `GetDeadCount` counts the dead, so a resurrection itself takes one death away. Only a
     /// Unique base loses one death, also when the actor lived; any other base loses none
     /// (docs/skyrim/world/cell-reset.md).
@@ -48,7 +63,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     /// that goes to a target fades out first, and the script does not wait for it.
     func resetActor(_ key: ReferenceKey, to target: ReferenceKey?) {
         if let target, isDead(key) {
-            let fades = bridge.natives.actor.fadeOutBody?(key) { [weak bridge] in
+            let fades = bridge.natives.actor.fadeOutBody?(key, BodyFades.seconds) { [weak bridge] in
                 bridge?.actorValues.resetNow(key, to: target)
             }
             if fades == true {

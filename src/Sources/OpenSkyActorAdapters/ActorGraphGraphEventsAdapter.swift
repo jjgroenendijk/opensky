@@ -1,3 +1,4 @@
+import Foundation
 import OpenSkyActorPresentation
 import OpenSkyAIPackages
 public import OpenSkyAudio
@@ -44,6 +45,9 @@ public struct ActorGraphGraphEventsAdapter {
 }
 
 extension ActorGraphGraphEventsAdapter {
+    /// The moment of the activate action that uses the door.
+    private static let activationDone = "ActivationDone"
+
     public func actorGraphFired(_ name: String, from actor: ReferenceKey) {
         game.gameSession?.animationEvents?.handle(name, from: actor)
         game.dragonFlight.handle(name, from: actor)
@@ -52,6 +56,9 @@ extension ActorGraphGraphEventsAdapter {
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
         game.combat.loop?.hearGraphEvent(name, from: actor)
         voice?.hearNPCGraphEvent(name, from: actor)
+        if name.caseInsensitiveCompare(Self.activationDone) == .orderedSame {
+            game.streamer.actors.noteActivationDone(actor)
+        }
         guard
             let feet = game.actorWorld.combatActor(key: actor)?.feet,
             let footsteps = game.gameSession?.footstepDirector

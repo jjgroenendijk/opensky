@@ -288,6 +288,27 @@ struct NavigationRuntimeTests {
     }
 }
 
+extension NavigationRuntimeTests {
+    /// A straight walk stops where the navmesh ends.
+    @Test
+    func aClearLineEndsAtItsGoalOrAtTheEdge() throws {
+        var graph = RuntimeNavigationGraph()
+        let house = CellSceneLocation.interior(FormID(1))
+        try graph.setCell(house, scene: NavigationRuntimeFixture.scene(
+            location: house, navmeshes: [Self.doorMesh(id: 0x100, offset: 0, door: 0xA00)],
+            doors: []
+        ))
+        let start = SIMD3<Float>(1, 1, 0)
+        let clear = try #require(graph.clearLine(from: start, to: SIMD3(1.5, 1, 0)))
+        #expect(clear.isClear)
+        #expect(clear.end == SIMD3(1.5, 1, 0))
+        let blocked = try #require(graph.clearLine(from: start, to: SIMD3(-50, 1, 0)))
+        #expect(!blocked.isClear)
+        #expect(abs(blocked.end.x) < 0.01)
+        #expect(graph.clearLine(from: SIMD3(-50, 1, 0), to: start) == nil)
+    }
+}
+
 private struct NavigationCrossCellFixture {
     let firstLocation: CellSceneLocation
     let firstScene: CellScene

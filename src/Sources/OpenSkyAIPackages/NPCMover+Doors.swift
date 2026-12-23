@@ -74,6 +74,7 @@ extension NPCMover {
     /// True for a walker on a path over the ground that does not wait for a door already.
     var looksForDoors: Bool {
         state == .moving && !followsStaticPath && hop == nil && awaitedDoor == nil
+            && !isAtLoadDoor
     }
 
     /// The box ahead: at the braking distance plus half the actor's length, but not past the
@@ -125,16 +126,16 @@ extension NPCMover {
         return nil
     }
 
-    /// The step of a walker that stands while the door it used opens, or nil when it may go.
+    /// The step of a walker that waits for a door: one that opens in its way, or a load door
+    /// whose trip is not over. Nil when it may go.
     /// It keeps its facing and slows down as its race does.
     mutating func doorWaitStep(
         frameTime: Float, world: NPCMovementWorld
     ) -> NPCMoverStepPlan? {
-        guard let door = awaitedDoor else { return nil }
-        guard world.doors?.phase(door) == .opening else {
+        if let door = awaitedDoor, world.doors?.phase(door) != .opening {
             awaitedDoor = nil
-            return nil
         }
+        guard awaitedDoor != nil || isAtLoadDoor else { return nil }
         guard let ramp = currentRamp else {
             raceRamp.speed = 0
             return NPCMoverStepPlan(speed: 0, gait: gait, yaw: yaw)
