@@ -34,6 +34,11 @@ struct HeadTrackingINITests {
         #expect(read.pathLookMinimum == 64 && read.pathLookMaximum == 256)
     }
 
+    @Test func aHugeCountIsHeldToWhatTheGameCanStore() {
+        let read = settings("[HeadTracking]\niUpdateActorsPerFrame=1e20")
+        #expect(read.checksPerFrame >= Int(Int32.max))
+    }
+
     @Test func theSocialPassTakesItsChecksFromTheINI() {
         var ini = HeadTrackingINI()
         ini.checksPerFrame = 3
