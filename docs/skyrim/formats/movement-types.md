@@ -58,9 +58,9 @@ speed multiplier setting has no effect: only code that nothing calls reads it.
 - The eight linear speeds are multiplied by the actor's scale (the reference scale times the
   `NPC_` height), then by SpeedMult (actor value 30) / 100. A SpeedMult of 0 counts as 100.
 - The rotations are not scaled.
-- An over-encumbered actor, whose inventory weight is above its carry weight after the carry
-  weight entry point, runs at its walk speeds: each run speed takes its walk value, and rotate in
-  place run takes rotate in place walk.
+- An over-encumbered player, whose inventory weight is above the carry weight after the carry weight
+  entry point, runs at the walk speeds: each run speed takes its walk value, and rotate in place run
+  takes rotate in place walk. An NPC is never over-encumbered.
 - Otherwise each run speed is `max(walk, run * f)`, with
   `f = 1 - effect * (min(w, fMoveWeightMax) + fMoveWeightMin) / (fMoveWeightMax - fMoveWeightMin)`.
   `effect` is `fMoveEncumEffect` (0.3) with a weapon drawn, else `fMoveEncumEffectNoWeapon`
