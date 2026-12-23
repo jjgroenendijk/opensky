@@ -192,7 +192,9 @@ extension CellStreamer.RuntimeStateSteps {
         streamer.interiorRebuildInFlight = true
         streamer.doorState.doorTransitionWait = 0
         streamer.doorState.abandonedDoors.remove(door)
-        streamer.runner.enqueueDoorTransition(from: door, state: streamer.stateSource())
+        streamer.runner.enqueueDoorTransition(
+            from: door, state: streamer.transitions.transitionState()
+        )
     }
 
     // MARK: - Inspection (tests + streaming verification)

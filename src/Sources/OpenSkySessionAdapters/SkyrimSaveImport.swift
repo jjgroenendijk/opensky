@@ -22,6 +22,7 @@ public protocol SkyrimSaveImportHost: AnyObject, SendableMetatype {
     var mapMenu: any MapMenuPort { get }
     var menuWorld: any MenuWorldPort { get }
     var runtimeStateWorld: any RuntimeStateWorldPort { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 @MainActor
@@ -82,7 +83,9 @@ public enum SkyrimSaveImport {
         try await game.runtimeStateWorld.writeImported(result.contents, slot: written)
         try await game.runtimeStateWorld.loadSession(slot: written)
         if let target = result.placement.flatMap(teleportTarget) {
-            game.mapMenu.gameLoaded(indoors: result.placement?.isInterior == true)
+            let indoors = result.placement?.isInterior == true
+            game.mapMenu.gameLoaded(indoors: indoors)
+            game.streamer.gameLoaded(indoors: indoors)
             game.menuWorld.teleportPlayer(target, openingRaceMenu: false)
         }
         game.hud.showNotification("Imported \(url.lastPathComponent): \(result.report.summary)")

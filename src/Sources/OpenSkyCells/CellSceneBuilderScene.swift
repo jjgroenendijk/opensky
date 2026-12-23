@@ -78,10 +78,9 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         let terrain = owner.terrainBuilder.buildTerrain(found: found, worldspace: worldspace)
         let water = owner.waterBuilder.buildWater(found: found, worldspace: worldspace)
         let template = worldspace?.details.interiorLighting
-        let mode = CellSkyMode.exterior(in: CellSkyMode.WorldSky(
-            hasLightingTemplate: template != nil,
-            hidesSky: worldspace?.flags.contains(.noSky) == true
-        ))
+        let mode = CellSkyMode.exterior(
+            in: worldspace.map(CellSkyMode.WorldSky.init(of:)) ?? CellSkyMode.WorldSky()
+        )
         let drawsSky = template == nil
             ? worldspace
             .map { $0.drawsSky(in: owner.waterBuilder.worldspaceIndexBuildingIfNeeded()) }

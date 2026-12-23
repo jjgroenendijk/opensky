@@ -106,6 +106,7 @@ public final class CellStreamer {
     var hasSeededCamera = false
     /// The camera position of the last update; far NPC work runs less often.
     var viewerPosition: SIMD3<Float>?
+    var outdoors = OutdoorWorldspace()
     /// The way the camera looked at the last update, from its interaction ray.
     private(set) var viewerForward: SIMD3<Float>?
     /// While held, nothing loads: the main menu shows before the player picks a start.
@@ -575,24 +576,10 @@ extension CellStreamer.FrameUpdate {
             }
             owner.requests.append(contentsOf: owner.coverage.requestsNearestFirst(actions.requests))
         }
-        return changed
-    }
-}
-
-extension CellStreamer {
-    /// The cells whose scripts wait to attach, oldest first.
-    struct AttachmentQueue {
-        var cells: [CellAttachment] = []
-    }
-
-    /// Where each actor of the interior stands; nil outside an interior.
-    struct InteriorPlacements {
-        let byKey: [ReferenceKey: ResidentActorPlacement]?
-
-        init(scene: CellScene?) {
-            byKey = scene.map {
-                ResidentActorPlacement.index([(location: $0.location, references: $0.references)])
-            }
+        // The player is outdoors in this worldspace once the cell under it is loaded.
+        if owner.composition.cells[owner.grid.center] != nil {
+            owner.outdoors.note(owner.worldspaceEditorID)
         }
+        return changed
     }
 }

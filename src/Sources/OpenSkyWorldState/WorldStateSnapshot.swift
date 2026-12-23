@@ -47,6 +47,9 @@ nonisolated public struct WorldStateSnapshot: Equatable, Sendable {
     /// The store's journal sequence at snapshot time, monotonic per session. A cell
     /// built from this snapshot keeps it, so the streamer can tell when it is stale.
     public let sequence: UInt64
+    /// The editor ID of the worldspace the player was last outdoors in, for the sky of an
+    /// interior build. The streamer sets it; the store does not hold it, and equality skips it.
+    public var lastOutdoorWorldspace: String?
 
     public static let empty = WorldStateSnapshot(entries: [], nextGeneratedSequence: 1, sequence: 0)
 
