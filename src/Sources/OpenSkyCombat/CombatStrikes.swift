@@ -18,15 +18,7 @@ extension CombatShared {
         func strike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
             var strike = WeaponStrike()
             let attack = shared.perks.attackSubjects(blow, on: target)
-            if
-                blow.attacker == .player,
-                let index = SkillUseAction.weaponHit(blow.handType).skillIndex,
-                let skill = shared.world.actorValues(of: .player)?(index)
-            {
-                strike.skillMultiplier = WeaponStrikeRules.playerSkillMultiplier(
-                    skill: skill, settings: shared.weaponDamage
-                )
-            }
+            strike.skillMultiplier = skillMultiplier(of: blow.attacker, with: blow.handType)
             if isSneakAttack(by: blow.attacker, on: target) {
                 let family = WeaponStrikeRules.sneakMultiplier(
                     handType: blow.handType, settings: shared.weaponDamage
@@ -63,6 +55,19 @@ extension CombatShared {
             }
             shared.perks.applyPerkTerms(to: &strike, blow: blow, on: target)
             return strike
+        }
+
+        /// What the weapon skill of `key` makes of its damage. 1 without a skill.
+        func skillMultiplier(of key: ReferenceKey, with handType: CombatHandType) -> Float {
+            guard
+                let index = SkillUseAction.weaponHit(handType).skillIndex,
+                let skill = shared.world.actorValues(of: key)?(index)
+            else { return 1 }
+            return key == .player
+                ? WeaponStrikeRules.playerSkillMultiplier(
+                    skill: skill, settings: shared.weaponDamage
+                )
+                : WeaponStrikeRules.npcSkillMultiplier(skill: skill, settings: shared.weaponDamage)
         }
 
         /// A sneak attack the player landed: Sneak experience and the HUD notice.

@@ -51,6 +51,16 @@ struct CombatLoopWorldPartStrengthTests {
         #expect(factors.scaling.isFinite && factors.base.isFinite)
     }
 
+    @Test func theWeaponSkillOfAnNPCRaisesItsWeaponFigure() throws {
+        let world = FakeCoordinatorWorld()
+        world.equipped[Self.foe] = [(item: FormID(0x800), temperLevel: 0)]
+        world.healths[Self.foe] = (current: 40, maximum: 50)
+        let oneHanded = try #require(ActorValueIdentity.index(named: "One-Handed"))
+        world.values[Self.foe] = [oneHanded: 100]
+        let part = try Self.coordinator(world).loopWorld
+        #expect(part.combatStrengthFacts(of: Self.foe)?.attackFigures == [21])
+    }
+
     @Test func anActorWithoutHealthHasNoStrength() throws {
         let part = try Self.coordinator(FakeCoordinatorWorld()).loopWorld
         #expect(part.combatStrengthFacts(of: Self.foe) == nil)

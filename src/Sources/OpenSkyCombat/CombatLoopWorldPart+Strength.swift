@@ -54,18 +54,11 @@ extension CombatLoopWorldPart {
         }
 
         private func weaponFigure(_ weapon: MeleeWeaponProfile, of key: ReferenceKey) -> Float {
-            var skill: Float = 1
-            if
-                key == .player,
-                let index = SkillUseAction.weaponHit(weapon.handType).skillIndex,
-                let value = owner.shared.world.actorValues(of: .player)?(index)
-            {
-                skill = WeaponStrikeRules.playerSkillMultiplier(
-                    skill: value, settings: owner.shared.weaponDamage
-                )
-            }
-            return CombatStrength.weaponFigure(
-                damage: weapon.damage, skillMultiplier: skill, speed: weapon.speed,
+            CombatStrength.weaponFigure(
+                damage: weapon.damage,
+                skillMultiplier: owner.shared.strikes
+                    .skillMultiplier(of: key, with: weapon.handType),
+                speed: weapon.speed,
                 ranged: weapon.handType == .bow || weapon.handType == .crossbow
             )
         }

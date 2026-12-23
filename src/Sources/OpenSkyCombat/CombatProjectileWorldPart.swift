@@ -207,7 +207,7 @@ extension CombatProjectileWorldPart {
         ) -> Bool {
             guard !owner.shared.perks.deflectsArrow(target) else { return false }
             let damage = owner.shared.damage
-            guard shooter == owner.projectileShooter.key else {
+            guard let weapon = shotWeapon(of: shooter) else {
                 return damage.applyHealthDamage(
                     amount,
                     to: target,
@@ -216,11 +216,8 @@ extension CombatProjectileWorldPart {
                     at: point
                 )
             }
-            let weapon = owner.shared.gear.playerWeapon()
             let blow = CombatBlow(
-                attacker: shooter, weapon: weapon?.formID,
-                handType: CombatHandType(weapon: weapon?.animationType) == .crossbow
-                    ? .crossbow : .bow,
+                attacker: shooter, weapon: weapon.item, handType: weapon.handType,
                 baseDamage: amount
             )
             let strikes = owner.shared.strikes
@@ -230,12 +227,33 @@ extension CombatProjectileWorldPart {
             strikes.reportCriticalStrike(strike, blow: blow, on: target)
             let landed = damage.applyHealthDamage(
                 strike.damage(base: amount), to: target, attacker: shooter, kind: .ranged,
-                weapon: weapon?.formID, at: point
+                weapon: weapon.item, at: point
             )
             if landed {
                 owner.shared.perks.applyPerkHitSpell(blow, on: target)
             }
             return landed
+        }
+
+        /// The bow or crossbow behind a shot. Nil for a shooter that holds none, such as a trap,
+        /// whose arrow lands with its own damage. The player's shot always counts as a bow's.
+        private func shotWeapon(
+            of shooter: ReferenceKey
+        ) -> (item: FormID?, handType: CombatHandType)? {
+            if shooter == owner.projectileShooter.key {
+                let weapon = owner.shared.gear.playerWeapon()
+                let isCrossbow = CombatHandType(weapon: weapon?.animationType) == .crossbow
+                return (weapon?.formID, isCrossbow ? .crossbow : .bow)
+            }
+            guard let items = owner.shared.items else { return nil }
+            for worn in owner.shared.world.gearReads.equippedItems(of: shooter) {
+                let handType = items.weapon(worn.item)
+                    .map { CombatHandType(weapon: $0.animationType) }
+                if let handType, handType == .bow || handType == .crossbow {
+                    return (worn.item, handType)
+                }
+            }
+            return nil
         }
     }
 }

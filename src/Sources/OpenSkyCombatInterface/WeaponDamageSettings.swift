@@ -8,6 +8,9 @@ public import OpenSkyGameData
 nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     /// `fDamagePCSkillMax`: the player's damage factor at skill 100.
     public var playerSkillMax: Float = 1.5
+    /// `fDamageSkillMin` and `fDamageSkillMax`: an NPC's damage factor at skill 0 and 100.
+    public var npcSkillMin: Float = 1
+    public var npcSkillMax: Float = 3
     /// `fCombatSneak*Mult`, by weapon family.
     public var sneakOneHandedSword: Float = 3
     public var sneakOneHandedAxe: Float = 3
@@ -73,6 +76,8 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     ) -> Self {
         var settings = vanilla
         store.read("fDamagePCSkillMax", into: &settings, \.playerSkillMax)
+        store.read("fDamageSkillMin", into: &settings, \.npcSkillMin)
+        store.read("fDamageSkillMax", into: &settings, \.npcSkillMax)
         store.read("fCombatSneak1HSwordMult", into: &settings, \.sneakOneHandedSword)
         store.read("fCombatSneak1HAxeMult", into: &settings, \.sneakOneHandedAxe)
         store.read("fCombatSneak1HMaceMult", into: &settings, \.sneakOneHandedMace)
