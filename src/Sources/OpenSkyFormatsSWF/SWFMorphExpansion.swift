@@ -1,7 +1,7 @@
-// Only timeline placements set a ratio, so each ratio a morph shape is shown at is
-// known once the movie is decoded. Each one becomes a plain shape character with a
-// free id, and its placements point at that id, so the rest of the engine draws
-// shapes alone. See docs/skyrim/formats/swf-shapes.md#morph-shapes.
+// Only timeline placements set a ratio, and a button record shows the start form, so each
+// ratio a morph shape is shown at is known once the movie is decoded. Each one becomes a
+// plain shape character with a free id, and its placements point at that id, so the rest
+// of the engine draws shapes alone. See docs/skyrim/formats/swf-shapes.md#morph-shapes.
 
 import Foundation
 
@@ -23,8 +23,8 @@ nonisolated struct SWFMorphExpansion {
         self.taken = taken.union(morphs.keys)
     }
 
-    /// The movie's characters with every sprite's placements rewritten and the new
-    /// shapes added, plus the rewritten main timeline.
+    /// The movie's characters with every sprite's and button's placements rewritten and the
+    /// new shapes added, plus the rewritten main timeline.
     static func expand(
         morphs: [UInt16: SWFMorphShapeDefinition],
         characters: [UInt16: SWFCharacter],
@@ -37,20 +37,41 @@ nonisolated struct SWFMorphExpansion {
         )
         var result = characters
         for (id, character) in characters {
-            guard case let .sprite(sprite) = character else { continue }
-            var rewritten = SWFSprite(
-                characterId: sprite.characterId,
-                frameCount: sprite.frameCount,
-                timeline: expansion.rewrite(sprite.timeline)
-            )
-            rewritten.scalingGrid = sprite.scalingGrid
-            result[id] = .sprite(rewritten)
+            switch character {
+            case let .sprite(sprite):
+                var rewritten = SWFSprite(
+                    characterId: sprite.characterId,
+                    frameCount: sprite.frameCount,
+                    timeline: expansion.rewrite(sprite.timeline)
+                )
+                rewritten.scalingGrid = sprite.scalingGrid
+                result[id] = .sprite(rewritten)
+            case let .button(button):
+                result[id] = .button(expansion.rewrite(button))
+            default:
+                continue
+            }
         }
         let main = expansion.rewrite(timeline)
         for (id, shape) in expansion.shapes {
             result[id] = .shape(shape)
         }
         return (result, main)
+    }
+
+    /// A BUTTONRECORD has no ratio field, so a morph it places shows its start form.
+    private mutating func rewrite(_ button: SWFButton) -> SWFButton {
+        SWFButton(
+            characterId: button.characterId, trackAsMenu: button.trackAsMenu,
+            records: button.records.map { record in
+                guard let id = shapeId(morph: record.characterId, ratio: 0) else { return record }
+                return SWFButtonRecord(
+                    states: record.states, characterId: id, depth: record.depth,
+                    matrix: record.matrix, colorTransform: record.colorTransform
+                )
+            },
+            conditions: button.conditions
+        )
     }
 
     /// Follows which character holds each depth, in tag order, and gives each

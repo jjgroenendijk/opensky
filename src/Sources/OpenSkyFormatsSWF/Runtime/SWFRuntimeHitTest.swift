@@ -1,6 +1,6 @@
 // Pointer hit testing: walks paint order in reverse, respecting `_visible`,
-// the matrix chain, and clip layers. A shape is hit on its triangles and a clip
-// through what it holds, as Flash routes the mouse; text and buttons use their box.
+// the matrix chain, and clip layers. A shape is hit on its triangles, a clip through
+// what it holds, a button on its HitTest area, and text on its box.
 
 import Foundation
 import simd
@@ -144,8 +144,9 @@ nonisolated extension SWFMovieRuntime {
             guard hit else {
                 return false
             }
-            // A clip draws nothing itself; what it holds was tested above.
-            if topmost == nil, !child.isClip {
+            // A clip draws nothing itself; what it holds was tested above. A button's area
+            // need not be drawn, so the button then stands for it.
+            if topmost == nil, !child.isClip || child.isButton {
                 topmost = child
             }
             if target == nil, runtime.isMouseEnabled(child) {

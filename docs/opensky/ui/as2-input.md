@@ -97,8 +97,9 @@ handler. Flash sends a mouse event to a clip only when it can handle one, and CL
 in `configUI`.
 
 A shape is hit on its fill and stroke triangles, the ones the renderer draws, so a point in the
-empty corner of an L-shaped clip misses it. A clip is hit where any visible child is hit. Text
-fields, static text, and buttons use their bounding box. A mask still cuts by its bounding box.
+empty corner of an L-shaped clip misses it. A clip is hit where any visible child is hit. A button
+is hit on the shapes of its `HitTest` records, whatever it draws. Text fields and static text use
+their bounding box. A mask still cuts by its bounding box.
 
 `MovieClip.hitTest(x, y, true)` tests the shapes the same way, with `x` and `y` in stage pixels.
 `hitTest(x, y)` and `hitTest(clip)` keep the bounding box, as in Flash.
