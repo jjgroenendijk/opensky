@@ -120,6 +120,12 @@ nonisolated enum WeaponStrikeRules: Sendable {
         1 + (settings.playerSkillMax - 1) * clampedSkill(skill) / 100
     }
 
+    /// An NPC's damage factor for `skill`: `fDamageSkillMin` at 0, `fDamageSkillMax` at 100.
+    static func npcSkillMultiplier(skill: Float, settings: WeaponDamageSettings) -> Float {
+        settings.npcSkillMin
+            + (settings.npcSkillMax - settings.npcSkillMin) * clampedSkill(skill) / 100
+    }
+
     /// The sneak-attack factor of a weapon family, before perks. A bow has no
     /// setting and stays at 2 (UESP "Skyrim:Sneak").
     static func sneakMultiplier(

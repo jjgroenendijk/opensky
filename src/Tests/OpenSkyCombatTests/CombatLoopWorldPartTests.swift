@@ -71,9 +71,10 @@ struct CombatLoopWorldPartTests {
         #expect(coordinator.loopWorld.combatLeftWeapon(of: Self.foe)?.damage == 7)
     }
 
-    /// An NPC fights with its first equipped weapon; a bow makes it an archer.
-    @Test func anNPCSwingsItsEquippedWeapon() throws {
-        let world = FakeCoordinatorWorld()
+    /// A coordinator whose items hold a hunting bow, `0x800`.
+    private static func archerCoordinator(
+        _ world: FakeCoordinatorWorld
+    ) throws -> CombatCoordinator {
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("HuntingBow"))
         fields += ESMFixture.field(
             "DATA", InventoryFixture.weaponData(value: 50, weight: 7, damage: 7)
@@ -83,10 +84,34 @@ struct CombatLoopWorldPartTests {
         ))
         let bow = ESMFixture.record("WEAP", formID: 0x800, data: fields)
         let items = try ItemDefinitionStore(file: SpellStoreFixture.plugin(records: [bow]))
-        let coordinator = CombatCoordinator(
+        return CombatCoordinator(
             world: world,
             data: CombatSessionData(combat: .synthetic, archery: .synthetic, items: items)
         )
+    }
+
+    /// The arrow of an NPC counts its Archery skill and the armour of its target; an arrow
+    /// from a shooter with no bow, such as a trap, keeps its damage.
+    @Test func anNPCsArrowCountsItsSkillAndTheArmourItHits() throws {
+        let world = FakeCoordinatorWorld()
+        let part = try Self.archerCoordinator(world).projectileWorld
+        let archery = try #require(ActorValueIdentity.index(named: "Archery"))
+        let resist = try #require(ActorValueIdentity.index(named: "Damage Resist"))
+        world.values[Self.foe] = [archery: 50]
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        world.equipped[Self.foe] = [(item: FormID(0x800), temperLevel: 0)]
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        world.values[.player] = [resist: 100]
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: nil))
+        let amounts = world.damage.map(\.amount)
+        #expect(amounts.prefix(2) == [10, 20])
+        #expect(abs(amounts[2] - 20 * 0.88) < 0.001)
+    }
+
+    /// An NPC fights with its first equipped weapon; a bow makes it an archer.
+    @Test func anNPCSwingsItsEquippedWeapon() throws {
+        let world = FakeCoordinatorWorld()
+        let coordinator = try Self.archerCoordinator(world)
         world.equipped[Self.foe] = [
             (item: FormID(0x900), temperLevel: 0),
             (item: FormID(0x800), temperLevel: 0)

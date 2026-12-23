@@ -169,7 +169,7 @@ struct CombatCoordinatorTests {
         #expect(world.skillUses.count == 2)
     }
 
-    @Test func thePlayersWeaponSkillScalesTheStrike() throws {
+    @Test func theWeaponSkillOfTheAttackerScalesTheStrike() throws {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)
         world.detects[Self.guardKey] = [.player]
@@ -185,7 +185,7 @@ struct CombatCoordinatorTests {
             CombatBlow(attacker: Self.guardKey, handType: .battleaxe),
             on: .player
         )
-        .skillMultiplier == 1)
+        .skillMultiplier == 3)
     }
 
     @Test func aBlockCostsAQuarterOfTheIncomingBlow() {

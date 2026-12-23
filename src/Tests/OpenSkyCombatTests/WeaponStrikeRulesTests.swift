@@ -19,6 +19,12 @@ struct WeaponStrikeRulesTests {
         #expect(WeaponStrikeRules.playerSkillMultiplier(skill: 100, settings: settings) == 1.5)
     }
 
+    @Test func anNPCsSkillTriplesTheDamageAtOneHundred() {
+        #expect(WeaponStrikeRules.npcSkillMultiplier(skill: 0, settings: settings) == 1)
+        #expect(WeaponStrikeRules.npcSkillMultiplier(skill: 50, settings: settings) == 2)
+        #expect(WeaponStrikeRules.npcSkillMultiplier(skill: 100, settings: settings) == 3)
+    }
+
     /// A weapon resist stops the target's value of it as a percent, capped at 100.
     @Test func weaponResistStopsTheTargetsValueAsAPercent() {
         #expect(WeaponStrikeRules.weaponResistFraction(targetValue: 25) == 0.25)
@@ -85,6 +91,8 @@ struct WeaponStrikeRulesTests {
     @Test func settingsComeFromTheLoadOrder() throws {
         let store = try GameSettingFixture.store([
             "fDamagePCSkillMax": .float(2),
+            "fDamageSkillMin": .float(2),
+            "fDamageSkillMax": .float(4),
             "fCombatSneak1HDaggerMult": .float(5),
             "fMaxArmorRating": .float(90),
             "fArmorRatingPCMax": .float(2)
@@ -92,6 +100,7 @@ struct WeaponStrikeRulesTests {
         let resolved = WeaponDamageSettings.resolve(store: store)
         #expect(resolved.criticalNotice(target: "Bandit") == "Critical Strike on Bandit")
         #expect(resolved.playerSkillMax == 2)
+        #expect(WeaponStrikeRules.npcSkillMultiplier(skill: 50, settings: resolved) == 3)
         #expect(resolved.sneakDagger == 5)
         #expect(resolved.maxArmorRating == 90)
         #expect(resolved.armorRatingPlayerMax == 2)
