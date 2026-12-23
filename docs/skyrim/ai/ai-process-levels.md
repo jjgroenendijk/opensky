@@ -176,8 +176,9 @@ it happens only when the actor's own cell is not loaded.
 
 Wait and Patrol count the real seconds since the actor's last update: the game hours passed, plus 24
 when that is below 0, × 3600 / `TimeScale`. A Patrol takes the time left over into its next markers
-in the same update. The other cheap versions have no timers. One update can complete up to 20 steps
-of the tree.
+in the same update. The other cheap versions have no timers. As at the High level, the next step of
+a Sequence starts in the next update, and only a Find lets the tree go on at once
+([procedure tree](package-schedules.md#procedure-tree)).
 
 Example: at `TimeScale` 20 a Low actor updates every 2.7 s. A Wait of 10 s ends on its fourth
 update, after 10.8 s.
