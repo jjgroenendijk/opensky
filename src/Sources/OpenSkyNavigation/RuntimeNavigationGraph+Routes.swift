@@ -29,7 +29,7 @@ nonisolated struct NavigationSearchGoal {
 nonisolated struct NavigationUnloadedRoute {
     let routes: NavmeshRouteMap
     /// The loaded navmeshes the route starts on.
-    let loaded: Set<FormID>
+    let loaded: [NavigationRouteStep]
     /// Where the triangle search ends: the point of the last loaded navmesh nearest the
     /// next one, or the door that leads to it.
     let exit: NavigationProjection
@@ -75,27 +75,28 @@ nonisolated extension RuntimeNavigationGraph {
         navmeshes[navmesh.rawValue] != nil
     }
 
-    /// The navmeshes pass 1 may enter. Nil when no route joins the two ends, and then only
-    /// pass 2 runs.
-    func firstPassNavmeshes(
+    /// The route over whole navmeshes between two loaded ends. Nil without one, and then only
+    /// pass 2 of the triangle search runs.
+    func route(
         between ends: NavigationProjectedEndpoints, query: NavigationPathQuery
-    ) -> Set<FormID>? {
-        guard
-            let routes,
-            let steps = routes.route(
-                from: NavigationRouteEnd(
-                    navmesh: ends.start.triangle.navmesh,
-                    point: ends.start.position
-                ),
-                to: NavigationRouteEnd(
-                    navmesh: ends.target.triangle.navmesh,
-                    point: ends.target.position
-                ),
-                refused: query.doors.refused
-            )
-        else { return nil }
+    ) -> [NavigationRouteStep]? {
+        routes?.route(
+            from: NavigationRouteEnd(
+                navmesh: ends.start.triangle.navmesh, point: ends.start.position
+            ),
+            to: NavigationRouteEnd(
+                navmesh: ends.target.triangle.navmesh, point: ends.target.position
+            ),
+            doorCost: query.routeDoorCost
+        )
+    }
+
+    /// The navmeshes pass 1 may enter: the loaded ones of `steps`.
+    func firstPassNavmeshes(
+        of steps: [NavigationRouteStep], between ends: NavigationProjectedEndpoints
+    ) -> Set<FormID> {
         var allowed = Set(steps.map(\.navmesh).filter(isLoaded))
-        if allowed.count <= Self.smallRouteCount {
+        if let routes, allowed.count <= Self.smallRouteCount {
             for end in [ends.start.triangle.navmesh, ends.target.triangle.navmesh] {
                 allowed.formUnion(loadedNavmeshes(round: end, routes: routes))
             }
@@ -136,7 +137,7 @@ nonisolated extension RuntimeNavigationGraph {
             let steps = routes.route(
                 from: NavigationRouteEnd(navmesh: start.triangle.navmesh, point: start.position),
                 to: NavigationRouteEnd(navmesh: goal, point: query.target),
-                refused: query.doors.refused
+                doorCost: query.routeDoorCost
             )
         else { return nil }
         let loadedCount = steps.prefix { isLoaded($0.navmesh) }.count
@@ -150,7 +151,7 @@ nonisolated extension RuntimeNavigationGraph {
             )
         else { return nil }
         return NavigationUnloadedRoute(
-            routes: routes, loaded: Set(steps[..<loadedCount].map(\.navmesh)), exit: exit,
+            routes: routes, loaded: Array(steps[..<loadedCount]), exit: exit,
             stretch: Array(steps[loadedCount...])
         )
     }
@@ -176,25 +177,9 @@ nonisolated extension RuntimeNavigationGraph {
     }
 }
 
-nonisolated extension RuntimeNavigationGraph.Pathfinder {
-    /// The triangle search runs to the end of the loaded stretch. Only the last leg of a
-    /// route may end in a partial path, so this one may not.
-    static func pathToUnloadedGoal(
-        from start: NavigationProjection,
-        query: NavigationPathQuery,
-        graph: RuntimeNavigationGraph,
-        scratch: inout NavigationQueryScratch
-    ) -> NavigationPathResult? {
-        guard let route = graph.unloadedRoute(from: start, query: query) else { return nil }
-        var leg = query
-        leg.target = route.exit.position
-        leg.goalRadius = -.infinity
-        let result = search(
-            NavigationProjectedEndpoints(start: start, target: route.exit),
-            NavigationSearchGoal(query: leg, navmeshes: route.loaded),
-            graph: graph, scratch: &scratch
-        )
-        guard case let .path(path) = result else { return result }
-        return .path(route.extend(path, to: query.target))
+nonisolated extension NavigationPathQuery {
+    /// What a load door adds to a route; nil for a door the walker may not use.
+    func routeDoorCost(_ door: FormID) -> Float? {
+        opensDoors && !doors.refused.contains(door) ? 0 : nil
     }
 }

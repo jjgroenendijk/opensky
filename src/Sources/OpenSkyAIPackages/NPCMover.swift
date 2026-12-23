@@ -70,6 +70,7 @@ public struct NPCMover {
     var requestStart: SIMD3<Float>
     /// How near to the goal counts as there.
     let goalRadius: Float
+    let asksFacing: Bool
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -83,6 +84,10 @@ public struct NPCMover {
     var movementSpeeds = ActorMovementSpeeds()
     /// Half the x and y sizes of the actor's box, scaled.
     let halfSize: SIMD2<Float>?
+    /// The height of the actor's box, scaled.
+    let boxHeight: Float
+    /// The door the walker used and waits for.
+    var awaitedDoor: FormID?
     /// The other actors near this one for the step in progress.
     private(set) var neighbours: [NPCNeighbour] = []
     /// The jump across a ledge link in progress.
@@ -129,12 +134,14 @@ public struct NPCMover {
         requestedGoal = start.goal ?? start.path.target
         requestStart = start.placement.position
         goalRadius = start.goalRadius
+        asksFacing = start.asksFacing
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
         longBody = start.longBody
         heightScale = start.heightScale
         halfSize = start.halfSize
+        boxHeight = start.boxHeight
         isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
@@ -157,7 +164,8 @@ public struct NPCMover {
     public mutating func advance(
         by frameTime: Float,
         world: NPCMovementWorld,
-        neighbours: [NPCNeighbour] = []
+        neighbours: [NPCNeighbour] = [],
+        testsDoorBox: Bool = false
     ) -> NPCMoverAdvanceOutcome {
         self.neighbours = neighbours
         defer { self.neighbours = [] }
@@ -202,47 +210,18 @@ public struct NPCMover {
         }
         updateTilt(frameTime: frameTime, world: world)
         emissions.landing = controller.takeLanding()
-        emissions.drive = WalkReads(owner: self).walkingDrive()
+        emissions.drive = awaitedDoor != nil && step.speed == 0
+            ? WalkReads(owner: self).stillDrive() : WalkReads(owner: self).walkingDrive()
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
-        judgePath(walked: walked, frameTime: frameTime, world: world, emissions: &emissions)
+        judgePath(
+            after: (walked, testsDoorBox), frameTime: frameTime, world: world,
+            emissions: &emissions
+        )
         return NPCMoverAdvanceOutcome(
             emissions: emissions,
             isFinished: state == .arrived || state == .gaveUp
         )
-    }
-
-    /// Ends the path, leaves it, or minds what blocks it, after this frame's step.
-    private mutating func judgePath(
-        walked: Bool, frameTime: Float, world: NPCMovementWorld,
-        emissions: inout NPCMoverEmissions
-    ) {
-        if waypointIndex >= path.waypoints.count {
-            endPath(emissions: &emissions)
-        } else if
-            hop == nil, !followsStaticPath,
-            isOffPath || (walked && leavesNavmesh(frameTime: frameTime))
-        {
-            leavePath(world: world, emissions: &emissions)
-        } else if hop == nil {
-            mindBlocks(
-                walked: walked, frameTime: frameTime, world: world, emissions: &emissions
-            )
-        }
-    }
-
-    /// A static path has no avoidance and no stuck check, and a horse that tows a cart no
-    /// avoidance: they push on into a body until the way is free.
-    private mutating func mindBlocks(
-        walked: Bool, frameTime: Float, world: NPCMovementWorld,
-        emissions: inout NPCMoverEmissions
-    ) {
-        guard !followsStaticPath else { return }
-        let isReplanned = !world.towsCart(actor)
-            && avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
-        if walked, !isReplanned, state == .moving {
-            checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
-        }
     }
 
     private mutating func walk(
@@ -303,10 +282,50 @@ public struct NPCMover {
 }
 
 extension NPCMover {
+    /// Ends the path, leaves it, or minds what blocks it, after this frame's step.
+    fileprivate mutating func judgePath(
+        after step: (walked: Bool, testsDoorBox: Bool), frameTime: Float,
+        world: NPCMovementWorld, emissions: inout NPCMoverEmissions
+    ) {
+        if waypointIndex >= path.waypoints.count {
+            endPath(emissions: &emissions)
+        } else if
+            hop == nil, !followsStaticPath,
+            isOffPath || (step.walked && leavesNavmesh(frameTime: frameTime))
+        {
+            leavePath(world: world, emissions: &emissions)
+        } else if hop == nil {
+            mindBlocks(
+                walked: step.walked, frameTime: frameTime, world: world, emissions: &emissions
+            )
+            if step.testsDoorBox, looksForDoors {
+                emissions.doorTest = (true, nil)
+                emissions.doorTest.order = testDoorBox(world: world, emissions: &emissions)
+            }
+        }
+    }
+
+    /// A static path has no avoidance and no stuck check, and a horse that tows a cart no
+    /// avoidance: they push on into a body until the way is free.
+    private mutating func mindBlocks(
+        walked: Bool, frameTime: Float, world: NPCMovementWorld,
+        emissions: inout NPCMoverEmissions
+    ) {
+        guard !followsStaticPath else { return }
+        let isReplanned = !world.towsCart(actor)
+            && avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
+        if walked, !isReplanned, state == .moving {
+            checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
+        }
+    }
+
     /// This frame's planned step, slowed for actors ahead and turned at the turn rate.
     mutating func steeredStep(
         frameTime: Float, world: NPCMovementWorld
     ) -> NPCMoverStepPlan {
+        if let held = doorWaitStep(frameTime: frameTime, world: world) {
+            return held
+        }
         if holdsForStartMove(frameTime: frameTime, world: world) {
             return NPCMoverStepPlan(speed: 0, gait: .walk, yaw: yaw)
         }
@@ -320,32 +339,10 @@ extension NPCMover {
     }
 }
 
-/// What a mover's path request allows.
-nonisolated struct NPCPathOptions: Equatable, Sendable {
-    var opensDoors: Bool
-    var avoidsRoads: Bool
-    var water: NavigationWaterAccess
-    var doors: NavigationDoorRules
-    var avoidZones: [NavigationAvoidZone]
-    var targetSpace: NavigationTargetSpace?
-    var goalRadius: Float
-}
-
 extension NPCMovementWorld {
-    /// A new path to `target`, or nil when none is found.
-    func newPath(
-        from start: SIMD3<Float>, to target: SIMD3<Float>, radius: Float, options: NPCPathOptions
-    ) -> NavigationPath? {
-        var query = NavigationPathQuery(start: start, target: target, capsuleRadius: radius)
-        query.opensDoors = options.opensDoors
-        query.avoidsPreferred = options.avoidsRoads
-        query.water = options.water
-        query.doors = options.doors
-        query.avoidZones = options.avoidZones
-        query.targetSpace = options.targetSpace
-        query.goalRadius = options.goalRadius
-        let result = repath(query)
-        guard case let .path(replacement) = result else { return nil }
+    /// A new path, or nil when none is found.
+    func newPath(_ query: NavigationPathQuery) -> NavigationPath? {
+        guard case let .path(replacement) = repath(query) else { return nil }
         return replacement
     }
 }

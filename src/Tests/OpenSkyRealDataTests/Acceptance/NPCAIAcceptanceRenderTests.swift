@@ -45,9 +45,7 @@ struct NPCAIAcceptanceRenderTests {
         )
         let renderer = gameSession.renderer
         var route = try RealNavigationFixture.route(root: root)
-        let corridor = route.graph.findPath(NavigationPathQuery(
-            start: route.start, target: route.target
-        ))
+        let corridor = route.graph.findPath(route.query)
         guard case let .path(path) = corridor else {
             Issue.record("the real exterior-to-interior corridor missed")
             throw NPCAIRenderError.noPath

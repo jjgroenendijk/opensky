@@ -35,19 +35,28 @@ feet, so it is off the navmesh, even though the edge is close.
 
 A point off the navmesh in a cell with loaded navmeshes is joined by an edge search:
 
-1. Collect the open edges, edges with no neighbour, of the navmeshes within 512 units.
+1. Collect the open edges, edges with no neighbour, of the navmeshes near the point. Outdoors these
+   are the navmeshes of the cells that a square of 512 units to each side of the point touches.
+   Indoors they are those of the cell. Loaded navmeshes linked to them that touch the square are
+   added. Triangle flags do not count: the edge of a water, obstacle, "no large creatures", or
+   deleted triangle is taken too.
 2. For each edge, take the point on it closest to the point, moved 10% towards the centre of
    its triangle. Keep only points less than 512 units away in X and Y.
-3. Try the 10 nearest points, nearest first, with a ground walk (below).
-4. The first point the walk reaches joins the path: the actor walks to it, then on along the
-   navmesh.
+3. Put the points in order. Those with a good height come first: the searching point's height minus
+   the edge's height is above -64 and below 180. Inside each group the nearest in X and Y comes
+   first. Keep the first 10, and try each with a ground walk (below).
+4. The first point the walk reaches joins the path. It is moved another 10% of the rest towards the
+   centre, so it ends 19% of the way there. The actor walks to it, then on along the navmesh. The real
+   start stays in the path as its own first point. The same extra 10% is added at the goal when a
+   ground walk joins it, but not to a point within the goal radius or to the nearest edge point.
 
-A ground walk tests with physics rays, not with the navmesh. It moves in steps of max(actor radius,
-32) units. Each step casts a level ray 32 units above the ground and fails when it hits something.
-It then casts a ray down to 256 units below the ground and fails when it finds no ground. The last
-step lands on the target point, and the ground there must be less than 64 units from that point's
-height. The slope is not tested. A request made on the main thread queues the walk, so its answer
-comes on a later update.
+A ground walk tests with physics rays, not with the navmesh. It moves in steps of max(path radius,
+32) units, and has no width. The path radius is on [the straight-line
+check](#the-straight-line-check). Each step casts a level ray 32 units above the ground and fails
+when it hits something. It then casts a ray down to 256 units below the ground and fails when it
+finds no ground. The last step lands on the target point, and the ground there must be less than 64
+units from that point's height. The slope is not tested. A request made on the main thread queues
+the walk, so its answer comes on a later update.
 
 Both rays test on the path picking layer, `COLL` layer 42:
 
@@ -83,7 +92,8 @@ A goal off the navmesh, in a cell that has navmesh, uses the same edge search ro
   the request gives none. The height test is: goal height minus point height above -64 and
   below 180.
 - Else a ground walk from each edge point to the goal is tried. The first that passes carries
-  the path on, off the navmesh, to the goal.
+  the path on, off the navmesh, to the goal. The goal is then its own last point. A partial path
+  does not get it.
 - Else the path goes to the nearest edge point. When the closest point of that edge to the goal
   is within the goal radius, with the same height test, the path is complete. Otherwise it is
   marked incomplete.
@@ -115,20 +125,42 @@ navmesh search. It is skipped when the request has avoid zones, and when the goa
 to stand at an angle, or to look at a point. It does not look at [stuck
 spots](path-fitting.md#stuck-spots), so a clear line runs right through one.
 
+These walks ask for a facing:
+
+| Walk | When |
+| --- | --- |
+| Follow, Wander, Use Idle Marker | Always |
+| Travel, Flee | To an idle marker, an `XMarkerHeading`, or a stored point with an angle |
+| Patrol | To an idle marker or an `XMarkerHeading` |
+| Activate | At an actor, at furniture or an idle marker whose entry point is known, or at a place by the rule of Travel |
+| A spectator of a fight that backs away | Always |
+
+Sit, Sleep, and a walk to a talk partner ask for none. Combat ignores the facing.
+
 The check walks the navmesh, triangle to triangle, along three lines. Both ends must be on a
 triangle, after any joining above.
 
 - The centre line goes from the start to the goal and must end in the goal's own triangle.
 - Two side lines sit to the left and right, offset by 0.9 x the actor's path radius. That radius is
   half the X size of the actor's box times its scale, at least 16. For a flyer it is the flight
-  radius of its race times its scale. When the
-  whole distance is shorter than the radius, the offset is 0.9 x the distance. Each side line is
-  pulled in at both ends by half the offset.
-- A line fails at an edge with no neighbour, and at an edge link of type 1.
-- The search's triangle rules hold: an actor with a radius over 80 stays off "no large creatures"
-  triangles, an actor that cannot swim or fly stays off water triangles, and an actor that cannot
-  walk stays on water triangles.
-- A line crosses at most 1,000 triangles. There is no length limit.
+  radius of its race times its scale. Each side line is pulled in at both ends by 0.45 x the radius,
+  or by 0.45 x the distance when that is shorter than the radius.
+- The first triangle of a side line is found by a walk over the triangles from the start's triangle
+  to the line's first point. The line may end in any triangle.
+- Every line fails at an edge with no neighbour, at a navmesh that is not loaded, and at a ledge up.
+  The centre line also fails at every other edge link that is not a portal, so at a ledge down. A
+  side line crosses it.
+- The centre line fails at each triangle border where one side is water, for every actor. So over
+  water the check passes only when the start and the goal are in the same triangle.
+- An actor with a radius of 80 or more stays off "no large creatures" triangles. The triangle search
+  closes them only above 80.
+- The lines do not look at the obstacle flag, so they run through closed and locked doors. The door
+  is tested when [the walker reaches it](navigation.md#doors-on-the-path). They pass deleted
+  triangles too.
+- A line fails at its 1,000th crossing. There is no length limit.
+
+The check runs for each leg of a route. A leg ends at a load door or at the last loaded navmesh.
+[Combat](#combat-paths) has other rules for its lines.
 
 When all three lines pass, no search runs. The path is the start, then the goal, with extra points
 where the ground is not flat.
@@ -151,9 +183,24 @@ Combat builds its paths by its own steps:
    at once.
 2. A fighter off the triangles, with the target at most 1,024 units away, tries a straight
    ground walk.
-3. A fighter or goal off the navmesh is joined by the edge search, 512 units each.
-4. The straight-line check runs, then the triangle search. A partial path counts only when the
-   request allows it and its end is more than 64 units from its start.
+3. A fighter or goal off the navmesh is joined by the edge search, 512 units each. Only navmeshes
+   joined by edge links, directly or through others, to the fighter's navmesh are searched.
+4. The straight-line check of combat runs (below), then the triangle search. A partial path counts
+   only when the request allows it and its end is more than 64 units from its start.
+
+The lines of combat differ from [the ordinary ones](#the-straight-line-check):
+
+- The centre line uses the triangle search's rules for water and for large actors. At an obstacle
+  triangle it asks the lock and owner check. For a race that never opens doors it fails there.
+- It must end less than 180 units above or below the goal, in any triangle.
+- The side lines are offset by the full path radius and are not pulled in. The triangle that holds
+  their first point is searched for, and the check fails when there is none. They fail only at an
+  open edge or a ledge up.
+- Every line crosses a ledge down as plain ground, so the path has no jump there.
+- Avoid zones do not skip the check. A line that meets a zone the fighter does not stand in fails.
+- The path is the start and the goal, with no extra points for the height.
+
+Some combat requests skip the check. Which ones is not known.
 
 The advance looks for a place to stand near the target. When the target stands off the triangles,
 the advance goes to the target's own position. While no movement runs, a fighter on a triangle, not

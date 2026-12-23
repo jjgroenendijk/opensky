@@ -160,6 +160,7 @@ extension AIPackageMovesAdapter {
         request.walkRunBlend = move.walkRunBlend
         request.targetSpace = cellPoints.space(at: move.point, for: actor)
         request.goalRadius = move.goalRadius
+        request.asksFacing = move.asksFacing
         let result = game.streamer.actors.moveActor(request)
         game.packages.recordMove(result, for: actor)
         switch result {

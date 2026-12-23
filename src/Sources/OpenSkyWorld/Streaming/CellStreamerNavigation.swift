@@ -5,10 +5,10 @@
 
 import OpenSkyCells
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyNavigation
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyWorldInterface
 import simd
@@ -36,9 +36,16 @@ extension CellStreamer.NavigationSteps {
     /// use the queued repath surface below so a crowd cannot spike one frame.
     public func findPath(_ query: NavigationPathQuery) -> NavigationPathResult {
         reconcileNavigation()
-        let result = streamer.navigationState.graph.findPath(query)
+        let result = search(query)
         rememberNavigationPath(from: result)
         return result
+    }
+
+    private func search(_ query: NavigationPathQuery) -> NavigationPathResult {
+        let collision = streamer.collision
+        return streamer.navigationState.graph.findPath(query) { start, end in
+            collision.pathGroundHit(from: start, to: end)
+        }
     }
 
     /// Every navmesh of the load order; a path plans its route over them first.
@@ -120,7 +127,7 @@ extension CellStreamer.NavigationSteps {
         let requests = Array(streamer.navigationState.repathRequests.prefix(count))
         streamer.navigationState.repathRequests.removeFirst(count)
         for request in requests {
-            let result = streamer.navigationState.graph.findPath(request.query)
+            let result = search(request.query)
             rememberNavigationPath(from: result)
             streamer.navigationState.onRepath?(NavigationRepathResponse(
                 identifier: request.identifier,
@@ -176,7 +183,7 @@ extension CellStreamer.NavigationSteps {
         }
     }
 
-    private func residentNavigationScenes() -> [CellSceneLocation: CellScene] {
+    fileprivate func residentNavigationScenes() -> [CellSceneLocation: CellScene] {
         var resident: [CellSceneLocation: CellScene] = [:]
         if let interiorScene = streamer.interiorScene, let location = interiorScene.location {
             resident[location] = interiorScene
@@ -204,5 +211,15 @@ extension CellStreamer {
         near point: SIMD3<Float>, radius: Float
     ) -> [NavigationObstacleCut] {
         navigation.obstacleCuts(near: point, radius: radius)
+    }
+}
+
+extension CellStreamer {
+    public var navigationDoorPieces: [FormID: [NavigationObstaclePiece]] {
+        Dictionary(
+            grouping: navigation.residentNavigationScenes().values
+                .flatMap(\.staticCollision.doorPieces),
+            by: \.reference
+        )
     }
 }

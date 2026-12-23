@@ -88,7 +88,10 @@ nonisolated extension RuntimeNavigationGraph {
         }
         let sorted = obstacles.doors.values.sorted { $0.door.rawValue < $1.door.rawValue }
         for obstacle in sorted {
-            for node in cut(by: NavigationDoorSlab(obstacle, isExterior: isExterior)) {
+            let nodes = Set(obstacle.pieces.flatMap { piece in
+                cut(by: NavigationDoorSlab(doorPiece: piece, isExterior: isExterior))
+            })
+            for node in nodes {
                 obstacles.byTriangle[node, default: []].append(obstacle)
             }
         }

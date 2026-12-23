@@ -96,9 +96,7 @@ struct NPCAIAcceptanceRealDataTests {
         report lines: inout [String]
     ) throws -> SIMD3<Float> {
         var route = try RealNavigationFixture.route(root: root)
-        let result = route.graph.findPath(NavigationPathQuery(
-            start: route.start, target: route.target
-        ))
+        let result = route.graph.findPath(route.query)
         guard case let .path(path) = result else {
             Issue.record("the real exterior-to-interior corridor missed")
             throw NPCAIRealDataError.noPath
@@ -122,7 +120,7 @@ struct NPCAIAcceptanceRealDataTests {
         ))
         #expect(started)
 
-        let world = RealNavigationFixture.movementWorld(path: path, graph: route.graph)
+        let world = RealNavigationFixture.movementWorld(path: path, graph: route.bothCells)
         let startedAt = DispatchTime.now().uptimeNanoseconds
         for _ in 0 ..< 2400 where runtime.activeMoverCount > 0 {
             runtime.advance(by: 1 / 60, world: world)

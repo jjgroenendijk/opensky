@@ -56,12 +56,15 @@ struct NavigationRouteTests {
         var graph = RuntimeNavigationGraph()
         try Self.load(ids, into: &graph)
         let query = NavigationPathQuery(start: .zero, target: .zero)
-        #expect(graph.firstPassNavmeshes(between: Self.ends(0x100, 0x103), query: query) == nil)
+        func firstPass(to goal: UInt32) -> Set<FormID>? {
+            let ends = Self.ends(0x100, goal)
+            return graph.route(between: ends, query: query)
+                .map { graph.firstPassNavmeshes(of: $0, between: ends) }
+        }
+        #expect(firstPass(to: 0x103) == nil)
         graph.routes = Self.chain(ids)
-        let long = graph.firstPassNavmeshes(between: Self.ends(0x100, 0x103), query: query)
-        #expect(long == Set([0x100, 0x101, 0x102, 0x103].map { FormID($0) }))
-        let short = graph.firstPassNavmeshes(between: Self.ends(0x100, 0x101), query: query)
-        #expect(short == Set([0x100, 0x101, 0x102].map { FormID($0) }))
+        #expect(firstPass(to: 0x103) == Set([0x100, 0x101, 0x102, 0x103].map { FormID($0) }))
+        #expect(firstPass(to: 0x101) == Set([0x100, 0x101, 0x102].map { FormID($0) }))
     }
 
     @Test
@@ -70,7 +73,7 @@ struct NavigationRouteTests {
         try Self.load([0x100], into: &graph)
         graph.routes = Self.chain([0x100])
         let query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(19, 19, 0), capsuleRadius: 0, projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: SIMD3(19, 19, 0), capsuleRadius: 0
         )
         guard case let .path(path) = graph.findPath(query) else {
             Issue.record("no path")
@@ -85,8 +88,7 @@ struct NavigationRouteTests {
         var graph = RuntimeNavigationGraph()
         try Self.load([0x100], into: &graph)
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(8200, 10, 0), capsuleRadius: 0,
-            projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: SIMD3(8200, 10, 0), capsuleRadius: 0
         )
         query.goalRadius = 64
         #expect(graph.findPath(query) == .miss(.targetProjection))
@@ -122,8 +124,7 @@ struct NavigationRouteTests {
             FormID(0x11): NavmeshRouteDoor(position: SIMD3(12290, 0, 0), destination: FormID(0x10))
         ])
         let query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(12350, 10, 0), capsuleRadius: 0,
-            projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: SIMD3(12350, 10, 0), capsuleRadius: 0
         )
         guard case let .path(path) = graph.findPath(query) else {
             Issue.record("no path")
@@ -156,8 +157,7 @@ struct NavigationRouteTests {
             FormID(0x11): NavmeshRouteDoor(position: SIMD3(280, 300, 0), destination: FormID(0x10))
         ])
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(5, 5, 0), capsuleRadius: 0,
-            projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: SIMD3(5, 5, 0), capsuleRadius: 0
         )
         query.targetSpace = .interior(FormID(0x99))
         guard case let .path(path) = graph.findPath(query) else {
@@ -187,8 +187,7 @@ struct NavigationRouteTests {
             FormID(0x11): NavmeshRouteDoor(position: SIMD3(280, 300, 0), destination: FormID(0x10))
         ])
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(320, 310, 0), capsuleRadius: 0,
-            projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: SIMD3(320, 310, 0), capsuleRadius: 0
         )
         query.targetSpace = .world(Self.world)
         guard case let .path(path) = graph.findPath(query) else {

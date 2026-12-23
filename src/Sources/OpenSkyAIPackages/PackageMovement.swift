@@ -109,6 +109,7 @@ final class PackageMovement {
             let machine = runner.running[node]?.machine, machine.lastGoal == point
         {
             move.goalRadius = machine.goalRadius
+            move.asksFacing = machine.asksFacing
         }
         let result = world.map { world in
             requestsLeft > 0 && world.packageMoverHasRoom(for: walker)

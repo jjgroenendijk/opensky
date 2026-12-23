@@ -224,8 +224,7 @@ struct PackageRuntimeTests {
         let path = graph.findPath(NavigationPathQuery(
             start: SIMD3(1, 1, 0),
             target: destination,
-            capsuleRadius: 1,
-            projectionRadius: 3
+            capsuleRadius: 1
         ))
         #expect(path.path != nil)
         #expect(travel.handle(.arrived).isEmpty)

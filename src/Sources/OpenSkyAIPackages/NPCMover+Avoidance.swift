@@ -72,10 +72,7 @@ extension NPCMover {
         state = .awaitingRepath
         requestStart = controller.feetPosition
         guard
-            let replacement = world.newPath(
-                from: controller.feetPosition, to: requestedGoal, radius: capsule.radius,
-                options: WalkReads(owner: self).pathOptions(avoiding: zones)
-            )
+            let replacement = world.newPath(WalkReads(owner: self).pathQuery(avoiding: zones))
         else { return false }
         path = replacement
         repathCount += 1

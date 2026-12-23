@@ -42,12 +42,13 @@ struct NavigationLargeActorTests {
     @Test func aLargeActorKeepsOffNoLargeCreatureTriangles() throws {
         var graph = try Self.graph()
         let small = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(9, 9, 0), capsuleRadius: 0, projectionRadius: 1
+            start: SIMD3(1, 1, 0), target: SIMD3(9, 9, 0), capsuleRadius: 0
         )
-        let large = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(9, 9, 0), capsuleRadius: 0,
-            projectionRadius: 1, largeActor: true
+        var large = NavigationPathQuery(
+            start: SIMD3(1, 1, 0), target: SIMD3(9, 9, 0), capsuleRadius: 0, largeActor: true
         )
+        // No partial path to the edge of the closed triangle.
+        large.goalRadius = -.infinity
         #expect(Self.found(graph.findPath(small)))
         #expect(!Self.found(graph.findPath(large)))
     }

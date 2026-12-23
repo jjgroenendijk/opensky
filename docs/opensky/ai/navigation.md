@@ -30,12 +30,20 @@ Open doors and obstacle references cut the navmesh in batches ([the
 rule](../../skyrim/formats/navmesh.md#obstacle-references)). `CellStreamer.NavigationSteps` holds
 the doors that wait for the next batch. A batch cuts in one frame here.
 
-Door links are indexed by door reference. A pair of doors joined by `XTEL` becomes a teleport link,
-but only while both door scenes are loaded.
+The cell build keeps the collision bodies of each door that is not a load door and not a sliding
+door. While the door is not closed, they cut the navmesh where the closed door stands.
+
+## Path requests
+
+`NavigationPathRequest` runs one request by [the game's steps](../../skyrim/ai/navigation-off-mesh.md):
+it puts both ends on the navmesh, plans the load doors on the route over whole navmeshes, and finds
+a path for each leg between two doors. A leg tries the straight line first
+(`NavigationStraightLine`) and then the triangle search. The ground walk beside the navmesh runs
+within the request, so its answer does not come a frame later. A graph without a physics world has
+no ground walk.
 
 ## Search
 
-With a teleport door in the graph the estimate is 0, because a door can be a shortcut through space.
 Without preferred triangles in the graph, the estimate is the distance times 0.5, the lowest factor
 a step can then have. Both keep the same best path and search fewer triangles.
 
@@ -49,9 +57,8 @@ date.
 
 The corridor's shared edges become portals. Each portal end moves inward by the capsule radius. A
 portal narrower than two radii shrinks to its middle point. The funnel algorithm then pulls the
-shortest line through the portals. A door ends the current funnel part, adds the door point, and
-starts a new part at the paired door. A ledge does the same: the funnel part ends at the edge
-middle, and the next part starts at the landing point.
+shortest line through the portals. A ledge ends the current funnel part at the edge middle, and the
+next part starts at the landing point.
 
 ## Replacing a path
 
@@ -82,7 +89,11 @@ long frame is clamped to 100 ms, so it cannot jump.
 - A walker whose race has ramps
   [slows before the end](../../skyrim/ai/static-pathing-patrols.md#slowing-at-the-end), and before
   each door and ledge crossing on its path.
-- At a door, the mover reaches the door point, reports the door, and moves its capsule to the
+- `NPCMover` tests the box for [the doors on its
+  path](../../skyrim/ai/navigation.md#doors-on-the-path), and the cell streamer finds the door: the
+  one with the lowest FormID whose collision, where it is now, touches the box. The new path at an
+  open door is found within the frame. `NPCDoorTurns` lets the walkers take turns, two in a frame.
+- At a load door, the mover reaches the door point, reports the door, and moves its capsule to the
   paired door.
 - At a ledge crossing, the mover leaves its walk controller and follows an arc to the landing
   point. The arc peaks 32 units above the higher end. It takes the horizontal distance over the

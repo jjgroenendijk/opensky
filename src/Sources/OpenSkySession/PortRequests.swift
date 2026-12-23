@@ -12,7 +12,8 @@ extension CellStreamer.ActorSteps {
             request.actor, to: request.point, staticVia: request.staticVia, gait: request.gait,
             runSlowdown: request.runSlowdown, walkRunBlend: request.walkRunBlend,
             targetSpace: request.targetSpace, isCombat: request.isCombat,
-            endTolerance: request.endTolerance, goalRadius: request.goalRadius
+            endTolerance: request.endTolerance, goalRadius: request.goalRadius,
+            asksFacing: request.asksFacing
         )
         npcMovement.setHardBraking(request.brakesHard, of: request.actor)
         return result

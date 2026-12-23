@@ -62,6 +62,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var residentCellLocations: Set<CellSceneLocation> { get }
     var sequenceDoorLeaves: [UInt32: [float4x4]] { get set }
     var navigationDoorObstacles: [NavigationDoorObstacle] { get set }
+    /// The bodies of each resident door that cuts the navmesh while it is not closed.
+    var navigationDoorPieces: [FormID: [NavigationObstaclePiece]] { get }
     func navigationObstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut]
     func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID)
     var startAreaReady: Bool { get }
@@ -99,6 +101,8 @@ public struct ActorMoveRequest {
     public var endTolerance: Float?
     /// How near to `point` counts as there; nil uses the actor's default.
     public var goalRadius: PackageGoalRadius?
+    /// The walk ends with a facing, so its path is searched without a straight line first.
+    public var asksFacing = false
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor

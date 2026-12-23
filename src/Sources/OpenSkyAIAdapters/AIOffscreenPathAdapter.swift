@@ -137,7 +137,7 @@ extension AIOffscreenPathAdapter {
             }
             let passes = facts(of: door).map { facts, placed in
                 ActorDoorRule.mayPass(
-                    facts, inCombat: false, owns: { self.owns(placed) },
+                    facts, owns: { self.owns(placed) },
                     carries: { (self.inventory.count(of: $0, in: self.actor) ?? 0) > 0 }
                 )
             } ?? false

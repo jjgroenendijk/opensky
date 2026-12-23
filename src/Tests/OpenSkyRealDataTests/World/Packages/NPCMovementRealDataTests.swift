@@ -84,9 +84,7 @@ struct NPCMovementRealDataTests {
     func walksChillfurrowExteriorToInteriorOffscreen() throws {
         let root = try #require(RealDataEnvironment.dataRoot)
         var route = try RealNavigationFixture.route(root: root)
-        let result = route.graph.findPath(NavigationPathQuery(
-            start: route.start, target: route.target
-        ))
+        let result = route.graph.findPath(route.query)
         let path = try #require(result.path, "real exterior-to-interior path missed")
         #expect(path.doorCrossings.map(\.door) == [WalkPathRoute.farmDoor])
 
@@ -110,7 +108,7 @@ struct NPCMovementRealDataTests {
         var doorCrossings: [FormID] = []
         runtime.onDoorCrossing = { _, door in doorCrossings.append(door) }
         let startedAt = DispatchTime.now().uptimeNanoseconds
-        let world = RealNavigationFixture.movementWorld(path: path, graph: route.graph)
+        let world = RealNavigationFixture.movementWorld(path: path, graph: route.bothCells)
         for _ in 0 ..< 2400 where runtime.activeMoverCount > 0 {
             runtime.advance(by: 1 / 60, world: world)
         }

@@ -19,6 +19,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var flightArrivedCalls: [ReferenceKey] = []
     public var flightTargetCalls: [ReferenceKey] = []
     public var flightTargetResult: PackageFlightTarget?
+    public var followsPlayerCalls: [ReferenceKey] = []
+    public var followsPlayerResult = false
     public var followRunSlowdownCalls: [ReferenceKey] = []
     public var followRunSlowdownResult: FollowSettings?
     public var holdCommandedCalls: [ReferenceKey] = []
@@ -104,6 +106,11 @@ nonisolated extension FakePackagePort {
     public func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget? {
         flightTargetCalls.append(actor)
         return flightTargetResult
+    }
+
+    public func followsPlayer(_ actor: ReferenceKey) -> Bool {
+        followsPlayerCalls.append(actor)
+        return followsPlayerResult
     }
 
     public func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings? {

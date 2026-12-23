@@ -54,6 +54,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var residentCellLocations: Set<CellSceneLocation> = []
     public var sequenceDoorLeaves: [UInt32: [float4x4]] = [:]
     public var navigationDoorObstacles: [NavigationDoorObstacle] = []
+    public var navigationDoorPieces: [FormID: [NavigationObstaclePiece]] = [:]
     public var navigationObstacleCutsCalls: [(point: SIMD3<Float>, radius: Float)] = []
     public var navigationObstacleCutsResult: [NavigationObstacleCut] = []
     public var setActorPropCalls: [(prop: ActorPropAttachment?, actor: FormID)] = []

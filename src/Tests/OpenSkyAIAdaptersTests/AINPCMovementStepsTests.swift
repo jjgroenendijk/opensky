@@ -11,6 +11,7 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyPlayer
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -33,7 +34,8 @@ struct AINPCMovementStepsTests {
         var npcNeverOpensDoors: ((ReferenceKey) -> Bool)?
         var npcAvoidsRoads: ((ReferenceKey) -> Bool)?
         var npcWater: ((ReferenceKey) -> NavigationWaterAccess)?
-        var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)?
+        var npcDoorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)?
+        var npcUseDoor: ((ReferenceKey, FormID) -> Void)?
         var npcAngularTolerance: ((ReferenceKey) -> Float?)?
         var rebuilt: [CellSceneLocation] = []
         var cellStreamer: Hooks {
@@ -82,10 +84,37 @@ struct AINPCMovementStepsTests {
             isLocked: true, level: 255, key: FormID(0x77)
         )
         host.fakeWorldState.componentResult = locked
-        #expect(hooks.npcRefusedDoors?(Self.actor, [FormID(0x30)]) == [FormID(0x30)])
+        #expect(hooks.npcDoorRules?(Self.actor, [FormID(0x30)], false).refused == [FormID(0x30)])
         let open: ReferenceLockState? = ReferenceLockState(isLocked: false, level: 0, key: nil)
         host.fakeWorldState.componentResult = open
-        #expect(hooks.npcRefusedDoors?(Self.actor, [FormID(0x30)]).isEmpty == true)
+        #expect(hooks.npcDoorRules?(Self.actor, [FormID(0x30)], false).refused.isEmpty == true)
+    }
+
+    /// A walker uses the door in its way without the activate action.
+    @Test func aWalkerUsesTheDoorInItsWay() throws {
+        let entry = try RuntimeReferenceEntry(
+            key: .plugin(name: "test.esm", objectID: 0x30), formID: FormID(0x30),
+            isPersistent: false, record: .actor(placedActor())
+        )
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.activateResult = PapyrusActivationOutcome.none
+        host.fakeScripts.bridge = bridge
+        hooks.npcUseDoor?(Self.actor, FormID(0x30))
+        #expect(bridge.activateCalls.isEmpty, "a door that is not loaded")
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        hooks.npcUseDoor?(Self.actor, FormID(0x30))
+        #expect(bridge.activateCalls.map(\.target) == [entry.key])
+        #expect(bridge.activateCalls.map(\.activator) == [Self.actor])
+        #expect(bridge.activateCalls.map(\.togglesOpen) == [true])
+    }
+
+    /// A follower of the player is checked with the player's keys, but not in a fight.
+    @Test func aFollowerIsCheckedAsThePlayer() throws {
+        host.fakePackages.followsPlayerResult = true
+        #expect(hooks.npcDoorRules?(Self.actor, [], false).ignoresMinimalUse == true)
+        #expect(hooks.npcDoorRules?(Self.actor, [], true).ignoresMinimalUse == false)
+        host.fakePackages.followsPlayerResult = false
+        #expect(hooks.npcDoorRules?(Self.actor, [], false).ignoresMinimalUse == false)
     }
 
     /// A race with `DATA` ramps its speed and turn, and a sloped race tilts.
@@ -141,7 +170,7 @@ struct AINPCMovementStepsTests {
         #expect(hooks.npcNeverOpensDoors?(Self.actor) == false)
         #expect(hooks.npcAvoidsRoads?(Self.actor) == false)
         #expect(hooks.npcWater?(Self.actor) == .walksAndSwims)
-        #expect(hooks.npcRefusedDoors?(Self.actor, [FormID(0x30)]) == [FormID(0x30)])
+        #expect(hooks.npcDoorRules?(Self.actor, [FormID(0x30)], false).refused == [FormID(0x30)])
         #expect(hooks.rebuilt.isEmpty)
     }
 

@@ -134,8 +134,9 @@ When a door starts to open, the game marks the triangles under it with the obsta
 only done for a door that is not a load door and not a sliding door, whose 3D is loaded, and
 only while door cutting is on, which is the default (`bCutDoors`). A door base with Minimal Use
 (`DOOR` `FNAM` `0x08`) costs `fMinimalUsePathingCost` (409,600) to cross, for every NPC request;
-the player has no such cost. Doors are opened by a detection box that is built again every 0.5 s,
-and each actor within 250 units is told when a door changes state.
+the player has no such cost. A walker opens a door with [a box ahead of its
+body](../ai/navigation.md#doors-on-the-path). Each actor within 250 units is told when a door changes
+state.
 
 ### Obstacle references
 

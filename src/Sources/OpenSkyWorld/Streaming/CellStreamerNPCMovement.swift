@@ -60,7 +60,9 @@ public struct CellStreamerNPCMovementState {
     /// Which water triangles the actor's paths enter; nil lets them enter any.
     public var water: ((ReferenceKey) -> NavigationWaterAccess)?
     /// The doors among the given ones that the actor's door check refuses; nil refuses none.
-    public var refusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)?
+    public var doorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)?
+    /// Uses a door for a walker; nil leaves every door as it is.
+    var useDoor: ((ReferenceKey, FormID) -> Void)?
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
@@ -196,9 +198,9 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.water = newValue }
     }
 
-    public var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)? {
-        get { streamer.npcMovementState.refusedDoors }
-        nonmutating set { streamer.npcMovementState.refusedDoors = newValue }
+    public var npcDoorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)? {
+        get { streamer.npcMovementState.doorRules }
+        nonmutating set { streamer.npcMovementState.doorRules = newValue }
     }
 
     /// Every loaded actor but the player, each tested against the trigger volumes by its
@@ -279,12 +281,14 @@ extension CellStreamer.ActorSteps {
         walkRunBlend: Float? = nil, targetSpace: NavigationTargetSpace? = nil,
         isCombat: Bool = false,
         endTolerance: Float? = nil,
-        goalRadius: PackageGoalRadius? = nil
+        goalRadius: PackageGoalRadius? = nil,
+        asksFacing: Bool = false
     ) -> NPCMoveCommandResult {
         movers.moveActor(
             actor, to: point, staticVia: staticVia, gait: gait, runSlowdown: runSlowdown,
             walkRunBlend: walkRunBlend, targetSpace: targetSpace, isCombat: isCombat,
-            endTolerance: endTolerance, goalRadius: goalRadius
+            endTolerance: endTolerance, goalRadius: goalRadius,
+            asksFacing: asksFacing
         )
     }
 

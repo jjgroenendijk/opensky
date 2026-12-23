@@ -115,7 +115,8 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
     func activateTarget(_ reference: ReferenceKey) -> PackageActivateTarget? {
         reference == actor ? nil : PackageActivateTarget(
             isActor: kind(of: reference) == .actor,
-            extraReach: world.packageExtraReach(of: reference)
+            extraReach: world.packageExtraReach(of: reference),
+            hasEndHeading: world.packageHasEndHeading(reference)
         )
     }
 

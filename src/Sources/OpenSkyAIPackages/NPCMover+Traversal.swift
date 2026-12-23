@@ -219,13 +219,24 @@ extension NPCMover {
             )
         }
 
-        /// The path search options of this walker, avoiding `zones`.
-        func pathOptions(avoiding zones: [NavigationAvoidZone]) -> NPCPathOptions {
-            NPCPathOptions(
-                opensDoors: owner.opensDoors, avoidsRoads: owner.avoidsRoads,
-                water: owner.water, doors: owner.doors, avoidZones: zones,
-                targetSpace: owner.targetSpace, goalRadius: owner.goalRadius
+        /// The request for a new path from where the walker stands to the same goal.
+        func pathQuery(avoiding zones: [NavigationAvoidZone]) -> NavigationPathQuery {
+            var query = NavigationPathQuery(
+                start: owner.controller.feetPosition, target: owner.requestedGoal
             )
+            query.setBody(
+                radius: owner.avoidanceHalfSize.x, height: owner.capsule.height
+            )
+            query.opensDoors = owner.opensDoors
+            query.avoidsPreferred = owner.avoidsRoads
+            query.water = owner.water
+            query.doors = owner.doors
+            query.avoidZones = zones
+            query.targetSpace = owner.targetSpace
+            query.goalRadius = owner.goalRadius
+            query.asksFacing = owner.asksFacing
+            query.isCombat = owner.isCombat
+            return query
         }
 
         /// Near on the ground, and within one capsule height up or down. A patrol marker

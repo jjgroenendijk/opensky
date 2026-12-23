@@ -183,9 +183,13 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public let start: SIMD3<Float>
     public var target: SIMD3<Float>
     public var capsuleRadius: Float
-    public let projectionRadius: Float
+    /// The height of the actor's box; a path over uneven ground gets more points for a
+    /// smaller actor.
+    public var bodyHeight: Float = 128
+    /// The actor fights: its request follows docs/skyrim/ai/navigation-off-mesh.md#combat-paths.
+    public var isCombat = false
     /// Large-actor pathing: the path keeps off triangles marked "no large creatures".
-    public let largeActor: Bool
+    public var largeActor: Bool
     /// False for a race with `DATA` flag `0x100000`: the path takes no door.
     public var opensDoors = true
     /// True for a race with `DATA` flag `0x80000000`: preferred triangles cost more.
@@ -194,6 +198,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var water = NavigationWaterAccess.walksAndSwims
     /// Doors the door check refuses, and how a Minimal Use door costs.
     public var doors = NavigationDoorRules()
+    /// The goal asks for a facing, so the search runs without a straight line first.
+    public var asksFacing = false
     /// Places the path goes round: a step that ends inside one costs more.
     public var avoidZones: [NavigationAvoidZone] = []
     /// How close to the target counts as there. A search that misses the target may
@@ -209,14 +215,25 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
         start: SIMD3<Float>,
         target: SIMD3<Float>,
         capsuleRadius: Float = PlayerCapsule.standard.radius,
-        projectionRadius: Float = Self.defaultProjectionRadius,
         largeActor: Bool = false
     ) {
         self.start = start
         self.target = target
         self.capsuleRadius = max(0, capsuleRadius)
-        self.projectionRadius = max(0, projectionRadius)
         self.largeActor = largeActor
+    }
+
+    /// An actor with a larger path radius than this is a large one.
+    static let largestSmallRadius: Float = 80
+    /// The path radius is at least this.
+    public static let leastRadius: Float = 16
+
+    /// The walker's path radius, half the width of its box, and the height of its box
+    /// (docs/skyrim/ai/navigation-off-mesh.md#the-straight-line-check).
+    public mutating func setBody(radius: Float, height: Float) {
+        capsuleRadius = max(radius, Self.leastRadius)
+        bodyHeight = height
+        largeActor = capsuleRadius > Self.largestSmallRadius
     }
 }
 

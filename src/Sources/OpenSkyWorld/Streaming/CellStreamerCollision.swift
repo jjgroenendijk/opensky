@@ -113,6 +113,34 @@ extension CellStreamer.CollisionSteps {
         )
     }
 
+    /// Where a ground ray of a path first hits a collision shape on one of its layers, the
+    /// terrain, or the water; nil when nothing is in the way.
+    func pathGroundHit(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SIMD3<Float>? {
+        let length = simd_distance(start, end)
+        guard
+            let ray = InteractionRay(
+                origin: start, direction: end - start, maximumDistance: length
+            )
+        else { return nil }
+        let shapes = (
+            staticCollisionCandidates(overlapping: ray.bounds)
+                + terrainCollisionCandidates(overlapping: ray.bounds)
+                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
+        ).filter(\.stopsPathRays)
+        let hit = InteractionRaycaster.nearestHit(ray: ray, shapes: shapes)?.position
+        guard let water = waterHit(from: start, to: end) else { return hit }
+        guard let hit else { return water }
+        return simd_distance(water, start) < simd_distance(hit, start) ? water : hit
+    }
+
+    private func waterHit(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SIMD3<Float>? {
+        guard
+            start.z > end.z, let height = sampleWaterHeight(at: SIMD2(start.x, start.y)),
+            height <= start.z, height >= end.z
+        else { return nil }
+        return start + (end - start) * ((start.z - height) / (start.z - end.z))
+    }
+
     /// Where a straight-down ray first meets fixed or door collision, for ground the
     /// terrain does not cover, such as a city cell that hides its terrain quadrants.
     public func topCollisionSurface(at position: SIMD2<Float>) -> SIMD3<Float>? {
