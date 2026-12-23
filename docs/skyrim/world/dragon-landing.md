@@ -38,31 +38,31 @@ flowchart TD
 ### Candidates
 
 The builder walks the idle tree under `ActionFlyStop` depth first: a node, then its children in
-sibling order. A node whose conditions fail is skipped with everything below it. Every passing node
-with an animation event joins the list; a node without one, such as `FlyStopPerchRoot`, only gates
-its children. This differs from an ambient idle, where the first passing child wins ([idle
+sibling order. A node whose conditions fail is skipped with everything below it. Every passing
+node with an animation event joins the list; a node without one, such as `FlyStopPerchRoot`, only
+gates its children. This differs from an ambient idle, where the first passing child wins ([idle
 runtime](../animation/idle-runtime.md#selection)). The dragon is the subject; the Target is the
 perch it heads for.
 
-For each candidate the builder predicts which clips the graph plays when the idle's event is raised
-from the current state. A machine entered on the way is predicted in the state it starts in; a
-machine already active keeps its state. A machine with no transition for the event goes on into its
-active state, and its active clips count too. Only a blender that is entered copies its bound
-variables; a blender already active keeps its current weights. Blenders are followed with their
-weights, and a child with weight 0 is dropped. The candidate's travel is the sum of those clips'
-root travel from the motion data in `animationdatasinglefile.txt`, each times its weight (a mirrored
-clip has its right part negated), times the actor's scale. Its length is the longest clip duration
-divided by that clip generator's own playback speed; no parent speed counts. Its flat speed is the
-flat travel divided by the length, or 0 for a length of 0.
+For each candidate the builder predicts which clips the graph plays when the idle's event is
+raised from the current state. A machine entered on the way is predicted in the state it starts
+in; a machine already active keeps its state. A machine with no transition for the event goes on
+into its active state, and its active clips count too. Only a blender that is entered copies its
+bound variables; a blender already active keeps its current weights. Blenders are followed with
+their weights, and a child with weight 0 is dropped. The candidate's travel is the sum of those
+clips' root travel from the motion data in `animationdatasinglefile.txt`, each times its weight
+(a mirrored clip has its right part negated), times the actor's scale. Its length is the longest
+clip duration divided by that clip generator's own playback speed; no parent speed counts. Its
+flat speed is the flat travel divided by the length, or 0 for a length of 0.
 
 The approach blenders are parametric and cyclic, over 0 to 1, with their blend parameter bound to
 `TweenEntryDirection`. The builder writes no variable first, so the graph's current value counts.
 Every fly start writes 0, the instant cruise on an Enable included, and so does a take-off whose
 path ends in phase 0 or 5. The fly stop writes its own value, and a hover start writes (landing
-heading − dragon heading) / 2π, which stays through the hover stop. So after a take-off the value is
-0, and an earlier landing's value never reaches the next landing. A value at or past either end of
-the range counts as 0, so an untouched blender (authored 1.0) plays the straight clip. Each child
-sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value `p`:
+heading − dragon heading) / 2π, which stays through the hover stop. So after a take-off the value
+is 0, and an earlier landing's value never reaches the next landing. A value at or past either
+end of the range counts as 0, so an untouched blender (authored 1.0) plays the straight clip.
+Each child sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value `p`:
 
 - between two children, the upper child gets `(p - lower) / (upper - lower)` and the lower the
   rest;
@@ -197,9 +197,10 @@ flowchart TD
 
 The finished path is the dragon's position, the curve points, the approach point, and one more
 point `2r` past the approach point along the last leg, at least `r` above the ground. A landing
-path uses neither the random extra height nor the sideways move toward lower ground that a
-cruising path can use. A perch landing and a ground landing use the same rules; only the
-approach point and its heading differ.
+path uses neither the random extra height nor the sideways move toward lower ground of the ridden
+mount's far orbit. A path to a patrol marker and an orbit path follow the same rules ([the flight
+path](dragon-flight.md#the-flight-path)). A perch landing and a ground landing use the same
+rules; only the approach point and its heading differ.
 
 The landing hands over to the approach clip when the dragon has flown the whole curve that ends
 on the approach point (phase 4, `ActionFlyStop`). There is no arrival radius, and nothing checks
@@ -268,6 +269,12 @@ tween speed is below 5, the goal is within 2,048 units, and the speed is above 5
 
 ## Take-off
 
+The order itself needs no 3D and no graph, and it does not change the phase: `FlightTakeOff` and
+`FlightCruising` from the clip set 1 and 2. The result of the action is not read. An action that
+reaches no graph is lost, and nothing keeps it for later. `FlyStartCruise` starts no take-off. It
+is the [cruise start](dragon-package-flight.md#the-cruise-start) of a dragon that is already in
+the air.
+
 A take-off path has no length: it starts and ends where the dragon is. Its builder collects the
 `ActionHoverStop` idles for a hovering dragon (`GetFlyingState` 3), else the `ActionFlyStart`
 idles, the same way as a landing, and predicts their clips the same way. Then it tests them
@@ -282,12 +289,12 @@ with these differences:
 | Cut-back | `r`, or `2r / abs(d.z)` | The same for `ActionFlyStart`; always `r` for `ActionHoverStop` |
 | Kept | The idle and its flat speed | The idle only |
 
-As for a landing, the end point is tested first, then a point every `r` units from the start
-of the tested way, and the last candidate is kept untested. The `ActionFlyStart` children, in order,
+As for a landing, the end point is tested first, then a point every `r` units from the start of
+the tested way, and the last candidate is kept untested. The `ActionFlyStart` children, in order,
 are `FlyStartPerch` and `FlyStartPerchVertical` (`GetFlyingState` == 5), `FlyStartHover` (3),
-`FlyStartCruise` (2), then `FlyStartTakeOff` and `FlyStartTakeOffVertical` (`GetFlyingState`
-!= 5). Each pair gives `TakeOff` before `TakeOff_Vertical`, so a dragon under a roof leaves
-straight up. The `ActionHoverStop` children are `HoverStop`, then
-`HoverStopVertical`. Then the game runs the action and sets the tween target to the dragon's
-own position and heading. The clip's root motion moves the dragon,
-and the first curve starts when the next path does. A take-off from a perch works the same way.
+`FlyStartCruise` (2), then `FlyStartTakeOff` and `FlyStartTakeOffVertical` (`GetFlyingState` !=
+5). Each pair gives `TakeOff` before `TakeOff_Vertical`, so a dragon under a roof leaves straight
+up. The `ActionHoverStop` children are `HoverStop`, then `HoverStopVertical`. Then the game runs
+the action and sets the tween target to the dragon's own position and heading. The clip's root
+motion moves the dragon, and the first curve starts when the next path does. A take-off from a
+perch works the same way.
