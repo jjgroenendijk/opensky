@@ -180,6 +180,10 @@ the scene package of an unloaded actor. The package and its steps go with the ac
 or unloads.
 
 A procedure's place is the package's first location input (`PLDT`). OpenSky can place these kinds:
+In a fight the steps of a scene package wait, and they go on after it. A save does not hold the
+package. A load and a new game take every package away, and a scene that is still running gives its
+package again.
+
 near a reference, in a cell (the cell reference), a reference alias of the scene's quest, a location
 alias (the marker of its location), near the actor itself, where the package started, the actor's
 editor location, and near the reference that another data input names. The `move` command goes to

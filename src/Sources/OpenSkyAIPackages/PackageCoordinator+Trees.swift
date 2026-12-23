@@ -96,16 +96,18 @@ extension PackageCoordinator {
         apply(commands, actor: actor, endedBefore: kept?.isDone ?? false)
     }
 
-    /// A scene or alias package runs unless a follower command holds the actor. The
-    /// actor's own package also waits while a conversation or arrest holds the actor, and
-    /// while it fights or is dead.
+    /// A scene or alias package runs unless a follower command holds the actor or the actor
+    /// fights. The actor's own package also waits while a conversation or arrest holds the
+    /// actor, and while it is dead.
     private func runsTree(_ actor: ReferenceKey, package: ResolvedPackage) -> Bool {
         guard let runtime, let world, !commandedActors.contains(actor) else { return false }
+        let activity = world.packageActorActivity(actor)
         if runtime.hold(for: actor) != nil {
-            return true
+            return actor == .player || activity != .fighting
+                || runtime.fights(actor, running: package)
         }
         guard actor != .player, !runtime.isSuspended(actor) else { return false }
-        switch world.packageActorActivity(actor) {
+        switch activity {
         case .free: return true
         case .fighting:
             return runtime.fights(actor, running: package)

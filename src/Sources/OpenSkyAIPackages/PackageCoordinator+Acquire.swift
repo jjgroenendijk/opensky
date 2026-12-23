@@ -1,15 +1,17 @@
-// An Acquire that fights for its item. The fight drops the actor's tree, and the step goes on
-// with the same item after it (docs/skyrim/ai/find-procedure.md#taking-what-it-found).
+// Trees that go on after a fight: an Acquire that fights for its item, with the same item
+// (docs/skyrim/ai/find-procedure.md#taking-what-it-found), and a scene's package
+// (docs/skyrim/dialogue/scene-package-actions.md#replaced-packages-and-fights).
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
 extension PackageCoordinator {
-    /// Keeps the tree of an actor that a fight takes from its Acquire. True when it is kept.
+    /// Keeps the tree that a fight takes from its actor. True when it is kept.
     func pausesSteps(of actor: ReferenceKey, _ execution: PackageOverrideExecution) -> Bool {
         guard
             world?.packageActorActivity(actor) == .fighting,
-            execution.runner.runningMachines.contains(where: { $0.kind == .acquire })
+            runtime?.override(for: actor) != nil
+            || execution.runner.runningMachines.contains(where: { $0.kind == .acquire })
         else { return false }
         var paused = execution
         paused.seat = nil
