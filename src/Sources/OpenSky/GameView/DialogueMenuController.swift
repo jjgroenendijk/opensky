@@ -261,7 +261,7 @@ extension DialogueMenuController {
                 game.dialogueWorld.run(owner.dialogue.recordGreeting(info, speaker: speaker))
                 owner.speech.speakCurrentRun()
             }
-            game.headTracking.setLookTarget(.player, for: speaker, dialogue: true)
+            game.headTracking.setLook(.player, in: .dialogue, for: speaker)
             owner.dialogue.lastOutcome = DialogueCore.openedText(
                 speaker: owner.model.speaker,
                 topicCount: owner.model.topics.count,

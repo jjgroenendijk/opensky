@@ -24,7 +24,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Time-span tag hours | Midnight 23-1, night 1-5, sunrise 5-8, morning 8-12, afternoon 12-17, sunset 17-19, evening 19-23 | [journal](../ui/journal.md#text-replacement) |
 | Global tag number format | A whole value as an integer, else two places, whatever the global's type | [journal](../ui/journal.md#text-replacement) |
 | `<Global.Meridiem>` words | "AM" and "PM", from no setting | [journal](../ui/journal.md#text-replacement) |
-| `fTrackSpeed` unit | Radians per second, a cap on the head-tracking turn speed | [head tracking](../animation/head-tracking.md) |
 | Compass marker minimum opacity | 50 percent, at and past `iMapMarkerFadeStartDistance` | [world map](../ui/world-map.md) |
 | Music type without `PNAM` | Ranks as priority 100, the lowest | [music](../audio/music.md#scripted-music) |
 | `RNAM` reference whose base is not a static, or has no bounds | Stays a large reference without the size test | [distant LOD](../world/distant-lod.md#large-references) |

@@ -1,6 +1,5 @@
-// The game settings behind head tracking: turn speed, dead zones, limits, and the
-// idle look-around. Vanilla values are the Creation Kit wiki's "Category:Settings"
-// table; the units are OpenSky's reading. See docs/skyrim/animation/head-tracking.md.
+// The settings behind head tracking. Those of the INI section `[HeadTracking]` and the
+// game settings are separate lists (docs/skyrim/animation/head-tracking.md).
 
 import Foundation
 public import OpenSkyGameData
@@ -31,38 +30,14 @@ nonisolated public struct HeadGlanceTiming: Equatable, Sendable {
 }
 
 nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
-    /// `fHeadTrackSpeedMin` and `fHeadTrackSpeedMax`: degrees per second.
-    public var speedMin: Float = 60
-    public var speedMax: Float = 200
-    /// `fHeadTrackSpeedMinAngle` and `fHeadTrackSpeedMaxAngle`: the turn still to go, in
-    /// degrees, at which the speed is the slowest and the fastest.
-    public var speedMinAngle: Float = 5
-    public var speedMaxAngle: Float = 10
-    /// `fTrackSpeed`: the most the head turns, in radians per second.
-    public var trackSpeed: Float = 5
-    /// `fTrackDeadZoneXY` and `fTrackDeadZoneZ`: degrees a goal may move before the head follows.
-    public var deadZoneXY: Float = 8
-    public var deadZoneZ: Float = 8
-    /// `fTrackXY`, `fTrackMinZ`, `fTrackMaxZ`: the largest yaw and pitch, in degrees.
-    public var trackXY: Float = 60
-    public var trackMinZ: Float = -60
-    public var trackMaxZ: Float = 60
-    /// `bDisableHeadTracking`: every actor ignores its look targets. A walking actor
-    /// still looks along its path.
-    public var isDisabled = false
+    public var ini = HeadTrackingINI()
     /// `fAIStayonScriptHeadtrack`: seconds an actor looks at its script target before it
     /// looks away at its default target.
     public var stayOnScript: Float = 20
     /// `fAIRevertToScriptTracking`: the look-away ends when the script timer falls below
     /// this, so its size is the seconds the look-away lasts.
     public var revertToScript: Float = -3
-    /// `fPathLookAtPointTime`: the look point is where the actor will be after this time.
-    public var pathLookSeconds: Float = 2
-    /// `fMinPathLookAtPointDist` and `fMaxPathLookAtPointDist`, in game units.
-    public var pathLookMinimum: Float = 128
-    public var pathLookMaximum: Float = 512
-    /// `fAIHoldDefaultHeadTrackTimer`: seconds an actor keeps looking at the player after
-    /// the player leaves its notice distance.
+    /// `fAIHoldDefaultHeadTrackTimer`: seconds a cleared target stays the default target.
     public var holdDefault: Float = 5
     /// `fAIHeadTrack...`.
     public var idle = HeadGlanceTiming(
@@ -79,54 +54,14 @@ nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
 
     public init() {}
 
-    var maximumYaw: Float {
-        radians(max(trackXY, 0))
-    }
-
-    var pitchRange: ClosedRange<Float> {
-        radians(min(trackMinZ, trackMaxZ)) ... radians(max(trackMinZ, trackMaxZ))
-    }
-
-    /// Radians per second with `remaining` radians still to turn: the slow speed close to
-    /// the goal, the fast one far from it, and a straight blend between.
-    public func turnSpeed(remaining: Float) -> Float {
-        let degrees = remaining * 180 / .pi
-        let span = speedMaxAngle - speedMinAngle
-        let blend = span > 0 ? min(max((degrees - speedMinAngle) / span, 0), 1)
-            : degrees >= speedMaxAngle ? 1 : 0
-        let speed = radians(speedMin + (speedMax - speedMin) * blend)
-        return trackSpeed > 0 ? min(speed, trackSpeed) : speed
-    }
-
-    /// True when `goal` is inside the dead zone around `look`.
-    public func isInsideDeadZone(_ look: HeadLook, goal: HeadLook) -> Bool {
-        abs(goal.yaw - look.yaw) <= radians(deadZoneXY)
-            && abs(goal.pitch - look.pitch) <= radians(deadZoneZ)
-    }
-
-    private func radians(_ degrees: Float) -> Float {
-        degrees * .pi / 180
-    }
-
-    public static func resolve(store: GameSettingStore) -> Self {
+    public static func resolve(
+        store: GameSettingStore, ini: HeadTrackingINI = HeadTrackingINI()
+    ) -> Self {
         var settings = vanilla
-        store.read("fHeadTrackSpeedMin", into: &settings, \.speedMin)
-        store.read("fHeadTrackSpeedMax", into: &settings, \.speedMax)
-        store.read("fHeadTrackSpeedMinAngle", into: &settings, \.speedMinAngle)
-        store.read("fHeadTrackSpeedMaxAngle", into: &settings, \.speedMaxAngle)
-        store.read("fTrackSpeed", into: &settings, \.trackSpeed)
-        store.read("fTrackDeadZoneXY", into: &settings, \.deadZoneXY)
-        store.read("fTrackDeadZoneZ", into: &settings, \.deadZoneZ)
-        store.read("fTrackXY", into: &settings, \.trackXY)
-        store.read("fTrackMinZ", into: &settings, \.trackMinZ)
-        store.read("fTrackMaxZ", into: &settings, \.trackMaxZ)
+        settings.ini = ini
         store.read("fAIHoldDefaultHeadTrackTimer", into: &settings, \.holdDefault)
-        settings.isDisabled = store.boolean("bDisableHeadTracking") ?? false
         store.read("fAIStayonScriptHeadtrack", into: &settings, \.stayOnScript)
         store.read("fAIRevertToScriptTracking", into: &settings, \.revertToScript)
-        store.read("fPathLookAtPointTime", into: &settings, \.pathLookSeconds)
-        store.read("fMinPathLookAtPointDist", into: &settings, \.pathLookMinimum)
-        store.read("fMaxPathLookAtPointDist", into: &settings, \.pathLookMaximum)
         readGlance("fAIHeadTrack", into: &settings, \.idle, store: store)
         readGlance("fAIHeadTrackDialogue", into: &settings, \.dialogue, store: store)
         return settings

@@ -5,6 +5,9 @@ public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
 extension PackagePlaceReference {
+    /// `XMarkerHeading` of `Skyrim.esm`.
+    public static let headingMarkerBase = FormID(0x34)
+
     public static func isPlainMarker(base: FormID) -> Bool {
         InCellPoint.markerKinds[base.rawValue].map { $0 != .cocMarkerHeading } ?? false
     }

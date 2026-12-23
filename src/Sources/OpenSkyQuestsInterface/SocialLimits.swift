@@ -54,6 +54,8 @@ nonisolated public enum SocialLimits {
     public static let watchBackOff: Float = 128
     /// Shortest time between two comments of one watcher.
     public static let commentSeconds: Double = 20
+    /// The next default look check after a talk with the player ends.
+    public static let lookAfterTalkSeconds: Double = 1
     /// The default look target: how near an NPC may be, and the half angle for a new
     /// target (docs/skyrim/animation/head-tracking.md). `SocialSettings` holds the rest.
     public static let lookNearDistance: Float = 100

@@ -53,6 +53,7 @@ public final class PerceptionRuntime {
     public internal(set) var lineOfSightQueryCount = 0
     /// Whole fixed steps run since construction.
     private(set) var stepCount = 0
+    var records = DetectionRecords()
 
     private(set) weak var world: (any PerceptionWorld)?
     private var accumulator: Double = 0
@@ -159,6 +160,7 @@ public final class PerceptionRuntime {
         targetIndex = [:]
         lastEvaluatedStep = [:]
         askedObservers = []
+        records = DetectionRecords()
         droppedPairCount = 0
         lineOfSightQueryCount = 0
         stepCount = 0
@@ -176,7 +178,8 @@ public final class PerceptionRuntime {
         observerIndex = Dictionary(observers.map { ($0.key, $0) }) { first, _ in first }
         targetIndex = Dictionary(targets.map { ($0.key, $0) }) { first, _ in first }
         let roster = (observers: observers.map(\.key), targets: targets.map(\.key))
-        let asked = Set(world.perceptionActorPairs())
+        dropOldRecords()
+        let asked = Set(world.perceptionActorPairs()).union(records.asked.keys)
         if
             droppedPairCount == 0,
             let orderRoster,
@@ -322,6 +325,7 @@ public final class PerceptionRuntime {
             settings: settings
         )
         lastEvaluatedStep[key] = stepCount
+        store(pairs[key] ?? .unaware, for: key)
         checkSoundEvent(key: key, observer: observer, target: target, inputs: inputs)
     }
 

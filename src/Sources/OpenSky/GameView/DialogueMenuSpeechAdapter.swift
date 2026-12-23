@@ -48,7 +48,7 @@ extension DialogueMenuController.SpeechAdapter {
         owner.isOpen = false
         if let speaker = owner.model.speakerKey {
             game.audio.stopSpeaking(speaker)
-            game.headTracking.setLookTarget(nil, for: speaker)
+            game.headTracking.clearLook(.dialogue, for: speaker)
         }
         if let face = speakerFace {
             game.faceMorphs.clearEmotion(on: face)

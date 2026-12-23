@@ -16,6 +16,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var activityCalls: [ReferenceKey] = []
     public var activityResult: ActorCombatActivity?
     public var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
+    public var commanders: [ReferenceKey: ReferenceKey] = [:]
     public var commandCalls: [(actor: ReferenceKey, commander: ReferenceKey)] = []
     public var equipBestWeaponCalls: [ReferenceKey] = []
     public var dismissCalls: [ReferenceKey] = []

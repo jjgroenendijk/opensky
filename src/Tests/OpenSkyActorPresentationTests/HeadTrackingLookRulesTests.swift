@@ -1,4 +1,4 @@
-// Which look target wins, the script look-away cycle, and the path look point.
+// The script look-away cycle and the path look point.
 
 @testable import OpenSkyActorPresentation
 import OpenSkyEngineTesting
@@ -10,24 +10,6 @@ import Testing
 
 @MainActor
 struct HeadTrackingLookRulesTests {
-    private static let speaker = ReferenceKey.generated(1)
-    private static let marker = ReferenceKey.generated(2)
-    private static let passer = ReferenceKey.generated(3)
-
-    @Test func dialogueBeatsAScriptTargetAndAScriptTargetBeatsTheDefault() {
-        var targets = HeadLookTargets(
-            dialogue: Self.speaker, script: Self.marker, fallback: Self.passer
-        )
-        #expect(targets.chosen(looksAway: true) == Self.speaker)
-        targets.dialogue = nil
-        #expect(targets.chosen(looksAway: false) == Self.marker)
-        #expect(targets.chosen(looksAway: true) == Self.passer)
-        targets.fallback = nil
-        #expect(targets.chosen(looksAway: true) == Self.marker, "nothing else to look at")
-        targets.script = nil
-        #expect(targets.chosen(looksAway: false) == nil)
-    }
-
     @Test func aScriptTargetIsHeldTwentySecondsThenLeftForThree() {
         let settings = HeadTrackingSettings.vanilla
         var timer: Float?
@@ -45,9 +27,7 @@ struct HeadTrackingLookRulesTests {
 
     @Test func theScriptTimesComeFromTheGame() throws {
         let store = try GameSettingFixture.store([
-            "fAIStayonScriptHeadtrack": .float(2), "fAIRevertToScriptTracking": .float(-1),
-            "fPathLookAtPointTime": .float(1), "fMinPathLookAtPointDist": .float(50),
-            "fMaxPathLookAtPointDist": .float(300)
+            "fAIStayonScriptHeadtrack": .float(2), "fAIRevertToScriptTracking": .float(-1)
         ])
         let settings = HeadTrackingSettings.resolve(store: store)
         var timer: Float?
@@ -55,34 +35,41 @@ struct HeadTrackingLookRulesTests {
             HeadTrackingCore.stepScriptTimer(&timer, deltaTime: 1, settings: settings)
         }
         #expect(away == [false, false, true, false])
-        #expect(HeadTrackingCore.pathLookDistance(speed: 100, settings: settings) == 100)
-        #expect(HeadTrackingCore.pathLookDistance(speed: 10, settings: settings) == 50)
-        #expect(HeadTrackingCore.pathLookDistance(speed: 900, settings: settings) == 300)
     }
 
+    private func distance(
+        speed: Float, bodyLength: Float = 0, length: Float = 5000
+    ) -> Float? {
+        let path = HeadPathAhead(points: [.zero, SIMD3(0, length, 0)])
+        return HeadTrackingCore.pathLookPoint(
+            path, speed: speed, bodyLength: bodyLength, settings: .vanilla
+        )?.y
+    }
+
+    /// Two seconds ahead, at least the smallest distance plus the body, 32 for a short one.
     @Test func aWalkerLooksTwoSecondsAheadBetweenTheTwoDistances() {
-        let settings = HeadTrackingSettings.vanilla
-        #expect(HeadTrackingCore.pathLookDistance(speed: 0, settings: settings) == 128)
-        #expect(HeadTrackingCore.pathLookDistance(speed: 100, settings: settings) == 200)
-        #expect(HeadTrackingCore.pathLookDistance(speed: 400, settings: settings) == 512)
+        #expect(distance(speed: 0) == 160)
+        #expect(distance(speed: 0, bodyLength: 200) == 328)
+        #expect(distance(speed: 100) == 200)
+        #expect(distance(speed: 400) == 512)
+        #expect(distance(speed: 400, bodyLength: 600) == 728, "a long body looks past itself")
     }
 
     @Test func thePathPointFollowsTheCornersOfThePath() throws {
-        let settings = HeadTrackingSettings.vanilla
         let corner = HeadPathAhead(
-            speed: 100, points: [SIMD3(0, 0, 0), SIMD3(0, 150, 0), SIMD3(300, 150, 0)]
+            points: [SIMD3(0, 0, 0), SIMD3(0, 150, 0), SIMD3(300, 150, 0)]
         )
-        let point = try #require(HeadTrackingCore.pathLookPoint(corner, settings: settings))
+        let point = try #require(HeadTrackingCore.pathLookPoint(
+            corner, speed: 100, bodyLength: 0, settings: .vanilla
+        ))
         #expect(simd_distance(point, SIMD3(50, 150, 0)) < 0.001)
     }
 
     @Test func aShortPathGivesItsEndAndAVeryShortOneNothing() {
-        let settings = HeadTrackingSettings.vanilla
-        let short = HeadPathAhead(speed: 200, points: [SIMD3(0, 0, 0), SIMD3(0, 300, 0)])
-        #expect(HeadTrackingCore.pathLookPoint(short, settings: settings) == SIMD3(0, 300, 0))
-        let ending = HeadPathAhead(speed: 200, points: [SIMD3(0, 0, 0), SIMD3(0, 100, 0)])
-        #expect(HeadTrackingCore.pathLookPoint(ending, settings: settings) == nil)
-        let still = HeadPathAhead(speed: 0, points: [SIMD3(0, 0, 0)])
-        #expect(HeadTrackingCore.pathLookPoint(still, settings: settings) == nil)
+        #expect(distance(speed: 200, length: 300) == 300)
+        #expect(distance(speed: 200, length: 100) == nil)
+        #expect(HeadTrackingCore.pathLookPoint(
+            HeadPathAhead(points: [.zero]), speed: 0, bodyLength: 0, settings: .vanilla
+        ) == nil)
     }
 }

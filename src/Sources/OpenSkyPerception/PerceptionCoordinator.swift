@@ -70,11 +70,16 @@ extension PerceptionSessionWorld {
 }
 
 nonisolated public enum PerceptionCore {
-    /// Every living candidate the AI drives: hostile, fighting, or keeping a
-    /// package. Perception for the rest would be work nobody can observe.
-    public static func observers(from candidates: [PerceptionCandidate]) -> [PerceptionObserver] {
+    /// Every living candidate the AI drives: hostile, fighting, keeping a package, or asked
+    /// about. Perception for the rest would be work nobody can observe.
+    public static func observers(
+        from candidates: [PerceptionCandidate], asked: Set<ReferenceKey> = []
+    ) -> [PerceptionObserver] {
         candidates
-            .filter { !$0.isDead && ($0.isHostile || $0.isEngaged || $0.hasPackage) }
+            .filter {
+                !$0.isDead && ($0.isHostile || $0.isEngaged || $0.hasPackage
+                    || asked.contains($0.observer.key))
+            }
             .map { candidate in
                 var observer = candidate.observer
                 observer.isAggressive = candidate.isHostile || candidate.isEngaged
@@ -131,7 +136,10 @@ public final class PerceptionCoordinator {
 
 extension PerceptionCoordinator: PerceptionWorld {
     public func perceptionObservers() -> [PerceptionObserver] {
-        PerceptionCore.observers(from: bandedCandidates())
+        PerceptionCore.observers(
+            from: bandedCandidates(),
+            asked: Set(runtime?.askedActorPairs.map(\.observer) ?? [])
+        )
     }
 
     /// The targets the observers were measured from, read once per roster refresh.

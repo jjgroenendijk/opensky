@@ -56,6 +56,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     /// `Actor.SetHeadTracking`, and the form `Actor.SetLookAt` stores.
     public static let headTracking = "headTracking"
     public static let lookAt = "lookAt"
+    /// The target of `Actor.SetLookAt` with pathing, which turns the body.
+    public static let bodyLookAt = "bodyLookAt"
     /// `Actor.AllowPCDialogue`.
     public static let pcDialogue = "pcDialogue"
     public static let flyingMountLandingRefused = "flyingMountLandingRefused"

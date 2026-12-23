@@ -11,6 +11,7 @@ import OpenSkyPhysics
 public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
+import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
 public import OpenSkyWorldInterface
@@ -73,18 +74,48 @@ extension PlayerWorldAdapter {
     }
 
     public var headTrackingSubjects: [HeadTrackingSubject] {
-        face.headTrackingSubjects
+        looks.headTrackingSubjects
     }
 
-    public func scriptLook(of key: ReferenceKey) -> HeadScriptLook {
-        face.scriptLook(of: key)
+    public func headPosition(of key: ReferenceKey) -> SIMD3<Float>? {
+        face.headPosition(of: key)
+    }
+
+    public func isDoor(_ key: ReferenceKey) -> Bool {
+        face.isDoor(key)
     }
 
     public func pathAhead(of key: ReferenceKey) -> HeadPathAhead? {
         face.pathAhead(of: key)
     }
 
-    public func headPosition(of key: ReferenceKey) -> SIMD3<Float>? {
-        face.headPosition(of: key)
+    public func dropScriptLook(of key: ReferenceKey) {
+        looks.dropLook(ScriptedStateName.lookAt, of: key)
+    }
+
+    public func dropBodyLook(of key: ReferenceKey) {
+        looks.dropLook(ScriptedStateName.bodyLookAt, of: key)
+    }
+
+    public func steerHead(of key: ReferenceKey, toward point: SIMD3<Float>?) {
+        face.steerHead(of: key, toward: point)
+    }
+
+    public func isLookOutOfReach(of key: ReferenceKey) -> Bool {
+        face.isLookOutOfReach(of: key)
+    }
+
+    public func bodyTurnFacts(of key: ReferenceKey) -> BodyTurnFacts {
+        bodyTurn.bodyTurnFacts(of: key)
+    }
+
+    public func turnBody(
+        of key: ReferenceKey, toward point: SIMD3<Float>, within: Float
+    ) -> Float? {
+        bodyTurn.turnBody(of: key, toward: point, within: within)
+    }
+
+    public func releaseBody(of key: ReferenceKey) {
+        bodyTurn.releaseBody(of: key)
     }
 }

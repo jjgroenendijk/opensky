@@ -63,6 +63,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
     let fakeSubtitles = FakeSubtitlePort()
+    let fakeVehicles = FakeVehiclePort()
     let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var audioFileSystem: (any GameFileSource)?
@@ -72,6 +73,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     var worldRecords: (any WorldRecordsPort)?
     var combatRecords: (any CombatRecordsPort)?
     var poses: [ReferenceKey: [String: float4x4]] = [:]
+
+    var vehicles: any VehiclePort {
+        fakeVehicles
+    }
 
     var actorValues: any ActorValuePort {
         fakeActorValues

@@ -1,57 +1,65 @@
-// Chooses what each loaded actor looks at and eases its head there: a given target,
-// such as the player in a conversation or a scene's `HTID` alias, else the default target
-// the social pass picked. See docs/skyrim/animation/head-tracking.md.
+// Chooses what each loaded actor looks at and hands the point to its behaviour graph,
+// which turns the head and the eyes. Past the reach of the head the body turns too.
+// See docs/skyrim/animation/head-tracking.md and body-turn.md.
 
 import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-public import simd
+public import OpenSkyWorldInterface
+import simd
 
-/// One loaded actor that can turn its head.
+/// One loaded actor that can look at something.
 public struct HeadTrackingSubject {
     public let key: ReferenceKey
-    public let playback: ActorAnimationPlayback
-    /// The drawn transform: the actor's skeleton frame to world space.
-    public let worldFromActor: float4x4
-    /// The race has `DATA` flag 0x8000, so the actor looks along its path.
-    public let tracksPath: Bool
+    public let feet: SIMD3<Float>
+    /// Where its eyes are, in world space.
+    public let eye: SIMD3<Float>
+    /// The race has `DATA` flag 0x8000: the graph turns the head, and the actor looks along
+    /// its path. Any other race gets no turn at all.
+    public let usesGraph: Bool
+    /// From front to back, scaled.
+    public let bodyLength: Float
+    public let look: HeadLookFacts
 
     public init(
-        key: ReferenceKey, playback: ActorAnimationPlayback, worldFromActor: float4x4,
-        tracksPath: Bool = false
+        key: ReferenceKey, feet: SIMD3<Float>, eye: SIMD3<Float>, usesGraph: Bool = true,
+        bodyLength: Float = 0, look: HeadLookFacts = .none
     ) {
         self.key = key
-        self.playback = playback
-        self.worldFromActor = worldFromActor
-        self.tracksPath = tracksPath
+        self.feet = feet
+        self.eye = eye
+        self.usesGraph = usesGraph
+        self.bodyLength = bodyLength
+        self.look = look
     }
 }
 
-/// What `HeadTrackingCoordinator` reads from the running world.
+/// What `HeadTrackingCoordinator` reads from the running world, and asks of it.
 public protocol HeadTrackingWorld: AnyObject {
     /// Living, drawn actors with a skeleton.
     var headTrackingSubjects: [HeadTrackingSubject] { get }
     /// Where `key`'s eyes are in world space, the player included. Nil when not loaded.
     func headPosition(of key: ReferenceKey) -> SIMD3<Float>?
-    /// What a script asked of `key`'s head.
-    func scriptLook(of key: ReferenceKey) -> HeadScriptLook
+    func isDoor(_ key: ReferenceKey) -> Bool
     /// The path `key` walks now. Nil when it does not walk.
     func pathAhead(of key: ReferenceKey) -> HeadPathAhead?
-}
-
-extension HeadTrackingWorld {
-    public func scriptLook(of _: ReferenceKey) -> HeadScriptLook {
-        .none
-    }
-
-    public func pathAhead(of _: ReferenceKey) -> HeadPathAhead? {
-        nil
-    }
+    /// A scene that begins or ends takes the target of `Actor.SetLookAt` away.
+    func dropScriptLook(of key: ReferenceKey)
+    /// An actor that is no longer loaded loses its look with pathing.
+    func dropBodyLook(of key: ReferenceKey)
+    /// Turns the graph's head tracking on toward `point`, or off with nil.
+    func steerHead(of key: ReferenceKey, toward point: SIMD3<Float>?)
+    /// The graph bool `LookAtOutOfRange`.
+    func isLookOutOfReach(of key: ReferenceKey) -> Bool
+    func bodyTurnFacts(of key: ReferenceKey) -> BodyTurnFacts
+    /// Turns the body and answers the radians left, or nil when there is no body to turn.
+    func turnBody(of key: ReferenceKey, toward point: SIMD3<Float>, within: Float) -> Float?
+    func releaseBody(of key: ReferenceKey)
 }
 
 public final class HeadTrackingCoordinator {
-    /// Eye height in the skeleton frame, before the actor's scale.
-    static let eyeHeight: Float = 120
+    /// The body stops this close to its target.
+    static let facedAngle: Float = 5 * .pi / 180
 
     weak var world: (any HeadTrackingWorld)?
     public let settings: HeadTrackingSettings
@@ -59,33 +67,23 @@ public final class HeadTrackingCoordinator {
         didSet {
             guard !isEnabled else { return }
             for subject in world?.headTrackingSubjects ?? [] {
-                subject.playback.headLook = .forward
+                world?.steerHead(of: subject.key, toward: nil)
             }
         }
     }
 
-    private struct HeldTarget {
-        let target: ReferenceKey
-        let until: Float?
-        let isDialogue: Bool
-    }
-
-    private var targets: [ReferenceKey: HeldTarget] = [:]
-    /// The stranger each warning actor holds its eye on.
-    private var warnings: [ReferenceKey: ReferenceKey] = [:]
-    /// A warned stranger that left, in the lowest look slot until its time is up.
-    private var leftStrangers: [ReferenceKey: HeldTarget] = [:]
+    private(set) var slots: [ReferenceKey: HeadLookSlots] = [:]
     /// Actors whose clip sent `HeadTrackingOff`: they look ahead until `HeadTrackingOn`.
     public private(set) var heldForward: Set<ReferenceKey> = []
-    private var clock: Float = 0
-    /// Heads still turning toward their goal; the rest wait out the dead zone.
-    private var turning: Set<ReferenceKey> = []
-    /// Each actor's default target, held until the social pass picks another or clears it.
-    public private(set) var defaultTargets: [ReferenceKey: ReferenceKey] = [:]
-    public private(set) var looks: [ReferenceKey: HeadLook] = [:]
-    /// The script look-away timer of each actor that looks at a script target.
-    public private(set) var scriptTimers: [ReferenceKey: Float] = [:]
-    private var scriptTargets: [ReferenceKey: ReferenceKey] = [:]
+    private(set) var clock: Float = 0
+    /// Where each actor stood at the last tick, which gives its real speed.
+    private var lastFeet: [ReferenceKey: SIMD3<Float>] = [:]
+    private var endedTalks: Set<ReferenceKey> = []
+    /// Whether the scene action of each actor lets its body turn.
+    private var sceneFacings: [ReferenceKey: Bool] = [:]
+    private var turningBodies: Set<ReferenceKey> = []
+    /// The actors that a look with pathing holds.
+    private var pathedBodies: Set<ReferenceKey> = []
 
     /// `settings` gives the persisted head tracking switch.
     public init(
@@ -100,44 +98,40 @@ public final class HeadTrackingCoordinator {
         }
     }
 
-    /// Makes `actor` look at `target`, or with nil hands it back to the default. With
-    /// `seconds`, the target lets go on its own. In `dialogue` the speaker glances by the
-    /// dialogue settings.
-    public func setLookTarget(
-        _ target: ReferenceKey?, for actor: ReferenceKey, seconds: Float? = nil,
-        dialogue: Bool = false
+    public func setLook(
+        _ target: ReferenceKey, in slot: HeadLookSlot, for actor: ReferenceKey, seconds: Float?
     ) {
-        guard let target else {
-            targets[actor] = targets[actor].flatMap(handedOver)
-            return
-        }
-        targets[actor] = HeldTarget(
-            target: target, until: seconds.map { clock + $0 }, isDialogue: dialogue
+        slots[actor, default: HeadLookSlots()].set(
+            target, in: slot, until: seconds.map { clock + $0 }
         )
     }
 
-    /// A stranger that `actor` warns beats every other look target. With `seconds` it has
-    /// left: it is held that long in the lowest slot, where any other target beats it.
-    /// See docs/skyrim/ai/aggro-radius.md.
-    public func setWarningLookTarget(
-        _ target: ReferenceKey, for actor: ReferenceKey, seconds: Float?
-    ) {
-        warnings[actor] = seconds == nil ? target : nil
-        leftStrangers[actor] = seconds.map {
-            HeldTarget(target: target, until: clock + $0, isDialogue: false)
+    public func clearLook(_ slot: HeadLookSlot, for actor: ReferenceKey) {
+        if slot == .dialogue, talksWithPlayer(actor) {
+            endedTalks.insert(actor)
         }
-    }
-
-    /// A dialogue target that ends becomes the default target for the hold time.
-    private func handedOver(_ held: HeldTarget) -> HeldTarget? {
-        guard held.isDialogue, settings.holdDefault > 0 else { return nil }
-        return HeldTarget(
-            target: held.target, until: clock + settings.holdDefault, isDialogue: false
-        )
+        slots[actor]?.clear(slot)
     }
 
     public func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
-        defaultTargets[actor] = target
+        slots[actor, default: HeadLookSlots()].fallback = target
+    }
+
+    public func defaultLookTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        slots[actor]?.fallback
+    }
+
+    public func picksDefaultTarget(_ actor: ReferenceKey) -> Bool {
+        slots[actor]?.picksDefault(at: clock) ?? true
+    }
+
+    public func takeEndedTalks() -> Set<ReferenceKey> {
+        defer { endedTalks = [] }
+        return endedTalks
+    }
+
+    public func setSceneFacing(_ turns: Bool, for actor: ReferenceKey) {
+        sceneFacings[actor] = turns
     }
 
     /// A clip's `HeadTrackingOff` holds the head forward, so an attack aims where the body
@@ -150,128 +144,178 @@ public final class HeadTrackingCoordinator {
         }
     }
 
-    public func headTurn(of actor: ReferenceKey) -> Float {
-        looks[actor]?.yaw ?? 0
+    /// The filled slot that wins for `actor`, with its target.
+    public func lookTarget(of actor: ReferenceKey) -> (slot: HeadLookSlot?, target: ReferenceKey)? {
+        guard let slots = slots[actor] else { return nil }
+        if let slot = slots.highest, let target = slots.target(in: slot) {
+            return (slot, target)
+        }
+        return slots.fallback.map { (nil, $0) }
     }
 
-    /// The graph's `LookAtOutOfRange`: only a race with graph head tracking has it, and only
-    /// while nothing holds the actor's head still.
-    public func isLookOutOfRange(angle: Float, before: Bool, for actor: ReferenceKey) -> Bool {
-        guard
-            isEnabled, !settings.isDisabled, !heldForward.contains(actor), let world,
-            !world.scriptLook(of: actor).isOff,
-            world.headTrackingSubjects.contains(where: { $0.key == actor && $0.tracksPath })
-        else { return false }
-        return HeadTrackingCore.isOutOfReach(angle: angle, before: before)
+    public func isLookOutOfRange(for actor: ReferenceKey) -> Bool {
+        isEnabled && !settings.ini.isDisabled && !heldForward.contains(actor)
+            && world?.isLookOutOfReach(of: actor) == true
     }
 
     public func talksWithPlayer(_ actor: ReferenceKey) -> Bool {
-        targets[actor].map { $0.isDialogue && $0.target == .player } ?? false
+        slots[actor]?.target(in: .dialogue) == .player
+    }
+
+    public func holdsBody(_ actor: ReferenceKey) -> Bool {
+        pathedBodies.contains(actor)
     }
 
     public func tick(deltaTime: Float) {
         clock += max(deltaTime, 0)
-        for (actor, held) in targets where held.until.map({ $0 <= clock }) ?? false {
-            targets[actor] = handedOver(held)
-        }
-        leftStrangers = leftStrangers.filter { $0.value.until.map { $0 > clock } ?? true }
         guard isEnabled, let world else { return }
-        var nextLooks: [ReferenceKey: HeadLook] = [:]
-        for subject in world.headTrackingSubjects {
-            let script = world.scriptLook(of: subject.key)
-            noteScriptTarget(script.target, of: subject.key)
-            let target = script.isOff ? nil : chosenTarget(
-                of: subject, script: script.target, deltaTime: deltaTime
-            )
-            let point = target.flatMap(world.headPosition(of:))
-                ?? (script.isOff ? nil : pathPoint(of: subject, in: world))
-            let aim = point.flatMap { look(of: subject, toward: $0) }
-            let goal = aim.map { withGlance($0, subject: subject.key) } ?? .forward
-            let step = HeadTrackingCore.turn(
-                (looks[subject.key] ?? .forward, turning.contains(subject.key) || aim == nil),
-                toward: goal,
-                deltaTime: deltaTime, settings: settings
-            )
-            if step.isTurning {
-                turning.insert(subject.key)
-            } else {
-                turning.remove(subject.key)
-            }
-            subject.playback.headLook = step.look
-            nextLooks[subject.key] = step.look
+        let subjects = world.headTrackingSubjects
+        for subject in subjects {
+            step(subject, deltaTime: deltaTime, in: world)
         }
-        looks = nextLooks
-        scriptTimers = scriptTimers.filter { nextLooks[$0.key] != nil }
-        scriptTargets = scriptTargets.filter { nextLooks[$0.key] != nil }
-        turning.formIntersection(nextLooks.keys)
+        forget(allBut: Set(subjects.map(\.key)), in: world)
     }
 
-    private func withGlance(_ aim: HeadLook, subject: ReferenceKey) -> HeadLook {
-        let timing = targets[subject]?.isDialogue == true ? settings.dialogue : settings.idle
-        let seed: UInt32 = switch subject {
+    /// A dead or departed actor loses all its slots.
+    private func forget(
+        allBut present: Set<ReferenceKey>, in world: any HeadTrackingWorld
+    ) {
+        for key in pathedBodies.subtracting(present).sorted() {
+            world.dropBodyLook(of: key)
+        }
+        slots = slots.filter { present.contains($0.key) }
+        lastFeet = lastFeet.filter { present.contains($0.key) }
+        sceneFacings = sceneFacings.filter { present.contains($0.key) }
+        turningBodies.formIntersection(present)
+        pathedBodies.formIntersection(present)
+    }
+
+    private func step(
+        _ subject: HeadTrackingSubject, deltaTime: Float, in world: any HeadTrackingWorld
+    ) {
+        let key = subject.key
+        let speed = lastFeet[key].map {
+            deltaTime > 0 ? simd_distance($0, subject.feet) / deltaTime : 0
+        } ?? 0
+        lastFeet[key] = subject.feet
+        var state = slots[key] ?? HeadLookSlots()
+        if state.isInScene != subject.look.isInScene, subject.look.targets[.script] != nil {
+            world.dropScriptLook(of: key)
+        }
+        state.fill(subject.look, at: clock, hold: settings.holdDefault) {
+            world.headPosition(of: $0) != nil
+        }
+        guard !subject.look.isOff, !heldForward.contains(key) else {
+            slots[key] = state
+            world.steerHead(of: key, toward: nil)
+            stepBody(of: subject, at: nil, in: world)
+            return
+        }
+        let chosen = state.choose(subject.look, deltaTime: deltaTime, settings: settings)
+        slots[key] = state
+        let target = settings.ini.isDisabled ? nil : chosen.flatMap { target in
+            target == key || world.isDoor(target) ? nil : target
+        }
+        if subject.usesGraph {
+            let point = target.flatMap(world.headPosition(of:)).map { glancing($0, by: subject) }
+            world.steerHead(
+                of: key, toward: point ?? pathPoint(of: subject, speed: speed, in: world)
+            )
+        }
+        stepBody(of: subject, at: target, in: world)
+    }
+
+    /// The look point moved by the glance the settings ask for; vanilla settings never do.
+    private func glancing(
+        _ point: SIMD3<Float>, by subject: HeadTrackingSubject
+    ) -> SIMD3<Float> {
+        let timing = talksWithPlayer(subject.key) ? settings.dialogue : settings.idle
+        let seed: UInt32 = switch subject.key {
         case let .plugin(_, objectID): objectID
         case let .generated(number): UInt32(truncatingIfNeeded: number)
         }
         let spread = Float(seed % 1000) / 1000 * timing.resetPosition
         let glance = HeadTrackingCore.glance(at: clock + spread, seed: seed, timing: timing)
-        guard glance != .forward else { return aim }
-        return HeadTrackingCore.limited(
-            HeadLook(yaw: aim.yaw + glance.yaw, pitch: aim.pitch + glance.pitch),
-            settings: settings
-        )
-    }
-
-    /// A script target that `ClearLookAt` removed becomes the default target for the
-    /// hold time, unless another target is already held.
-    private func noteScriptTarget(_ target: ReferenceKey?, of actor: ReferenceKey) {
-        if target == nil, let old = scriptTargets[actor], targets[actor] == nil {
-            targets[actor] = handedOver(HeldTarget(target: old, until: nil, isDialogue: true))
-        }
-        scriptTargets[actor] = target
-    }
-
-    private func chosenTarget(
-        of subject: HeadTrackingSubject, script: ReferenceKey?, deltaTime: Float
-    ) -> ReferenceKey? {
-        guard !heldForward.contains(subject.key), !settings.isDisabled else { return nil }
-        let held = targets[subject.key]
-        let isDialogue = held?.isDialogue == true
-        let choice = HeadLookTargets(
-            warning: warnings[subject.key],
-            dialogue: isDialogue ? held?.target : nil,
-            script: script,
-            fallback: (isDialogue ? nil : held?.target)
-                ?? defaultTargets[subject.key].flatMap { $0 == subject.key ? nil : $0 }
-                ?? leftStrangers[subject.key]?.target
-        )
-        guard choice.warning == nil, choice.dialogue == nil, script != nil else {
-            scriptTimers[subject.key] = nil
-            return choice.chosen(looksAway: false)
-        }
-        let looksAway = HeadTrackingCore.stepScriptTimer(
-            &scriptTimers[subject.key], deltaTime: deltaTime, settings: settings
-        )
-        return choice.chosen(looksAway: looksAway)
+        return HeadTrackingCore.turned(point, about: subject.eye, by: glance)
     }
 
     /// The point on its path a walking actor looks at, raised to its eye height.
     private func pathPoint(
-        of subject: HeadTrackingSubject, in world: any HeadTrackingWorld
+        of subject: HeadTrackingSubject, speed: Float, in world: any HeadTrackingWorld
     ) -> SIMD3<Float>? {
         guard
-            subject.tracksPath, !heldForward.contains(subject.key),
             let path = world.pathAhead(of: subject.key),
-            let point = HeadTrackingCore.pathLookPoint(path, settings: settings)
+            let point = HeadTrackingCore.pathLookPoint(
+                path, speed: speed, bodyLength: subject.bodyLength, settings: settings
+            )
         else { return nil }
-        let eye = subject.worldFromActor * SIMD4(0, 0, Self.eyeHeight, 1)
-        return point + SIMD3(0, 0, eye.z - subject.worldFromActor.columns.3.z)
+        return point + SIMD3(0, 0, subject.eye.z - subject.feet.z)
+    }
+}
+
+// MARK: - The body
+
+extension HeadTrackingCoordinator {
+    public func bodyMayTurn(_ actor: ReferenceKey, to target: ReferenceKey) -> Bool {
+        guard
+            let world, actor != .player, target != actor, !holdsBody(actor),
+            let slot = HeadLookSlot.allCases.last(where: {
+                slots[actor]?.target(in: $0) == target
+            }) else { return false }
+        return mayTurn(actor, to: target, in: slot, world: world)
     }
 
-    private func look(of subject: HeadTrackingSubject, toward point: SIMD3<Float>) -> HeadLook? {
-        let local = subject.worldFromActor.inverse * SIMD4(point, 1)
-        return HeadTrackingCore.look(
-            from: SIMD3(0, 0, Self.eyeHeight), at: SIMD3(local.x, local.y, local.z),
-            settings: settings
-        )
+    private func mayTurn(
+        _ actor: ReferenceKey, to target: ReferenceKey, in slot: HeadLookSlot,
+        world: any HeadTrackingWorld
+    ) -> Bool {
+        let talks = talksWithPlayer(actor)
+        guard !talks || target == .player else { return false }
+        if slots[actor]?.isInScene == true, !talks, sceneFacings[actor] != true {
+            return false
+        }
+        return world.bodyTurnFacts(of: actor).allowsTurn(in: slot, isPlayer: target == .player)
+    }
+
+    /// The body starts to turn once the target is out of the head's reach, and stops within
+    /// 5 degrees of it. A look with pathing turns the body whatever the head can reach.
+    private func stepBody(
+        of subject: HeadTrackingSubject, at target: ReferenceKey?,
+        in world: any HeadTrackingWorld
+    ) {
+        let key = subject.key
+        if
+            let pathed = subject.look.bodyTarget, pathed != key,
+            let point = world.headPosition(of: pathed)
+        {
+            pathedBodies.insert(key)
+            turningBodies.remove(key)
+            if !world.bodyTurnFacts(of: key).isStuck {
+                _ = world.turnBody(of: key, toward: point, within: Self.facedAngle)
+            }
+            return
+        }
+        if pathedBodies.remove(key) != nil {
+            world.releaseBody(of: key)
+        }
+        let wasTurning = turningBodies.contains(key)
+        guard
+            let target, let slot = slots[key]?.highest,
+            slots[key]?.target(in: slot) == target,
+            wasTurning || subject.usesGraph && world.isLookOutOfReach(of: key),
+            mayTurn(key, to: target, in: slot, world: world),
+            let point = world.headPosition(of: target)
+        else {
+            if turningBodies.remove(key) != nil {
+                world.releaseBody(of: key)
+            }
+            return
+        }
+        let left = world.turnBody(of: key, toward: point, within: Self.facedAngle).map(abs) ?? 0
+        if left > Self.facedAngle {
+            turningBodies.insert(key)
+        } else {
+            turningBodies.remove(key)
+        }
     }
 }

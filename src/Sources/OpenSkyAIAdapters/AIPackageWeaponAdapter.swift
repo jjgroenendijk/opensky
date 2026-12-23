@@ -26,8 +26,6 @@ public protocol AIPackageWeaponHost: AnyObject, SendableMetatype {
 struct AIPackageWeaponAdapter {
     /// `PTDA` object type 18: no weapon.
     static let unarmedType: UInt32 = 18
-    /// How long the head stays on the target after the last attack.
-    static let lookHoldSeconds: Float = 5
 
     let game: any AIPackageWeaponHost
     let references: AIPackageActsAdapter.References
@@ -47,7 +45,7 @@ struct AIPackageWeaponAdapter {
         case .inHand: break
         }
         if use.headtracks {
-            game.headTracking.setWarningLookTarget(target, for: actor, seconds: nil)
+            game.headTracking.setLook(target, in: .exact, for: actor)
         }
         let progress = loop.useWeapon(
             WeaponUse(target: target, aim: aim, options: use.options), by: actor
@@ -57,10 +55,8 @@ struct AIPackageWeaponAdapter {
 
     func end(_ use: PackageWeaponUse, by actor: ReferenceKey) {
         game.combat.loop?.endWeaponUse(by: actor)
-        if use.headtracks, let target = use.target {
-            game.headTracking.setWarningLookTarget(
-                target, for: actor, seconds: Self.lookHoldSeconds
-            )
+        if use.headtracks {
+            game.headTracking.clearLook(.exact, for: actor)
         }
     }
 

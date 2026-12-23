@@ -10,6 +10,8 @@ public protocol PackagePort: AnyObject {
     func advanceBumps(_ contacts: [BumpContact], now: Double) -> [BumpCommand]
     func clearOverride(owner: PackageOverrideOwner, actor: ReferenceKey)
     func evaluate(_ actor: ReferenceKey)
+    /// What the package `actor` runs says about its look and its body.
+    func packageLook(of actor: ReferenceKey) -> PackageLook
     func flightArrived(_ actor: ReferenceKey)
     func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget?
     func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings?

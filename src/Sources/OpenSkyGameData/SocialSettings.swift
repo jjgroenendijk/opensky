@@ -71,16 +71,19 @@ nonisolated public struct SocialSettings: Equatable, Sendable {
         read("fAISocialchanceForConversation", \.observeCombatChance)
         read("fAISpectatorRememberThreatTimer", \.spectatorRememberSeconds)
         settings.timerMax = max(settings.timerMin, settings.timerMax)
-        read("fUpdateDelaySecondsMin", \.lookCheckMin)
-        read("fUpdateDelaySecondsMax", \.lookCheckMax)
-        settings.lookCheckMax = max(settings.lookCheckMin, settings.lookCheckMax)
         read("fAIHoldDefaultHeadTrackTimer", \.lookHoldSeconds)
         read("fAIMaxHeadTrackDistance", \.lookDistance)
         read("fAIMaxHeadTrackDistanceFromPC", \.lookPlayerDistance)
         read("fAIMaxLargeCreatureHeadTrackDistance", \.largeCreatureLookDistance)
-        if let count = store.integer("iUpdateActorsPerFrame"), count > 0 {
-            settings.lookChecksPerPass = count
-        }
+        return settings
+    }
+
+    /// These settings with the look checks of the INI files.
+    public func applying(_ ini: HeadTrackingINI) -> SocialSettings {
+        var settings = self
+        settings.lookCheckMin = ini.checkMinimum
+        settings.lookCheckMax = ini.checkMaximum
+        settings.lookChecksPerPass = ini.checksPerFrame
         return settings
     }
 }

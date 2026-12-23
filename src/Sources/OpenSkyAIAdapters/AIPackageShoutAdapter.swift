@@ -17,7 +17,6 @@ import simd
 public protocol AIPackageShoutHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var furniture: any FurniturePort { get }
-    var headTracking: any HeadTrackingPort { get }
     var magic: any MagicPort { get }
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
@@ -76,15 +75,16 @@ extension AIPackageShoutAdapter {
             let shouter = game.actorWorld.combatActor(key: actor),
             let aim = aimPoint(target)
         else { return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds) }
-        if request.options.justHeadtracks {
-            game.headTracking.setLookTarget(target, for: actor)
-        } else if game.furniture.occupancies[actor] != nil {
-            // A seated actor first gets up, and does nothing else on that update.
-            game.furniture.stand(actor)
-            return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
-        } else if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
-            game.streamer.faceActor(actor, towards: aim)
-            return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+        if !request.options.justHeadtracks {
+            if game.furniture.occupancies[actor] != nil {
+                // A seated actor first gets up, and does nothing else on that update.
+                game.furniture.stand(actor)
+                return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+            }
+            if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
+                game.streamer.faceActor(actor, towards: aim)
+                return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+            }
         }
         if request.options.holdsWhenBlocked, isBlocked(shouter, target: target, at: aim) {
             return .retry(afterSeconds: ShoutPackageAim.blockedCheckSeconds)

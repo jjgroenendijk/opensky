@@ -281,7 +281,8 @@ extension GameSessionScopeFactories {
             world: scope.storyWorld,
             social: SocialEventCoordinator(
                 world: scope.storyWorld.socialWorlds,
-                settings: scope.worldData?.storyData.social ?? .documentedDefaults
+                settings: (scope.worldData?.storyData.social ?? .documentedDefaults)
+                    .applying(scope.services.headTrackingINI)
             ),
             story: scope.worldData?.storyData.storyManager
         )

@@ -132,6 +132,7 @@ extension StorySocialSearchAdapter {
             social.posture = Self.posture(of: seats[actor.key])
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
             social.isLargeCreature = sceneCast.isLargeCreature(actor.key)
+            (social.vehicle, social.mount) = detection.seat(of: actor.key)
             social.talkPlace = game.packages.sandboxPlace(of: actor.key).map {
                 SocialTalkPlace(
                     center: $0.point, radius: Float($0.radius),
@@ -151,6 +152,7 @@ extension StorySocialSearchAdapter {
             frame.detectsPlayer = player.detects
             frame.seesPlayer = player.sees
         }
+        frame.lookSlots = detection.lookSlots(of: actors.map(\.key))
         let loaded = Set(actors.map(\.key))
         for partner in partners where !loaded.contains(partner) {
             frame.absentPartners[partner] = game.aiWorld.packageActorPosition(partner)
@@ -178,6 +180,10 @@ extension StorySocialSearchAdapter {
             return .sitting
         }
         return type == Self.layAnimation ? .sleeping : .standing
+    }
+
+    public func socialDetects(_ observer: SocialActor, _ other: SocialActor) -> Bool {
+        detection.detects(other.key, by: observer.key) ?? socialCanSee(observer, other)
     }
 
     /// Eye to the body's chest, about half a standing actor's eye height.

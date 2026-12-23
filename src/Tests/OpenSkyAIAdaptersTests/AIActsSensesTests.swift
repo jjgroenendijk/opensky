@@ -34,9 +34,9 @@ struct AIActsSensesTests {
         #expect(results == [.done, .lasts(seconds: 2), .done])
         #expect(graphs.raiseCalls.map(\.event) == ["WeapEquip", "Unequip"])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [Self.other])
-        let looks = host.fakeHeadTracking.setWarningLookTargetCalls
-        #expect(looks.map(\.target) == [Self.other, Self.other])
-        #expect(looks.map(\.seconds) == [nil, 5])
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.target) == [Self.other])
+        #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.exact])
+        #expect(host.fakeHeadTracking.clearLookCalls.map(\.slot) == [.exact])
     }
 
     /// A guard that attacks keeps its weapon out.
@@ -46,7 +46,7 @@ struct AIActsSensesTests {
             .endWarning(Self.other, sheathes: false), actor: Self.actor
         )
         #expect(graphs.raiseCalls.isEmpty)
-        #expect(host.fakeHeadTracking.setWarningLookTargetCalls.map(\.seconds) == [5])
+        #expect(host.fakeHeadTracking.clearLookCalls.map(\.slot) == [.exact])
     }
 
     /// With an NPC, DialogueActivate asks for a conversation and waits for an answer.

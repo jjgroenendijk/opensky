@@ -2,18 +2,28 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
+public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `HeadTrackingPort`.
 nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var setHeadTrackingCalls: [(enabled: Bool, actor: ReferenceKey)] = []
-    public var setLookTargetCalls: [SetLookTargetCall] = []
-    public var setWarningLookTargetCalls: [SetWarningLookTargetCall] = []
+    public var setLookCalls: [SetLookCall] = []
+    public var clearLookCalls: [(slot: HeadLookSlot, actor: ReferenceKey)] = []
     public var setDefaultLookTargetCalls: [(target: ReferenceKey?, actor: ReferenceKey)] = []
+    public var picksDefaultTargetCalls: [ReferenceKey] = []
+    public var picksDefaultTargetResult = false
+    public var defaultLookTargetCalls: [ReferenceKey] = []
+    public var defaultLookTargetResult: ReferenceKey?
+    public var takeEndedTalksCallCount = 0
+    public var takeEndedTalksResult: Set<ReferenceKey> = []
+    public var setSceneFacingCalls: [(turns: Bool, actor: ReferenceKey)] = []
     public var isEnabled = false
-    public var headTurnCalls: [ReferenceKey] = []
-    public var headTurnResult: Float = 0
-    public var isLookOutOfRangeCalls: [IsLookOutOfRangeCall] = []
+    public var isLookOutOfRangeCalls: [ReferenceKey] = []
     public var isLookOutOfRangeResult = false
+    public var bodyMayTurnCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
+    public var bodyMayTurnResult = false
+    public var holdsBodyCalls: [ReferenceKey] = []
+    public var holdsBodyResult = false
     public var talksWithPlayerCalls: [ReferenceKey] = []
     public var talksWithPlayerResult = false
     public var tickCalls: [Float] = []
@@ -22,46 +32,18 @@ nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
 }
 
 extension FakeHeadTrackingPort {
-    nonisolated public struct SetLookTargetCall: CustomStringConvertible {
-        public let target: ReferenceKey?
-        public let actor: ReferenceKey
-        public let seconds: Float?
-        public let dialogue: Bool
-
-        public var description: String {
-            [
-                "target: " + String(describing: target),
-                "actor: " + String(describing: actor),
-                "seconds: " + String(describing: seconds),
-                "dialogue: " + String(describing: dialogue)
-            ].joined(separator: ", ")
-        }
-    }
-
-    nonisolated public struct SetWarningLookTargetCall: CustomStringConvertible {
+    nonisolated public struct SetLookCall: CustomStringConvertible {
         public let target: ReferenceKey
+        public let slot: HeadLookSlot
         public let actor: ReferenceKey
         public let seconds: Float?
 
         public var description: String {
             [
                 "target: " + String(describing: target),
+                "slot: " + String(describing: slot),
                 "actor: " + String(describing: actor),
                 "seconds: " + String(describing: seconds)
-            ].joined(separator: ", ")
-        }
-    }
-
-    nonisolated public struct IsLookOutOfRangeCall: CustomStringConvertible {
-        public let angle: Float
-        public let before: Bool
-        public let actor: ReferenceKey
-
-        public var description: String {
-            [
-                "angle: " + String(describing: angle),
-                "before: " + String(describing: before),
-                "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
     }
@@ -72,48 +54,52 @@ nonisolated extension FakeHeadTrackingPort {
         setHeadTrackingCalls.append((enabled: enabled, actor: actor))
     }
 
-    public func setLookTarget(
-        _ target: ReferenceKey?,
-        for actor: ReferenceKey,
-        seconds: Float?,
-        dialogue: Bool
+    public func setLook(
+        _ target: ReferenceKey, in slot: HeadLookSlot, for actor: ReferenceKey, seconds: Float?
     ) {
-        setLookTargetCalls.append(SetLookTargetCall(
-            target: target,
-            actor: actor,
-            seconds: seconds,
-            dialogue: dialogue
-        ))
+        setLookCalls.append(SetLookCall(target: target, slot: slot, actor: actor, seconds: seconds))
     }
 
-    public func setWarningLookTarget(
-        _ target: ReferenceKey,
-        for actor: ReferenceKey,
-        seconds: Float?
-    ) {
-        setWarningLookTargetCalls.append(SetWarningLookTargetCall(
-            target: target,
-            actor: actor,
-            seconds: seconds
-        ))
+    public func clearLook(_ slot: HeadLookSlot, for actor: ReferenceKey) {
+        clearLookCalls.append((slot: slot, actor: actor))
     }
 
     public func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
         setDefaultLookTargetCalls.append((target: target, actor: actor))
     }
 
-    public func headTurn(of actor: ReferenceKey) -> Float {
-        headTurnCalls.append(actor)
-        return headTurnResult
+    public func picksDefaultTarget(_ actor: ReferenceKey) -> Bool {
+        picksDefaultTargetCalls.append(actor)
+        return picksDefaultTargetResult
     }
 
-    public func isLookOutOfRange(angle: Float, before: Bool, for actor: ReferenceKey) -> Bool {
-        isLookOutOfRangeCalls.append(IsLookOutOfRangeCall(
-            angle: angle,
-            before: before,
-            actor: actor
-        ))
+    public func defaultLookTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        defaultLookTargetCalls.append(actor)
+        return defaultLookTargetResult
+    }
+
+    public func takeEndedTalks() -> Set<ReferenceKey> {
+        takeEndedTalksCallCount += 1
+        return takeEndedTalksResult
+    }
+
+    public func setSceneFacing(_ turns: Bool, for actor: ReferenceKey) {
+        setSceneFacingCalls.append((turns: turns, actor: actor))
+    }
+
+    public func isLookOutOfRange(for actor: ReferenceKey) -> Bool {
+        isLookOutOfRangeCalls.append(actor)
         return isLookOutOfRangeResult
+    }
+
+    public func bodyMayTurn(_ actor: ReferenceKey, to target: ReferenceKey) -> Bool {
+        bodyMayTurnCalls.append((actor: actor, target: target))
+        return bodyMayTurnResult
+    }
+
+    public func holdsBody(_ actor: ReferenceKey) -> Bool {
+        holdsBodyCalls.append(actor)
+        return holdsBodyResult
     }
 
     public func talksWithPlayer(_ actor: ReferenceKey) -> Bool {

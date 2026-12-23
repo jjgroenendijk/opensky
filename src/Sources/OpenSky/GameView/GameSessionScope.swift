@@ -256,7 +256,9 @@ final class GameSessionScope {
     lazy var headTracking = HeadTrackingCoordinator(
         world: playerWorld,
         settings: playerSettings.store,
-        tracking: worldData.map { HeadTrackingSettings.resolve(store: $0.gameSettings) } ?? .vanilla
+        tracking: worldData.map {
+            HeadTrackingSettings.resolve(store: $0.gameSettings, ini: services.headTrackingINI)
+        } ?? .vanilla
     )
 
     /// Actor values: damage, restore, regeneration, and the control controls.

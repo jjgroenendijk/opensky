@@ -30,6 +30,10 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     public var fightsRanged = false
     /// Its race has the size Extra Large, so it looks at actors from further away.
     public var isLargeCreature = false
+    /// What it sits on after `Actor.SetVehicle`.
+    public var vehicle: ReferenceKey?
+    /// The horse it rides.
+    public var mount: ReferenceKey?
     /// The place of the sandbox it runs. Nil: it runs no sandbox.
     public var talkPlace: SocialTalkPlace?
 
@@ -64,6 +68,11 @@ nonisolated public struct SocialActor: Equatable, Sendable {
         (interruptFlags ?? 0) & 0x08 != 0
     }
 
+    /// Alive, not the player, and not fighting, so it may pick a default look target.
+    var mayLook: Bool {
+        !isDead && !isInCombat && combatTarget == nil && key != .player
+    }
+
     /// Alive, not the player, not in a scene, and not fighting.
     var isFree: Bool {
         !isDead && !isInScene && !isInCombat && combatTarget == nil && key != .player
@@ -72,6 +81,22 @@ nonisolated public struct SocialActor: Equatable, Sendable {
 
 nonisolated public enum SocialPosture: Equatable, Sendable {
     case standing, sitting, sleeping
+}
+
+/// The look slots of one actor, which the default look reads.
+nonisolated public struct SocialLookSlots: Equatable, Sendable {
+    /// The default target the head holds now.
+    public var target: ReferenceKey?
+    /// No other slot than the script's is in use, and no hold runs.
+    public var picks: Bool
+    /// Its talk with the player ended since the last pass.
+    public var endedTalk: Bool
+
+    public init(target: ReferenceKey? = nil, picks: Bool = true, endedTalk: Bool = false) {
+        self.target = target
+        self.picks = picks
+        self.endedTalk = endedTalk
+    }
 }
 
 /// The world facts of one social pass.
@@ -92,6 +117,8 @@ nonisolated public struct SocialFrame: Sendable {
     /// The actors whose last detection update found a line of sight to the player within
     /// detection range, whatever their facing. Nil when the world has no detection.
     public var seesPlayer: Set<ReferenceKey>?
+    /// The look slots of each actor. Nil when the world has no head tracking.
+    public var lookSlots: [ReferenceKey: SocialLookSlots]?
 
     public init(
         actors: [SocialActor], now: Double, isInterior: Bool, playerInConversation: Bool,
@@ -112,7 +139,8 @@ nonisolated public enum SocialEventCore {
         _ frame: SocialFrame,
         settings: SocialSettings,
         state: inout SocialState,
-        canSee: (SocialActor, SocialActor) -> Bool
+        canSee: (SocialActor, SocialActor) -> Bool,
+        detects: (SocialActor, SocialActor) -> Bool = { _, _ in true }
     ) -> [SocialEventCommand] {
         var frame = frame
         frame.actors.sort { $0.key < $1.key }
@@ -132,25 +160,29 @@ nonisolated public enum SocialEventCore {
             state: &state, canSee: canSee
         )
         if !frame.playerInConversation {
-            commands += hellos(frame, settings: settings, state: &state, canSee: canSee)
+            commands += hellos(
+                frame, settings: settings, state: &state, canSee: canSee, detects: detects
+            )
             commands += conversations(frame, settings: settings, elapsed: elapsed, state: &state)
         }
         commands += progress(frame, settings: settings, state: &state, canSee: canSee)
         return commands
     }
 
-    /// The default look target of each free actor near the player, checked and held by
-    /// the look settings. A walker with flag 0x02 whose new target is an NPC sends `AHEL`.
+    /// The default look target of each actor near the player, checked and held by the look
+    /// settings. A free walker with flag 0x02 whose new target is an NPC sends `AHEL`.
     static func hellos(
         _ frame: SocialFrame, settings: SocialSettings = .documentedDefaults,
         state: inout SocialState,
-        canSee: (SocialActor, SocialActor) -> Bool
+        canSee: (SocialActor, SocialActor) -> Bool,
+        detects: (SocialActor, SocialActor) -> Bool = { _, _ in true }
     ) -> [SocialEventCommand] {
         guard let playerFeet = frame.player else { return [] }
+        takeSlots(frame, state: &state)
         let player = SocialActor(key: .player, feet: playerFeet, interruptFlags: nil)
         var commands = dropUnseenPlayer(frame, settings: settings, state: &state)
         var checks = 0
-        for looker in frame.actors where looker.isFree {
+        for looker in frame.actors where looker.mayLook {
             guard
                 checks < settings.lookChecksPerPass,
                 withinLookGate(looker, of: playerFeet, settings: settings)
@@ -167,13 +199,7 @@ nonisolated public enum SocialEventCore {
             look.target = last?.target
             look.heldUntil = last?.heldUntil ?? -.infinity
             defer { state.looks[looker.key] = look }
-            guard !state.isBusy(looker.key) else {
-                if look.target != nil {
-                    commands.append(.defaultLook(looker.key, at: nil))
-                }
-                look.target = nil
-                continue
-            }
+            guard frame.lookSlots?[looker.key]?.picks ?? !state.isBusy(looker.key) else { continue }
             // A new pick waits until the hold is over, and no candidate keeps the old target.
             guard frame.now > look.heldUntil else { continue }
             let old = look.target
@@ -182,13 +208,16 @@ nonisolated public enum SocialEventCore {
             } ?? false
             let candidates = [player] + frame.actors
             let reach = settings.lookReach(isLargeCreature: looker.isLargeCreature)
-            // A moving looker needs the line of sight to the player too.
+            // Only a moving looker needs the line of sight.
             let target = candidates.first { candidate in
                 guard
                     isLookTarget(candidate, of: looker, old: old, reach: reach),
-                    detects(candidate, by: looker, frame: frame)
+                    candidate.vehicle != nil || looker.vehicle != nil
+                    || (candidate.key == .player
+                        ? frame.detectsPlayer?.contains(looker.key) ?? true
+                        : detects(looker, candidate))
                 else { return false }
-                return candidate.key == .player && !walks || canSee(looker, candidate)
+                return !walks || canSee(looker, candidate)
             }
             guard let target else { continue }
             look.target = target.key
@@ -197,7 +226,10 @@ nonisolated public enum SocialEventCore {
                 commands.append(.defaultLook(looker.key, at: target.key))
             }
             guard target.key != .player else { continue }
-            if target.key != old, walks, looker.allowsConversation, !target.isInScene {
+            if
+                target.key != old, walks, looker.isFree, looker.allowsConversation,
+                !target.isInScene
+            {
                 commands.append(.reportStoryEvent(event("AHEL", looker.key, target.key)))
             }
         }
@@ -212,14 +244,19 @@ nonisolated public enum SocialEventCore {
             ? settings.largeCreatureLookDistance : settings.lookPlayerDistance)
     }
 
-    /// The player is picked only when the looker detects the player. OpenSky has no
-    /// detection of one NPC by another, so an NPC candidate needs the line of sight alone.
-    static func detects(
-        _ candidate: SocialActor,
-        by looker: SocialActor,
-        frame: SocialFrame
-    ) -> Bool {
-        candidate.key != .player || frame.detectsPlayer?.contains(looker.key) ?? true
+    /// The end of a talk with the player sets the check timer to 1 s, and the default target
+    /// is the one the head holds.
+    private static func takeSlots(_ frame: SocialFrame, state: inout SocialState) {
+        guard let slots = frame.lookSlots else { return }
+        for actor in frame.actors {
+            guard let slot = slots[actor.key] else { continue }
+            if slot.endedTalk {
+                state.looks[actor.key, default: SocialLook(
+                    nextCheck: 0, feet: actor.feet, checkedAt: frame.now
+                )].nextCheck = frame.now + SocialLimits.lookAfterTalkSeconds
+            }
+            state.looks[actor.key]?.target = slot.target
+        }
     }
 
     /// Each looker within the gate whose target is the player, and whose last detection
@@ -242,6 +279,7 @@ nonisolated public enum SocialEventCore {
     }
 
     /// The rules of docs/skyrim/animation/head-tracking.md#the-default-target, without detection.
+    /// A vehicle on either side skips every test but the distance.
     static func isLookTarget(
         _ target: SocialActor, of looker: SocialActor, old: ReferenceKey?,
         reach: Float = SocialSettings.documentedDefaults.lookDistance
@@ -249,7 +287,13 @@ nonisolated public enum SocialEventCore {
         guard target.key != looker.key, !target.isDead else { return false }
         let offset = target.feet - looker.feet
         let distance = simd_length(offset)
-        guard distance <= reach else { return false }
+        guard
+            distance <= reach, target.key != looker.mount, target.mount != looker.key,
+            target.key != looker.vehicle, target.vehicle != looker.key
+        else { return false }
+        if looker.vehicle != nil || target.vehicle != nil {
+            return true
+        }
         if target.key != .player, distance < SocialLimits.lookNearDistance {
             return false
         }

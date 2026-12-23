@@ -30,6 +30,10 @@ struct StoryManagerCoordinatorTests {
         func socialCanSee(_: SocialActor, _: SocialActor) -> Bool {
             false
         }
+
+        func socialDetects(_: SocialActor, _: SocialActor) -> Bool {
+            false
+        }
     }
 
     private func coordinator() -> (StoryManagerCoordinator, NoWorld) {

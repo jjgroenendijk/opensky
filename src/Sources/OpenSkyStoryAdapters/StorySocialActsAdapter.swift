@@ -46,9 +46,7 @@ public struct StorySocialActsAdapter {
             case let .say(subtype, speaker, lookAt):
                 ambientTalk.sayTopic(subtype, speaker: speaker, lookAt: lookAt)
             case let .look(actor, target):
-                game.headTracking.setLookTarget(
-                    target, for: actor, seconds: target.map { _ in Self.lookSeconds }
-                )
+                look(actor, at: target)
             case let .defaultLook(actor, target):
                 game.headTracking.setDefaultLookTarget(target, for: actor)
             case let .hold(actor):
@@ -69,6 +67,11 @@ public struct StorySocialActsAdapter {
                 _ = game.actorGraphWorld.graphs.raise(Self.sheatheEvent, on: actor)
             }
         }
+    }
+
+    private func look(_ actor: ReferenceKey, at target: ReferenceKey?) {
+        guard let target else { return game.headTracking.clearLook(.actor, for: actor) }
+        game.headTracking.setLook(target, in: .actor, for: actor, seconds: Self.lookSeconds)
     }
 
     private func report(_ event: StoryEventData) {

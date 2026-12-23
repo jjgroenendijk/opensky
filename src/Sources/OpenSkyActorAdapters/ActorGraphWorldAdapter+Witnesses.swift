@@ -1,3 +1,4 @@
+import Foundation
 import OpenSkyActorPresentation
 import OpenSkyAIPackages
 import OpenSkyAudio
@@ -19,7 +20,13 @@ import simd
 
 /// Witnesses that forward to the narrow parts of `ActorGraphWorldAdapter`.
 extension ActorGraphWorldAdapter {
+    /// The mark in a get-up clip from which a raised corpse is alive.
+    static let getUpEnd = "GetUpEnd"
+
     public func actorGraphFired(_ fired: String, from actor: ReferenceKey) {
+        if fired.caseInsensitiveCompare(Self.getUpEnd) == .orderedSame {
+            game.ragdoll.finishRise(of: actor)
+        }
         graphEvents.actorGraphFired(fired, from: actor)
     }
 }

@@ -83,8 +83,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
 
     /// One `Actor` form link a setter stores; `None` clears it.
     private static let scriptedForms: [(setter: String, name: String)] = [
-        ("SetForcedLandingMarker", "forcedLandingMarker"),
-        ("SetLookAt", "lookAt")
+        ("SetForcedLandingMarker", ScriptedStateName.forcedLandingMarker)
     ]
 
     public static func installScriptState(into registry: inout PapyrusNativeRegistry) {
@@ -176,8 +175,25 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
             }
         }
         installCrimeFaction(into: &registry)
+        installLookAt(into: &registry)
+    }
+
+    /// With pathing the body turns to the target and the head does not
+    /// (docs/skyrim/animation/body-turn.md#a-look-with-pathing).
+    private static func installLookAt(into registry: inout PapyrusNativeRegistry) {
+        scriptState("Actor", "SetLookAt", into: &registry) { call, bridge, key in
+            let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            let isPathed = boolean(call, at: 1, default: false)
+            guard !isPathed || target != nil else { return .returned(.none) }
+            let name = isPathed ? ScriptedStateName.bodyLookAt : ScriptedStateName.lookAt
+            bridge.updateScriptedState(of: key) { $0.setForm(name, target) }
+            return .returned(.none)
+        }
         scriptState("Actor", "ClearLookAt", into: &registry) { _, bridge, key in
-            bridge.updateScriptedState(of: key) { $0.setForm("lookAt", nil) }
+            bridge.updateScriptedState(of: key) {
+                $0.setForm(ScriptedStateName.lookAt, nil)
+                $0.setForm(ScriptedStateName.bodyLookAt, nil)
+            }
             return .returned(.none)
         }
     }

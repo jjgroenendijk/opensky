@@ -58,7 +58,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Encumbrance slowdown | Worn armour weight after perks, `fMoveWeightMin` 0, `SpeedMult` / 100 after it | [walk mode](world/walk-mode.md#speed) |
 | Fast walk and jog speed | The two interpolation settings, not a fixed 0.25 and 0.5 | [walk mode](world/walk-mode.md#speed) |
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](../skyrim/world/riding.md#sprint-and-stamina) |
-| Head tracking | Angles in degrees; behind angle and neck share | [head tracking](animation/head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](actors/face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](ai/navigation.md) |
 | Static-pathing patrol | Points every 128 units along the curve; the closest-point distance on the ground plane; a long body steers with its end radius; a walk that cannot start is sent again | [static-pathing patrols](ai/static-pathing-patrols.md) |

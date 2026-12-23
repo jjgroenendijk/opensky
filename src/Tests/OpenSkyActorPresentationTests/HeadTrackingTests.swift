@@ -1,77 +1,29 @@
-// Head tracking: the look angles, their limits, the turn speed and dead zone, glances,
-// and the bones it turns.
+// Head tracking: glances, the settings, and the head motion of a spoken line.
 
 @testable import OpenSkyActorPresentation
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
+import OpenSkyGameData
 import simd
 import Testing
 
 @MainActor
 struct HeadTrackingTests {
-    private static let eye = SIMD3<Float>(0, 0, 120)
-
-    @Test func aTargetAheadAndToTheLeftTurnsTheHeadLeft() throws {
-        let look = try #require(HeadTrackingCore.look(from: Self.eye, at: SIMD3(-100, 100, 120)))
-        #expect(abs(look.yaw - .pi / 4) < 0.001)
-        #expect(abs(look.pitch) < 0.001)
-    }
-
-    @Test func turnsAreLimitedAndATargetBehindIsIgnored() throws {
-        let side = try #require(HeadTrackingCore.look(from: Self.eye, at: SIMD3(-100, 10, 400)))
-        let settings = HeadTrackingSettings.vanilla
-        #expect(abs(side.yaw - .pi / 3) < 0.0001, "fTrackXY is 60 degrees")
-        #expect(side.pitch == settings.pitchRange.upperBound)
-        var narrow = settings
-        narrow.trackXY = 10
-        let limited = try #require(
-            HeadTrackingCore.look(from: Self.eye, at: SIMD3(-100, 10, 400), settings: narrow)
+    /// A look point keeps its distance from the eye while a glance turns it.
+    @Test func aGlanceTurnsTheLookPointAboutTheEye() {
+        let eye = SIMD3<Float>(0, 0, 120)
+        let ahead = SIMD3<Float>(0, 100, 120)
+        #expect(HeadTrackingCore.turned(ahead, about: eye, by: .forward) == ahead)
+        let left = HeadTrackingCore.turned(
+            ahead, about: eye, by: HeadLook(yaw: .pi / 2, pitch: 0)
         )
-        #expect(abs(limited.yaw - 10 * .pi / 180) < 0.0001)
-        #expect(HeadTrackingCore.look(from: Self.eye, at: SIMD3(0, -100, 120)) == nil)
-    }
-
-    @Test func theHeadEasesTowardItsGoal() {
-        let goal = HeadLook(yaw: 1, pitch: -0.2)
-        let step = HeadTrackingCore.approach(.forward, goal, step: 0.1)
-        #expect(abs(step.yaw - 0.1) < 0.0001)
-        // The smaller axis moves by the same share, so both arrive together.
-        #expect(abs(step.pitch + 0.02) < 0.0001)
-        #expect(HeadTrackingCore.approach(goal, goal, step: 0.1) == goal)
-    }
-
-    @Test func theTurnSpeedRampsBetweenTheTwoAngles() {
-        let settings = HeadTrackingSettings.vanilla
-        func degreesPerSecond(_ remaining: Float) -> Float {
-            settings.turnSpeed(remaining: remaining * .pi / 180) * 180 / .pi
-        }
-        #expect(abs(degreesPerSecond(3) - 60) < 0.01)
-        #expect(abs(degreesPerSecond(7.5) - 130) < 0.01)
-        #expect(abs(degreesPerSecond(40) - 200) < 0.01)
-    }
-
-    @Test func aHeadAtRestWaitsOutTheDeadZoneThenTurnsAllTheWay() {
-        let settings = HeadTrackingSettings.vanilla
-        let degree: Float = .pi / 180
-        let near = HeadLook(yaw: 5 * degree, pitch: 0)
-        let rest = HeadTrackingCore.turn(
-            (.forward, false), toward: near, deltaTime: 0.1, settings: settings
+        #expect(simd_distance(left, SIMD3(-100, 0, 120)) < 0.01)
+        let above = HeadTrackingCore.turned(
+            ahead, about: eye, by: HeadLook(yaw: 0, pitch: .pi / 2)
         )
-        #expect(rest.look == .forward && !rest.isTurning)
-        let far = HeadLook(yaw: 20 * degree, pitch: 0)
-        var state = (look: HeadLook.forward, isTurning: false)
-        var frames = 0
-        repeat {
-            state = HeadTrackingCore.turn(
-                state, toward: far, deltaTime: 1 / 60,
-                settings: settings
-            )
-            frames += 1
-        } while state.isTurning && frames < 600
-        #expect(abs(state.look.yaw - far.yaw) <= HeadTrackingCore.arrivedAngle)
-        #expect(frames > 1 && frames < 600)
+        #expect(simd_distance(above, SIMD3(0, 0, 220)) < 0.01)
     }
 
     @Test func glancesFollowTheirTimerAndStayInRange() {
@@ -93,18 +45,17 @@ struct HeadTrackingTests {
 
     @Test func theSettingsComeFromTheGame() throws {
         let store = try GameSettingFixture.store([
-            "fHeadTrackSpeedMax": .float(90), "fTrackDeadZoneXY": .float(2),
             "fAIHeadTrackDialogueOffsetRandomValue": .float(6),
             "fAIHeadTrackOffsetRandomValueMax": .float(4),
+            "fAIHoldDefaultHeadTrackTimer": .float(8),
             "bDisableHeadTracking": .boolean(true)
         ])
         let settings = HeadTrackingSettings.resolve(store: store)
-        #expect(settings.isDisabled)
-        #expect(!HeadTrackingSettings.vanilla.isDisabled)
-        #expect(settings.speedMax == 90 && settings.deadZoneXY == 2)
+        #expect(!settings.ini.isDisabled, "an INI name in a plugin changes nothing")
+        #expect(settings.holdDefault == 8)
         #expect(settings.dialogue.offsetMin == 6 && settings.dialogue.offsetMax == 6)
         #expect(settings.idle.offsetMin == 0 && settings.idle.offsetMax == 4)
-        #expect(settings.speedMin == 60, "a missing setting keeps the vanilla value")
+        #expect(settings.stayOnScript == 20, "a missing setting keeps the vanilla value")
     }
 
     @Test func theNeckAndHeadTurnAndTheBodyStays() {

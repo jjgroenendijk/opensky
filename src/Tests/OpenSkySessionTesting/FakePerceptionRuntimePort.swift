@@ -14,6 +14,9 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var soundEventResult: DetectionSoundEvent?
     public var observersDetectingCalls: [ReferenceKey] = []
     public var observersDetectingResult: [ReferenceKey] = []
+    public var detectsCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var detectsResult = false
+    public var askedActorPairs: Set<DetectionPairKey> = []
     public var settingsValue: DetectionSettings?
     public var stateCalls: [(observer: ReferenceKey, target: ReferenceKey)] = []
     public var stateResult: DetectionPairState?
@@ -68,6 +71,11 @@ nonisolated extension FakePerceptionRuntimePort {
     public func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey] {
         observersDetectingCalls.append(target)
         return observersDetectingResult
+    }
+
+    public func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        detectsCalls.append((target: target, observer: observer))
+        return detectsResult
     }
 
     public var settings: DetectionSettings {

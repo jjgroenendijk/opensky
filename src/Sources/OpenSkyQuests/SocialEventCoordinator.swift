@@ -16,6 +16,8 @@ public protocol SocialEventWorld: AnyObject {
     func socialFrame(partners: [ReferenceKey]) -> SocialFrame?
     /// Whether `observer` has a clear sight line to `other`.
     func socialCanSee(_ observer: SocialActor, _ other: SocialActor) -> Bool
+    /// Whether `observer` detects the NPC `other`, by the stored record of the pair.
+    func socialDetects(_ observer: SocialActor, _ other: SocialActor) -> Bool
 }
 
 @MainActor
@@ -56,9 +58,10 @@ public final class SocialEventCoordinator {
         guard let frame = world.socialFrame(partners: sceneMeetingPartners) else { return }
         dropStaleMeetings(now: frame.now)
         let world = world
-        let commands = SocialEventCore.pass(frame, settings: settings, state: &state) {
-            world.socialCanSee($0, $1)
-        }
+        let commands = SocialEventCore.pass(
+            frame, settings: settings, state: &state,
+            canSee: { world.socialCanSee($0, $1) }, detects: { world.socialDetects($0, $1) }
+        )
         let events = commands.compactMap { command -> StoryEventData? in
             guard case let .reportStoryEvent(event) = command else { return nil }
             return event
