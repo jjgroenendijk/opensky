@@ -23,20 +23,21 @@ public protocol MapMenuPort: AnyObject {
     func tick()
     func toggleMode()
     func travelToSelected()
-    /// Zoom input: wheel steps or a gamepad's per-frame zoom, positive in.
-    func zoom(steps: Float, gamepad: Bool, frameTime: Float)
+    /// One frame of the world map's camera, in real time.
+    func advanceView(now: Double)
+    /// The button that turns the world map with the mouse went down or up.
+    func holdTurn(_ held: Bool)
+    /// The gamepad's right stick, which turns the world map.
+    func steer(_ stick: SIMD2<Float>)
+    /// Turns the world map by degrees, to the right and down.
+    func turn(yaw: Float, pitch: Float)
+    /// Zoom input: wheel events or how far the triggers are pulled, positive in.
+    func zoom(steps: Float, gamepad: Bool)
 }
 
 /// The default arguments a protocol requirement cannot carry.
 extension MapMenuPort {
     @discardableResult public func open() -> Bool {
         open(nil, focus: nil)
-    }
-}
-
-extension MapMenuPort {
-    /// A wheel step, which carries no frame time.
-    public func zoom(steps: Float, gamepad: Bool) {
-        zoom(steps: steps, gamepad: gamepad, frameTime: 1 / 60)
     }
 }

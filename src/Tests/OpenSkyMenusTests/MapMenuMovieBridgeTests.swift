@@ -16,7 +16,8 @@ struct MapMenuMovieBridgeTests {
         runtime.root.object.define(.object(map), for: MapMenuMovieBridge.menuName)
         let calls = MenuMovieEventLog<String>()
         let names = [
-            "Init", "SetNumMarkers", "CreateMarkers", "RefreshMarkers", "SetSelectedMarker"
+            "Init", "SetNumMarkers", "CreateMarkers", "RefreshMarkers", "SetSelectedMarker",
+            "ClickSelectedMarker"
         ]
         for name in names {
             AS2Runtime.method(runtime.runtime, on: map, name: name) { _ in
@@ -45,6 +46,13 @@ struct MapMenuMovieBridgeTests {
         let data = Self.markerData(map)
         #expect(data.count == 36)
         #expect(data.prefix(3) == [.string("Place 0"), .integer(1), .boolean(false)])
+    }
+
+    @Test func aClickGoesToTheSelectedMarker() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let (_, calls) = Self.worldMap(runtime)
+        MapMenuMovieBridge.clickSelected(runtime: runtime)
+        #expect(calls.events == ["ClickSelectedMarker"])
     }
 
     @Test func refreshHidesMarkersOffScreenAndSelectsOne() throws {
@@ -119,6 +127,7 @@ struct MapMenuMovieBridgeTests {
         runtime.callHost("MarkerClick", arguments: [.number(3)])
         runtime.callHost("ToggleMapCallback", arguments: [])
         runtime.callHost("OpenJournalCallback", arguments: [])
-        #expect(events.events == [.marker(3), .toggleLocalMap, .journal])
+        runtime.callHost("ClickCallback", arguments: [])
+        #expect(events.events == [.marker(3), .toggleLocalMap, .journal, .click])
     }
 }

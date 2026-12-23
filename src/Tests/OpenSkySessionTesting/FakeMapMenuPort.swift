@@ -30,25 +30,13 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var tickCallCount = 0
     public var toggleModeCallCount = 0
     public var travelToSelectedCallCount = 0
-    public var zoomCalls: [ZoomCall] = []
+    public var advanceViewCalls: [Double] = []
+    public var holdTurnCalls: [Bool] = []
+    public var steerCalls: [SIMD2<Float>] = []
+    public var turnCalls: [(yaw: Float, pitch: Float)] = []
+    public var zoomCalls: [(steps: Float, gamepad: Bool)] = []
 
     public init() {}
-}
-
-extension FakeMapMenuPort {
-    nonisolated public struct ZoomCall: CustomStringConvertible {
-        public let steps: Float
-        public let gamepad: Bool
-        public let frameTime: Float
-
-        public var description: String {
-            [
-                "steps: " + String(describing: steps),
-                "gamepad: " + String(describing: gamepad),
-                "frameTime: " + String(describing: frameTime)
-            ].joined(separator: ", ")
-        }
-    }
 }
 
 nonisolated extension FakeMapMenuPort {
@@ -125,7 +113,23 @@ nonisolated extension FakeMapMenuPort {
         travelToSelectedCallCount += 1
     }
 
-    public func zoom(steps: Float, gamepad: Bool, frameTime: Float) {
-        zoomCalls.append(ZoomCall(steps: steps, gamepad: gamepad, frameTime: frameTime))
+    public func advanceView(now: Double) {
+        advanceViewCalls.append(now)
+    }
+
+    public func holdTurn(_ held: Bool) {
+        holdTurnCalls.append(held)
+    }
+
+    public func steer(_ stick: SIMD2<Float>) {
+        steerCalls.append(stick)
+    }
+
+    public func turn(yaw: Float, pitch: Float) {
+        turnCalls.append((yaw: yaw, pitch: pitch))
+    }
+
+    public func zoom(steps: Float, gamepad: Bool) {
+        zoomCalls.append((steps: steps, gamepad: gamepad))
     }
 }

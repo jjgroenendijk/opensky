@@ -27,6 +27,10 @@ extension CellStreamer {
         mapLOD.scene?.blockCount
     }
 
+    public func worldMapLandHeight(at point: SIMD2<Float>) -> Float? {
+        mapLOD.scene?.landHeight(at: point)
+    }
+
     var mapLODSteps: MapLODSteps {
         MapLODSteps(owner: self)
     }

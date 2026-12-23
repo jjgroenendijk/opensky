@@ -91,7 +91,9 @@ final class MenuScreens {
 
     /// The screens whose movie takes the cursor.
     var pointerRoutes: [MenuIdentifier: (MenuPointerEvent) -> Void] {
-        Dictionary(uniqueKeysWithValues: routes.map { ($0.identifier, $0.pointer) })
+        var table = Dictionary(uniqueKeysWithValues: routes.map { ($0.identifier, $0.pointer) })
+        table[MapMenuCoordinator.identifier] = mapMovie.route
+        return table
     }
 
     static let cursorMenus: [MenuIdentifier] = [
@@ -99,6 +101,7 @@ final class MenuScreens {
         BookMenuCoordinator.identifier, TutorialMenuCoordinator.identifier,
         MagicMenuCoordinator.identifier, GiftMenuCoordinator.identifier,
         CraftingMenuCoordinator.identifier, TextEntryMenuCoordinator.identifier,
-        CreationClubMenuCoordinator.identifier, TweenMenuCoordinator.identifier
+        CreationClubMenuCoordinator.identifier, TweenMenuCoordinator.identifier,
+        MapMenuCoordinator.identifier
     ]
 }

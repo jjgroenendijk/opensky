@@ -276,6 +276,8 @@ nonisolated public struct DistantLODScene: Sendable {
     public private(set) var fullLODReferenceCount = 0
     /// Terrain blocks drawn from the generated LOD instead of the vanilla files.
     public internal(set) var generatedTerrainBlockCount = 0
+    /// The terrain blocks of the world map's LOD, for the land height under its camera.
+    var land: [LODLandBlock] = []
     /// Object IDs whose enable change must rebuild the ring.
     public private(set) var watchedObjectIDs: Set<UInt32> = []
 
@@ -303,6 +305,11 @@ nonisolated public struct DistantLODScene: Sendable {
         self.largeReferencesPending = largeReferencesPending
         self.largeReferenceCount = largeReferenceCount
         self.hiddenLargeReferenceSegments = hiddenLargeReferenceSegments
+    }
+
+    /// The highest land under `point`; nil where no block has land.
+    public func landHeight(at point: SIMD2<Float>) -> Float? {
+        land.lazy.compactMap { $0.height(at: point) }.max()
     }
 
     /// The same ring, drawn with the worldspace's fitted terrain LOD curve.
@@ -375,6 +382,7 @@ nonisolated public struct DistantLODScene: Sendable {
         scene.fullLODReferenceCount = fullLODReferenceCount
         scene.generatedTerrainBlockCount = generatedTerrainBlockCount
         scene.watchedObjectIDs = watchedObjectIDs
+        scene.land = land
         return scene
     }
 

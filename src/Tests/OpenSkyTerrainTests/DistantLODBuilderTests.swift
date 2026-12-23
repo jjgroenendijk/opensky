@@ -5,13 +5,47 @@ import Foundation
 import Metal
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
+import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyImageKernels
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRenderResources
 import OpenSkyTagsTesting
 @testable import OpenSkyTerrain
+import simd
 import Testing
+
+/// Land in the block at the world's middle alone.
+nonisolated private final class FlatBlock: TerrainLODGenerating {
+    func prepareTerrainBlocks(_: [DistantLODBlock]) {}
+
+    func terrainBlock(_ block: DistantLODBlock) -> GeneratedTerrainBlock? {
+        guard block.origin == CellCoordinate(x: 0, y: 0) else { return nil }
+        let side = Float(block.level) * 4096
+        let up = SIMD3<Float>(0, 0, 1)
+        let mesh = Mesh(
+            name: nil, transform: matrix_identity_float4x4,
+            positions: [
+                SIMD3(0, 0, 500), SIMD3(side, 0, 500), SIMD3(side, side, 500), SIMD3(0, side, 500)
+            ],
+            normals: Array(repeating: up, count: 4), tangents: [], bitangents: [],
+            uvs: Array(repeating: .zero, count: 4), colors: [], indices: [0, 1, 2, 0, 2, 3],
+            materialSlot: 0
+        )
+        let material = Material(
+            diffuseTexture: nil, normalTexture: nil, uvOffset: .zero, uvScale: SIMD2(1, 1),
+            alpha: 1, glossiness: 80, specularColor: .zero, specularStrength: 0,
+            doubleSided: false, alphaBlend: false, alphaTestThreshold: nil
+        )
+        let pixel = DDSEncoder.rgba8888(DecodedImage(width: 1, height: 1, rgba: [9, 9, 9, 255]))
+        return GeneratedTerrainBlock(
+            model: Model(meshes: [mesh], materials: [material], skippedShapeCount: 0),
+            diffuse: pixel, normal: pixel
+        )
+    }
+}
 
 @Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
 struct DistantLODBuilderTests {
@@ -83,6 +117,17 @@ struct DistantLODBuilderTests {
         #expect(scene.blockCount == 0)
         #expect(scene.missingBlockCount == 64 + 256)
         #expect(scene.generatedTerrainBlockCount == 0)
+    }
+
+    /// One block with flat land at 500 gives the map camera its ground there, and only there.
+    @Test(.enabled(if: hasDevice)) func theLockedLODKnowsItsLandHeight() throws {
+        let builder = try Self.builder(files: ["lodsettings\\tamriel.lod": Self.settings()])
+        let land = FlatBlock()
+        let scene = try builder.buildLocked(worldspace: "Tamriel", terrain: land)
+        #expect(scene.generatedTerrainBlockCount == 1)
+        let brightened = scene.with(terrainLODBrightness: .identity)
+        #expect(brightened.landHeight(at: SIMD2(4096, 8192)) == 500)
+        #expect(brightened.landHeight(at: SIMD2(-4096, 8192)) == nil)
     }
 
     @Test func generatedKeysSitBesideTheVanillaFile() {

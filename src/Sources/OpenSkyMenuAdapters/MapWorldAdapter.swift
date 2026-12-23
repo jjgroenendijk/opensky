@@ -33,6 +33,7 @@ import simd
 @MainActor
 public protocol MapWorldHost: MenuInputConsumer, SendableMetatype {
     var audio: any AudioPort { get }
+    var cameraInput: any CameraInputStatePort { get }
     var hud: any HUDPort { get }
     var messages: any MessageCoordinatorPort { get }
     var localizedStringsLoader: (() -> LocalizedStrings)? { get }
@@ -148,6 +149,18 @@ extension MapWorldAdapter: MapMenuWorld {
         )
         mapViewPose = pose
         calls.setCinematicCamera(pose, mapWorld: mapWorldspace?.editorID)
+    }
+
+    public func mapLandHeight(at point: SIMD2<Float>) -> Float? {
+        calls.mapLandHeight(at: point, worldspace: mapWorldspace?.editorID)
+    }
+
+    public var mapFieldOfView: Float {
+        game.gameSession?.sessionFOVYRadians ?? 1
+    }
+
+    public var mapLook: MapLook {
+        calls.mapLook
     }
 
     /// Indoors the exterior grid can stay resident; only the interior's own box counts.
