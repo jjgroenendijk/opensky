@@ -28,37 +28,20 @@ extension PapyrusWorldStateBridge.StoryEvents {
         PapyrusEngineEvents.storyStarts[event.event].map { ($0, arguments(of: event)) }
     }
 
-    /// The parameters each event declares, in order.
     private func arguments(of event: StoryEventData) -> [PapyrusValue] {
-        let (first, second) = (reference(event.actor1), reference(event.actor2))
-        let place = location(event.location1)
-        let form = form(event.form)
-        let value1 = number(event.value1)
-        let value2 = number(event.value2)
-        return switch event.event {
-        case "KILL": [first, second, place, value1, value2]
-        case "ASSU", "ARRT", "TRES": [first, second, place, value1]
-        case "CLOC": [first, place, location(event.location2)]
-        case "SCPT": [self.form(event.keyword), place, first, second, value1, value2]
-        case "ADIA", "AHEL": [place, first, second]
-        case "AFAV": [place, first]
-        case "AIPL", "REMP": [first, second, place, form, value1]
-        case "CRFT": [second, place, self.form(event.createdObject)]
-        case "LOCK": [first, second]
-        case "INFC", "NVPE": [first, form]
-        case "CURE": [form]
-        case "DEAD": [first, second, place]
-        case "SKIL": [.string(skillName(event.value1))]
-        case "LEVL": [value1]
-        case "CHRR": [first, second, value1, value2]
-        case "INTM", "BRIB", "FLAT", "PRFV": [first]
-        case "PFIN": [first, second, form, value1]
-        case "JAIL": [first, form, place, value1]
-        case "STIJ": [place, form, value1, value2]
-        case "ESJA": [place, form]
-        case "ADCR": [first, second, form, value1, value2]
-        case "CAST": [first, second, place, form]
-        default: []
+        (StoryStartArgument.lists[event.event] ?? []).map { argument in
+            switch argument {
+            case .actor1: reference(event.actor1)
+            case .actor2: reference(event.actor2)
+            case .location1: location(event.location1)
+            case .location2: location(event.location2)
+            case .form: form(event.form)
+            case .keyword: form(event.keyword)
+            case .createdObject: form(event.createdObject)
+            case .value1: number(event.value1)
+            case .value2: number(event.value2)
+            case .skillName: .string(skillName(event.value1))
+            }
         }
     }
 
@@ -81,4 +64,44 @@ extension PapyrusWorldStateBridge.StoryEvents {
     private func form(_ id: FormID?) -> PapyrusValue {
         reference(id.flatMap(bridge.referenceKey(forFormID:)))
     }
+}
+
+/// A field of the event data that a start event passes on.
+nonisolated private enum StoryStartArgument {
+    case actor1, actor2, location1, location2, form, keyword, createdObject
+    case value1, value2, skillName
+
+    /// The parameters each event declares, in order.
+    static let lists: [FourCC: [Self]] = [
+        "KILL": [.actor1, .actor2, .location1, .value1, .value2],
+        "ASSU": [.actor1, .actor2, .location1, .value1],
+        "ARRT": [.actor1, .actor2, .location1, .value1],
+        "TRES": [.actor1, .actor2, .location1, .value1],
+        "CLOC": [.actor1, .location1, .location2],
+        "SCPT": [.keyword, .location1, .actor1, .actor2, .value1, .value2],
+        "ADIA": [.location1, .actor1, .actor2],
+        "AHEL": [.location1, .actor1, .actor2],
+        "AFAV": [.location1, .actor1],
+        "AIPL": [.actor1, .actor2, .location1, .form, .value1],
+        "REMP": [.actor1, .actor2, .location1, .form, .value1],
+        "CRFT": [.actor2, .location1, .createdObject],
+        "LOCK": [.actor1, .actor2],
+        "INFC": [.actor1, .form],
+        "NVPE": [.actor1, .form],
+        "CURE": [.form],
+        "DEAD": [.actor1, .actor2, .location1],
+        "SKIL": [.skillName],
+        "LEVL": [.value1],
+        "CHRR": [.actor1, .actor2, .value1, .value2],
+        "INTM": [.actor1],
+        "BRIB": [.actor1],
+        "FLAT": [.actor1],
+        "PRFV": [.actor1],
+        "PFIN": [.actor1, .actor2, .form, .value1],
+        "JAIL": [.actor1, .form, .location1, .value1],
+        "STIJ": [.location1, .form, .value1, .value2],
+        "ESJA": [.location1, .form],
+        "ADCR": [.actor1, .actor2, .form, .value1, .value2],
+        "CAST": [.actor1, .actor2, .location1, .form]
+    ]
 }

@@ -19,6 +19,10 @@ nonisolated public final class FakeCrimeReporterPort: CrimeReporterPort {
     public var ownOwnerResult: ItemOwner?
     public var ownerMarkCalls: [ReferenceOwner] = []
     public var ownerMarkResult: ItemOwner?
+    public var storyActorOfCalls: [ReferenceOwner] = []
+    public var storyActorOfResult: ReferenceKey?
+    public var storyActorSharingBaseOfCalls: [ReferenceKey] = []
+    public var storyActorSharingBaseOfResult: ReferenceKey?
     public var isTrespassingCalls: [ReferenceKey] = []
     public var isTrespassingResult = false
     public var reportTheftCalls: [ReportTheftCall] = []
@@ -193,6 +197,16 @@ nonisolated extension FakeCrimeReporterPort {
     public func ownerMark(for owner: ReferenceOwner) -> ItemOwner? {
         ownerMarkCalls.append(owner)
         return ownerMarkResult
+    }
+
+    public func storyActor(of owner: ReferenceOwner) -> ReferenceKey? {
+        storyActorOfCalls.append(owner)
+        return storyActorOfResult
+    }
+
+    public func storyActor(sharingBaseOf actor: ReferenceKey) -> ReferenceKey? {
+        storyActorSharingBaseOfCalls.append(actor)
+        return storyActorSharingBaseOfResult
     }
 
     public func isTrespassing(_ actor: ReferenceKey) -> Bool {

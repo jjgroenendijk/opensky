@@ -19,4 +19,13 @@ struct MenuRaceGearTests {
         menus.skillsRace.putBackAfterRaceMenu([])
         #expect(host.fakeInventoryWorld.runCallCount == 0)
     }
+
+    @Test func aRaceChangeSwapsTheSpellsOfTheRaces() {
+        let itemUse = FakeMagicItemUsePort()
+        host.fakeMagic.itemUse = itemUse
+        let gear = MenuWorldRaceGearAdapter(game: host)
+        gear.changeRace(from: FormID(0x13746), to: FormID(0x13740))
+        #expect(itemUse.changePlayerRaceCalls.map(\.old) == [FormID(0x13746)])
+        #expect(itemUse.changePlayerRaceCalls.map(\.new) == [FormID(0x13740)])
+    }
 }

@@ -349,4 +349,20 @@ extension PapyrusNativeQuestTests {
             "IsRunning", fixture, receiver: fixture.handle, returnType: .boolean
         )))
     }
+
+    /// A skipped opening quest ends at once: no shut-down stage, and no fragment that waits.
+    @Test func aDroppedQuestLosesItsQueuedFragments() throws {
+        let fixture = try fixture()
+        let (world, bridge) = (fixture.session.world, fixture.session.bridge)
+        call(
+            "SetStage", fixture, receiver: fixture.handle,
+            arguments: [.integer(Int32(PapyrusQuestFixture.fragmentStage))]
+        )
+        #expect(world.eventQueue.contains { $0.target.reference == PapyrusQuestFixture.questKey })
+        try bridge.dropQuest(for: PapyrusQuestFixture.questKey)
+        #expect(world.eventQueue.isEmpty)
+        let state = try #require(bridge.questRuntime).state(of: PapyrusQuestFixture.questFormID)
+        #expect(!state.isRunning)
+        #expect(state.currentStage == PapyrusQuestFixture.fragmentStage)
+    }
 }

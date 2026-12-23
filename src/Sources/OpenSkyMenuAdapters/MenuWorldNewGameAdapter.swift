@@ -31,7 +31,6 @@ public protocol MenuWorldNewGameHost: AnyObject, SendableMetatype {
     var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
-    var magic: any MagicPort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
     var messages: any MessageCoordinatorPort { get }
     var player: any PlayerPort { get }
@@ -47,6 +46,7 @@ public struct MenuWorldNewGameAdapter {
     public let game: any MenuWorldNewGameHost
     public let state: MenuPartState
     public let teleports: MenuWorldTeleportsAdapter
+    let race: MenuWorldRaceGearAdapter
 }
 
 extension MenuWorldNewGameAdapter {
@@ -55,7 +55,7 @@ extension MenuWorldNewGameAdapter {
     public func startNewGame(at start: NewGameStart) {
         switch start {
         case .vanilla:
-            NewGameSessionReset(game: game, state: state, teleports: teleports).resetSession()
+            reset.resetSession()
             teleports.coverUntilFirstMove()
             if !game.storyWorld.startOpeningQuest() {
                 teleports.abandonNewGameCover()
@@ -94,6 +94,10 @@ extension MenuWorldNewGameAdapter {
         }
     }
 
+    private var reset: NewGameSessionReset {
+        NewGameSessionReset(game: game, state: state, teleports: teleports, race: race)
+    }
+
     private enum Destination {
         case target(AgentTeleportTarget)
         /// A spot whose cell loads before the player stands there.
@@ -124,7 +128,7 @@ extension MenuWorldNewGameAdapter {
     }
 
     private func begin(_ plan: LaunchNewGame, at destination: Destination) {
-        NewGameSessionReset(game: game, state: state, teleports: teleports).resetSession()
+        reset.resetSession()
         state.lastNewGame = plan
         switch plan.story {
         case .notStarted: break
@@ -171,6 +175,7 @@ struct NewGameSessionReset {
     let game: any MenuWorldNewGameHost
     let state: MenuPartState
     let teleports: MenuWorldTeleportsAdapter
+    let race: MenuWorldRaceGearAdapter
 
     /// A fresh session: empty world state, the start clock, and the start-up quests.
     func resetSession() {
@@ -184,7 +189,7 @@ struct NewGameSessionReset {
         game.messages.closeAll()
         teleports.endPlayerDeath()
         game.messages.reloadHelpRecords()
-        game.magic.itemUse.grantPlayerSpells()
+        race.grantSpells()
         game.storyWorld.rerunSessionStart()
         game.saveGames.resetPlayTime()
         game.player.refreshBody()

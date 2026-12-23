@@ -144,7 +144,8 @@ struct JournalMenuModelTests {
         #expect(model(runtime).active.first?.title == "NamelessQuest")
     }
 
-    /// A running quest with no displayed objective is a background quest, such as one that tracks an achievement.
+    /// A running quest with no displayed objective is a background quest, such as one that tracks
+    /// an achievement.
     @Test
     func aRunningQuestWithNothingToShowIsNotListed() throws {
         let store = try QuestFixture.store(

@@ -102,6 +102,14 @@ extension CrimeRealDataTests {
     /// the streamer replaced by the scene the suite built.
     @MainActor
     final class SceneCrimeWorld: CrimeWorld {
+        func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+            nil
+        }
+
+        func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+            nil
+        }
+
         var scene: CellScene?
         var ownership: OwnershipResolver?
         var crimeFactions: CrimeFactionResolver?

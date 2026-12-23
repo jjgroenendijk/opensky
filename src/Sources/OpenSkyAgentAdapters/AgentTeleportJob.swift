@@ -140,9 +140,9 @@ public final class AgentTeleportJob {
             if isShort, let gameSession = hub.game.gameSession {
                 worldspace = nil
                 phase = .settling(untilFrame: 0)
+                let feet = Self.raised(place.feet, above: terrainHeight(at: place.feet))
                 self.place(
-                    at: raised(place.feet), gameSession: gameSession, streamer: streamer,
-                    leavingInterior: false
+                    at: feet, gameSession: gameSession, streamer: streamer, leavingInterior: false
                 )
                 phase = settling()
                 return
@@ -307,14 +307,16 @@ extension AgentTeleportJob {
         phase = .loadingGrid(grid)
     }
 
-    /// 32 units above the terrain for a place outdoors below it.
-    private func raised(_ feet: SIMD3<Float>) -> SIMD3<Float> {
-        guard
-            raisesFromTerrain, game.streamer.interiorScene == nil,
-            let land = game.streamer.sampleTerrain(at: SIMD2(feet.x, feet.y)),
-            feet.z < land.height
-        else { return feet }
-        return SIMD3(feet.x, feet.y, land.height + Self.terrainClearance)
+    /// The terrain below a script's place outdoors; nil when the place is kept as it is.
+    private func terrainHeight(at feet: SIMD3<Float>) -> Float? {
+        guard raisesFromTerrain, game.streamer.interiorScene == nil else { return nil }
+        return game.streamer.sampleTerrain(at: SIMD2(feet.x, feet.y))?.height
+    }
+
+    /// 32 units above the terrain for a place below it.
+    static func raised(_ feet: SIMD3<Float>, above terrain: Float?) -> SIMD3<Float> {
+        guard let terrain, feet.z < terrain else { return feet }
+        return SIMD3(feet.x, feet.y, terrain + terrainClearance)
     }
 
     private func snapToGround(in grid: CellCoordinate) {
@@ -325,7 +327,8 @@ extension AgentTeleportJob {
         }
         useLoadedReference()
         if let exactFeet {
-            place(at: raised(exactFeet), gameSession: gameSession, streamer: streamer)
+            let feet = Self.raised(exactFeet, above: terrainHeight(at: exactFeet))
+            place(at: feet, gameSession: gameSession, streamer: streamer)
             return
         }
         let center = areaCorner ?? Self.center(of: grid)
@@ -442,7 +445,7 @@ extension AgentTeleportJob {
             let marker = CenterOnCellMarker.placement(in: placed, records: records ?? .markersOnly)
         else { return }
         exactFeet = marker.position
-        exactYaw = .pi / 2 - marker.rotation.z
+        exactYaw = SceneCamera.yaw(ofRecordHeading: marker.rotation.z)
     }
 
     /// In front of a looked-up actor once its cell has loaded, not inside it.

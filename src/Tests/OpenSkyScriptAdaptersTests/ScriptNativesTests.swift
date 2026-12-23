@@ -1,6 +1,8 @@
 // Each native the Script adapters fill reaches the session port that owns its answer.
 
+import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPerceptionInterface
@@ -119,5 +121,29 @@ struct ScriptNativesTests {
         natives.publishTranslationPoses?([:])
         adapter.nodeBindings.answerPathWaits()
         #expect(host.fakeStreamer.referenceEntryKeyCalls.isEmpty)
+    }
+
+    /// The player is left out, and so is an actor whose cell is not loaded.
+    @Test func eachActorIsInTheLocationOfItsCell() {
+        #expect(adapter.actorLocations().isEmpty)
+        let location = ResolvedFormID(plugin: "base.esm", objectID: 0x60)
+        host.fakeRuntimeStateWorld.locationResult = location
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: .player, feet: .zero),
+            CombatActorObservation(key: Self.actor, feet: SIMD3(5000, 100, 0))
+        ]
+        host.fakeStreamer.currentCellLocation = .exterior(CellCoordinate(x: 0, y: 0))
+        #expect(adapter.actorLocations().isEmpty)
+        let scene = FakeCellScenePort()
+        scene.locationKey = CellLocationKey(
+            location: nil, locationLink: nil, ownerPluginName: nil, worldspace: nil
+        )
+        host.fakeStreamer.residents.residentSceneResult = scene
+        #expect(adapter.actorLocations() == [Self.actor: location])
+        #expect(host.fakeStreamer.residents.residentSceneCalls.last
+            == .exterior(CellCoordinate(x: 1, y: 0)))
+        host.fakeStreamer.currentCellLocation = .interior(FormID(0x51))
+        #expect(adapter.actorLocations().count == 1)
+        #expect(host.fakeStreamer.residents.residentSceneCalls.last == .interior(FormID(0x51)))
     }
 }

@@ -121,10 +121,14 @@ extension MagicCoordinator.ItemUse {
             old != new, let caster = coordinator.caster,
             let baselines = coordinator.spellBaselines, let plugin = coordinator.spellPluginName
         else { return }
-        let resolved = { (spells: [FormID]) in caster.spellbook.resolve(spells, fromPlugin: plugin) }
+        let resolved = { (spells: [FormID]) in
+            caster.spellbook.resolve(spells, fromPlugin: plugin)
+        }
         let base = MenuRecordData.playerBase
         let kept = Set(resolved(baselines.baseline(for: base).actorSpells))
-        for spell in resolved(baselines.raceSpells(of: old, for: base)) where !kept.contains(spell) {
+        for spell in resolved(baselines.raceSpells(of: old, for: base))
+            where !kept.contains(spell)
+        {
             caster.spellbook.forget(spell, on: .player)
         }
         caster.spellbook.grant(resolved(baselines.raceSpells(of: new, for: base)), to: .player)

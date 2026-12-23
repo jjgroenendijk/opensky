@@ -1,5 +1,6 @@
 // The race menu takes off what would hide the head while it is open
-// (docs/skyrim/formats/race-data.md, the head and hair biped objects).
+// (docs/skyrim/formats/race-data.md, the head and hair biped objects), and the player gets
+// the spells of the race.
 
 import OpenSkyActorsInterface
 public import OpenSkyFormatsESM
@@ -12,10 +13,12 @@ public import OpenSkySessionInterface
 public protocol MenuWorldRaceGearHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
+    var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
 }
 
-/// Takes the player's gear off for the race menu and back on after it.
+/// Takes the player's gear off for the race menu and back on after it, and gives the player
+/// the spells of the race.
 struct MenuWorldRaceGearAdapter {
     let game: any MenuWorldRaceGearHost
 
@@ -41,6 +44,14 @@ struct MenuWorldRaceGearAdapter {
         for item in items {
             game.inventoryWorld.run(game.inventory.equipmentChanges.equipItem(item, on: .player))
         }
+    }
+
+    func grantSpells() {
+        game.magic.itemUse.grantPlayerSpells()
+    }
+
+    func changeRace(from old: FormID, to new: FormID) {
+        game.magic.itemUse.changePlayerRace(from: old, to: new)
     }
 }
 

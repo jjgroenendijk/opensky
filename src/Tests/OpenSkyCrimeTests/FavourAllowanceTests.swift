@@ -22,6 +22,14 @@ struct FavourAllowanceTests {
 
     /// Answers one faction-owned reference and two item values.
     private final class World: CrimeWorld {
+        func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+            nil
+        }
+
+        func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+            nil
+        }
+
         var owner: ReferenceOwner?
         var allowance: Int32?
 

@@ -177,14 +177,6 @@ extension CrimeWorld {
         nil
     }
 
-    public func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
-        nil
-    }
-
-    public func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
-        nil
-    }
-
     public func isPlayerFriend(of _: ReferenceOwner) -> Bool {
         false
     }

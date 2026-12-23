@@ -7,7 +7,7 @@ public import OpenSkyQuestsInterface
 public enum JournalCore {
     /// The readout lists the quests with a shown objective, as the journal does.
     public static func listed(_ entries: [JournalQuestStatus]) -> [JournalQuestStatus] {
-        entries.filter { $0.state.hasShownObjective }
+        entries.filter(\.state.hasShownObjective)
     }
 
     /// Every objective the quest declares, touched or not. An untouched

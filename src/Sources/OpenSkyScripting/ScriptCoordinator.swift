@@ -182,7 +182,7 @@ public final class ScriptCoordinator {
         }
         for (actor, location) in moved.sorted(by: { $0.key < $1.key }) {
             runtime.scriptEvents.queueLocationChange(
-                actor: actor, from: lastActorLocations[actor] ?? nil, to: location
+                actor: actor, from: lastActorLocations[actor].flatMap(\.self), to: location
             )
         }
         lastActorLocations = locations

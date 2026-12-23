@@ -80,41 +80,41 @@ extension StoryWorldAdapter {
         }
         return worlds
     }
+}
 
-    /// Which references a quest alias search may pick, by the cells searched.
-    enum SearchedCells {
-        /// Limits `search` to the searched cells: the loaded references by the resident
-        /// worldspace, the persistent ones by the worldspace whose persistent cell holds them.
-        static func limit(
-            _ search: inout QuestReferenceSearch, locations: LocationStore,
-            residentWorldspace: String?, persistentWorlds: [ReferenceKey: ResolvedFormID]
-        ) {
-            let ranges = locations.worldspaceCellRanges
-            let loaded = search.references
-            let residentRange = residentWorldspace.flatMap(ranges.range(editorID:))
-            search.isInSearchedCells = { key in
-                isInRange(loaded[key], residentRange)
-            }
-            let persistent = search.persistent
-            search.isInSearchedCellsOutside = { key in
-                isInRange(
-                    persistent?[key],
-                    persistentWorlds[key].flatMap { ranges.byWorldspace[$0] }
-                )
-            }
+/// Which references a quest alias search may pick, by the cells searched.
+enum SearchedCells {
+    /// Limits `search` to the searched cells: the loaded references by the resident
+    /// worldspace, the persistent ones by the worldspace whose persistent cell holds them.
+    static func limit(
+        _ search: inout QuestReferenceSearch, locations: LocationStore,
+        residentWorldspace: String?, persistentWorlds: [ReferenceKey: ResolvedFormID]
+    ) {
+        let ranges = locations.worldspaceCellRanges
+        let loaded = search.references
+        let residentRange = residentWorldspace.flatMap(ranges.range(editorID:))
+        search.isInSearchedCells = { key in
+            isInRange(loaded[key], residentRange)
         }
+        let persistent = search.persistent
+        search.isInSearchedCellsOutside = { key in
+            isInRange(
+                persistent?[key],
+                persistentWorlds[key].flatMap { ranges.byWorldspace[$0] }
+            )
+        }
+    }
 
-        /// With no range or no position the reference is not limited.
-        private static func isInRange(
-            _ entry: RuntimeReferenceEntry?, _ range: WorldspaceCellRange?
-        ) -> Bool {
-            guard
-                let range,
-                let position = entry?.placedReference?.placement.position
-                ?? entry?.placedActor?.placement.position
-            else { return true }
-            return range.contains(position)
-        }
+    /// With no range or no position the reference is not limited.
+    private static func isInRange(
+        _ entry: RuntimeReferenceEntry?, _ range: WorldspaceCellRange?
+    ) -> Bool {
+        guard
+            let range,
+            let position = entry?.placedReference?.placement.position
+            ?? entry?.placedActor?.placement.position
+        else { return true }
+        return range.contains(position)
     }
 }
 
@@ -146,7 +146,8 @@ nonisolated struct OutsideMemory: Sendable {
 
     init(locations: LocationStore) {
         let placements = Dictionary(
-            locations.persistentPlacements.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last }
+            locations.persistentPlacements.map { ($0.key, $0) },
+            uniquingKeysWith: { _, last in last }
         )
         let listed = locations.listedUniqueActors.filter { placements[$0.reference] == nil }
         let place = PlacedReference.Placement(position: .zero, rotation: .zero)
