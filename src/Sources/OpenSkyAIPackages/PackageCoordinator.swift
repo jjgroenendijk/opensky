@@ -537,7 +537,7 @@ extension PackageCoordinator {
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
                 host.mounts.removeValue(forKey: actor)
-                host.movement.drop(actor)
+                host.endTransientSteps(of: actor)
             }
             if let world = host.world as? any OffscreenScheduleWorld {
                 host.offscreen.take(goesOn, world: world, clock: clock)

@@ -174,6 +174,20 @@ extension PackageCoordinator {
         }
     }
 
+    /// What only a loaded actor has ends when its cell unloads. The wait after a failed walk
+    /// goes on, because the failed tree comes back with the actor.
+    func endTransientSteps(of actor: ReferenceKey) {
+        movement.forget(actor)
+        movement.drop(actor)
+        endPursuit(of: actor)
+        if let use = weaponUses.removeValue(forKey: actor) {
+            _ = world?.packageAction(.endWeaponUse(use), actor: actor)
+        }
+        heldPositions[actor] = nil
+        pausedSteps[actor] = nil
+        keptSeats[actor] = nil
+    }
+
     /// The actor stays seated when its next package uses the kept seat; otherwise it
     /// gets up through its exit idle before that package walks it on.
     func settleKeptSeat(of actor: ReferenceKey, next: PackageOverrideExecution?) {
