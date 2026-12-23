@@ -126,6 +126,12 @@ extension PackageCoordinator {
                     let feet = world?.packageActorPosition(actor)
                     host.step(actor, with: .clock(hours: hours, feet: feet), leaf: leaf)
                 }
+                if
+                    let place = host.executions[actor]?.runner.running[leaf]?.machine.placeLeft,
+                    let hold = world?.packagePlaceLeft(place, by: actor)
+                {
+                    host.step(actor, with: .placeLeft(hold), leaf: leaf)
+                }
                 // The idle runtime can give a marker after the walk ended.
                 if
                     host.executions[actor]?.runner.running[leaf]?.machine.isWandering == true,

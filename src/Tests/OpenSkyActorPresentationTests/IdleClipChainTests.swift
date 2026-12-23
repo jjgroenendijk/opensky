@@ -73,7 +73,7 @@ struct IdleClipChainTests {
         let claims = IdleCoordinator.IdleMarkerClaims()
         claims.refresh(now: 0, store: store) { [] }
         var sessions: [ReferenceKey: IdleCoordinator.Session] = [:]
-        claims.claim(actors: [:], sessions: &sessions, world: PairedIdleWorld())
+        claims.claim(actors: [:], sessions: &sessions, world: PairedIdleWorld(), now: 0)
         #expect(claims.markers.isEmpty)
         #expect(store.markerReadouts(claims.markers, holders: [:]).isEmpty)
         #expect(IdleCoordinator(world: nil, data: nil).markers.isEmpty)

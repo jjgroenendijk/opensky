@@ -60,7 +60,7 @@ struct SandboxProcedureTests {
         var outside = Self.machine(start: SIMD3(2000, 0, 0))
         #expect(outside.start().count == 1)
         #expect(outside.state == .moving)
-        var inside = Self.machine(start: SIMD3(540, 0, 0))
+        var inside = Self.machine(start: SIMD3(500, 0, 0))
         let choice = inside.start()
         #expect(choice == [.seekActivities(inside.seatRequest)])
         var below = Self.machine(start: SIMD3(0, 0, -200))

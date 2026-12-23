@@ -5,6 +5,8 @@
 @testable import OpenSkyAIPackages
 import OpenSkyConditions
 @testable import OpenSkyFormatsESM
+@testable import OpenSkyGameData
+import OpenSkyWorldConditions
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import simd
@@ -172,6 +174,39 @@ struct ActivateProcedureTests {
         var machine = PackageProcedureMachine(setup: setup)
         #expect(machine.start().isEmpty)
         #expect(machine.state == .complete)
+    }
+
+    /// The coordinator turns the actor before the wait of the activate action.
+    @Test func theActorTurnsToItsTargetBeforeItActivatesIt() throws {
+        var package = try PackageRuntimeFixture.package(
+            id: 0x120, editorID: "PullRail", procedureNames: ["Activate"],
+            dataInputs: [Package.DataInput(index: 0, type: "PTDA", value: .target(
+                Package.Target(rawKind: 0, value: 0x950, countOrDistance: 0)
+            ))]
+        )
+        package.details.branches = [PackageDetails.Branch(
+            type: "Procedure", procedureType: "Activate", dataInputIndexes: [0]
+        )]
+        let world = FakePackageWorld()
+        world.targetReference = Self.rail
+        world.positions = [Self.rail: SIMD3(100, 0, 0)]
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
+        world.turnLeft = 1
+        let actor = try PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x120])
+        let coordinator = PackageCoordinator(world: world, data: PackageSessionData(
+            store: PackageStore(
+                packages: [package],
+                actorTemplates: ActorTemplateResolver(actors: [0x610: actor], leveledActors: [:])
+            ), conditionFunctions: .standard
+        ))
+        for _ in 0 ..< 3 {
+            coordinator.advance(by: 1)
+        }
+        #expect(world.actions.isEmpty, "it still turns")
+        world.turnLeft = 0.01
+        coordinator.advance(by: 1)
+        coordinator.advance(by: 1)
+        #expect(world.actions == [.activate(Self.rail)])
     }
 
     @Test func numberToActivateIsTheSecondParameter() {

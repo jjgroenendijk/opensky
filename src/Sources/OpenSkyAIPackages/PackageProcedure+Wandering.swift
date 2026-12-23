@@ -60,8 +60,15 @@ nonisolated extension PackageProcedureMachine {
         return beginSandboxActivity(sandbox.marker == nil ? .wandering : .idleMarker)
     }
 
-    /// Back inside the place, an actor that wandered goes on with a new clock of the same
-    /// length and no wait. Any other actor picks an activity at once.
+    /// An actor outside its place that picks wandering first walks to the centre. Nil for
+    /// an actor inside.
+    mutating func wanderFromOutside() -> [PackageProcedureCommand]? {
+        guard let feet = sandbox.feet, !isInPlace(feet) else { return nil }
+        return beginSandboxActivity(.wandering) + returnToCentre()
+    }
+
+    /// Back inside the place, an actor that picked wandering starts it with no wait. Any
+    /// other actor picks an activity at once.
     mutating func arriveBackAtCentre() -> [PackageProcedureCommand] {
         guard let wander = sandbox.wander else { return [.stop] + seekActivities() }
         sandbox.returnsToCentre = false

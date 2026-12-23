@@ -53,6 +53,8 @@ public final class FurnitureCoordinator {
     public var isEnabled = true
     /// `Game.SetSittingRotation`, in degrees. It lasts until the player stands up.
     public private(set) var sittingRotation: Float = 0
+    /// The seat each NPC got up from, while it keeps it.
+    var keptSeats: [ReferenceKey: KeptFurnitureSeat] = [:]
     weak let world: (any FurnitureWorld)?
 
     public init(world: any FurnitureWorld) {
@@ -69,10 +71,14 @@ public final class FurnitureCoordinator {
         if let current = occupancies[actor]?.seat, current.furniture == furniture {
             return current
         }
-        return ledger.reserve(
+        let seat = ledger.reserve(
             in: furniture, seats: seats, actor: actor, animation: animation,
             near: world.furnitureActorPosition(actor), traits: world.furnitureActorTraits(actor)
         ) { world.furnitureActorHasKeyword(actor, $0) }
+        if let seat {
+            holdsWithoutLimit(seat, actor: actor)
+        }
+        return seat
     }
 
     /// The player's activation, or a debug command: the nearest free seat, then sit. An
@@ -129,6 +135,7 @@ public final class FurnitureCoordinator {
             stand(actor)
             ledger.hold(seat, by: actor)
         }
+        holdsWithoutLimit(seat, actor: actor)
         let approach = world?.furnitureActorPosition(actor) ?? seat.seat.position
         let occupancy = FurnitureOccupancy(
             seat: seat, entry: seat.seat.entry(from: approach), isInstant: instantly
@@ -151,6 +158,7 @@ public final class FurnitureCoordinator {
     public func stand(_ actor: ReferenceKey) -> Bool {
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
+        keep(occupancy.seat, for: actor)
         world?.placeStanding(actor, from: occupancy, playsExit: true)
         // Getting up places nothing: the actor stays where the idle's root motion left it.
         if let moved {
@@ -169,6 +177,7 @@ public final class FurnitureCoordinator {
     public func freeByGraph(_ actor: ReferenceKey) -> Bool {
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
+        keep(occupancy.seat, for: actor)
         world?.placeStanding(actor, from: occupancy, playsExit: false)
         world?.finishStanding(actor, at: moved ?? occupancy.seat.seat.seatedPose)
         return true
@@ -176,8 +185,9 @@ public final class FurnitureCoordinator {
 
     /// Moves each actor along the root motion of its entry or exit clip, and ends each
     /// exit whose clip is done. The player is placed every frame.
-    public func advance() {
+    public func advance(by delta: Float = 0) {
         guard let world else { return }
+        runOutKeptSeats(by: delta)
         for (actor, occupancy) in exits {
             let seat = occupancy.seat.seat
             guard let sample = world.furnitureMotion(of: actor) else {
@@ -247,6 +257,7 @@ public final class FurnitureCoordinator {
     @discardableResult
     public func vacate(_ actor: ReferenceKey) -> FurnitureOccupancy? {
         ledger.releaseAll(heldBy: actor)
+        keptSeats[actor] = nil
         exits[actor] = nil
         entering.remove(actor)
         displaced[actor] = nil
@@ -260,6 +271,9 @@ public final class FurnitureCoordinator {
     public func releaseReservations(of actor: ReferenceKey) {
         ledger.releaseAll(heldBy: actor)
         if let kept = occupancies[actor]?.seat {
+            ledger.hold(kept, by: actor)
+        }
+        if let kept = keptSeats[actor]?.seat {
             ledger.hold(kept, by: actor)
         }
     }

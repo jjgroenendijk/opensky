@@ -11,8 +11,9 @@ extension IdleCoordinator {
         for actor: ReferenceKey, in area: IdleSearchArea
     ) -> [SandboxOffer] {
         guard usesIdleMarkers, let store else { return [] }
+        let now = world?.idleAnimationTime ?? 0
         let choice = selector(for: actor)
-        return markerClaims.open(for: actor, in: area, sessions: sessions).filter { marker in
+        return markerClaims.open(for: actor, in: area, sessions: sessions, now: now).filter { marker in
             choice.select(
                 entries: store.idles(of: marker.marker), order: (.sequence, 0), played: [],
                 random: { _ in 0 }
@@ -25,7 +26,12 @@ extension IdleCoordinator {
         guard let marker = sessions[actor]?.marker else { return }
         endIdle(of: actor)
         sessions[actor] = nil
-        markerClaims.previous[actor] = marker
+        markerClaims.leave(marker, actor: actor, now: world?.idleAnimationTime ?? 0)
+    }
+
+    /// Whether the actor still keeps the marker it left, for a sandbox that sends it back.
+    public func keepsMarker(_ marker: ReferenceKey, actor: ReferenceKey) -> Bool {
+        markerClaims.keeps(marker, actor: actor, now: world?.idleAnimationTime ?? 0)
     }
 
     /// After an activity away from markers, the last marker may be taken again.

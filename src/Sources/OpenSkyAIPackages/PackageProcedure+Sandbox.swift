@@ -39,6 +39,12 @@ nonisolated struct SandboxSlot: Equatable, Sendable {
 }
 
 nonisolated struct SandboxProgress: Equatable, Sendable {
+    /// The rolled length of the current activity.
+    var length: Float = 0
+    /// The activity the actor goes back to, after it got up outside its place.
+    var goesBack: SandboxReturn?
+    /// The last walk failed, so the actor stays where it is for one activity.
+    var walkFailed = false
     /// The clock at the last `clock` event, in game hours.
     var hours: Double?
     /// Game hours until the current activity ends.
@@ -59,6 +65,7 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     var seatActivity: SandboxActivity?
     /// The idle marker the actor walks to or uses.
     var marker: ReferenceKey?
+    var markerPoint: SIMD3<Float>?
     /// The Wandering activity that runs now, also during its walks.
     var wander: SandboxWander?
     /// Where the actor stood at the last `clock` event.
@@ -85,20 +92,10 @@ nonisolated extension PackageProcedureMachine {
 
     /// An actor already inside the area chooses at once; one outside walks in first.
     mutating func startSandbox() -> [PackageProcedureCommand] {
-        guard isInSandboxArea(sandboxSetup.start, radius: radius) else {
+        guard isInPlace(sandboxSetup.start) else {
             return chainCommands + returnToCentre()
         }
         return chainCommands + seekActivities()
-    }
-
-    /// Inside the radius plus `fSandBoxRadiusHysteresis`, and inside the height of the
-    /// cylinder the wiki describes.
-    func isInSandboxArea(_ point: SIMD3<Float>, radius: Float) -> Bool {
-        let settings = sandboxSetup.settings
-        let offset = point - center
-        let flat = simd_length(SIMD2(offset.x, offset.y))
-        return flat <= radius + settings.radiusHysteresis
-            && offset.z >= settings.cylinderBottom && offset.z <= settings.cylinderTop
     }
 
     /// The idle runtime gave the actor a marker, at the end of a walk or while it wandered.
@@ -117,9 +114,12 @@ nonisolated extension PackageProcedureMachine {
         sandbox.clockRuns = !Self.isSeatActivity(activity)
         sandbox.eats = false
         let sandboxSetup = sandboxSetup
-        sandbox.hoursLeft = sandboxSetup.settings.duration(
+        let same = sandbox.goesBack.flatMap { $0.activity == activity ? $0.length : nil }
+        sandbox.goesBack = nil
+        sandbox.length = same ?? sandboxSetup.settings.duration(
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
         )
+        sandbox.hoursLeft = sandbox.length
         sandbox.wander = nil
         if activity == .wandering {
             noteWandering()
@@ -197,6 +197,9 @@ nonisolated extension PackageProcedureMachine {
         let elapsed = sandbox.hours.map { max(0, hours - $0) } ?? 0
         sandbox.hours = hours
         rollSlots(day: Int(floor(hours / Self.hoursPerDay)))
+        if let commands = leavePlaceWhenOutside() {
+            return commands
+        }
         guard let activity = runningActivity else { return [] }
         if sandbox.clockRuns {
             sandbox.hoursLeft -= Float(elapsed)

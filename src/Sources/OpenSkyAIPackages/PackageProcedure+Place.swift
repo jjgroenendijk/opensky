@@ -57,13 +57,12 @@ nonisolated extension PackageProcedureMachine {
         from actor: SIMD3<Float>
     ) -> [PackageProcedureCommand] {
         switch state {
-        case let .sandboxing(activity):
-            let position = sandbox.seat?.seat.root ?? actor
-            guard !isInSandboxArea(position, radius: searchRadius) else { return [] }
-            return endSandboxActivity(activity) + returnToCentre()
+        case .sandboxing:
+            sandbox.feet = actor
+            return leavePlaceWhenOutside() ?? []
         case .moving:
-            guard let goal = lastGoal, !isInSandboxArea(goal, radius: searchRadius)
-            else { return [] }
+            guard let goal = lastGoal, !isNearPlace(goal) else { return [] }
+            sandbox.goesBack = nil
             return leaveSandboxPlace() + returnToCentre()
         default:
             return []
@@ -77,7 +76,11 @@ nonisolated extension PackageProcedureMachine {
 
     /// The walk back to a sandbox's centre ends inside its radius.
     func isBackAtCentre(_ feet: SIMD3<Float>) -> Bool {
-        guard state == .moving, sandbox.returnsToCentre else { return false }
+        state == .moving && sandbox.returnsToCentre && isBackInReach(feet)
+    }
+
+    /// Where a walk back to the centre ends. A place smaller than this counts as reached too.
+    func isBackInReach(_ feet: SIMD3<Float>) -> Bool {
         let settings = sandboxSetup.settings
         let offset = feet - center
         return simd_length(SIMD2(offset.x, offset.y)) <= max(searchRadius, Self.minimumReturnRadius)

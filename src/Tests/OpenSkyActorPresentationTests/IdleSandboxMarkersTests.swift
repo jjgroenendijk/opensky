@@ -83,6 +83,23 @@ struct IdleSandboxMarkersTests {
         #expect(idles.sandboxMarkers(for: Self.actor, in: Self.area).isEmpty)
     }
 
+    @Test func aMarkerThatWasLeftIsKeptForFiveSeconds() throws {
+        let idles = try idles()
+        let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)
+        let left = try #require(idles.markers.first { $0.reference == Self.near })
+        var session = IdleCoordinator.Session()
+        session.marker = left
+        idles.sessions[Self.actor] = session
+        idles.leaveMarker(Self.actor)
+        #expect(idles.keepsMarker(Self.near, actor: Self.actor))
+        #expect(!idles.keepsMarker(Self.far, actor: Self.actor))
+        #expect(!idles.keepsMarker(Self.near, actor: other))
+        #expect(idles.sandboxMarkers(for: other, in: Self.area).isEmpty)
+        let claims = idles.markerClaims
+        #expect(claims.open(for: other, in: Self.area, sessions: [:], now: 100).count == 2)
+        #expect(!claims.keeps(Self.near, actor: Self.actor, now: 100))
+    }
+
     @Test func theMarkerJustLeftIsNotOfferedUntilAllowedAgain() throws {
         let idles = try idles()
         let left = try #require(idles.markers.first { $0.reference == Self.near })

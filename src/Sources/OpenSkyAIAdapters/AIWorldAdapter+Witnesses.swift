@@ -88,6 +88,12 @@ extension AIWorldAdapter {
             seating.unseatPackageActor(actor, from: seat)
         }
 
+        public func packagePlaceLeft(
+            _ place: SandboxHeldPlace, by actor: ReferenceKey
+        ) -> SandboxPlaceHold {
+            seating.packagePlaceLeft(place, by: actor)
+        }
+
         public func packageActorSeat(_ actor: ReferenceKey) -> PackageSeat? {
             seating.actorSeat(actor)
         }

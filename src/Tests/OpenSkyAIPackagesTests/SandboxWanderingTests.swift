@@ -81,15 +81,14 @@ struct SandboxWanderingTests {
         #expect(machine.handle(.tick(100)).isEmpty)
     }
 
-    /// The same length counts from 0 again, and the next walk has no wait before it.
-    @Test func anActorThatWanderedGoesOnAfterTheWalkBack() {
+    /// It picks again at once. Its wandering starts inside, with no wait before a walk.
+    @Test func anActorOutsideThatPicksWanderingWalksBackFirst() {
         var machine = Self.wanderer(ownEnergy: 0)
-        let length = machine.sandbox.hoursLeft
         _ = machine.handle(.clock(hours: 10))
-        _ = machine.handle(.clock(hours: 10.1))
-        #expect(machine.sandbox.hoursLeft < length)
-        let back = machine.handle(.placed([2000, 0, 0], actor: .zero))
-        #expect(back.last == .move(to: [2000, 0, 0]))
+        let left = machine.handle(.placed([2000, 0, 0], actor: .zero))
+        #expect(left == [.endActivity(.wandering), .seekActivities(machine.seatRequest)])
+        #expect(machine.handle(.activitiesOffered([])) == [.move(to: [2000, 0, 0])])
+        let length = machine.sandbox.wander?.length
         #expect(machine.handle(.clock(hours: 50)).isEmpty, "the walk back has no clock")
         #expect(machine.handle(.arrived) == [.stop])
         #expect(machine.state == .sandboxing(.wandering))
