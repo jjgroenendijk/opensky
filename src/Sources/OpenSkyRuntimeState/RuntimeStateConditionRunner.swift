@@ -115,8 +115,6 @@ nonisolated public enum RuntimeStateConditionRunner: Sendable {
             "unsupported run-on \(ConditionTally.runOnName(runOn))"
         case let .unresolvedReference(runOn):
             "unresolved reference for run-on \(ConditionTally.runOnName(runOn))"
-        case let .unknownOperator(bits):
-            "undefined comparison operator \(bits)"
         case let .unresolvedParameter(index):
             "unresolved parameter for function "
                 + "\(Int(index) + ConditionFunctionRegistry.creationKitOffset)"
@@ -178,9 +176,6 @@ nonisolated public enum RuntimeStateConditionRunner: Sendable {
         lines.append(
             contentsOf: ranked("Unresolved references", tally.rankedUnresolvedReferences)
         )
-        if tally.unknownOperatorTotal > 0 {
-            lines.append("Undefined operators: \(tally.unknownOperatorTotal)")
-        }
         if tally.unresolvedParameterTotal > 0 {
             lines.append("Unresolved parameters: \(tally.unresolvedParameterTotal)")
         }

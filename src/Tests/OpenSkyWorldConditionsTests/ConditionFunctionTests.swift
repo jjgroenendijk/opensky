@@ -80,12 +80,8 @@ struct ConditionFunctionTests {
     // MARK: - Run-on fallbacks
 
     @Test func unsupportedRunOnTypesAreTaggedFalse() throws {
-        // Quest Alias (5), Combat Target (3), and Event Data (7) are absent:
-        // they resolve now. Event data is covered by `EventDataConditionTests`.
-        // They are covered by `QuestAliasConditionTests` and
-        // `ConditionActorFunctionTests`.
+        // The other types resolve, each with tests of its own.
         let cases: [(raw: UInt32, runOn: Condition.RunOnType)] = [
-            (4, .linkedReference),
             (6, .packageData),
             (99, .unknown(99))
         ]
@@ -98,7 +94,7 @@ struct ConditionFunctionTests {
         }
         #expect(evaluator.tally.unsupportedRunOnTotal == cases.count)
         #expect(evaluator.tally.rankedUnsupportedRunOns.map(\.name) == [
-            "linkedReference", "packageData", "unknown(99)"
+            "packageData", "unknown(99)"
         ])
         // A context with no quest scope cannot answer an alias run-on, but the
         // reason is that the alias named nothing, not that the run-on is

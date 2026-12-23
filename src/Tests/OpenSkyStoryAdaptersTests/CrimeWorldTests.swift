@@ -32,6 +32,14 @@ struct CrimeWorldTests {
         adapter = CrimeWorldAdapter(game: host)
     }
 
+    @Test func anEnemyMarkReachesTheScriptState() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        adapter.run([.setPlayerEnemy(true, of: Self.faction)])
+        #expect(bridge.setPlayerEnemyCalls.map(\.faction) == [Self.faction])
+        #expect(bridge.setPlayerEnemyCalls.map(\.isEnemy) == [true])
+    }
+
     @Test func noticesStatsAndPickpocketsReachTheirPorts() {
         adapter.run([
             .showNotice("Caught"),

@@ -79,10 +79,7 @@ struct ConditionTimeFunctionTests {
     @Test func getDayOfWeekAdvancesOncePerDayAndWraps() {
         var clock = GameClock(year: 201, month: 8, day: 17, hour: 0)
         let start = ConditionFunctions.ConditionFunctionsTime.dayOfWeek(of: clock)
-        // The vanilla start date is a Sundas, index 0, per UESP
-        // `Skyrim:Calendar` and the Creation Kit's GetDayOfWeek table.
-        #expect(start == ConditionFunctions.ConditionFunctionsTime.vanillaStartWeekday)
-        #expect(start == 0)
+        #expect(start == 0, "no whole day has passed")
         for step in 1 ... 8 {
             // One game day at timescale 1 is 86400 wall seconds, fed in whole
             // hours so the arithmetic stays exact.
@@ -95,6 +92,14 @@ struct ConditionTimeFunctionTests {
         #expect(ConditionFunctions.ConditionFunctionsTime.weekdayNames.count == 7)
         #expect(ConditionFunctions.ConditionFunctionsTime.weekdayNames.first == "Sundas")
         #expect(ConditionFunctions.ConditionFunctionsTime.weekdayNames.last == "Loredas")
+    }
+
+    /// The date plays no part: a new game goes on from the old count of days.
+    @Test func theWeekdayOfANewGameGoesOnFromTheOldCount() {
+        var last = GameClock(year: 201, month: 8, day: 17, hour: 13)
+        last.advance(wallDelta: 86400 * 10, timescale: 1)
+        let clock = GameClock.newGame(after: last)
+        #expect(ConditionFunctions.ConditionFunctionsTime.dayOfWeek(of: clock) == 3)
     }
 
     @Test func getDayOfWeekIsReadableAsACondition() throws {

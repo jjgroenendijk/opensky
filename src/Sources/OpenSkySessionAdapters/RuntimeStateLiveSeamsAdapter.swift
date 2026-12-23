@@ -109,13 +109,15 @@ extension RuntimeStateLiveSeamsAdapter {
     }
 
     private func weatherResolution() -> WeatherConditionResolution {
-        guard
-            let weather = game.gameSession?.weather,
-            let current = weather.currentWeatherID
-        else { return .empty }
+        guard let session = game.gameSession else { return .empty }
+        guard let weather = session.weather else {
+            return WeatherConditionResolution(incoming: nil, windSpeed: nil)
+        }
+        let read = { (id: FormID) in ConditionWeather(id, record: weather.store.weather(id)) }
         return WeatherConditionResolution(
-            weather: current,
-            precipitation: weather.store.weather(current)?.data?.precipitation ?? .none
+            incoming: weather.currentWeatherID.map(read),
+            outgoing: weather.outgoingWeatherID.map(read),
+            share: weather.transitionFraction, windSpeed: weather.windSpeed
         )
     }
 }

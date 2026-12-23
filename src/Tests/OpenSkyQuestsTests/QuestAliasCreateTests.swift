@@ -54,6 +54,20 @@ struct QuestAliasCreateTests {
         #expect(quests.aliasReference(alias: 1, in: quest) == .generated(7))
     }
 
+    /// The created object links to its anchor for as long as the quest runs.
+    @Test func aCreatedReferenceLinksToItsAnchorUntilTheQuestEnds() throws {
+        let store = WorldStateStore()
+        var quests = try runtime(store)
+        quests.referenceCreator = { _ in .generated(7) }
+        try quests.startQuest(quest)
+        #expect(quests.aliasResolution().createdLink(of: .generated(7)) == marker)
+        #expect(quests.aliasResolution().createdLink(of: marker) == nil)
+        let loaded = QuestAliasResolution(defaults: quests.quests, snapshot: store.snapshot())
+        #expect(loaded.createdLink(of: .generated(7)) == marker)
+        _ = try quests.stopQuest(quest)
+        #expect(quests.aliasResolution().createdLink(of: .generated(7)) == nil)
+    }
+
     @Test func withoutACreatorTheAliasStaysEmptyAndTheQuestStarts() throws {
         let quests = try runtime(WorldStateStore())
         try quests.startQuest(quest)

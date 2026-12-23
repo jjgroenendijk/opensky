@@ -45,6 +45,9 @@ nonisolated public struct GameClock: Equatable, Sendable {
 
     /// Game seconds since 4E 0, 1st of Morning Star, 00:00. Never negative.
     public private(set) var totalGameSeconds: Double
+    /// Whole days `daysPassed` counted before this calendar began. A new game goes on from
+    /// the count of the game before it (docs/skyrim/world/game-clock.md#the-weekday).
+    public private(set) var carriedDays = 0
 
     /// Vanilla start moment at the default hour.
     public init() {
@@ -74,8 +77,16 @@ nonisolated public struct GameClock: Equatable, Sendable {
 
     /// Restores a clock from persisted state (the save file's CLOK chunk).
     /// Negative or non-finite input clamps to the epoch.
-    public init(totalGameSeconds: Double) {
+    public init(totalGameSeconds: Double, carriedDays: Int = 0) {
         self.totalGameSeconds = totalGameSeconds.isFinite ? max(0, totalGameSeconds) : 0
+        self.carriedDays = max(0, carriedDays)
+    }
+
+    /// The clock of a new game that starts after `last` was played.
+    public static func newGame(after last: GameClock?) -> GameClock {
+        var clock = GameClock()
+        clock.carriedDays = max(0, last.map { Int($0.daysPassed.rounded(.down)) } ?? 0)
+        return clock
     }
 
     // MARK: - Advancement
@@ -134,27 +145,24 @@ nonisolated public struct GameClock: Equatable, Sendable {
         totalDays / Self.daysPerYear
     }
 
-    /// Days elapsed since the vanilla start date at 00:00, fractional. The
-    /// reference is fixed so no extra state is needed; UESP documents only
-    /// "days passed since starting the game", so 0-at-vanilla-start-midnight
-    /// is OpenSky's documented choice.
+    /// Days since the vanilla start date at 00:00, fractional, plus `carriedDays`.
     public var daysPassed: Float {
-        Float((totalGameSeconds - Self.vanillaStartMidnightSeconds) / Self.secondsPerDay)
+        Float(
+            (totalGameSeconds - Self.vanillaStartMidnightSeconds) / Self.secondsPerDay
+                + Double(carriedDays)
+        )
     }
 
-    /// The weekday of the vanilla start date, 17th of Last Seed 4E 201: a Sundas
-    /// (<https://en.uesp.net/wiki/Skyrim:Calendar>).
-    public static let vanillaStartWeekday = 0
     /// The seven day names, in `weekday` order (UESP `Lore:Calendar`).
     public static let weekdayNames = [
         "Sundas", "Morndas", "Tirdas", "Middas", "Turdas", "Fredas", "Loredas"
     ]
 
-    /// 0 = Sundas through 6 = Loredas (<https://ck.uesp.net/wiki/GetDayOfWeek>), counted
-    /// from the start date because the epoch's weekday is unknown.
+    /// 0 = Sundas through 6 = Loredas (<https://ck.uesp.net/wiki/GetDayOfWeek>): the whole
+    /// days passed, modulo 7. The date plays no part.
     public var weekday: Int {
         let days = Int(daysPassed.rounded(.down))
-        return (((days + Self.vanillaStartWeekday) % 7) + 7) % 7
+        return ((days % 7) + 7) % 7
     }
 
     // MARK: - Scrubbing
@@ -188,13 +196,15 @@ nonisolated public struct GameClock: Equatable, Sendable {
     public mutating func setDaysPassed(_ days: Float) {
         guard days.isFinite else { return }
         totalGameSeconds = max(
-            0, Self.vanillaStartMidnightSeconds + Double(days) * Self.secondsPerDay
+            0, Self.vanillaStartMidnightSeconds
+                + (Double(days) - Double(carriedDays)) * Self.secondsPerDay
         )
     }
 
     private mutating func setDate(year: Int, month: Int, day: Int) {
-        let hour = hourOfDay
-        self = GameClock(year: year, month: month, day: day, hour: hour)
+        totalGameSeconds = GameClock(
+            year: year, month: month, day: day, hour: hourOfDay
+        ).totalGameSeconds
     }
 
     // MARK: - Helpers

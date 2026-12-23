@@ -19,7 +19,7 @@ reference index ([runtime state](../saves/runtime-state.md)).
 ## Comparing one condition
 
 Equality is exact. A tolerance that nobody documented would be a hidden difference from the
-game, so OpenSky compares directly. The undefined operators 6 and 7 give false with a reason.
+game, so OpenSky compares directly. The operators 6 and 7 always hold.
 
 If no plugin
 defines the global, the condition fails as `unresolvedGlobal`. It does not compare against
@@ -45,7 +45,9 @@ The run-on type picks the object that the function runs on.
 - Event data (7): the reference member of the story-manager event that parameter 3 names, such as
   `R1` ([story manager](../../skyrim/quests/story-manager.md#event-data)). Outside a walk there is
   no event, and the lookup fails as `unresolvedReference`.
-- Linked reference, package data, and unknown values fail as `unsupportedRunOn`. That means a
+- Linked reference (4): the reference the subject links to without a keyword. The link of an object
+  that a quest alias created takes the place of its `XLKR`.
+- Package data and unknown values fail as `unsupportedRunOn`. That means a
   missing subsystem.
 - A supported run-on that names nothing the context can give — no subject, an unknown key,
   or an empty alias — fails as `unresolvedReference`. That means the caller gave a weak
@@ -92,7 +94,7 @@ seed gives the same draws.
 
 The evaluator never throws. A condition it cannot answer is false and carries a
 `ConditionFailure` that says why: `unknownFunction`, `unresolvedGlobal`, `unresolvedQuest`,
-`unsupportedRunOn`, `unresolvedReference`, `unknownOperator`, `unresolvedParameter`, or one
+`unsupportedRunOn`, `unresolvedReference`, `unresolvedParameter`, or one
 of the `unavailable...` cases for a missing snapshot (clock, actor state, detection,
 dialogue, data, magic, perks, crime, factions).
 

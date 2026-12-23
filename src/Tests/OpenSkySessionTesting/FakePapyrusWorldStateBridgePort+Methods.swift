@@ -210,6 +210,10 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return savedTranslationsResult
     }
 
+    public func setPlayerEnemy(_ isEnemy: Bool, of faction: ReferenceKey) {
+        setPlayerEnemyCalls.append((isEnemy: isEnemy, faction: faction))
+    }
+
     public func noteStolenValue(_ value: Int64, from faction: ReferenceKey, witnessed: Bool) {
         noteStolenValueCalls.append(NoteStolenValueCall(
             value: value,

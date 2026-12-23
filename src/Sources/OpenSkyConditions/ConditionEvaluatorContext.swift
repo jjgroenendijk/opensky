@@ -27,6 +27,9 @@ nonisolated public protocol ConditionAliasResolving: Sendable {
     func location(alias aliasID: UInt32, in quest: FormID) -> ResolvedFormID?
     /// Whether an alias holding `reference` gives it `keyword`.
     func aliasGivesKeyword(_ keyword: ResolvedFormID, to reference: ReferenceKey) -> Bool
+    /// The reference that `key` links to without a keyword, because a running quest's
+    /// alias created `key` at it or in it.
+    func createdLink(of key: ReferenceKey) -> ReferenceKey?
 }
 
 /// The combat-target lookup the Combat Target run-on needs. The actor module
@@ -325,6 +328,9 @@ nonisolated public struct ConditionCall: Sendable {
             return .success(entry.key)
         case .combatTarget:
             return key(combatTargetKey(swapped: swapped), runOn: runOn)
+        case .linkedReference:
+            let subject = swapped ? context.target : context.subject
+            return key(subject.flatMap { linkedReferences(of: $0).first }, runOn: runOn)
         case .questAlias:
             return key(questAliasKey(), runOn: runOn)
         case .eventData:

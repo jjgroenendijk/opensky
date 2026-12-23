@@ -1,6 +1,5 @@
 // Condition functions that read a placement record: identity, linked references,
-// and location ref types. Linked references come from `XLKR` as the plugin wrote
-// them. See docs/opensky/scripting/condition-functions.md#references.
+// and location ref types. See docs/opensky/scripting/condition-functions.md#references.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -63,25 +62,24 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
                 guard case let .some(keyword) = keyword else {
                     return .failure(.unresolvedParameter(362))
                 }
-                return call.reference().flatMap { entry in
-                    Self.linkedReferences(of: entry, keyword: keyword, call)
-                        .map { ConditionFunctions.isTrue(!$0.isEmpty) }
-                }
+                return Self.links(call, keyword: keyword)
+                    .map { ConditionFunctions.isTrue(!$0.isEmpty) }
             })
 
             // xEdit: parameter 1 `ptReference`, parameter 2 `ptKeyword`. 1 when the run-on
-            // reference links to the parameter under that keyword.
+            // links to the parameter under that keyword, or to nothing for a null parameter.
             registry.register(ConditionFunction(
                 index: 650, name: "IsLinkedTo", parameter1: .formID, parameter2: .formID
             ) { call in
-                guard
-                    let target = ConditionFunctions.parameterKey(call, call.parameter1),
-                    case let .some(keyword) = Self.optionalRecordKey(call, call.parameter2)
+                guard case let .some(keyword) = Self.optionalRecordKey(call, call.parameter2)
                 else { return .failure(.unresolvedParameter(650)) }
-                return call.reference().flatMap { entry in
-                    Self.linkedReferences(of: entry, keyword: keyword, call)
-                        .map { ConditionFunctions.isTrue($0.contains(target)) }
+                let links = Self.links(call, keyword: keyword)
+                if let parameter = call.parameter1, parameter.asFormID.isNull {
+                    return links.map { ConditionFunctions.isTrue($0.isEmpty) }
                 }
+                guard let target = ConditionFunctions.parameterKey(call, call.parameter1)
+                else { return .failure(.unresolvedParameter(650)) }
+                return links.map { ConditionFunctions.isTrue($0.contains(target)) }
             })
         }
 
@@ -110,25 +108,14 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
             return recordKey(call, parameter).map { .some($0) } ?? .none
         }
 
-        /// The references `entry` links to under `keyword`, as keys.
-        private static func linkedReferences(
-            of entry: RuntimeReferenceEntry,
-            keyword: ReferenceKey?,
-            _ call: ConditionCall
+        /// What the run-on links to under `keyword`.
+        private static func links(
+            _ call: ConditionCall, keyword: ReferenceKey?
         ) -> Result<[ReferenceKey], ConditionFailure> {
-            guard let store = call.context.data.keywords else {
+            guard call.context.data.keywords != nil else {
                 return .failure(.unavailableData(.reference))
             }
-            let plugin = ConditionFunctions.ConditionFunctionsData.basePlugin(of: entry.key)
-            let key = { (id: FormID) in
-                store.resolvedID(id, fromPlugin: plugin).map(ReferenceKey.init(resolved:))
-            }
-            let links = entry.placedReference?.linkedReferences
-                ?? entry.placedActor?.details.linkedReferences ?? []
-            return .success(links.compactMap { link in
-                guard link.keyword.flatMap(key) == keyword else { return nil }
-                return key(link.ref)?.namingPlayer
-            })
+            return call.referenceKey().map { call.linkedReferences(of: $0, keyword: keyword) }
         }
 
         /// `XLRT` on the placement, plus every location that lists it in `LCSR` or `ACSR`.

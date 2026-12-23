@@ -81,6 +81,25 @@ struct PapyrusNativeFactionShoutTests {
         })
     }
 
+    /// The marks the condition functions `GetPCEnemyofFaction` and `GetPCExpelled` read.
+    @Test func theFactionKeepsItsMarksAboutThePlayer() throws {
+        let fixture = try Fixture.make()
+        let bridge = fixture.session.bridge
+        let clock = GameClock(year: 201, month: 8, day: 20, hour: 0)
+        bridge.natives.session.clockSource = { clock }
+        _ = call(fixture, "Faction", "SetPlayerEnemy")
+        #expect(bridge.scriptedState(of: fixture.key).isPlayerEnemy(day: 3.9))
+        #expect(!bridge.scriptedState(of: fixture.key).isPlayerEnemy(day: 4))
+        _ = call(fixture, "Faction", "SetPlayerEnemy", [.boolean(false)])
+        #expect(!bridge.scriptedState(of: fixture.key).isPlayerEnemy(day: 3))
+
+        #expect(call(fixture, "Faction", "IsPlayerExpelled", returnType: .boolean)
+            == .returned(.boolean(false)))
+        _ = call(fixture, "Faction", "SetPlayerExpelled")
+        #expect(call(fixture, "Faction", "IsPlayerExpelled", returnType: .boolean)
+            == .returned(.boolean(true)))
+    }
+
     @Test func wordsAndShoutsAreRemembered() throws {
         let fixture = try Fixture.make()
         let word = fixture.handle(Fixture.doorID)

@@ -10,6 +10,9 @@ public import OpenSkyWorldState
 /// Stores each property and records each call to `WeatherSystemPort`.
 nonisolated public final class FakeWeatherSystemPort: WeatherSystemPort {
     public var currentWeatherID: FormID?
+    public var outgoingWeatherID: FormID?
+    public var transitionFraction: Float = 0
+    public var windSpeed: Float = 0
     public var forceWeatherCalls: [(weather: FormID?, transition: WeatherTransition)] = []
     public var forced: FormID?
     public var resumeAutomaticCallCount = 0

@@ -88,19 +88,19 @@ struct ConditionEvaluatorTests {
         #expect(!evaluator.evaluate(near).isTrue)
     }
 
-    @Test func unknownOperatorIsTaggedFalse() throws {
+    @Test(arguments: [UInt8(6), 7])
+    func anUndefinedOperatorAlwaysHolds(bits: UInt8) throws {
         var evaluator = try evaluator()
-        for bits: UInt8 in [6, 7] {
-            let condition = try ConditionEvaluatorFixture.comparing(
-                functionIndex: Self.getGlobalValue, bits, 1, parameter1: Self.flagFormID
-            )
-            let outcome = evaluator.evaluate(condition)
-            #expect(!outcome.isTrue)
-            #expect(outcome.failures == [.unknownOperator(bits)])
+        for right: Float in [0, 1] {
+            #expect(try evaluator.evaluate(ConditionEvaluatorFixture.comparing(
+                functionIndex: Self.getGlobalValue, bits, right, parameter1: Self.flagFormID
+            )) == .true)
         }
-        #expect(evaluator.tally.unknownOperatorTotal == 2)
-        #expect(evaluator.tally.unknownOperators == [6: 1, 7: 1])
-        #expect(!evaluator.tally.isClean)
+        // A function that cannot answer is false, whatever the operator.
+        let unknown = try evaluator.evaluate(ConditionEvaluatorFixture.comparing(
+            functionIndex: Self.getGlobalValue, bits, 1, parameter1: 0x0FFF
+        ))
+        #expect(!unknown.isTrue)
     }
 
     // MARK: - Use-global comparison values

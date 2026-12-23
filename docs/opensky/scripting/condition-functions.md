@@ -47,8 +47,9 @@ A reference outside the loaded cells fails as unavailable.
 
 - `GetIsReference` and `IsLinkedTo` accept a parameter that is not loaded: OpenSky resolves
   the FormID to its key, and `PlayerRef` means the player.
-- `HasLinkedRef` and `IsLinkedTo` read `XLKR` as the plugin wrote it. A link a script sets at
-  run time is not seen yet. A null keyword asks for the untagged link.
+- `HasLinkedRef` and `IsLinkedTo` read the `XLKR` links of the placement. A null keyword asks for
+  the untagged link. `QuestAliasResolution.createdLink` gives the link of an object that a quest
+  alias created. It comes from the alias table, so it ends with the quest and a load brings it back.
 - `IsLinkedTo` has no wiki page. xEdit gives a reference and a keyword. OpenSky reads it as
   "the run-on links to the reference under the keyword". Vanilla uses it in quest alias
   conditions with an alias as the reference.
@@ -57,8 +58,16 @@ A reference outside the loaded cells fails as unavailable.
 
 ## Weather
 
-Indoors no weather runs, so the weather functions fail as
-unavailable; the game keeps the outside weather.
+`WeatherConditionResolution` holds the weather that comes, the one that leaves, and the share between
+them. The weather runtime keeps them in an interior too, so the functions answer there
+([weather](../sky/weather.md#an-interior-with-no-sky)). Before the first weather each function
+answers 0.
+
+## Factions
+
+`GetPCExpelled`, `GetPCFactionMurder`, `GetPCEnemyofFaction`, and `GetPCFactionAttack` read marks in
+the script state of the faction, so a save keeps them. The enemy mark also holds the game day it was
+set, and counts for 24 game hours. The crime rules and `Faction.SetPlayerEnemy` set it.
 
 ## Inventory
 

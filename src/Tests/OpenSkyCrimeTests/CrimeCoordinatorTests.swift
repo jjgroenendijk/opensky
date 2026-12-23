@@ -210,7 +210,18 @@ struct CrimeCoordinatorTests {
         let text = coordinator.factionPanel.resistArrestWithSelectedFaction().text
         #expect(text == "Resisted arrest with CrimeFactionHold.")
         #expect(coordinator.guards.resisted == [Self.hold])
-        #expect(Self.hostility(coordinator.takeCommands())?.resisted == [Self.hold])
+        let commands = coordinator.takeCommands()
+        #expect(Self.hostility(commands)?.resisted == [Self.hold])
+        #expect(commands.contains(.setPlayerEnemy(true, of: Self.hold)))
+    }
+
+    @Test func anAssaultAndAMurderMakeThePlayerAnEnemy() throws {
+        let coordinator = try Self.coordinator(FakeCrimeSessionWorld())
+        let enemy = CrimeCommand.setPlayerEnemy(true, of: Self.hold)
+        coordinator.reportAssault(on: Self.victim, wasHostile: false)
+        #expect(coordinator.takeCommands().contains(enemy))
+        coordinator.reportMurder(of: Self.victim)
+        #expect(coordinator.takeCommands().contains(enemy))
     }
 
     @Test func joinAndLeaveActOnThePlayerByDefault() throws {

@@ -48,6 +48,13 @@ struct OpenSkySaveClockTests {
         #expect(decoded.clock == nil, "the loader supplies GameClock() for nil")
     }
 
+    @Test func carriedDaysTravelBehindTheTime() throws {
+        let clock = GameClock.newGame(after: GameClock(year: 201, month: 8, day: 27, hour: 13))
+        #expect(clock.carriedDays == 10)
+        #expect(try OpenSkySaveDecoder.decode(encode(clock: clock)).clock == clock)
+        #expect(encode(clock: clock).count == encode(clock: GameClock()).count + 4)
+    }
+
     @Test func wrongPayloadSizeIsRejected() {
         #expect(throws: OpenSkySaveError.self) {
             try OpenSkySaveDecoder.decode(fileWithClockPayload(Data([1, 2, 3])))

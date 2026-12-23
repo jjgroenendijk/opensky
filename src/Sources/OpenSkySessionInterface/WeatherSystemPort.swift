@@ -7,6 +7,12 @@ public import OpenSkyWorldState
 /// What the world adapters use of `WeatherSystem`.
 public protocol WeatherSystemPort: AnyObject {
     var currentWeatherID: FormID? { get }
+    /// The weather an unfinished transition moves away from; nil when settled.
+    var outgoingWeatherID: FormID? { get }
+    /// 0 to 1 through the running transition; 1 when settled.
+    var transitionFraction: Float { get }
+    /// The wind of the sky now, 0 to 1.
+    var windSpeed: Float { get }
     func forceWeather(_ weather: FormID?, transition: WeatherTransition)
     var forced: FormID? { get }
     func resumeAutomatic()

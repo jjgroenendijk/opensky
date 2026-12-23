@@ -71,8 +71,6 @@ nonisolated public enum ConditionFailure: Equatable, Error, Sendable {
     case unsupportedRunOn(Condition.RunOnType)
     /// A supported run-on that named a reference the context cannot produce.
     case unresolvedReference(Condition.RunOnType)
-    /// Operator bits 6 or 7, which are undefined on disk.
-    case unknownOperator(UInt8)
     /// The function needs a parameter it cannot read: a CIS1/CIS2 alias name that
     /// matches no filled alias, or an unknown actor value. Carries the raw index.
     case unresolvedParameter(UInt16)
@@ -207,9 +205,12 @@ nonisolated public struct ConditionEvaluator: Sendable {
         var failures: [ConditionFailure] = []
         var block = false
         for (index, condition) in conditions.enumerated() {
-            let outcome = evaluate(condition)
-            failures.append(contentsOf: outcome.failures)
-            block = block || outcome.isTrue
+            // A true condition decides its OR block; the rest of the block does not run.
+            if !block {
+                let outcome = evaluate(condition)
+                failures.append(contentsOf: outcome.failures)
+                block = outcome.isTrue
+            }
             // A trailing OR flag has no following operator, so the last block ends
             // with the list rather than dangling.
             guard !condition.flags.contains(.or) || index == conditions.count - 1 else {
@@ -242,11 +243,8 @@ nonisolated public struct ConditionEvaluator: Sendable {
         case let .failure(failure):
             .failure(failure)
         case let .success(left):
-            comparisonValue(of: call.condition).flatMap { right in
-                guard let isTrue = Self.compare(left, condition.comparison, right) else {
-                    return .failure(.unknownOperator(Self.operatorBits(condition.comparison)))
-                }
-                return .success(isTrue)
+            comparisonValue(of: call.condition).map { right in
+                Self.compare(left, condition.comparison, right)
             }
         }
     }
@@ -276,13 +274,13 @@ nonisolated public struct ConditionEvaluator: Sendable {
         }
     }
 
-    /// Exact float comparison — see the file header on why no epsilon. Nil for
-    /// the two undefined operator encodings.
+    /// Exact float comparison, with no tolerance. The operator codes 6 and 7 always hold
+    /// (docs/skyrim/scripting/conditions.md).
     static func compare(
         _ left: Float,
         _ comparison: Condition.ComparisonOperator,
         _ right: Float
-    ) -> Bool? {
+    ) -> Bool {
         switch comparison {
         case .equal: left == right
         case .notEqual: left != right
@@ -290,20 +288,7 @@ nonisolated public struct ConditionEvaluator: Sendable {
         case .greaterThanOrEqual: left >= right
         case .lessThan: left < right
         case .lessThanOrEqual: left <= right
-        case .unknown: nil
-        }
-    }
-
-    /// The raw top-3-bit encoding of an operator, for failure reporting.
-    private static func operatorBits(_ comparison: Condition.ComparisonOperator) -> UInt8 {
-        switch comparison {
-        case .equal: 0
-        case .notEqual: 1
-        case .greaterThan: 2
-        case .greaterThanOrEqual: 3
-        case .lessThan: 4
-        case .lessThanOrEqual: 5
-        case let .unknown(raw): raw
+        case .unknown: true
         }
     }
 }

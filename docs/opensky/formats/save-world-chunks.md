@@ -31,8 +31,9 @@ plugin, so the save can be read without the game. An unknown type is `invalidVal
 
 ## CLOK: game clock
 
-Exactly 8 bytes: float64 `totalGameSeconds`, game seconds since the calendar start
-([game clock](../world/game-clock.md)). A value that is not finite, or is negative, is
+8 or 12 bytes: float64 `totalGameSeconds`, game seconds since the calendar start, then a uint32 of
+the days carried over from earlier games, when there are any ([game
+clock](../world/game-clock.md)). A value that is not finite, or is negative, is
 `invalidValue`. Without `CLOK`, the clock starts at the vanilla start date.
 
 ## PLOC: player place

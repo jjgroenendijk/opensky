@@ -66,6 +66,9 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         ScriptedFlag("ActorBase", "SetInvulnerable", ScriptedStateName.invulnerable),
         ScriptedFlag("ActorBase", "SetProtected", ScriptedStateName.protected),
         ScriptedFlag("Location", "SetCleared", "IsCleared", ScriptedStateName.cleared),
+        ScriptedFlag(
+            "Faction", "SetPlayerExpelled", "IsPlayerExpelled", ScriptedStateName.playerExpelled
+        ),
         ScriptedFlag("Cell", "SetPublic", ScriptedStateName.publicCell)
     ]
 

@@ -25,8 +25,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         /// Runtime global overrides, one entry per global. An additive chunk, so
         /// `currentVersion` did not change.
         public static let globalValues = "GVAR"
-        /// Game clock: one `Float64` bit pattern, `GameClock.totalGameSeconds`. Absent
-        /// restores the vanilla-start clock.
+        /// Game clock: one `Float64` bit pattern, `GameClock.totalGameSeconds`, then
+        /// `carriedDays` when not 0. Absent restores the vanilla-start clock.
         public static let clock = "CLOK"
         /// Papyrus script instances with their variables. A chunk, not an `RDLT`
         /// component kind, so older builds skip it instead of refusing the file.

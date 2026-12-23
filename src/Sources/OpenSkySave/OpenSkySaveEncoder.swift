@@ -60,6 +60,9 @@ nonisolated public enum OpenSkySaveEncoder: Sendable {
         if let clock {
             writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.clock) { payload in
                 payload.writeUInt64(clock.totalGameSeconds.bitPattern)
+                if clock.carriedDays != 0 {
+                    payload.writeUInt32(UInt32(clamping: clock.carriedDays))
+                }
             }
         }
         if !scripts.isEmpty {

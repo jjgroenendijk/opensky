@@ -145,4 +145,32 @@ struct ConditionScriptStateFunctionTests {
         #expect(try Self.evaluate(674, equals: 1, set) == .true)
         #expect(try Self.evaluate(203, equals: 0, Self.states([:])) == .true)
     }
+
+    @Test func theFactionMarksReadTheParameterFaction() throws {
+        let faction = ConditionEvaluatorFixture.key(Self.location)
+        let marks: [(function: UInt16, flag: String)] = [
+            (193, "playerExpelled"), (195, "playerMurder"), (199, "playerAttack"),
+            (197, "playerEnemy")
+        ]
+        for mark in marks {
+            let set = Self.states([faction: ScriptedReferenceState(flags: [mark.flag: true])])
+            #expect(try Self.evaluate(mark.function, equals: 1, parameter1: Self.location, set)
+                == .true)
+            #expect(try Self.evaluate(mark.function, equals: 0, parameter1: Self.keyword, set)
+                == .true)
+            #expect(try Self.evaluate(mark.function, equals: 0, set) == .true, "no faction")
+        }
+    }
+
+    /// The enemy mark ends 24 game hours after it was set.
+    @Test func theEnemyMarkEndsAfterADay() {
+        var state = ScriptedReferenceState()
+        #expect(!state.isPlayerEnemy(day: 3))
+        state.setPlayerEnemy(true, day: 3)
+        #expect(state.isPlayerEnemy(day: 3.99))
+        #expect(!state.isPlayerEnemy(day: 4))
+        state.setPlayerEnemy(true, day: 5)
+        state.setPlayerEnemy(false, day: 5)
+        #expect(state == ScriptedReferenceState())
+    }
 }

@@ -41,10 +41,6 @@ nonisolated public struct ConditionTally: Equatable, Sendable {
     public private(set) var unresolvedReferences: [String: Int] = [:]
     public private(set) var unresolvedReferenceTotal = 0
 
-    /// Raw operator bits 6 and 7, which are undefined on disk.
-    public private(set) var unknownOperators: [UInt8: Int] = [:]
-    public private(set) var unknownOperatorTotal = 0
-
     /// Function index -> times its parameters could not be read.
     public private(set) var unresolvedParameters: [UInt16: Int] = [:]
     public private(set) var unresolvedParameterTotal = 0
@@ -121,9 +117,6 @@ nonisolated public struct ConditionTally: Equatable, Sendable {
         case let .unresolvedReference(runOn):
             unresolvedReferenceTotal += 1
             Self.bump(&unresolvedReferences, Self.runOnName(runOn), limit: limit)
-        case let .unknownOperator(bits):
-            unknownOperatorTotal += 1
-            Self.bump(&unknownOperators, bits, limit: limit)
         case let .unresolvedParameter(index):
             unresolvedParameterTotal += 1
             Self.bump(&unresolvedParameters, index, limit: limit)
@@ -213,7 +206,7 @@ nonisolated public struct ConditionTally: Equatable, Sendable {
     /// Every reason-tagged false, across all buckets.
     public var failureTotal: Int {
         unknownFunctionTotal + unresolvedGlobalTotal + unresolvedQuestTotal
-            + unsupportedRunOnTotal + unresolvedReferenceTotal + unknownOperatorTotal
+            + unsupportedRunOnTotal + unresolvedReferenceTotal
             + unresolvedParameterTotal + unavailableClock + unavailableActorState
             + unavailableDetection + unavailableDialogue
             + unavailableData.values.reduce(0, +)

@@ -86,7 +86,9 @@ abOtherIsNeutralToSelf = false)` sets both directions to enemy; a true flag make
 neutral instead. `SetAlly` has the same shape, and a true flag makes that side a friend.
 `SetReaction(Faction, int)` sets one direction, numbered as `GetReaction` answers: 0 neutral,
 1 enemy, 2 ally, 3 friend. `SetPlayerEnemy(bool abIsEnemy = true)` pairs the faction with
-`PlayerFaction` (Skyrim.esm `000DB1`) in both directions, and false sets them neutral.
+`PlayerFaction` (Skyrim.esm `000DB1`) in both directions, and false sets them neutral. It also
+sets or clears the faction's enemy mark. `SetPlayerExpelled` sets the mark that `IsPlayerExpelled`
+reads.
 
 The reaction is a value and a form link on the faction's state, so the save keeps it. After
 each change, and after a load, the faction runtime receives every scripted reaction. A

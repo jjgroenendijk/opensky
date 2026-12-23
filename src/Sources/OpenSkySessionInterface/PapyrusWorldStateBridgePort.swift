@@ -66,6 +66,7 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     ) -> Bool
     func savedTranslations() -> [ReferenceKey: SavedTranslation]
     var menus: (any PapyrusMenuBridge)? { get }
+    func setPlayerEnemy(_ isEnemy: Bool, of faction: ReferenceKey)
     func noteStolenValue(_ value: Int64, from faction: ReferenceKey, witnessed: Bool)
     func placement(of key: ReferenceKey) -> ReferencePlacement?
     var playerControlLocks: PlayerControlLocks { get }

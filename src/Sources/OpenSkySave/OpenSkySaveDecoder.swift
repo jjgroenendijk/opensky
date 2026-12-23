@@ -222,12 +222,12 @@ nonisolated extension OpenSkySaveDecoder {
 }
 
 nonisolated extension OpenSkySaveDecoder {
-    /// `CLOK` payload: one `Float64` bit pattern of the clock's total game
-    /// seconds. A non-finite or negative value is corruption, not a clock.
+    /// `CLOK` payload: one `Float64` bit pattern of the clock's total game seconds, then a
+    /// `UInt32` of carried days when there are any. A non-finite or negative time is corrupt.
     static func decodeClock(_ payload: Data) throws -> GameClock {
-        guard payload.count == MemoryLayout<UInt64>.size else {
+        guard payload.count == 8 || payload.count == 12 else {
             throw OpenSkySaveError.invalidValue(
-                context: "CLOK payload is \(payload.count) bytes, expected 8"
+                context: "CLOK payload is \(payload.count) bytes, expected 8 or 12"
             )
         }
         var payloadReader = SaveReader(payload)
@@ -237,7 +237,8 @@ nonisolated extension OpenSkySaveDecoder {
                 context: "CLOK total game seconds is \(seconds), expected a finite value >= 0"
             )
         }
-        return GameClock(totalGameSeconds: seconds)
+        let carried = payload.count == 12 ? try payloadReader.uint32("CLOK carried days") : 0
+        return GameClock(totalGameSeconds: seconds, carriedDays: Int(carried))
     }
 }
 

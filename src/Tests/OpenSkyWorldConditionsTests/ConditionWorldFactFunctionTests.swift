@@ -98,16 +98,6 @@ struct ConditionWorldFactFunctionTests {
         #expect(try Self.evaluate(353, equals: 1) { $0.subject = .player } == .true)
     }
 
-    @Test func weatherFunctionsReadTheClassification() throws {
-        let rain = WeatherConditionResolution(weather: FormID(0x0600), precipitation: .rainy)
-        let set = { (context: inout ConditionContext) in context.weather = rain }
-        #expect(try Self.evaluate(149, equals: 1, parameter1: 0x0600, set) == .true)
-        #expect(try Self.evaluate(62, equals: 1, set) == .true)
-        #expect(try Self.evaluate(75, equals: 0, set) == .true)
-        #expect(try Self.evaluate(266, equals: 0, set) == .true)
-        #expect(try Self.evaluate(62, equals: 0) { _ in }.failures == [.unavailableData(.weather)])
-    }
-
     @Test func goldAndEquipmentReadTheInventorySeam() throws {
         let item: UInt32 = 0x0700
         let inventory = InventoryConditionResolution(

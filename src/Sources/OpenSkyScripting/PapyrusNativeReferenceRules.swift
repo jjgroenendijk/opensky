@@ -119,6 +119,12 @@ extension PapyrusWorldStateBridge.ReferenceRules {
         }
     }
 
+    /// Sets or clears the mark that `faction` keeps the player as an enemy from now on.
+    public func setPlayerEnemy(_ isEnemy: Bool, of faction: ReferenceKey) {
+        let day = bridge.natives.session.clockSource?()?.daysPassed
+        bridge.updateScriptedState(of: faction) { $0.setPlayerEnemy(isEnemy, day: day) }
+    }
+
     /// Places `key` at a node's position and rotation, keeping its scale.
     func move(_ key: ReferenceKey, to node: simd_float4x4) {
         guard let state = bridge.referenceState(for: key) else { return }
