@@ -47,6 +47,10 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
         return .generated(42)
     }
 
+    func attachAshPile(_ base: ReferenceKey, to actor: ReferenceKey) -> ReferenceKey? {
+        placeAtMe(base, at: actor, count: 1)
+    }
+
     func applyImpulse(_ impulse: SIMD3<Float>, to reference: ReferenceKey) -> Bool {
         impulses.append((impulse, reference))
         return true

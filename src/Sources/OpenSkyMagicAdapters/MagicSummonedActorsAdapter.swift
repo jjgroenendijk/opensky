@@ -60,7 +60,8 @@ extension MagicSummonedActorsAdapter {
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == corpse && $0.isDead }),
-            game.scripts.bridge != nil, !game.ragdoll.isRising(corpse)
+            let bridge = game.scripts.bridge, !game.ragdoll.isRising(corpse),
+            bridge.scriptedState(of: corpse).form(ScriptedStateName.ashPile) == nil
         else { return false }
         if
             let values = game.actorValues.runtime,

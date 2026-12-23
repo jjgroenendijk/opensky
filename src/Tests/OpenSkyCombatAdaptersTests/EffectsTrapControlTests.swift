@@ -10,10 +10,11 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
-import OpenSkyPhysics
+@testable import OpenSkyPhysics
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -67,6 +68,53 @@ struct EffectsTrapControlTests {
         #expect(!adapter.pushActor(Self.actor, awayFrom: Self.trap, along: nil, speed: 0))
         #expect(!adapter.pushActor(Self.actor, awayFrom: Self.trap, along: nil, speed: 5))
         #expect(!adapter.knockDownActor(Self.actor, awayFrom: Self.trap, magnitude: 1))
+    }
+
+    private func attachPile(on hit: ShapeSweepHit?) throws -> [any WorldStateComponent] {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.spawnReferenceOfAtResult = .generated(4)
+        host.fakeScripts.bridge = bridge
+        host.fakeWorldState.componentResult = ReferenceSpawnState(
+            base: FormID(0x1B), location: Self.cell,
+            placement: .init(position: SIMD3(10, 20, 100), rotation: SIMD3(0, 0, 0.5))
+        )
+        host.fakeCombat.sweepProjectileResult = hit
+        #expect(adapter.attachAshPile(Self.trap, to: Self.actor) == .generated(4))
+        #expect(host.fakeWorldState.setCalls.allSatisfy { $0.key == .generated(4) })
+        return host.fakeWorldState.setCalls.map(\.component)
+    }
+
+    /// The pile lies on the slope: its own up axis is the normal of the ground.
+    @Test func anAshPileLiesFlatOnASlopeAndIsFixed() throws {
+        let normal = simd_normalize(SIMD3<Float>(1, 0, 2))
+        let written = try attachPile(on: ShapeSweepHit(
+            reference: FormID(0), distance: 72, position: SIMD3(10, 20, 60), normal: normal,
+            startsOverlapping: false
+        ))
+        let query = try #require(host.fakeCombat.sweepProjectileCalls.first)
+        #expect(query.maximumDistance == 288)
+        let spawn = try #require(written.compactMap { $0 as? ReferenceSpawnState }.first)
+        #expect(spawn.placement.position == SIMD3(10, 20, 60))
+        let turned = MatrixMath.placement(
+            position: .zero, rotation: spawn.placement.rotation, scale: 1
+        )
+        let up = SIMD3(turned.columns.2.x, turned.columns.2.y, turned.columns.2.z)
+        #expect(simd_distance(up, normal) < 1e-4)
+        #expect(written.compactMap { $0 as? ReferenceMotionType } == [.fixed])
+    }
+
+    @Test func anAshPileWithoutGroundStaysAtTheActor() throws {
+        let written = try attachPile(on: nil)
+        #expect(written.compactMap { $0 as? ReferenceSpawnState }.isEmpty)
+        #expect(written.compactMap { $0 as? ReferenceMotionType } == [.fixed])
+        host.fakeScripts.bridge = nil
+        #expect(adapter.attachAshPile(Self.trap, to: Self.actor) == nil)
+    }
+
+    @Test func aPileOnFlatGroundKeepsTheHeading() {
+        let flat = EffectsTrapControlAdapter.rotation(fitting: SIMD3(0, 0, 1), heading: 0.5)
+        #expect(simd_distance(flat, SIMD3(0, 0, 0.5)) < 1e-4)
+        #expect(EffectsTrapControlAdapter.rotation(fitting: .zero, heading: 0.5).z == 0.5)
     }
 
     @Test func aScriptedDetectionEventReachesPerception() {

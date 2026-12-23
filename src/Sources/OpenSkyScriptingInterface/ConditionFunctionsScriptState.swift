@@ -75,6 +75,9 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let openedByOwner = "openedByOwner"
     /// The owner warned the strangers in the cell before it locks the doors.
     public static let warnedToLeave = "warnedToLeave"
+    /// On a dead actor: the pile `Actor.AttachAshPile` gave it. The actor is then no usable
+    /// corpse (docs/skyrim/scripting/papyrus-activation.md).
+    public static let ashPile = "ashPile"
     public static let essential = "essential"
     public static let protected = "protected"
     /// On an actor: `UnequipShout` took off the shout its record readies.

@@ -150,6 +150,12 @@ extension EffectsWorldAdapter {
         trapControl.placeAtMe(base, at: anchor, count: count)
     }
 
+    public func attachAshPile(
+        _ base: ReferenceKey, to actor: ReferenceKey
+    ) -> ReferenceKey? {
+        trapControl.attachAshPile(base, to: actor)
+    }
+
     @discardableResult
     public func placeLaunchedHazard(
         _ hazard: ReferenceKey, at position: SIMD3<Float>, launch: HazardLaunch

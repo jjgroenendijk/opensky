@@ -122,13 +122,13 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
         installAshPile(into: &registry)
     }
 
-    /// `AttachAshPile(Form akAshPileBase = None)`: the pile is placed at the actor's feet,
-    /// and each links to the other, so activating the pile activates the actor.
+    /// `AttachAshPile(Form akAshPileBase = None)`: the pile lies on the ground under the
+    /// actor, and each links to the other, so activating the pile activates the actor.
     private static func installAshPile(into registry: inout PapyrusNativeRegistry) {
         scriptState("Actor", "AttachAshPile", into: &registry) { call, bridge, key in
             let base = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
                 ?? defaultAshPile
-            guard let pile = bridge.ports.trapWorld?.placeAtMe(base, at: key, count: 1) else {
+            guard let pile = bridge.ports.trapWorld?.attachAshPile(base, to: key) else {
                 return failure(call, "AttachAshPile could not place the pile")
             }
             bridge.updateScriptedState(of: key) { $0.setForm(ashPileName, pile) }
@@ -139,7 +139,7 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
         }
     }
 
-    static let ashPileName = "ashPile"
+    static let ashPileName = ScriptedStateName.ashPile
     /// `DefaultAshPile1`. Its ID is below 0x800, the range the engine itself names.
     static let defaultAshPile = ReferenceKey.plugin(name: "Skyrim.esm", objectID: 0x1B)
 
