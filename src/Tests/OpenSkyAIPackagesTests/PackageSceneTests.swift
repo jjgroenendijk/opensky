@@ -208,6 +208,23 @@ struct PackageSceneTests {
             == Self.own)
     }
 
+    /// The package stays and its steps wait for the end of the fight.
+    @Test func aFightHoldsAScenePackageUp() throws {
+        let (coordinator, world) = try Self.loaded()
+        let action = Self.action(0, [Self.walk])
+        _ = coordinator.runOverride(action, actor: Self.actor)
+        let events = world.scriptEvents
+        world.activity = .fighting
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.executions.isEmpty)
+        #expect(coordinator.runOverride(action, actor: Self.actor) == .running)
+        #expect(coordinator.readout(for: Self.actor)?.currentPackage == Self.walk)
+        world.activity = .free
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.executions[Self.actor]?.package == Self.walk)
+        #expect(world.scriptEvents == events, "the same steps go on")
+    }
+
     @Test func anActorNoUpdateListedWaits() throws {
         let (coordinator, world) = try Self.coordinator()
         let action = Self.action(0, [Self.walk])
