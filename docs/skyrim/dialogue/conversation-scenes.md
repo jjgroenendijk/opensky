@@ -93,8 +93,6 @@ another way, and an `ADIA` that `DialogueActivate` sent.
   chooses another walker later. An actor whose AI is off cannot ask, so its partner walks to it.
 - A seated walker stands up only when it is farther away than the talk distance. The one it walks
   to stays in its seat.
-- An actor that is part way into or out of a seat refuses the walk to it. The scene is already
-  paused then.
 
 A walker that cannot move has no fallback and no time limit. The scene stays paused, and no other
 conversation scene can start, because this one counts as playing. The wait ends in two ways:
@@ -102,6 +100,37 @@ conversation scene can start, because this one counts as playing. The wait ends 
 - One of the pair gets another package, loses its AI data, or meets an end condition such as death
   or combat. The scene then ends.
 - The partner comes within the talk distance, while the AI of the walker runs. The scene goes on.
+
+### A refused walk
+
+The walk is refused when:
+
+- the partner is part way into or out of a seat. This can happen only when the first actor walks. In
+  the other case the check before the start already refuses the pair;
+- the walker or the partner is already in a scene;
+- the partner is missing, or has no AI data;
+- the walker is dead.
+
+The scene ignores the refusal. It is already paused, its gap is drawn, and it counts as playing.
+Nobody asks for the walk again, and the pair go on with their normal packages. So the scene stays
+paused with no time limit, and it blocks all other conversation scenes. The two ends above do not
+work here, because only the conversation package runs those tests, and nobody has that package.
+
+These things end such a scene:
+
+- Another waiting scene that needs one of the actors, also another conversation scene. A
+  conversation scene can always be interrupted.
+- A script that force-starts another scene with one of the actors.
+- One of the actors is sent after a crime or a trespasser.
+- An "end" flag for death, combat, dialogue, or watching a fight
+  ([behaviour flags](scenes.md#actor-behaviour-flags)).
+- A script or a console command that stops the scene or its quest.
+
+A `DialogueActivate` package that runs its own approach does not end the scene, but lifts its pause.
+
+No story event stops the quest. Of the 900 `ADIA` quests, 820 have no script. The other 80 use 17
+scripts, and only the one of the Dragon Bridge conversation stops its own quest, in a stage
+fragment.
 
 ## The gap
 
@@ -115,7 +144,8 @@ after a conversation that ended, and the next waiting pair can start at once.
 ## A partner in an unloaded cell
 
 - The walk is asked anyway, when the partner still has AI data.
-- The scene ends when one of the two loses its AI data.
+- The scene ends when one of the two loses its AI data. This test belongs to the walk. So after a
+  [refused walk](#a-refused-walk) no rule ends the scene, also when both actors unload.
 - Otherwise the scene waits, paused and with no time limit, until the distance rule above is met.
 - Lines of an actor without a loaded body end at once.
 
