@@ -22,8 +22,31 @@ nonisolated extension PackageProcedureMachine {
             .units(max(radius, NavigationPathQuery.actorGoalRadius))
         case .follow:
             .units(setup.near)
+        case .patrol:
+            patrolMarker.map { .units($0.radius) }
         default:
             nil
+        }
+    }
+
+    /// The marker a patrol walks to.
+    private var patrolMarker: PatrolMarker? {
+        setup.patrolMarkers.first { $0.point == lastGoal }
+    }
+
+    /// Whether the walk to `lastGoal` ends with a facing.
+    var asksFacing: Bool {
+        switch kind {
+        case .follow, .wander, .useIdleMarker:
+            true
+        case .travel, .flee:
+            placeReference?.endHeading != nil
+        case .patrol:
+            patrolMarker?.asksFacing == true
+        case .activate:
+            activatesWithFacing
+        default:
+            false
         }
     }
 }

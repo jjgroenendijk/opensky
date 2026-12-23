@@ -141,6 +141,43 @@ struct PlacedRecordLookupTests {
             == [SkyMarker(point: SIMD3(0, 0, 900), yaw: 0)])
     }
 
+    /// A heading marker and an idle marker ask for a facing. Only an idle marker's own
+    /// radius does not count.
+    @Test
+    func aLinkedChainNamesWhatItsMarkersAsk() throws {
+        func marker(_ id: UInt32, base: UInt32, radius: Float, link: UInt32?) -> Data {
+            var range = Data()
+            range.appendFloat32(radius)
+            var fields = ESMFixture.field("NAME", ESMFixture.u32(base))
+            fields += link.map { ESMFixture.field("XLKR", ESMFixture.u32($0)) } ?? Data()
+            fields += ESMFixture.field("XRDS", range)
+            return ESMFixture.record(
+                "REFR", formID: id, data: fields + ESMFixture.field("DATA", Data(count: 24))
+            )
+        }
+        let refs = marker(0x210, base: 0x34, radius: 0, link: 0x211)
+            + marker(0x211, base: 0x3B, radius: 200, link: 0x212)
+            + marker(0x212, base: 0x300, radius: 70, link: nil)
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("IDLM", contents: ESMFixture.record(
+                    "IDLM", formID: 0x300, data: Data()
+                ))
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1234, refs: refs
+                ))
+        )
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let start = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x210)
+        #expect(lookup.linkedPatrolMarkers(from: start) == [
+            PatrolMarker(point: .zero, radius: 0, asksFacing: true),
+            PatrolMarker(point: .zero, radius: 200, asksFacing: false),
+            PatrolMarker(point: .zero, radius: 0, asksFacing: true)
+        ])
+    }
+
     /// An activator's `KNAM` is the keyword an actor needs to set off its trigger.
     @Test
     func anActivatorNamesItsTriggerKeyword() throws {

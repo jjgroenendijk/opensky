@@ -77,6 +77,16 @@ extension AIWorlds {
         packageMoves.packageSkyMarkers(from: start, actor: actor, aliasQuest: aliasQuest)
     }
 
+    public func packagePatrolMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [PatrolMarker] {
+        packageMoves.places.packagePatrolMarkers(from: start, actor: actor, aliasQuest: aliasQuest)
+    }
+
+    public func packageHasEndHeading(_ reference: ReferenceKey) -> Bool {
+        packageMoves.places.hasEndHeading(reference)
+    }
+
     public func packageProcedure(_ event: PackageScriptEvent) {
         AIPackageSteps(owner: self).packageProcedure(event)
     }
