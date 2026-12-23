@@ -10,6 +10,8 @@ final class FakeCopyCrime: CrimeReporting {
     let owners: [ReferenceKey: ItemOwner]
     private(set) var judged: [ItemOwner] = []
     private(set) var thefts: [InventoryStack] = []
+    /// Everything each container report named.
+    private(set) var containerThefts: [[StolenStack]] = []
     /// Who owns every reference; nil for nobody.
     var placeOwner: ReferenceOwner?
     /// Owners whose things the player may take.
@@ -70,6 +72,14 @@ final class FakeCopyCrime: CrimeReporting {
         owner _: ReferenceOwner?, by _: ReferenceKey
     ) -> CrimeOutcome {
         thefts.append(InventoryStack(item: stack.item, count: stack.count))
+        return .refused(.unwitnessed)
+    }
+
+    func reportContainerTheft(
+        of stacks: [StolenStack], from _: ReferenceKey,
+        owner _: ReferenceOwner?, by _: ReferenceKey
+    ) -> CrimeOutcome {
+        containerThefts.append(stacks)
         return .refused(.unwitnessed)
     }
 

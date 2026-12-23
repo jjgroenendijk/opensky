@@ -126,8 +126,9 @@ struct OwnedItemTests {
         let harness = try Self.harness()
         let session = ContainerSession(runtime: harness.runtime, container: Self.chest)
         try session.take(Self.cup, count: 3)
-        #expect(session.stolenItems.isEmpty)
-        #expect(harness.crime.thefts.isEmpty)
+        #expect(session.stolenStacks.isEmpty)
+        #expect(session.reportTheft() == 0)
+        #expect(harness.crime.containerThefts.isEmpty)
         #expect(harness.inventory.stolenCount(of: Self.cup, in: .player) == 1)
         #expect(harness.inventory.copies(of: Self.cup, in: .player).compactMap(\.owner)
             == [Self.shopkeeper])
@@ -140,12 +141,62 @@ struct OwnedItemTests {
         harness.crime.placeOwner = .actor(.plugin(name: "skyrim.esm", objectID: 0x777))
         let session = ContainerSession(runtime: harness.runtime, container: Self.chest)
         try session.take(Self.cup, count: 3)
-        #expect(session.stolenItems == [Self.cup])
-        #expect(harness.crime.thefts == [InventoryStack(item: Self.cup, count: 3)])
+        let stolen = [StolenStack(item: Self.cup, count: 3)]
+        #expect(session.stolenStacks == stolen)
+        #expect(harness.crime.containerThefts.isEmpty)
+        session.close()
+        session.close()
+        #expect(harness.crime.containerThefts == [stolen], "one report")
         #expect(harness.inventory.stolenCount(of: Self.cup, in: .player) == 3)
         let owners = harness.inventory.copies(of: Self.cup, in: .player).compactMap(\.owner?.form)
         #expect(owners.sorted { $0.rawValue < $1.rawValue }
             == [Self.shopkeeper.form, FormID(0x777), FormID(0x777)])
+    }
+
+    private static func coordinator(_ harness: Harness) -> InventoryCoordinator {
+        InventoryCoordinator(
+            world: InventoryCoordinatorTests.FakeWorld(), lockWorld: FakeLockWorld(),
+            data: InventorySessionData(items: harness.runtime)
+        )
+    }
+
+    private static func request(
+        _ transfer: ContainerTransfer, _ item: FormID
+    ) -> ContainerTransferRequest {
+        ContainerTransferRequest(transfer, item: item, name: "", container: chest, vendor: nil)
+    }
+
+    /// The owner is asked when the menu opens, and the put-back cup still counts.
+    @Test func aContainerMenuReportsOneTheftWhenItCloses() throws {
+        let harness = try Self.harness()
+        let trade = Self.coordinator(harness).containerTrade
+        harness.crime.placeOwner = .actor(.plugin(name: "skyrim.esm", objectID: 0x777))
+        trade.visitBegan(on: Self.chest)
+        harness.crime.placeOwner = nil
+        _ = try trade.transfer(Self.request(.take, Self.cup))
+        _ = try trade.transfer(Self.request(.take, Self.plate))
+        _ = try trade.transfer(Self.request(.take, Self.cup))
+        _ = try trade.transfer(Self.request(.store, Self.cup))
+        #expect(harness.crime.containerThefts.isEmpty)
+        trade.visitEnded()
+        trade.visitEnded()
+        #expect(harness.crime.containerThefts == [[
+            StolenStack(item: Self.cup, count: 1), StolenStack(item: Self.plate, count: 1),
+            StolenStack(item: Self.cup, count: 1)
+        ]])
+    }
+
+    /// Without an open menu each deal is its own visit.
+    @Test func aTakeWithoutTheMenuIsReportedAtOnce() throws {
+        let harness = try Self.harness()
+        let trade = Self.coordinator(harness).containerTrade
+        harness.crime.placeOwner = .actor(.plugin(name: "skyrim.esm", objectID: 0x777))
+        _ = try trade.transfer(Self.request(.take, Self.cup))
+        #expect(harness.crime.containerThefts.count == 1)
+        _ = trade.takeAll(from: Self.chest)
+        #expect(harness.crime.containerThefts.count == 2)
+        #expect(throws: InventoryError.self) { try trade.transfer(Self.request(.take, Self.cup)) }
+        #expect(harness.crime.containerThefts.count == 2)
     }
 
     /// An emptied chest does not get its owned copies back when plain items go in.

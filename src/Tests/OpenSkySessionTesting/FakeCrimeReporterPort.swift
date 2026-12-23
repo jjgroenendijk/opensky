@@ -27,6 +27,8 @@ nonisolated public final class FakeCrimeReporterPort: CrimeReporterPort {
     public var isTrespassingResult = false
     public var reportTheftCalls: [ReportTheftCall] = []
     public var reportTheftResult: CrimeOutcome?
+    public var reportContainerTheftCalls: [ReportContainerTheftCall] = []
+    public var reportContainerTheftResult: CrimeOutcome?
     public var reportPickUpTheftCalls: [ReportPickUpTheftCall] = []
     public var reportPickUpTheftResult: CrimeOutcome?
     public var reportPickpocketCalls: [(victim: ReferenceKey, actor: ReferenceKey)] = []
@@ -100,6 +102,22 @@ extension FakeCrimeReporterPort {
             [
                 "stack: " + String(describing: stack),
                 "reference: " + String(describing: reference),
+                "owner: " + String(describing: owner),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ReportContainerTheftCall: CustomStringConvertible {
+        public let stacks: [StolenStack]
+        public let container: ReferenceKey
+        public let owner: ReferenceOwner?
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "stacks: " + String(describing: stacks),
+                "container: " + String(describing: container),
                 "owner: " + String(describing: owner),
                 "actor: " + String(describing: actor)
             ].joined(separator: ", ")
@@ -231,6 +249,25 @@ nonisolated extension FakeCrimeReporterPort {
             preconditionFailure("FakeCrimeReporterPort.reportTheft has no result")
         }
         return reportTheftResult
+    }
+
+    @discardableResult
+    public func reportContainerTheft(
+        of stacks: [StolenStack],
+        from container: ReferenceKey,
+        owner: ReferenceOwner?,
+        by actor: ReferenceKey
+    ) -> CrimeOutcome {
+        reportContainerTheftCalls.append(ReportContainerTheftCall(
+            stacks: stacks,
+            container: container,
+            owner: owner,
+            actor: actor
+        ))
+        guard let reportContainerTheftResult else {
+            preconditionFailure("FakeCrimeReporterPort.reportContainerTheft has no result")
+        }
+        return reportContainerTheftResult
     }
 
     @discardableResult

@@ -47,6 +47,15 @@ public protocol CrimeReporting: AnyObject {
         by actor: ReferenceKey
     ) -> CrimeOutcome
 
+    /// Reports everything taken from one container as one theft, run past the witnesses.
+    @discardableResult
+    func reportContainerTheft(
+        of stacks: [StolenStack],
+        from container: ReferenceKey,
+        owner: ReferenceOwner?,
+        by actor: ReferenceKey
+    ) -> CrimeOutcome
+
     /// Reports the theft of a placed item an actor picked up. Only this kind of theft asks
     /// the player's highest detection.
     @discardableResult

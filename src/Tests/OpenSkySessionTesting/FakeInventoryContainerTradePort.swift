@@ -19,6 +19,8 @@ public final class FakeInventoryContainerTradePort: InventoryContainerTradePort 
     public var transferError: (any Error)?
     public var transferResult: TradeOutcome?
     public var menuClosedCalls: [PlacedInteraction] = []
+    public var visitBeganCalls: [InventoryHolder] = []
+    public var visitEndedCallCount = 0
 
     public init() {}
 }
@@ -67,5 +69,13 @@ extension FakeInventoryContainerTradePort {
 
     public func menuClosed(on interaction: PlacedInteraction) {
         menuClosedCalls.append(interaction)
+    }
+
+    public func visitBegan(on holder: InventoryHolder) {
+        visitBeganCalls.append(holder)
+    }
+
+    public func visitEnded() {
+        visitEndedCallCount += 1
     }
 }

@@ -109,6 +109,9 @@ final class ContainerMenuController {
             return
         }
         isOpen = true
+        if mode == .container, let container {
+            game.inventory.containerTrade.visitBegan(on: container)
+        }
         refreshModel()
         game.menuMode.inputConsumer = game
         game.menuMode.present(activeIdentifier)
@@ -138,6 +141,7 @@ final class ContainerMenuController {
         movieSubMenuOpen = false
         game.menuMode.dismiss(activeIdentifier)
         movie.stop()
+        game.inventory.containerTrade.visitEnded()
         if let containerInteraction {
             game.inventory.containerTrade.menuClosed(on: containerInteraction)
         }

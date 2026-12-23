@@ -17,7 +17,7 @@ struct CrimeAlarmRulesTests {
     {
         AlarmCrime(
             kind: .theft, criminal: .player, faction: faction, victim: nil, gold: 25,
-            violent: false, stolenItem: nil, stolenCount: 1, takenBy: takenBy
+            violent: false, stolenStacks: [], takenBy: takenBy
         )
     }
 

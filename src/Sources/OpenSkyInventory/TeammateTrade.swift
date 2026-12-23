@@ -51,6 +51,7 @@ extension InventoryCoordinator.TeammateTrades {
     public func takeAllFromTeammate(_ teammate: InventoryHolder) -> ItemActionOutcome {
         guard let runtime = coordinator.runtime else { return .unavailable }
         let session = ContainerSession(runtime: runtime, container: teammate)
+        defer { session.reportTheft() }
         var moved: [InventoryStack] = []
         var seen: Set<FormID> = []
         do {
@@ -60,7 +61,7 @@ extension InventoryCoordinator.TeammateTrades {
                 let carried = runtime.inventory.count(of: stack.item, in: teammate)
                 let count = carried - outfitCount(of: stack.item, on: teammate)
                 guard count > 0 else { continue }
-                _ = try session.take(stack.item, count: count)
+                try session.take(stack.item, count: count)
                 moved.append(InventoryStack(item: stack.item, count: count))
             }
         } catch {
