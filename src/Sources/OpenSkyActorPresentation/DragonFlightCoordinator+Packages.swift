@@ -1,14 +1,16 @@
 // A dragon out of a fight flies where its package sends it: round a point, or onto
-// the perch of a sit package. See docs/skyrim/world/dragon-flight.md.
+// the perch of a sit package, or along the Sky Markers of a patrol. See
+// docs/skyrim/world/dragon-flight.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import simd
 
 /// Where the dragon's package sends it.
 nonisolated public enum DragonPackageFlight: Equatable, Sendable {
     case point(SIMD3<Float>)
+    case skyMarker(SkyMarker, radius: Float)
     case perch(ReferenceKey)
 }
 
@@ -41,6 +43,8 @@ extension DragonFlightCoordinator {
                 center: point + SIMD3(0, 0, Self.packageHeight),
                 radius: packageRadius(of: candidate.key, around: point)
             )
+        case let .skyMarker(marker, radius):
+            return .marker(marker.point, radius: radius)
         case let .perch(furniture):
             let perch = perches.first { $0.reference == furniture }
             return perch.map(DragonFlightGoal.perch) ?? .circle(
@@ -59,6 +63,8 @@ extension DragonFlightCoordinator {
         case let .point(point):
             let flat = SIMD2(state.feet.x - point.x, state.feet.y - point.y)
             return state.phase.isFlying && simd_length(flat) < radius + packageArrivalMargin
+        case .skyMarker:
+            return state.phase == .cruising && state.hasReachedMarker
         case let .perch(furniture):
             return state.phase == .perched && state.perch?.reference == furniture
         }

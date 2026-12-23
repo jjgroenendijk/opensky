@@ -60,6 +60,25 @@ struct ActorGraphStartTests {
         #expect(started.world.loadedWithoutGraph.isEmpty, "the graph loaded")
     }
 
+    /// Until its project is loaded, an actor's graph is only on its way.
+    @Test func aGraphIsStartingWhileItsProjectLoads() throws {
+        let started = try Self.started(behavior: BehaviorProjectFixture.behavior)
+        let graphs = started.graphs
+        let path = started.world.candidate.projectPath
+        let ready = try #require(graphs.projects[path])
+        #expect(graphs.isStarting(Self.actor), "not seen yet")
+        graphs.projects[path] = .loading
+        graphs.tick(deltaTime: 0)
+        #expect(graphs.isStarting(Self.actor))
+        graphs.projects[path] = .failed("broken")
+        graphs.tick(deltaTime: 0)
+        #expect(!graphs.isStarting(Self.actor))
+        graphs.projects[path] = ready
+        graphs.tick(deltaTime: 0)
+        #expect(!graphs.isStarting(Self.actor))
+        #expect(graphs.pose(of: Self.actor) != nil)
+    }
+
     /// A package's always sneak crouches a standing actor and keeps it standing still.
     @Test func sneakingWhileStandingKeepsTheActorStill() throws {
         let behavior = HKBBehaviorGraph(

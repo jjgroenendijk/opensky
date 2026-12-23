@@ -1,6 +1,7 @@
 // The actor, dragon flight, mount, player, and vehicle worlds read and drive their ports.
 
 import OpenSkyActorAdapters
+import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyConditions
@@ -37,6 +38,8 @@ struct ActorMountPlayerTests {
         flight.flightReachedPackageTarget(Self.actor)
         flight.releaseFromFlight(Self.actor)
         flight.raiseFlightEvent("TakeOff", on: Self.actor)
+        host.fakeActorGraphs.isStartingResult = true
+        #expect(flight.flightGraphIsStarting(Self.actor))
         #expect(host.fakePackages.flightArrivedCalls == [Self.actor])
         #expect(host.fakeStreamer.actors.releaseRiddenActorCalls == [Self.actor])
         #expect(host.fakeActorGraphs.raiseCalls.map(\.event) == ["TakeOff"])
@@ -48,6 +51,19 @@ struct ActorMountPlayerTests {
         #expect(flight.flightMaxHeight(at: .zero) == 9728)
         host.fakeStreamer.isInterior = true
         #expect(flight.flightMaxHeight(at: .zero) == nil)
+    }
+
+    /// A patrol's Sky Marker reaches the flight with its heading and the patrol's radius.
+    @Test func aPackagesFlightTargetReachesTheDragon() {
+        let adapter = DragonFlightWorldAdapter(game: host, stage: nil).candidates
+        let marker = SkyMarker(point: SIMD3(0, 0, 12671), yaw: 1)
+        let actor = CombatActorObservation(key: Self.actor, feet: .zero)
+        host.fakePackages.flightTargetResult = .skyMarker(marker, radius: 2048)
+        #expect(adapter.candidate(actor).packageFlight == .skyMarker(marker, radius: 2048))
+        host.fakePackages.flightTargetResult = .point(.zero)
+        #expect(adapter.candidate(actor).packageFlight == .point(.zero))
+        host.fakePackages.flightTargetResult = .perch(Self.actor)
+        #expect(adapter.candidate(actor).packageFlight == .perch(Self.actor))
     }
 
     @Test func landingClipsBlendByTheDragonsTurnStillToMake() {

@@ -13,6 +13,8 @@ nonisolated public enum DragonFlightGoal: Equatable, Sendable {
     /// `facing` is the centre's heading, counter-clockwise from +X, where the circle's
     /// points start.
     case circle(center: SIMD3<Float>, radius: Float, facing: Float = 0)
+    /// To a Sky Marker and on past it, reached within `radius`.
+    case marker(SIMD3<Float>, radius: Float)
     /// Still in the air, turned toward the point.
     case hover(facing: SIMD3<Float>)
     case perch(DragonPerch)
@@ -131,8 +133,10 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     public var path: DragonFlightPath?
     /// The landing path's points after those of the current curve.
     var waypoints: [SIMD3<Float>] = []
-    /// The approach point the landing path was built for.
+    /// The approach point or the Sky Marker the path was built for.
     var pathTarget: SIMD3<Float>?
+    /// The last step reached the Sky Marker of its goal.
+    public internal(set) var hasReachedMarker = false
     /// The fly stop ran: the dragon moves to its landing point and cannot turn back.
     public var isApproaching = false
     /// The yaw and the distance to the landing point when the fly stop ran.

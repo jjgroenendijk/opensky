@@ -108,6 +108,18 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         }
     }
 
+    /// The Sky Markers of that path.
+    public func linkedSkyMarkers(from start: ReferenceKey, limit: Int = 64) -> [SkyMarker] {
+        linkedKeys(from: start, limit: limit).compactMap { key in
+            guard let marker = entry(for: key)?.placedReference, marker.isSkyMarker
+            else { return nil }
+            return SkyMarker(
+                point: marker.placement.position,
+                yaw: Float.pi / 2 - marker.placement.rotation.z
+            )
+        }
+    }
+
     /// The references of that path.
     public func linkedKeys(from start: ReferenceKey, limit: Int = 64) -> [ReferenceKey] {
         var keys: [ReferenceKey] = []

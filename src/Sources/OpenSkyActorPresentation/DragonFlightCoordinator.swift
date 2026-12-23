@@ -106,6 +106,8 @@ public protocol DragonFlightWorld: AnyObject {
     /// The graph's root travel since the last call, collected while `collecting`; nil
     /// when the actor runs no graph.
     func flightRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel?
+    /// The actor's graph is still to start, so it hears no event yet.
+    func flightGraphIsStarting(_ actor: ReferenceKey) -> Bool
     func raiseFlightEvent(_ name: String, on actor: ReferenceKey)
     /// A death held while the dragon flew happens now, with the player as killer.
     func killHeldDragon(_ actor: ReferenceKey)
@@ -127,6 +129,8 @@ public final class DragonFlightCoordinator {
     private var attached: Set<ReferenceKey> = []
     /// The perch each dragon's sit step recorded.
     private var recordedPerches: [ReferenceKey: ReferenceKey] = [:]
+    /// Dragons in the air whose cruise start waits for their graph.
+    var dueCruises: Set<ReferenceKey> = []
     /// Dragons whose death was tried in the air.
     private var heldDeaths: Set<ReferenceKey> = []
     /// This tick's markers, read only while an injured dragon flies.
@@ -197,7 +201,9 @@ public final class DragonFlightCoordinator {
             recordPerch(candidate, perches: perches, world: world)
             if !attached.contains(candidate.key) {
                 enterPerchInstantly(candidate, perches: perches, world: world)
+                startInTheAir(candidate, world: world)
             }
+            guard !holdsStill(candidate.key, world: world) else { continue }
             fly(candidate, perches: perches, deltaTime: deltaTime, world: world)
         }
         attached = present
@@ -374,6 +380,7 @@ public final class DragonFlightCoordinator {
     private func land(_ actor: ReferenceKey, world: any DragonFlightWorld) {
         _ = world.flightRootTravel(of: actor, collecting: false)
         flights[actor] = nil
+        dueCruises.remove(actor)
         landingEvents[actor] = nil
         homes[actor] = nil
         finishOrder(of: actor)

@@ -71,6 +71,12 @@ extension AIWorlds {
         packageMoves.packagePatrolPath(from: start, actor: actor, aliasQuest: aliasQuest)
     }
 
+    public func packageSkyMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [SkyMarker] {
+        packageMoves.packageSkyMarkers(from: start, actor: actor, aliasQuest: aliasQuest)
+    }
+
     public func packageProcedure(_ event: PackageScriptEvent) {
         AIPackageSteps(owner: self).packageProcedure(event)
     }

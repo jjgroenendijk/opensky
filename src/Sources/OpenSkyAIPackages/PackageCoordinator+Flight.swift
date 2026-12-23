@@ -28,7 +28,7 @@ nonisolated struct PackageFlight: Equatable, Sendable {
     var perchFeet: SIMD3<Float>?
     var arrived = false
     /// The markers still ahead on a static-pathing patrol, flown one at a time.
-    var ahead: [SIMD3<Float>] = []
+    var ahead: [PackageFlightTarget] = []
 }
 
 extension PackageMovement {

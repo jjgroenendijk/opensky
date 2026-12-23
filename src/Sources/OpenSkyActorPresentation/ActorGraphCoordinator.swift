@@ -25,6 +25,8 @@ nonisolated public struct ActorGraphCandidate: Equatable, Sendable {
     public let weight: Float
     /// The reference's scale: a larger actor keeps its fine bones further away.
     public let scale: Float
+    /// In the air, so its graph steps at any distance.
+    public var isFlying = false
 
     public init(
         key: ReferenceKey, projectPath: String, feet: SIMD3<Float>, rotationZ: Float,
@@ -175,6 +177,8 @@ public final class ActorGraphCoordinator {
     var packageSneaking: Set<ReferenceKey> = []
     /// The variables of each graph that stopped while its actor stayed loaded.
     var lastVariables: [ReferenceKey: BehaviorVariableStore] = [:]
+    /// Loaded actors whose graph project failed.
+    private(set) var graphless: Set<ReferenceKey> = []
     private(set) var fullRateCount = 0
     private(set) var reducedRateCount = 0
 
@@ -215,7 +219,9 @@ public final class ActorGraphCoordinator {
         for candidate in candidates {
             guard let entry = running[candidate.key], !entry.isLent else { continue }
             let distance = viewer.map { simd_distance($0, candidate.feet) } ?? 0
-            guard let interval = cutoff.stepInterval(atDistance: distance) else {
+            guard let interval = cutoff.stepInterval(
+                atDistance: distance, isFlying: candidate.isFlying
+            ) else {
                 entry.rate = .stopped
                 entry.sinceStep = 0
                 continue
@@ -251,6 +257,7 @@ public final class ActorGraphCoordinator {
 
     private func sync(_ candidates: [ActorGraphCandidate]) {
         var seen = Set<ReferenceKey>()
+        graphless = []
         for candidate in candidates {
             seen.insert(candidate.key)
             let playback = actorPlayback(candidate.key)
@@ -268,6 +275,7 @@ public final class ActorGraphCoordinator {
             guard let playback, let project = project(at: candidate.projectPath) else {
                 if let playback, case .failed = projects[candidate.projectPath] {
                     world?.actorLoadedWithoutGraph(candidate.key) { playback.hasNode(named: $0) }
+                    graphless.insert(candidate.key)
                 }
                 continue
             }
@@ -369,9 +377,11 @@ public final class ActorGraphCoordinator {
             finishWaits(on: actor, event: name)
         }
     }
+}
 
-    // MARK: - Projects
+// MARK: - Projects
 
+extension ActorGraphCoordinator {
     /// The ready project, or nil while it loads or after it failed.
     private func project(at path: String) -> Project? {
         switch projects[path] {

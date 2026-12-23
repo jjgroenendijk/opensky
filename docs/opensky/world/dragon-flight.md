@@ -33,21 +33,26 @@ The goal of each step is chosen in this order:
    target. An air stage ends on a perch by the style's perch chance, else in a ground attack
    by its ground attack chance, else in another air stage. A ground attack lasts a random
    time from `fCombatGroundAttackTimeMin` up to the style's lerp.
-4. Out of a fight, the dragon's package. Each walk the package asks for becomes a flight
-   target. A point is circled at a radius drawn from 3,000 to 3,500 units, 1,000 above the
-   point, and it counts as reached within the radius + 512 units, measured flat. A sit
-   procedure's furniture is a perch, which the dragon lands on. The
-   arrival moves the package on, as a walk's arrival does. The last target stays after the
-   package ends, so a perched dragon stays on its perch. A perched dragon whose next walk
-   ends within 1,536 units of its perch, such as the walk before a shout, stays perched.
-   The opening's Alduin patrols toward Helgen this way and then perches on the tower.
-   Only a perch landing clip (`FlyStopPerch...`), whose graph state raises `idleChairSitting`,
-   or the instant entry seats a dragon on its perch; a hasty or default landing does not
-   ([the flight path](../../skyrim/world/dragon-flight.md#the-flight-path)).
+4. Out of a fight, the dragon's package. Each walk the package asks for becomes a flight target.
+   A patrol's Sky Marker is flown to by [the game's
+   rules](../../skyrim/world/dragon-package-flight.md#patrol). Any other point is circled at a
+   radius drawn from 3,000 to 3,500 units, 1,000 above the point, and it counts as reached within
+   the radius + 512 units, measured flat. A sit procedure's furniture is a perch, which the
+   dragon lands on. The arrival moves the package on, as a walk's arrival does. The last target
+   stays after the package ends, so a perched dragon stays on its perch. A perched dragon whose
+   next walk ends within 1,536 units of its perch, such as the walk before a shout, stays
+   perched. Only a perch landing clip (`FlyStopPerch...`), whose graph state raises
+   `idleChairSitting`, or the instant entry seats a dragon on its perch; a hasty or default
+   landing does not ([the flight path](../../skyrim/world/dragon-flight.md#the-flight-path)).
 
 A death asked for while the dragon flies only notes the attempt. The flight coordinator kills
 the dragon, with the player as killer, once it is on the ground. The arrival distance and the
 radius draw's seed are OpenSky's.
+
+A dragon whose 3D has just appeared, with a patrol at a Sky Marker, starts at the marker in phase
+2. Its graph may still load then. Until the graph runs, the dragon stands still and gets no
+event, so no `FlyStartCruise` and no `TakeOff` is lost. A dragon whose graph cannot load flies by
+the rules alone.
 
 ## Perches
 
@@ -83,16 +88,17 @@ so the clips line up with the motion. They apply only when the dragon runs no gr
 OpenSky raises the landing event only when the dragon is less than one approach time from its
 landing point.
 
-OpenSky's step writes `TargetSpeed`, `PitchDelta`, `DistToGoal`, `TweenPosition`, `TweenRotation`,
-`TweenEntryDirection`, `HasTweenSpeed`, and `IsOnGround`, then `TweenSpeed` while it follows a
-landing path and `MovementDirection` in the air. `IsOnGround` is 1 on the ground and on a perch. The
-graph step writes `Speed` and `TurnDelta` itself. The rider's `0_master.hkx` reads `PitchOffset`;
-OpenSky writes the mount's climb angle there. [INFO] That reading is OpenSky's.
+OpenSky's step writes `TargetSpeed`, `PitchDelta`, `DistToGoal`, `TweenPosition`,
+`TweenRotation`, `TweenEntryDirection`, `HasTweenSpeed`, and `IsOnGround`, then `TweenSpeed`
+while it follows a landing path and `MovementDirection` in the air. `IsOnGround` is 1 on the
+ground and on a perch. The graph step writes `Speed` and `TurnDelta` itself. The rider's
+`0_master.hkx` reads `PitchOffset`; OpenSky writes the mount's climb angle there. [INFO] That
+reading is OpenSky's.
 
 ## Clip events
 
-OpenSky plays `FXDragonTakeoffImpactSet` for `FlightLandingEffect`, because the game names no impact
-set for it. `FlightCrashLandLoadEffect` has nothing to load in OpenSky.
+OpenSky plays `FXDragonTakeoffImpactSet` for `FlightLandingEffect`, because the game names no
+impact set for it. `FlightCrashLandLoadEffect` has nothing to load in OpenSky.
 
 ## Checking it
 

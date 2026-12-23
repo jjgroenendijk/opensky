@@ -67,6 +67,10 @@ public protocol PackageWorld: AnyObject {
     func packagePatrolPath(
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> [SIMD3<Float>]?
+    /// The Sky Markers among those points.
+    func packageSkyMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [SkyMarker]
     /// A free seat of the furniture, one of `animation` first, or nil when it has none
     /// or is not loaded.
     func packageSeat(

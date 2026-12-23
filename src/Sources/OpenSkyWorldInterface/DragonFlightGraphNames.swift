@@ -8,6 +8,8 @@ import simd
 nonisolated public enum DragonFlightGraphNames {
     /// Moves the graph from the ground into the take-off clip, which ends in cruising.
     public static let takeOff = "TakeOff"
+    /// Moves the graph from the ground straight into cruising, with no clip.
+    public static let cruiseStart = "FlyStartCruise"
     /// Moves the cruising graph into the approach clip; it then touches down by itself.
     public static let land = "FlyStopDefault"
     public static let hoverStart = "HoverStart"

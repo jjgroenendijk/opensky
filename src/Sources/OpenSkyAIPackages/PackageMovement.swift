@@ -93,7 +93,7 @@ final class PackageMovement {
         guard let point = points.last else { return }
         if world?.packageActorFlies(actor) == true {
             requestFlight(actor, to: points.first ?? point, execution: execution)
-            flights[actor]?.ahead = Array(points.dropFirst())
+            flights[actor]?.ahead = points.dropFirst().map { Self.target(at: $0, of: execution) }
             return
         }
         turnedAway = turnedAway || requestsLeft <= 0
@@ -137,9 +137,23 @@ final class PackageMovement {
             return
         }
         flights[actor] = PackageFlight(
-            target: seat.map { .perch($0.furniture) } ?? .point(point),
+            target: seat.map { .perch($0.furniture) } ?? Self.target(at: point, of: execution),
             perchFeet: seat?.seat.root
         )
+    }
+
+    /// A patrol's Sky Marker is flown to; any other point is circled.
+    private static func target(
+        at point: SIMD3<Float>, of execution: PackageOverrideExecution?
+    ) -> PackageFlightTarget {
+        let patrols = (execution?.runner.running.values.map(\.setup.setup) ?? [])
+            .filter { $0.kind == .patrol }
+        for patrol in patrols {
+            if let marker = patrol.skyMarkers.first(where: { $0.point == point }) {
+                return .skyMarker(marker, radius: patrol.radius)
+            }
+        }
+        return .point(point)
     }
 
     /// True the first time the flight reaches its target.
@@ -147,7 +161,7 @@ final class PackageMovement {
         guard flights[actor]?.arrived == false else { return false }
         if let next = flights[actor]?.ahead.first {
             flights[actor]?.ahead.removeFirst()
-            flights[actor]?.target = .point(next)
+            flights[actor]?.target = next
             return false
         }
         flights[actor]?.arrived = true

@@ -10,6 +10,9 @@ import simd
 nonisolated public enum DragonFlightRules {
     /// A dragon this close to its landing point, in units, has arrived.
     public static let arrivalDistance: Float = 8
+    /// How far above or below a Sky Marker a dragon reaches it
+    /// (docs/skyrim/world/dragon-package-flight.md#patrol).
+    static let markerHeightTolerance: Float = 180
 
     public static func step(
         _ now: (state: DragonFlightState, goal: DragonFlightGoal),
@@ -38,6 +41,7 @@ nonisolated public enum DragonFlightRules {
             maxHeight: heights.maxHeight, rootTravel: rootTravel
         )
         flight.state.phaseSeconds += deltaTime
+        flight.state.hasReachedMarker = false
         let pitch = state.pitch
         flight.advance(toward: goal)
         flight.state.pitchDelta = flight.state.phase.isFlying ? flight.state.pitch - pitch : 0
@@ -172,6 +176,7 @@ nonisolated private struct Flight {
             enter(.hovering, raising: .startHover)
         case let .circle(center, radius, facing):
             cancelLanding()
+            state.pathTarget = nil
             if state.path?.isUsedUp != false {
                 let points = DragonFlightWaypoints.orbit(
                     from: (state.feet, state.yaw), around: (center, facing),
@@ -180,12 +185,15 @@ nonisolated private struct Flight {
                 state.path = curve(through: Array(points.prefix(Self.curveWaypoints)))
             }
             follow()
+        case let .marker(point, radius):
+            cancelLanding()
+            fly(to: point, radius: radius)
         }
     }
 
     private mutating func hover(_ goal: DragonFlightGoal) {
         switch goal {
-        case .ground, .perch, .circle: enterCruise(raising: .stopHover)
+        case .ground, .perch, .circle, .marker: enterCruise(raising: .stopHover)
         case let .hover(facing):
             let wanted = atan2(facing.y - state.feet.y, facing.x - state.feet.x)
             state.yaw = DragonFlightRules.turn(
@@ -246,7 +254,7 @@ nonisolated private struct Flight {
         case let .perch(perch):
             point = perch.feet
             yaw = perch.yaw
-        case .circle, .hover: point.z = groundHeight(at: SIMD2(point.x, point.y))
+        case .circle, .marker, .hover: point.z = groundHeight(at: SIMD2(point.x, point.y))
         }
         let flat = SIMD2(point.x, point.y) - position
         state.landingPoint = point
@@ -277,27 +285,21 @@ nonisolated private struct Flight {
             return flyStop()
         }
         if state.pathTarget != target {
-            planLandingPath(to: target)
+            planPath(to: target, speed: settings.cruiseSpeed)
         }
-        if state.path?.isUsedUp != false {
-            // A curve stops at the approach point; the point past it is never flown to.
-            let left = min(Self.curveWaypoints, state.waypoints.count - 1)
-            guard left > 0 else { return flyStop() }
-            state.path = curve(through: Array(state.waypoints.prefix(left)))
-            state.waypoints.removeFirst(left)
-        }
+        guard takesNextCurve() else { return flyStop() }
         follow()
     }
 
-    /// The landing path: steps of two radii to the approach point and one step past it,
+    /// A path to its goal: steps of two radii to `target` and one step past it,
     /// each raised above the ground and the stored heights (docs/skyrim/world/dragon-landing.md).
-    private mutating func planLandingPath(to target: SIMD3<Float>) {
+    private mutating func planPath(to target: SIMD3<Float>, speed: Float) {
         state.pathTarget = target
         state.path = nil
         let radius = DragonFlightWaypoints.radius(settings.flightRadius)
         let curve = DragonLandingCurve(
             radius: radius, turnRate: settings.turnRate,
-            speed: max(state.airSpeed, settings.cruiseSpeed)
+            speed: max(state.airSpeed, speed)
         )
         let start = DragonLandingCurve.Start(feet: state.feet, yaw: state.yaw, pitch: state.pitch)
         state.waypoints = curve.path(from: start, to: target) { point in
@@ -376,6 +378,47 @@ nonisolated private struct Flight {
         let next = position + step
         let floor = groundHeight(at: next)
         state.feet = SIMD3(next.x, next.y, max(state.feet.z + rise, floor))
+    }
+}
+
+/// The way to a Sky Marker, and the curves along a path.
+nonisolated extension Flight {
+    /// Flies to a Sky Marker. The path is planned again at the marker, so a dragon with no
+    /// other order steers back to it (docs/skyrim/world/dragon-package-flight.md#patrol).
+    mutating func fly(to marker: SIMD3<Float>, radius: Float) {
+        var target = marker
+        if let maxHeight {
+            let clearance = DragonLandingClearance(
+                radius: settings.flightRadius, maxHeight: maxHeight
+            )
+            target.z = max(target.z, clearance.highest(around: marker) + clearance.radius)
+        }
+        let hasPath = state.pathTarget == target
+        state.hasReachedMarker = hasPath
+            && (isWithin(radius, of: target) || !takesNextCurve())
+        if !hasPath || state.hasReachedMarker {
+            planPath(to: target, speed: settings.runSpeed)
+            _ = takesNextCurve()
+        }
+        follow()
+    }
+
+    private func isWithin(_ radius: Float, of marker: SIMD3<Float>) -> Bool {
+        let offset = marker - state.feet
+        return simd_length(SIMD2(offset.x, offset.y))
+            <= (radius > 0 ? radius : DragonLandingClearance.defaultRadius)
+            && abs(offset.z) <= DragonFlightRules.markerHeightTolerance
+    }
+
+    /// Takes the next points once the present curve is flown; false when the path is flown. A
+    /// curve stops at the path's goal: the point past it is never flown to.
+    mutating func takesNextCurve() -> Bool {
+        guard state.path?.isUsedUp != false else { return true }
+        let left = min(Self.curveWaypoints, state.waypoints.count - 1)
+        guard left > 0 else { return false }
+        state.path = curve(through: Array(state.waypoints.prefix(left)))
+        state.waypoints.removeFirst(left)
+        return true
     }
 }
 

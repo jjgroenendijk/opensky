@@ -147,6 +147,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var radius: Float
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []
+    /// The Sky Markers among its points, which a flyer flies to.
+    var skyMarkers: [SkyMarker] = []
     var repeats = false
     /// A patrol that walks one smoothed path through all its markers, with no navmesh
     /// (docs/skyrim/ai/static-pathing-patrols.md).

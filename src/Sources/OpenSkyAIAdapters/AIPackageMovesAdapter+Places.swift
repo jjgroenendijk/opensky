@@ -339,15 +339,27 @@ extension AIPackageMovesAdapter.Places {
     public func packagePatrolPath(
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> [SIMD3<Float>]? {
-        let marker = start.kind == .linkedReference
-            ? linkedReference(of: actor, keyword: start.value)
-            : packageTargetKey(start, aliasQuest: aliasQuest)
         guard
-            let key = marker,
+            let key = patrolStart(start, actor: actor, aliasQuest: aliasQuest),
             let lookup = game.streamer.placedRecords
         else { return nil }
         let path = lookup.linkedChain(from: key)
         return path.isEmpty ? nil : path
+    }
+
+    func packageSkyMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [SkyMarker] {
+        patrolStart(start, actor: actor, aliasQuest: aliasQuest)
+            .flatMap { game.streamer.placedRecords?.linkedSkyMarkers(from: $0) } ?? []
+    }
+
+    private func patrolStart(
+        _ start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> ReferenceKey? {
+        start.kind == .linkedReference
+            ? linkedReference(of: actor, keyword: start.value)
+            : packageTargetKey(start, aliasQuest: aliasQuest)
     }
 
     /// The reference a package's single-reference input names.
@@ -392,6 +404,12 @@ extension AIPackageMovesAdapter {
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> [SIMD3<Float>]? {
         places.packagePatrolPath(from: start, actor: actor, aliasQuest: aliasQuest)
+    }
+
+    func packageSkyMarkers(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [SkyMarker] {
+        places.packageSkyMarkers(from: start, actor: actor, aliasQuest: aliasQuest)
     }
 }
 

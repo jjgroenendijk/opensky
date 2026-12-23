@@ -17,6 +17,8 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var movementStateNameResult: String?
     public var poseCalls: [ReferenceKey] = []
     public var poseResult: SkinnedPoseBuffer?
+    public var isStartingCalls: [ReferenceKey] = []
+    public var isStartingResult = false
     public var raiseCalls: [(event: String, actor: ReferenceKey)] = []
     public var raiseResult = false
     public var handledCalls: [(event: String, actor: ReferenceKey)] = []
@@ -80,6 +82,11 @@ nonisolated extension FakeActorGraphPort {
     public func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer? {
         poseCalls.append(actor)
         return poseResult
+    }
+
+    public func isStarting(_ actor: ReferenceKey) -> Bool {
+        isStartingCalls.append(actor)
+        return isStartingResult
     }
 
     @discardableResult
