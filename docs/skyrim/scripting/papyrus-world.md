@@ -103,9 +103,11 @@ Sources: the Creation Kit wiki pages
 [OnContainerChanged](https://ck.uesp.net/wiki/OnContainerChanged_-_ObjectReference).
 
 One move sends its events in a fixed order: `OnContainerChanged` on the item, `OnItemRemoved` on the
-old container, `OnItemAdded` on the new one ([script item
-natives](../items/inventory-state.md#what-removeitem-accepts)). A scripted item in an inventory has
-its own script instance ([inventory items](../formats/vmad.md#inventory-items)).
+old container, `OnItemAdded` on the new one
+([script item natives](../items/inventory-state.md#what-removeitem-accepts)). A scripted item in an
+inventory has its own script instance ([inventory items](../formats/vmad.md#inventory-items)). That
+instance gets `OnContainerChanged`, `OnEquipped`, `OnUnequipped`, and `OnSell`. The containers get
+`OnItemAdded` and `OnItemRemoved`, and the actor gets `OnObjectEquipped` and `OnObjectUnequipped`.
 
 A scripted item that `AddItem` makes from a base form gets `OnContainerChanged(new container,
 None)`, and then the container gets `OnItemAdded`. An item that is destroyed in a container gets
