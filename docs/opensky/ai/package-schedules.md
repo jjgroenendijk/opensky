@@ -58,9 +58,9 @@ A "near linked reference" location, and a target or a patrol start marker that i
 reference, use the link of the actor's own placed record with the right keyword. A persistent
 reference counts as in memory, loaded or not, also in another cell or worldspace. A walk to it names
 the interior or worldspace of its goal, so the route goes [through load doors](npc-door-travel.md).
-Without a place the procedure fails, and `PackageTreeRunner.retryPlace` starts the tree again at
-each update. Meanwhile the package has not ended. When the reference of a running procedure is gone
-and the link gives no place, the machine gets `placeLost` and fails the same way.
+Without a place the procedure fails, and its step then follows the rule of [a step that
+fails](../../skyrim/ai/package-schedules.md#a-step-that-fails). When the reference of a running
+procedure is gone and the link gives no place, the machine gets `placeLost` and fails the same way.
 
 The place of a running procedure follows its reference. `PackageCoordinator` reads the position on
 each tick and sends it to the machine as `placed` when it changed. A Travel then asks for a new path
