@@ -53,4 +53,16 @@ struct QuestDisplayNameMessageTests {
     @Test func aMissingMessageShowsNoName() {
         #expect(name(message: FormID(0x50)) == nil)
     }
+
+    /// A record's message is named in the quest's own plugin, and keeps its tags.
+    @Test func aQuestsMessageKeepsItsTags() {
+        let messages = MessageWorldAdapter(game: host, now: { Date() })
+        #expect(messages.displayMessage(FormID(0x50), of: FormID(0x0100)) == nil)
+        bridge.referenceKeyResult = .plugin(name: "base.esm", objectID: 0x50)
+        #expect(messages.displayMessage(FormID(0x50), of: FormID(0x0100)) == "Old <BaseName>")
+        #expect(messages.text(
+            of: QuestDisplayName(message: FormID(0x50), quest: FormID(0x0999), run: 1),
+            baseName: "Iron Sword"
+        ) == nil)
+    }
 }

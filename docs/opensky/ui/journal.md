@@ -78,9 +78,13 @@ reads them before it sets them, or tests them against `null`, and Flash answers 
 
 The text is scanned, not matched with a regular expression, so an unclosed `<` costs nothing.
 
-OpenSky names a "stores text" alias by its stored base object. Any other alias is named through
-the loaded cells: the alias's reference, then that reference's name. So such a fill outside the
-loaded area shows the invalid-tag text.
+A tag reads only what the quest stored, so it shows the same name inside and outside the loaded
+area. `QuestRuntime` stores the object of each "stores text" alias at the start and at a force: the
+base of a reference, or the location. `ActorTemplateResolver.storedNPC` walks the templates of a
+rolled actor to the NPC that owns the name.
+
+An alias with a display name shows the text of its message first. `QuestAliasNaming.displayMessage`
+reads it, and its own tags are replaced once, so two display names that name each other end.
 
 ## Text replacement
 

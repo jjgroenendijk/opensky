@@ -108,6 +108,8 @@ nonisolated public struct InventoryMenuCopies {
     public var value: ((FormID, ItemCopy) -> Int32)?
     /// Whether a copy's owner makes it read as stolen; nil for no owned copy.
     public var isStolen: ((FormID, ItemCopy) -> Bool)?
+    /// The names of the copies that show another name than their record, by `kind`.
+    public var names: [FormID: [ItemCopy: String]] = [:]
 
     public init(
         state: ItemCopyState = ItemCopyState(), value: ((FormID, ItemCopy) -> Int32)? = nil,
@@ -141,7 +143,8 @@ nonisolated public struct InventoryMenuCopies {
             stolen -= unnamed
             let mine = foreign[index] ? group.count : unnamed
             var entry = InventoryMenuEntry(
-                item: row.item, name: group.copy.name ?? row.name, count: group.count,
+                item: row.item, name: names[row.item]?[group.copy] ?? group.copy.name ?? row.name,
+                count: group.count,
                 weight: row.weight, value: value?(row.item, group.copy) ?? row.value,
                 isEquipped: row.isEquipped && index == 0, family: row.family,
                 stolenCount: mine, isFood: row.isFood, isFavourite: row.isFavourite
@@ -157,6 +160,9 @@ nonisolated public struct InventoryMenuCopies {
     }
 }
 
+/// The name one copy of an item shows.
+public typealias InventoryCopyNaming = @MainActor (FormID, ItemCopy) -> String
+
 @MainActor
 extension InventoryMenuModel {
     /// The live model for `holder`, read through the runtime that owns both the
@@ -165,7 +171,8 @@ extension InventoryMenuModel {
         holder: InventoryHolder,
         runtime: any InventoryAccess,
         categories: [InventoryMenuCategory] = InventoryMenuCategory.engineOrder,
-        favourites: FavouritesState = FavouritesState()
+        favourites: FavouritesState = FavouritesState(),
+        naming: InventoryCopyNaming? = nil
     ) -> InventoryMenuModel {
         build(
             inventory: runtime.judgedInventory(of: holder),
@@ -173,21 +180,29 @@ extension InventoryMenuModel {
             goldFormID: runtime.goldFormID,
             categories: categories,
             favourites: favourites,
-            copies: copies(of: holder, runtime: runtime)
+            copies: copies(of: holder, runtime: runtime, naming: naming)
         )
     }
 
     /// Every held copy of each item `holder` carries, with the runtime's copy values.
-    static func copies(of holder: InventoryHolder, runtime: any InventoryAccess)
-        -> InventoryMenuCopies
-    {
+    static func copies(
+        of holder: InventoryHolder, runtime: any InventoryAccess, naming: InventoryCopyNaming?
+    ) -> InventoryMenuCopies {
         let items = Set(runtime.inventory(of: holder).stacks.map(\.item))
         let state = ItemCopyState(copies: Dictionary(uniqueKeysWithValues: items.map {
             ($0.rawValue, runtime.copies(of: $0, in: holder))
         }))
-        return InventoryMenuCopies(
+        var copies = InventoryMenuCopies(
             state: state, value: { runtime.value(of: $0, copy: $1) },
             isStolen: { runtime.isStolen($0, copy: $1) }
         )
+        guard let naming else { return copies }
+        for (item, held) in state.copies {
+            let id = FormID(item)
+            for kind in Set(held.map(\.kind)) where !kind.isPlain {
+                copies.names[id, default: [:]][kind] = naming(id, kind)
+            }
+        }
+        return copies
     }
 }

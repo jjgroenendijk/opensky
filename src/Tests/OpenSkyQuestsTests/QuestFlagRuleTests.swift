@@ -175,6 +175,24 @@ struct QuestFlagRuleTests {
         #expect(quests.storedAliasObject(alias: 0, in: quest) == nil)
     }
 
+    /// Only a force stores a new object; a clear keeps the old one.
+    @Test func aClearedAliasKeepsItsStoredObject() throws {
+        var quests = try runtime(startFlags: 0x100)
+        quests.aliasBaseObject = { _ in FormID(0x42) }
+        try quests.startQuest(quest)
+        try quests.forceAlias(0, to: nil, on: quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == FormID(0x42))
+    }
+
+    @Test func aForcedLocationIsStored() throws {
+        var quests = try runtime(startFlags: 0x100)
+        let location = ResolvedFormID(plugin: "test.esm", objectID: 0x900)
+        quests.aliasLocationObject = { $0 == location ? FormID(0x900) : nil }
+        try quests.startQuest(quest)
+        try quests.forceLocationAlias(0, to: location, on: quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == FormID(0x900))
+    }
+
     @Test func anAliasWithoutTheFlagStoresNothing() throws {
         var quests = try runtime()
         quests.aliasBaseObject = { _ in FormID(0x42) }
@@ -198,5 +216,18 @@ struct QuestFlagRuleTests {
         quests.referenceCreator = { _ in .generated(7) }
         try quests.startQuest(quest)
         #expect(store.component(ReferenceEnableState.self, for: .generated(7)) == nil)
+    }
+
+    @Test func aResetTakesTheCompletionBack() throws {
+        let store = WorldStateStore()
+        let quests = try runtime(store)
+        try quests.startQuest(quest)
+        try quests.setStage(10, on: quest)
+        let stat = try #require(MiscStats.completionStat(for: .mainQuest))
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 1)
+        #expect(store.miscStats.value(stat) == 1)
+        try quests.resetQuest(quest)
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 0)
+        #expect(store.miscStats.value(stat) == 0)
     }
 }

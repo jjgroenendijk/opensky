@@ -10,6 +10,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
+public import OpenSkyQuestsInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
@@ -96,6 +97,15 @@ extension MessageWorldAdapter: MessageWorld {
 
     public func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
         text.questDisplayName(of: reference, baseName: baseName)
+    }
+
+    public func text(of name: QuestDisplayName, baseName: String) -> String? {
+        text.text(of: name, baseName: baseName)
+    }
+
+    public func displayMessage(_ message: FormID, of quest: FormID) -> String? {
+        let translation = game.menuRecords?.questStore?.translation(of: quest)
+        return text.messageName(translation?(message) ?? message)
     }
 
     public func messageKey(editorID: String) -> ReferenceKey? {

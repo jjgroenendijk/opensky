@@ -85,6 +85,10 @@ final class FakeMagicWorld: MagicWorld {
         holder.key.description
     }
 
+    func carriedName(_ item: FormID) -> String {
+        "carried \(item.rawValue)"
+    }
+
     func itemName(_ item: FormID) -> String {
         "item \(item.rawValue)"
     }

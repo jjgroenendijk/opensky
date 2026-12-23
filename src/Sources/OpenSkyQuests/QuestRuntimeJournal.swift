@@ -130,9 +130,8 @@ extension QuestRuntime {
             .flatMap { store.component(QuestAliasState.self, for: $0) } ?? .empty
         var objects: [UInt32: FormID] = [:]
         for alias in quest.aliases where alias.flags.contains(.storesText) {
-            if let base = storedObject(of: table.reference(forAlias: alias.id)) {
-                objects[alias.id] = base
-            }
+            objects[alias.id] = storedObject(of: table.reference(forAlias: alias.id))
+                ?? table.location(forAlias: alias.id).flatMap { aliasLocationObject?($0) }
         }
         let run = state.run &+ 1
         renameAliases(of: quest, old: .empty, new: table, run: run)
@@ -140,26 +139,37 @@ extension QuestRuntime {
     }
 
     /// A "stores text" alias that fills while the quest runs stores its new object.
-    func storeAliasText(_ aliasID: UInt32, of reference: ReferenceKey?, on id: FormID) {
+    func storeAliasText(_ aliasID: UInt32, _ object: FormID?, on id: FormID) {
         guard
             let quest = quests.quest(id),
             quest.alias(id: aliasID)?.flags.contains(.storesText) == true,
             let key = quests.key(for: id),
             let state = store.component(QuestRuntimeState.self, for: key), state.isRunning,
-            let base = storedObject(of: reference)
+            let object
         else { return }
         var objects = state.storedAliasObjects
-        objects[aliasID] = base
+        objects[aliasID] = object
         store.set(state.storingAliasObjects(objects), for: key)
     }
 
-    private func storedObject(of reference: ReferenceKey?) -> FormID? {
+    func storedObject(of reference: ReferenceKey?) -> FormID? {
         reference.flatMap { aliasBaseObject?($0) }
     }
 
-    /// The base object a "stores text" alias of the quest stored in this run.
+    /// The object a "stores text" alias of the quest stored in this run. A quest with no
+    /// run yet, such as one of an older save, reads the present fill.
     public func storedAliasObject(alias aliasID: UInt32, in id: FormID) -> FormID? {
-        attempt { try state(of: id) }?.storedAliasObjects[aliasID]
+        guard let state = attempt({ try state(of: id) }) else { return nil }
+        if let stored = state.storedAliasObjects[aliasID] {
+            return stored
+        }
+        guard
+            state.run == 0, let key = quests.key(for: id),
+            quests.quest(id)?.alias(id: aliasID)?.flags.contains(.storesText) == true
+        else { return nil }
+        return storedObject(
+            of: store.component(QuestAliasState.self, for: key)?.reference(forAlias: aliasID)
+        )
     }
 
     /// The stop deletes the run's instance data, unless a reached stage has flag `0x08` or

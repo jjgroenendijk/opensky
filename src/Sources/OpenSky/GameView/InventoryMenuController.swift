@@ -108,7 +108,8 @@ final class InventoryMenuController {
             categories: InventoryMenuCategory.tabs(
                 texts: itemDetails.menuTexts, favourites: true
             ),
-            favourites: game.inventory.favouriteItems.playerFavourites
+            favourites: game.inventory.favouriteItems.playerFavourites,
+            naming: { [cards = game.inventory.itemCards] in cards.shownName(of: $0, copy: $1) }
         )
         refreshed.carriedWeight = game.inventory.armourWeights.playerCarriedWeight
         refreshed.soulTexts = itemDetails.menuTexts.souls

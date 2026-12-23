@@ -273,6 +273,10 @@ extension MagicWorldAdapter {
         worldFacts.itemName(item)
     }
 
+    public func carriedName(_ item: FormID) -> String {
+        worldFacts.carriedName(item)
+    }
+
     public func conditionText(
         of function: UInt16,
         parameter: UInt32,

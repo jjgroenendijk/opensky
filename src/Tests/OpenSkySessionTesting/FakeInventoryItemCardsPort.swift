@@ -10,6 +10,8 @@ public final class FakeInventoryItemCardsPort: InventoryItemCardsPort {
     public var menuTextsValue: InventoryMenuTexts?
     public var itemCardCalls: [FormID] = []
     public var itemCardResult: InventoryItemCard?
+    public var shownNameCalls: [(item: FormID, copy: ItemCopy)] = []
+    public var shownNameResult = ""
 
     public init() {}
 }
@@ -27,5 +29,10 @@ extension FakeInventoryItemCardsPort {
     public func itemCard(for item: FormID) -> InventoryItemCard? {
         itemCardCalls.append(item)
         return itemCardResult
+    }
+
+    public func shownName(of item: FormID, copy: ItemCopy) -> String {
+        shownNameCalls.append((item: item, copy: copy))
+        return shownNameResult
     }
 }

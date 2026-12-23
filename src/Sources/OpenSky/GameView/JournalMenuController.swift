@@ -34,9 +34,18 @@ protocol JournalMenuHost: MenuInputConsumer, Sendable, SendableMetatype {
     var menuMode: any MenuModePort { get }
     var renderer: (any RendererPort)? { get }
     var scripts: any ScriptPort { get }
-    var streamer: any CellStreamerPort { get }
     var swfMovies: any SWFMovieSourcePort { get }
     var worldState: any WorldStateStorePort { get }
+}
+
+/// What `JournalAliasNamer` reads from the session.
+@MainActor
+protocol JournalAliasHost: AnyObject, Sendable, SendableMetatype {
+    var mapWorld: any MapWorldPort { get }
+    var menuWorld: any MenuWorldPort { get }
+    var messageWorld: any MessageWorldPort { get }
+    var scripts: any ScriptPort { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 /// Holds the journal's page model and movie state for `game`.
@@ -48,7 +57,7 @@ final class JournalMenuController {
         category: "Journal"
     )
 
-    unowned let game: any JournalMenuHost
+    unowned let game: any JournalMenuHost & JournalAliasHost
     let runtimeState: any RuntimeStatePort
     private(set) var model = JournalMenuModel.empty
     private(set) var isOpen = false
@@ -56,7 +65,7 @@ final class JournalMenuController {
     weak var bottomBar: (any JournalBottomBarSource)?
     let movie: MenuMovieSession
 
-    init(game: any JournalMenuHost, runtimeState: any RuntimeStatePort) {
+    init(game: any JournalMenuHost & JournalAliasHost, runtimeState: any RuntimeStatePort) {
         self.game = game
         self.runtimeState = runtimeState
         movie = MenuMovieSession(
@@ -216,40 +225,27 @@ extension JournalMenuController: JournalWorld {
 
 /// Names a quest alias by its fill, for the journal page. It holds the host, not the menu.
 struct JournalAliasNamer {
-    unowned let game: any JournalMenuHost
+    unowned let game: any JournalAliasHost
     let globals: GlobalResolution
 
+    /// A tag reads only the object a "stores text" alias stored
+    /// (docs/skyrim/ui/journal.md#alias-text).
     func aliasNaming(runtime: any QuestRuntimePort) -> QuestAliasNaming {
         let aliases = runtime.aliasResolution()
-        let playerName = game.menuWorld.playerNameAndRace.name
+        // Only the page build calls these, on the main actor. The assert traps if a
+        // caller moves them off.
         var naming = QuestAliasNaming(
             name: { [weak game] quest, aliasID in
-                // Only the page build calls this, on the main actor beside the
-                // streamer. The assert traps if a caller moves it off.
                 MainActor.assumeIsolated {
-                    if let game, let stored = Self.stored(aliasID, quest, game) {
-                        return game.menuWorld.name(of: stored)
-                    }
-                    guard
-                        let streamer = game?.streamer,
-                        let key = aliases.reference(alias: aliasID, in: quest)
-                    else {
-                        return nil
-                    }
-                    guard
-                        key != .player,
-                        let entry = streamer.referenceEntry(key: key),
-                        let name = streamer.interactionName(reference: entry.formID),
-                        !name.isEmpty
-                    else {
-                        return key == .player ? playerName : nil
-                    }
-                    return name
+                    guard let game, let stored = Self.stored(aliasID, quest, game)
+                    else { return nil }
+                    return game.menuWorld.name(of: stored)
+                        ?? Self.loadedName(aliases.reference(alias: aliasID, in: quest), game)
                 }
             },
             isFemale: { [weak game] quest, aliasID in
                 MainActor.assumeIsolated {
-                    guard let game, let base = Self.base(aliasID, quest, aliases, game)
+                    guard let game, let base = Self.stored(aliasID, quest, game)
                     else { return nil }
                     return game.menuWorld.sex(ofBase: base).map { $0 == 1 }
                 }
@@ -257,23 +253,24 @@ struct JournalAliasNamer {
         )
         naming.shortName = { [weak game] quest, aliasID in
             MainActor.assumeIsolated {
-                guard
-                    let game,
-                    let base = Self.base(aliasID, quest, aliases, game) else { return nil }
+                guard let game, let base = Self.stored(aliasID, quest, game) else { return nil }
                 return game.menuWorld.shortName(ofBase: base)
             }
         }
         naming.raceName = { [weak game] quest, aliasID in
             MainActor.assumeIsolated {
-                guard
-                    let game,
-                    let base = Self.base(aliasID, quest, aliases, game) else { return nil }
+                guard let game, let base = Self.stored(aliasID, quest, game) else { return nil }
                 return game.menuWorld.raceName(ofBase: base)
+            }
+        }
+        naming.displayMessage = { [weak game] quest, message in
+            MainActor.assumeIsolated {
+                game?.messageWorld.displayMessage(message, of: quest)
             }
         }
         let player = game.menuWorld.playerIdentity
         naming.player = AliasFill(
-            name: playerName, isFemale: player?.isFemale,
+            name: game.menuWorld.playerNameAndRace.name, isFemale: player?.isFemale,
             shortName: game.menuWorld.shortName(ofBase: MenuRecordData.playerBase),
             race: game.menuWorld.playerNameAndRace.race
         )
@@ -301,22 +298,16 @@ struct JournalAliasNamer {
 
     /// The object a "stores text" alias stored, so the name does not need loaded cells.
     private static func stored(
-        _ aliasID: UInt32, _ quest: FormID, _ game: any JournalMenuHost
+        _ aliasID: UInt32, _ quest: FormID, _ game: any JournalAliasHost
     ) -> FormID? {
         game.scripts.bridge?.questRuntime?.storedAliasObject(alias: aliasID, in: quest)
     }
 
-    /// The actor base that fills one alias; the player's own base for the player.
-    private static func base(
-        _ aliasID: UInt32, _ quest: FormID, _ aliases: QuestAliasResolution,
-        _ game: any JournalMenuHost
-    ) -> FormID? {
-        if let stored = stored(aliasID, quest, game) {
-            return stored
-        }
-        guard let key = aliases.reference(alias: aliasID, in: quest) else { return nil }
-        return key == .player ? MenuRecordData.playerBase
-            : game.streamer.referenceEntry(key: key)?.placedActor?.base
+    /// The name of a loaded reference whose base no name lookup covers, such as a door.
+    private static func loadedName(_ key: ReferenceKey?, _ game: any JournalAliasHost) -> String? {
+        key.flatMap { game.streamer.referenceEntry(key: $0) }
+            .flatMap { game.streamer.interactionName(reference: $0.formID) }
+            .flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 

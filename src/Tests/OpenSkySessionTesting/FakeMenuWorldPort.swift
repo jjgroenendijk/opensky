@@ -54,6 +54,8 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var shoutWordSlotsResult: [ReferenceKey: [ReferenceKey?]] = [:]
     public var leveledBaseCalls: [(actor: ReferenceKey, base: FormID)] = []
     public var leveledBaseResult: FormID?
+    public var storedNPCCalls: [(actor: ReferenceKey, base: FormID)] = []
+    public var storedNPCResult: FormID?
     public var voiceTypeCalls: [FormID] = []
     public var voiceTypeResult: FormID?
     public var giftFilterCalls: [FormID] = []
@@ -224,6 +226,11 @@ nonisolated extension FakeMenuWorldPort {
     public func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID? {
         leveledBaseCalls.append((actor: actor, base: base))
         return leveledBaseResult
+    }
+
+    public func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID? {
+        storedNPCCalls.append((actor: actor, base: base))
+        return storedNPCResult
     }
 
     public func voiceType(ofBase base: FormID) -> FormID? {

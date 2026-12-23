@@ -122,6 +122,15 @@ public final class WorldItemRuntime {
         return verdict(on: entry.key, item: interaction.base).isTheft
     }
 
+    /// The temper level of an item that lies in the world; 0 for anything else.
+    func temperLevel(of interaction: PlacedInteraction) -> Int32 {
+        guard
+            interaction.action == .take,
+            let entry = references?.referenceEntry(formID: interaction.reference)
+        else { return 0 }
+        return arrivingCopies(of: interaction.base, count: 1, from: entry.key).first?.level ?? 0
+    }
+
     /// Who owns a show-owner container.
     public func shownOwner(of interaction: PlacedInteraction) -> ReferenceOwner? {
         guard

@@ -162,6 +162,9 @@ public protocol InventoryItemActionsPort {
 public protocol InventoryItemCardsPort: Sendable {
     var menuTexts: InventoryMenuTexts { get }
     func itemCard(for item: FormID) -> InventoryItemCard?
+    /// The name one copy shows: a quest alias's name, else a typed one, else the record's,
+    /// with the quality word of a tempered copy.
+    func shownName(of item: FormID, copy: ItemCopy) -> String
 }
 
 /// What condition functions read from inventories.

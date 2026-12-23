@@ -37,6 +37,8 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     /// The name the game shows for `holder`, or nil for an actor without one.
     func displayName(of holder: ActorValueHolder) -> String?
     func itemName(_ item: FormID) -> String
+    /// The name of the best copy the player carries.
+    func carriedName(_ item: FormID) -> String
 
     /// Launches a spell projectile. False when the session cannot fly one.
     @discardableResult

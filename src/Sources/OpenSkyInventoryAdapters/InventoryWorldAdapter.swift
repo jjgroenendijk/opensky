@@ -17,6 +17,7 @@ import OpenSkyMenusInterface
 import OpenSkyPerceptionInterface
 import OpenSkyPlayer
 import OpenSkyProgressionInterface
+import OpenSkyQuestsInterface
 import OpenSkyRendering
 import OpenSkyRuntimeState
 public import OpenSkyScriptingInterface
@@ -37,6 +38,7 @@ public protocol InventoryWorldHost: AnyObject, SendableMetatype {
     var menuScreens: any MenuScreensPort { get }
     var mapWorld: any MapWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
+    var messageWorld: any MessageWorldPort { get }
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
 }
@@ -121,6 +123,13 @@ extension InventoryWorldAdapter: InventoryWorld {
 
     public func questDisplayName(of interaction: PlacedInteraction) -> String? {
         interactions.questDisplayName(of: interaction)
+    }
+
+    public func questName(_ text: ItemQuestText, baseName: String) -> String? {
+        game.messageWorld.text(
+            of: QuestDisplayName(message: text.message, quest: text.quest, run: text.run),
+            baseName: baseName
+        )
     }
 
     public func pickpocketSkill(of key: ReferenceKey) -> Float? {

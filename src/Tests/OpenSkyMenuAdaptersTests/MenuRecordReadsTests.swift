@@ -7,6 +7,7 @@ import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyLaunch
 import OpenSkyMenuAdapters
 import OpenSkyMenus
@@ -152,5 +153,27 @@ struct MenuRecordReadsTests {
         let messages = MessageWorldAdapter(game: host, now: { Date() })
         let built = messages.buildMessage(.plugin(name: "base.esm", objectID: 0x50), arguments: [])
         #expect(built != nil)
+    }
+
+    @Test func aStoredAliasObjectIsNamedFromItsOwnRecord() throws {
+        let item = FormID(0x40)
+        let plugin = Fixture.tes4() + Fixture.topGroup("MISC", contents: Fixture.record(
+            "MISC", formID: item.rawValue, data: Fixture.field("EDID", Fixture.zstring("Cup"))
+                + Fixture.field("FULL", Fixture.zstring("Cup"))
+                + Fixture.field("DATA", InventoryFixture.valueWeightData(value: 1, weight: 1))
+        ))
+        let inventory = FakeInventoryRuntimePort()
+        inventory.baselinesValue = try InventoryBaselineResolver.build(
+            from: ESMFile(data: plugin)
+        )
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory = inventory
+        host.fakeInventory.runtime = runtime
+        host.fakeMapWorld.textValueKindResult = "Cup"
+        #expect(menus().name(of: item) == "Cup")
+        host.fakeMapWorld.textValueKindResult = nil
+        #expect(menus().name(of: FormID(0x41)) == nil)
+        host.menuRecords = records
+        #expect(menus().storedNPC(of: Self.actor, base: item) == item)
     }
 }

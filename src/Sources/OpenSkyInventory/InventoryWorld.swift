@@ -76,6 +76,8 @@ public protocol InventoryWorld: AnyObject {
     func shownOwner(of interaction: PlacedInteraction) -> String?
     /// The name a quest alias gave the target, or nil to show its own name.
     func questDisplayName(of interaction: PlacedInteraction) -> String?
+    /// The name an alias gave a carried copy, over the item's own name.
+    func questName(_ text: ItemQuestText, baseName: String) -> String?
     /// Bases of the items a running quest holds in a Quest Object alias. A quest that holds
     /// `target` in such an alias is left out.
     func questItemBases(exceptOfQuestsHolding target: ReferenceKey?) -> Set<FormID>
@@ -124,8 +126,6 @@ extension InventoryWorld {
     }
 
     public func revealPlayer(to _: ReferenceKey) {}
-
-    public func noteItemSold(_: FormID) {}
 
     public func applyPlacedPoison(_: FormID, on _: ReferenceKey) -> Bool {
         false
