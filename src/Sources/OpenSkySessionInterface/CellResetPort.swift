@@ -1,6 +1,6 @@
-public import OpenSkyGameData
+public import OpenSkyFormatsESM
 
 /// What the world adapters use of `CellResetCoordinator`.
 public protocol CellResetPort: AnyObject {
-    func flagForReset(_ location: CellSceneLocation)
+    func flagForReset(_ cell: FormID)
 }

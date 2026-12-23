@@ -24,6 +24,18 @@ struct CellResetSaveTests {
         )
     }
 
+    /// The two hours are cut to whole hours before the compare.
+    @Test func aDeadActorIsDueAfterMoreThanTheSetWholeHours() {
+        let settings = CellResetSettings.vanilla
+        #expect(!settings.isRespawnDue(departedAt: 100.9, now: 340.99, cleared: false))
+        #expect(settings.isRespawnDue(departedAt: 100.9, now: 341, cleared: false))
+        #expect(!settings.isRespawnDue(departedAt: 100.9, now: 341, cleared: true))
+        #expect(settings.isRespawnDue(departedAt: 100.9, now: 821, cleared: true))
+        #expect(!settings.isRespawnDue(departedAt: 500, now: 100, cleared: false))
+        #expect(settings.isRespawnDue(departedAt: nil, now: 1, cleared: true))
+        #expect(!settings.isRespawnDue(departedAt: -.infinity, now: 1, cleared: false))
+    }
+
     @Test func departuresSurviveAnEncodeAndDecode() throws {
         let original = snapshot(ledger)
         let data = OpenSkySaveFixture.encode(original)

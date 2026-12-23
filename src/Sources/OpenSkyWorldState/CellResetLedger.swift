@@ -5,7 +5,8 @@ public import OpenSkyGameData
 
 /// Kept on the player: the game hour of the last departure from each cell.
 nonisolated public struct CellResetLedger: WorldStateComponent, Hashable, Sendable {
-    /// `GameClock.totalGameSeconds` / 3600 at the moment the cell stopped being resident.
+    /// `GameClock.totalGameSeconds` / 3600 at the moment the cell stopped being resident. The
+    /// key holds the FormID of the CELL record, of an exterior one too: `interior(cell)`.
     public var departures: [CellSceneLocation: Double]
 
     public static var componentKind: WorldStateComponentKind {
@@ -36,6 +37,15 @@ nonisolated public struct CellResetSettings: Equatable, Sendable {
         store.read("iHoursToRespawnCell", into: &settings, \.hours)
         store.read("iHoursToRespawnCellCleared", into: &settings, \.clearedHours)
         return settings
+    }
+
+    /// A dead actor outside the loaded area comes back after more than the set whole game
+    /// hours; at once when no hour is known. See docs/skyrim/actors/timed-respawn.md#the-time.
+    public func isRespawnDue(departedAt departure: Double?, now: Double, cleared: Bool) -> Bool {
+        guard let departure else { return true }
+        guard departure.isFinite, now.isFinite else { return false }
+        let hours = now.rounded(.down) - departure.rounded(.down)
+        return hours > Double(cleared ? clearedHours : self.hours)
     }
 
     /// A cell resets when the player comes back after more than the set game hours. A

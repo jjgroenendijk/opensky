@@ -3,6 +3,7 @@
 
 import OpenSkyActorsInterface
 public import OpenSkyCells
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
@@ -53,6 +54,8 @@ public final class CellResetCoordinator {
     public let clock: () -> GameClock?
     public private(set) var lastReset: CellResetRecord?
     private var resurrected: [ResurrectedActor] = []
+    /// The ledger entry of each attached cell.
+    private var entries: [CellSceneLocation: CellSceneLocation] = [:]
 
     public init(
         store: WorldStateStore, settings: CellResetSettings = .vanilla,
@@ -76,30 +79,38 @@ public final class CellResetCoordinator {
     /// A departure this far back marks a cell a script flagged for reset.
     static let forcedDeparture = -Double.infinity
 
+    /// The entry of a cell is its record: cells of two worldspaces share grid coordinates.
+    private static func entry(of scene: CellScene, at location: CellSceneLocation)
+        -> CellSceneLocation
+    {
+        scene.referenceCell.map { .interior($0.cell) } ?? location
+    }
+
     /// Papyrus `Cell.Reset`: the cell resets on its next load, even in a zone that never
     /// resets (<https://ck.uesp.net/wiki/Reset_-_Cell>).
-    public func flagForReset(_ location: CellSceneLocation) {
+    public func flagForReset(_ cell: FormID) {
         var ledger = ledger
-        ledger.departures[location] = Self.forcedDeparture
+        ledger.departures[.interior(cell)] = Self.forcedDeparture
         store.set(ledger, for: .player)
     }
 
     public func cellDetached(_ location: CellSceneLocation) {
-        guard let now, ledger.departures[location] != Self.forcedDeparture else { return }
+        let entry = entries.removeValue(forKey: location) ?? location
+        guard let now, ledger.departures[entry] != Self.forcedDeparture else { return }
         var ledger = ledger
-        ledger.departures[location] = now
+        ledger.departures[entry] = now
         store.set(ledger, for: .player)
     }
 
     /// Resets `scene` when it is due and returns the references it reset.
     @discardableResult
     public func cellAttached(_ scene: CellScene) -> [ReferenceKey] {
-        guard
-            let location = scene.location, let now,
-            let departure = ledger.departures[location]
-        else { return [] }
+        guard let location = scene.location else { return [] }
+        let entry = Self.entry(of: scene, at: location)
+        entries[location] = entry
+        guard let now, let departure = ledger.departures[entry] else { return [] }
         var ledger = ledger
-        ledger.departures[location] = nil
+        ledger.departures[entry] = nil
         store.set(ledger, for: .player)
         let forced = departure == Self.forcedDeparture
         guard
