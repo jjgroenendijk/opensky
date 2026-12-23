@@ -39,7 +39,6 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// of the paired clip.
     func stepWeaponDraws(world: any CombatLoopWorld) {
         let byPackage = world.combatPackageWeaponDrawnActors()
-        let awayByPackage = world.combatPackageWeaponsAwayActors()
         let followers = followersMatchingPlayer(world: world)
         let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
             .union(followers)
@@ -55,15 +54,14 @@ extension CombatLoopRuntime.WeaponReadiness {
             let swapping = owner.weaponChoices[key]?.pending != nil && !world
                 .combatIsInKillMove(key)
             let fighting = owner.activity(of: key) != .notFighting
-            // A weapons-unequipped package keeps it away, unless a fight it does not ignore
-            // draws it.
-            let keptAway = awayByPackage.contains(key)
-                && (!fighting || world.combatIgnoredByPackage(key))
             let wantsDrawn = !swapping && (world.combatIsInKillMove(key)
-                || !keptAway && (fighting || byPackage.contains(key) || followers.contains(key)))
+                || fighting || byPackage.contains(key) || followers.contains(key))
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
-            if wantsDrawn, !fighting, before == .sheathed, followers.contains(key) {
+            // In furniture the weapon stays as it is
+            // (docs/skyrim/formats/packages.md#weapon-flags).
+            guard !before.isSettled || !world.combatUsesFurniture(key) else { continue }
+            if wantsDrawn, !fighting, before == .sheathed {
                 equipBestWeapon(of: key, world: world)
             }
             draw.advance(

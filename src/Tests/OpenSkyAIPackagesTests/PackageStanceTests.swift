@@ -53,28 +53,33 @@ struct PackageStanceTests {
         #expect(coordinator.sneakingActors == [Self.actor])
     }
 
-    @Test func weaponDrawnHoldsTheWeaponOutExceptInASeat() throws {
+    @Test func weaponDrawnHoldsTheWeaponOut() throws {
         let (coordinator, world) = try Self.coordinator(flags: [.weaponDrawn])
         coordinator.advance()
         #expect(coordinator.weaponDrawnActors() == [Self.actor])
-        world.occupiedSeat = PackageSeat(
-            furniture: .generated(9), index: 0,
-            seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
-        )
-        #expect(coordinator.weaponDrawnActors().isEmpty)
-        let (plain, _) = try Self.coordinator(flags: [])
-        plain.advance()
-        #expect(plain.weaponDrawnActors().isEmpty)
-    }
-
-    @Test func weaponsUnequippedPutsTheWeaponAway() throws {
-        let (coordinator, world) = try Self.coordinator(flags: [.weaponsUnequipped])
-        coordinator.advance()
-        #expect(coordinator.weaponsUnequippedActors() == [Self.actor])
         let (plain, plainWorld) = try Self.coordinator(flags: [])
         plain.advance()
-        #expect(plain.weaponsUnequippedActors().isEmpty)
+        #expect(plain.weaponDrawnActors().isEmpty)
         withExtendedLifetime((world, plainWorld)) {}
+    }
+
+    /// Weapons unequipped empties the hands once as the Travel step ends, and the actor gets
+    /// its weapon back when the package no longer runs.
+    @Test func weaponsUnequippedEmptiesTheHandsAfterATravel() throws {
+        let (coordinator, world) = try Self.coordinator(
+            flags: [.weaponsUnequipped], travels: true
+        )
+        coordinator.advance()
+        #expect(world.actions.isEmpty)
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.advance(by: 0.1)
+        coordinator.advance(by: 0.1)
+        #expect(world.actions == [.emptyHands])
+        coordinator.runtime?.unregister(actor: Self.actor)
+        coordinator.applyStances()
+        #expect(world.actions == [.emptyHands, .equipBestWeapon])
+        coordinator.applyStances()
+        #expect(world.actions.count == 2)
     }
 
     /// Near the player the flags end nothing. When the player went away and comes back, the
@@ -127,10 +132,14 @@ struct PackageStanceTests {
     }
 
     private static func coordinator(
-        flags: Package.GeneralFlags
+        flags: Package.GeneralFlags, travels: Bool = false
     ) throws -> (PackageCoordinator, FakePackageWorld) {
         let packages = try [PackageRuntimeFixture.package(
-            id: 0x120, editorID: "Stand", procedureNames: ["Wait"], flags: flags
+            id: 0x120, editorID: "Stand", procedureNames: [travels ? "Travel" : "Wait"],
+            dataInputs: travels ? [Package.DataInput(index: 0, type: "PLDT", value: .location(
+                Package.Location(rawKind: 0, value: 0x700, radius: 0)
+            ))] : [],
+            flags: flags
         )]
         let actors: [UInt32: ActorBase] = try [
             0x620: PackageRuntimeFixture.actorBase(id: 0x620, packages: [0x120])

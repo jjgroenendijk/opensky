@@ -198,10 +198,6 @@ extension CombatCastingChain: StillCombatWorld {
         []
     }
 
-    public func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        []
-    }
-
     public func combatIsInKillMove(_: ReferenceKey) -> Bool {
         false
     }

@@ -43,6 +43,9 @@ nonisolated extension PackageTreeRunner {
     mutating func retire(_ node: Int) {
         guard let leaf = running.removeValue(forKey: node) else { return }
         lastFinished = leaf.machine
+        if leaf.machine.kind == .travel, leaf.machine.state == .complete {
+            travelsEnded += 1
+        }
         lacksPlace = lacksPlace || leaf.machine.place.isLost
         finishedSeats[node] = leaf.machine.sandbox.seat ?? leaf.setup.seat
         if mover == node {

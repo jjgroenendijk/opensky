@@ -27,6 +27,11 @@ nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterab
     case drawn
     case sheathing
 
+    /// False while a draw or a sheathe goes on.
+    public var isSettled: Bool {
+        self == .sheathed || self == .drawn
+    }
+
     /// Whether the attachment rides the hand node in this state.
     public var isWeaponInHand: Bool {
         self == .drawn || self == .sheathing

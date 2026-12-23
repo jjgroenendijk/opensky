@@ -106,6 +106,20 @@ struct AIActsSensesTests {
         #expect(host.fakeStreamer.actors.stopActorCalls == [Self.actor])
     }
 
+    /// Both weapons and the shield leave the hands; with no fight loop no best weapon is given.
+    @Test func emptyHandsTakesOffTheWeaponsAndTheShield() {
+        let items = FakeInventoryScriptItemsPort()
+        items.scriptEquippedWeaponResult = .some(.some(FormID(0x10)))
+        items.scriptEquippedShieldResult = .some(.some(FormID(0x11)))
+        items.scriptUnequipItemResult = .success(true)
+        host.fakeInventory.scriptItems = items
+        #expect(adapter.worlds.packageAction(.emptyHands, actor: Self.actor) == .done)
+        #expect(items.scriptUnequipItemCalls.map(\.item) == [
+            FormID(0x10), FormID(0x10), FormID(0x11)
+        ])
+        #expect(adapter.worlds.packageAction(.equipBestWeapon, actor: Self.actor) == .failed)
+    }
+
     /// The player leads the targets, then each living NPC another NPC watches.
     @Test func anNPCFoeIsAPerceptionTargetAfterThePlayer() {
         let loop = FakeCombatLoopRuntimePort()

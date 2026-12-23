@@ -84,13 +84,14 @@ nonisolated public struct Package: Equatable, Sendable {
             flags.contains(.alwaysSneak)
         }
 
-        /// Each package update draws the actor's weapon (docs/skyrim/formats/packages.md#flags).
+        /// Each High update draws the actor's weapon
+        /// (docs/skyrim/formats/packages.md#weapon-flags).
         public var holdsWeaponDrawn: Bool {
             flags.contains(.weaponDrawn)
         }
 
-        /// The actor sheathes its weapon while the package runs
-        /// (docs/skyrim/formats/packages.md#flags).
+        /// The end of each Travel step empties the actor's hands
+        /// (docs/skyrim/formats/packages.md#weapon-flags).
         public var putsWeaponAway: Bool {
             flags.contains(.weaponsUnequipped)
         }

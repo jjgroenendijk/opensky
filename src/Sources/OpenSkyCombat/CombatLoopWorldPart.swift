@@ -367,10 +367,6 @@ extension CombatLoopWorldPart {
         WorldReads(owner: self).combatPackageWeaponDrawnActors()
     }
 
-    func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        SharedCalls(owner: self).packageWeaponsAwayActors()
-    }
-
     func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
         WorldReads(owner: self).combatGraphIsEquipping(actor)
     }
@@ -414,10 +410,6 @@ extension CombatLoopWorldPart {
         ) -> Bool {
             owner.shared.damage
                 .startCombatKillMove(by: actor, on: target, damage: damage, action: action)
-        }
-
-        func packageWeaponsAwayActors() -> Set<ReferenceKey> {
-            owner.shared.world.movement.packageWeaponsAwayActors()
         }
 
         var armourFactors: (scaling: Float, base: Float) {

@@ -248,20 +248,43 @@ struct CombatLoopWeaponDrawTests {
         #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
     }
 
-    /// A weapons-unequipped package sheathes a drawn weapon while the fight is ignored, and a
-    /// fight it does not ignore draws the weapon again (docs/skyrim/formats/packages.md#flags).
-    @Test func aWeaponsUnequippedPackagePutsTheWeaponAway() {
+    /// An actor in furniture neither draws nor sheathes: it keeps the weapon as it is.
+    @Test func anActorThatSitsKeepsADrawnWeaponOut() {
         let (runtime, world) = Fixture.session()
-        Fixture.engage(runtime, world)
+        world.packageWeaponDrawn = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        world.furnitureUsers = [Fixture.opponent]
+        world.packageWeaponDrawn = []
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
-        world.packageWeaponsAway = [Fixture.opponent]
-        world.ignoringCombat = [Fixture.opponent]
+        world.furnitureUsers = []
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
-        world.ignoringCombat = []
+    }
+
+    /// Before a draw for its package an actor with empty hands takes its best weapon. Its
+    /// package can also give the weapon back while it holds a worse one.
+    @Test func aPackagePutsTheBestWeaponInTheHand() {
+        let sword = MeleeWeaponProfile(damage: 20, reach: 1, handType: .sword)
+        let dagger = MeleeWeaponProfile(damage: 4, reach: 1)
+        func carried(holdsDagger: Bool) -> [CombatCarriedWeapon] {
+            [
+                CombatCarriedWeapon(
+                    item: FormID(1), profile: dagger, flags: [], isEquipped: holdsDagger, value: 1
+                ),
+                CombatCarriedWeapon(
+                    item: FormID(2), profile: sword, flags: [], isEquipped: false, value: 50
+                )
+            ]
+        }
+        let (runtime, world) = Fixture.session()
+        world.carriedWeapons[Fixture.opponent] = carried(holdsDagger: false)
+        world.packageWeaponDrawn = [Fixture.opponent]
         Fixture.run(runtime, seconds: 1)
-        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+        #expect(world.carriedWeapons[Fixture.opponent]?.last?.isEquipped == true)
+        world.carriedWeapons[Fixture.opponent] = carried(holdsDagger: true)
+        runtime.equipBestWeapon(of: Fixture.opponent)
+        #expect(world.carriedWeapons[Fixture.opponent]?.last?.isEquipped == true)
     }
 
     /// Steps for at most two seconds while the opponent's weapon stays `state`.
