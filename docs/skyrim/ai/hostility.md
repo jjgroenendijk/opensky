@@ -103,6 +103,17 @@ In the game, hostility by aggression has more cases than this table:
   Friend. That exception does not hold when the target is Frenzied. The rule does not hold while
   the target flees. It does not apply to the player, who uses the "angry with the player" mark.
 
+Hostility alone does not always start a fight on sight:
+
+- A teammate of the player does not attack a foe on sight. It waits, as in
+  [followers](../combat/groups.md#followers).
+- Nobody attacks a teammate on sight that is 4,000 units or more from the player.
+
+There is no stored mark "hostile to this one actor" between two NPCs. Example: an NPC hits a neutral
+NPC, and they fight. After the fight they are not hostile the next time they meet. Only a change of
+Aggression, faction, or rank changes that. The player is different: the "angry with the player" mark
+and the crime marks are stored.
+
 An aggression value the spec does not name attacks nobody. An actor with no readable `AIDT` is
 unaggressive. Guessing upward, into a drawn weapon, is the harmful direction.
 
