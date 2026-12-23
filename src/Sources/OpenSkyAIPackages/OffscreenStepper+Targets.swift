@@ -62,7 +62,10 @@ extension OffscreenStepper {
                 let count = finds.indices.contains(machine.targetIndex)
                     ? finds[machine.targetIndex].count : 1
                 machine.activations += min(machine.activationsLeft, count)
-            } else if let target = world.offscreenTarget(key), !target.isGone {
+            } else if
+                let target = world.offscreenTarget(key), !target.isGone,
+                !hasNoRoute(to: target.place)
+            {
                 let extra = world.packageExtraReach(of: key)
                 guard isInReach(target.place, extra: extra) else {
                     go(
@@ -81,6 +84,13 @@ extension OffscreenStepper {
             machine.targetIndex += 1
         }
         return .failure
+    }
+
+    /// The last walk to `place` could not start, so its target is passed over.
+    private mutating func hasNoRoute(to place: OffscreenPlace) -> Bool {
+        guard let walk, walk.path == .noRoute, walk.leads(to: place) else { return false }
+        self.walk = nil
+        return true
     }
 
     private enum Use {

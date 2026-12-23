@@ -122,6 +122,26 @@ struct OffscreenTargetStepTests {
         #expect(bench.world.actions == [.activate(Bench.thing)])
     }
 
+    /// No path leads to the first thing, so the actor goes to the next one, and then fails.
+    @Test func aWalkThatCannotStartTakesTheNextTarget() {
+        var bench = Bench(
+            .acquire, [Bench.target(0x701)], place: Bench.outside(900, near: .other)
+        )
+        bench.world.offscreenTargets[Bench.other] = OffscreenTarget(
+            place: Bench.outside(-900, near: .other)
+        )
+        bench.world.hasOffscreenRoute = false
+        bench.objectLists = [0: [
+            PackageFind(reference: Bench.thing), PackageFind(reference: Bench.other)
+        ]]
+        bench.start()
+        #expect(bench.update() == nil)
+        #expect(bench.walk?.goal.point.x == 900)
+        #expect(bench.update() == nil)
+        #expect(bench.walk?.goal.point.x == -900)
+        #expect(bench.update() == .failure)
+    }
+
     @Test func aFindKnowsOnlyItsNamedReference() {
         var named = Bench(.find, [nil, Bench.target(0x701)], place: Bench.outside(0, near: .other))
         named.start()
