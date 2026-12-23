@@ -78,6 +78,12 @@ stateDiagram-v2
   It says no line. With two or more followers of the same target, a follower stands no nearer than
   the distance of the follower before it, plus the radius of both followers, plus
   `fFollowSpaceBetweenFollowers`. The size of the target is not used.
+- The walk follows the rules of Follow, with one more condition: the target is out of view. At each
+  update the actor asks for a new path when no path runs, no request waits for an answer, and it is
+  too far away or still moves at 5 units a second or more. The target does not have to move.
+- A failed path does not end the pursuit. The actor asks again at the next update, with no wait.
+  Some Follow packages give up after 30 s far from the target; the pursuit does not. The rule for
+  [three failures at one place](failed-paths.md#counting-failures) most likely holds here too.
 - The pursuit succeeds when the target is out of view, and is in the end pursuit area or outside the
   observation area. It fails when the target is dead, disabled, or deleted. The normal package then
   goes on, and a new pursuit can start at once.
