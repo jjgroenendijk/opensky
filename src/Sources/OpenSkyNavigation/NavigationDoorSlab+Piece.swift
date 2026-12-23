@@ -29,12 +29,13 @@ nonisolated extension NavigationDoorSlab {
     static let borderPush: Float = 30
     static let cellSize: Float = 4096
 
-    init(_ obstacle: NavigationDoorObstacle, isExterior: Bool) {
+    /// A door's body takes no size test.
+    init(doorPiece piece: NavigationObstaclePiece, isExterior: Bool) {
         self.init(
             corners: Self.corners(
-                from: obstacle.minimum, to: obstacle.maximum, turnedBy: obstacle.transform
+                from: piece.bounds.min, to: piece.bounds.max, turnedBy: piece.transform
             ),
-            transform: obstacle.transform, isExterior: isExterior
+            transform: piece.transform, isExterior: isExterior
         )
     }
 

@@ -20,6 +20,10 @@ extension PackageCoordinator {
     }
 
     /// The running slowdown floor for a follower's walk, or nil for an actor with no pace.
+    public func followsPlayer(_ actor: ReferenceKey) -> Bool {
+        executions[actor]?.follows(.player) == true
+    }
+
     public func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings? {
         movement.paces[actor] == nil ? nil : settings.follow
     }

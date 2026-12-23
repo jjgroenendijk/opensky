@@ -52,6 +52,8 @@ nonisolated public struct ModelBase: Sendable {
     public let isAutomaticDoor: Bool
     /// DOOR FNAM bit 3: a quest route through the door costs `fMinimalUsePathingCost` more.
     public var isMinimalUseDoor = false
+    /// DOOR FNAM bit 4: a sliding door does not cut the navmesh.
+    public var isSlidingDoor = false
     /// DOOR FNAM bit 5, Do Not Open in Combat Search: a path in combat does not use the door.
     public var isClosedInCombat = false
     /// MODL — mesh path relative to Data/ (e.g. "meshes\\trees\\treepineforest01.nif").
@@ -146,6 +148,7 @@ nonisolated public struct ModelBase: Sendable {
         // xEdit dev-4.1.6: DOOR FNAM bit 1 is Automatic.
         isAutomaticDoor = record.type == "DOOR" && fields.doorFlags & 0x02 != 0
         isMinimalUseDoor = record.type == "DOOR" && fields.doorFlags & 0x08 != 0
+        isSlidingDoor = record.type == "DOOR" && fields.doorFlags & 0x10 != 0
         isClosedInCombat = record.type == "DOOR" && fields.doorFlags & 0x20 != 0
         modelPath = details.model?.path
         femaleModelPath = details.femaleModel?.path

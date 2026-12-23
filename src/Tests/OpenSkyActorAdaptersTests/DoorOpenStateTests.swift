@@ -2,13 +2,16 @@
 // unload store. See docs/skyrim/world/doors.md.
 
 @testable import OpenSkyActorAdapters
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
+import simd
 import Testing
 
 @MainActor
@@ -88,5 +91,43 @@ struct DoorOpenStateTests {
         let stored = host.fakeWorldState.setCalls
             .compactMap { ($0.component as? ReferenceActivationState)?.isOpen }
         #expect(stored == [true, false])
+    }
+
+    /// A door without an animation has only its stored state. Doors that are not closed cut
+    /// the navmesh, in the order of their FormIDs.
+    @Test func theDoorsThatAreNotClosedCutTheNavmesh() throws {
+        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
+        let entry = try RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x10), isPersistent: false,
+            record: .actor(placedActor())
+        )
+        let pieces = { (door: UInt32) in
+            [NavigationObstaclePiece(
+                reference: FormID(door), bounds: ModelBounds(min: .zero, max: .one),
+                transform: matrix_identity_float4x4
+            )]
+        }
+        host.fakeStreamer.navigationDoorPieces = [
+            FormID(0x11): pieces(0x11), FormID(0x10): pieces(0x10)
+        ]
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        var state = ReferenceState(baseline: entry)
+        host.fakeWorldState.resolvedStateResult = state
+        #expect(objects.openState(of: FormID(0x10)) == 3)
+        objects.flagOpenDoors()
+        #expect(host.fakeStreamer.navigationDoorObstacles.isEmpty)
+
+        state.activation.isOpen = true
+        host.fakeWorldState.resolvedStateResult = state
+        #expect(objects.openState(of: FormID(0x10)) == 1)
+        objects.flagOpenDoors()
+        let open = host.fakeStreamer.navigationDoorObstacles
+        #expect(open.map(\.door) == [FormID(0x10), FormID(0x11)])
+        #expect(open.first?.pieces == pieces(0x10))
+        #expect(open.first?.isMinimalUse == false)
+
+        host.fakeSequenceDoors.openStateCodeResult = 3
+        objects.flagOpenDoors()
+        #expect(host.fakeStreamer.navigationDoorObstacles.isEmpty, "the animation decides")
     }
 }

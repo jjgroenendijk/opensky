@@ -58,6 +58,11 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                 Array(fixed), placement: placement, modelKey: modelKey
             )
         }
+        if placement.isCuttingDoor {
+            accumulator.doorPieces += obstaclePieces(
+                Array(model.bodies.enumerated()), placement: placement, modelKey: modelKey
+            )
+        }
         if !placement.isAttached {
             let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
             accumulator.fixedBodyBounds = boxes.reduce(accumulator.fixedBodyBounds) { whole, box in

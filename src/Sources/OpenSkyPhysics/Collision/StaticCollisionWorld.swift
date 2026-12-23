@@ -100,6 +100,8 @@ nonisolated public struct StaticCollisionSet: Sendable {
     public var buildDurationMS: Double
     /// The bodies of the cell's obstacle references that cut the navmesh.
     public var navigationObstacles: [NavigationObstaclePiece] = []
+    /// The bodies of the cell's doors that cut the navmesh while the door is not closed.
+    public var doorPieces: [NavigationObstaclePiece] = []
     /// The box around every body the game fixes in place, solid or not, which the local map
     /// measures. A door's fixed part counts, though its shapes are kept apart.
     public var fixedBodyBounds: ModelBounds?
@@ -134,6 +136,7 @@ nonisolated public struct StaticCollisionSet: Sendable {
             buildDurationMS: buildDurationMS
         )
         set.navigationObstacles = navigationObstacles
+        set.doorPieces = doorPieces
         set.fixedBodyBounds = fixedBodyBounds
         return set
     }

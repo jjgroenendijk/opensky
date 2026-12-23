@@ -55,6 +55,9 @@ public protocol CrimePort: CrimeArrestSession {
 
     func isGuard(_ key: ReferenceKey) -> Bool
 
+    /// Whether `key` is a guard on the alarm package.
+    func answersAlarmAsGuard(_ key: ReferenceKey) -> Bool
+
     func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool
 }
 

@@ -53,6 +53,8 @@ public final class CellStreamerEvents {
     public var isLoadDoorMoving: ((FormID) -> Bool)?
     /// Whether a load door stands open, so that using it only closes it.
     public var isLoadDoorOpen: ((FormID) -> Bool)?
+    /// The `GetOpenState` code of a door: 1 open, 2 opening, 3 closed, 4 closing.
+    public var doorOpenState: ((FormID) -> Int32?)?
     /// A cell joined the live world. Emitted in CellStreamerPapyrus.
     public let onCellAttached = FrameSchedule<CellAttachStep, CellAttachment>()
     /// A cell left the live world: unloaded off the grid, dropped by a

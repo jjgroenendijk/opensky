@@ -15,10 +15,25 @@ import OpenSkyWorldState
 extension AINPCMovementSteps {
     enum DoorChecks {
         static func register(on streamer: any NPCMovementHooks, hosts: any AIWorldHosts) {
-            streamer.npcRefusedDoors = { [weak hosts] actor, doors in
-                guard let hosts else { return [] }
-                let check = Check(hosts: hosts, actor: actor)
-                return Set(doors.filter { !check.mayPass($0) })
+            streamer.npcDoorRules = { [weak hosts] actor, doors, isCombat in
+                guard let hosts else { return NavigationDoorRules() }
+                let check = Check(hosts: hosts, actor: actor, isCombat: isCombat)
+                return NavigationDoorRules(
+                    refused: Set(doors.filter { !check.mayPass($0) }),
+                    ignoresMinimalUse: check.isPlayers
+                )
+            }
+            streamer.npcUseDoor = { [weak hosts] actor, door in
+                guard let hosts, let entry = hosts.streamer.referenceEntry(formID: door)
+                else { return }
+                let base = entry.placedReference?.base
+                let door = base.flatMap { hosts.streamer.placedRecords?.doorBase($0) }
+                if let sound = door?.sounds?.activation, let placed = entry.placedReference {
+                    hosts.audio.soundDirector?.playSound(
+                        formID: sound, source: entry.key, at: placed.placement.position
+                    )
+                }
+                _ = hosts.scripts.bridge?.activate(entry.key, by: actor, togglesOpen: true)
             }
         }
     }
@@ -26,14 +41,21 @@ extension AINPCMovementSteps {
     /// One actor's check, reading its inventory and memberships only when a lock asks.
     final class Check {
         let hosts: any AIWorldHosts
-        let actor: ReferenceKey
-        let inCombat: Bool
+        /// Whose keys and factions count: the actor's, or the player's while it follows them.
+        let checked: ReferenceKey
+        let isSearching: Bool
+        let forcesLocks: Bool
         private var inventory: InventoryConditionResolution?
 
-        init(hosts: any AIWorldHosts, actor: ReferenceKey) {
+        var isPlayers: Bool {
+            checked == .player
+        }
+
+        init(hosts: any AIWorldHosts, actor: ReferenceKey, isCombat: Bool) {
             self.hosts = hosts
-            self.actor = actor
-            inCombat = hosts.combat.loop?.phase(of: actor)?.isEngaged == true
+            checked = !isCombat && hosts.packages.followsPlayer(actor) ? .player : actor
+            isSearching = isCombat && hosts.combat.loop?.phase(of: actor) == .searching
+            forcesLocks = hosts.crime.answersAlarmAsGuard(actor)
         }
 
         func mayPass(_ reference: FormID) -> Bool {
@@ -50,30 +72,33 @@ extension AINPCMovementSteps {
             facts.isInaccessible = placed?.isInaccessible == true
             facts.isClosedInCombat = door?.isClosedInCombat == true
             facts.isLocked = lock?.isLocked == true
+            facts.lockLevel = lock?.level ?? 0
             facts.key = lock?.key
             return ActorDoorRule.mayPass(
-                facts, inCombat: inCombat, owns: { self.owns(placed) }, carries: carries
+                facts, isSearching: isSearching, forcesLocks: forcesLocks,
+                owns: { self.owns(placed) }, carries: carries
             )
         }
 
         private func carries(_ key: FormID) -> Bool {
             let items = inventory ?? hosts.runtimeState.conditionContext().inventory
             inventory = items
-            return (items.count(of: key, in: actor) ?? 0) > 0
+            return (items.count(of: key, in: checked) ?? 0) > 0
         }
 
-        /// The reference's `XOWN` is the actor's base, or a faction the actor holds at
+        /// The reference's `XOWN` is the base of the checked actor, or a faction it holds at
         /// least the `XRNK` rank in.
         private func owns(_ reference: PlacedReference?) -> Bool {
             guard let owner = reference?.owner, !owner.isNull else { return false }
-            let base = hosts.streamer.residents.residentActorEntry(key: actor)?.placedActor?.base
+            let base = isPlayers ? MenuRecordData.playerBase
+                : hosts.streamer.residents.residentActorEntry(key: checked)?.placedActor?.base
             if owner == base {
                 return true
             }
             guard
                 let bridge = hosts.scripts.bridge,
                 let faction = bridge.referenceKey(forFormID: owner),
-                case let rank?? = bridge.factionRank(of: actor, in: faction)
+                case let rank?? = bridge.factionRank(of: checked, in: faction)
             else { return false }
             return Int32(rank) >= (reference?.ownerFactionRank ?? 0)
         }

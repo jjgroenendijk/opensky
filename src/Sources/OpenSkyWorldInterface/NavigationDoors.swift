@@ -2,27 +2,22 @@
 // request may not use. See docs/skyrim/ai/navigation.md#search.
 
 public import OpenSkyFormatsESM
-public import simd
+public import OpenSkyPhysics
 
 /// A door that is not a load door and is open or moving. The triangles under it make a
 /// path pay for the door, or refuse it.
 nonisolated public struct NavigationDoorObstacle: Equatable, Sendable {
     public let door: FormID
-    /// The door's box in its own frame, in game units.
-    public let minimum: SIMD3<Float>
-    public let maximum: SIMD3<Float>
-    /// From the door's frame to the world.
-    public let transform: simd_float4x4
+    /// The door's collision bodies, each cut on its own.
+    public let pieces: [NavigationObstaclePiece]
     /// `DOOR` `FNAM` `0x08`: crossing it costs `fMinimalUsePathingCost`.
     public let isMinimalUse: Bool
 
     public init(
-        door: FormID, bounds: ObjectBounds, transform: simd_float4x4, isMinimalUse: Bool
+        door: FormID, pieces: [NavigationObstaclePiece], isMinimalUse: Bool
     ) {
         self.door = door
-        minimum = SIMD3<Float>(bounds.minimum)
-        maximum = SIMD3<Float>(bounds.maximum)
-        self.transform = transform
+        self.pieces = pieces
         self.isMinimalUse = isMinimalUse
     }
 }

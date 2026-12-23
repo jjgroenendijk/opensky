@@ -53,6 +53,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var assistStandingResult: CrimeAssistStanding?
     public var isGuardCalls: [ReferenceKey] = []
     public var isGuardResult = false
+    public var answersAlarmAsGuardCalls: [ReferenceKey] = []
+    public var answersAlarmAsGuardResult = false
     public var attacksPlayerOnSightForCrimesCalls: [ReferenceKey] = []
     public var attacksPlayerOnSightForCrimesResult = false
     public var canPayCrimeGoldCalls: [ReferenceKey] = []
@@ -209,6 +211,11 @@ nonisolated extension FakeCrimePort {
     public func isGuard(_ key: ReferenceKey) -> Bool {
         isGuardCalls.append(key)
         return isGuardResult
+    }
+
+    public func answersAlarmAsGuard(_ key: ReferenceKey) -> Bool {
+        answersAlarmAsGuardCalls.append(key)
+        return answersAlarmAsGuardResult
     }
 
     public func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {

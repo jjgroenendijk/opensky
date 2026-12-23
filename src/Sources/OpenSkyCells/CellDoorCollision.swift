@@ -131,6 +131,7 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
             buildDurationMS: set.buildDurationMS
         )
         fixed.navigationObstacles = set.navigationObstacles.filter { sources[$0.reference] == nil }
+        fixed.doorPieces = set.doorPieces
         let collisions = sources.keys.sorted { $0.rawValue < $1.rawValue }.compactMap { formID in
             sources[formID].flatMap { source -> CellDoorCollision? in
                 guard let model = attempt({ try library.model(path: source.modelPath) })

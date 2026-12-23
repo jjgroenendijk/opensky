@@ -89,11 +89,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                     counts: &counts
                 )
             {
-                Self.setDoor(
-                    doors[ref.formID],
-                    base: modelBaseIndex[ref.base.rawValue],
-                    on: &instance
-                )
+                Self.setDoor(doors[ref.formID], on: &instance)
                 instance.treeMotion = resolved.treeData.map(TreeMotion.init)
                 instances.append(instance)
             }
@@ -119,24 +115,11 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
     }
 
     nonisolated private static func setDoor(
-        _ door: CellSceneBuilder.CellAnimatedObjectBuilder.SequenceDoorBase?, base: ModelBase?,
+        _ door: CellSceneBuilder.CellAnimatedObjectBuilder.SequenceDoorBase?,
         on instance: inout ResolvedInstance
     ) {
         instance.isSequenceDoor = door != nil
         instance.sequenceDoorKind = door?.kind ?? .door
-        instance.doorObstacle = door?.kind != .door ? nil
-            : doorObstacle(of: instance, base: base)
-    }
-
-    /// What a door that is not a load door flags on the navmesh: its base's bounds.
-    nonisolated private static func doorObstacle(
-        of instance: ResolvedInstance, base: ModelBase?
-    ) -> NavigationDoorObstacle? {
-        guard let base, let bounds = base.details.bounds, !bounds.isEmpty else { return nil }
-        return NavigationDoorObstacle(
-            door: FormID(instance.formID), bounds: bounds, transform: instance.transform,
-            isMinimalUse: base.isMinimalUseDoor
-        )
     }
 
     /// The rain ripple mesh, 5 units above the water activator `ref`, unturned and unscaled
