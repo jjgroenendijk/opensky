@@ -45,13 +45,12 @@ asked for only at a heading marker, an idle marker, or the entry marker of a pie
 
 ## Dialogue mode with the player
 
-An actor has a countdown, in seconds, for being in dialogue with the player. When the actor
-starts a line to the player, or a dialogue with the player starts, the countdown is set to
-`fAIInDialogueModewithPlayerTimer` (60) if it is above 1, and raised by that value otherwise.
-It falls with real time. At 0 the actor leaves dialogue mode and goes back to its package.
-
-So an actor waits up to 60 s after its last line before it walks off. See
-[dialogue mode](../dialogue/mode.md).
+An actor has a countdown, in seconds, for being in dialogue with the player. When the actor starts a
+line to the player, or a dialogue with the player starts, the countdown is set to
+`fAIInDialogueModewithPlayerTimer` (60) if it is above 1, and raised by that value otherwise. It
+falls with real time. The actor does not wait for it: after a goodbye it goes back to its package at
+once, and after any other close of the menu it stands for about 5 s. See [dialogue
+mode](../dialogue/mode.md).
 
 ## The aim of an NPC with a bow
 
