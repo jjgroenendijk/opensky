@@ -63,6 +63,8 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case combatStyle(reference: String, style: String?)
     /// A sound event of the player at the player's feet, as `CreateDetectionEvent` makes.
     case detectionEvent(level: Float)
+    /// Changes the complex scene count of the next frame: 0 takes 1 away, another adds 1.
+    case complexScene(argument: Int)
 
     static func parse(_ name: String, _ args: AgentArguments) throws(AgentFailure) -> Self? {
         switch name {
@@ -104,6 +106,7 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             try .combatStyle(
                 reference: args.string("ref"), style: args.optionalString("style")
             )
+        case "complexscene": try .complexScene(argument: args.int("value"))
         default: nil
         }
     }

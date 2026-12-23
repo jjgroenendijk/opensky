@@ -122,6 +122,7 @@ public final class GameSession: RenderFrameDriver {
     /// The time `worldSimClock` will count for this frame, slowed as the world is. It is known
     /// before the frame steps run.
     public internal(set) var frameSeconds: Float = 0
+    public var complexScene = ComplexSceneCount()
     /// Counts only the time the world spends paused by a menu, for `WaitMenuMode`.
     public var menuTimeClock = FrameSimClock(maxDelta: FrameSimClock.simulationFrameCap)
     /// Wall-clock delta source for camera movement, paused in menu mode.

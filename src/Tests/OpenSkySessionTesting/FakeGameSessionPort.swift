@@ -35,6 +35,10 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var dialogueRestorePose: FreeFlyCamera?
     public var frameStepsValue: FrameSchedule<FrameStep, SIMD3<Float>>?
     public var frameSeconds: Float = 0
+    public var isSceneComplex = false
+    public var changeComplexSceneCalls: [Int] = []
+    public var viewHoldsCalls: [SIMD3<Float>] = []
+    public var viewHoldsResult = false
     public var freeFlyCameraValue: FreeFlyCamera?
     public var gameClockValue: GameClock?
     public var gameTimeValue: RendererGameTime?
@@ -118,6 +122,15 @@ nonisolated extension FakeGameSessionPort {
             return frameStepsValue
         }
         set { frameStepsValue = newValue }
+    }
+
+    public func changeComplexScene(_ argument: Int) {
+        changeComplexSceneCalls.append(argument)
+    }
+
+    public func viewHolds(_ point: SIMD3<Float>) -> Bool {
+        viewHoldsCalls.append(point)
+        return viewHoldsResult
     }
 
     public var freeFlyCamera: FreeFlyCamera {

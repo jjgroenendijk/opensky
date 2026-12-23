@@ -13,4 +13,12 @@ extension CellStreamer {
         }
         return all
     }
+
+    /// The loaded references of the default object "Complex Scene Object".
+    public var complexSceneObjects: Int {
+        if let interiorScene {
+            return interiorScene.summary.complexSceneObjectCount
+        }
+        return composition.cells.values.reduce(0) { $0 + $1.summary.complexSceneObjectCount }
+    }
 }

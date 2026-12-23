@@ -127,6 +127,7 @@ extension AgentFrameReadoutAdapter {
             "projectileVisuals": render.projectileVisualState(),
             "soundMix": render.soundMixState(),
             "treeWind": render.treeWindState(),
+            "complexScene": game.gameSession.map { .bool($0.isSceneComplex) } ?? .null,
             "waterFlow": render.waterFlowState(),
             "precipitation": render.precipitationState(),
             "gpuMemory": gpuMemoryState(),

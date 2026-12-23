@@ -69,6 +69,7 @@ struct AgentWorldChangeCommandTests {
         #expect(throws: (any Error).self) { try parse(["decal", "target", "--height", "-5"]) }
         #expect(try parse(["detectionevent", "50"]) == .world(.detectionEvent(level: 50)))
         #expect(throws: (any Error).self) { try parse(["detectionevent", "-1"]) }
+        #expect(try parse(["complexscene", "0"]) == .world(.complexScene(argument: 0)))
     }
 
     @Test func aCombatStyleIsSetOrRemoved() throws {
