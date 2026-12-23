@@ -127,6 +127,7 @@ struct ConditionActorSituationFunctionTests {
         ]
         for (type, kind) in kinds {
             #expect(UsedItemResolution(item: Self.subject, recordType: type)?.type == kind)
+            #expect(UsedItemResolution.kind(of: type) == kind)
         }
     }
 

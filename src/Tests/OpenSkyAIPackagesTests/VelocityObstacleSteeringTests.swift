@@ -147,4 +147,14 @@ struct VelocityObstacleSteeringTests {
         #expect(isBlocked(SIMD2(0, 100), from: SIMD2(0, 60)))
         #expect(!VelocityObstacleEdges.block([], from: .zero, velocity: SIMD2(0, 1), seconds: 1))
     }
+
+    /// A line that crosses nothing is judged by the nearest piece of the chain.
+    @Test func theNearestPieceDecidesForALineThatCrossesNothing() {
+        let bend = [[SIMD2<Float>(100, 50), SIMD2(0, 50), SIMD2(-100, 0)]]
+        func isBlocked(from point: SIMD2<Float>, _ velocity: SIMD2<Float>) -> Bool {
+            VelocityObstacleEdges.block(bend, from: point, velocity: velocity, seconds: 1)
+        }
+        #expect(!isBlocked(from: .zero, SIMD2(0, -100)))
+        #expect(isBlocked(from: SIMD2(0, 60), SIMD2(0, 100)))
+    }
 }

@@ -60,6 +60,21 @@ struct ActorGraphStartTests {
         #expect(started.world.loadedWithoutGraph.isEmpty, "the graph loaded")
     }
 
+    /// The sprint is read from the graph, so it counts once the graph shows it.
+    @Test func aGraphSprintsUntilTheGraphsAreSwitchedOff() throws {
+        let started = try Self.started(behavior: BehaviorProjectFixture.behavior)
+        let graphs = started.graphs
+        graphs.tick(deltaTime: 0)
+        #expect(!graphs.isSprinting(Self.actor))
+        graphs.setMotion(ActorGraphMotion(isMoving: true, isSprinting: true), for: Self.actor)
+        graphs.tick(deltaTime: 1.0 / 60)
+        #expect(graphs.isSprinting(Self.actor))
+        graphs.isEnabled = false
+        #expect(!graphs.isSprinting(Self.actor))
+        #expect(graphs.pose(of: Self.actor) == nil)
+        #expect(started.world.loadedWithoutGraph.isEmpty)
+    }
+
     /// Until its project is loaded, an actor's graph is only on its way.
     @Test func aGraphIsStartingWhileItsProjectLoads() throws {
         let started = try Self.started(behavior: BehaviorProjectFixture.behavior)

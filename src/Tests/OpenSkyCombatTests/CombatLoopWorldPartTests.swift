@@ -145,6 +145,7 @@ struct CombatLoopWorldPartTests {
         let coordinator = Self.coordinator(world)
         let part = coordinator.loopWorld
         #expect(!part.combatIsTeammate(Self.ally))
+        #expect(!part.combatIgnoresFriendlyHits(Self.ally))
         #expect(part.combatCrimeStanding(of: Self.foe, judgedBy: Self.ally) == .clean)
         #expect(!part.combatIsGuard(Self.ally))
         #expect(!part.combatAttacksPlayerOnSightForCrimes(Self.ally))

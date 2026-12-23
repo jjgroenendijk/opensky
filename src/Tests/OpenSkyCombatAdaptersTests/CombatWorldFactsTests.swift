@@ -11,6 +11,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyProgressionInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import Testing
@@ -72,6 +73,17 @@ struct CombatWorldFactsTests {
         host.fakeFactions.isHostileResult = true
         #expect(adapter.isHostile(Self.foe, toward: .player))
         #expect(host.fakeFactions.isHostileCalls.map(\.observer) == [Self.foe])
+    }
+
+    @Test func aScriptCanMakeAnActorIgnoreFriendlyHits() {
+        #expect(!adapter.ignoresFriendlyHits(Self.foe))
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.ignoreFriendlyHits: true]
+        )
+        host.fakeScripts.bridge = bridge
+        #expect(adapter.ignoresFriendlyHits(Self.foe))
+        #expect(!adapter.isPlayerTeammate(Self.foe))
     }
 
     @Test func theHelpFactsGoThroughTheScriptsAndTheCrimeState() {
