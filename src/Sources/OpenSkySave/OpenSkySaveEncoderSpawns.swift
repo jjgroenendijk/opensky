@@ -38,6 +38,23 @@ nonisolated enum OpenSkySaveSpawnsWriter {
         }
     }
 
+    /// The `SPLV` chunk: the leveled difficulty of each spawned actor that has one.
+    static func writeSpawnLevels(
+        _ entries: [WorldStateSnapshotEntry], into writer: inout BinaryWriter
+    ) {
+        let levels = entries.compactMap { entry in
+            entry.delta.component(ReferenceSpawnState.self)?.levelModifier.map { (entry.key, $0) }
+        }
+        guard !levels.isEmpty else { return }
+        writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.spawnLevels) { payload in
+            payload.writeUInt32(UInt32(clamping: levels.count))
+            for (key, level) in levels {
+                payload.writeKey(key)
+                payload.writeUInt32(UInt32(bitPattern: level))
+            }
+        }
+    }
+
     /// Position, rotation, scale and count. Floats go out as their IEEE bit
     /// pattern through `writeFloat32`, so the bytes are an exact function of
     /// the state rather than of a decimal conversion.

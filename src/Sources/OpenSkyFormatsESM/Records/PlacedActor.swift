@@ -53,7 +53,8 @@ nonisolated public struct PlacedActor: Sendable {
         spawnedBase base: FormID,
         placement: PlacedReference.Placement,
         scale: Float,
-        formID: FormID
+        formID: FormID,
+        levelModifier: Int32? = nil
     ) {
         self.formID = formID
         self.base = base
@@ -62,7 +63,9 @@ nonisolated public struct PlacedActor: Sendable {
         isInitiallyDisabled = false
         scriptData = ScriptData(ownerType: "ACHR")
         enableParent = nil
-        details = PlacedReferenceDetails()
+        var details = PlacedReferenceDetails()
+        details.levelModifier = levelModifier
+        self.details = details
         skipped = FieldTally()
     }
 

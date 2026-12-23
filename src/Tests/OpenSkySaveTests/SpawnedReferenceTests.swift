@@ -163,6 +163,23 @@ struct SpawnedReferenceTests {
         #expect(other.worldspace == nil)
     }
 
+    /// One spawn that rolls with a difficulty beside one that has none.
+    @MainActor
+    @Test func theDifficultyOfASpawnRoundTrips() throws {
+        let store = WorldStateStore()
+        let leveled = store.allocateGeneratedKey()
+        let plain = store.allocateGeneratedKey()
+        var spawn = Self.spawn()
+        spawn.levelModifier = 2
+        store.set(spawn, for: leveled, in: Self.cell)
+        store.set(Self.spawn(), for: plain, in: Self.cell)
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveEncoder.encode(
+            snapshot: store.snapshot(), fingerprint: [], metadata: Self.metadata()
+        ))
+        #expect(file.snapshot == store.snapshot())
+        #expect(file.snapshot[leveled]?.component(ReferenceSpawnState.self)?.levelModifier == 2)
+    }
+
     /// A save from before the worldspaces ends after its entries.
     @Test func aSpawnChunkWithoutWorldspacesStillLoads() throws {
         var payload = BinaryWriter()

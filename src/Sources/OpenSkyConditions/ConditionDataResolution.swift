@@ -15,6 +15,12 @@ nonisolated public struct ConditionDataResolution: Sendable {
     private let editorLocations: [ReferenceKey: ResolvedFormID]
     private let interiors: [ReferenceKey: Bool]
     private let cells: [ReferenceKey: ReferenceCell]
+    /// The location of the stand-in object, which a search for a location tests its
+    /// conditions on.
+    public var standInLocation: ResolvedFormID?
+
+    /// The key of the stand-in object. No spawn gets this number.
+    public static let standIn = ReferenceKey.generated(.max)
 
     public static let empty = ConditionDataResolution()
 
@@ -39,7 +45,7 @@ nonisolated public struct ConditionDataResolution: Sendable {
     }
 
     public func currentLocation(of reference: ReferenceKey) -> ResolvedFormID? {
-        currentLocations[reference]
+        reference == Self.standIn ? standInLocation : currentLocations[reference]
     }
 
     public func editorLocation(of reference: ReferenceKey) -> ResolvedFormID? {
@@ -68,11 +74,13 @@ nonisolated public struct ConditionDataResolution: Sendable {
 
     /// A copy that reads FormIDs from `plugin`.
     public func with(sourcePlugin plugin: String?) -> Self {
-        Self(
+        var copy = Self(
             keywords: keywords, formLists: formLists, locations: locations,
             sourcePlugin: plugin, currentLocations: currentLocations,
             editorLocations: editorLocations, interiors: interiors, cells: cells
         )
+        copy.standInLocation = standInLocation
+        return copy
     }
 
     /// A copy that reads FormIDs from `plugin` and puts `reference` in `location`,

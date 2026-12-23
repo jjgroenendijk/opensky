@@ -26,7 +26,7 @@ struct LocationEnableListsTests {
         parentDisabled: Bool? = nil, saved: Bool? = nil
     ) -> Bool {
         lists.isDisabled(
-            key, loadedParentIsDisabled: { _ in parentDisabled }, savedIsEnabled: { _ in saved }
+            key, parentIsDisabled: { _ in parentDisabled }, savedIsEnabled: { _ in saved }
         )
     }
 

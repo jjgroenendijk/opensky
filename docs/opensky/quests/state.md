@@ -91,17 +91,7 @@ store is restored. A later fill call in the same run answers from it without a s
 Attaching the scripts fills only a quest that runs from its Start Game Enabled flag and has no
 stored state yet; a started or saved quest keeps the fills it has.
 
-## What does not fill yet
-
-A quest started any other way than by the story manager has no event, so a From Event alias is
-counted and left empty.
-
-For a Unique Actor base the lists miss, OpenSky takes the one placed actor of that base in the
-persistent cell children of the load order. `Ralof` and `Hadvar` each have exactly one, in the
-`Tamriel` persistent cell. A base placed more than once takes its one actor that starts enabled. A
-base with no persistent actor takes its one loaded actor: `Madesi` stands at his Riften market stall
-as a temporary reference, so only the loaded cell knows him. An unimplemented fill type never fails
-a quest start.
+A fill type that OpenSky does not know never fails a quest start.
 
 OpenSky creates at: the new reference is a spawn where the anchor
 alias's reference stands, loaded or not, so the save keeps it and a cell build places it. A

@@ -1,6 +1,7 @@
 // The "Create Reference to Object" alias fill over synthetic `QuestFixture` bytes.
 
 import Foundation
+import OpenSkyConditions
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -20,7 +21,7 @@ struct QuestAliasCreateTests {
     /// A marker alias, then an alias that creates base 0x0700 at it, or in it with
     /// `inside`.
     private func runtime(_ store: WorldStateStore, inside: Bool = false) throws -> QuestRuntime {
-        let createAt: UInt32 = inside ? 0x8000 : 0
+        let createAt: UInt32 = inside ? 0x8000_0000 : 0
         let quests = try QuestFixture.store(QuestFixture.record(
             formID: 0x0100,
             fields: QuestFixture.editorID("MQ101")
@@ -33,7 +34,7 @@ struct QuestAliasCreateTests {
                 )
                 + QuestFixture.alias(
                     id: 1, name: "Headsman", fill: QuestFixture.word("ALCO", 0x0700),
-                    extras: QuestFixture.word("ALCA", createAt)
+                    extras: QuestFixture.word("ALCA", createAt) + QuestFixture.word("ALCL", 2)
                 )
         ))
         return QuestRuntime(store: store, quests: quests)
@@ -41,14 +42,15 @@ struct QuestAliasCreateTests {
 
     @Test func aCreatedReferenceFillsItsAliasAtTheAnchor() throws {
         var quests = try runtime(WorldStateStore())
-        var asked: [(FormID, ReferenceKey)] = []
-        quests.referenceCreator = { base, anchor in
-            asked.append((base, anchor))
+        var asked: [QuestAliasCreation] = []
+        quests.referenceCreator = { creation in
+            asked.append(creation)
             return .generated(7)
         }
         try quests.startQuest(quest)
-        #expect(asked.map(\.0) == [FormID(0x0700)])
-        #expect(asked.map(\.1) == [marker])
+        #expect(asked == [QuestAliasCreation(
+            aliasID: 1, base: FormID(0x0700), anchor: marker, levelModifier: 2
+        )])
         #expect(quests.aliasReference(alias: 1, in: quest) == .generated(7))
     }
 
@@ -59,11 +61,34 @@ struct QuestAliasCreateTests {
         #expect(quests.aliasReference(alias: 1, in: quest) == nil)
     }
 
-    @Test func createInIsATalliedSkip() throws {
+    @Test func createInAsksForAnItemInsideItsTarget() throws {
         let quests = try runtime(WorldStateStore(), inside: true)
         let record = try #require(quests.quests.quest(quest))
         let result = QuestAliasFiller.fill(record, resolver: quests.quests.resolver)
-        #expect(result.creations.isEmpty)
-        #expect(result.skipped.counts[.unsupportedFillType(.createReferenceToObject)] == 1)
+        #expect(result.creations.map(\.isInsideAnchor) == [true])
+        #expect(result.creations.map(\.anchor) == [marker])
+    }
+
+    /// The first result of a leveled list is created, and an empty roll fails the alias.
+    @Test(arguments: [UInt32(0x0701), nil])
+    func aLeveledObjectIsRolledDuringTheFill(rolled: UInt32?) throws {
+        var quests = try runtime(WorldStateStore())
+        var search = QuestReferenceSearch(
+            references: RuntimeReferenceIndex(entries: []), origin: nil,
+            context: ConditionContext()
+        )
+        search.rolledObject = { _ in rolled.map { FormID($0) } }
+        quests.referenceSearch = { search }
+        var asked: [FormID] = []
+        quests.referenceCreator = { creation in
+            asked.append(creation.base)
+            return .generated(7)
+        }
+        if rolled == nil {
+            #expect(throws: QuestError.self) { try quests.startQuest(quest) }
+        } else {
+            try quests.startQuest(quest)
+        }
+        #expect(asked == rolled.map { [FormID($0)] } ?? [])
     }
 }

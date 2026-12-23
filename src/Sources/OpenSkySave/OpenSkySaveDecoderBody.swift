@@ -40,6 +40,8 @@ nonisolated extension OpenSkySaveDecoder {
         var inventories: [SaveInventoryEntry] = []
         /// Absent `SPWN`: no dropped item or summon rejoins the world.
         var spawns: [SaveSpawnEntry] = []
+        /// Absent `SPLV`: every spawned actor rolls without a difficulty.
+        var spawnLevels: [ReferenceKey: Int32] = [:]
         /// Absent `QSTS`: every quest re-derives its baseline from its DNAM flags.
         var quests: [SaveQuestEntry] = []
         /// Absent `QALS`: every running quest restores with empty aliases.

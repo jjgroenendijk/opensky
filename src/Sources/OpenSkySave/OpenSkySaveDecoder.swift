@@ -149,6 +149,8 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
             body.inventories = try OpenSkySaveInventoryDecoder.decodeInventories(payload)
         case OpenSkySaveFormat.ChunkTag.spawnedReferences:
             body.spawns = try OpenSkySaveSpawnDecoder.decodeSpawns(payload)
+        case OpenSkySaveFormat.ChunkTag.spawnLevels:
+            body.spawnLevels = try OpenSkySaveSpawnDecoder.decodeLevels(payload)
         case OpenSkySaveFormat.ChunkTag.questStates:
             body.quests = try OpenSkySaveQuestDecoder.decodeQuestStates(payload)
         case OpenSkySaveFormat.ChunkTag.questAliases:
@@ -243,7 +245,9 @@ nonisolated extension OpenSkySaveDecoder.Body {
         // A repeated `RDLT` key keeps its last entry, as every merge below does.
         let deltas = OpenSkySaveDeltaMerge.sorted(OpenSkySaveDeltaMerge.index(body.entries))
         var entries = OpenSkySaveDeltaMerge.merge(body.inventories, into: deltas)
-        entries = OpenSkySaveDeltaMerge.merge(body.spawns, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(
+            OpenSkySaveSpawnDecoder.applying(body.spawnLevels, to: body.spawns), into: entries
+        )
         entries = OpenSkySaveDeltaMerge.merge(
             OpenSkySaveQuestDecoder.applying(
                 body.questStartEvents,

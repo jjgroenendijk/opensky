@@ -96,14 +96,15 @@ struct QuestLocationAliasTests {
 
         let table = try quests.aliasState(of: FormID(0x0100))
         let key = { ReferenceKey(resolved: ResolvedFormID(plugin: "Test.esm", objectID: $0)) }
-        #expect(table.reference(forAlias: 1) == key(0x700))
-        #expect(table.reference(forAlias: 2) == key(0x701))
+        // The pick is random, but the second alias never takes the first one's reference.
+        let guards = [table.reference(forAlias: 1), table.reference(forAlias: 2)]
+        #expect(Set(guards) == [key(0x700), key(0x701)])
         #expect(table.reference(forAlias: 4) == key(0x702))
     }
 
-    /// A town lists nothing of the type, so its child location fills the alias. When
-    /// no location in the tree lists a free one, the required alias refuses the start.
-    @Test func aLocationAliasReferenceSearchesChildLocations() throws {
+    /// Only the location's own lists count, so a type that a child location lists fills
+    /// nothing, and the required alias refuses the start.
+    @Test func aLocationAliasReferenceLeavesOutChildLocations() throws {
         let town = ESMFixture.record(
             "LCTN", formID: 0x0500, data: ESMFixture.field("EDID", ESMFixture.zstring("Town"))
         )
@@ -116,16 +117,15 @@ struct QuestLocationAliasTests {
         let locations = try LocationStore(plugins: [("Test.esm", ESMFile(
             data: ESMFixture.tes4() + ESMFixture.topGroup("LCTN", contents: town + inn)
         ))])
-        let start = { (extra: Data) in
+        let start = { (place: UInt32) in
             let fields = QuestFixture.editorID("TownQuest")
                 + QuestFixture.alias(
-                    id: 3, name: "Town", location: true, fill: QuestFixture.word("ALFL", 0x0500)
+                    id: 3, name: "Town", location: true, fill: QuestFixture.word("ALFL", place)
                 )
                 + QuestFixture.alias(
                     id: 1, name: "Keeper",
                     fill: QuestFixture.word("ALFA", 3) + QuestFixture.word("ALRT", 0x600)
                 )
-                + extra
             let quests = try QuestRuntime(
                 store: WorldStateStore(),
                 quests: QuestFixture.store(QuestFixture.record(formID: 0x0100, fields: fields)),
@@ -135,13 +135,9 @@ struct QuestLocationAliasTests {
             return try quests.aliasState(of: FormID(0x0100))
         }
 
-        let table = try start(Data())
+        let table = try start(0x0501)
         let keeper = ReferenceKey(resolved: ResolvedFormID(plugin: "Test.esm", objectID: 0x700))
         #expect(table.reference(forAlias: 1) == keeper)
-        let second = QuestFixture.alias(
-            id: 2, name: "Second",
-            fill: QuestFixture.word("ALFA", 3) + QuestFixture.word("ALRT", 0x600)
-        )
-        #expect(throws: QuestError.self) { try start(second) }
+        #expect(throws: QuestError.self) { try start(0x0500) }
     }
 }

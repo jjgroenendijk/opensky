@@ -131,30 +131,25 @@ struct LocationStoreTests {
         #expect(map.location(worldspace: id("Base.esm", 0x99), x: 4, y: -20) == nil)
     }
 
-    /// The town's own references first, then each generation below it, FormID order
-    /// within one, so a child's children come after every child.
+    /// The first entry in data order answers for a base, and `RCUN` takes an actor out.
     @Test
-    func specialReferencesWithChildrenWalkEachGenerationInOrder() throws {
-        let place = { (formID: UInt32, parent: UInt32?, reference: UInt32) in
+    func listedUniqueActorsKeepTheFirstEntryAndDropRemovedOnes() throws {
+        let place = { (formID: UInt32, actors: [UInt32], removed: [UInt32]) in
             var data = ESMFixture.field("EDID", ESMFixture.zstring("Place\(formID)"))
-            if let parent {
-                data += ESMFixture.field("PNAM", ESMFixture.words([parent]))
+                + ESMFixture.field("LCUN", ESMFixture.words(actors))
+            if !removed.isEmpty {
+                data += ESMFixture.field("RCUN", ESMFixture.words(removed))
             }
-            data += ESMFixture.field("LCSR", ESMFixture.words([0x600, reference, 0x3C, 0]))
             return ESMFixture.record("LCTN", formID: formID, data: data)
         }
         let store = try LocationStore(plugins: [("Test.esm", plugin(locations: [
-            place(0x503, 0x501, 0x703),
-            place(0x502, 0x500, 0x702),
-            place(0x501, 0x500, 0x701),
-            place(0x500, nil, 0x700),
-            place(0x504, nil, 0x704)
+            place(0x500, [0x50, 0x200, 0x500, 0x51, 0x201, 0x500], [0x201]),
+            place(0x501, [0x50, 0x202, 0x501], [])
         ]))])
-        let found = store.specialReferencesWithChildren(
-            ofType: ReferenceKey(resolved: id("Test.esm", 0x600)), in: id("Test.esm", 0x500)
-        )
-        let expected: [UInt32] = [0x700, 0x701, 0x702, 0x703]
-        #expect(found == expected.map { ReferenceKey(resolved: id("Test.esm", $0)) })
+        let key = { ReferenceKey(resolved: id("Test.esm", $0)) }
+        #expect(store.listedUniqueActorReferences == [key(0x50): key(0x200)])
+        #expect(store.listedUniqueActors.map(\.reference) == [key(0x200), key(0x202)])
+        #expect(store.orderedLocations == [id("Test.esm", 0x500), id("Test.esm", 0x501)])
     }
 
     private func plugin(

@@ -139,14 +139,15 @@ nonisolated extension Quest {
         public var forcedLocation: FormID? // ALFL
         public var aliasReference: Int32? // ALFA
         public var referenceType: FormID? // ALRT
-        var keyword: FormID? // KNAM
+        public var keyword: FormID? // KNAM
         public var externalQuest: FormID? // ALEQ
         public var externalAlias: Int32? // ALEA
         public var createdObject: FormID? // ALCO
-        /// ALCA: low 16 bits are the alias to create at, high bit 0x8000
-        /// switches "create at" to "create in".
+        /// ALCA: low 16 bits are the alias to create at; `createInFlag` switches
+        /// "create at" to "create in".
         public var createAt: UInt32?
-        var createLevel: UInt32? // ALCL
+        public static let createInFlag: UInt32 = 0x8000_0000
+        public var createLevel: UInt32? // ALCL
         public var nearAlias: Int32? // ALNA
         public var nearType: UInt32? // ALNT
         var fromEvent: UInt32? // ALFE

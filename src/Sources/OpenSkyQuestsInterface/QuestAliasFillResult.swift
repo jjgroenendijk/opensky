@@ -38,13 +38,22 @@ nonisolated public struct QuestAliasCreation: Equatable, Sendable {
     /// The base object, in the quest store's FormID space.
     public let base: FormID
     public let anchor: ReferenceKey
+    /// "Create in": the new item goes into the inventory of `anchor`.
+    public let isInsideAnchor: Bool
+    /// `ALCL`, the difficulty a leveled actor rolls with.
+    public let levelModifier: Int32?
     /// The new reference is disabled as soon as it exists.
     public let startsDisabled: Bool
 
-    public init(aliasID: UInt32, base: FormID, anchor: ReferenceKey, startsDisabled: Bool = false) {
+    public init(
+        aliasID: UInt32, base: FormID, anchor: ReferenceKey, isInsideAnchor: Bool = false,
+        levelModifier: Int32? = nil, startsDisabled: Bool = false
+    ) {
         self.aliasID = aliasID
         self.base = base
         self.anchor = anchor
+        self.isInsideAnchor = isInsideAnchor
+        self.levelModifier = levelModifier
         self.startsDisabled = startsDisabled
     }
 }

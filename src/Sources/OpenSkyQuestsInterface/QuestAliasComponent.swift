@@ -43,21 +43,15 @@ nonisolated public enum QuestAliasSkipKind: SkipTallyKind {
     /// A fill type OpenSky does not implement yet. Carries the type so the
     /// tally names which ones a corpus actually needs.
     case unsupportedFillType(Quest.AliasFillType)
-    /// A location alias (ALLS) whose fill type still needs condition or
-    /// alias-search machinery. Direct ALFL aliases are filled.
+    /// A location alias (ALLS) that a script fills, or that needs the loaded world.
     case locationAlias
     /// A specific-location fill was implemented, but its ALFL link did not
     /// name a loaded LCTN.
     case unresolvedLocation
     /// The fill named a reference whose FormID resolves to nothing — a null
-    /// FormID, or one no loaded plugin can own. This is the only skip that also
-    /// fails a non-optional alias.
+    /// FormID, or one no loaded plugin can own.
     case unresolvedReference
-    /// The reference is already in another alias on this quest and the alias
-    /// does not allow reuse. Counted, and deliberately not a start failure;
-    /// `QuestAliasFiller` states why.
-    case reusedInQuest
-    /// A search ran, and no reference passed the alias's match conditions.
+    /// No reference or location passed the rules of the alias's fill type.
     case noMatch
 
     public var name: String {
@@ -66,7 +60,6 @@ nonisolated public enum QuestAliasSkipKind: SkipTallyKind {
         case .locationAlias: "location alias"
         case .unresolvedLocation: "unresolved location"
         case .unresolvedReference: "unresolved reference"
-        case .reusedInQuest: "reference reused in quest"
         case .noMatch: "no match"
         }
     }

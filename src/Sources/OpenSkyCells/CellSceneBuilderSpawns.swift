@@ -85,7 +85,7 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
             guard let formID = SpawnedReferenceIdentity.formID(for: key) else { return nil }
             let actor = PlacedActor(
                 spawnedBase: spawn.base, placement: spawn.placement, scale: spawn.scale,
-                formID: formID
+                formID: formID, levelModifier: spawn.levelModifier
             )
             return CollectedActor(actor: actor, isPersistent: true, spawnKey: key)
         }

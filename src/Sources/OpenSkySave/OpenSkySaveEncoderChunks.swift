@@ -26,6 +26,7 @@ nonisolated enum OpenSkySaveActorChunks {
     ) {
         OpenSkySaveInventoryWriter.writeInventories(entries, into: &writer)
         OpenSkySaveSpawnsWriter.writeSpawnedReferences(entries, into: &writer)
+        OpenSkySaveSpawnsWriter.writeSpawnLevels(entries, into: &writer)
         OpenSkySaveQuestsWriter.writeQuestStates(entries, into: &writer)
         OpenSkySaveQuestsWriter.writeQuestAliases(entries, into: &writer)
         OpenSkySaveQuestsWriter.writeQuestLocationAliases(entries, into: &writer)

@@ -22,8 +22,21 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var persistent: RuntimeReferenceIndex?
     /// Every actor the saved state marks dead, loaded or not.
     public var savedDead: Set<ReferenceKey> = []
-    /// The NPC bases, as the plugin spells them, whose dead count is not 0.
-    public var deadBases: Set<FormID> = []
+    /// The NPC bases whose dead count is not 0.
+    public var deadBases: Set<ReferenceKey> = []
+    /// Stand-ins for the unique actors that the location lists name and no cell in memory
+    /// holds, the persistent ones left out.
+    public var listedActors: RuntimeReferenceIndex?
+    /// The base of each reference in `listedActors`.
+    public var listedActorBases: [ReferenceKey: ReferenceKey] = [:]
+    public var isDisabledOutsideMemory: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
+    /// The location of a persistent reference whose cell is not loaded.
+    public var locationOutside: @MainActor @Sendable (ReferenceKey) -> ResolvedFormID? = { _ in
+        nil
+    }
+    /// The object that a created reference gets: the first roll of a leveled item, nil for
+    /// an empty roll, or the base itself.
+    public var rolledObject: @MainActor @Sendable (FormID) -> FormID? = { $0 }
     /// The saved and plugin enable state of a reference outside the loaded area.
     public var isDisabledOutside: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     public var isDeleted: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
@@ -44,8 +57,8 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var searchedOutside: [ReferenceKey]?
     private var searched: [ReferenceKey]?
 
-    /// True for the search `outsideLoadedArea()` returns.
-    public private(set) var isOutside = false
+    /// True for the search `listedOutsideMemory()` returns.
+    private var isOutsideMemory = false
 
     public init(
         references: RuntimeReferenceIndex,
@@ -72,21 +85,46 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         outside.isDisabled = isDisabledOutside
         outside.isInSearchedCells = isInSearchedCellsOutside
         outside.persistent = nil
+        outside.listedActors = nil
         outside.searched = searchedOutside
-        outside.isOutside = true
         return outside
     }
 
-    /// Dead for an alias fill. Outside the loaded area, a reference that a location
-    /// stores also counts as dead while the dead count of its base is not 0.
+    /// The same search over the unique actors that only the location lists know, or nil
+    /// without those lists.
+    public func listedOutsideMemory() -> QuestReferenceSearch? {
+        guard let listedActors else { return nil }
+        var outside = self
+        let loaded = references
+        outside.references = listedActors
+        outside.context.references = listedActors
+        outside.isDisabled = isDisabledOutsideMemory
+        outside.isInSearchedCells = { loaded[$0] == nil }
+        outside.persistent = nil
+        outside.searched = nil
+        outside.listedActors = nil
+        outside.isOutsideMemory = true
+        return outside
+    }
+
+    /// Dead for an alias fill. A stand-in counts as dead while the dead count of its base
+    /// is not 0.
     public func countsAsDead(_ key: ReferenceKey) -> Bool {
-        if dead.contains(key) {
-            return true
+        guard isOutsideMemory else { return dead.contains(key) }
+        return listedActorBases[key].map(deadBases.contains) ?? false
+    }
+
+    /// Where a reference is: the player's own location, the one of its loaded cell, or the
+    /// one its place outside gives.
+    public func location(of key: ReferenceKey) -> ResolvedFormID? {
+        if key == .player || references[key] != nil {
+            return context.data.currentLocation(of: key)
         }
-        guard isOutside, !deadBases.isEmpty, let actor = references[key]?.placedActor else {
-            return false
-        }
-        return !actor.details.locationRefTypes.isEmpty && deadBases.contains(actor.base)
+        return MainActor.assumeIsolated { locationOutside(key) }
+    }
+
+    public func rolls(_ base: FormID) -> FormID? {
+        MainActor.assumeIsolated { rolledObject(base) }
     }
 
     /// The one loaded actor placed from `base` by the base's own plugin, or nil with
@@ -123,8 +161,11 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         if references[key] != nil {
             return (countsAsDead(key), disables(key))
         }
-        guard let outside = outsideLoadedArea() else { return (false, false) }
-        return (outside.countsAsDead(key), outside.disables(key))
+        if let outside = outsideLoadedArea(), outside.references[key] != nil {
+            return (outside.countsAsDead(key), outside.disables(key))
+        }
+        guard let listed = listedOutsideMemory() else { return (false, false) }
+        return (listed.countsAsDead(key), listed.disables(key))
     }
 
     /// The references of the cells the search walks, in key order.

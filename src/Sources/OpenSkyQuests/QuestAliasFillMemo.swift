@@ -14,6 +14,10 @@ final class QuestAliasFillMemo {
         let restoreRevision: UInt64
     }
 
+    /// The start-game pass of a new game runs now, which switches the reserved rule off
+    /// (docs/skyrim/quests/alias-fills.md#the-pass-of-a-new-game).
+    var isNewGamePass = false
+
     private var entries: [ReferenceKey: (run: Run, failure: QuestError?)] = [:]
 
     /// The result this run already has, or nil when it has none: `.success` for an empty

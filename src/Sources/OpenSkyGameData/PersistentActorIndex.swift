@@ -21,8 +21,24 @@ nonisolated public struct PersistentPlacement: Sendable {
     public let record: Record
     /// The resolved NPC base of a placed actor.
     public let actorBase: ReferenceKey?
+    /// The reference's own `XLCN` location.
+    public var location: ResolvedFormID?
     /// The worldspace whose persistent cell holds it; nil in an interior.
     public var worldspace: ResolvedFormID?
+
+    var links: [String: FormID] {
+        switch record {
+        case let .reference(reference): reference.details.links
+        case let .actor(actor): actor.details.links
+        }
+    }
+
+    public var position: SIMD3<Float> {
+        switch record {
+        case let .reference(reference): reference.placement.position
+        case let .actor(actor): actor.placement.position
+        }
+    }
 
     var startsDisabled: Bool {
         switch record {
@@ -47,6 +63,9 @@ nonisolated public enum PersistentActorIndex {
                     guard
                         var placement = placement(record, plugin: plugin.name, index: index)
                     else { return }
+                    placement.location = placement.links["XLCN"].flatMap {
+                        index.resolvedID($0, fromPlugin: plugin.name)
+                    }
                     placement.worldspace = world.flatMap {
                         index.resolvedID(FormID($0), fromPlugin: plugin.name)
                     }
