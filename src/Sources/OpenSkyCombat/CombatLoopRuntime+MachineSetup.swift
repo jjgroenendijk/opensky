@@ -13,19 +13,28 @@ extension CombatLoopRuntime {
         let owner: CombatLoopRuntime
 
         func makeMachine(for key: ReferenceKey) -> CombatBehaviorMachine {
+            CombatBehaviorMachine(
+                settings: settings(for: key), seed: CombatBehaviorSeed.seed(for: key)
+            )
+        }
+
+        /// Gives a running machine the style and shield its fighter has now.
+        func retune(_ machine: inout CombatBehaviorMachine, of key: ReferenceKey) {
+            guard machine.retuneIsDue(after: CombatLoopRuntime.fixedStepSeconds) else { return }
+            machine.settings = settings(for: key)
+        }
+
+        private func settings(for key: ReferenceKey) -> CombatBehaviorSettings {
             let tuning = owner.styleTuning(of: key)
             var tuned = owner.behaviorSettings.tuned(by: tuning)
             if owner.world?.combatWearsShield(key) == false {
                 tuned.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)
                 tuned.blockLoop?.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)
             }
-            return CombatBehaviorMachine(
-                settings: owner.combatAI.applyingFlee(
-                    to: owner.applyingGameSettings ? owner.combatAI
-                        .applyingRanges(to: tuned, tuning: tuning) : tuned,
-                    interior: owner.world?.combatInInterior ?? false
-                ),
-                seed: CombatBehaviorSeed.seed(for: key)
+            return owner.combatAI.applyingFlee(
+                to: owner.applyingGameSettings ? owner.combatAI
+                    .applyingRanges(to: tuned, tuning: tuning) : tuned,
+                interior: owner.world?.combatInInterior ?? false
             )
         }
 
@@ -35,5 +44,18 @@ extension CombatLoopRuntime {
                 let arc = owner.places[target]?.arcs[key] else { return nil }
             return arc.centre * 180 / .pi
         }
+    }
+}
+
+nonisolated extension CombatBehaviorMachine {
+    /// A changed combat style acts within this time
+    /// (docs/skyrim/formats/combat-style.md#actors).
+    static let retuneSeconds: Float = 0.25
+
+    mutating func retuneIsDue(after seconds: Float) -> Bool {
+        untilRetune -= seconds
+        guard untilRetune <= 0 else { return false }
+        untilRetune = Self.retuneSeconds
+        return true
     }
 }

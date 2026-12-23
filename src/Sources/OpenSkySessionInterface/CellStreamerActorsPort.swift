@@ -85,6 +85,8 @@ public protocol CellStreamerActorsPort {
     func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>?
     /// Where a combat path from the actor to `point` would end, or nil without one.
     func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
+    /// Whether a navmesh triangle holds the actor's place.
+    func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool
 }
 
 extension CellStreamerActorsPort {

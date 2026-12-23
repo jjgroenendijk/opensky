@@ -11,17 +11,19 @@ import simd
 nonisolated struct CombatUnreachableMark: Equatable, Sendable {
     /// A path to the target is tested this often while the mark is set.
     static let testSeconds: Float = 3
+    /// The share of its reach at which an advance, and an item the mark is held against, stand.
+    static let closeShare: Float = 0.75
 
     let target: ReferenceKey
-    /// The failed advance's inner radius plus its weapon's reach. The game adds the sizes of
-    /// both bodies here and to each reach it compares, so they are left out on both sides.
+    /// The failed advance's inner radius plus `closeShare` of its weapon's reach. The game adds
+    /// the sizes of both bodies here and to each reach it compares, so both sides leave them out.
     var distance: Float
     var untilTest: Float = testSeconds
 
     /// Whether a weapon or spell that works from `minimum` to `reach` is out of range past
     /// a mark at `distance`. One that works only at or past the mark stays in.
     static func isOutOfRange(minimum: Float = 0, reach: Float, distance: Float) -> Bool {
-        reach <= distance && minimum < distance
+        closeShare * reach <= distance && minimum < distance
     }
 
     /// One step. True when the path test is due.
@@ -52,6 +54,22 @@ extension CombatLoopRuntime {
     func unreachableDistance(of key: ReferenceKey, toward target: ReferenceKey) -> Float? {
         guard let mark = unreachables[key], mark.target == target else { return nil }
         return mark.distance
+    }
+
+    /// The mover took or refused `key`'s advance path.
+    func noteAdvance(of key: ReferenceKey, reached: Bool) {
+        behaviors[key]?.noteAdvance(reached: reached)
+    }
+
+    func asksAdvancePath(of key: ReferenceKey) -> Bool {
+        behaviors[key]?.asksAdvancePath(
+            isMarked: unreachables[key] != nil,
+            standsOnNavmesh: world?.combatStandsOnNavmesh(key) ?? true
+        ) ?? true
+    }
+
+    func skipAdvance(of key: ReferenceKey) {
+        behaviors[key]?.skipAdvance()
     }
 }
 

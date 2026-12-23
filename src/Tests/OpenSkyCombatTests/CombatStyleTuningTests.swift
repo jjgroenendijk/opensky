@@ -92,6 +92,16 @@ struct CombatStyleTuningTests {
             .attackIntervalSeconds * 0.5)
     }
 
+    @Test func aNewStyleActsInARunningFight() {
+        let (runtime, world) = CombatLoopFixture.session()
+        CombatLoopFixture.engage(runtime, world)
+        world.styles[CombatLoopFixture.opponent] = Self.tuning(offense: 1)
+        CombatLoopFixture.run(runtime, seconds: 0.3)
+        let interval = runtime.behaviors[CombatLoopFixture.opponent]?.settings
+            .attackIntervalSeconds
+        #expect(interval == runtime.behaviorSettings.attackIntervalSeconds * 0.5)
+    }
+
     @Test func anActorWithoutAShieldBlocksLessOften() {
         let (runtime, world) = CombatLoopFixture.session()
         let shielded = runtime.makeMachine(for: CombatLoopFixture.opponent).settings.blockChance

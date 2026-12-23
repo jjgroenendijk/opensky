@@ -255,7 +255,7 @@ extension CombatActorFactsAdapter {
 struct CombatStyleReader {
     let game: any CombatActorFactsHost
 
-    /// The running package's `CNAM`, else `ZNAM` after template inheritance, else the
+    /// The style set on the actor, else the running package's `CNAM`, else `ZNAM` after template inheritance, else the
     /// default object's style, read through the load-order CSTY store.
     func combatStyle(of key: ReferenceKey, packageStyle: FormID?) -> CombatStyleTuning? {
         guard
@@ -264,6 +264,12 @@ struct CombatStyleReader {
                 .resolver,
             let records = game.combatRecords?.presentationRecords
         else { return nil }
+        if
+            let set = game.worldState.component(ReferenceCombatStyle.self, for: key),
+            let style = records.combatStyles.record(set.style)
+        {
+            return CombatStyleTuning(style: style.record)
+        }
         let link: FormID? = packageStyle ?? attempt {
             try resolver.templates
                 .rolling(game.worldState.leveledRoll(

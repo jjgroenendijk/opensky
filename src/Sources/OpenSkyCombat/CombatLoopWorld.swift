@@ -214,6 +214,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>?
     /// Where a combat path from `key` to `point` would end, or nil without one.
     func combatPathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
+    /// Whether a navmesh triangle holds `key`'s place.
+    func combatStandsOnNavmesh(_ key: ReferenceKey) -> Bool
     /// The area `key`'s package keeps it in during a fight, or nil without one.
     func combatHoldPlace(of key: ReferenceKey) -> CombatHoldPlace?
     /// The walk and run speed of `key` before its reference scale, or nil when unknown.

@@ -70,7 +70,7 @@ public final class CombatLoopRuntime: CombatControlling {
 
     public private(set) var state = CombatLoopState.calm
     /// One machine per actor that is fighting or has fought, keyed by actor.
-    public private(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
+    public internal(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
     /// Hostile living actors the cap refused a machine at the last step.
     private(set) var crowdedOutCount = 0
     /// Blows the player has taken, oldest first.
@@ -300,19 +300,6 @@ public final class CombatLoopRuntime: CombatControlling {
         behaviors[key]?.refuseCloseMove()
     }
 
-    /// The mover took or refused `key`'s advance path.
-    func noteAdvance(of key: ReferenceKey, reached: Bool) {
-        behaviors[key]?.noteAdvance(reached: reached)
-    }
-
-    func asksAdvancePath(of key: ReferenceKey) -> Bool {
-        behaviors[key]?.asksAdvancePath(isMarked: unreachables[key] != nil) ?? true
-    }
-
-    func skipAdvance(of key: ReferenceKey) {
-        behaviors[key]?.skipAdvance()
-    }
-
     /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
         behaviors[key]?.cancelBash()
@@ -508,6 +495,7 @@ extension CombatLoopRuntime {
             of key: ReferenceKey, inputs: CombatBehaviorInputs
         ) -> CombatBehaviorStep {
             var machine = owner.behaviors[key] ?? owner.makeMachine(for: key)
+            CombatLoopRuntime.MachineSetup(owner: owner).retune(&machine, of: key)
             let wasEngaged = machine.isEngaged
             let step = machine.step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
             owner.behaviors[key] = machine

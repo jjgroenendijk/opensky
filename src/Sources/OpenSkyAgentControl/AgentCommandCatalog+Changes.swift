@@ -112,6 +112,14 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
+            "debug.combatstyle",
+            "Set the combat style of one actor, as the console's SetCombatStyle does.",
+            positionals: [
+                requiredText("ref", anyRefHelp),
+                optionalText("style", "The CSTY. " + formHelp + " Without it, the style goes.")
+            ]
+        ),
+        command(
             "debug.detectionevent",
             "Make a detection sound event at the player's feet.",
             positionals: [required(

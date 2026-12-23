@@ -20,4 +20,8 @@ extension FakeCombatWorld {
     public func combatPathEnd(of key: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
         pathEnds[key]
     }
+
+    public func combatStandsOnNavmesh(_ key: ReferenceKey) -> Bool {
+        !offNavmesh.contains(key)
+    }
 }

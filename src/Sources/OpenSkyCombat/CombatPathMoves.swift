@@ -40,13 +40,13 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         lastRefusal = reached ? nil : clock
     }
 
-    /// A failed path is asked again after this wait, and to a target already marked
-    /// unreachable only once an advance (docs/skyrim/ai/navigation-off-mesh.md#combat-paths).
+    /// A failed path is asked again after this wait. To a target already marked unreachable,
+    /// and by a fighter off the navmesh, only once an advance (docs/skyrim/ai/navigation-off-mesh.md#combat-paths).
     static let pathRetrySeconds: Float = 0.25
-    static let markedRetrySeconds: Float = 1
+    static let advanceSeconds: Float = 1
 
-    func asksAdvancePath(isMarked: Bool) -> Bool {
-        let wait = isMarked ? Self.markedRetrySeconds : Self.pathRetrySeconds
+    func asksAdvancePath(retriesSoon: Bool) -> Bool {
+        let wait = retriesSoon ? Self.pathRetrySeconds : Self.advanceSeconds
         return lastRefusal.map { clock - $0 >= wait } ?? true
     }
 

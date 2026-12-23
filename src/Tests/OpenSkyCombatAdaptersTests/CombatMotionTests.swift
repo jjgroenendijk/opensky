@@ -132,6 +132,8 @@ struct CombatMotionTests {
         #expect(adapter.movement.pathPoint(of: Self.foe) == point)
         #expect(adapter.movement.pathEnd(of: Self.foe, to: point) == nil)
         #expect(actors.npcCombatPathEndCalls.map(\.actor) == [Self.foe])
+        actors.npcStandsOnNavmeshResult = true
+        #expect(adapter.movement.standsOnNavmesh(Self.foe))
     }
 
     @Test func aFightersSpeedsComeFromItsMover() throws {

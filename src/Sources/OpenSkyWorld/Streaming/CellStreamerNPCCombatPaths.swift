@@ -45,16 +45,25 @@ extension CellNPCMovers {
     }
 
     func combatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
+        guard let place = standingPlace(of: actor) else { return nil }
+        let query = pathQuery(for: actor, from: place, to: point, isCombat: true)
+        guard case let .path(path) = combatPath(query, within: nil) else { return nil }
+        return path.waypoints.last
+    }
+
+    /// Whether a triangle holds the actor's place.
+    func standsOnNavmesh(_ actor: ReferenceKey) -> Bool {
+        streamer.navigation.reconcileNavigation()
+        return standingPlace(of: actor)
+            .flatMap(streamer.navigationState.graph.triangle(holding:)) != nil
+    }
+
+    private func standingPlace(of actor: ReferenceKey) -> SIMD3<Float>? {
         guard
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
         else { return nil }
-        let standing = NPCStandingTransform(movement: streamer.actors.npcMovement)
-            .standingTransform(of: entry, in: streamer.stateSource())
-        let query = pathQuery(
-            for: actor, from: standing.position, to: point, isCombat: true
-        )
-        guard case let .path(path) = combatPath(query, within: nil) else { return nil }
-        return path.waypoints.last
+        return NPCStandingTransform(movement: streamer.actors.npcMovement)
+            .standingTransform(of: entry, in: streamer.stateSource()).position
     }
 
     private func hasNavmesh(at point: SIMD3<Float>) -> Bool {
@@ -73,5 +82,9 @@ extension CellStreamer.ActorSteps {
         of actor: ReferenceKey, to point: SIMD3<Float>
     ) -> SIMD3<Float>? {
         movers.combatPathEnd(of: actor, to: point)
+    }
+
+    public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {
+        movers.standsOnNavmesh(actor)
     }
 }

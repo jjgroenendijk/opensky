@@ -126,6 +126,14 @@ extension AgentActorsAdapter {
         ]
     }
 
+    /// Null for an actor without a combat style of its own.
+    func combatStyle(of key: ReferenceKey) -> AgentJSON {
+        guard
+            let set = game.worldState.component(ReferenceCombatStyle.self, for: key),
+            let id = game.scripts.bridge?.localFormID(of: set.style) else { return .null }
+        return .formID(id.rawValue)
+    }
+
     func eyeTexture(of key: ReferenceKey) -> AgentJSON {
         if key == .player {
             return game.player.eyeTextureSet.map { .formID($0.rawValue) } ?? .null

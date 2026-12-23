@@ -58,6 +58,9 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case impact(
         reference: String, impacts: String, node: String, direction: SIMD3<Float>, length: Float
     )
+    /// Sets the combat style of one placed actor, as the console's `SetCombatStyle` does.
+    /// Nil removes it.
+    case combatStyle(reference: String, style: String?)
     /// A sound event of the player at the player's feet, as `CreateDetectionEvent` makes.
     case detectionEvent(level: Float)
 
@@ -97,6 +100,10 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             try .spawn(base: args.string("base"), anchor: args.optionalString("at") ?? "player")
         case "detectionevent": try parseDetectionEvent(args)
         case "shout": try parseShout(args)
+        case "combatstyle":
+            try .combatStyle(
+                reference: args.string("ref"), style: args.optionalString("style")
+            )
         default: nil
         }
     }

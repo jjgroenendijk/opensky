@@ -28,6 +28,8 @@ public protocol CombatActorMotion {
     func pathPoint(of key: ReferenceKey) -> SIMD3<Float>?
     /// Where a combat path from `key` to `point` would end, or nil without one.
     func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
+    /// Whether a navmesh triangle holds `key`'s place.
+    func standsOnNavmesh(_ key: ReferenceKey) -> Bool
     /// Gives the walk `key` already has to `point` a new pace. False when no such walk runs.
     @discardableResult
     func repaceActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
@@ -120,6 +122,10 @@ extension CombatActorMotion {
 
     public func pathEnd(of _: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {
         nil
+    }
+
+    public func standsOnNavmesh(_: ReferenceKey) -> Bool {
+        true
     }
 
     public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}

@@ -32,6 +32,7 @@ public protocol AgentChangesHost: AnyObject, SendableMetatype {
     var perception: any PerceptionPort { get }
     var playerGrab: any PlayerGrabPort { get }
     var scripts: any ScriptPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -52,7 +53,8 @@ extension AgentChangesAdapter {
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
-        case .release, .grab, .decal, .spawn, .damage, .impact, .detectionEvent, .shout:
+        case .release, .grab, .decal, .spawn, .damage, .impact, .detectionEvent, .shout,
+             .combatStyle:
             try performOther(change)
         }
     }
@@ -73,6 +75,7 @@ extension AgentChangesAdapter {
             ))
         case let .detectionEvent(level): try makeDetectionEvent(level)
         case let .shout(shout, words): try Grants(owner: self).giveShout(shout, words: words)
+        case let .combatStyle(reference, style): try setCombatStyle(style, on: reference)
         default: throw AgentFailure(.unsupported, "this change has no handler")
         }
     }
@@ -189,6 +192,25 @@ extension AgentChangesAdapter {
         try bridge.write(ReferenceEnableState(isEnabled: enabled).erased, for: key)
         let stored = try bridge.referenceState(for: key)?.enableState.isEnabled ?? enabled
         return try ["ref": formJSON(key), "enabled": .bool(stored)]
+    }
+
+    private func setCombatStyle(
+        _ style: String?, on text: String
+    ) throws(AgentFailure) -> AgentJSON {
+        let key = try reference(text)
+        if let style {
+            try bridge.write(ReferenceCombatStyle(style: form(style)).erased, for: key)
+        } else {
+            game.worldState.reset(.combatStyle, for: key)
+        }
+        return try ["ref": formJSON(key), "style": combatStyle(of: key)]
+    }
+
+    /// Null for an actor without a style of its own.
+    private func combatStyle(of key: ReferenceKey) throws(AgentFailure) -> AgentJSON {
+        guard let set = game.worldState.component(ReferenceCombatStyle.self, for: key)
+        else { return .null }
+        return try formJSON(set.style)
     }
 
     private func delete(_ text: String) throws(AgentFailure) -> AgentJSON {

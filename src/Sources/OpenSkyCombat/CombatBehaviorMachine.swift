@@ -13,7 +13,9 @@ import simd
 
 /// The decision layer for one actor in one fight.
 nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
-    public let settings: CombatBehaviorSettings
+    public internal(set) var settings: CombatBehaviorSettings
+    /// Seconds until the settings are worked out again from the style.
+    var untilRetune = Self.retuneSeconds
 
     public private(set) var phase = CombatBehaviorPhase.idle
     /// Seconds spent in the current phase.
@@ -84,12 +86,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// Whether this actor counts as being in the fight.
     public var isEngaged: Bool {
         phase.isEngaged
-    }
-
-    /// What this actor is blocking with, or nil when its guard is down. The
-    /// machine knows no equipment, so the coordinator swaps in `.shield` for a worn shield.
-    public var blockKind: MeleeBlockKind? {
-        phase == .blocking ? .weapon : nil
     }
 
     /// Advances by exactly one fixed step and reports what it did.
@@ -485,5 +481,13 @@ nonisolated extension CombatBehaviorMachine {
             inputs.canChain, !blockLoop.isBashing,
             comboSwings + 1 < settings.maximumComboSwings else { return false }
         return Float(random.percent()) / 100 < settings.comboChance
+    }
+}
+
+nonisolated extension CombatBehaviorMachine {
+    /// What this actor is blocking with, or nil when its guard is down. The
+    /// machine knows no equipment, so the coordinator swaps in `.shield` for a worn shield.
+    public var blockKind: MeleeBlockKind? {
+        phase == .blocking ? .weapon : nil
     }
 }

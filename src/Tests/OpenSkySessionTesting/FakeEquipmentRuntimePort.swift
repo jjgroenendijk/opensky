@@ -13,9 +13,12 @@ public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
     public var inventory: InventoryRuntime = FakeInventoryRuntimePort()
     public var occupancyCalls: [FormID] = []
     public var occupancyResult: EquipmentOccupancy?
-    public var equipCalls: [(item: FormID, holder: InventoryHolder)] = []
-    public var equipError: (any Error)?
-    public var equipResult: EquipmentChange?
+    public var equipItemOnCalls: [(item: FormID, holder: InventoryHolder)] = []
+    public var equipItemOnError: (any Error)?
+    public var equipItemOnResult: EquipmentChange?
+    public var equipItemOnHandCalls: [EquipItemOnHandCall] = []
+    public var equipItemOnHandError: (any Error)?
+    public var equipItemOnHandResult: EquipmentChange?
     public var unequipCalls: [(item: FormID, holder: InventoryHolder)] = []
     public var unequipResult = false
     public var emptyHandsCalls: [(hands: HandSlots, holder: InventoryHolder)] = []
@@ -26,6 +29,22 @@ public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
     public var leftHandResult: LeftHandHold?
 
     public init() {}
+}
+
+extension FakeEquipmentRuntimePort {
+    nonisolated public struct EquipItemOnHandCall: CustomStringConvertible {
+        public let item: FormID
+        public let holder: InventoryHolder
+        public let hand: HandSlots
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "holder: " + String(describing: holder),
+                "hand: " + String(describing: hand)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 extension FakeEquipmentRuntimePort {
@@ -44,14 +63,28 @@ extension FakeEquipmentRuntimePort {
 
     @discardableResult
     public func equip(_ item: FormID, on holder: InventoryHolder) throws -> EquipmentChange {
-        equipCalls.append((item: item, holder: holder))
-        if let equipError {
-            throw equipError
+        equipItemOnCalls.append((item: item, holder: holder))
+        if let equipItemOnError {
+            throw equipItemOnError
         }
-        guard let equipResult else {
+        guard let equipItemOnResult else {
             preconditionFailure("FakeEquipmentRuntimePort.equip has no result")
         }
-        return equipResult
+        return equipItemOnResult
+    }
+
+    @discardableResult
+    public func equip(
+        _ item: FormID, on holder: InventoryHolder, hand: HandSlots
+    ) throws -> EquipmentChange {
+        equipItemOnHandCalls.append(EquipItemOnHandCall(item: item, holder: holder, hand: hand))
+        if let equipItemOnHandError {
+            throw equipItemOnHandError
+        }
+        guard let equipItemOnHandResult else {
+            preconditionFailure("FakeEquipmentRuntimePort.equip has no result")
+        }
+        return equipItemOnHandResult
     }
 
     @discardableResult

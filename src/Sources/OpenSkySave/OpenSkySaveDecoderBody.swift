@@ -126,6 +126,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var doorLinks: [SaveDoorLinkEntry] = []
     /// Absent `EQLK`: no script locked an item on.
     var removalLocks: [SaveRemovalLockEntry] = []
+    /// Absent `CMST`: no actor has a style of its own.
+    var combatStyles: [SaveCombatStyleEntry] = []
     /// Absent `APQL`: every apparatus has the quality of its record.
     var apparatusQualities: [SaveApparatusQualityEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.
