@@ -58,7 +58,7 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
     }
 
     func setup(
-        for leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]]
+        for leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]]
     ) -> PackageLeafSetup {
         var inputs = PackageProcedureInputs(
             leaf: leaf, values: values, objectLists: objectLists,
@@ -102,6 +102,10 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
             isActor: kind(of: reference) == .actor,
             extraReach: world.packageExtraReach(of: reference)
         )
+    }
+
+    func find(of reference: ReferenceKey) -> PackageFind {
+        world.packageFind(of: reference, actor: actor)
     }
 
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]? {

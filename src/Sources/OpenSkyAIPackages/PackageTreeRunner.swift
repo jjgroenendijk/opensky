@@ -4,7 +4,7 @@
 // random branch one valid child, and a simultaneous branch all of them until one ends.
 
 public import OpenSkyConditions
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
 /// What the runner asks of the session: branch conditions and leaf setups.
@@ -13,7 +13,7 @@ protocol PackageTreeHost {
     mutating func passes(_ conditions: [Condition]) -> Bool
     /// False while the actor runs the cheap versions, which start nothing by themselves.
     var startsProcedures: Bool { get }
-    func setup(for leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]])
+    func setup(for leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]])
         -> PackageLeafSetup
 }
 
@@ -54,7 +54,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     /// The leaf whose walk the mover runs.
     public internal(set) var mover: Int?
     /// What finds found, by the object-list input they fill.
-    var objectLists: [Int8: [ReferenceKey]] = [:]
+    var objectLists: [Int8: [PackageFind]] = [:]
     /// A sandbox with Allow Conversation started: the package takes random conversations
     /// from then on.
     var allowsConversation = false

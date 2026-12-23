@@ -105,6 +105,10 @@ extension AIWorlds {
         AIPackageActivateAdapter(seating: seating, packageState: packageState)
     }
 
+    public func packageFind(of reference: ReferenceKey, actor: ReferenceKey) -> PackageFind {
+        packageActs.finder.find(of: reference, for: actor)
+    }
+
     public func packageExtraReach(of reference: ReferenceKey) -> Float {
         activation.extraReach(of: reference)
     }

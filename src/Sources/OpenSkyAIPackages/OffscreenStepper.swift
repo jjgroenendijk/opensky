@@ -24,7 +24,7 @@ struct OffscreenStepper {
 
     let world: any OffscreenScheduleWorld
     var session: OffscreenTreeSession
-    var objectLists: [Int8: [ReferenceKey]] = [:]
+    var objectLists: [Int8: [PackageFind]] = [:]
     /// The real seconds since the last update, and those the actor may still walk.
     let elapsed: Float
     var seconds: Float

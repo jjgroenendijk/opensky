@@ -60,8 +60,9 @@ struct PackageProcedureKindTests {
         _ = machine.handle(.acted(.found([])))
         #expect(machine.handle(.tick(2.9)).isEmpty)
         #expect(machine.handle(.tick(2.2)) == [look], "again after 3 to 5 seconds")
-        _ = machine.handle(.acted(.found([Self.first])))
-        #expect(machine.found == [Self.first])
+        let find = PackageFind(reference: Self.first)
+        _ = machine.handle(.acted(.found([find])))
+        #expect(machine.found == [find])
         #expect(machine.state == .complete)
     }
 
@@ -87,16 +88,6 @@ struct PackageProcedureKindTests {
         }
         #expect(cell.start()
             == [.act(.find(selector, center: Self.place, radius: .infinity))])
-    }
-
-    @Test func acquireTriesTheNextItemWhenOneFails() {
-        var machine = Self.machine(.acquire) { $0.targets = [Self.first, Self.second] }
-        #expect(machine.start() == [.move(to: Self.place)])
-        #expect(machine.handle(.arrived) == [.act(.pickUp(Self.first))])
-        #expect(machine.handle(.acted(.failed)) == [.move(to: Self.place)])
-        #expect(machine.handle(.arrived) == [.act(.pickUp(Self.second))])
-        _ = machine.handle(.acted(.failed))
-        #expect(machine.state == .failed)
     }
 
     @Test func aTimedWaitEndsAfterItsSeconds() {

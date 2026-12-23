@@ -20,14 +20,15 @@ private struct FakeTreeHost: PackageTreeHost {
     }
 
     func setup(
-        for leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]]
+        for leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]]
     ) -> PackageLeafSetup {
         var setup = PackageProcedureSetup(
             kind: leaf.kind, center: .zero, destination: SIMD3(Float(leaf.node), 0, 0)
         )
         setup.selector = Package.Target(rawKind: 2, value: 10, countOrDistance: 0)
         let list = leaf.inputIndexes.first.flatMap(\.self)
-        setup.targets = list.flatMap { objectLists[$0] } ?? []
+        setup.finds = list.flatMap { objectLists[$0] } ?? []
+        setup.targets = setup.finds.map(\.reference)
         return PackageLeafSetup(setup: setup, seat: leaf.kind == .sit ? Self.seat : nil)
     }
 
@@ -233,13 +234,16 @@ struct PackageProcedureTreeTests {
             Self.procedure("Acquire", inputs: [2], completes: true)
         ])
         var host = FakeTreeHost()
-        let find = runner.start(host: &host)
-        #expect(find.map(\.leaf) == [1])
-        _ = runner.handle(.acted(.found([Self.item])), leaf: 1, host: &host)
-        #expect(runner.objectLists[2] == [Self.item])
-        #expect(runner.handle(.arrived, leaf: 2, host: &host)
-            == [.init(leaf: 2, command: .act(.pickUp(Self.item)))])
-        _ = runner.handle(.acted(.done), leaf: 2, host: &host)
+        let find = PackageFind(reference: Self.item)
+        #expect(runner.start(host: &host).map(\.leaf) == [1])
+        _ = runner.handle(.acted(.found([find])), leaf: 1, host: &host)
+        #expect(runner.objectLists[2] == [find])
+        for event in [PackageProcedureEvent.arrived, .faced] {
+            _ = runner.handle(event, leaf: 2, host: &host)
+        }
+        #expect(runner.handle(.tick(1), leaf: 2, host: &host)
+            == [.init(leaf: 2, command: .act(.take(find)))])
+        _ = runner.handle(.acted(.activated(count: 1)), leaf: 2, host: &host)
         #expect(runner.outcome == .succeeded)
     }
 }

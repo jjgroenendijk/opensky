@@ -146,7 +146,7 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     /// (docs/skyrim/ai/static-pathing-patrols.md).
     var staticPathing = false
     var seed: UInt64 = 0
-    /// The references it acts on, in order. Acquire tries the next one when one fails.
+    /// The references it acts on, in order.
     var targets: [ReferenceKey] = []
     /// The reference it follows, flees, or greets.
     var watched: ReferenceKey?
@@ -175,7 +175,14 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var justHeadtracks = false
     /// Where each target stands, when there is more than one; nil for one that is gone.
     var targetPoints: [SIMD3<Float>?] = []
-    /// Activate's "Number to Activate". Each start of the procedure counts it anew.
+    /// What an Acquire may take, in the order of `targets`.
+    var finds: [PackageFind] = []
+    var acquireRules = PackageAcquireRules()
+    /// Find's "search the actor's own inventory" and "randomise the list".
+    var searchesOwnInventory = true
+    var shufflesFinds = false
+    /// Activate's "Number to Activate", and how many an Acquire takes. Each start of the
+    /// procedure counts it anew.
     var activationCount = 1
     /// What an Activate knows of each target; nil for the actor itself.
     var activateTargets: [PackageActivateTarget?] = []
@@ -229,7 +236,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var state: PackageProcedureState = .ready
     var pathIndex = 0
     /// What a find found, for the object list it fills.
-    var found: [ReferenceKey] = []
+    var found: [PackageFind] = []
     var random: ConditionRandom
     var timer: Float?
     var targetIndex = 0
@@ -410,6 +417,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             state = lastGoal.map { .rewalking($0) } ?? .waiting
             return []
         }
+        if kind == .acquire {
+            return acquireAfterBlockedWalk()
+        }
         if kind == .patrol {
             state = setup.staticPathing ? .waiting : .rewalking(patrolGoal)
             return []
@@ -462,6 +472,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         if kind == .activate {
             return activationCounted(result)
         }
+        if kind == .acquire {
+            return acquireAnswered(result)
+        }
         if kind == .useWeapon {
             return weaponAnswered(result)
         }
@@ -477,37 +490,17 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .lasts(seconds):
             state = seconds > 0 ? .acting(secondsRemaining: seconds) : .complete
             return []
-        case let .found(references):
-            guard !references.isEmpty else {
-                state = .searching(retrySeconds: findWait())
-                return []
-            }
-            found = references
-            state = .complete
+        case let .found(finds):
+            state = finds.isEmpty ? .searching(retrySeconds: findWait()) : .complete
+            found = setup.shufflesFinds ? shuffled(finds) : finds
             return []
         case let .retry(seconds):
             state = .searching(retrySeconds: max(seconds, 0))
             return []
         case .failed:
-            return retryNextTarget()
-        }
-    }
-
-    private mutating func findWait() -> Float {
-        let unit = Float(random.next() & 0xFFFF) / Float(UInt16.max)
-        let range = Self.findRetrySeconds
-        return range.lowerBound + unit * (range.upperBound - range.lowerBound)
-    }
-
-    /// Acquire takes the next item of its list when one cannot be picked up.
-    private mutating func retryNextTarget() -> [PackageProcedureCommand] {
-        guard kind == .acquire, targetIndex + 1 < setup.targets.count else {
             state = .failed
             return []
         }
-        targetIndex += 1
-        state = .ready
-        return start()
     }
 
     mutating func nextWanderPoint() -> SIMD3<Float> {

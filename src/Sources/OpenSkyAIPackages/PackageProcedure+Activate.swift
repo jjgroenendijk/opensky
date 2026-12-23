@@ -26,7 +26,7 @@ nonisolated extension PackageProcedureMachine {
     /// How closely an actor faces an ordinary target at the end of its walk.
     static let activateFacing: Float = 5 * .pi / 180
 
-    /// Whether the walk of an Activate is near enough to its target to end.
+    /// Whether the walk of an Activate or an Acquire is near enough to its target to end.
     func isInActivateReach(_ feet: SIMD3<Float>) -> Bool {
         guard state == .moving, !usesFurniture, let target = destination else { return false }
         let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(target.x, target.y))
@@ -44,11 +44,12 @@ nonisolated extension PackageProcedureMachine {
         activateTarget?.extraReach ?? 0
     }
 
-    /// The target whose place a walking Activate follows.
+    /// The target whose place a walking Activate or Acquire follows.
     var followedTarget: ReferenceKey? {
-        guard kind == .activate, state == .moving || state == .facing, !usesFurniture else {
-            return nil
-        }
+        guard
+            kind == .activate || kind == .acquire, state == .moving || state == .facing,
+            !usesFurniture
+        else { return nil }
         return setup.targets.indices.contains(targetIndex) ? setup.targets[targetIndex] : nil
     }
 
@@ -110,6 +111,9 @@ nonisolated extension PackageProcedureMachine {
     }
 
     mutating func activateTargetNow() -> [PackageProcedureCommand] {
+        if kind == .acquire {
+            return takeFind()
+        }
         guard setup.targets.indices.contains(targetIndex) else {
             state = .failed
             return []

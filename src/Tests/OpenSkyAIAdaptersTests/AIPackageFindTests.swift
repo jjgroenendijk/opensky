@@ -57,8 +57,8 @@ struct AIPackageFindTests {
         let result = adapter.worlds.packageAction(
             .find(target, center: .zero, radius: radius), actor: Self.actor
         )
-        guard case let .found(keys) = result else { return [] }
-        return keys
+        guard case let .found(finds) = result else { return [] }
+        return finds.map(\.reference)
     }
 
     @Test func theNearestObjectInTheRadiusComesFirst() {
