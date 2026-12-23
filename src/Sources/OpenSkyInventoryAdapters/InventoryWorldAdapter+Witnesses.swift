@@ -75,6 +75,10 @@ extension InventoryWorldAdapter {
         readouts.gameMonth
     }
 
+    public func skillName(at index: Int32) -> String {
+        readouts.skillName(at: index)
+    }
+
     public func playerSpeechSkill() -> Float? {
         readouts.playerSpeechSkill()
     }

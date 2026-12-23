@@ -42,6 +42,9 @@ nonisolated extension InventoryMenuMovieBridge {
         if let rating = card.armourRating {
             info["armor"] = .integer(Int(rating.rounded()))
         }
+        if let skill = card.skillText {
+            info["skillText"] = .string(skill)
+        }
         switch card.layout {
         case .ingredient:
             info["numItemEffects"] = .integer(card.effects.count)

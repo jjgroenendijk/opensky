@@ -62,7 +62,10 @@ struct CraftingMenuCardTests {
             canMake: true
         )
         recipe.created = FormID(0x1397E)
-        recipe.requirements = "Iron Ingot (3/1)"
+        recipe.requirements = [
+            CraftingLineEntry(component: "Iron Ingot", needed: 5, owned: 2),
+            CraftingLineEntry(component: "Leather Strips", needed: 3, owned: 7)
+        ]
         world.craftingRecipes = [recipe]
         world.itemCards[FormID(0x1397E)] = InventoryItemCard(
             layout: .weapon, name: "Iron Dagger", kind: "Dagger", value: 10, weight: 2
@@ -81,16 +84,22 @@ struct CraftingMenuCardTests {
 
         #expect(movie.cardCalls.arguments(of: "__set__itemInfo")?.count == 1)
         #expect(movie.menuCalls.arguments(of: "FadeInfoCard") == [.boolean(true)])
-        #expect(movie.line.textOverride == "Iron Ingot (3/1)")
+        #expect(movie.line.textOverride == "Requires: 5 Iron Ingot (2), 3 Leather Strips (7)")
+        #expect(
+            movie.line.textHTML == "Requires: <font color='#777777'>5 Iron Ingot (2), </font>"
+                + "<font color='#FFFFFF'>3 Leather Strips (7)</font>"
+        )
         let hidden = movie.runtime.node(atPath: "/Menu", from: movie.runtime.root)?
             .object.ownProperty("bHideAdditionalDescription")?.value
-        #expect(hidden == .boolean(false))
+        #expect(hidden == .boolean(true), "the line goes with the card")
         withExtendedLifetime(world) {}
     }
 
     @Test func aRowWithNoItemFadesTheCardOut() throws {
         let movie = try Self.movie()
-        CraftingMenuMovieBridge.publishCard(nil, line: nil, runtime: movie.runtime)
+        CraftingMenuMovieBridge.publishCard(
+            nil, line: "", hidesLine: true, runtime: movie.runtime
+        )
         #expect(movie.cardCalls.calls.isEmpty)
         #expect(movie.menuCalls.arguments(of: "FadeInfoCard") == [.boolean(false)])
         #expect(movie.line.textOverride?.isEmpty == true)

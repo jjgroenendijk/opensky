@@ -64,30 +64,29 @@ names below were read from `interface\craftingmenu.swf`.
 - The card is `/Menu/ItemInfoHolder/ItemInfo`. Its `itemInfo` setter takes the same object as
   the [inventory's item card](inventory-menu.md#item-card). The menu's `FadeInfoCard(true)`
   then fades the card in, and `FadeInfoCard(false)` fades it out.
-- `FadeInfoCard` also shows or hides the line under the card,
-  `.../AdditionalDescriptionHolder/AdditionalDescription`, unless the menu's
-  `bHideAdditionalDescription` is set.
+- `FadeInfoCard(true)` also shows the line under the card,
+  `.../AdditionalDescriptionHolder/AdditionalDescription`. `FadeInfoCard(false)` hides it only
+  when the menu's `bHideAdditionalDescription` is set. OpenSky sets it at the recipe stations and
+  clears it at the enchanter and the lab, so there the line stays.
 - The bottom bar's `UpdateCraftingInfo(skill, level, percent)` turns the player card into the
   skill bar: the skill's name, its level, and the progress to the next level in percent.
 
-OpenSky fills them so:
-
-| Station | The card shows | The line under the card |
-| --- | --- | --- |
-| Forge, grindstone, armour table | The item the recipe makes | Each component, carried and needed, such as "Iron Ingot (3/1)" |
-| Alchemy lab | The ingredient | Hidden |
-| Arcane enchanter | The item, or the soul gem; no card for an enchantment | Hidden |
-| Arcane enchanter, slider open | The item to make, below | Hidden |
+The rules for the card and the line are on the Skyrim page:
+[the enchanter's card](../../skyrim/items/crafting.md#the-enchanters-card),
+[the lab's card](../../skyrim/items/crafting.md#the-alchemy-labs-card), and
+[the line](../../skyrim/items/crafting.md#the-line-under-the-card). At a forge, a grindstone, or an
+armour table the card shows the item the recipe makes. The line is HTML text, one `<font>` colour
+for each entry.
 
 The skill bar shows the skill the bench trains (`WBDT`).
 
 The card has its own enchanting type, `ICT_CRAFT_ENCHANTING` (15) in the movie's
-`InventoryDefines`. With `sliderShown` set, the card goes to its `Craft_Enchanting` frame. That
-frame shows `name`, `totalCharges` beside "Charges", and `effects` under it. While the slider is
-open OpenSky sends the made item's name, the uses at the chosen magnitude, and the chosen
-enchantments' names, and the arrow keys move the slider instead of changing the tab. Without
-`sliderShown`, the same type shows a weapon (`damage`), apparel (`armor`), a soul gem (`soulLVL`),
-or an enchantment (`usedCharge` and `totalCharges`).
+`InventoryDefines`. OpenSky sends it in every list of the enchanter but Disenchant, with
+`totalCharges` (the uses) and `usedCharge` (the percentage left after one use). With `sliderShown`
+set, the card goes to its `Craft_Enchanting` frame and shows `totalCharges` beside "Charges". While
+the slider is open the arrow keys move it instead of changing the tab. Without `sliderShown`, the
+same type shows a weapon (`damage`), apparel (`armor` and `skillText`), a soul gem (`soulLVL`), or an
+enchantment. A slider value that costs too much goes back through the movie's own slider call.
 
 ## Buttons and questions
 

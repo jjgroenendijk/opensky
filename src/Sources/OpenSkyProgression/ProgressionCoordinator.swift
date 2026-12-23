@@ -100,6 +100,10 @@ public final class ProgressionCoordinator {
         notices.take()
     }
 
+    public func shownSkillName(_ index: Int32) -> String {
+        treeReader.displaySkillName(index)
+    }
+
     /// Falls back to the vanilla table, so a line always names something.
     func skillName(_ index: Int32) -> String {
         treeReader.skillName(index)

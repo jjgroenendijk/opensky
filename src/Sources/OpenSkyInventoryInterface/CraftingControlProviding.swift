@@ -13,9 +13,7 @@ nonisolated public struct CraftingRecipeReadout: Equatable, Sendable {
     public let category: CraftingCategoryText?
     /// The item the recipe makes, for the menu's item card.
     public var created: FormID?
-    /// Each component with the count carried and the count needed, such as
-    /// "Iron Ingot (3/1)"; nil for a recipe with none.
-    public var requirements: String?
+    public var requirements: [CraftingLineEntry] = []
 
     public init(
         id: ResolvedFormID, name: String, isEligible: Bool, isOffered: Bool = true,

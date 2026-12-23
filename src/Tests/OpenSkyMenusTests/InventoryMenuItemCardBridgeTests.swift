@@ -44,6 +44,15 @@ struct InventoryMenuItemCardBridgeTests {
         #expect(info["effects"] == .string(""))
     }
 
+    @Test func anArmourCardSendsItsSkill() {
+        var card = InventoryItemCard(
+            layout: .armour, name: "Hide Armor", kind: "Armor", value: 50, weight: 5
+        )
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["skillText"] == nil)
+        card.skillText = "Light Armor"
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["skillText"] == .string("Light Armor"))
+    }
+
     @Test func anIngredientCardLeavesUnknownEffectsToTheMovie() {
         let card = InventoryItemCard(
             layout: .ingredient,

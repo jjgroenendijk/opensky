@@ -31,11 +31,24 @@ extension InventoryCoordinator.ItemCards {
             hotkey: favourites.hotkey(of: item),
             isFavourite: favourites.contains(item)
         )
+        if definition.family == .armor {
+            card.skillText = skillText(of: items.armor[item.rawValue]?.bodyTemplate?.armorType)
+        }
         card.isQuestItem = coordinator.scriptItems.isQuestItem(item)
         if case let .inline(text)? = definition.description, !text.isEmpty {
             card.description = text
         }
         return card
+    }
+
+    private func skillText(of type: ArmorType?) -> String {
+        let name: String? = switch type {
+        case .light: "Light Armor"
+        case .heavy: "Heavy Armor"
+        case .clothing, nil: nil
+        }
+        guard let name, let index = ActorValueIdentity.index(named: name) else { return "" }
+        return coordinator.world.skillName(at: index)
     }
 
     /// See docs/skyrim/ui/journal.md#display-names.

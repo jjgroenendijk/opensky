@@ -61,7 +61,7 @@ struct CraftingDeskWitnessTests {
             isEligible: true
         )
         recipe.created = FormID(0x1397E)
-        recipe.requirements = "Iron Ingot (3/1)"
+        recipe.requirements = [CraftingLineEntry(component: "Iron Ingot", needed: 1, owned: 3)]
         var snapshot = CraftingControlSnapshot(stationName: "Forge", recipes: [recipe])
         snapshot.station = CraftingStationInfo(keywords: [], skill: 10)
         snapshot.description = "Create"
@@ -78,7 +78,45 @@ struct CraftingDeskWitnessTests {
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<CraftingCategoryText>.vanilla
         let row = screens.craftingRecipes.first
         #expect(row?.created == FormID(0x1397E))
-        #expect(row?.requirements == "Iron Ingot (3/1)")
+        #expect(row?.requirements.map(\.text) == ["Iron Ingot (3)"])
+    }
+
+    @Test func theCraftingLineAndTheLabsPotionReachTheirPorts() {
+        let screens = MenuScreensWorldAdapter(game: host)
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<CraftingLineText>.vanilla
+        #expect(screens.craftingLineTexts[.requires] == "Requires")
+        #expect(screens.craftingLineTexts[.optional] == "Optional")
+        let lab = FakeInventoryAlchemyLabPort()
+        host.fakeInventory.alchemyLab = lab
+        #expect(screens.potionCard == nil)
+        lab.potionCard = InventoryItemCard(
+            layout: .potion, name: "Potion of Healing", kind: "Potion", value: 20, weight: 0.5
+        )
+        #expect(screens.potionCard?.name == "Potion of Healing")
+    }
+
+    /// The enchantment goes on a plain copy, so the card shows that copy's name and value.
+    @Test func thePlainCardShowsTheCopyWithoutAnEnchantment() {
+        let screens = MenuScreensWorldAdapter(game: host)
+        let cards = FakeInventoryItemCardsPort()
+        cards.itemCardResult = InventoryItemCard(
+            layout: .weapon, name: "Iron Sword", kind: "Weapon", value: 25, weight: 9
+        )
+        cards.shownNameResult = "Iron Sword (Fine)"
+        host.fakeInventory.itemCards = cards
+        #expect(screens.enchanter.plainItemCard(FormID(2)) == nil, "no inventory")
+        let inventory = FakeInventoryRuntimePort()
+        inventory.copiesResult = [ItemCopy.plain]
+        inventory.valueResult = 40
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory = inventory
+        runtime.playerValue = .player
+        host.fakeInventory.runtime = runtime
+        let card = screens.enchanter.plainItemCard(FormID(2))
+        #expect(card?.name == "Iron Sword (Fine)")
+        #expect(card?.value == 40)
+        inventory.copiesResult = []
+        #expect(screens.enchanter.plainItemCard(FormID(2)) == nil)
     }
 
     @Test func theEnchanterCallsReachTheMagicPort() {
@@ -91,6 +129,10 @@ struct CraftingDeskWitnessTests {
         #expect(screens.enchanter.disenchant(FormID(1)) == answer)
         #expect(screens.enchanter.enchant(EnchanterSelection()) == answer)
         #expect(screens.enchanter.enchantRefusal(EnchanterSelection()) == "Choose")
+        var preview = EnchanterPreview()
+        preview.uses = 96
+        enchanter.previewResult = preview
+        #expect(screens.enchanter.preview(of: EnchanterSelection()) == preview)
         let slider = EnchanterSlider(maximum: 30, step: 1, value: 30)
         enchanter.sliderResult = slider
         #expect(screens.enchanter.enchantingSlider(EnchanterSelection()) == slider)

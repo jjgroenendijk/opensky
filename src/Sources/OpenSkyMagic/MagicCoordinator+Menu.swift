@@ -36,6 +36,13 @@ extension MagicCoordinator.MagicMenu {
         }.joined(separator: " ")
     }
 
+    /// The effect text of an item: each shown effect with its value from `values`.
+    func text(of effects: [ResolvedSpellEffect], values: [MagicItemEffect]) -> String {
+        zip(effects, values).filter { entry, _ in
+            !(entry.effect?.effect.data?.flags.contains(.hideInUI) ?? false)
+        }.map { line(of: $0, values: $1) }.joined(separator: " ")
+    }
+
     private func line(of entry: ResolvedSpellEffect, values: MagicItemEffect) -> String {
         let flags = entry.effect?.effect.data?.flags ?? []
         let filled = MagicDescriptionText.Values(

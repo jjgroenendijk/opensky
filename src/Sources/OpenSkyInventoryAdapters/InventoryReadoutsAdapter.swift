@@ -33,6 +33,7 @@ public protocol InventoryReadoutsHost: AnyObject, SendableMetatype {
     var journal: any JournalPort { get }
     var magic: any MagicPort { get }
     var player: any PlayerPort { get }
+    var progression: any ProgressionPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
 }
@@ -96,6 +97,10 @@ extension InventoryReadoutsAdapter {
 
     var gameMonth: Int? {
         game.gameSession?.gameClock.month
+    }
+
+    public func skillName(at index: Int32) -> String {
+        game.progression.shownSkillName(index)
     }
 
     public func playerSpeechSkill() -> Float? {

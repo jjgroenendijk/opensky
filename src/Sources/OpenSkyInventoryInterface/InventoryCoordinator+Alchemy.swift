@@ -11,6 +11,8 @@ nonisolated public struct AlchemyIngredientReadout: Equatable, Sendable {
     /// Each effect's name when the player knows it, by index; nil for an unknown one.
     public let effects: [String?]
     public let isChosen: Bool
+    /// Its place among the chosen ingredients, in the order of choosing.
+    public var place: Int?
 
     public init(id: FormID, name: String, count: Int32, effects: [String?], isChosen: Bool) {
         self.id = id

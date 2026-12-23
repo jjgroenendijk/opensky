@@ -22,18 +22,44 @@ nonisolated public struct CraftingSkillBar: Equatable, Sendable {
 }
 
 extension CraftingMenuCoordinator {
-    /// The item the selected row stands for, and the line under its card.
-    func cardSubject(of row: ItemListRow) -> (item: FormID?, line: String?) {
+    /// The card of the highlighted row, or nil for none.
+    func cardInfo() -> [String: AS2Value]? {
+        guard let world, let row = model.selected else { return nil }
         let index = Int(row.tag)
+        let item: FormID?
         switch mode {
         case .enchanting:
-            return (enchanting.item(of: row), nil)
+            return CraftingEnchanterCard(owner: self).info(for: row)
         case .alchemy:
-            return (ingredients.indices.contains(index) ? ingredients[index].id : nil, nil)
+            if let potion = world.potionCard {
+                return InventoryMenuMovieBridge.itemCardInfo(potion)
+            }
+            item = ingredients.indices.contains(index) ? ingredients[index].id : nil
         case .create, .improve:
-            guard recipes.indices.contains(index) else { return (nil, nil) }
-            return (recipes[index].created, recipes[index].requirements)
+            item = recipes.indices.contains(index) ? recipes[index].created : nil
         }
+        return item.flatMap(world.craftingItemCard).map(InventoryMenuMovieBridge.itemCardInfo)
+    }
+
+    func cardLine() -> String {
+        guard let world else { return "" }
+        let texts = world.craftingLineTexts
+        let entries: [CraftingLineEntry] = switch mode {
+        case .enchanting:
+            CraftingEnchanterCard(owner: self).lineEntries()
+        case .alchemy:
+            (0 ..< 3).map { place in
+                CraftingLineEntry(
+                    choice: ingredients.first { $0.place == place }?.itemName,
+                    empty: texts[place < 2 ? .ingredient : .optional]
+                )
+            }
+        case .create, .improve:
+            model.selected.flatMap { row in
+                recipes.indices.contains(Int(row.tag)) ? recipes[Int(row.tag)].requirements : nil
+            } ?? []
+        }
+        return CraftingLineEntry.html(title: texts[.requires], entries: entries)
     }
 
     /// Sent on each publish, because a craft changes the skill.
@@ -45,15 +71,9 @@ extension CraftingMenuCoordinator {
     }
 
     func publishCard(_ runtime: SWFMovieRuntime) {
-        if let info = CraftingSliderCard(owner: self).sliderCard() {
-            CraftingMenuMovieBridge.publishCard(info, line: nil, runtime: runtime)
-            return
-        }
-        let subject: (item: FormID?, line: String?) =
-            model.selected.map(cardSubject) ?? (nil, nil)
-        let card = subject.item.flatMap { world?.craftingItemCard($0) }
+        let makesRecipes = mode == .create || mode == .improve
         CraftingMenuMovieBridge.publishCard(
-            card.map(InventoryMenuMovieBridge.itemCardInfo), line: subject.line, runtime: runtime
+            cardInfo(), line: cardLine(), hidesLine: makesRecipes, runtime: runtime
         )
     }
 }
@@ -62,29 +82,19 @@ nonisolated extension CraftingMenuMovieBridge {
     /// `ICT_CRAFT_ENCHANTING` in the movie's `InventoryDefines`.
     static let craftEnchantingCardType = 15
 
-    /// With `sliderShown` the card goes to its `Craft_Enchanting` frame, which shows
-    /// `totalCharges` beside "Charges" and `effects` under it.
-    static func sliderCardInfo(name: String, uses: Int, effects: String) -> [String: AS2Value] {
-        [
-            "type": .integer(craftEnchantingCardType),
-            "sliderShown": .boolean(true),
-            "name": .string(name),
-            "totalCharges": .integer(uses),
-            "effects": .string(effects)
-        ]
-    }
-
     /// `ItemInfo.itemInfo` takes the card as the inventory builds it, and the menu's
-    /// `FadeInfoCard` shows or hides it with the line under it. Without a card the
-    /// card fades out.
+    /// `FadeInfoCard` shows it. Without a card the card fades out, and with `hidesLine` the
+    /// line under it goes too.
     static func publishCard(
-        _ info: [String: AS2Value]?, line: String?, runtime: SWFMovieRuntime
+        _ info: [String: AS2Value]?, line: String, hidesLine: Bool, runtime: SWFMovieRuntime
     ) {
         MenuMovieText.assign(
-            .boolean(line == nil), member: "bHideAdditionalDescription", atPath: menuPath,
+            .boolean(hidesLine), member: "bHideAdditionalDescription", atPath: menuPath,
             runtime: runtime
         )
-        MenuMovieText.set(line ?? "", atPath: additionalDescriptionPath, runtime: runtime)
+        if let field = runtime.node(atPath: additionalDescriptionPath, from: runtime.root) {
+            runtime.setHTMLText(line, of: field)
+        }
         guard let info else {
             runtime.callMovie("FadeInfoCard", atPath: menuPath, arguments: [.boolean(false)])
             return
@@ -114,18 +124,91 @@ nonisolated extension CraftingMenuMovieBridge {
     }
 }
 
-extension CraftingSliderCard {
-    /// While the slider is open the card shows the item to make: its name, the uses at
-    /// the chosen magnitude, and the chosen enchantments.
-    func sliderCard() -> [String: AS2Value]? {
-        guard owner.isSliderOpen, let slider = owner.enchanting.slider else { return nil }
+extension CraftingEnchanterCard {
+    /// See docs/skyrim/items/crafting.md#the-enchanters-card.
+    func info(for row: ItemListRow) -> [String: AS2Value]? {
+        guard
+            let world = owner.world, let pick = owner.enchanting.pick(of: row)
+        else { return nil }
+        if case let .destroy(item) = pick {
+            return world.craftingItemCard(item).map(InventoryMenuMovieBridge.itemCardInfo)
+        }
+        let selection = owner.enchanting.shownSelection
+        let preview = world.enchanter.preview(of: selection)
+        guard
+            var info = finishedInfo(pick, selection: selection, preview: preview)
+            ?? partInfo(pick, row: row, selection: selection, preview: preview)
+        else { return nil }
+        info["type"] = .integer(CraftingMenuMovieBridge.craftEnchantingCardType)
+        info["totalCharges"] = .integer(preview.uses)
+        info["usedCharge"] = .number(Double(preview.chargePercent))
+        if owner.isSliderOpen {
+            info["sliderShown"] = .boolean(true)
+        }
+        return info
+    }
+
+    /// The made item, once its parts are chosen and the open list shows it.
+    private func finishedInfo(
+        _ pick: CraftingMenuEnchanting.Pick, selection: EnchanterSelection,
+        preview: EnchanterPreview
+    ) -> [String: AS2Value]? {
+        guard let item = selection.item, !selection.bases.isEmpty else { return nil }
+        if case .gem = pick, selection.gem == nil {
+            return nil
+        }
+        guard var card = owner.world?.enchanter.plainItemCard(item) else { return nil }
+        card.name = selection.name ?? card.name
+        if card.value > 0 {
+            card.value = Int32(clamping: Int64(card.value) + Int64(preview.addedValue))
+        }
+        var info = InventoryMenuMovieBridge.itemCardInfo(card)
+        info["effects"] = .string(preview.effects)
+        return info
+    }
+
+    private func partInfo(
+        _ pick: CraftingMenuEnchanting.Pick, row: ItemListRow, selection: EnchanterSelection,
+        preview: EnchanterPreview
+    ) -> [String: AS2Value]? {
+        switch pick {
+        case let .destroy(item):
+            return owner.world?.craftingItemCard(item).map(InventoryMenuMovieBridge.itemCardInfo)
+        case let .item(item):
+            return owner.world?.enchanter.plainItemCard(item)
+                .map(InventoryMenuMovieBridge.itemCardInfo)
+        case let .base(base):
+            let isChosen = selection.bases.contains(base.key)
+            return [
+                "name": .string(row.name),
+                "effects": .string(isChosen ? preview.effects : base.effects)
+            ]
+        case let .gem(gem):
+            var info = owner.world?.craftingItemCard(gem.item)
+                .map(InventoryMenuMovieBridge.itemCardInfo)
+            info?["soulLVL"] = .string(gem.soulName)
+            return info
+        }
+    }
+
+    /// The item, a place for each allowed enchantment, and the soul gem.
+    func lineEntries() -> [CraftingLineEntry] {
+        guard
+            let enchanter = owner.world?.enchanter, let choices = enchanter.enchanterChoices
+        else { return [] }
         let selection = owner.enchanting.selection
-        let name = selection.name
-            ?? selection.item.flatMap { owner.world?.craftingItemCard($0)?.name } ?? ""
-        let effects = (owner.world?.enchanter.enchanterChoices?.enchantments ?? [])
-            .filter { selection.bases.contains($0.key) }.map(\.name)
-        return CraftingMenuMovieBridge.sliderCardInfo(
-            name: name, uses: slider.uses, effects: effects.joined(separator: ", ")
-        )
+        let texts = enchanter.enchantingTexts
+        let item = choices.enchantable.first { $0.id == selection.item }?.name
+        let bases = selection.bases.compactMap { key in
+            choices.enchantments.first { $0.key == key }?.name
+        }
+        let places = (0 ..< max(choices.allowedEnchantments, 1)).map { place in
+            CraftingLineEntry(
+                choice: bases.indices.contains(place) ? bases[place] : nil,
+                empty: texts[.enchantment]
+            )
+        }
+        return [CraftingLineEntry(choice: item, empty: texts[.item])] + places
+            + [CraftingLineEntry(choice: selection.gem?.name, empty: texts[.soulGem])]
     }
 }

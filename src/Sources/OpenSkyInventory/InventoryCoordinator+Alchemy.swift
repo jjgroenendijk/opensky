@@ -62,7 +62,7 @@ extension InventoryCoordinator.AlchemyLab {
             .reduce(into: [FormID: Int32]()) { $0[$1.item, default: 0] += $1.count }
             .compactMap { item, count -> AlchemyIngredientReadout? in
                 guard let ingredient = items.ingredients[item.rawValue] else { return nil }
-                return AlchemyIngredientReadout(
+                var readout = AlchemyIngredientReadout(
                     id: item,
                     name: coordinator.name(of: item),
                     count: count,
@@ -72,6 +72,8 @@ extension InventoryCoordinator.AlchemyLab {
                     },
                     isChosen: chosen.contains(item)
                 )
+                readout.place = chosen.firstIndex(of: item)
+                return readout
             }
             .sorted { $0.name < $1.name }
     }
@@ -114,6 +116,18 @@ extension InventoryCoordinator.AlchemyLab {
                 "\(effectName(effect.result.effect)) \(Int(effect.result.magnitude))"
                     + " for \(effect.result.duration) s"
             }
+        )
+    }
+
+    /// The card of the potion the chosen ingredients make, or nil when they make none.
+    public var potionCard: InventoryItemCard? {
+        guard
+            let chosen = coordinator.alchemySelection, chosen.count >= 2,
+            let brew = brew(chosen), let name = brewName(brew),
+            let effects = alchemyPreview?.effects else { return nil }
+        return InventoryItemCard(
+            layout: .potion, name: name, kind: brew.isPoison ? "Poison" : "Potion",
+            value: brew.value, weight: CreatedPotion.weight, effects: effects
         )
     }
 

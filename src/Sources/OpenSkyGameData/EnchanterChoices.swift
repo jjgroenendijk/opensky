@@ -52,6 +52,8 @@ nonisolated public struct EnchanterItem: Equatable, Sendable {
 nonisolated public struct EnchanterBase: Equatable, Sendable {
     public let key: ReferenceKey
     public let name: String
+    /// The record's own effect text, as HTML.
+    public var effects = ""
 
     public init(key: ReferenceKey, name: String) {
         self.key = key
@@ -64,6 +66,8 @@ nonisolated public struct EnchanterGem: Equatable, Sendable {
     public let item: FormID
     public let soul: UInt8
     public let name: String
+    /// The soul's name, such as "Grand".
+    public var soulName = ""
 
     public init(item: FormID, soul: UInt8, name: String) {
         self.item = item
@@ -80,6 +84,24 @@ nonisolated public struct EnchanterChoices: Equatable, Sendable {
     public var enchantable: [EnchanterItem] = []
     public var enchantments: [EnchanterBase] = []
     public var gems: [EnchanterGem] = []
+    /// How many enchantments one item takes: 2 with Extra Effect.
+    public var allowedEnchantments = 1
+
+    public init() {}
+}
+
+/// What the chosen parts make: docs/skyrim/items/crafting.md#the-enchanters-card.
+nonisolated public struct EnchanterPreview: Equatable, Sendable {
+    /// The new enchantment's effect text at the chosen strength, as HTML.
+    public var effects = ""
+    /// Both are 0 without a weapon enchantment.
+    public var uses = 0
+    /// The charge left after one use.
+    public var chargePercent: Float = 0
+    /// The gold the enchantment adds to the item's value.
+    public var addedValue: Int32 = 0
+    /// False when one use of a weapon enchantment costs more than the charge.
+    public var isAffordable = true
 
     public init() {}
 }

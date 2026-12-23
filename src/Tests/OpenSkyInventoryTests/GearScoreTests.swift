@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyEngineTesting
+import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -66,6 +67,23 @@ struct GearScoreTests {
             world: world, inventory: inventory, settings: .vanilla, teammate: follower
         )
         return Dictionary(uniqueKeysWithValues: scorer.heldGear().map { ($0.id, $0) })
+    }
+
+    @Test func anArmourCardNamesTheSkillOfItsWeightClass() throws {
+        let items = try WorldItemRuntime(
+            inventory: Self.inventory(),
+            references: FakeWorldReferences(entries: [], cell: WorldItemRuntimeTests.cell)
+        )
+        let coordinator = InventoryCoordinator(
+            world: InventoryCoordinatorTests.FakeWorld(), lockWorld: FakeLockWorld(),
+            data: InventorySessionData(items: items)
+        )
+        let skill = { (item: FormID) in coordinator.itemCards.itemCard(for: item)?.skillText }
+        #expect(skill(Self.light) == "Light Armor")
+        #expect(skill(Self.heavy) == "Heavy Armor")
+        #expect(skill(Self.robes)?.isEmpty == true, "clothing has no skill")
+        #expect(skill(Self.sword) == nil)
+        #expect(coordinator.world.skillName(at: -1).isEmpty)
     }
 
     @Test func armourScoresItsTemperTheSkillAndThePerks() throws {

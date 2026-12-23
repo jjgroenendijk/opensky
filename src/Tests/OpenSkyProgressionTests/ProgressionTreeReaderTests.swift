@@ -22,5 +22,7 @@ struct ProgressionTreeReaderTests {
         let coordinator = try ProgressionCoordinatorFixture.make(world: FakeProgressionWorld())
         #expect(!coordinator.treeReader.hasPerkTree(-1))
         #expect(coordinator.beastTree == nil)
+        let smithing = try #require(ActorValueIdentity.index(named: "Smithing"))
+        #expect(coordinator.shownSkillName(smithing) == "Smithing")
     }
 }
