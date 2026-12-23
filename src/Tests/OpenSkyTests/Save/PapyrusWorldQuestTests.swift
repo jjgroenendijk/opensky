@@ -368,4 +368,8 @@ private final class QuestlessScriptWorld: ScriptWorld {
     func referenceKey(formID _: FormID) -> ReferenceKey? {
         nil
     }
+
+    func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
+        [:]
+    }
 }

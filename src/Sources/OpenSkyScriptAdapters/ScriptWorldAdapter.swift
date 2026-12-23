@@ -172,6 +172,10 @@ extension ScriptWorldAdapter: ScriptWorld {
     public var playerLocation: ResolvedFormID?? {
         playerNatives.playerLocation
     }
+
+    public func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
+        playerNatives.locations(of: hosts.actorWorld.combatActors().map { ($0.key, $0.feet) })
+    }
 }
 
 /// The player natives and the crosshair, clock, and location reads of `ScriptWorldAdapter`.
@@ -249,6 +253,29 @@ struct ScriptPlayerNatives {
             let scene = streamer.residentScene(at: current)
         else { return nil }
         return .some(game.runtimeStateWorld.location(of: scene.locationKey))
+    }
+
+    /// The location of each actor's cell. An actor outdoors is in the cell its feet are in;
+    /// one whose cell is not resident is left out.
+    func locations(
+        of actors: [(key: ReferenceKey, feet: SIMD3<Float>)]
+    ) -> [ReferenceKey: ResolvedFormID?] {
+        let streamer = game.streamer
+        guard let current = streamer.currentCellLocation else { return [:] }
+        var byCell: [CellSceneLocation: ResolvedFormID?] = [:]
+        var locations: [ReferenceKey: ResolvedFormID?] = [:]
+        for actor in actors where actor.key != .player {
+            let cell: CellSceneLocation = switch current {
+            case .interior: current
+            case .exterior: .exterior(CellCoordinate(containing: actor.feet))
+            }
+            if byCell[cell] == nil, let scene = streamer.residentScene(at: cell) {
+                byCell[cell] = .some(game.runtimeStateWorld.location(of: scene.locationKey))
+            }
+            guard let location = byCell[cell] else { continue }
+            locations[actor.key] = .some(location)
+        }
+        return locations
     }
 }
 

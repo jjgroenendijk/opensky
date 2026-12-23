@@ -41,17 +41,15 @@ struct PapyrusWorldSessionEventsTests {
         )
     }
 
-    @Test func detachSendsUnloadThenCellDetachBeforeRetiring() throws {
+    @Test func detachSendsCellDetachThenUnloadAndKeepsTheInstance() throws {
         let probe = PapyrusWorldProbeDispatch()
         let world = Self.world(probe, events: ["OnUnload", "OnCellDetach"])
         try Self.attach(world)
         Fixture.drain(world)
         world.detach(cell: Fixture.cell)
-        #expect(world.instancesByKey.count == 1)
         Fixture.drain(world)
-        #expect(probe.notes == ["onunload", "oncelldetach"])
-        #expect(world.instancesByKey.isEmpty)
-        #expect(world.retiringKeys.isEmpty)
+        #expect(probe.notes == ["oncelldetach", "onunload"])
+        #expect(world.instancesByKey.count == 1)
     }
 
     @Test func reattachKeepsAnInstanceThatWaitedToRetire() throws {
@@ -59,18 +57,42 @@ struct PapyrusWorldSessionEventsTests {
         let world = Self.world(probe, events: ["OnCellDetach"])
         try Self.attach(world)
         Fixture.drain(world)
-        world.detach(cell: Fixture.cell)
+        world.lifecycle.detach(cell: Fixture.cell) { _ in true }
+        #expect(world.retiringKeys.count == 1)
         try Self.attach(world)
         Fixture.drain(world)
         #expect(world.instancesByKey.count == 1)
         #expect(world.retiringKeys.isEmpty)
     }
 
-    @Test func detachRetiresAnInstanceWithoutHandlersAtOnce() throws {
+    @Test func detachRetiresTheInstanceOfADestroyedReference() throws {
         let world = Self.world(PapyrusWorldProbeDispatch(), events: ["OnLoad"])
         try Self.attach(world)
-        world.detach(cell: Fixture.cell)
+        world.lifecycle.detach(cell: Fixture.cell) { _ in true }
         #expect(world.instancesByKey.isEmpty)
+    }
+
+    @Test func aLoadedActorHearsAChangeOfItsLocation() throws {
+        let probe = PapyrusWorldProbeDispatch()
+        let world = Self.world(probe, events: ["OnLocationChange"])
+        let guardKey = ReferenceKey.plugin(name: Fixture.pluginName, objectID: 0x77)
+        try Self.attach(world, key: guardKey)
+        Fixture.drain(world)
+        let fake = FakePlayerWorld()
+        let coordinator = ScriptCoordinator(world: fake, runtime: world, bridge: nil)
+        let town = ResolvedFormID(plugin: Fixture.pluginName, objectID: 0x20)
+
+        // The first location is only recorded, also after a time away.
+        for location in [town, nil, nil, town] {
+            fake.locations = [guardKey: location] as [ReferenceKey: ResolvedFormID?]
+            coordinator.advance(delta: 0)
+        }
+        fake.locations = [:]
+        coordinator.advance(delta: 0)
+        fake.locations = [guardKey: nil] as [ReferenceKey: ResolvedFormID?]
+        coordinator.advance(delta: 0)
+        Fixture.drain(world)
+        #expect(probe.notes == ["onlocationchange", "onlocationchange"])
     }
 
     @Test func playerScriptsHearLoadGameAndLocationChanges() throws {
@@ -132,6 +154,11 @@ private final class FakePlayerWorld: ScriptWorld {
     var crosshairReference: FormID?
     var gameClock: GameClock?
     var playerLocation: ResolvedFormID??
+    var locations: [ReferenceKey: ResolvedFormID?] = [:]
+
+    func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
+        locations
+    }
 
     func referenceKey(formID _: FormID) -> ReferenceKey? {
         nil

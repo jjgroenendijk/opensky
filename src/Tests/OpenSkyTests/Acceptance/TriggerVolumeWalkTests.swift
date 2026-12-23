@@ -205,30 +205,19 @@ struct TriggerVolumeWalkTests {
     }
 
     @Test
-    func unloadQueuesTheLeaveBeforeTheDetachRetiresInstances() throws {
+    func unloadQueuesTheLeaveBeforeTheDetach() throws {
         let harness = try Self.makeHarness()
         Self.occupyThenUnload(harness)
-        // The witness ran inside `detach`'s call site, before retirement, and
+        // The witness ran inside `detach`'s call site and
         // already saw the leave queued.
         #expect(harness.detachWitness.queuedAtDetach == ["OnTriggerLeave"])
         #expect(harness.streamer.doorState.occupiedTriggers.isEmpty)
     }
 
-    @Test
-    func aNonPersistentInstanceLosesTheQueuedLeaveToRetirement() throws {
-        let harness = try Self.makeHarness()
-        Self.occupyThenUnload(harness)
-        PapyrusWorldFixture.drain(harness.session.world)
-        // Retirement drops the retired instance's queued events, so the leave
-        // is never delivered. It was queued first, which is all the engine can
-        // offer a script whose instance is going away.
-        #expect(harness.session.dispatch.notes == [Self.enterNote])
-        #expect(harness.session.world.instancesByKey.isEmpty)
-    }
-
-    @Test
-    func aPersistentInstanceSurvivesTheDetachAndReceivesTheLeave() throws {
-        let harness = try Self.makeHarness(isPersistent: true)
+    /// An instance stays when its cell unloads (docs/skyrim/scripting/script-lifetime.md).
+    @Test(arguments: [false, true])
+    func anInstanceSurvivesTheDetachAndReceivesTheLeave(isPersistent: Bool) throws {
+        let harness = try Self.makeHarness(isPersistent: isPersistent)
         Self.occupyThenUnload(harness)
         PapyrusWorldFixture.drain(harness.session.world)
         #expect(harness.session.dispatch.notes == [Self.enterNote, Self.leaveNote])

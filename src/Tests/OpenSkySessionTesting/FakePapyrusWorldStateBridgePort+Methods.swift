@@ -246,6 +246,10 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         queueItemReadCalls.append(base)
     }
 
+    public func queueItemSold(base: ReferenceKey, by seller: ReferenceKey) {
+        queueItemSoldCalls.append((base: base, seller: seller))
+    }
+
     @discardableResult
     public func queuePackageEvent(
         slot: UInt32,
@@ -433,6 +437,13 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         stopQuestCalls.append(key)
         if let stopQuestError {
             throw stopQuestError
+        }
+    }
+
+    public func dropQuest(for key: ReferenceKey) throws {
+        dropQuestCalls.append(key)
+        if let dropQuestError {
+            throw dropQuestError
         }
     }
 

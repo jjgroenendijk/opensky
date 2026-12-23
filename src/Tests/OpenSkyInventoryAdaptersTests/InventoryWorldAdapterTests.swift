@@ -68,6 +68,16 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.isDead(Self.key))
     }
 
+    @Test func aSaleReachesTheScriptsOfTheItem() {
+        adapter.noteItemSold(Self.item)
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.referenceKeyResult = Self.key
+        host.fakeScripts.bridge = bridge
+        adapter.noteItemSold(Self.item)
+        #expect(bridge.queueItemSoldCalls.map(\.base) == [Self.key])
+        #expect(bridge.queueItemSoldCalls.map(\.seller) == [.player])
+    }
+
     @Test func aFightAnswersForAnActor() {
         #expect(!adapter.isFighting(Self.key))
         host.fakeActorWorld.isInCombatResult = true

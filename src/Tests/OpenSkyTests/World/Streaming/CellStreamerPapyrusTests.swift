@@ -140,7 +140,7 @@ struct CellStreamerPapyrusTests {
     // MARK: - Unload
 
     @Test
-    func unloadingACellRetiresItsInstances() throws {
+    func unloadingACellKeepsItsInstances() throws {
         let harness = Self.makeHarness()
         try Self.settleFirstIntegration(harness)
         #expect(harness.world.instancesByKey.count == 1)
@@ -149,7 +149,7 @@ struct CellStreamerPapyrusTests {
         harness.streamer.update(
             cameraPosition: Self.position(of: CellCoordinate(x: 8, y: 0))
         )
-        #expect(harness.world.instancesByKey.isEmpty)
+        #expect(harness.world.instancesByKey.count == 1)
         PapyrusWorldFixture.drain(harness.world)
         #expect(harness.probe.notes == Self.loadNotes)
     }

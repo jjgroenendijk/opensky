@@ -31,7 +31,6 @@ extension PapyrusWorldRuntime.ScriptEvents {
         drainQueue(dispatched: &dispatched, faulted: &faulted)
         world.finishQuestStartUps()
         world.questRuns.answerLatentQuestWaits()
-        world.questRuns.retireShutDownQuests()
         world.lifecycle.retireDrainedInstances()
         let report = PapyrusTickReport(
             steps: 1,
@@ -103,7 +102,7 @@ extension PapyrusWorldRuntime.ScriptEvents {
             guard let outcome = dispatch(event) else {
                 continue
             }
-            if settle(outcome, target: event.target) {
+            if settle(outcome, target: event.target, fragment: event.fragmentTicket) {
                 faulted += 1
             }
         }
@@ -114,9 +113,11 @@ extension PapyrusWorldRuntime.ScriptEvents {
 
     /// Hands `outcome` to the scheduler and tracks a suspended call of `target`.
     /// Returns true for a fault.
-    func settle(_ outcome: PapyrusRunOutcome, target: PapyrusInstanceKey) -> Bool {
+    func settle(
+        _ outcome: PapyrusRunOutcome, target: PapyrusInstanceKey, fragment: UInt64? = nil
+    ) -> Bool {
         if case let .suspended(call) = outcome {
-            world.suspensionTracker.begin(call, instance: target)
+            world.suspensionTracker.begin(call, instance: target, fragment: fragment)
         }
         world.scheduler.schedule(outcome)
         if case .faulted = outcome {

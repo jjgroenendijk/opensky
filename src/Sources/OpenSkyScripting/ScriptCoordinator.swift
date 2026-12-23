@@ -22,6 +22,8 @@ public protocol ScriptWorld: AnyObject {
     /// The location of the player's cell, `.some(nil)` in the wilderness. Nil while the
     /// cell is not resident, so a cell that streams in is not a move.
     var playerLocation: ResolvedFormID?? { get }
+    /// The location of each loaded actor's cell but the player's, nil in the wilderness.
+    func actorLocations() -> [ReferenceKey: ResolvedFormID?]
 }
 
 @MainActor
@@ -35,6 +37,8 @@ public final class ScriptCoordinator {
     weak let world: (any ScriptWorld)?
     /// The player's location at the last frame. The outer nil means no frame has read it.
     private var lastPlayerLocation: ResolvedFormID??
+    /// The same for each actor that was loaded then.
+    private var lastActorLocations: [ReferenceKey: ResolvedFormID?] = [:]
 
     /// Without game data there is no VM, and every call does nothing.
     public convenience init(world: any ScriptWorld) {
@@ -131,7 +135,7 @@ public final class ScriptCoordinator {
 
     /// The renderer gates `delta`, so a menu-paused frame advances nothing.
     public func advance(delta: Float) {
-        queueLocationChange()
+        queueLocationChanges()
         bridge?.advanceFrame(by: delta)
         _ = runtime?.scriptEvents.advance(delta: delta, gameClock: world?.gameClock)
     }
@@ -162,10 +166,29 @@ public final class ScriptCoordinator {
         runtime?.scriptEvents.queuePlayerLoadGame()
         bridge?.skipJournals()
         lastPlayerLocation = nil
+        lastActorLocations = [:]
     }
 
     /// The first frame only records the location: the player started there and did not move.
-    private func queueLocationChange() {
+    private func queueLocationChanges() {
+        queuePlayerLocationChange()
+        queueActorLocationChanges()
+    }
+
+    private func queueActorLocationChanges() {
+        guard let runtime, let locations = world?.actorLocations() else { return }
+        let moved = locations.filter { actor, location in
+            lastActorLocations[actor].map { $0 != location } ?? false
+        }
+        for (actor, location) in moved.sorted(by: { $0.key < $1.key }) {
+            runtime.scriptEvents.queueLocationChange(
+                actor: actor, from: lastActorLocations[actor] ?? nil, to: location
+            )
+        }
+        lastActorLocations = locations
+    }
+
+    private func queuePlayerLocationChange() {
         guard let runtime, case let .some(location) = world?.playerLocation else { return }
         defer { lastPlayerLocation = .some(location) }
         guard case let .some(previous) = lastPlayerLocation, previous != location else { return }

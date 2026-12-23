@@ -104,6 +104,13 @@ extension InventoryWorldAdapter: InventoryWorld {
         interactions.crosshairInteraction
     }
 
+    public func noteItemSold(_ item: FormID) {
+        guard
+            let bridge = hosts.scripts.bridge, let base = bridge.referenceKey(forFormID: item)
+        else { return }
+        bridge.queueItemSold(base: base, by: .player)
+    }
+
     public func isBook(_ base: FormID) -> Bool {
         interactions.isBook(base)
     }

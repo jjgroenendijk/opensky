@@ -80,6 +80,7 @@ extension InventoryCoordinator.ContainerTrade {
             } catch let BarterError.merchantCannotAfford(price, gold) {
                 return .merchantShort(price: price, gold: gold)
             }
+            coordinator.world.noteItemSold(item)
             reportTrade(sold)
             return .sold(item: name, gold: sold.gold)
         }
