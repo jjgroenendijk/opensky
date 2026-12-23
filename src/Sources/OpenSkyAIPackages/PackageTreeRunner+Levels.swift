@@ -35,6 +35,7 @@ nonisolated extension PackageProcedureMachine {
         found = old.found
         random = old.random
         takenFood = old.takenFood
+        barrage = old.barrage
         timer = old.timer
         place.reference = old.place.reference
         place.center = old.place.reference == nil ? nil : old.place.center
