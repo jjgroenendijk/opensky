@@ -1,8 +1,8 @@
 // Tag substitution in journal and message text. Vanilla writes `<Alias=Prisoner>`,
 // `<Alias.ShortName=Jail>`, or `<Global=FFR04NirnCount>`
 // (<https://ck.uesp.net/wiki/Text_Replacement>). An alias or global with no value shows
-// `sInvalidTagString`; a tag of another family, or a subtag OpenSky does not know, stays
-// as written, as that page says.
+// `sInvalidTagString`; a tag of another family stays as written
+// (docs/skyrim/ui/journal.md#tags-the-game-cannot-read).
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -25,11 +25,12 @@ nonisolated extension QuestAliasNaming {
         let parts = body[..<equals].split(separator: ".", maxSplits: 1)
         let name = body[body.index(after: equals)...]
         guard !name.isEmpty else { return .unread }
-        var subtag = parts.count > 1 ? parts[1].lowercased() : ""
-        let capitalised = subtag.hasSuffix("cap")
+        var subtag = parts.count > 1 ? String(parts[1]) : ""
+        let capitalised = subtag.hasSuffix("Cap")
         if capitalised {
             subtag.removeLast(3)
         }
+        subtag = subtag.lowercased()
         let result = switch (parts.first ?? "").lowercased() {
         case Self.aliasKeyword: aliasText(name: name, subtag: subtag, in: quest)
         case "global": globalText(name: String(name), subtag: subtag, in: quest)
@@ -59,12 +60,12 @@ nonisolated extension QuestAliasNaming {
         if subtag.isEmpty {
             return .text(Self.number(value, isFloat: globalIsFloat(name)))
         }
-        if subtag == "time" {
+        if subtag == "timer" {
             return .text(timerText(hours: value))
         }
         var clock = GameClock()
         clock.setDaysPassed(value)
-        return calendarText(clock: clock, subtag: subtag).map(TagResult.text) ?? .unread
+        return .text(calendarText(clock: clock, subtag: subtag) ?? "")
     }
 
     /// A float global prints two decimals, and any other global none.
@@ -85,7 +86,7 @@ nonisolated extension QuestAliasNaming {
         return "\(sign)\(scaled / scale).\(padding)\(fraction)"
     }
 
-    /// `<Global.Time=...>`: hours with one decimal from one hour up, else minutes.
+    /// `<Global.Timer=...>`: hours with one decimal from one hour up, else minutes.
     private func timerText(hours: Float) -> String {
         if hours >= 1 {
             return "\(Self.fixed(hours, places: 1)) " + replacementTexts[.hours]
@@ -97,6 +98,7 @@ nonisolated extension QuestAliasNaming {
     private func calendarText(clock: GameClock, subtag: String) -> String? {
         let hour = clock.hourOfDay
         switch subtag {
+        case "hour": return String(Int(hour))
         case "hour12":
             let whole = Int(hour) % 12
             return String(whole == 0 ? 12 : whole)

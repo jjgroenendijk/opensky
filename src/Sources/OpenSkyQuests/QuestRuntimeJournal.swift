@@ -71,9 +71,19 @@ extension QuestRuntime {
         return false
     }
 
-    /// A journal quest counts once, under "Quests Completed" and its type's stat.
+    /// A reset of a completed quest takes its completion back, except for a misc quest.
+    func uncountCompletion(of quest: Quest) {
+        guard quest.kind != .none, quest.kind != .miscellaneous else { return }
+        store.incrementMiscStat(MiscStats.questsCompleted, by: -1)
+        if let name = MiscStats.completionStat(for: quest.kind) {
+            store.incrementMiscStat(name, by: -1)
+        }
+    }
+
+    /// A quest counts once, under "Quests Completed" and its type's stat. A misc quest
+    /// counts only its objectives.
     func countCompletion(of quest: Quest) {
-        guard quest.kind != .none else { return }
+        guard quest.kind != .none, quest.kind != .miscellaneous else { return }
         store.incrementMiscStat(MiscStats.questsCompleted)
         if let name = MiscStats.completionStat(for: quest.kind) {
             store.incrementMiscStat(name)
@@ -86,7 +96,6 @@ nonisolated extension MiscStats {
     static func completionStat(for kind: Quest.Kind) -> String? {
         switch kind {
         case .mainQuest: "Main Quests Completed"
-        case .sideQuests: "Side Quests Completed"
         case .companionQuests: "The Companions Quests Completed"
         case .magesGuild: "College of Winterhold Quests Completed"
         case .thievesGuild: "Thieves' Guild Quests Completed"
@@ -95,7 +104,8 @@ nonisolated extension MiscStats {
         case .daedricQuests: "Daedric Quests Completed"
         case .vampire: "Dawnguard Quests Completed"
         case .dragonborn: "Dragonborn Quests Completed"
-        case .none, .miscellaneous, .unknown: nil
+        // Only a script raises "Side Quests Completed".
+        case .sideQuests, .none, .miscellaneous, .unknown: nil
         }
     }
 }

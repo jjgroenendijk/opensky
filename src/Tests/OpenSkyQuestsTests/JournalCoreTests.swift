@@ -21,9 +21,10 @@ struct JournalCoreTests {
         ) == "failed")
     }
 
-    @Test func onlyRunningOrCompletedQuestsAreListed() throws {
+    @Test func onlyQuestsWithAShownObjectiveAreListed() throws {
         let runtime = try JournalCoordinatorTests.runtime()
-        let entries = try runtime.quests.journalQuests().map {
+        try runtime.setObjectiveDisplayed(20, true, on: FormID(0x0100))
+        let entries = try runtime.quests.sortedQuests().map {
             try JournalQuestStatus(quest: $0, state: runtime.state(of: $0.formID))
         }
         #expect(JournalCore.listed(entries).map(\.quest.editorID) == ["MQ101"])

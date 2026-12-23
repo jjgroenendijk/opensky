@@ -105,8 +105,7 @@ struct QuestJournalStateTests {
         try quests.completeQuest(favour)
         let stats = quests.store.miscStats
         #expect(stats.value("Misc Objectives Completed") == 1)
-        #expect(stats.value("Quests Completed") == 1)
-        #expect(stats.values.count == 2, "a misc quest has no per-type stat")
+        #expect(stats.values.count == 1, "a completed misc quest itself counts nowhere")
     }
 
     @Test func aStatOutsideTheListIsRefused() {

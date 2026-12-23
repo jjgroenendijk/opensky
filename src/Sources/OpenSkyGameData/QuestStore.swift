@@ -31,7 +31,6 @@ nonisolated public final class QuestStore: Sendable {
     public let skippedRecords: SkippedRecords
     /// Sorted once, because condition contexts read quests in order every frame.
     private let questsInOrder: [Quest]
-    private let journalQuestsInOrder: [Quest]
     /// Keys of `questsInOrder` that resolve, in the same order.
     public let sortedKeys: [ReferenceKey]
 
@@ -135,7 +134,6 @@ nonisolated public final class QuestStore: Sendable {
             ($0.editorID ?? $0.formID.description) < ($1.editorID ?? $1.formID.description)
         }
         questsInOrder = ordered
-        journalQuestsInOrder = ordered.filter { $0.kind != .none }
         sortedKeys = ordered.compactMap { keys[$0.formID.rawValue] }
         self.resolver = resolver
         self.sourceResolvers = sourceResolvers
@@ -220,11 +218,5 @@ nonisolated public final class QuestStore: Sendable {
     /// editor ID sort by FormID under their hex spelling.
     public func sortedQuests() -> [Quest] {
         questsInOrder
-    }
-
-    /// Quests that would appear in the journal — everything except type
-    /// `none`, which the journal never lists.
-    public func journalQuests() -> [Quest] {
-        journalQuestsInOrder
     }
 }

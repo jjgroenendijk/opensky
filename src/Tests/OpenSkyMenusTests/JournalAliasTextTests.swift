@@ -89,9 +89,10 @@ struct JournalAliasTextTests {
             naming.substituting("(<Global=FFR04NirnCount>/20) <Global=Price>", in: quest)
                 == "(3/20) 2.50"
         )
-        #expect(naming.substituting("<Global.Time=Timer>", in: quest) == "30 Minutes")
+        #expect(naming.substituting("<Global.Timer=Timer>", in: quest) == "30 Minutes")
         #expect(naming.substituting("<Global=Missing>", in: quest) == "[...]")
-        #expect(naming.substituting("<Global.Odd=Price>", in: quest) == "<Global.Odd=Price>")
+        #expect(naming.substituting("<Global.Odd=Price>", in: quest) == "")
+        #expect(naming.substituting("<Global.Time=Timer>", in: quest) == "")
     }
 
     @Test
@@ -104,6 +105,7 @@ struct JournalAliasTextTests {
         #expect(naming.substituting("<Global.MonthWord=Due>", in: quest) == "Last Seed")
         #expect(naming.substituting("<Global.WeekDay=Due>", in: quest) == "Morndas")
         #expect(naming.substituting("<Global.TimeSpan=Due>", in: quest) == "Afternoon")
+        #expect(naming.substituting("<Global.Hour=Due>", in: quest) == "15")
         #expect(naming.substituting("<Global.Hour12=Due> <Global.Meridiem=Due>", in: quest)
             == "3 PM")
     }

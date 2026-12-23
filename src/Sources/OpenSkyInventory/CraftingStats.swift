@@ -37,17 +37,12 @@ nonisolated public enum CraftingStats {
         }
     }
 
-    /// A harvest's ingredients, one each, and a nirnroot also on its own stat. Crimson
-    /// nirnroot is a different record and does not count as one.
+    /// A harvest's ingredients, one each. Only a script raises "Nirnroots Found".
     public static func harvestStats(
         of granted: [InventoryStack], items: ItemDefinitionStore
     ) -> [(name: String, count: Int32)] {
-        granted.flatMap { stack -> [(name: String, count: Int32)] in
-            guard let definition = items.definition(stack.item), definition.family == .ingredient
-            else { return [] }
-            let ingredient = ("Ingredients Harvested", stack.count)
-            return definition.editorID == "Nirnroot"
-                ? [ingredient, ("Nirnroots Found", stack.count)] : [ingredient]
-        }
+        granted
+            .filter { items.definition($0.item)?.family == .ingredient }
+            .map { ("Ingredients Harvested", $0.count) }
     }
 }

@@ -16,13 +16,10 @@ page covers the movie's start-up. This page covers the Quests page and its data.
 ## What a row shows
 
 The row model has an active list, a completed list, and a selected row. The page lists both:
-the running quests first, then the finished ones, the order the movie's own sort gives.
+the open quests first, then the finished ones, the order the movie's own sort gives.
 "Nothing selected" is `-1`, the movie's own value, so the model and the list agree without
 translation. The selection stops at the ends and does not wrap, like the vanilla title list,
 whose `moveSelectionUp` and `moveSelectionDown` stop there.
-
-Completed misc quests stay separate rows on the completed list; OpenSky did not confirm how the
-game lists them.
 
 ### Tracked quests
 

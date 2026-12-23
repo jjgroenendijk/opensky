@@ -129,6 +129,12 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
 
     // MARK: - Reading
 
+    /// Whether the journal lists the quest: neither its type nor whether it runs counts
+    /// (docs/skyrim/ui/journal.md#what-a-row-shows).
+    public var hasShownObjective: Bool {
+        objectives.contains(where: \.isDisplayed)
+    }
+
     /// Highest stage ever reached, or nil when the quest has reached none.
     ///
     /// Callers that need the `GetStage` return value use `stageValue`, which
@@ -228,14 +234,20 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     /// The reset a queued start makes after its aliases fill: no stage done, no
     /// objective touched, not completed. `isRunning` comes with `startingUp()`.
     public func preparedForStart(event: StoryEventData? = nil) -> Self {
+        var result = clearingProgress()
+        result.start.phase = .prepared
+        result.start.event = event
+        return result
+    }
+
+    /// No stage done, no objective touched, not completed, and not failed.
+    public func clearingProgress() -> Self {
         var result = self
         result.isCompleted = false
         result.isFailed = false
         result.journalLog = nil
         result.stagesReached = []
         result.objectives = []
-        result.start.phase = .prepared
-        result.start.event = event
         return result
     }
 
