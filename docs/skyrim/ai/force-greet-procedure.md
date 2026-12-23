@@ -61,9 +61,8 @@ flowchart TD
 - Someone who sits does not turn.
 - A place that cannot be found also fails the step. Nothing else does.
 - The step succeeds when the conversation opens, not when it ends.
-- At the Middle-low and Low [process levels](ai-process-levels.md) it succeeds with no speech.
-  Whether it does so in its first update, or only when the actor arrives at its target, is not
-  certain.
+- At the Middle-low and Low [process levels](ai-process-levels.md) it always succeeds in its
+  first update ([below](#far-from-the-player)). At Middle-high it runs in full, as at High.
 
 | The player | What the actor does |
 | --- | --- |
@@ -74,6 +73,19 @@ flowchart TD
 | Feeds, most likely as a vampire or a cannibal | Waits |
 | Is in combat, or in another menu | The step has no test for it |
 | Sneaks | No test of its own; it counts only through "Player must be detected?" |
+
+## Far from the player
+
+At Middle-low and Low the step does one of these things and succeeds in the same update:
+
+- Away from the target, with no path running, the actor starts one walk to it. The step does not wait
+  for the walk, so the next step or package can most likely replace it at once.
+- Near a target that is not the player, it sends the dialogue event between the two actors.
+- Near the player, it does nothing more. No line is spoken.
+- With a target that is missing, deleted, or disabled, it does nothing.
+
+There is one exception. When the step cannot find its target as it starts, it does nothing and tries
+again on the next update.
 
 ## The line
 

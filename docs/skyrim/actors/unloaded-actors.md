@@ -61,8 +61,9 @@ an actor below High runs only its script parts and ends at once.
 
 What each procedure does at these levels is on the [process
 levels](../ai/ai-process-levels.md#procedures-by-level) page. An Eat step ends at once there, and
-fails when it has no food choice. A ForceGreet step starts no talk with the player there. Whether it
-ends in its first update, or only when the actor arrives at its target, is not certain.
+fails when it has no food choice. At the two low levels a [ForceGreet
+step](../ai/force-greet-procedure.md#far-from-the-player) starts no talk with the player and ends in
+its first update.
 
 ## Moving while unloaded
 
