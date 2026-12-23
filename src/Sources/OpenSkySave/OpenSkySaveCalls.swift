@@ -25,6 +25,7 @@ nonisolated private enum CallTag {
     static let wakeQuestFragments: UInt8 = 3
     static let wakeQuestStart: UInt8 = 4
     static let wakeLost: UInt8 = 5
+    static let wakeStoryWalk: UInt8 = 6
 
     static let hasOwner: UInt8 = 1 << 0
     static let holdsInstance: UInt8 = 1 << 1
@@ -33,7 +34,15 @@ nonisolated private enum CallTag {
 nonisolated enum OpenSkySaveCallWriter {
     static func write(_ snapshot: PapyrusCallSnapshot, into writer: inout BinaryWriter) {
         writeScripts(snapshot.scripts, into: &writer)
-        guard !(snapshot.calls.isEmpty && snapshot.arrays.isEmpty) else { return }
+        if !(snapshot.calls.isEmpty && snapshot.arrays.isEmpty) {
+            writeCalls(snapshot, into: &writer)
+        }
+        OpenSkySaveQuestScriptWriter.write(snapshot, into: &writer)
+    }
+
+    private static func writeCalls(
+        _ snapshot: PapyrusCallSnapshot, into writer: inout BinaryWriter
+    ) {
         writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.papyrusCalls) { payload in
             payload.writeUInt32(UInt32(clamping: snapshot.arrays.count))
             for array in snapshot.arrays {
@@ -137,6 +146,9 @@ nonisolated enum OpenSkySaveCallWriter {
             writer.writeUInt8(CallTag.wakeQuestStart)
             writer.writeKey(quest)
             writer.writeUInt8(thenFragments ? 1 : 0)
+        case let .storyWalk(number):
+            writer.writeUInt8(CallTag.wakeStoryWalk)
+            writer.writeUInt64(number)
         case .lost:
             writer.writeUInt8(CallTag.wakeLost)
         }
@@ -182,16 +194,21 @@ nonisolated enum OpenSkySaveCallWriter {
 }
 
 nonisolated enum OpenSkySaveCallDecoder {
-    /// `PCAL` and `PVAR` fill one snapshot, in either order.
+    /// `PCAL`, `PVAR`, and `PQSC` fill one snapshot, in any order. `PFRG` follows `PCAL`.
     static func decode(
         tag: String, payload: Data, into snapshot: inout PapyrusCallSnapshot
     ) throws {
-        if tag == OpenSkySaveFormat.ChunkTag.papyrusVariables {
+        switch tag {
+        case OpenSkySaveFormat.ChunkTag.papyrusVariables:
             snapshot.scripts = try decodeScripts(payload)
-        } else {
-            let scripts = snapshot.scripts
-            snapshot = try decodeCalls(payload)
-            snapshot.scripts = scripts
+        case OpenSkySaveFormat.ChunkTag.papyrusFragments:
+            try OpenSkySaveQuestScriptDecoder.decodeFragments(payload, into: &snapshot)
+        case OpenSkySaveFormat.ChunkTag.papyrusQuestScripts:
+            snapshot.questScripts = try OpenSkySaveQuestScriptDecoder.decodeScripts(payload)
+        default:
+            let decoded = try decodeCalls(payload)
+            snapshot.calls = decoded.calls
+            snapshot.arrays = decoded.arrays
         }
     }
 
@@ -334,6 +351,8 @@ nonisolated enum OpenSkySaveCallDecoder {
         case CallTag.wakeQuestStart:
             let quest = try OpenSkySaveEntryDecoder.decodeKey(&reader)
             return try .questStart(quest: quest, thenFragments: reader.bool("PCAL fragments flag"))
+        case CallTag.wakeStoryWalk:
+            return try .storyWalk(reader.uint64("PCAL story event"))
         case CallTag.wakeLost:
             return .lost
         default:

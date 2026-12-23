@@ -143,6 +143,7 @@ A wake is a uint8 tag and a payload:
 | 3 | the fragments of a quest stage | the quest's key, the value to answer with |
 | 4 | the queued start of a quest | the quest's key, uint8: 1 when the stage fragments follow |
 | 5 | something the save does not keep | nothing |
+| 6 | the walk of a story event | the uint64 number of the event in [`SMST`](save-script-chunks.md#smst-waiting-story-events) |
 
 A time is relative to the save, as in `PTMR`. A time that is negative or not finite is read
 as 0.0. An unknown value, return, or wake tag is `invalidValue`. Minimum sizes: 6 bytes per
@@ -379,5 +380,5 @@ as a float64, in key order. A chest with no entry counts as stocked at the next 
 ([vendor factions](../items/vendor-factions.md)). An hour that is not finite is dropped.
 Minimum size: 15 bytes per entry.
 
-`SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`, `CRST`,
-and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.
+`SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `SMST`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`,
+`CRST`, and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.

@@ -210,7 +210,10 @@ load the script goes on 6 seconds later, at the line after the wait.
   script's file changed between the save and the load, the call is dropped and counted as
   `unrestorableSaveCall`.
 - A wait on a timer keeps the time it had left. A wait on a quest's start or on a stage's
-  fragments is answered when that start or stage ends in the new session.
+  fragments is answered when that start or stage ends in the new session. A wait on a story
+  event is answered when the event has been walked.
+- A stage fragment whose turn has not come yet is kept too, so a quest that starts or stops still
+  waits for it after the load.
 - Any other wait, such as one on an animation or on a moving reference, is not kept. The
   call goes on at the next step, and the function it waited in answers with the default of
   its return type: `None`, `False`, 0, or an empty string.
@@ -218,7 +221,8 @@ load the script goes on 6 seconds later, at the line after the wait.
   form, or a quest alias. An array is saved once, so two variables that shared it share it
   again.
 - A call whose script is not loaded yet waits until the library has read the script.
-- A load drops the calls of the session it replaces.
+- A load or a new game drops the calls and every script instance of the session it replaces. The
+  cells around the player then attach their scripts again.
 
 ## Lazy script library
 

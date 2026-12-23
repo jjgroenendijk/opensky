@@ -77,7 +77,11 @@ nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
     /// `Activate`, capped by `PapyrusWorldRuntime.maximumActivationDepth`.
     public let activationDepth: Int
     /// Names one queued quest fragment, so a `SetStage` waits for its own fragments only.
-    public var fragmentTicket: UInt64?
+    public var fragment: PapyrusFragmentMark?
+
+    public var fragmentTicket: UInt64? {
+        fragment?.ticket
+    }
 
     public init(
         target: PapyrusInstanceKey,
@@ -89,6 +93,19 @@ nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
         self.functionName = functionName
         self.arguments = arguments
         self.activationDepth = activationDepth
+    }
+}
+
+/// Names one quest fragment from the moment it is queued until its last instruction ran.
+nonisolated public struct PapyrusFragmentMark: Hashable, Sendable {
+    public var ticket: UInt64
+    /// The stage is flagged start-up or shut-down, so the fragment holds up the end of a
+    /// start or a stop.
+    public var holdsPhase: Bool
+
+    public init(ticket: UInt64 = 0, holdsPhase: Bool = false) {
+        self.ticket = ticket
+        self.holdsPhase = holdsPhase
     }
 }
 

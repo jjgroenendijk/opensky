@@ -39,6 +39,10 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         /// Script variables with an object or an array, and the scripts of running magic
         /// effects. Their arrays are those of `PCAL`.
         static let papyrusVariables = "PVAR"
+        /// The quest fragments that are queued or wait, and which calls wait for them.
+        static let papyrusFragments = "PFRG"
+        /// The quest and alias of each quest script.
+        static let papyrusQuestScripts = "PQSC"
         /// Runtime inventories: stacks and equipped set per deviating owner. Kept out of
         /// `RDLT` (an entry whose only component is inventory is omitted there), so older
         /// builds still load the save. The decoder merges both back into one delta.
@@ -187,6 +191,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let storyManagerQuests = "SMQS"
         /// When each story-manager node last started its quests.
         static let storyManagerNodes = "SMNS"
+        /// The story events that wait for their walk, and the mark of the start-game pass.
+        static let storyManagerState = "SMST"
         /// The story events of quests whose start-up has not run yet.
         static let questStartEvents = "QSEV"
         /// Speakers in an exclusive dialogue branch.

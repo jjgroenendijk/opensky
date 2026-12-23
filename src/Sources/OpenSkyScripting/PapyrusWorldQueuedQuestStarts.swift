@@ -40,9 +40,11 @@ extension PapyrusWorldStateBridge.QuestScripts {
             return .refused(Self.eventScopedError)
         }
         if state.awaitsStop {
+            guard !resolved.quest.runsOnce else { return .answered(false) }
             if stage == nil {
                 bridge.world?.questRestarts.insert(key)
             }
+            bridge.world?.stoppingStartRequests.insert(key)
             return .waitsForStop
         }
         if !state.awaitsStart, resolved.quest.runsOnce, state.start.hasRun {
@@ -60,13 +62,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
         guard let runtime = bridge.questRuntime else { return }
         let story = bridge.ports.story
         story?.beginStoryQueueFrame()
-        for entry in runtime.pendingStarts() {
-            switch entry.start.phase {
-            case .prepared: beginStartUp(entry, runtime: runtime)
-            case .startUpStopped: beginShutDown(entry, runtime: runtime)
-            default: break
-            }
-        }
+        beginPhases(runtime: runtime)
+        refuseHopelessStarts(runtime: runtime)
         for entry in runtime.pendingStarts() where entry.start.phase == .queued {
             do {
                 try runtime.prepareStart(entry.quest.formID, event: nil)
@@ -79,12 +76,46 @@ extension PapyrusWorldStateBridge.QuestScripts {
         story?.walkQueuedStoryEvents()
     }
 
+    /// Starts and stops go on while a menu pauses the game; the queue does not
+    /// (docs/skyrim/quests/start-and-stop.md#the-queue).
+    func advancePhases() {
+        guard let runtime = bridge.questRuntime else { return }
+        beginPhases(runtime: runtime)
+        finishQuestStartUps()
+    }
+
+    private func beginPhases(runtime: any QuestAccess) {
+        for entry in runtime.pendingStarts() {
+            switch entry.start.phase {
+            case .prepared: beginStartUp(entry, runtime: runtime)
+            case .startUpStopped: beginShutDown(entry, runtime: runtime)
+            default: break
+            }
+        }
+    }
+
+    /// The queue tries the fill of a stopping quest that holds no alias. When a required
+    /// alias fails, the waiting `Start()` answers false; otherwise the request is dropped.
+    private func refuseHopelessStarts(runtime: any QuestAccess) {
+        guard let world = bridge.world else { return }
+        let requests = world.stoppingStartRequests.sorted()
+        world.stoppingStartRequests = []
+        for key in requests {
+            guard
+                let quest = runtime.quests.quest(key: key),
+                attempt({ try runtime.state(of: quest.formID) })?.awaitsStop == true,
+                runtime.fillWouldFail(quest.formID)
+            else { continue }
+            world.questRuns.answerStartWaits(of: key, started: false)
+        }
+    }
+
     /// Ends each start and each stop whose fragments have all run, and answers the scripts
     /// that wait for it.
     func finishQuestStartUps() {
         guard let runtime = bridge.questRuntime, let world = bridge.world else { return }
         for entry in runtime.pendingStarts() where entry.start.phase == .startUp {
-            guard !world.questRuns.hasPendingFragments(of: entry.key) else { continue }
+            guard !world.questRuns.hasPhaseFragments(of: entry.key) else { continue }
             let id = entry.quest.formID
             guard attempt({ try runtime.finishStart(id) }) != nil else { continue }
             bridge.natives.story.questStarted?(id)
@@ -104,7 +135,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
         }
         for entry in runtime.pendingStarts() where entry.start.phase == .shutDown {
             guard
-                !world.questRuns.hasPendingFragments(of: entry.key),
+                !world.questRuns.hasPhaseFragments(of: entry.key),
                 attempt({ try runtime.finishStop(entry.quest.formID) }) != nil else { continue }
             world.aliasResolution = runtime.aliasResolution()
             bridge.questScripts.endRun(of: entry.key)
@@ -160,13 +191,20 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
     }
 
     /// Suspends the calling script until the walk of the event that `send` queues is done.
-    func awaitStoryWalk(_ send: (@escaping (Bool) -> Void) -> Void) -> PapyrusNativeResult {
+    /// `send` returns the event's number, by which a save names it.
+    func awaitStoryWalk(_ send: (@escaping (Bool) -> Void) -> UInt64) -> PapyrusNativeResult {
+        .suspended(.external(storyWalkToken(send)))
+    }
+
+    /// A new token that the walk of the event answers.
+    func storyWalkToken(_ send: (@escaping (Bool) -> Void) -> UInt64) -> UInt64 {
         let token = world.nextLatentQuestToken
         world.nextLatentQuestToken &+= 1
-        send { [weak world] started in
+        world.storyWalkWaits[token] = send { [weak world] started in
+            guard world?.storyWalkWaits.removeValue(forKey: token) != nil else { return }
             _ = world?.scheduler.answer(token, returning: .boolean(started))
         }
-        return .suspended(.external(token))
+        return token
     }
 
     /// A failed start answers false. A start that worked answers true, or leaves the

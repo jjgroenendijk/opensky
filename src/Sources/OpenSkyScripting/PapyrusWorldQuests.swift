@@ -130,6 +130,9 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
             return 0
         }
         var queued = 0
+        let holdsPhase = quest.stages.contains {
+            $0.index == stage && !$0.flags.isDisjoint(with: [.startUpStage, .shutDownStage])
+        }
         for fragment in quest.fragments where fragment.stageIndex == stage
             && logEntries.map({ $0.contains(fragment.logEntryIndex) }) ?? true
         {
@@ -140,11 +143,11 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
                 world.skips.note(.missingQuestFragmentInstance)
                 continue
             }
-            world.enqueue(PapyrusScriptEvent(
-                target: target,
-                functionName: fragment.functionName,
-                arguments: []
-            ))
+            var event = PapyrusScriptEvent(
+                target: target, functionName: fragment.functionName, arguments: []
+            )
+            event.fragment = PapyrusFragmentMark(holdsPhase: holdsPhase)
+            world.enqueue(event)
             queued += 1
             world.questFragmentsQueued += 1
             world.lastQuestFragment = "\(fragment.functionName) -> \(target.scriptName)"
