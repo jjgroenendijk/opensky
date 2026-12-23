@@ -1,12 +1,15 @@
 // The effect shader flags reach the GPU flag bits, and particles keep their colour.
 
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
 import OpenSkyShaderTypes
+import OpenSkyTagsTesting
 import Testing
 
+@Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
 struct RenderEffectMaterialTests {
     private static func shading() -> EffectShading {
         EffectShading(
@@ -54,6 +57,43 @@ struct RenderEffectMaterialTests {
         let colour = Self.bit(.vertexColors) | Self.bit(.vertexAlpha)
         #expect(RenderEffectMaterial.forParticles(material, isStrip: false)
             .flags & colour == colour)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.device != nil))
+    func anAutoplayingModelMovesTheAlphaOfItsEffectShapesOnly() throws {
+        func material(effect: EffectShading?) -> Material {
+            Material(
+                diffuseTexture: nil, normalTexture: nil, uvOffset: .zero, uvScale: .one,
+                alpha: 1, glossiness: 0, specularColor: .zero, specularStrength: 0,
+                doubleSided: false, alphaBlend: false, alphaTestThreshold: nil, effect: effect
+            )
+        }
+        let device = try #require(OffscreenRendererFixture.device)
+        let texture = try OffscreenRendererFixture.solidTexture(device: device)
+        let model = try RenderModel(
+            device: device,
+            model: Model(
+                meshes: [], materials: [material(effect: Self.shading()), material(effect: nil)],
+                skippedShapeCount: 0
+            )
+        ) { _, _ in texture }
+        func track(_ value: Float) -> MaterialAnimation.Track {
+            MaterialAnimation.Track(
+                target: .alpha,
+                clock: ControllerClock(
+                    cycle: .clamp, frequency: 1, phase: 0, startTime: 0, stopTime: 1
+                ),
+                times: [0], values: [SIMD3(value, 0, 0)]
+            )
+        }
+        let playing = model.playing(AutoplayAlpha(play: track(0.25), loop: track(0.5)))
+        #expect(playing.materials[0].scalars(at: 0).effectBaseColor.w == 0.25)
+        #expect(playing.materials[0].scalars(at: 3).effectBaseColor.w == 0.5)
+        #expect(playing.materials[1].scalars(at: 3).alpha == 1)
+        #expect(model.materials[0].scalars(at: 3).effectBaseColor.w == 1)
+        var lit = model.materials[1]
+        lit.autoplayAlpha = AutoplayAlpha(play: track(0.25), loop: track(0.5))
+        #expect(lit.scalars(at: 0).alpha == 0.25)
     }
 
     @Test func onlyAdditiveParticleBlendsAddLight() {

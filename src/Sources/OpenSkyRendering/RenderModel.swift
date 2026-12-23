@@ -29,6 +29,16 @@ nonisolated public final class RenderModel: Sendable {
         materials = renderMaterials
     }
 
+    /// The model with its effect shapes at the alpha of its autoplay sequences.
+    public func playing(_ alpha: AutoplayAlpha) -> RenderModel {
+        RenderModel(meshes: meshes, renderMaterials: materials.map { material in
+            guard material.effect != nil else { return material }
+            var playing = material
+            playing.autoplayAlpha = alpha
+            return playing
+        })
+    }
+
     /// The model with its own skinning palettes, for one actor. The geometry and
     /// textures stay shared. A model with no skinned mesh is returned as is.
     public func posableCopy(device: any MTLDevice) -> RenderModel {

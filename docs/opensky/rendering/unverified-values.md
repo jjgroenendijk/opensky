@@ -42,7 +42,7 @@ rows are used.
 | Radial blur shape | 8 taps reaching `strength` percent to the centre; radius as a share of centre-to-corner; centre in 0-1 screen units | [image space](../../skyrim/rendering/image-space.md#blur-effects) |
 | Room lighting blend start | A loaded interior starts in its camera room without a blend; the light direction blends as a vector; fog with one side missing switches at half | [placed references](../world/placed-references.md#room-lighting) |
 | Shadow lights at once | 4 nearest the camera, skipped past 4,096 units outside the sphere; 512-texel faces | [shadows](shadows.md#point-light-shadows) |
-| Point shadow planes and bias | Near plane 8 units; 2-unit normal offset, times the `XLIG` depth bias | [shadows](shadows.md#point-light-shadows) |
+| Point shadow planes and offset | Near plane 8 units; 2-unit offset along the normal beside the game's depth bias | [shadows](shadows.md#point-light-shadows) |
 | Water rings | Closed-form crests; 8 rings of 3 s; wading ring every 48 units at strength 0.4, under 150 units deep; floors 8, 4, 0.2 | [water](water.md#displacement-and-rain) |
 | Flow map plugin folder | The first plugin in the load order whose folder has the cell's file | [water](water.md#flow-maps) |
 | Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |

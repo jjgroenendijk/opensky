@@ -89,7 +89,8 @@ final class MenuTitleBackdrop {
                 view: LoadingScreenScene.camera(),
                 horizontalFieldOfView: LoadingScreenScene.horizontalFieldOfView(
                     LoadingScreenScene.defaultFieldOfView
-                )
+                ),
+                clipPlanes: LoadingScreenScene.clipPlanes
             )
         )
     }
@@ -131,16 +132,10 @@ final class MenuTitleBackdrop {
 
     /// The logo still shows when the smoke fails to load.
     private func addMist(to scene: inout LoadingCoverScene, meshes: MeshLibrary) {
-        let path = LoadingScreenScene.mistPath
-        let transform = LoadingScreenScene.mistTransform
         do {
-            try scene.placements.append(RenderPlacement(
-                model: meshes.model(path: path), transform: transform,
-                castsShadows: false, layer: .loadingCover
-            ))
-            scene.particles = try meshes.particlePlaybacks(
-                path: path, placementTransform: transform, formID: 0
-            )
+            let mist = try LoadingMist(meshes: meshes)
+            scene.placements += mist.placements
+            scene.particles = mist.particles
         } catch {
             MenusLog.logger
                 .error("[ERROR] title smoke: \(String(describing: error), privacy: .public)")

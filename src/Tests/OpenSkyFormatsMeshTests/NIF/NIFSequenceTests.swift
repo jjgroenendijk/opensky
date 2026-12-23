@@ -80,6 +80,10 @@ struct NIFSequenceTests {
         #expect(loop.textKeys(passedFrom: 0.25, to: 0.25).isEmpty)
     }
 
+    @Test func aFileWithoutTheAutoplaySequencesHasNoAutoplayAlpha() throws {
+        #expect(try NIFFile(data: Self.file()).autoplayAlpha() == nil)
+    }
+
     private static func file() -> Data {
         let invalid = NIFFloat.invalid
         var transform = Data()

@@ -63,7 +63,7 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public let animation: RenderLightAnimation?
     /// A shadow-casting light lights no effect shape.
     public let castsShadows: Bool
-    /// The `XLIG` bias, in world units, taken off the receiver's distance in the shadow test.
+    /// The `XLIG` bias as stored (docs/skyrim/rendering/shadows.md#the-depth-bias).
     public let shadowDepthBias: Float
     /// The kind of shadow view, for a light that casts shadows.
     public var shadowShape = PointShadowShape.omni

@@ -30,8 +30,8 @@ extension Renderer {
         projectionMatrix = MatrixMath.perspective(
             fovYRadians: frameInput.fovYRadians,
             aspectRatio: drawableAspectRatio,
-            nearZ: Self.nearPlane,
-            farZ: Self.farPlane
+            nearZ: clipPlanes.near,
+            farZ: clipPlanes.far
         )
     }
 

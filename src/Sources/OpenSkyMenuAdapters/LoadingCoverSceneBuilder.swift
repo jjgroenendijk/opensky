@@ -23,8 +23,9 @@ struct LoadingCoverSceneBuilder {
             placements: [], pointLights: LoadingScreenScene.lights,
             lighting: LoadingScreenScene.lighting,
             camera: LoadingCoverCamera(
-                view: LoadingScreenScene.camera(pathNode: cameraPathNode(frame)),
-                horizontalFieldOfView: LoadingScreenScene.horizontalFieldOfView(frame.fieldOfView)
+                view: cameraView(frame),
+                horizontalFieldOfView: LoadingScreenScene.horizontalFieldOfView(frame.fieldOfView),
+                clipPlanes: LoadingScreenScene.clipPlanes
             ),
             imageSpace: game.menuRecords?.loadScreenImageSpace
         )
@@ -96,16 +97,7 @@ struct LoadingCoverSceneBuilder {
         let path = LoadingScreenScene.mistPath
         guard !state.failedModels.contains(path) else { return nil }
         do {
-            let transform = LoadingScreenScene.mistTransform
-            let mist = try LoadingMist(
-                placements: [RenderPlacement(
-                    model: meshes.model(path: path), transform: transform,
-                    castsShadows: false, layer: .loadingCover
-                )],
-                particles: meshes.particlePlaybacks(
-                    path: path, placementTransform: transform, formID: 0
-                )
-            )
+            let mist = try LoadingMist(meshes: meshes)
             state.mist = mist
             return mist
         } catch {
@@ -116,10 +108,13 @@ struct LoadingCoverSceneBuilder {
         }
     }
 
-    private func cameraPathNode(_ frame: LoadingCoverFrame) -> SIMD3<Float> {
+    private func cameraView(_ frame: LoadingCoverFrame) -> FreeFlyCamera {
         guard let path = frame.cameraPath, let track = state.cameraPaths?.value(for: path) else {
-            return .zero
+            return LoadingScreenScene.camera()
         }
-        return track.nodePosition(after: frame.elapsedSeconds)
+        return LoadingScreenScene.camera(
+            pathNode: track.nodePosition(after: frame.elapsedSeconds),
+            rotation: track.nodeRotation(after: frame.elapsedSeconds)
+        )
     }
 }

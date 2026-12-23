@@ -10,10 +10,15 @@ public import OpenSkyRenderCore
 nonisolated public struct LoadingCoverCamera: Sendable {
     public var view: FreeFlyCamera
     public var horizontalFieldOfView: Float
+    public var clipPlanes: CameraClipPlanes
 
-    public init(view: FreeFlyCamera, horizontalFieldOfView: Float) {
+    public init(
+        view: FreeFlyCamera, horizontalFieldOfView: Float,
+        clipPlanes: CameraClipPlanes = Renderer.worldClipPlanes
+    ) {
         self.view = view
         self.horizontalFieldOfView = horizontalFieldOfView
+        self.clipPlanes = clipPlanes
     }
 }
 
@@ -66,6 +71,9 @@ extension Renderer {
         }
         effects.loadingCoverCamera = cover?.camera
         effects.loadingCoverImageSpace = cover?.imageSpace
+        if startsNewScene(next) {
+            effects.loadingCoverSeconds = 0
+        }
         if (next == nil) != (effects.loadingCover == nil) {
             upscale.pendingReset = .loadingScreen
         }
@@ -83,6 +91,20 @@ extension Renderer {
             }
         }
         retireAllocations(retiring)
+    }
+
+    /// Each scene builds its own particle systems, so new systems mean a new scene.
+    private func startsNewScene(_ next: RenderScene?) -> Bool {
+        guard let next, let current = effects.loadingCover else { return true }
+        return next.particles.first !== current.particles.first
+    }
+
+    /// The near and far planes of this frame's camera.
+    var clipPlanes: CameraClipPlanes {
+        guard effects.loadingCover != nil, let camera = effects.loadingCoverCamera else {
+            return Self.worldClipPlanes
+        }
+        return camera.clipPlanes
     }
 
     /// The cover's light while a cover with its own light shows, else the camera room's,
@@ -139,6 +161,7 @@ extension Renderer {
 
     /// The cover's systems run on wall time, because the menu over them pauses the world.
     func advanceLoadingCoverParticles(deltaTime: Float) {
+        effects.loadingCoverSeconds += deltaTime
         guard particlesEnabled, !particlesFrozen, let cover = effects.loadingCover else { return }
         for playback in cover.particles {
             playback.advance(

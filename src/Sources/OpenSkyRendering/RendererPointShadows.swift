@@ -56,12 +56,16 @@ struct PointShadowFrame {
         }
     }
 
-    /// The `PointLightUniform.shadowCone`: the spot's cone, the depth bias, and the
-    /// distance the light fades out by, 0 when it does not fade.
+    /// The stored bias times this is a share of the radius.
+    static let biasScale: Float = 0.00025
+
+    /// The `PointLightUniform.shadowCone`: the spot's cone, the depth bias in world units
+    /// (docs/skyrim/rendering/shadows.md#the-depth-bias), and the distance the light fades out by,
+    /// 0 when it does not fade.
     static func cone(of light: RenderPointLight, shadowDistance: Float) -> SIMD4<Float> {
         let fade = light.castsShadows && !light.neverFades ? shadowDistance : 0
         guard light.castsShadows, case let .spot(spot) = light.shadowShape else {
-            return SIMD4(0, 1, light.shadowDepthBias, fade)
+            return SIMD4(0, 1, light.shadowDepthBias * Self.biasScale * light.radius, fade)
         }
         return SIMD4(tan(spot.halfAngle), spot.edgeExponent, light.shadowDepthBias, fade)
     }

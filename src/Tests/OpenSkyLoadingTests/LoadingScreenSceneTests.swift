@@ -30,6 +30,21 @@ struct LoadingScreenSceneTests {
         #expect(Self.close(camera.forward, LoadingScreenScene.camera().forward))
     }
 
+    @Test func thePathsRotationTurnsTheBaseLook() {
+        let quarter = simd_quatf(angle: .pi / 2, axis: [0, 0, 1])
+        let camera = LoadingScreenScene.camera(rotation: quarter)
+        #expect(camera.position == LoadingScreenScene.cameraBase)
+        #expect(Self.close(camera.forward, quarter.act(LoadingScreenScene.camera().forward)))
+        let tilt = simd_quatf(angle: 0.3, axis: [0, 1, 0])
+        let rolled = LoadingScreenScene.camera(rotation: tilt)
+        // The base camera has no roll and looks a little down, so its `up` is world up, which
+        // is not square to its view.
+        let base = LoadingScreenScene.camera()
+        let square = simd_normalize(base.up - base.forward * simd_dot(base.up, base.forward))
+        #expect(Self.close(rolled.forward, tilt.act(base.forward)))
+        #expect(Self.close(rolled.up, tilt.act(square)))
+    }
+
     @Test func seventyFiveIsAboutSeventeenDegreesWide() {
         let degrees = LoadingScreenScene.horizontalFieldOfView(75) * 180 / .pi
         #expect(abs(degrees - 16.97) < 0.01)
@@ -80,6 +95,7 @@ struct LoadingScreenSceneTests {
         #expect(lights.map(\.castsShadows) == [true, false, false])
         #expect(Self.close(lights[0].color, SIMD3(0.96, 0.96, 0.82) * 1.6))
         #expect(lights.map(\.radius) == [1500, 1024, 1024])
+        #expect(lights[0].shadowDepthBias == 30.64)
         let lighting = LoadingScreenScene.lighting
         #expect(lighting.ambientColor == .zero)
         #expect(lighting.directionalColor == .zero)

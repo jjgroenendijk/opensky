@@ -50,7 +50,9 @@ extension Renderer {
         if
             input.fovYRadians != adoptedFOVYRadians
             || input.orthographicWidth != adoptedOrthographicWidth
+            || clipPlanes != effects.adoptedClipPlanes
         {
+            effects.adoptedClipPlanes = clipPlanes
             adoptedFOVYRadians = input.fovYRadians
             adoptedOrthographicWidth = input.orthographicWidth
             rebuildProjection()
