@@ -378,7 +378,7 @@ extension MagicCoordinator.ShoutVoice {
                 let spellPluginName = coordinator.spellPluginName else { return [] }
             let roll = spellBaselines.templates.leveling.roll(
                 of: holder,
-                frozenLevel: coordinator.caster?.spellbook.store.frozenLeveledLevel(of: holder.key)
+                frozen: coordinator.caster?.spellbook.store.frozenLeveledRoll(of: holder.key)
             )
             return spellBaselines.baseline(for: holder.subject, roll: roll).all.compactMap {
                 shoutStore.resolve($0, fromPlugin: spellPluginName)

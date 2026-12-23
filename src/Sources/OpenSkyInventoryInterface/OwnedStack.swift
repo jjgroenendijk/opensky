@@ -4,7 +4,7 @@
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 
 /// The `COED` of one entry. A condition within 0.0001 of 1 is none.
 nonisolated struct EntryData {
@@ -75,8 +75,11 @@ nonisolated extension InventoryBaselineResolver {
     /// The copies in the baseline of `holder` that differ from their record: what the `CNTO`
     /// entries of a container or an actor and an actor's outfits give, rolled as `baseline(of:)`
     /// rolls them.
-    public func baselineCopies(of holder: InventoryHolder, frozenLevel: Int?) -> ItemCopyState {
-        let roll = roll(of: holder, frozenLevel: frozenLevel)
+    public func baselineCopies(
+        of holder: InventoryHolder,
+        frozen: FrozenLeveledRoll?
+    ) -> ItemCopyState {
+        let roll = roll(of: holder, frozen: frozen)
         switch holder.owner {
         case let .container(base):
             return ItemCopyState(

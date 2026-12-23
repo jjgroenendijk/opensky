@@ -113,11 +113,11 @@ struct OwnedItemTests {
         let holder = InventoryHolder(
             key: .plugin(name: "skyrim.esm", objectID: 0x720), owner: .actor(base: Self.guardBase)
         )
-        let state = baselines.baselineCopies(of: holder, frozenLevel: nil)
+        let state = baselines.baselineCopies(of: holder, frozen: nil)
         #expect(state.copies(of: Self.plate, held: 1).map(\.owner) == [Self.guild])
-        #expect(baselines.baselineCopies(of: .player, frozenLevel: nil).isEmpty)
+        #expect(baselines.baselineCopies(of: .player, frozen: nil).isEmpty)
         let made = InventoryHolder(key: .generated(1), owner: .generated)
-        #expect(baselines.baselineCopies(of: made, frozenLevel: nil).isEmpty)
+        #expect(baselines.baselineCopies(of: made, frozen: nil).isEmpty)
     }
 
     /// The player may use this chest, so nothing in it is a theft. The mark stays on the cup,

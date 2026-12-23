@@ -44,12 +44,44 @@ struct InventoryBaselineTests {
             InventoryStack(item: Fixture.cuirass, count: 1),
             InventoryStack(item: Fixture.helmet, count: 1)
         ])
-        let after = resolver.rerolled(held, of: holder, frozenLevel: 5)
+        let after = resolver.rerolled(held, of: holder, frozen: FrozenLeveledRoll(playerLevel: 5))
         #expect(after.count(of: Fixture.lockpick) == 3)
         #expect(after.count(of: Fixture.helmet) == 1)
         #expect(after.count(of: Fixture.gold) == 0)
         #expect(after.count(of: Fixture.cuirass) == 0)
         #expect(after.count(of: Fixture.sword) == 1)
+    }
+
+    /// A placed chest keeps what its lists gave when a script adds an entry to one of them.
+    /// A reset has no frozen roll, so the new entry counts.
+    @Test func aFrozenChestKeepsItsPicksAfterAScriptEdit() throws {
+        let resolver = try Fixture.resolver()
+        let holder = InventoryHolder(
+            key: .plugin(name: "test.esm", objectID: 0x50), owner: .container(base: Fixture.chest)
+        )
+        let frozen = try #require(resolver.frozenRoll(of: holder, playerLevel: 5))
+        let before = resolver.baseline(of: holder, frozen: frozen)
+        #expect(before.count(of: Fixture.cuirass) == 1)
+        resolver.leveling.scriptEdits.setAddedEntries([Fixture.singlePickList: [
+            LeveledList.Entry(addedForm: Fixture.helmet, level: 6, count: 1)
+        ]])
+        resolver.leveling.playerLevel.set(6)
+        #expect(resolver.baseline(of: holder, frozen: frozen) == before)
+        #expect(resolver.baselineCopies(of: holder, frozen: frozen).isEmpty)
+        #expect(resolver.baseline(of: holder, frozen: nil).count(of: Fixture.helmet) == 1)
+    }
+
+    /// Only an owner whose records name a leveled list freezes a roll.
+    @Test func onlyALeveledOwnerFreezesARoll() throws {
+        let resolver = try Fixture.resolver()
+        let key = ReferenceKey.plugin(name: "test.esm", objectID: 0x51)
+        func frozen(_ owner: InventoryOwner) -> FrozenLeveledRoll? {
+            resolver.frozenRoll(of: InventoryHolder(key: key, owner: owner), playerLevel: 5)
+        }
+        #expect(frozen(.actor(base: Fixture.lootedActor))?.picks.isEmpty == false)
+        #expect(frozen(.actor(base: Fixture.outfitlessActor)) == nil)
+        #expect(frozen(.container(base: Fixture.emptyChest)) == nil)
+        #expect(frozen(.generated) == nil)
     }
 
     /// A `useAll` list is a bundle rather than a choice, and the CNTO count

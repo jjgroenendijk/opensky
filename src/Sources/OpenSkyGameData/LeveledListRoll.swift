@@ -9,7 +9,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
 /// One entry a request returned, with the count it gives.
-nonisolated public struct LeveledPick: Equatable, Sendable {
+nonisolated public struct LeveledPick: Hashable, Sendable {
     public let entry: LeveledList.Entry
     public let count: Int32
 

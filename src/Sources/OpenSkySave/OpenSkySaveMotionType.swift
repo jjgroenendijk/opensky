@@ -81,12 +81,24 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.combatStyles = try OpenSkySaveCombatStyle.decode(payload)
         case OpenSkySaveFormat.ChunkTag.apparatusQualities:
             body.side.apparatusQualities = try OpenSkySaveApparatusQuality.decode(payload)
-        case OpenSkySaveFormat.ChunkTag.leveledRolls:
-            body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
         case OpenSkySaveFormat.ChunkTag.storyManagerState:
             body.side.storyManagerStates = try [OpenSkySaveStoryManagerStateDecoder.decode(payload)]
         case OpenSkySaveFormat.ChunkTag.questDisplayNames:
             body.side.questDisplayNames = try OpenSkySaveQuestDisplayNameDecoder.decode(payload)
+        default:
+            return try applyLeveledRoll(tag: tag, payload: payload, to: &body)
+        }
+        return true
+    }
+
+    private static func applyLeveledRoll(
+        tag: String, payload: Data, to body: inout Body
+    ) throws -> Bool {
+        switch tag {
+        case OpenSkySaveFormat.ChunkTag.leveledRolls:
+            body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
+        case OpenSkySaveFormat.ChunkTag.leveledPicks:
+            body.side.leveledPicks = try OpenSkySaveLeveledPicks.decode(payload)
         default:
             return false
         }

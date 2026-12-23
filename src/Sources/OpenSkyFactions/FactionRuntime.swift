@@ -250,7 +250,7 @@ public struct FactionRuntime: FactionAccess {
         guard let baselines, let base = Self.baseRecord(of: holder.subject) else { return .none }
         let roll = baselines.templates.leveling.roll(
             for: holder.key, base: base, cell: holder.cell,
-            frozenLevel: worldState.frozenLeveledLevel(of: holder.key)
+            frozen: worldState.frozenLeveledRoll(of: holder.key)
         )
         return baselineMemo.value(for: LeveledActorRollKey(base: base, roll: roll)) {
             baselines.rolling(roll).baseline(for: base)

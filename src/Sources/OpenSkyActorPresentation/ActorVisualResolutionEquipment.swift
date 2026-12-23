@@ -82,7 +82,7 @@ nonisolated struct ActorOutfitResolver: Sendable {
             )
         }
         let actorRoll = roll ?? leveling.roll(forActor: appearance.base)
-        let roll = OutfitRoll(outfit: outfitID, request: actorRoll.request, seed: actorRoll.seed)
+        let roll = OutfitRoll(outfit: outfitID, owner: actorRoll)
         var pieces: [Armor] = []
         for item in outfit.items {
             var ancestors: Set<UInt32> = []
@@ -93,8 +93,7 @@ nonisolated struct ActorOutfitResolver: Sendable {
 
     private struct OutfitRoll {
         let outfit: FormID
-        let request: LeveledRequest
-        let seed: UInt64
+        let owner: LeveledRoll
     }
 
     /// One INAM entry: an ARMO directly, or the entries an LVLI roll returns.
@@ -127,7 +126,7 @@ nonisolated struct ActorOutfitResolver: Sendable {
                 outfit: roll.outfit, item: item, reason: .emptyLeveledList
             )
         }
-        let picks = leveling.roll(list, count: count, request: roll.request, seed: roll.seed)
+        let picks = leveling.roll(list, count: count, by: roll.owner)
         for pick in picks {
             try appendPieces(
                 (pick.entry.reference, pick.count), roll: roll,
