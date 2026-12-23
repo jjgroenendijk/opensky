@@ -61,11 +61,11 @@ nonisolated enum AIPackageReadout: Sendable {
         case .ready: "ready"
         case .moving: "moving"
         case .idleStop: "pausing"
-        case let .looping(clip): "looping \(clip.rawValue)"
+        case .eating: "eating"
         case .seated: "seated"
         case .waiting: "waiting"
         case .searching: "searching"
-        case .acting, .preparing: "acting"
+        case .acting, .preparing, .facing, .sittingDown: "acting"
         case let .sandboxing(activity): activity.rawValue
         case .rewalking: "blocked"
         case .complete: "done"

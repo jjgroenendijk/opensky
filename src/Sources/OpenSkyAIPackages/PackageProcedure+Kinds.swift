@@ -11,7 +11,7 @@ nonisolated extension PackageProcedureMachine {
     enum Arrival: Equatable {
         case complete
         case nextPoint
-        case loop(PackageLoopClip)
+        case eat
         case sit
         case idle(Float)
         /// Stay at the place until another package or a timer moves it on.
@@ -28,7 +28,7 @@ nonisolated extension PackageProcedureMachine {
         .travel: .complete, .hover: .complete, .useIdleMarker: .complete,
         .followTo: .complete, .escort: .complete, .flee: .complete,
         .patrol: .nextPoint, .orbit: .nextPoint,
-        .sleep: .sit, .eat: .loop(.eat), .sit: .sit,
+        .sleep: .sit, .eat: .eat, .sit: .sit,
         .wander: .idle(wanderIdleSeconds), .sandbox: .sandbox,
         .holdPosition: .hold, .guardArea: .hold, .flightGrab: .hold, .wait: .hold,
         .keepAnEyeOn: .hold,
@@ -122,9 +122,9 @@ nonisolated extension PackageProcedureMachine {
             return []
         case .nextPoint:
             return nextPatrolPoint()
-        case let .loop(clip):
-            state = .looping(clip)
-            return [.playLoop(clip)]
+        case .eat:
+            state = .eating
+            return [.eat]
         case .sit:
             state = .seated
             return [.sit]

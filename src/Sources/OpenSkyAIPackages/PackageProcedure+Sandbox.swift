@@ -153,8 +153,12 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// Without food the meal fails: its entry has no weight in this list, and the actor
-    /// picks another activity at once.
+    /// picks another activity at once. An Eat procedure fails.
     mutating func handleNoFood() -> [PackageProcedureCommand] {
+        if state == .eating {
+            state = .failed
+            return []
+        }
         guard state == .sandboxing(.eatStanding) else { return [] }
         let place = sandbox.seat.map {
             SandboxSeatPlace(furniture: $0.furniture, index: $0.index)
