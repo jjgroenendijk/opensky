@@ -101,6 +101,18 @@ extension AIWorlds {
         packageMoves.packageReferenceKind(reference)
     }
 
+    private var activation: AIPackageActivateAdapter {
+        AIPackageActivateAdapter(seating: seating, packageState: packageState)
+    }
+
+    public func packageExtraReach(of reference: ReferenceKey) -> Float {
+        activation.extraReach(of: reference)
+    }
+
+    public func packageActorPlaysActivate(_ actor: ReferenceKey, at target: ReferenceKey) {
+        activation.playAction(actor, at: target)
+    }
+
     public func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep? {
         packageMoves.packageNextPlace(after: reference)
     }
@@ -167,7 +179,10 @@ extension AIWorlds {
         _ action: PackageAction,
         actor: ReferenceKey
     ) -> PackageActionResult {
-        packageActs.packageAction(action, actor: actor)
+        if case let .activate(target) = action, activation.mustWait(for: target, by: actor) {
+            return .retry(afterSeconds: 0)
+        }
+        return packageActs.packageAction(action, actor: actor)
     }
 
     public func activate(

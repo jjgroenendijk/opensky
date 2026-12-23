@@ -108,8 +108,14 @@ extension PackageCoordinator {
                     followPlace(of: machine, actor: actor, leaf: leaf)
                 }
                 if
-                    let machine, let feet = world?.packageActorPosition(actor),
-                    machine.hasReachedArea(feet)
+                    let target = machine?.followedTarget,
+                    let point = world?.packageActorPosition(target)
+                {
+                    host.step(actor, with: .targetMoved(point), leaf: leaf)
+                }
+                if
+                    let live = host.executions[actor]?.runner.running[leaf]?.machine,
+                    let feet = world?.packageActorPosition(actor), live.hasReachedArea(feet)
                 {
                     host.step(actor, with: .arrived, leaf: leaf)
                 }
@@ -230,6 +236,8 @@ extension PackageCoordinator {
                 case let .act(action):
                     let result = world?.packageAction(action, actor: actor) ?? .failed
                     host.step(actor, with: .acted(result), leaf: tagged.leaf)
+                case let .playActivate(target):
+                    world?.packageActorPlaysActivate(actor, at: target)
                 case .stop:
                     movement.waiting[actor] = nil
                     world?.stopPackageActor(host.mounts[actor] ?? actor)

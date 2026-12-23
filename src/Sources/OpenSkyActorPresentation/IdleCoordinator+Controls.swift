@@ -74,6 +74,18 @@ extension IdleCoordinator {
         return clips
     }
 
+    /// Plays the idle that the tree of `action` picks for `actor`, with `target` as its Target.
+    @discardableResult
+    public func fireAction(
+        _ action: String, on actor: ReferenceKey, target: ReferenceKey?
+    ) -> IdleReport? {
+        guard let store, let now = world?.idleAnimationTime else { return nil }
+        let selection = selector(for: actor, target: target)
+            .select(roots: store.roots(underAction: action))
+        guard selection.chosen != nil else { return nil }
+        return play(selection, on: actor, source: "action", now: now)
+    }
+
     /// Plays `idle` on `actor`. With a `target`, the idle tree tests it as the Target, and
     /// a paired idle plays the target's half too (`firePaired`).
     @discardableResult

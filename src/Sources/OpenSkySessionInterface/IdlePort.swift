@@ -12,6 +12,11 @@ public protocol IdlePort: AnyObject {
         target: ReferenceKey?,
         ignoringConditions: Bool
     ) -> IdleReport?
+    /// Sends an action such as `ActionActivate` at `target` to the actor's animation. Nil when
+    /// no idle of the action fits.
+    @discardableResult func fireAction(
+        _ action: String, on actor: ReferenceKey, target: ReferenceKey?
+    ) -> IdleReport?
     /// True when a kill move holds `actor`'s death back; the attempt is noted.
     func holdsDeath(of actor: ReferenceKey) -> Bool
     /// `KillActor` or `KillMoveEnd` ends `actor`'s kill-move hold.

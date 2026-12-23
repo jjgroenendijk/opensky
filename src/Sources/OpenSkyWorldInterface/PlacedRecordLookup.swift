@@ -88,6 +88,16 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         return normalized.hasPrefix("meshes\\") ? normalized : "meshes\\" + normalized
     }
 
+    /// The radius in the `LIGH` record `base`; nil for any other record.
+    public func lightRadius(ofBase base: FormID) -> Float? {
+        guard
+            let found = index.record(withFormID: base), found.record.type == "LIGH"
+        else { return nil }
+        return attempt {
+            try found.decode { try LightRecord(record: $0, localized: found.localized) }
+        }.map { Float($0.radius) }
+    }
+
     /// The positions along the unkeyed linked references from `start`, which is the
     /// path a patrol walks. Stops at a loop, a missing link, or `limit` points.
     public func linkedChain(from start: ReferenceKey, limit: Int = 64) -> [SIMD3<Float>] {

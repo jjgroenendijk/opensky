@@ -96,7 +96,9 @@ struct ActivateProcedureTests {
         #expect(Self.commands(runner.start(host: &host)) == walk)
         #expect(Self.commands(runner.handle(.arrived, leaf: 1, host: &host)) == [.stop])
         #expect(runner.handle(.tick(5), leaf: 1, host: &host).isEmpty, "it still turns")
-        #expect(runner.handle(.faced, leaf: 1, host: &host).isEmpty, "the action plays first")
+        #expect(Self.commands(runner.handle(.faced, leaf: 1, host: &host)) == [
+            .playActivate(Self.rail)
+        ], "the action plays first")
         #expect(runner.handle(.tick(0.5), leaf: 1, host: &host).isEmpty)
         #expect(Self.commands(runner.handle(.tick(0.5), leaf: 1, host: &host)) == [
             .act(.activate(Self.rail))
@@ -146,7 +148,8 @@ struct ActivateProcedureTests {
     }
 
     /// An activation takes the stack of its target from the count, and a refused one takes
-    /// one. The next target is the next entry that is still there, and none fails.
+    /// one. The next target is the next entry that is still there, and it gets no walk, no
+    /// action, and no wait. Without a next entry the procedure fails.
     @Test func aCountGoesOnWithTheNextEntryOfTheList() {
         var setup = PackageProcedureSetup(kind: .activate, center: .zero, destination: [100, 0, 0])
         setup.targets = [Self.rail, Self.rail, Self.rail]
@@ -154,9 +157,11 @@ struct ActivateProcedureTests {
         setup.activationCount = 5
         var machine = PackageProcedureMachine(setup: setup)
         _ = machine.start()
-        #expect(Self.activate(&machine, .activated(count: 3)) == [.move(to: [500, 0, 0])])
+        #expect(Self.activate(&machine, .activated(count: 3)).isEmpty)
         #expect(machine.activations == 3)
-        #expect(Self.activate(&machine, .failed).isEmpty)
+        #expect(machine.targetIndex == 2)
+        #expect(machine.handle(.tick(0.01)) == [.act(.activate(Self.rail))])
+        #expect(machine.handle(.acted(.failed)).isEmpty)
         #expect(machine.activations == 4)
         #expect(machine.state == .failed)
         setup.activationCount = 1
@@ -165,6 +170,53 @@ struct ActivateProcedureTests {
         _ = Self.activate(&single, .activated(count: 9))
         #expect(single.activations == 1)
         #expect(single.state == .complete)
+    }
+
+    private static func walking(
+        to target: PackageActivateTarget?, count: Int = 1
+    ) -> PackageProcedureMachine {
+        var setup = PackageProcedureSetup(kind: .activate, center: .zero, destination: [1000, 0, 0])
+        setup.targets = [rail]
+        setup.activateTargets = [target]
+        setup.activationCount = count
+        var machine = PackageProcedureMachine(setup: setup)
+        _ = machine.start()
+        return machine
+    }
+
+    /// A light of radius 256 with an `XRDS` of 50 is reached from 606 and 506 units.
+    @Test func aLightIsReachedFromFartherAway() {
+        let machine = Self.walking(to: PackageActivateTarget(extraReach: 306))
+        #expect(machine.hasReachedArea([394, 0, 506]))
+        #expect(!machine.hasReachedArea([393, 0, 0]))
+        #expect(!machine.hasReachedArea([1000, 0, 507]))
+    }
+
+    /// The walk is planned again past 0.75 of the reach, and never past more than 300.
+    @Test func theWalkFollowsATargetThatMoves() {
+        var machine = Self.walking(to: PackageActivateTarget())
+        #expect(machine.handle(.targetMoved([1225, 0, 0])).isEmpty)
+        #expect(!machine.hasReachedArea([900, 0, 0]), "the reach follows it at once")
+        #expect(machine.handle(.targetMoved([1226, 0, 0])) == [.move(to: [1226, 0, 0])])
+        var light = Self.walking(to: PackageActivateTarget(extraReach: 1000))
+        #expect(light.handle(.targetMoved([1300, 0, 0])).isEmpty)
+        #expect(light.handle(.targetMoved([1301, 0, 0])) == [.move(to: [1301, 0, 0])])
+    }
+
+    /// An actor gets no action and no wait. It is tried on each update, and its first
+    /// success ends the procedure, whatever the count.
+    @Test func anActorTargetIsTriedUntilItSucceeds() {
+        var machine = Self.walking(to: PackageActivateTarget(isActor: true), count: 3)
+        _ = machine.handle(.arrived)
+        let act = [PackageProcedureCommand.act(.activate(Self.rail))]
+        #expect(machine.handle(.faced) == act)
+        for refusal in [PackageActionResult.failed, .retry(afterSeconds: 0)] {
+            #expect(machine.handle(.acted(refusal)).isEmpty)
+            #expect(machine.handle(.tick(0.01)) == act)
+        }
+        #expect(machine.activations == 0)
+        _ = machine.handle(.acted(.activated(count: 1)))
+        #expect(machine.state == .complete)
     }
 
     @Test func aCountOfZeroDoesNothing() {
@@ -207,6 +259,7 @@ struct ActivateProcedureTests {
         coordinator.advance(by: 1)
         coordinator.advance(by: 1)
         #expect(world.actions == [.activate(Self.rail)])
+        #expect(world.activateActions == [Self.rail])
     }
 
     @Test func numberToActivateIsTheSecondParameter() {

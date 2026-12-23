@@ -11,6 +11,8 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeIdlePort: IdlePort {
     public var fireIdleCalls: [FireIdleCall] = []
     public var fireIdleResult: IdleReport?
+    public var fireActionCalls: [FireActionCall] = []
+    public var fireActionResult: IdleReport?
     public var holdsDeathCalls: [ReferenceKey] = []
     public var holdsDeathResult = false
     public var endKillMoveHoldCalls: [(actor: ReferenceKey, event: String)] = []
@@ -93,6 +95,20 @@ extension FakeIdlePort {
         }
     }
 
+    nonisolated public struct FireActionCall: CustomStringConvertible {
+        public let action: String
+        public let actor: ReferenceKey
+        public let target: ReferenceKey?
+
+        public var description: String {
+            [
+                "action: " + String(describing: action),
+                "actor: " + String(describing: actor),
+                "target: " + String(describing: target)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct PlayScriptedIdleCall: CustomStringConvertible {
         public let idle: ResolvedFormID
         public let actor: ReferenceKey
@@ -171,6 +187,14 @@ nonisolated extension FakeIdlePort {
             ignoringConditions: ignoringConditions
         ))
         return fireIdleResult
+    }
+
+    @discardableResult
+    public func fireAction(
+        _ action: String, on actor: ReferenceKey, target: ReferenceKey?
+    ) -> IdleReport? {
+        fireActionCalls.append(FireActionCall(action: action, actor: actor, target: target))
+        return fireActionResult
     }
 
     public func holdsDeath(of actor: ReferenceKey) -> Bool {

@@ -55,6 +55,8 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     /// Seat the actor in the furniture its package names.
     case sit
     case act(PackageAction)
+    /// Send the activate action at this target to the actor's animation.
+    case playActivate(ReferenceKey)
     /// Stop walking where the actor is.
     case stop
     /// A sandbox activity's time ran out; the world lets go of what it used.
@@ -84,6 +86,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case seated
     /// The actor faces the target of its Activate now.
     case faced
+    /// Where the target of an Activate stands now.
+    case targetMoved(SIMD3<Float>)
     /// What became of the place a sandboxing actor got up from.
     case placeLeft(SandboxPlaceHold)
     /// There is no food to eat.
@@ -163,6 +167,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var targetPoints: [SIMD3<Float>?] = []
     /// Activate's "Number to Activate". Each start of the procedure counts it anew.
     var activationCount = 1
+    /// What an Activate knows of each target; nil for the actor itself.
+    var activateTargets: [PackageActivateTarget?] = []
     /// An Activate whose target is furniture uses it: the actor sits instead.
     var sitsInTarget = false
     /// False when the procedure has no place or target to walk to, so it acts where it is.
@@ -220,6 +226,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var pace: LocomotionGait?
     /// Activations this machine made.
     var activations = 0
+    /// Where the target of an Activate went after the package began.
+    var movedTarget: SIMD3<Float>?
     /// How far a guard's warning of its intruder has come.
     var guardWatch = AggroWatch()
     /// Seconds since the guard last looked for its intruder.
@@ -242,6 +250,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     }
 
     var destination: SIMD3<Float>? {
+        if let movedTarget {
+            return movedTarget
+        }
         if targetIndex > 0, setup.targetPoints.indices.contains(targetIndex) {
             return setup.targetPoints[targetIndex]
         }
@@ -307,7 +318,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .placeLeft, .faced, .noFood, .foodTaken, .eats, .placedByGame:
+             .placeLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
     }
@@ -331,11 +342,19 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case .placeLost: handlePlaceLost()
         case .seated: handleSeated()
         case let .placeLeft(hold): handlePlaceLeft(hold)
-        case .faced: handleFaced()
+        case .faced, .targetMoved: handleActivateEvent(event)
+        case .placedByGame: handleForcedPick()
+        default: handleMealEvent(event)
+        }
+    }
+
+    private mutating func handleMealEvent(
+        _ event: PackageProcedureEvent
+    ) -> [PackageProcedureCommand] {
+        switch event {
         case .noFood: handleNoFood()
         case let .foodTaken(food): handleFoodTaken(food)
         case .eats: handleMealIdle()
-        case .placedByGame: handleForcedPick()
         default: []
         }
     }
@@ -399,7 +418,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 state = .preparing(secondsRemaining: remaining - delta)
                 return []
             }
-            return activateTarget()
+            return activateTargetNow()
         case let .rewalking(point):
             return move(to: point)
         case .waiting:
