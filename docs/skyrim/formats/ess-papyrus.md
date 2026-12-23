@@ -126,7 +126,7 @@ An object or array that is not found becomes `None`. The game logs it and goes o
 | Wait for an animation | Set up again when the reference has its 3D. Without 3D the call returns `false`, and registered events get `OnAnimationEventUnregistered` |
 | `TranslateTo` | [The move](../scripting/papyrus-translation.md) goes on from the same point |
 | Wait for a path to a reference | Goes on |
-| Wait for a quest start, a stage, or fragments | Goes on |
+| Wait for a quest start, a stage, fragments, or `SendStoryEventAndWait` | Goes on. The requests are in [global data tables 107 and 111](ess.md#story-manager-tables) |
 | `Sound.PlayAndWait` | The wait is in the save |
 | `Message.Show` | The box is not saved, and nothing brings it back. Normally the player cannot save while it is open |
 

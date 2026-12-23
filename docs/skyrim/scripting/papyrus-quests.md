@@ -52,7 +52,10 @@ of one quest are equal when a script compares them ([instances](papyrus-vm.md#in
 
 `SetStage` works in this order:
 
-1. When the quest does not run, the game starts it first.
+1. When the quest does not run, the game starts it first. It answers `false` at once on a "Run
+   Once" quest that has run, and on a quest with an `ENAM`. A fragment that a stop waits for must
+   not do this on its own quest, because [the call never
+   returns](../quests/start-and-stop.md#calls-while-a-quest-is-stopping).
 2. The stage is marked done. The current stage rises when the new one is higher.
 3. The log entries are handled in record order. For each entry whose conditions pass, the game sets
    the complete or fail mark, writes the journal text, asks for the next quest, and queues the

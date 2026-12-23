@@ -78,8 +78,16 @@ Example: two `MQ101CartDriver` entries in `HelgenLocation` fill `ImperialSoldier
 `ALEQ` and `ALEA` name another quest and its alias. The alias takes the reference that the other
 alias holds at that moment. The conditions run on the reference, and none of the flag rules apply.
 
-- The game does not test whether the other quest runs. A stopped quest has empty aliases, so the
-  fill fails for that reason.
+- The game does not test the state of the other quest. A quest that prepares, starts, or stops
+  gives its reference as a running one does. A stopped quest, or one that only waits in the queue,
+  has empty aliases, so the fill fails for that reason.
+- A miss of a required alias fails the start at once. The fill does not wait for the other quest,
+  and nothing tries it again: `Start()` returns `false`, and a story event goes on to the next
+  quest of the node. Only the [pass after a load](story-manager.md#start-game-pass) tries a
+  start-game quest again.
+- While the other quest prepares, its Create Reference alias holds only a stand-in. The fill takes
+  it as a success. Most likely the alias is empty later, because no real reference belongs to the
+  stand-in. This is concluded from the program and not seen in the game.
 - The Creation Kit page says that the fill also fails when the reference "is inside a container".
   The game has no such test.
 
