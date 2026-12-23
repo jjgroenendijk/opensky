@@ -158,6 +158,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var walks = true
     /// The spacing of a Guard procedure's warnings, from the install.
     var guardWarnings = AggroWarningSettings.vanilla
+    /// A Find at a whole cell looks at any distance.
+    var findsInWholeCell = false
     /// The cell a Guard procedure keeps, when its place names a cell and no reference.
     var areaCell: FormID?
     public var sandbox: PackageSandboxSetup?
@@ -175,7 +177,9 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
 
 nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     static let wanderIdleSeconds: Float = 1
-    static let findRetrySeconds: Float = 2
+    /// A find that found nothing looks again after a random time in this range
+    /// (docs/skyrim/ai/find-procedure.md#how-often-and-the-end).
+    static let findRetrySeconds: ClosedRange<Float> = 3 ... 5
     /// How far a watched reference may move before a follower walks again.
     static let followSlack: Float = 128
     /// How close a DialogueActivate walks to the player before it speaks.
@@ -393,7 +397,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return []
         case let .found(references):
             guard !references.isEmpty else {
-                state = .searching(retrySeconds: Self.findRetrySeconds)
+                state = .searching(retrySeconds: findWait())
                 return []
             }
             found = references
@@ -405,6 +409,12 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case .failed:
             return retryNextTarget()
         }
+    }
+
+    private mutating func findWait() -> Float {
+        let unit = Float(random.next() & 0xFFFF) / Float(UInt16.max)
+        let range = Self.findRetrySeconds
+        return range.lowerBound + unit * (range.upperBound - range.lowerBound)
     }
 
     /// A repeating UseWeapon keeps holding after each act.

@@ -12,6 +12,16 @@ nonisolated public struct PackagePlaceReference: Equatable, Sendable {
         /// One of the two plain markers of the game, `XMarker` and `XMarkerHeading`.
         case marker
         case other
+
+        /// The radius of a place near this reference when its own radius is 0
+        /// (docs/skyrim/ai/find-procedure.md#where-it-looks).
+        public var smallestRadius: Float {
+            switch self {
+            case .marker: 50
+            case .furniture: 150
+            case .actor, .other: 100
+            }
+        }
     }
 
     public let key: ReferenceKey

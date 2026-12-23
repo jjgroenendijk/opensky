@@ -83,7 +83,7 @@ unloaded leaves the place where it was last.
 | HoldPosition, KeepAnEyeOn, FlightGrab | Move to the place, then stay there |
 | Guard | Hold the place; warn an intruder, then attack ([aggro radius](aggro-radius.md#the-guard-procedure)) |
 | LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
-| Find | Look for matching references in the place; look again every 2 seconds |
+| Find | Look for matching references of the loaded cells in the place, but not inside containers or on actors; look again after 3 to 5 seconds |
 | Acquire | Walk to the item, pick it up; try the next item of the list when one fails |
 | Activate | Walk to the target, then activate it, as often as "Number to Activate" says ([activate procedure](activate-procedure.md)) |
 | Say | Speak one line of the topic, and finish when the line ends |
@@ -103,9 +103,6 @@ unloaded leaves the place where it was last.
 - Only the player's gait is known, so a follower of an NPC sprints only to catch up.
 - A bumped actor leaves its package for a short time ([bump
   reactions](../combat/bump-reactions.md)).
-- Find selects by object type with the `PTDA` object type codes. Their names are not in an open
-  spec. OpenSky reads them from how the vanilla templates use them: 10 furniture, 11 weapon, 15
-  food, 26 bed, 27 chair. This is an inference, not a confirmed table.
 
 A walk over an exterior cell whose terrain is not loaded slides along its path line instead of
 falling. Without this, an actor ahead of the loaded area falls through the world.

@@ -70,11 +70,35 @@ struct PackageProcedureKindTests {
         let look = PackageProcedureCommand.act(.find(selector, center: Self.place, radius: 300))
         #expect(machine.start() == [look])
         _ = machine.handle(.acted(.found([])))
-        #expect(machine.state == .searching(retrySeconds: 2))
-        #expect(machine.handle(.tick(2)) == [look])
+        #expect(machine.handle(.tick(2.9)).isEmpty)
+        #expect(machine.handle(.tick(2.2)) == [look], "again after 3 to 5 seconds")
         _ = machine.handle(.acted(.found([Self.first])))
         #expect(machine.found == [Self.first])
         #expect(machine.state == .complete)
+    }
+
+    /// A place at a reference with radius 0 has the smallest radius of its kind, and a whole
+    /// cell has no limit.
+    @Test(arguments: [
+        (PackagePlaceReference.Kind.marker, Float(50)), (.furniture, 150), (.other, 100)
+    ])
+    func aFindWithoutARadiusUsesTheSmallestOfItsPlace(
+        kind: PackagePlaceReference.Kind, radius: Float
+    ) {
+        let selector = Package.Target(rawKind: 2, value: 26, countOrDistance: 0)
+        var machine = Self.machine(.find) {
+            $0.selector = selector
+            $0.radius = 0
+            $0.placeReference = PackagePlaceReference(key: Self.first, kind: kind)
+        }
+        #expect(machine.start()
+            == [.act(.find(selector, center: Self.place, radius: radius))])
+        var cell = Self.machine(.find) {
+            $0.selector = selector
+            $0.findsInWholeCell = true
+        }
+        #expect(cell.start()
+            == [.act(.find(selector, center: Self.place, radius: .infinity))])
     }
 
     @Test func acquireTriesTheNextItemWhenOneFails() {
