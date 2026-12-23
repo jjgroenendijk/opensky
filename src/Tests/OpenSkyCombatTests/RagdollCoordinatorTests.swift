@@ -282,3 +282,20 @@ struct RagdollCoordinatorTests {
         #expect(!coordinator.searchNearestCorpse())
     }
 }
+
+extension RagdollCoordinatorTests {
+    @Test
+    func aSearchPassesOverAnActorWithAnAshPile() {
+        let session = Self.session()
+        let coordinator = session.coordinator
+        for key in [Self.far, Self.near] {
+            session.world.selectedRagdollActor = key
+            coordinator.triggerRagdoll()
+        }
+        session.world.ashPiles = [Self.near]
+        #expect(coordinator.searchNearestCorpse())
+        #expect(session.world.searchedCorpses == [Self.far])
+        session.world.ashPiles = [Self.near, Self.far]
+        #expect(!coordinator.searchNearestCorpse())
+    }
+}

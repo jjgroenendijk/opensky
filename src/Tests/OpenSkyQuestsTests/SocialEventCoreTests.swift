@@ -237,6 +237,14 @@ struct SocialEventCoreTests {
 }
 
 extension SocialEventCoreTests {
+    @Test func nobodyFindsAnActorWithAnAshPile() {
+        var state = SocialState()
+        var body = actor(second, x: 300, isDead: true)
+        body.hasAshPile = true
+        let found = pass([actor(first, x: 0, flags: 0x08), body], now: 0, state: &state)
+        #expect(events(found).isEmpty)
+    }
+
     /// The finder walks to within 100 units before its line.
     @Test func oneFinderWalksToABodyEveryTwentySeconds() {
         var state = SocialState()

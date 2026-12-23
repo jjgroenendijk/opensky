@@ -13,6 +13,9 @@ nonisolated extension StaticCollisionShape {
     /// water, terrain, ground, large debris, small transparent, invisible wall, small moving
     /// transparent, collision box (docs/skyrim/ai/navigation-off-mesh.md#joining-the-navmesh).
     private static let pathRayLayers: Set<UInt8> = [0, 1, 2, 3, 9, 11, 13, 17, 20, 26, 27, 28, 35]
+    /// The layers the search for an ash pile's ground stops at: static, water, terrain, ground,
+    /// invisible wall (docs/skyrim/scripting/papyrus-activation.md).
+    private static let pileGroundLayers: Set<UInt8> = [1, 11, 13, 17, 27]
     private static let sphereTouchSlop: Float = 0.01
     private static let sphereTouchSteps = 64
 
@@ -25,6 +28,11 @@ nonisolated extension StaticCollisionShape {
     /// Whether a path's ground ray hits the shape. A shape without a known layer stops it.
     public var stopsPathRays: Bool {
         layer.map(Self.pathRayLayers.contains) ?? true
+    }
+
+    /// Whether an ash pile can lie on the shape. A shape without a known layer holds it.
+    public var holdsAshPiles: Bool {
+        layer.map(Self.pileGroundLayers.contains) ?? true
     }
 
     /// The point of this shape nearest to `point`, which is `point` itself inside a solid.

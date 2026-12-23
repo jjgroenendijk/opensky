@@ -16,7 +16,7 @@ nonisolated extension SocialEventCore {
         state: inout SocialState, notices: (SocialActor, SocialActor) -> Bool
     ) -> [SocialEventCommand] {
         let now = frame.now
-        let bodies = frame.actors.filter { $0.isDead && !$0.startsDead }
+        let bodies = frame.actors.filter { $0.isDead && !$0.startsDead && !$0.hasAshPile }
         guard !bodies.isEmpty else { return [] }
         var commands: [SocialEventCommand] = []
         for finder in frame.actors

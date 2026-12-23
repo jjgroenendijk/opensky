@@ -62,7 +62,7 @@ extension RagdollCoordinator {
             let runtime,
             let feet = world.playerFeetPosition,
             let nearest = world.ragdollResidents
-                .filter({ runtime.opensAsCorpse($0.key) })
+                .filter({ runtime.opensAsCorpse($0.key) && !world.hasAshPile($0.key) })
                 .min(by: { first, second in
                     simd_length_squared(first.position - feet)
                         < simd_length_squared(second.position - feet)
