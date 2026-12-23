@@ -58,6 +58,8 @@ final class DialogueMenuController {
     var model: OpenSkyMenus.DialogueMenuModel = .empty
     var isOpen = false
     private(set) var held: HeldConversation?
+    /// The response is said, and the menu waits for its end script.
+    var awaitsScript = false
     /// The speaker whose voice may go on after its menu closed.
     var parted: PartedSpeaker?
     let movie: MenuMovieSession
@@ -155,19 +157,20 @@ final class DialogueMenuController {
         case .move(.up): model.moveSelection(by: -1)
         case .move(.down): model.moveSelection(by: 1)
         // The back key only skips the first greeting (docs/skyrim/ui/dialogue-menu.md).
-        case .button(.accept), .button(.cancel): advance()
+        case .button(.accept), .button(.cancel): advance(skips: true)
         default: break
         }
     }
 
     /// Enter on a line steps to its next run, then hands the list back. The end
-    /// of a run's voice file does the same.
-    func advance() {
+    /// of a run's voice file does the same. Nothing happens while an end script runs.
+    func advance(skips: Bool = false) {
+        guard !awaitsScript else { return }
         guard model.state == .topicList else {
             if model.advanceResponse() {
                 speech.speakCurrentRun()
             } else {
-                speech.finishResponse()
+                speech.finishResponse(skips: skips)
             }
             return
         }
@@ -183,9 +186,6 @@ final class DialogueMenuController {
     }
 }
 
-/// Speech and the speaker's face, outside the class body for its length cap.
-extension DialogueMenuController {}
-
 extension DialogueMenuController {
     func tick(now: Double) {
         guard isOpen else {
@@ -193,6 +193,7 @@ extension DialogueMenuController {
             return
         }
         movie.advance(now: now)
+        guard !awaitsScript else { return speech.followEndScript() }
         speech.watchCountdown()
     }
 }

@@ -79,7 +79,7 @@ nonisolated extension SocialEventCore {
         }
         for watcher in actors
             where timing.reactors.contains(watcher.key) && watcher.observesCombat
-            && watcher.ownReaction != .spectator && state.spectators[watcher.key] == nil
+            && !watcher.runsOwnWatch && state.spectators[watcher.key] == nil
         {
             let threats = detected(by: watcher, pass: pass, notices: notices)
             guard

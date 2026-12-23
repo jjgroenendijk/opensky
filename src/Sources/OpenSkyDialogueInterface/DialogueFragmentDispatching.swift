@@ -18,6 +18,12 @@ public protocol DialogueFragmentDispatching: AnyObject, Sendable {
         phase: TopicInfoFragmentPhase,
         context: TopicInfoFragmentContext
     ) -> [String]
+
+    /// Whether the response's script for `phase` still loads, is queued, or waits in a latent
+    /// call such as `Utility.Wait`.
+    func isTopicInfoFragmentRunning(
+        of info: TopicInfo, key: ReferenceKey, phase: TopicInfoFragmentPhase
+    ) -> Bool
 }
 
 /// Who says the line, which the fragment gets as `akSpeakerRef`, and the quest that

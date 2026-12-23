@@ -4,10 +4,32 @@
 
 import OpenSkyConditions
 public import OpenSkyDialogueInterface
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
 extension DialogueCoordinator {
+    /// Records the speaker's line for one Favors tab event, such as `SHOW` when a
+    /// follower enters the favour state (<https://ck.uesp.net/wiki/Favors_Tab>).
+    public func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID? {
+        let selection = runtime?.topics(subtype: subtype, speaker: speaker)
+        return sayAlone(selection, speaker: speaker)
+    }
+
+    /// The blocking greeting that is a Force Goodbye, recorded as said: the speaker
+    /// says it and the menu does not open (<https://ck.uesp.net/wiki/Dialogue_Branch>).
+    public func forcedGoodbye(for speaker: ReferenceKey) -> FormID? {
+        guard let runtime, let info = runtime.forcedGoodbye(for: speaker) else { return nil }
+        return attempt { try runtime.choose(info, speaker: speaker) } == nil ? nil : info
+    }
+
+    func sayAlone(_ selection: DialogueSelection?, speaker: ReferenceKey) -> FormID? {
+        guard
+            let runtime, let offer = selection?.offers.first,
+            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil
+        else { return nil }
+        return offer.info
+    }
+
     /// The first response of a force greet's topic or subtype whose conditions pass. It sets
     /// both greeting timers (docs/skyrim/ai/force-greet-procedure.md#the-line).
     public func forcedGreeting(

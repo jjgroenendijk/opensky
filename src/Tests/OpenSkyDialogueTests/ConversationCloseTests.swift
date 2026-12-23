@@ -146,4 +146,23 @@ struct ConversationCloseTests {
         _ = coordinator.closeConversation(.leaving)
         #expect(!coordinator.countdownRanOut)
     }
+
+    /// The mark that the voice of the response still goes on is its end script that waits.
+    @Test func theEndScriptWaitsForTheVoiceAfterAClose() throws {
+        let coordinator = try coordinator(flags: Self.goodbye)
+        #expect(coordinator.closeConversation(.goodbye) == nil, "skipped on its last part")
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == 60)
+        _ = coordinator.lineEnded(by: speaker)
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == 5)
+        #expect(coordinator.unheardResponse == nil)
+    }
+
+    @Test(arguments: [0, 1, 2])
+    func aCutLosesTheEndScriptWithMoreThanOnePartLeft(partsLeft: Int) throws {
+        let coordinator = try coordinator(flags: Self.goodbye)
+        _ = coordinator.closeConversation(.dismissed)
+        coordinator.voiceCut(of: speaker, partsLeft: partsLeft)
+        #expect(coordinator.unheardResponse == nil)
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == (partsLeft > 1 ? 60 : 5))
+    }
 }

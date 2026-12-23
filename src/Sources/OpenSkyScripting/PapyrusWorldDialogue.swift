@@ -99,9 +99,9 @@ extension PapyrusWorldRuntime.FragmentRuns {
         return true
     }
 
-    /// Whether the scene script still loads, the fragment is queued, or a latent call of the
+    /// Whether the script still loads, the fragment is queued, or a latent call of the
     /// script, such as `Utility.Wait`, is not over.
-    func isSceneFragmentRunning(_ target: PapyrusInstanceKey, functionName: String) -> Bool {
+    func isFragmentRunning(_ target: PapyrusInstanceKey, functionName: String) -> Bool {
         if world.instancesByKey[target] == nil {
             return !target.scriptName.isEmpty
                 && world.lifecycle.scriptsLoading([target.scriptName])

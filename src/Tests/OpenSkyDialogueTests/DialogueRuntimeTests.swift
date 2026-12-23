@@ -277,6 +277,13 @@ final class RecordingDialogueDispatcher: DialogueFragmentDispatching {
     private(set) var phases: [TopicInfoFragmentPhase] = []
     private(set) var observedCounts: [UInt32] = []
     var onDispatch: ((ReferenceKey) -> UInt32)?
+    var isRunning = false
+
+    func isTopicInfoFragmentRunning(
+        of _: TopicInfo, key _: ReferenceKey, phase _: TopicInfoFragmentPhase
+    ) -> Bool {
+        isRunning
+    }
 
     func runTopicInfoFragments(
         of info: TopicInfo,

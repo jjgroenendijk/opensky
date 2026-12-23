@@ -75,6 +75,13 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
         return state
     }
 
+    /// The end of a line that is already counted: its time starts again.
+    public func heard(by speaker: ReferenceKey, onDay day: Double) -> Self {
+        var state = self
+        state.saidDays[speaker] = day
+        return state
+    }
+
     /// Whether a line with `resetHours` may be said again on `day`, by anyone. Without
     /// a said time or a clock nothing can be measured, so the line is not held back.
     public func hasReset(resetHours: Float, onDay day: Double?) -> Bool {

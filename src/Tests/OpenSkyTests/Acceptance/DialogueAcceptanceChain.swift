@@ -126,12 +126,14 @@ final class DialogueAcceptanceChain {
     }
 
     /// Says the current line to its end, as Enter does, and returns the list.
-    /// Stops when the list is back or a goodbye closes the conversation. The bound
-    /// is a runaway guard.
+    /// Stops when the list is back or a goodbye closes the conversation. The menu waits
+    /// for an end script, which the app runs on its frames. The bound is a runaway guard.
     func finishTheLine() {
         var guardCount = 0
         while controller.dialogueMenu.isOpen, model.state != .topicList, guardCount < 16 {
             choose()
+            drainScripts()
+            controller.dialogueMenu.tick(now: 0)
             guardCount += 1
         }
     }

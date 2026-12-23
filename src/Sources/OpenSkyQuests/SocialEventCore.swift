@@ -38,8 +38,10 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     public var talkPlace: SocialTalkPlace?
     /// Part way into or out of a seat or a bed.
     public var isChangingSeat = false
-    /// It runs a package of its base's own list for watching a fight or for finding a body.
-    public var ownReaction: PackageSituation?
+    /// It runs a package of its base's own list for watching a fight.
+    public var runsOwnWatch = false
+    /// It runs a package of its base's own list for finding a body.
+    public var runsOwnBodyVisit = false
     /// Its reference was placed as a dead body.
     public var startsDead = false
 
