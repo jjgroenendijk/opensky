@@ -42,6 +42,7 @@ extension PapyrusWorldRuntime.Lifecycle {
             return
         }
         world.retainFormIDResolver(formIDResolver)
+        let isFirst = world.cellsToReattach.remove(cell) != nil || firstIntegration
         let plan = collectAttachPlan(references: references)
         let known = world.attachedByCell[cell] ?? []
         var attached = known
@@ -59,10 +60,10 @@ extension PapyrusWorldRuntime.Lifecycle {
         world.attachedByCell[cell] = attached
         bind(plan: plan, created: created, formIDResolver: formIDResolver)
         enqueueAttachEvents(
-            plan: firstIntegration ? plan : plan.filter { !known.contains($0.key) },
-            firstIntegration: firstIntegration
+            plan: isFirst ? plan : plan.filter { !known.contains($0.key) },
+            firstIntegration: isFirst
         )
-        if firstIntegration {
+        if isFirst {
             enqueueCellLoad(references: references)
             world.cellLoadedReferences[cell] = Set(references.sortedEntries().map(\.key))
         }
@@ -87,6 +88,7 @@ extension PapyrusWorldRuntime.Lifecycle {
         cell: CellSceneLocation, isDestroyed: (ReferenceKey) -> Bool = { _ in false }
     ) {
         world.deferredScriptWork.removeAll { $0.cell == cell }
+        world.cellsToReattach.remove(cell)
         if let unloaded = world.cellLoadedReferences.removeValue(forKey: cell) {
             world.scriptEvents.dropAnimationEvents(of: unloaded)
         }

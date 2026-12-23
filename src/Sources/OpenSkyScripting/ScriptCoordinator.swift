@@ -152,13 +152,14 @@ public final class ScriptCoordinator {
         runtime?.timers.advanceMenuTime(delta: delta)
     }
 
-    /// Quest instances first, so saved variables have somewhere to go. Timers and
-    /// calls last, because each one names an instance that must already exist. The
-    /// player's scripts then hear `OnPlayerLoadGame`.
+    /// The scripts of the old session go first. Quest instances come next, so saved variables
+    /// have somewhere to go, and timers and calls last, because each one names an instance
+    /// that must already exist. The player's scripts then hear `OnPlayerLoadGame`.
     public func restore(
         instances: [PapyrusInstanceState], timers: [PapyrusTimerState],
         calls: PapyrusCallSnapshot = .empty
     ) {
+        runtime?.lifecycle.resetSession()
         bridge?.attachRunningQuestScripts()
         runtime?.lifecycle.restore(instanceStates: instances)
         runtime?.lifecycle.restore(timerStates: timers)

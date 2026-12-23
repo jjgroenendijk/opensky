@@ -360,7 +360,7 @@ extension PapyrusWorldQuestTests {
     }
 }
 
-private final class QuestlessScriptWorld: ScriptWorld {
+final class QuestlessScriptWorld: ScriptWorld {
     let crosshairReference: FormID? = nil
     let gameClock: GameClock? = nil
     let playerLocation: ResolvedFormID?? = nil
