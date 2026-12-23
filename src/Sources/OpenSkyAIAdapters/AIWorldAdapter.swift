@@ -53,6 +53,7 @@ public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AIGuardHost
     AINavigationHost &
     AIPackageActsHost & AIPackageFindHost & AIPackageFoodHost &
     AIPackageGreetHost & AIPackageMovesHost & AIPackageShoutHost & AIPackageStateHost &
+    AIPackageWeaponHost &
     AIPerceptionSenseHost & AISeatingHost & AIWorldHost & OwnerDoorLocksHost
 
 public final class AIWorldAdapter {
@@ -163,7 +164,13 @@ final class AIFrameSteps {
                     game: hosts, packageMoves: packageMoves
                 )
             ),
-            greeter: AIPackageGreetAdapter(game: hosts)
+            greeter: AIPackageGreetAdapter(game: hosts),
+            weapon: AIPackageWeaponAdapter(
+                game: hosts,
+                references: AIPackageActsAdapter.References(
+                    game: hosts, packageMoves: packageMoves
+                )
+            )
         )
     }
 

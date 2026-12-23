@@ -367,3 +367,46 @@ extension ProjectileRuntimeTests {
         #expect(runtime.live.count == 2)
     }
 }
+
+/// The arrows of a UseWeapon package (docs/skyrim/ai/use-weapon-procedure.md).
+@MainActor
+struct ScriptedArrowLandingTests {
+    private static let struck = ReferenceKey.generated(1)
+    private static let wanted = ReferenceKey.generated(2)
+
+    private func land(
+        _ options: WeaponUseOptions, on certain: ReferenceKey? = nil
+    ) -> (world: FakeProjectileWorld, traces: [ProjectileTrace]) {
+        let world = FakeProjectileWorld()
+        world.targets = [MeleeTarget(key: Self.struck, feet: SIMD3(200, 0, -60))]
+        let runtime = ProjectileRuntimeTests.runtime(world: world)
+        var shot = ProjectileRuntimeTests.shot(profile: ProjectileRuntimeTests.flatProfile())
+        guard var arrow = shot.payload.arrow else { return (world, []) }
+        arrow.options = options
+        arrow.certainTarget = certain
+        shot = ProjectileShot(profile: shot.profile, payload: .arrow(arrow))
+        runtime.fire(shot)
+        return (world, ProjectileRuntimeTests.advance(runtime, seconds: 1))
+    }
+
+    @Test func anArrowFromNobodyHurtsWithoutAnAttacker() {
+        let (world, traces) = land(.hidesAttacker)
+        #expect(world.damage[Self.struck] == 15)
+        #expect(world.damagedBy[Self.struck] == nil)
+        #expect(world.scriptHits.map(\.scriptAggressor) == [nil])
+        #expect(traces.map(\.provokes) == [false])
+    }
+
+    @Test func aHarmlessArrowMakesNoHit() {
+        let (world, traces) = land(.dealsNoDamage)
+        #expect(world.damage.isEmpty)
+        #expect(world.scriptHits.isEmpty)
+        #expect(traces.map(\.provokes) == [false])
+    }
+
+    @Test func aSureArrowHurtsItsTargetWhateverItTouches() {
+        let (world, _) = land(.alwaysHits, on: Self.wanted)
+        #expect(world.damage == [Self.wanted: 15])
+        #expect(world.scriptHits.map(\.target) == [Self.wanted])
+    }
+}

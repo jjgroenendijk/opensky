@@ -83,7 +83,7 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
     /// cast at a follower does not start a fight.
     public var provokes: Bool {
         switch self {
-        case .arrow: true
+        case let .arrow(arrow): arrow.options.isDisjoint(with: [.hidesAttacker, .dealsNoDamage])
         case let .spell(payload): payload.isHostile
         }
     }
@@ -113,6 +113,10 @@ nonisolated public struct ArrowPayload: Equatable, Sendable {
     /// The firing weapon's `INAM`: the impact set the arrow's impact resolves through
     /// (docs/opensky/combat/projectiles.md#impact).
     public var impactDataSet: FormID?
+    /// What a UseWeapon package changes about the hit, and the target an Always Hit shot
+    /// strikes whatever it touches.
+    public var options: WeaponUseOptions = []
+    public var certainTarget: ReferenceKey?
 
     public init(
         damage: ArcheryDamageResult,

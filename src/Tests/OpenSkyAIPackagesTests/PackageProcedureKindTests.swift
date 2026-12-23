@@ -1,5 +1,5 @@
 // The procedure machines of the kinds that act or watch: door locks, finds,
-// acquire, wait, say, follow, flee, escort, use weapon, and force greet.
+// acquire, wait, say, follow, flee, escort, and force greet.
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore
@@ -161,18 +161,6 @@ struct PackageProcedureKindTests {
         #expect(machine.handle(.sensed(.init(actor: .zero, watched: behind))) == [.stop])
         let close = SIMD3<Float>(-100, 0, 0)
         #expect(machine.handle(.sensed(.init(actor: .zero, watched: close))) == [.move(to: goal)])
-    }
-
-    @Test func aRepeatFireAttackHoldsAfterItStarts() {
-        var machine = Self.machine(.useWeapon) {
-            $0.targets = [Self.first]
-            $0.flag = true
-            $0.startsCombat = true
-        }
-        _ = machine.start()
-        #expect(machine.handle(.arrived) == [.act(.attack(Self.first, startsCombat: true))])
-        _ = machine.handle(.acted(.done))
-        #expect(machine.state == .waiting)
     }
 
     /// The greeter walks into its place round the player, stops there, and waits until the

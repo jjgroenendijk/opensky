@@ -55,6 +55,11 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         )
     }
 
+    func applyProjectileDamageFromNobody(_ amount: Float, to target: ReferenceKey) -> Bool {
+        guard !shared.perks.deflectsArrow(target) else { return false }
+        return shared.damage.applyHealthDamage(amount, to: target, attacker: nil, kind: .ranged)
+    }
+
     func projectileIsSneakAttack(by shooter: ReferenceKey, on target: ReferenceKey) -> Bool {
         shared.strikes.isSneakAttack(by: shooter, on: target)
     }

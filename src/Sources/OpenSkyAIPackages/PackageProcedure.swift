@@ -24,7 +24,8 @@ nonisolated enum PackageProcedureState: Equatable, Sendable {
     case searching(retrySeconds: Float)
     /// Waits for the world to finish an act, such as a spoken line.
     case acting(secondsRemaining: Float?)
-    /// An Activate at its target waits out the activate action before it activates.
+    /// An Activate at its target waits out the activate action before it activates, and a
+    /// UseWeapon waits for its next attack.
     case preparing(secondsRemaining: Float)
     /// An Activate in reach of its target turns to it before the activate action.
     case facing
@@ -161,8 +162,9 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var flag = false
     /// LockDoors with "Warn Before Locking?" off. A procedure without the input warns.
     var skipsWarning = false
-    /// UseWeapon's "Allow Combat Start" input.
-    var startsCombat = false
+    /// UseWeapon's switches and counts.
+    var weaponUse: PackageWeaponUse?
+    var barrages = WeaponBarrages()
     /// Shout's "Just Headtrack" input.
     var justHeadtracks = false
     /// Where each target stands, when there is more than one; nil for one that is gone.
@@ -232,6 +234,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var movedTarget: SIMD3<Float>?
     /// How far a guard's warning of its intruder has come.
     var guardWatch = AggroWatch()
+    var barrage = WeaponBarrageProgress()
     /// Seconds since the guard last looked for its intruder.
     var guardSeconds: Float = 0
     /// Whom the guard takes for an intruder now.
@@ -412,7 +415,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             }
             return start()
         case let .acting(remaining?):
-            state = remaining - delta <= 0 ? stateAfterAct :
+            state = remaining - delta <= 0 ? .complete :
                 .acting(secondsRemaining: remaining - delta)
             return []
         case let .preparing(remaining):
@@ -420,7 +423,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 state = .preparing(secondsRemaining: remaining - delta)
                 return []
             }
-            return activateTargetNow()
+            return kind == .useWeapon ? attackWithWeapon() : activateTargetNow()
         case let .rewalking(point):
             return move(to: point)
         case .waiting:
@@ -440,6 +443,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         if kind == .activate {
             return activationCounted(result)
         }
+        if kind == .useWeapon {
+            return weaponAnswered(result)
+        }
         if kind == .guardArea {
             // The warning timer runs on while the line plays, and no act ends the guard.
             state = .waiting
@@ -447,10 +453,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         }
         switch result {
         case .done, .activated:
-            state = stateAfterAct
+            state = .complete
             return []
         case let .lasts(seconds):
-            state = seconds > 0 ? .acting(secondsRemaining: seconds) : stateAfterAct
+            state = seconds > 0 ? .acting(secondsRemaining: seconds) : .complete
             return []
         case let .found(references):
             guard !references.isEmpty else {
@@ -472,11 +478,6 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         let unit = Float(random.next() & 0xFFFF) / Float(UInt16.max)
         let range = Self.findRetrySeconds
         return range.lowerBound + unit * (range.upperBound - range.lowerBound)
-    }
-
-    /// A repeating UseWeapon keeps holding after each act.
-    private var stateAfterAct: PackageProcedureState {
-        kind == .useWeapon && setup.flag ? .waiting : .complete
     }
 
     /// Acquire takes the next item of its list when one cannot be picked up.

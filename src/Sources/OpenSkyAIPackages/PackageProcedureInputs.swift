@@ -50,7 +50,6 @@ nonisolated struct PackageProcedureParameters: Sendable {
     var height: Int?
     var flag: Int?
     var warning: Int?
-    var combat: Int?
     var count: Int?
     var headtrack: Int?
     var approach: Int?
@@ -78,7 +77,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .shout: Self(place: 0, target: 2, selector: 1, flag: 3, headtrack: 4),
         .useIdleMarker: Self(target: 0),
         .useMagic: Self(place: 0, target: 2, selector: 1),
-        .useWeapon: Self(place: 0, target: 2, selector: 1, flag: 4, combat: 14)
+        .useWeapon: Self(place: 0, target: 2, selector: 1)
     ]
 
     /// Find writes what it found into its third parameter, an object list.

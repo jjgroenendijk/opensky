@@ -27,6 +27,7 @@ public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var dialogue: any DialoguePort { get }
     var headTracking: any HeadTrackingPort { get }
     var inventory: any InventoryPort { get }
+    var inventoryWorld: any InventoryWorldPort { get }
     var packages: any PackagePort { get }
     var scripts: any ScriptPort { get }
     var storyWorld: any StoryWorldPort { get }
@@ -43,6 +44,7 @@ public struct AIPackageActsAdapter {
     let doorLocks: OwnerDoorLocksAdapter
     let finder: AIPackageFindAdapter
     let greeter: AIPackageGreetAdapter
+    let weapon: AIPackageWeaponAdapter
 }
 
 extension AIPackageActsAdapter {
@@ -80,7 +82,7 @@ extension AIPackageActsAdapter {
     private func combatAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult {
         guard let bridge = game.scripts.bridge else { return .failed }
         switch action {
-        case let .attack(target?, startsCombat: true):
+        case let .attack(target):
             return bridge.startActorCombat(actor, target: target) ? .done : .failed
         case let .cast(selector, target):
             guard let spell = selector.flatMap(references.selectedForm) else { return .failed }

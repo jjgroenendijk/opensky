@@ -216,6 +216,8 @@ public final class PackageCoordinator {
     var heldSteps: [ReferenceKey: [(event: PackageProcedureEvent, leaf: Int)]] = [:]
     /// Actors at their seat that still turn to its heading.
     var seatTurns: [ReferenceKey: PackageSeat] = [:]
+    /// The last attack each running UseWeapon asked for.
+    var weaponUses: [ReferenceKey: PackageWeaponUse] = [:]
     /// Actors that arrived with the loaded cells and may start on their seat.
     var instantEntries = PackageInstantEntries()
     /// Seats whose package ended while the actor sat in them, for the next package.

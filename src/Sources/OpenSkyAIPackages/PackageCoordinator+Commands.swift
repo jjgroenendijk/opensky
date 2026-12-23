@@ -218,11 +218,15 @@ extension PackageCoordinator {
         func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {
             let world = host.world
             host.reportEnds(of: actor, since: endsBefore)
+            endWeaponUse(of: actor)
             for tagged in commands {
                 switch tagged.command {
                 case .sit:
                     beginSeat(actor, leaf: tagged.leaf)
                 case let .act(action):
+                    if case let .useWeapon(use) = action {
+                        host.weaponUses[actor] = use
+                    }
                     let result = world?.packageAction(action, actor: actor) ?? .failed
                     host.step(actor, with: .acted(result), leaf: tagged.leaf)
                 case let .playActivate(target):
@@ -243,6 +247,14 @@ extension PackageCoordinator {
                     applyMovement(tagged, actor: actor)
                 }
             }
+        }
+
+        /// The world puts an end to an attack whose procedure is gone, whatever stopped it.
+        private func endWeaponUse(of actor: ReferenceKey) {
+            let runs = host.executions[actor]?.runner.running.values
+                .contains { $0.leaf.kind == .useWeapon } == true
+            guard !runs, let use = host.weaponUses.removeValue(forKey: actor) else { return }
+            _ = host.world?.packageAction(.endWeaponUse(use), actor: actor)
         }
 
         private func applyMovement(_ tagged: PackageTreeCommand, actor: ReferenceKey) {

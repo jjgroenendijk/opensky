@@ -125,6 +125,9 @@ extension PackageCoordinator {
         if let intruder = execution.warnedIntruder {
             _ = world?.packageAction(.endWarning(intruder, sheathes: false), actor: actor)
         }
+        if let use = weaponUses.removeValue(forKey: actor) {
+            _ = world?.packageAction(.endWeaponUse(use), actor: actor)
+        }
         if runtime?.completing(for: actor) == execution.package {
             runtime?.setCompleting(nil, actor: actor)
         }

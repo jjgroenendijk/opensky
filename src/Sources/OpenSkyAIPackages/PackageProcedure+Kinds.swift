@@ -137,6 +137,8 @@ nonisolated extension PackageProcedureMachine {
             return arriveInSandbox()
         case .act where kind == .activate:
             return arriveToActivate()
+        case .act where kind == .useWeapon:
+            return startBarrages()
         case .act:
             guard let action = arrivalAction() else {
                 state = .failed
@@ -223,7 +225,6 @@ nonisolated extension PackageProcedureMachine {
 
     private func combatAction(target: ReferenceKey?) -> PackageAction? {
         switch kind {
-        case .useWeapon: .attack(target, startsCombat: setup.startsCombat)
         case .useMagic: .cast(setup.selector, at: target)
         case .shout: .shout(setup.selector, at: target, options: ShoutPackageOptions(
                 holdsWhenBlocked: setup.flag, justHeadtracks: setup.justHeadtracks

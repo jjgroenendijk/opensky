@@ -69,23 +69,31 @@ struct ProjectilePayloadLanding {
     private func applyArrow(
         _ projectile: LiveProjectile, impact: ProjectileImpact
     ) -> (damage: Float, kept: (ArrowPayload, ReferenceKey)?) {
-        guard let arrow = projectile.payload.arrow, let target = impact.target, let world
+        guard
+            let arrow = projectile.payload.arrow, !arrow.options.contains(.dealsNoDamage),
+            let target = arrow.certainTarget ?? impact.target, let world
         else { return (0, nil) }
+        let isKnown = !arrow.options.contains(.hidesAttacker)
         // Read before the damage: the hit itself makes the target aware.
-        let sneak = world.projectileIsSneakAttack(by: projectile.shooter, on: target)
-        guard world.applyProjectileDamage(
-            arrow.damage.applied, to: target, from: projectile.shooter, at: impact.position
-        ) else { return (0, nil) }
+        let sneak = isKnown && world.projectileIsSneakAttack(by: projectile.shooter, on: target)
+        let landed = isKnown
+            ? world.applyProjectileDamage(
+                arrow.damage.applied, to: target, from: projectile.shooter, at: impact.position
+            )
+            : world.applyProjectileDamageFromNobody(arrow.damage.applied, to: target)
+        guard landed else { return (0, nil) }
         // After the damage, as the melee path does. `akProjectile` is filled in; vanilla
         // leaves it `None` for an actor target, which handlers already tolerate.
-        world.reportScriptHit(ScriptHitEvent(
+        var event = ScriptHitEvent(
             target: target,
             aggressor: projectile.shooter,
             source: arrow.weapon,
             projectile: projectile.profile.projectile,
             isSneakAttack: sneak,
             damage: arrow.damage.applied
-        ))
+        )
+        event.isFromNobody = !isKnown
+        world.reportScriptHit(event)
         // Archery levels on the bow's base WEAP damage
         // (<https://en.uesp.net/wiki/Skyrim:Leveling>), and the target takes the armor
         // half, as for a swing.
@@ -247,7 +255,9 @@ struct ProjectilePayloadLanding {
 
     private func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
         guard
-            !impact.isActor, !projectile.hasBounced, let reference = impact.reference
+            !impact.isActor, !projectile.hasBounced,
+            projectile.payload.arrow?.options.contains(.dealsNoDamage) != true,
+            let reference = impact.reference
         else { return }
         world?.applyProjectileDestruction(projectile.payload.destructionDamage, to: reference)
     }

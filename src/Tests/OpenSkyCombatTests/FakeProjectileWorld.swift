@@ -170,6 +170,11 @@ final class FakeProjectileWorld: ProjectileWorld {
         return true
     }
 
+    func applyProjectileDamageFromNobody(_ amount: Float, to target: ReferenceKey) -> Bool {
+        damage[target, default: 0] += amount
+        return true
+    }
+
     func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {
         impacts.append(impact)
     }

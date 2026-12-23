@@ -64,9 +64,9 @@ extension CombatReportsAdapter {
     @discardableResult
     public func reportScriptHit(_ landed: ScriptHitEvent) -> Int {
         var hit = landed
-        hit.isFromObject = hit.aggressor != .player && actorFacts
+        hit.isFromNobody = landed.isFromNobody || hit.aggressor != .player && actorFacts
             .residentActor(key: hit.aggressor) == nil
-        if hit.isFromObject {
+        if hit.isFromNobody {
             game.crime.noteStrikeWithoutKiller(on: hit.target)
         } else {
             noteAttack(hit)
@@ -163,7 +163,8 @@ struct CombatHitLines {
         let maximum = actorFacts.health(of: hit.target)?.maximum ?? 0
         let hurtSpeaks = hit.delivery != .spell
             && game.dialogue.speechTimers.hitSpeaks(damage: hit.damage, maximumHealth: maximum)
-        var lines: [(NPCSpeechLine, ReferenceKey)] = [(.combatAttack, hit.aggressor)]
+        var lines: [(NPCSpeechLine, ReferenceKey)] = hit.scriptAggressor
+            .map { [(.combatAttack, $0)] } ?? []
         if hurtSpeaks {
             lines.append((.combatHit, hit.target))
         }

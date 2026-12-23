@@ -375,20 +375,27 @@ extension CombatLoopRuntime.BehaviorStrikes {
         to target: ReferenceKey,
         world: any CombatLoopWorld
     ) {
-        let reaction = landing(world).land(
+        let options = owner.scriptedOptions(of: actor.key)
+        var landing = landing(world)
+        landing.options = options ?? []
+        let reaction = landing.land(
             from: (actor.key, actor.feet),
             weapon: (weapon, owner.swings.pickedAttacks[actor.key]),
             to: target, random: &owner.staggerRandom
         )
+        defer {
+            if let hit = reaction.hit {
+                owner.append(hit)
+            }
+        }
+        // Nobody fights here, so the animations alone show the stagger.
+        guard options == nil else { return }
         if reaction.staggers, target != world.combatPlayer.key {
             owner.noteStagger(of: target)
         }
         if reaction.recoils {
             owner.noteStagger(of: actor.key)
             owner.recoilers.insert(actor.key)
-        }
-        if let hit = reaction.hit {
-            owner.append(hit)
         }
     }
 
@@ -433,7 +440,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
             let objects = world.combatDestructibles(
                 within: reach + actor.capsule.height, of: actor.feet
             )
-            guard !objects.isEmpty else { return }
+            let isHarmless = strikes.owner.scriptedOptions(of: actor.key)?
+                .contains(.dealsNoDamage) == true
+            guard !objects.isEmpty, !isHarmless else { return }
             let volume = MeleeSwing.volume(
                 feet: actor.feet, capsule: actor.capsule,
                 facing: strikes.owner.facing(from: actor.feet, toward: point, fallback: actor.yaw),

@@ -1,0 +1,291 @@
+// The attacks of a UseWeapon package, made outside a fight: the weapon comes out, the actor
+// turns, and each swing or shot counts at its hit
+// (docs/skyrim/ai/use-weapon-procedure.md#attacks).
+
+import OpenSkyActorsInterface
+public import OpenSkyCombatInterface
+import OpenSkyConditions
+public import OpenSkyFormatsESM
+import OpenSkyPhysics
+import simd
+
+/// Where one actor is in the attack its package asked for.
+nonisolated struct ScriptedAttack: Equatable, Sendable {
+    enum Phase: Equatable {
+        /// Turns to the target until the attack may start.
+        case ready
+        case swinging(seconds: Float)
+        case drawing(seconds: Float, isDrawn: Bool)
+        /// The string is let go, and the arrow leaves with the animation.
+        case loosing(seconds: Float)
+    }
+
+    /// An attack whose animation takes longer is made again.
+    static let longestSeconds: Float = 10
+    static let drawSeconds: Float = 2
+    static let meleeTolerance: Float = 35 * .pi / 180
+    static let bowTolerance: Float = 5 * .pi / 180
+    static let blockCone: Float = 10 * .pi / 180
+    static let nearBlockCone: Float = 90 * .pi / 180
+    static let nearBlockDistance: Float = 250
+
+    var use: WeaponUse
+    var phase = Phase.ready
+    /// The package waits for an attack. The next one is not started before it asks again.
+    var isAsked = false
+    var isCounted = false
+
+    mutating func count() {
+        phase = .ready
+        isAsked = false
+        isCounted = true
+    }
+
+    /// The phase after one more step; an animation that takes too long starts anew.
+    mutating func age(by step: Float) {
+        switch phase {
+        case .ready:
+            break
+        case let .swinging(seconds):
+            phase = seconds + step > Self.longestSeconds ? .ready : .swinging(
+                seconds: seconds + step
+            )
+        case let .drawing(seconds, isDrawn):
+            phase = !isDrawn && seconds + step > Self.longestSeconds ? .ready : .drawing(
+                seconds: seconds + step, isDrawn: isDrawn
+            )
+        case let .loosing(seconds):
+            phase = seconds + step > Self.longestSeconds ? .ready : .loosing(
+                seconds: seconds + step
+            )
+        }
+    }
+
+    /// Whether another living actor stands in the way of the attack. `others` holds each
+    /// one's distance and its angle from the aim.
+    static func isBlocked(
+        targetDistance: Float, others: [(distance: Float, angle: Float)]
+    ) -> Bool {
+        others.contains { other in
+            other.distance < targetDistance && other.angle <= blockCone
+                || other.distance <= nearBlockDistance && other.angle <= nearBlockCone
+        }
+    }
+}
+
+extension CombatLoopRuntime {
+    /// Asks for one attack. The package calls it on each update until the attack counts.
+    public func useWeapon(_ use: WeaponUse, by actor: ReferenceKey) -> WeaponUseProgress {
+        var attack = scriptedAttacks[actor] ?? ScriptedAttack(use: use)
+        attack.use = use
+        let counted = attack.isCounted
+        attack.isCounted = false
+        attack.isAsked = !counted
+        scriptedAttacks[actor] = attack
+        return counted ? .counted : .goesOn
+    }
+
+    /// The package is done with the weapon. An attack that still runs stops.
+    public func endWeaponUse(by actor: ReferenceKey) {
+        guard
+            let attack = scriptedAttacks.removeValue(forKey: actor),
+            activity(of: actor) == .notFighting else { return }
+        swings.pickedAttacks[actor] = nil
+        if attack.phase != .ready {
+            world?.raiseCombatEvent(CombatGraphNames.attackStop, on: actor)
+        }
+    }
+
+    /// The options of the attack `actor` makes for its package; none in a fight, where the
+    /// normal rules hold.
+    func scriptedOptions(of actor: ReferenceKey) -> WeaponUseOptions? {
+        activity(of: actor) == .notFighting ? scriptedAttacks[actor]?.use.options : nil
+    }
+
+    struct ScriptedAttackSteps {
+        let owner: CombatLoopRuntime
+        let world: any CombatLoopWorld
+    }
+}
+
+extension CombatLoopRuntime.ScriptedAttackSteps {
+    func step() {
+        for key in owner.scriptedAttacks.keys.sorted() {
+            guard
+                owner.activity(of: key) == .notFighting,
+                owner.drawState(of: key) == .drawn,
+                let actor = world.combatActor(key: key), !actor.isDead
+            else { continue }
+            owner.scriptedAttacks[key]?.age(by: CombatLoopRuntime.fixedStepSeconds)
+            guard let attack = owner.scriptedAttacks[key], attack.isAsked else { continue }
+            advance(attack, of: actor)
+        }
+    }
+
+    private func advance(_ attack: ScriptedAttack, of actor: CombatActorObservation) {
+        let weapon = world.combatWeapon(of: actor.key)
+        switch attack.phase {
+        case .ready:
+            world.turnCombatActor(actor.key, toward: attack.use.aim)
+            if weapon.handType.isRanged {
+                startShot(attack.use, of: actor, bow: weapon)
+            } else {
+                startSwing(attack.use, of: actor)
+            }
+        case let .drawing(seconds, isDrawn):
+            world.turnCombatActor(actor.key, toward: attack.use.aim)
+            guard
+                isDrawn, seconds >= ScriptedAttack.drawSeconds,
+                !attack.use.options.contains(.aimsOnly),
+                isAimed(attack.use, by: actor, within: ScriptedAttack.bowTolerance)
+            else { return }
+            begin(.loosing(seconds: 0), with: ArcheryGraphNames.attackRelease, by: actor.key)
+        case .swinging, .loosing:
+            break
+        }
+    }
+
+    /// The phase is set first, because the animation may fire its events at once. An event
+    /// the animation refuses leaves the phase as it was.
+    @discardableResult
+    private func begin(
+        _ phase: ScriptedAttack.Phase, with event: String, by key: ReferenceKey
+    ) -> Bool {
+        let before = owner.scriptedAttacks[key]
+        owner.scriptedAttacks[key]?.phase = phase
+        guard !world.raiseCombatEvent(event, on: key) else { return true }
+        owner.scriptedAttacks[key] = before
+        return false
+    }
+
+    /// Without an arrow the actor waits. The bow is drawn also when it may not fire.
+    private func startShot(
+        _ use: WeaponUse, of actor: CombatActorObservation, bow: MeleeWeaponProfile
+    ) {
+        guard world.combatAimPoint(of: actor, at: use.aim, velocity: .zero) != nil else { return }
+        begin(
+            .drawing(seconds: 0, isDrawn: false),
+            with: bow.handType == .crossbow
+                ? ArcheryGraphNames.crossbowAttackStart : ArcheryGraphNames.bowAttackStart,
+            by: actor.key
+        )
+    }
+
+    private func startSwing(_ use: WeaponUse, of actor: CombatActorObservation) {
+        guard
+            !use.options.contains(.aimsOnly),
+            isAimed(use, by: actor, within: ScriptedAttack.meleeTolerance),
+            let pick = pick(for: use, by: actor)
+        else { return }
+        owner.swings.pickedAttacks[actor.key] = pick
+        begin(.swinging(seconds: 0), with: pick.event, by: actor.key)
+    }
+
+    private func pick(for use: WeaponUse, by actor: CombatActorObservation) -> NPCAttack? {
+        var situation = NPCAttackSituation()
+        situation.pool = use.options.contains(.powerAttacksOnly) ? .powerOnly : .general
+        situation.stamina = world.combatStamina(of: actor.key) ?? 1
+        situation.holdsTwoWeapons = world.combatLeftWeapon(of: actor.key) != nil
+        let list = CombatLoopRuntime.BehaviorInputReads(owner: owner)
+            .clipped(world.combatAttacks(of: actor.key), of: actor.key, world: world)
+        let direction = owner.facing(from: actor.feet, toward: use.aim, fallback: actor.yaw)
+        return NPCAttackPick.choose(
+            list, situation: situation, aim: (actor.yaw, direction), roll: { owner.unitRoll() }
+        )
+    }
+
+    /// The actor faces the target, and nobody stands in the way when that counts.
+    private func isAimed(
+        _ use: WeaponUse, by actor: CombatActorObservation, within tolerance: Float
+    ) -> Bool {
+        let strikes = CombatLoopRuntime.BehaviorStrikes(owner: owner)
+        guard abs(strikes.facingError(of: actor, toward: use.aim)) <= tolerance
+        else { return false }
+        guard use.options.contains(.holdsWhenBlocked) else { return true }
+        let player = world.combatPlayer
+        let feet = world.combatActors()
+            .filter { !$0.isDead && $0.key != actor.key && $0.key != player.key }
+            .map { ($0.key, $0.feet) } + [(player.key, player.feet)]
+        let others = feet.filter { $0.0 != use.target }.map { _, point in
+            (
+                distance: simd_distance(actor.feet, point),
+                angle: abs(strikes.facingError(of: actor, toward: point))
+            )
+        }
+        return !ScriptedAttack.isBlocked(
+            targetDistance: simd_distance(actor.feet, use.aim), others: others
+        )
+    }
+
+    // MARK: - The animation's events
+
+    func hear(_ event: String, from key: ReferenceKey) {
+        guard
+            var attack = owner.scriptedAttacks[key], owner.activity(of: key) == .notFighting
+        else { return }
+        switch (event, attack.phase) {
+        case (ArcheryGraphNames.bowDrawn, let .drawing(seconds, _)):
+            attack.phase = .drawing(seconds: seconds, isDrawn: true)
+        case (ArcheryGraphNames.arrowRelease, .loosing):
+            attack.count()
+            owner.scriptedAttacks[key] = attack
+            shoot(attack.use, from: key)
+            return
+        case (CombatGraphNames.hitFrame, .swinging):
+            attack.count()
+            owner.scriptedAttacks[key] = attack
+            strike(attack.use, from: key)
+            return
+        case (CombatGraphNames.attackStop, .swinging):
+            // The swing passed its follow-through without a hit.
+            attack.count()
+        default:
+            return
+        }
+        owner.scriptedAttacks[key] = attack
+    }
+
+    private func strike(_ use: WeaponUse, from key: ReferenceKey) {
+        guard let actor = world.combatActor(key: key) else { return }
+        let strikes = CombatLoopRuntime.BehaviorStrikes(owner: owner)
+        let right = world.combatWeapon(of: key)
+        let hands = owner.swings.pickedAttacks[key]?.isDualWield == true
+            ? MeleeStrikeHand.dual : .right
+        let weapons = hands.weapons(right: right, left: world.combatLeftWeapon(of: key))
+        for (index, weapon) in weapons.enumerated() {
+            owner.swings.landingHand = hands.hand(ofWeapon: index)
+            guard let target = target(of: use) else {
+                CombatLoopRuntime.BehaviorStrikes.ObjectStrikes(strikes: strikes)
+                    .strike(actor: actor, weapon: weapon, toward: use.aim, world: world)
+                continue
+            }
+            if use.options.contains(.alwaysHits) {
+                strikes.apply(from: actor, weapon: weapon, to: target.key, world: world)
+            } else {
+                strikes.resolveContact(actor: actor, weapon: weapon, target: target, world: world)
+            }
+        }
+    }
+
+    private func shoot(_ use: WeaponUse, from key: ReferenceKey) {
+        guard let actor = world.combatActor(key: key) else { return }
+        var shot = CombatArrowShot(
+            shooter: actor, target: target(of: use) ?? MeleeTarget(key: use.target, feet: use.aim),
+            targetVelocity: .zero, bow: world.combatWeapon(of: key)
+        )
+        shot.options = use.options
+        shot.aim = target(of: use) == nil ? use.aim : nil
+        world.fireCombatArrow(shot)
+    }
+
+    /// Nil for a target that is no actor.
+    private func target(of use: WeaponUse) -> MeleeTarget? {
+        let player = world.combatPlayer
+        if use.target == player.key {
+            return MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
+        }
+        return world.combatActor(key: use.target).map {
+            MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule)
+        }
+    }
+}
