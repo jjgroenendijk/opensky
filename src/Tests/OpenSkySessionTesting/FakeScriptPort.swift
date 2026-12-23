@@ -12,6 +12,8 @@ nonisolated public final class FakeScriptPort: ScriptPort {
     public var bridge: PapyrusWorldStateBridge?
     public var reportSleepStartCalls: [(start: Double, end: Double)] = []
     public var reportSleepStopCalls: [Bool] = []
+    public var loadScriptsCalls: [(instances: [PapyrusInstanceState], calls: PapyrusCallSnapshot)] =
+        []
     public var restoreCalls: [RestoreCall] = []
     public var runtime: PapyrusWorldRuntime?
     public var scriptsSnapshotValue: ScriptsSnapshot?
@@ -51,6 +53,13 @@ nonisolated extension FakeScriptPort {
 
     public func reportSleepStop(interrupted: Bool) {
         reportSleepStopCalls.append(interrupted)
+    }
+
+    public func loadScripts(
+        of instances: [PapyrusInstanceState],
+        calls: PapyrusCallSnapshot
+    ) async {
+        loadScriptsCalls.append((instances: instances, calls: calls))
     }
 
     public func restore(
