@@ -34,16 +34,20 @@ Some `archiveFlags` bits: `0x1` folder names present, `0x2` file names present,
 `0x4` compressed by default, `0x100` file names stored before the data. Vanilla values:
 Interface `0x3`, Misc `0x13`, Meshes0 `0x87`, Textures0 `0x107`.
 
+The game does not test the flags `0x1` and `0x2`: it always reads both name tables. It also tests
+neither the magic nor the version, as far as was found.
+
 ## Folder records: folderCount x 24 bytes
 
 | Offset | Type | Field | Notes |
 | --- | --- | --- | --- |
-| 0x00 | uint64 | nameHash | A hash of the folder name |
+| 0x00 | uint64 | nameHash | A [hash](#name-hashes) of the folder name |
 | 0x08 | uint32 | count | Files in the folder |
 | 0x0C | uint32 | padding | |
 | 0x10 | uint64 | offset | See below |
 
-The stored offset includes `totalFileNameLength`. Subtract it before seeking.
+The stored offset includes `totalFileNameLength`. Subtract it before seeking. The folder records are
+sorted by name hash, lowest first, and so are the file records inside each folder.
 
 ## File record blocks
 
@@ -53,7 +57,7 @@ Then come `count` file records of 16 bytes:
 
 | Offset | Type | Field | Notes |
 | --- | --- | --- | --- |
-| 0x00 | uint64 | nameHash | A hash of the file name |
+| 0x00 | uint64 | nameHash | A [hash](#name-hashes) of the file name |
 | 0x08 | uint32 | size | Bit 30 flips the archive's compression default |
 | 0x0C | uint32 | offset | Absolute offset of the file data |
 
@@ -106,4 +110,49 @@ archives hold the same ID, the archive opened later wins, as with archive overri
 
 ## Name hashes
 
-The TES4 name hash is needed only for archives without name tables, and vanilla has none.
+The 64-bit name hash of a folder or file orders the records. The game never uses it: it finds a file
+by its [resource ID](#resource-ids) and compares no names. So an archive without name tables opens,
+but its tables are read wrongly, and most likely no file in it is found by its path; a crash is
+possible. Vanilla has no such archive.
+
+The input is in lower case, with backslashes, as unsigned bytes:
+
+- For a file, the stem is the name before its last dot, and the extension includes the dot.
+- For a folder, the stem is the whole path, dots included, and there is no extension.
+
+The low 32 bits, from the lowest byte up:
+
+| Byte | Value |
+| --- | --- |
+| 0 | The last character of the stem |
+| 1 | The second-last character, or 0 when the stem has fewer than 3 characters |
+| 2 | The length of the stem |
+| 3 | The first character |
+
+Then these bits are set by the extension:
+
+| Extension | Bits |
+| --- | --- |
+| `.kf` | `0x80` |
+| `.nif` | `0x8000` |
+| `.dds` | `0x8080` |
+| `.wav` | `0x80000000` |
+
+The high 32 bits are the sum of two running hashes, cut to 32 bits. Each starts at 0. For each
+character, multiply by `0x1003F`, add the character, and keep 32 bits. The first hash runs over the
+stem from its second to its third-last character. The second runs over the extension with its dot,
+and is 0 for a folder.
+
+The formula matches every folder and file record of every vanilla archive. Examples:
+
+| Name | Hash |
+| --- | --- |
+| Folder `interface\controls\360` | `0x3DC5F3F969163630` |
+| File `keyboard_english.txt` | `0x1FDC44B06B107368` |
+| Folder `seq` | `0x0000000073036571` |
+| File `dog.dds` in `textures\actors\dog` | `0x8DDBA9C56403EFE7` |
+
+The first two are the first records of `Skyrim - Interface.bsa`. The low half of the folder is `0`
+(30), `6` (36), length 22 (16), and `i` (69), all in hex. The low half of the file is `h` (68), `s`
+(73), length 16 (10), and `k` (6B). Its high half is the sum of the hash of `eyboard_engli` and the
+hash of `.txt`.
