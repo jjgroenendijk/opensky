@@ -1,8 +1,8 @@
 ---
 type: Game Behaviour
 title: Papyrus virtual machine
-description: The rules of the Papyrus language and VM as the Creation Kit wiki gives them: values,
-  truth, states, the per-frame time budget, native call timing, and branch offsets.
+description: The rules of the Papyrus language and VM - the kinds of value, instances, branch offsets,
+  and states with GotoState.
 tags: [engine, papyrus, virtual-machine, bytecode]
 ---
 
@@ -26,9 +26,8 @@ for an object or an array. The `Type[]` spelling is an array type.
 Arrays keep their element type and are shared by reference, so a callee that changes an array
 changes the caller's array too.
 
-The truth rules are the documented ones. Zero, the empty string, `None`, and an empty array are
-false. A non-zero number, a non-empty string, an object handle, and a non-empty array are true.
-Number conversion accepts booleans and numeric strings, including the `0x` integer form.
+How values are compared, converted, and tested for truth, and what `None`, an array, and a failed
+operation do, is on [values and operators](papyrus-values.md).
 
 ## Instances
 
@@ -40,6 +39,11 @@ it names no state, and `TrapTriggerBase` names `Inactive`.
 Variables are stored under the script that declared them, so a child and a parent can each own a
 private variable with the same name. The shipped `PressurePlate` writes `::Type_var`, which only its
 parent `TrapTriggerBase` declares.
+
+When one script declares the same variable twice, the first one wins, with its type and its first
+value. The script still loads, and the log gets `SOURCE : error: Duplicate variable "X" in object
+"Y"`. A double property gives `Duplicate property`. Only a damaged file stops the load. Example:
+`Int X = 1` and then `Int X = 2` gives 1.
 
 Each script on an object is an instance of its own, with its own lock, variables, and state, and
 `GotoState` changes only that one. One event starts one call per script, and these calls do not wait
@@ -64,19 +68,28 @@ order:
 3. the derived script in the empty state;
 4. each parent script in the empty state.
 
-## The step budget
+### GotoState
 
-The game gives all of Papyrus a time budget per frame, `fUpdateBudgetMS` in the `[Papyrus]` section
-of `Skyrim.ini`. When the budget is spent, scripts go on in the next frame. The default is 1.2 ms
-(Creation Kit wiki, "INI Settings (Papyrus)"). The install's `Skyrim_Default.ini` does not set it,
-so the default applies.
+`GotoState` is ordinary script code in the root script. Its steps are:
 
-## Native timing
+1. Call `OnEndState`. `GetState` still returns the old state.
+2. Store the new name.
+3. Call `OnBeginState`. `GetState` returns the new state.
+4. The caller goes on. Both events have fully ended by then, waits included.
 
-In the game, a native call returns after at least one frame. Only the natives in the wiki's
-non-delayed category return in the same frame. Latent natives return when their own condition is
-met, such as the end of a wait. During any call to another object, the script's instance unlocks, so
-another thread can run on it. Sources: [Threading Notes
-(Papyrus)](https://ck.uesp.net/wiki/Threading_Notes_(Papyrus)), [Category:Non-delayed Native
-Function](https://ck.uesp.net/wiki/Category:Non-delayed_Native_Function), and [Category:Latent
-Functions](https://ck.uesp.net/wiki/Category:Latent_Functions).
+- **The same state.** There is no check, so both events run again.
+- **An unknown state.** This is no error. The name is stored, and `GetState` returns it. Every
+  function falls back to the empty state.
+- **The empty state.** The steps are the same, with the functions outside any state.
+- **`OnEndState` calls `GotoState`.** The inner call starts at once, still in the old state, so the
+  same `OnEndState` runs again. With no condition this repeats without end. With a condition that
+  stops it, the inner change completes first. Then the outer change stores its own target and runs
+  its `OnBeginState`, so the outer target wins.
+
+Example: in state A, `GotoState("B")` runs the `OnEndState` of A, which calls `GotoState("C")` once.
+The script passes through C and ends in B.
+
+## Timing
+
+When a native returns, which calls release the lock of an instance, and what the time budget per
+frame limits are on [threads and locks](papyrus-threads.md).

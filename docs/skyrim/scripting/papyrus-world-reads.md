@@ -90,12 +90,6 @@ the wiki notes for `FindClosestActor`.
 running, they return None and 1, as the wiki describes. [Weather](../sky/weather.md)
 describes the blend.
 
-## Stack traces
-
-`Debug.TraceStack(asTextToPrint, aiSeverity)` writes the text and the call stack to the
-log. Severity 1 logs a warning and 2 an
-error.
-
 ## Interior fog
 
 `Cell.SetFogColor(aiNearRed, aiNearGreen, aiNearBlue, aiFarRed, aiFarGreen, aiFarBlue)`,
@@ -103,13 +97,9 @@ error.
 interior. The argument names come from the install's `Cell.pex`. Colour channels are 0 to
 255. A near plane past the far one swaps the two, as the wiki page for `SetFogPlanes` says.
 
-## User logs and the HUD toggle
+## Logs and the HUD toggle
 
-`Debug.OpenUserLog(asLogName)` opens a named user log and answers false when it is already
-open. `TraceUser(asLogName, asText)` writes the text to that log and answers
-false when that log is not open. `CloseUserLog` closes it. The game writes each user log
-to its own file under `Logs/Script/User/`
-([OpenUserLog - Debug](https://ck.uesp.net/wiki/OpenUserLog_-_Debug)).
+`Debug.TraceStack` and the user logs are on [the script log](papyrus-log.md).
 
 `Debug.ToggleMenus()` shows or hides the HUD layer, as the `tm` console command does.
 
