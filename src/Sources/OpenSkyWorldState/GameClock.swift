@@ -71,14 +71,19 @@ nonisolated public struct GameClock: Equatable, Sendable {
         let clampedDay = min(max(day, 1), Self.monthLengths[clampedMonth - 1])
         let days = clampedYear * Self.daysPerYear
             + Self.dayOfYearOffset(month: clampedMonth) + (clampedDay - 1)
-        totalGameSeconds = Double(days) * Self.secondsPerDay
-            + Self.wrappedHourSeconds(hour)
+        let seconds = Double(days) * Self.secondsPerDay + Self.wrappedHourSeconds(hour)
+        totalGameSeconds = min(seconds, Self.latestGameSeconds)
     }
+
+    /// The last moment a clock can show. Its days fit the save's `UInt32` carried days, and
+    /// every calendar sum stays far inside `Int`.
+    public static let latestGameSeconds = Double(Int32.max) * secondsPerDay
 
     /// Restores a clock from persisted state (the save file's CLOK chunk).
     /// Negative or non-finite input clamps to the epoch.
     public init(totalGameSeconds: Double, carriedDays: Int = 0) {
-        self.totalGameSeconds = totalGameSeconds.isFinite ? max(0, totalGameSeconds) : 0
+        self.totalGameSeconds = totalGameSeconds.isFinite
+            ? min(max(0, totalGameSeconds), Self.latestGameSeconds) : 0
         self.carriedDays = max(0, carriedDays)
     }
 
@@ -104,7 +109,9 @@ nonisolated public struct GameClock: Equatable, Sendable {
             Self.timescaleRange.upperBound
         )
         guard wallDelta.isFinite, wallDelta > 0 else { return }
-        totalGameSeconds += Double(wallDelta) * Double(clampedScale)
+        totalGameSeconds = min(
+            totalGameSeconds + Double(wallDelta) * Double(clampedScale), Self.latestGameSeconds
+        )
     }
 
     // MARK: - Derived calendar state
@@ -195,10 +202,9 @@ nonisolated public struct GameClock: Equatable, Sendable {
     /// hour, matching how the console global is used to wait days.
     public mutating func setDaysPassed(_ days: Float) {
         guard days.isFinite else { return }
-        totalGameSeconds = max(
-            0, Self.vanillaStartMidnightSeconds
-                + (Double(days) - Double(carriedDays)) * Self.secondsPerDay
-        )
+        let seconds = Self.vanillaStartMidnightSeconds
+            + (Double(days) - Double(carriedDays)) * Self.secondsPerDay
+        totalGameSeconds = min(max(0, seconds), Self.latestGameSeconds)
     }
 
     private mutating func setDate(year: Int, month: Int, day: Int) {
@@ -241,6 +247,13 @@ nonisolated public struct GameClock: Equatable, Sendable {
             + dayOfYearOffset(month: vanillaStartMonth) + (vanillaStartDay - 1)
         return Double(days) * secondsPerDay
     }()
+}
+
+nonisolated extension GameClock {
+    /// `value` rounded, and held to what the date setters can take.
+    private static func wholeNumber(_ value: Float) -> Int {
+        Int(min(max(value.rounded(.toNearestOrAwayFromZero), 0), Float(Int32.max)))
+    }
 }
 
 // MARK: - Time globals
@@ -293,9 +306,9 @@ nonisolated extension GameClock {
         switch global {
         case .gameHour: setHour(value)
         case .gameDaysPassed: setDaysPassed(value)
-        case .gameDay: setDay(Int(value.rounded(.toNearestOrAwayFromZero)))
-        case .gameMonth: setMonth(Int(value.rounded(.toNearestOrAwayFromZero)))
-        case .gameYear: setYear(Int(value.rounded(.toNearestOrAwayFromZero)))
+        case .gameDay: setDay(Self.wholeNumber(value))
+        case .gameMonth: setMonth(Self.wholeNumber(value))
+        case .gameYear: setYear(Self.wholeNumber(value))
         }
     }
 }

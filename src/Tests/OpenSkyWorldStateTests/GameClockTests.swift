@@ -178,6 +178,22 @@ struct GameClockTests {
         #expect(clock.projectedValue(.gameYear) == 203)
     }
 
+    /// A script or a console may ask for any number; the clock stays one that dates can show.
+    @Test func hugeTimesStopAtTheLastMoment() {
+        var last = GameClock(totalGameSeconds: 1e300)
+        #expect(last.totalGameSeconds == GameClock.latestGameSeconds)
+        last.advance(wallDelta: 1, timescale: 20)
+        #expect(last.totalGameSeconds == GameClock.latestGameSeconds, "a save must hold it")
+        #expect(last.dayNumber == Int(Int32.max))
+        #expect((0 ... 6).contains(last.weekday))
+        #expect(GameClock.newGame(after: last).carriedDays <= Int(UInt32.max))
+        for global in GameClock.TimeGlobal.allCases {
+            var clock = GameClock()
+            clock.setProjectedValue(1e30, for: global)
+            #expect(clock.totalGameSeconds <= GameClock.latestGameSeconds)
+        }
+    }
+
     @Test func settingProjectedValuesMovesTheClock() {
         var clock = GameClock()
         clock.setProjectedValue(4.25, for: .gameHour)
