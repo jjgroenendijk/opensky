@@ -13,6 +13,14 @@ import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 
+/// What an owner finds when it looks for a stranger.
+enum DoorStrangerSearch: Equatable {
+    case nobody
+    /// A stranger may be there, but the detection check of one actor has not run yet.
+    case notReady
+    case found(ReferenceKey)
+}
+
 @MainActor
 struct DoorStrangerScan {
     /// An actor counts as seen for this long after the owner lost sight of it.
@@ -20,13 +28,25 @@ struct DoorStrangerScan {
 
     let game: any OwnerDoorLocksHost
 
-    /// The first stranger `actor` sees in its interior `cell`, the player first. Nil when
+    /// The first stranger `actor` sees in its interior `cell`, the player first. Nobody when
     /// the cell is public or its strangers were warned already.
-    func stranger(for actor: ReferenceKey, cell: FormID, key: ReferenceKey) -> ReferenceKey? {
-        guard !isPublic(cell, key: key), !isWarned(key) else { return nil }
-        return candidates(in: .interior(cell)).first {
-            $0 != actor && isSeen($0, by: actor) && isStranger($0, to: actor, in: cell)
+    func search(for actor: ReferenceKey, cell: FormID, key: ReferenceKey) -> DoorStrangerSearch {
+        guard !isPublic(cell, key: key), !isWarned(key) else { return .nobody }
+        var result = DoorStrangerSearch.nobody
+        // Only the actors that may not stay are asked about, because each question costs a
+        // detection check.
+        for target in candidates(in: .interior(cell))
+            where target != actor && isStranger(target, to: actor, in: cell)
+        {
+            guard let seconds = secondsSinceSeen(target, by: actor) else {
+                result = .notReady
+                continue
+            }
+            if seconds < Self.recentSeconds {
+                return .found(target)
+            }
         }
+        return result
     }
 
     /// The warned stranger is still alive in the owner's cell.
@@ -51,11 +71,14 @@ struct DoorStrangerScan {
         return (streamer.currentCellLocation == place ? [.player] : []) + actors
     }
 
-    private func isSeen(_ target: ReferenceKey, by actor: ReferenceKey) -> Bool {
-        guard let pair = game.perception.runtime?.state(observer: actor, target: target) else {
-            return false
+    /// 0 while `actor` detects `target`. Nil while its check of another NPC has not run.
+    private func secondsSinceSeen(_ target: ReferenceKey, by actor: ReferenceKey) -> Float? {
+        guard let runtime = game.perception.runtime else { return .infinity }
+        guard target == .player else {
+            return runtime.secondsSinceDetected(target, by: actor)
         }
-        return pair.isDetected || pair.secondsSinceDetected < Self.recentSeconds
+        let pair = runtime.state(observer: actor, target: target)
+        return pair.isDetected ? 0 : pair.secondsSinceDetected
     }
 
     /// An ally or a friend would not be an enemy even if the owner were more aggressive.
