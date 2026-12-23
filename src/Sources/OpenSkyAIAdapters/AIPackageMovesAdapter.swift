@@ -60,7 +60,27 @@ public struct AIPackageMovesAdapter {
 @MainActor
 public final class InCellPointCache {
     var points: [FormID: SIMD3<Float>?] = [:]
-    var targets: [ReferenceKey: (point: SIMD3<Float>, space: NavigationTargetSpace)] = [:]
+    private var targets: [ReferenceKey: [Target]] = [:]
+    /// More places than one package names.
+    private static let mostTargets = 16
+
+    private struct Target {
+        let point: SIMD3<Float>
+        let space: NavigationTargetSpace
+    }
+
+    /// A package can name more places than one before the actor walks, so each keeps its space.
+    func note(_ space: NavigationTargetSpace?, at point: SIMD3<Float>, for actor: ReferenceKey) {
+        var known = (targets[actor] ?? []).filter { $0.point != point }
+        if let space {
+            known.append(Target(point: point, space: space))
+        }
+        targets[actor] = known.suffix(Self.mostTargets)
+    }
+
+    func space(at point: SIMD3<Float>, for actor: ReferenceKey) -> NavigationTargetSpace? {
+        targets[actor]?.first { $0.point == point }?.space
+    }
 
     /// The worldspaces of the load order, read once.
     var worldspaces: WorldspaceTree?
@@ -138,9 +158,7 @@ extension AIPackageMovesAdapter {
         request.gait = move.gait
         request.runSlowdown = game.packages.followRunSlowdown(for: actor)
         request.walkRunBlend = move.walkRunBlend
-        if let target = cellPoints.targets[actor], target.point == move.point {
-            request.targetSpace = target.space
-        }
+        request.targetSpace = cellPoints.space(at: move.point, for: actor)
         let result = game.streamer.actors.moveActor(request)
         game.packages.recordMove(result, for: actor)
         switch result {

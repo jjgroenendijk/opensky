@@ -124,11 +124,12 @@ extension AIPackageMovesAdapter {
             _ actor: ReferenceKey, to standing: (point: SIMD3<Float>, space: SceneSpace)
         ) -> (point: SIMD3<Float>, space: SceneSpace?) {
             guard standing.space != owner.packageActorSpace(actor) else {
+                owner.cellPoints.note(nil, at: standing.point, for: actor)
                 return (standing.point, nil)
             }
-            owner.cellPoints.targets[actor] = targetSpace(of: standing.space).map {
-                (standing.point, $0)
-            }
+            owner.cellPoints.note(
+                targetSpace(of: standing.space), at: standing.point, for: actor
+            )
             return (standing.point, standing.space)
         }
 
@@ -278,7 +279,9 @@ extension AIPackageMovesAdapter {
             }
             let elsewhere = lookup.location(ofCell: cell) == .interior(cell)
                 && game.streamer.cellLocation(of: actor) != .interior(cell)
-            cache.targets[actor] = elsewhere ? point.map { ($0, .interior(cell)) } : nil
+            if let point {
+                cache.note(elsewhere ? .interior(cell) : nil, at: point, for: actor)
+            }
             return point
         }
 

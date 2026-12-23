@@ -73,16 +73,21 @@ struct AIPackageLinkedPlaceTests {
         let places = adapter.packageMoves.places
         host.fakeStreamer.cellLocationResult = .interior(FormID(0x800))
         #expect(places.route(Self.actor, to: (Self.spot, .interior(FormID(0x800)))).space == nil)
-        #expect(adapter.packageMoves.cellPoints.targets[Self.actor] == nil)
+        let points = adapter.packageMoves.cellPoints
+        #expect(points.space(at: Self.spot, for: Self.actor) == nil)
         let house = SceneSpace.interior(FormID(0x900))
         #expect(places.route(Self.actor, to: (Self.spot, house)).space == house)
-        #expect(adapter.packageMoves.cellPoints.targets[Self.actor]?.space
-            == .interior(FormID(0x900)))
-        adapter.packageMoves.cellPoints.worldspaces = WorldspaceTree(
+        #expect(points.space(at: Self.spot, for: Self.actor) == .interior(FormID(0x900)))
+        points.worldspaces = WorldspaceTree(
             editorIDs: [FormID(0x3C): "Tamriel"], parents: [:]
         )
-        _ = places.route(Self.actor, to: (Self.spot, .worldspace("tamriel")))
-        #expect(adapter.packageMoves.cellPoints.targets[Self.actor]?.space == .world(FormID(0x3C)))
+        let yard = Self.spot + SIMD3(500, 0, 0)
+        _ = places.route(Self.actor, to: (yard, .worldspace("tamriel")))
+        #expect(points.space(at: yard, for: Self.actor) == .world(FormID(0x3C)))
+        #expect(
+            points.space(at: Self.spot, for: Self.actor) == .interior(FormID(0x900)),
+            "a second place of the package keeps the first one"
+        )
     }
 
     /// An empty alias gives the actor's own place, and never a failure.
