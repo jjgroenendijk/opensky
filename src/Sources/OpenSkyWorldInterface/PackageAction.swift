@@ -4,6 +4,8 @@ import simd
 
 nonisolated public enum PackageActionResult: Equatable, Sendable {
     case done
+    /// An activation was made or refused; it counts for this many of Number to Activate.
+    case activated(count: Int)
     /// The world cannot do it, or it went wrong; the procedure fails.
     case failed
     /// It takes this many real seconds, such as a spoken line.

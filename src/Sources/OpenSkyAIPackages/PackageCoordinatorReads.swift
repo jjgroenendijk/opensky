@@ -157,6 +157,9 @@ extension PackageProcedureMachine {
         if kind == .sandbox {
             return isBackAtCentre(feet)
         }
+        if kind == .activate {
+            return isInActivateReach(feet)
+        }
         guard kind == .travel, state == .moving, radius > 0 else { return false }
         let goal = destination ?? center
         let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(goal.x, goal.y))

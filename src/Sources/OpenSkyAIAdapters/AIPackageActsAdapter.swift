@@ -103,8 +103,9 @@ extension AIPackageActsAdapter {
 
     public func activate(_ target: ReferenceKey, by actor: ReferenceKey) -> PackageActionResult {
         guard let bridge = game.scripts.bridge else { return .failed }
+        let stack = game.streamer.referenceEntry(key: target)?.placedReference?.itemCount ?? 1
         _ = bridge.activate(target, by: actor, togglesOpen: true)
-        return .done
+        return .activated(count: max(1, Int(stack)))
     }
 
     /// The item moves into the actor's inventory and leaves the world.

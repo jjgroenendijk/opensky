@@ -46,6 +46,9 @@ extension PackageProcedureInputs {
             setup.notePlace(place, of: location)
         }
         setup.targets = targets
+        if targets.count > 1 {
+            setup.targetPoints = targets.map(resolver.position(of:))
+        }
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
         setup.selector = target(at: parameters.selector)
@@ -60,7 +63,6 @@ extension PackageProcedureInputs {
         setup.walks = setup.destination != nil && !setup.justHeadtracks
         if let count = parameters.count {
             setup.activationCount = Int(number(at: count) ?? 1)
-            setup.countInput = index(at: count)
         }
         var result = PackageLeafSetup(setup: setup)
         switch leaf.kind {
