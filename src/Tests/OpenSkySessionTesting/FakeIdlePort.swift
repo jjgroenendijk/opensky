@@ -34,6 +34,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var seatedCollisionValue: SeatedCollisionLedger?
     public var holdsMarkerCalls: [ReferenceKey] = []
     public var holdsMarkerResult = false
+    public var keepsMarkerCalls: [(marker: ReferenceKey, actor: ReferenceKey)] = []
+    public var keepsMarkerResult = false
     public var idleBoneCalls: [(actor: ReferenceKey, bone: String)] = []
     public var idleBoneResult: SIMD3<Float>?
     public var idleBoneForwardCalls: [(actor: ReferenceKey, bone: String)] = []
@@ -273,6 +275,11 @@ nonisolated extension FakeIdlePort {
     public func holdsMarker(_ actor: ReferenceKey) -> Bool {
         holdsMarkerCalls.append(actor)
         return holdsMarkerResult
+    }
+
+    public func keepsMarker(_ marker: ReferenceKey, actor: ReferenceKey) -> Bool {
+        keepsMarkerCalls.append((marker: marker, actor: actor))
+        return keepsMarkerResult
     }
 
     public func idleBone(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>? {

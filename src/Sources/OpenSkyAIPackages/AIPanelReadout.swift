@@ -68,6 +68,7 @@ nonisolated enum AIPackageReadout: Sendable {
         case .acting, .preparing, .facing, .sittingDown: "acting"
         case let .sandboxing(activity): activity.rawValue
         case .rewalking: "blocked"
+        case .leavingPlace: "getting up"
         case .complete: "done"
         case .failed: "failed"
         }

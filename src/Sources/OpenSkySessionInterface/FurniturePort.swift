@@ -4,10 +4,12 @@ public import OpenSkyWorldInterface
 /// What the world adapters use of `FurnitureCoordinator`.
 public protocol FurniturePort: AnyObject {
     associatedtype FurnitureSeatLedger: FurnitureSeatLedgerPort
-    func advance()
+    func advance(by delta: Float)
     var exits: [ReferenceKey: FurnitureOccupancy] { get }
     @discardableResult func freeByGraph(_ actor: ReferenceKey) -> Bool
     @discardableResult func greet(_ actor: ReferenceKey) -> Bool
+    /// Whether the actor sits in `seat`, walks to it, or keeps it after it got up.
+    func holds(_ seat: PackageSeat, actor: ReferenceKey) -> Bool
     func isInUse(_ furniture: ReferenceKey, marker: Int?, ignoringReserved: Bool) -> Bool
     func isLeavingSeat(_ actor: ReferenceKey) -> Bool
     var ledger: FurnitureSeatLedger { get }

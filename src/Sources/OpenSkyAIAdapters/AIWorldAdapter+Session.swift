@@ -183,9 +183,9 @@ extension AIFrameSteps {
 
     func registerAIFurniture(stage: SessionStage) {
         let gameSession = stage.gameSession
-        gameSession.worldTick.register(.furniture) { [weak self] _ in
+        gameSession.worldTick.register(.furniture) { [weak self] delta in
             self?.seating.poses.releaseMovedPlayer()
-            self?.seating.game.furniture.advance()
+            self?.seating.game.furniture.advance(by: delta)
         }
     }
 

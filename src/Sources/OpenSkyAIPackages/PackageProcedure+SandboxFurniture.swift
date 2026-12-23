@@ -74,6 +74,7 @@ nonisolated extension PackageProcedureMachine {
         state = .ready
         sandbox.wander = nil
         sandbox.returnsToCentre = false
+        sandbox.walkFailed = false
         return [.seekActivities(seatRequest)]
     }
 
@@ -86,7 +87,7 @@ nonisolated extension PackageProcedureMachine {
         }
         sandbox.servedSlot = (mealSlot ?? nightSlot)?.start ?? sandbox.servedSlot
         guard let choice = pick(from: candidates, weights: weights) else {
-            return beginSandboxActivity(.wandering)
+            return wanderFromOutside() ?? beginSandboxActivity(.wandering)
         }
         sandbox.weights.picked(choice.activity)
         sandbox.lastSeat = choice.seat
@@ -96,7 +97,11 @@ nonisolated extension PackageProcedureMachine {
         }
         if let marker = choice.marker, let position = choice.position {
             sandbox.marker = marker
+            sandbox.markerPoint = position
             return move(to: position)
+        }
+        if choice.activity == .wandering, let walk = wanderFromOutside() {
+            return walk
         }
         return choice.activity == .eatStanding
             ? beginSandboxActivity(.eatStanding) : move(to: nextSandboxWanderPoint())
@@ -200,6 +205,7 @@ nonisolated extension PackageProcedureMachine {
     mutating func handleSeatOffer(_ seat: PackageSeat?) -> [PackageProcedureCommand] {
         guard kind == .sandbox, state == .ready else { return [] }
         guard let seat else {
+            guard sandbox.goesBack == nil else { return pickAfterLosingPlace() }
             sandbox.seatActivity = nil
             sandbox.offersSecondsLeft = 0
             return sandboxSetup.wanders

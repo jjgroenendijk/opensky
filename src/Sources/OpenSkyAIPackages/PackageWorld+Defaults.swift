@@ -34,8 +34,6 @@ extension PackageWorld {
         nil
     }
 
-    public func seatPackageActor(_: ReferenceKey, in _: PackageSeat, instantly _: Bool) {}
-
     public func unseatPackageActor(_: ReferenceKey, from _: PackageSeat?) {}
 
     public func packageProcedure(_: PackageScriptEvent) {}

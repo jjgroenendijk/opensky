@@ -272,7 +272,7 @@ public final class IdleCoordinator {
         lastHoldTime = now
         endFinishedPairs(now: now, actors: actors)
         approachMarks(now: now, actors: actors)
-        claimMarkers(actors: actors)
+        claimMarkers(actors: actors, now: now)
         PackageIdles(owner: self).update(actors: actors)
         for key in sessions.keys.sorted() {
             guard let actor = actors[key] else { continue }
@@ -298,9 +298,9 @@ public final class IdleCoordinator {
         }
     }
 
-    private func claimMarkers(actors: [ReferenceKey: IdleActorPresence]) {
+    private func claimMarkers(actors: [ReferenceKey: IdleActorPresence], now: Float) {
         guard usesIdleMarkers, let world else { return }
-        markerClaims.claim(actors: actors, sessions: &sessions, world: world)
+        markerClaims.claim(actors: actors, sessions: &sessions, world: world, now: now)
     }
 
     var markers: [IdleMarkerPlacement] {

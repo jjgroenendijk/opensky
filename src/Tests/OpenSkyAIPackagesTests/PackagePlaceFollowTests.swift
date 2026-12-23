@@ -55,11 +55,11 @@ struct PackagePlaceFollowTests {
         _ = machine.handle(.arrived)
         #expect(machine.state == .sandboxing(.wandering))
 
-        #expect(machine.handle(.placed([550, 0, 0], actor: .zero)).isEmpty)
-        #expect(machine.seatRequest.center == [550, 0, 0])
+        #expect(machine.handle(.placed([500, 0, 0], actor: .zero)).isEmpty)
+        #expect(machine.seatRequest.center == [500, 0, 0])
         let commands = machine.handle(.placed([2000, 0, 0], actor: .zero))
-        #expect(commands.first == .endActivity(.wandering))
-        #expect(commands.last == .move(to: [2000, 0, 0]))
+        #expect(commands == [.endActivity(.wandering), .seekActivities(machine.seatRequest)])
+        #expect(machine.handle(.activitiesOffered([])) == [.move(to: [2000, 0, 0])])
         // The walk goes on while its goal stays inside, and ends at the area's edge.
         #expect(machine.handle(.placed([2010, 0, 0], actor: .zero)).isEmpty)
         #expect(!machine.hasReachedArea([1500, 0, 0]))
@@ -95,7 +95,7 @@ struct PackagePlaceFollowTests {
         machine.state = .sandboxing(.sitting)
         #expect(machine.handle(.placed([900, 0, 0], actor: .zero)).isEmpty)
         #expect(machine.handle(.placed([2000, 0, 0], actor: .zero))
-            == [.endActivity(.sitting), .move(to: [2000, 0, 0])])
+            == [.endActivity(.sitting)])
     }
 
     /// A linked reference that is missing or gone fails the procedure.

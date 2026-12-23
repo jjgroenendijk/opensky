@@ -227,6 +227,13 @@ final class FakePackageWorld: PackageWorld {
         offeredSeat?.furniture == furniture ? offeredSeat : nil
     }
 
+    /// What became of the place a sandboxing actor got up from.
+    var placeHold = SandboxPlaceHold.held
+
+    func packagePlaceLeft(_: SandboxHeldPlace, by _: ReferenceKey) -> SandboxPlaceHold {
+        placeHold
+    }
+
     func packageActorSeat(_: ReferenceKey) -> PackageSeat? {
         occupiedSeat
     }

@@ -145,6 +145,33 @@ struct FurnitureCoordinatorTests {
         #expect(furniture.use(farChair, by: farmer) == .failure(.alreadySeated))
     }
 
+    /// The 5 seconds start when the exit clip ends, and a new walk to the seat stops them.
+    @Test func anNPCKeepsItsSeatForFiveSecondsAfterItGotUp() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        let seat = try #require(furniture.reserve(in: farChair, for: farmer, animation: nil))
+        _ = furniture.sitInstantly(farmer, in: seat)
+        #expect(world.seated[farmer]?.isInstant == true)
+        world.loadingExits = [farmer]
+        #expect(furniture.stand(farmer))
+        furniture.advance(by: 20)
+        #expect(furniture.isLeavingSeat(farmer))
+        world.loadingExits = []
+        furniture.advance()
+        furniture.advance(by: 4)
+        furniture.releaseReservations(of: farmer)
+        #expect(furniture.holds(seat, actor: farmer))
+        #expect(furniture.reserve(in: farChair, for: .player, animation: nil) == nil)
+        furniture.advance(by: 1)
+        #expect(!furniture.holds(seat, actor: farmer))
+
+        _ = furniture.sitInstantly(farmer, in: seat)
+        furniture.stand(farmer)
+        #expect(furniture.reserve(in: farChair, for: farmer, animation: nil) == seat)
+        furniture.advance(by: 20)
+        #expect(furniture.holds(seat, actor: farmer))
+    }
+
     @Test func leavingAPackageBeforeSittingFreesTheReservation() throws {
         let world = world()
         let furniture = FurnitureCoordinator(world: world)
@@ -286,6 +313,9 @@ struct FurnitureCoordinatorTests {
         #expect(furniture.freeByGraph(farmer))
         #expect(world.exitIdles[farmer] == false)
         #expect(world.stoodAt[farmer] == [13, -187, 0])
+        #expect(!furniture.isInUse(bench, marker: nil, ignoringReserved: true))
+        #expect(furniture.isInUse(bench, marker: nil, ignoringReserved: false), "it is kept")
+        furniture.advance(by: KeptFurnitureSeat.seconds)
         #expect(!furniture.isInUse(bench, marker: nil, ignoringReserved: false))
         #expect(!furniture.isLeavingSeat(farmer))
         #expect(!furniture.freeByGraph(farmer))

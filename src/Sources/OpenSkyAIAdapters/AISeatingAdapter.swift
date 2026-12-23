@@ -1,6 +1,6 @@
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
-import OpenSkyAIPackages
+public import OpenSkyAIPackages
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsAnimation
@@ -80,6 +80,17 @@ extension AISeatingAdapter {
             return
         }
         game.scripts.bridge?.activate(seat.furniture, by: actor, togglesOpen: false)
+    }
+
+    public func packagePlaceLeft(
+        _ place: SandboxHeldPlace, by actor: ReferenceKey
+    ) -> SandboxPlaceHold {
+        guard !game.furniture.isLeavingSeat(actor) else { return .gettingUp }
+        let isHeld = switch place {
+        case let .seat(seat): game.furniture.holds(seat, actor: actor)
+        case let .idleMarker(marker, _): game.idleWorld.idles.keepsMarker(marker, actor: actor)
+        }
+        return isHeld ? .held : .lost
     }
 
     /// A dragon lands on its perch, so it does not turn first.

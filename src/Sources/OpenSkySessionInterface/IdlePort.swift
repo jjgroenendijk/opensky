@@ -39,6 +39,7 @@ public protocol IdlePort: AnyObject {
     var furnitureResolution: FurnitureConditionResolution { get }
     var seatedCollision: SeatedCollisionLedger { get }
     func holdsMarker(_ actor: ReferenceKey) -> Bool
+    func keepsMarker(_ marker: ReferenceKey, actor: ReferenceKey) -> Bool
     func idleBone(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>?
     func idleBoneForward(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>?
     func idleStart(of actor: ReferenceKey) -> Float?

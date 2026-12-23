@@ -32,6 +32,8 @@ nonisolated enum PackageProcedureState: Equatable, Sendable {
     case sittingDown
     /// A sandbox does one activity until its game-hour timer runs out.
     case sandboxing(SandboxActivity)
+    /// A sandboxing actor outside its place gets up, and then goes back.
+    case leavingPlace
     /// A patrol walk that gave up asks for a walk to the same point on the next update.
     case rewalking(SIMD3<Float>)
     case complete
@@ -79,6 +81,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case seated
     /// The actor faces the target of its Activate now.
     case faced
+    /// What became of the place a sandboxing actor got up from.
+    case placeLeft(SandboxPlaceHold)
     /// The game has no food to eat.
     case noFood
     /// The idle of the meal plays.
@@ -292,7 +296,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .faced, .noFood, .eats, .placedByGame:
+             .placeLeft, .faced, .noFood, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
     }
@@ -315,6 +319,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .nextPlaceFound(step): handleNextPlace(step)
         case .placeLost: handlePlaceLost()
         case .seated: handleSeated()
+        case let .placeLeft(hold): handlePlaceLeft(hold)
         case .faced: handleFaced()
         case .noFood: handleNoFood()
         case .eats: handleMealIdle()
@@ -340,6 +345,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     /// again: it stays idle until the package starts again.
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
         if kind == .sandbox {
+            sandbox.walkFailed = true
             return walksWhileWandering
                 ? standWhileWandering()
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)

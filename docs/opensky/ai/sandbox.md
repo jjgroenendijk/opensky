@@ -78,8 +78,18 @@ duration and stays in bed.
 
 ## The centre
 
-The centre follows its reference while the sandbox runs. An actor outside, counted at its seat when
-it uses one, walks to the centre and stops at the area's edge.
+The centre follows its reference while the sandbox runs. At each `clock` event an actor that stands
+or sits is tested against its place, and at its seat too when it uses one. Outside it:
+
+- An actor on a seat, a bed, or an idle marker gets up. The machine waits in `leavingPlace` and
+  keeps the activity in `SandboxProgress.goesBack`. The world answers with `SandboxPlaceHold`. With
+  `held` the actor reserves the same place again and walks there, and the activity gets a new clock
+  of the same length. With `lost` it picks from a new list.
+- Any other actor picks again. When it picks wandering, it walks to the centre first.
+- After a walk that failed, the test waits until the next pick.
+
+`FurnitureCoordinator.keptSeats` keeps the seat of every NPC that got up for 5 s after its exit
+clip. `IdleMarkerClaims` does the same for a marker, from the moment the actor leaves it.
 
 The machine sends `seekNextPlace` when it starts and at each new centre. The world answers with the
 next reference of the chain, read from the plugins, so a chain can leave the loaded cells. The first

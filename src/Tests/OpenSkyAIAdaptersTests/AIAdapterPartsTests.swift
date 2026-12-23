@@ -230,6 +230,26 @@ struct AIAdapterPartsTests {
         #expect(host.fakeFollowerCommands.commandCalls.count == 1)
     }
 
+    @Test func aSeatIsTakenByWalkingInOrAtOnce() {
+        adapter.worlds.seatPackageActor(Self.actor, in: Self.seat, instantly: true)
+        #expect(host.fakeFurniture.sitInstantlyCalls.map(\.actor) == [Self.actor])
+        #expect(host.fakeFurniture.sitCalls.isEmpty)
+        adapter.worlds.seatPackageActor(Self.actor, in: Self.seat, instantly: false)
+        #expect(host.fakeFurniture.sitCalls.map(\.actor) == [Self.actor])
+    }
+
+    @Test func thePlaceASandboxLeftIsKeptOrLost() throws {
+        let worlds = adapter.worlds
+        let marker = SandboxHeldPlace.idleMarker(Self.chair, at: .zero)
+        host.fakeFurniture.holdsResult = true
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        idles.keepsMarkerResult = false
+        #expect(worlds.packagePlaceLeft(.seat(Self.seat), by: Self.actor) == .held)
+        #expect(worlds.packagePlaceLeft(marker, by: Self.actor) == .lost)
+        host.fakeFurniture.isLeavingSeatResult = true
+        #expect(worlds.packagePlaceLeft(marker, by: Self.actor) == .gettingUp)
+    }
+
     @Test func aTeleportedPlayerLeavesTheSeat() throws {
         let session = FakeGameSessionPort()
         host.gameSession = session

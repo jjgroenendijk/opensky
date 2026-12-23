@@ -7,12 +7,14 @@ public import OpenSkyWorldInterface
 /// Stores each property and records each call to `FurniturePort`.
 nonisolated public final class FakeFurniturePort: FurniturePort {
     public typealias FurnitureSeatLedger = FakeFurnitureSeatLedgerPort
-    public var advanceCallCount = 0
+    public var advanceCalls: [Float] = []
     public var exits: [ReferenceKey: FurnitureOccupancy] = [:]
     public var freeByGraphCalls: [ReferenceKey] = []
     public var freeByGraphResult = false
     public var greetCalls: [ReferenceKey] = []
     public var greetResult = false
+    public var holdsCalls: [(seat: PackageSeat, actor: ReferenceKey)] = []
+    public var holdsResult = false
     public var isInUseCalls: [IsInUseCall] = []
     public var isInUseResult = false
     public var isLeavingSeatCalls: [ReferenceKey] = []
@@ -103,8 +105,8 @@ extension FakeFurniturePort {
 }
 
 nonisolated extension FakeFurniturePort {
-    public func advance() {
-        advanceCallCount += 1
+    public func advance(by delta: Float) {
+        advanceCalls.append(delta)
     }
 
     @discardableResult
@@ -117,6 +119,11 @@ nonisolated extension FakeFurniturePort {
     public func greet(_ actor: ReferenceKey) -> Bool {
         greetCalls.append(actor)
         return greetResult
+    }
+
+    public func holds(_ seat: PackageSeat, actor: ReferenceKey) -> Bool {
+        holdsCalls.append((seat: seat, actor: actor))
+        return holdsResult
     }
 
     public func isInUse(_ furniture: ReferenceKey, marker: Int?, ignoringReserved: Bool) -> Bool {

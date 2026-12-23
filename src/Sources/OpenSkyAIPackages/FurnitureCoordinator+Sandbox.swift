@@ -48,8 +48,12 @@ extension FurnitureCoordinator {
         for other in seats.indices where other != index {
             seats[other].isEnabled = false
         }
-        return ledger.reserve(
+        let seat = ledger.reserve(
             in: furniture, seats: seats, actor: actor, traits: world.furnitureActorTraits(actor)
         ) { world.furnitureActorHasKeyword(actor, $0) }
+        if let seat {
+            holdsWithoutLimit(seat, actor: actor)
+        }
+        return seat
     }
 }
