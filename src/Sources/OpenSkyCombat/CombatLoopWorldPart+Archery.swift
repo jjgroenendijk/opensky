@@ -16,6 +16,10 @@ nonisolated public struct CombatArrowShot: Equatable, Sendable {
     /// How fast the target moves, in units a second, for the lead.
     public let targetVelocity: SIMD3<Float>
     public let bow: MeleeWeaponProfile
+    /// What a UseWeapon package changes about the shot.
+    public var options: WeaponUseOptions = []
+    /// Where a target that is no actor is aimed at.
+    public var aim: SIMD3<Float>?
 
     public init(
         shooter: CombatActorObservation, target: MeleeTarget,
@@ -118,14 +122,15 @@ extension CombatLoopWorldPart {
                     .radius ?? 0,
                 spellArea: 0
             )
-            let centre = shot.target.feet
+            let centre = shot.aim ?? shot.target.feet
                 + SIMD3(0, 0, atFeet ? 0 : shot.target.capsule.height / 2)
             var random = owner.shared.archeryRandom
             let launch = Self.launch(
                 (origin, centre), velocity: shot.targetVelocity,
                 profile: arrow.profile, random: &random
             )
-            let maximum = NPCArcheryAim.maximumSpread(
+            let alwaysHits = shot.options.contains(.alwaysHits)
+            let maximum = alwaysHits ? 0 : NPCArcheryAim.maximumSpread(
                 skill: owner.archerySkill(of: key), coneDegrees: archery.settings.npcSpreadDegrees
             )
             let direction = NPCArcheryAim.spread(launch, maximum: maximum, random: &random)
@@ -138,6 +143,8 @@ extension CombatLoopWorldPart {
                 ammunition: arrow.item
             )
             payload.spendsAmmunition = false
+            payload.options = shot.options
+            payload.certainTarget = alwaysHits ? shot.target.key : nil
             payload.stagger = shot.bow.stagger
             payload.handType = shot.bow.handType
             var fired = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))

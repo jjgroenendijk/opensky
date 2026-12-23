@@ -46,6 +46,9 @@ extension CombatLoopRuntime {
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
         GraphShotEvents(owner: self).hear(event, from: actor)
         hearStagger(event, from: actor)
+        if let world {
+            ScriptedAttackSteps(owner: self, world: world).hear(event, from: actor)
+        }
     }
 
     /// The graph's own start and end of a stagger set how long the mark holds.

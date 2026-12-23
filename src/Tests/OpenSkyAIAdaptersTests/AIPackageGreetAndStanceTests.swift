@@ -64,10 +64,12 @@ struct AIPackageGreetAndStanceTests {
         items.scriptEquippedShieldResult = .some(.some(FormID(0x11)))
         items.scriptUnequipItemResult = InventoryResult(true)
         host.fakeInventory.scriptItems = items
+        host.fakeInventoryWorld.runResult = true
         #expect(adapter.worlds.packageAction(.emptyHands, actor: Self.actor) == .done)
         #expect(items.scriptUnequipItemCalls.map(\.item) == [
             FormID(0x10), FormID(0x10), FormID(0x11)
         ])
+        #expect(host.fakeInventoryWorld.runCallCount == 3, "the body shows the empty hands")
         #expect(adapter.worlds.packageAction(.equipBestWeapon, actor: Self.actor) == .failed)
     }
 }

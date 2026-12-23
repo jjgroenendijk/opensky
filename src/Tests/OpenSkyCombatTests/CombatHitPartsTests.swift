@@ -78,6 +78,15 @@ struct CombatHitPartsTests {
         ])
     }
 
+    /// A package's shot gives the target no attacker, and the player no skill use.
+    @Test func aShotFromNobodyHurtsItsTargetOnly() {
+        let world = FakeCoordinatorWorld()
+        let part = Self.coordinator(world).projectileWorld
+        #expect(part.applyProjectileDamageFromNobody(5, to: Self.foe))
+        #expect(world.damage.count == 1)
+        #expect(world.skillUses.isEmpty)
+    }
+
     @Test func theProjectileWorldReadsTheResidentWorld() {
         let world = FakeCoordinatorWorld()
         world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(5, 0, 0))]

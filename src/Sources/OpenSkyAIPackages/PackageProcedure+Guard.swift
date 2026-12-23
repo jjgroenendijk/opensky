@@ -96,7 +96,7 @@ nonisolated extension PackageProcedureMachine {
         case .attacks:
             guardWatch = AggroWatch()
             let ends = wasWarning ? act(.endWarning(intruder, sheathes: false)) : []
-            return ends + act(.attack(intruder, startsCombat: true))
+            return ends + act(.attack(intruder))
         case .warns:
             return act(.warn(intruder))
         case .waits where isWarning != wasWarning:

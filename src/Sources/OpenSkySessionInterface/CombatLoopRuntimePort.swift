@@ -38,6 +38,9 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// What the last battle music decision saw: the strengths and the result.
     var musicThreat: CombatMusicThreat { get }
     var targets: [ReferenceKey: ReferenceKey] { get }
+    /// One attack of a UseWeapon package outside a fight, asked for until it counts.
+    func useWeapon(_ use: WeaponUse, by actor: ReferenceKey) -> WeaponUseProgress
+    func endWeaponUse(by actor: ReferenceKey)
     /// The reaction test of the aggro radius: whether `observer` regards `target` as
     /// someone it may attack.
     func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool

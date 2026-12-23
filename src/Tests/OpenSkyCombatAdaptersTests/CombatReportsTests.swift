@@ -37,6 +37,7 @@ struct CombatReportsTests {
         #expect(adapter.reporter.reportScriptHit(hit) == 0)
         #expect(host.fakeCrime.reportAssaultCalls.count == 1)
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe])
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(key: Self.foe, feet: .zero)
         let back = ScriptHitEvent(target: .player, aggressor: Self.foe, damage: 30)
         adapter.reporter.reportScriptHit(back)
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe, Self.foe])
@@ -58,13 +59,13 @@ struct CombatReportsTests {
             projectile: FormID(0x50)
         )
         #expect(arrow.scriptAggressor == Self.ally && arrow.scriptProjectile == FormID(0x50))
-        arrow.isFromObject = true
+        arrow.isFromNobody = true
         #expect(arrow.scriptAggressor == nil && arrow.scriptProjectile == nil)
 
         var spell = ScriptHitEvent(
             target: Self.foe, aggressor: Self.ally, projectile: FormID(0x50)
         )
-        spell.isFromObject = true
+        spell.isFromNobody = true
         #expect(spell.scriptAggressor == nil && spell.scriptProjectile == FormID(0x50))
     }
 

@@ -9,7 +9,7 @@ import OpenSkySessionTesting
 
 @MainActor
 final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFindHost,
-    AIPackageFoodHost, AIPackageGreetHost,
+    AIPackageFoodHost, AIPackageGreetHost, AIPackageWeaponHost,
     AINavigationHost,
     AIPackageActsHost,
     AIPackageShoutHost,

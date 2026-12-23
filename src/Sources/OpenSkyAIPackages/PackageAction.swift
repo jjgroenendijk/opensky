@@ -37,9 +37,12 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case forceGreet(topic: Package.GreetingTopic?)
     /// DialogueActivate: the actor starts a conversation with the target.
     case talk(to: ReferenceKey)
-    /// UseWeapon: attack the target. OpenSky has no scripted attack outside a fight, so
-    /// only a procedure that may start combat can attack.
-    case attack(ReferenceKey?, startsCombat: Bool)
+    /// Guard: start a fight with the intruder.
+    case attack(ReferenceKey)
+    /// UseWeapon: one attack outside a fight. `.retry` asks again until it counts.
+    case useWeapon(PackageWeaponUse)
+    /// The procedure of this attack ended.
+    case endWeaponUse(PackageWeaponUse)
     /// UseMagic: a cast of the selected spell at the target.
     case cast(Package.Target?, at: ReferenceKey?)
     /// Shout: the selected shout at the target.

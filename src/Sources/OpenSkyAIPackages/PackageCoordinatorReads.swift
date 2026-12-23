@@ -137,7 +137,7 @@ extension PackageProcedureMachine {
         state == .sandboxing(.wandering)
     }
 
-    /// A walking Travel whose radius is above the base radius of its place is done where its
+    /// A walking Travel or UseWeapon whose radius is above the base radius of its place is done where its
     /// path enters the radius. Any other Travel walks to the centre
     /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     /// A patrol point is reached within the patrol radius plus 50 across and 180 up or
@@ -161,7 +161,7 @@ extension PackageProcedureMachine {
             return isInActivateReach(feet)
         }
         let base = placeReference?.kind.smallestRadius ?? 0
-        guard kind == .travel, state == .moving, radius > base else { return false }
+        guard kind == .travel || kind == .useWeapon, state == .moving, radius > base else { return false }
         let goal = destination ?? center
         let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(goal.x, goal.y))
         return across <= radius - Self.areaMargin

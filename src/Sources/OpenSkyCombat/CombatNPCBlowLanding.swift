@@ -25,6 +25,8 @@ struct CombatNPCBlowLanding {
     var powerAttacks = PowerAttackSettings.vanilla
     /// The hand whose weapon lands.
     var hand = MeleeStrikeHand.right
+    /// What a UseWeapon package changes about the blow.
+    var options: WeaponUseOptions = []
 
     /// What a blow leaves for the runtime to note.
     struct BlowReaction {
@@ -54,13 +56,19 @@ struct CombatNPCBlowLanding {
         to target: ReferenceKey, random: inout ConditionRandom
     ) -> BlowReaction {
         let (actor, feet) = actor
-        let (weapon, attack) = strike
+        let attack = strike.attack
+        let weapon = options.contains(.dealsNoDamage) ? strike.profile.harmless : strike.profile
+        let isKnown = !options.contains(.hidesAttacker)
         var blow = Self.blow(by: actor, weapon: weapon, attack: attack)
         blow.hand = hand
         let damage = damage(of: blow, weapon: weapon, on: target)
-        let landed = world.applyCombatBlow(damage.applied, to: target, blow: blow)
+        let landed = isKnown
+            ? world.applyCombatBlow(damage.applied, to: target, blow: blow)
+            : world.applyCombatDamage(damage.applied, to: target)
         if landed {
-            world.applyCombatHitSpell(blow, on: target)
+            if isKnown {
+                world.applyCombatHitSpell(blow, on: target)
+            }
             passDisease(of: blow, to: target, random: &random)
             if
                 let knockdown = attack?.data.knockdown, knockdown > 0,
@@ -86,6 +94,7 @@ struct CombatNPCBlowLanding {
             damage: landed ? damage.applied : 0
         )
         event.isNonHostile = weapon.isNonHostile
+        event.isFromNobody = !isKnown
         world.reportScriptHit(event)
         if target == world.combatPlayer.key {
             noteSkillUse(from: actor, weapon: weapon, result: (damage, landed))

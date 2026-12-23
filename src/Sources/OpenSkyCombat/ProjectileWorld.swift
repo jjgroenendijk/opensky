@@ -130,6 +130,8 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
         at point: SIMD3<Float>
     ) -> Bool
 
+    /// Damage of an arrow whose shooter nobody knows.
+    func applyProjectileDamageFromNobody(_ amount: Float, to target: ReferenceKey) -> Bool
     /// A projectile left its shooter; the session shows its muzzle flash.
     func projectileLaunched(_ projectile: LiveProjectile)
     /// Plays one resolved impact at the contact point.

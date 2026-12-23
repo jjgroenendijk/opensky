@@ -61,7 +61,6 @@ extension PackageProcedureInputs {
         setup.height = number(at: parameters.height) ?? 0
         setup.flag = (number(at: parameters.flag) ?? 0) != 0
         setup.skipsWarning = number(at: parameters.warning) == 0
-        setup.startsCombat = (number(at: parameters.combat) ?? 0) != 0
         setup.justHeadtracks = (number(at: parameters.headtrack) ?? 0) != 0
         setup.walks = setup.destination != nil && !setup.justHeadtracks
         if let count = parameters.count {
@@ -98,6 +97,9 @@ extension PackageProcedureInputs {
             result.setup.sitsInTarget = result.seat != nil
         case .orbit: result.setup = orbit(result.setup)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
+        case .useWeapon:
+            let place = place(at: parameters.place, resolver: resolver)
+            result.setup = weaponSetup(result.setup, place: place?.point)
         case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
         case .find:
             if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {

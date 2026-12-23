@@ -38,6 +38,9 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var stateValue: CombatLoopState?
     public var musicThreatValue: CombatMusicThreat?
     public var targets: [ReferenceKey: ReferenceKey] = [:]
+    public var useWeaponCalls: [(use: WeaponUse, actor: ReferenceKey)] = []
+    public var useWeaponResult: WeaponUseProgress?
+    public var endWeaponUseCalls: [ReferenceKey] = []
     public var wouldAttackCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var wouldAttackResult = false
     public var startCombatCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
@@ -136,6 +139,18 @@ nonisolated extension FakeCombatLoopRuntimePort {
             return musicThreatValue
         }
         set { musicThreatValue = newValue }
+    }
+
+    public func useWeapon(_ use: WeaponUse, by actor: ReferenceKey) -> WeaponUseProgress {
+        useWeaponCalls.append((use: use, actor: actor))
+        guard let useWeaponResult else {
+            preconditionFailure("FakeCombatLoopRuntimePort.useWeapon has no result")
+        }
+        return useWeaponResult
+    }
+
+    public func endWeaponUse(by actor: ReferenceKey) {
+        endWeaponUseCalls.append(actor)
     }
 
     public func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool {

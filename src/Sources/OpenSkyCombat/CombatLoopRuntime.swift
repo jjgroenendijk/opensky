@@ -67,6 +67,8 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// Each archer's target track, held shot, and graph shot.
     var archers = NPCArcherState()
+    /// The attacks that packages make outside a fight.
+    var scriptedAttacks: [ReferenceKey: ScriptedAttack] = [:]
     /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
     public internal(set) var swings = NPCSwingState()
 
@@ -373,6 +375,7 @@ public final class CombatLoopRuntime: CombatControlling {
         WeaponReadiness(owner: self).stepWeaponChoices(world: world)
         WeaponReadiness(owner: self).stepHandTypes(world: world)
         WeaponReadiness(owner: self).stepWeaponDraws(world: world)
+        ScriptedAttackSteps(owner: self, world: world).step()
         state = CombatLoopState.derive(
             actors: world.combatActors(),
             hostility: { [weak world] key in

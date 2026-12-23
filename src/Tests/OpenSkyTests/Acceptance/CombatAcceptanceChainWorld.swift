@@ -150,6 +150,10 @@ extension CombatAcceptanceChain: ProjectileWorld {
         applyCombatDamage(amount, to: target)
     }
 
+    func applyProjectileDamageFromNobody(_ amount: Float, to target: ReferenceKey) -> Bool {
+        applyCombatDamage(amount, to: target)
+    }
+
     func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {}
     func noteProjectileSound(level _: UInt32?, at _: SIMD3<Float>, by _: ReferenceKey) {}
 

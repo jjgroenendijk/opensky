@@ -76,6 +76,15 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
 
     /// This profile dealing `damage` instead of its own, for tempering and a bash.
     public func dealing(damage: Float) -> MeleeWeaponProfile {
+        dealing(damage: damage, stagger: stagger)
+    }
+
+    /// A blow that hurts and staggers nobody.
+    public var harmless: MeleeWeaponProfile {
+        dealing(damage: 0, stagger: 0)
+    }
+
+    private func dealing(damage: Float, stagger: Float) -> MeleeWeaponProfile {
         var profile = MeleeWeaponProfile(
             damage: damage,
             reach: reach,

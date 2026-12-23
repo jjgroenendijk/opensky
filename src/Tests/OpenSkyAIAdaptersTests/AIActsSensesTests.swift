@@ -77,7 +77,7 @@ struct AIActsSensesTests {
         #expect(adapter
             .worlds
             .packageAction(
-                .attack(Self.other, startsCombat: true),
+                .attack(Self.other),
                 actor: Self.actor
             ) ==
             .failed)

@@ -87,7 +87,7 @@ struct PackageProcedureGuardTests {
         }
         #expect(senseAfterInterval(&machine, at: 300) == [
             .act(.endWarning(Self.intruder, sheathes: false)),
-            .act(.attack(Self.intruder, startsCombat: true))
+            .act(.attack(Self.intruder))
         ])
         #expect(machine.state == .waiting)
         #expect(!machine.isWarning)
@@ -119,7 +119,7 @@ struct PackageProcedureGuardTests {
 
     @Test func aGuardAttacksAtOnceInsideTheImmediateRadius() {
         var machine = guardMachine()
-        #expect(sense(&machine, at: 50) == [.act(.attack(Self.intruder, startsCombat: true))])
+        #expect(sense(&machine, at: 50) == [.act(.attack(Self.intruder))])
     }
 
     @Test func aGuardStandsDownWhenTheIntruderLeavesOrIsGone() {
@@ -180,14 +180,14 @@ struct PackageProcedureGuardTests {
         #expect(sense(&machine, at: 9000) == [.act(.threaten(Self.intruder))])
         #expect(machine.guardWatch.zone == .warnOrAttack)
         let near = PackageSenses(actor: [9000, 0, 0], watched: [9050, 0, 0])
-        #expect(sense(&machine, near).last == .act(.attack(Self.intruder, startsCombat: true)))
+        #expect(sense(&machine, near).last == .act(.attack(Self.intruder)))
     }
 
     /// With a centre reference the distances run from it, and else from the guard itself.
     @Test func theDistancesOfAPointRunFromTheGuard() {
         let senses = PackageSenses(actor: [800, 0, 0], watched: [850, 0, 0])
         var point = guardMachine()
-        #expect(sense(&point, senses) == [.act(.attack(Self.intruder, startsCombat: true))])
+        #expect(sense(&point, senses) == [.act(.attack(Self.intruder))])
         var reference = guardMachine(isAtReference: true)
         #expect(sense(&reference, senses) == [.act(.threaten(Self.intruder))])
         #expect(reference.guardWatch.zone == .warn)

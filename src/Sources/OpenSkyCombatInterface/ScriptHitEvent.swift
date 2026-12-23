@@ -37,9 +37,10 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     public var causesPain = true
     /// A blow from a weapon with flags-2 `0x1000`: the target reports no assault.
     public var isNonHostile = false
-    /// An object fired the shot, such as a trap. Scripts never see it as the aggressor
-    /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit).
-    public var isFromObject = false
+    /// Nobody is known to have struck: an object fired the shot, such as a trap
+    /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit), or a UseWeapon package
+    /// attacks without starting a fight. Scripts see no aggressor.
+    public var isFromNobody = false
 
     public init(
         target: ReferenceKey,
@@ -65,12 +66,12 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
 
     /// `akAggressor`: an actor, or nobody for a shot that an object fired.
     public var scriptAggressor: ReferenceKey? {
-        isFromObject ? nil : aggressor
+        isFromNobody ? nil : aggressor
     }
 
     /// `akProjectile`, which the arrow of an object leaves out.
     public var scriptProjectile: FormID? {
-        isFromObject && delivery == .ranged ? nil : projectile
+        isFromNobody && delivery == .ranged ? nil : projectile
     }
 
     /// How the blow arrived: a projectile with no source form is a spell, any other

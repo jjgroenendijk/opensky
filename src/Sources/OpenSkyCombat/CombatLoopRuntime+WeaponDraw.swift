@@ -41,7 +41,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         let byPackage = world.combatPackageWeaponDrawnActors()
         let followers = followersMatchingPlayer(world: world)
         let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
-            .union(followers)
+            .union(followers).union(owner.scriptedAttacks.keys)
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard world.combatActor(key: key)?.isDead != true else {
@@ -54,14 +54,16 @@ extension CombatLoopRuntime.WeaponReadiness {
             let swapping = owner.weaponChoices[key]?.pending != nil && !world
                 .combatIsInKillMove(key)
             let fighting = owner.activity(of: key) != .notFighting
-            let wantsDrawn = !swapping && (world.combatIsInKillMove(key)
+            // A package that uses a weapon chose it already.
+            let isScripted = owner.scriptedAttacks[key] != nil
+            let wantsDrawn = !swapping && (world.combatIsInKillMove(key) || isScripted
                 || fighting || byPackage.contains(key) || followers.contains(key))
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             // In furniture the weapon stays as it is
             // (docs/skyrim/formats/packages.md#weapon-flags).
             guard !before.isSettled || !world.combatUsesFurniture(key) else { continue }
-            if wantsDrawn, !fighting, before == .sheathed {
+            if wantsDrawn, !fighting, !isScripted, before == .sheathed {
                 equipBestWeapon(of: key, world: world)
             }
             draw.advance(
