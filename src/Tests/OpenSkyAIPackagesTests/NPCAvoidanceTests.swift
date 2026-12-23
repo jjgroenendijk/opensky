@@ -50,16 +50,6 @@ struct NPCAvoidanceTests {
         #expect(NPCActorAvoidance.avoidRadius(of: big) == 16)
     }
 
-    @Test func aStuckWalkerAvoidsTheSpotOneRadiusAhead() {
-        let zone = NPCActorAvoidance.stuckZone(
-            feet: SIMD3(0, 0, 10), toward: SIMD3(0, 300, 40), radius: 20
-        )
-        #expect(simd_distance(zone?.start ?? .zero, SIMD3(0, 20, 10)) < 0.001)
-        #expect(zone?.radius == 20)
-        #expect(zone?.cost == 32)
-        #expect(NPCActorAvoidance.stuckZone(feet: .zero, toward: .zero, radius: 20) == nil)
-    }
-
     @Test func aMarkerTakenByANeighbourCountsAsReached() {
         let marker = SIMD2<Float>(100, 0)
         #expect(NPCAvoidance.isTaken(
@@ -74,6 +64,7 @@ struct NPCAvoidanceTests {
 
     /// Two actors walking at each other along one line never overlap by more than one
     /// frame's step each: each body is solid, and each sees where the other stood last frame.
+    /// The first one to end its walk leaves this world, which names no standing actors.
     @Test func twoWalkersHeadOnDoNotOverlap() {
         let west = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
         let east = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
@@ -90,23 +81,24 @@ struct NPCAvoidanceTests {
             #expect(started)
         }
         var closest = Float.greatestFiniteMagnitude
-        for _ in 0 ..< 600 where runtime.activeMoverCount > 0 {
+        for _ in 0 ..< 600 where runtime.activeMoverCount == 2 {
             runtime.advance(
                 by: 1 / 60,
                 world: NPCMovementRuntimeTests
                     .world(repath: { NPCMovementRuntimeTests.straightPath($0) })
             )
             let feet = runtime.readouts().map(\.feetPosition)
-            if feet.count == 2 {
+            if feet.count == 2, runtime.activeMoverCount == 2 {
                 let gap = simd_distance(SIMD2(feet[0].x, feet[0].y), SIMD2(feet[1].x, feet[1].y))
                 closest = min(closest, gap)
             }
         }
         #expect(closest >= PlayerCapsule.standard.radius * 2 - 4)
+        #expect(closest < PlayerCapsule.standard.radius * 4, "they never met")
     }
 
     /// A horse that tows a cart does not wait behind an actor standing on its line: it walks
-    /// on into the body and still arrives. Without a cart it plans a path round the actor.
+    /// on, pushes the body along, and still arrives. Without a cart it plans a path round it.
     @Test(arguments: [true, false])
     func onlyAHorseWithoutACartGoesRoundAStandingActor(tows: Bool) {
         let horse = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
@@ -127,22 +119,33 @@ struct NPCAvoidanceTests {
                 waypoints: [SIMD3(200, 120, 0), SIMD3(400, 0, 0)], target: SIMD3(400, 0, 0)
             ))
         })
-        world.standingActors = { [Self.neighbour(200, 0)] }
+        let body = StandingBody()
+        world.standingActors = { [Self.neighbour(body.position.x, body.position.y)] }
         if tows {
             world.vehicleActors = [horse: [77]]
         }
         var widest: Float = 0
-        for _ in 0 ..< 200 where runtime.activeMoverCount > 0 {
+        for _ in 0 ..< 400 where runtime.activeMoverCount > 0 {
             runtime.advance(by: 0.05, world: world)
+            for push in runtime.takeCharacterPushes() where tows {
+                body.position += push.velocity * 0.05
+            }
             widest = max(widest, abs(runtime.readouts().first?.feetPosition.y ?? 0))
         }
         let readout = runtime.readouts().first
         #expect(readout == nil || readout?.state == .arrived)
-        if !tows {
+        if tows {
+            #expect(body.position.x > 200)
+        } else {
             #expect(widest > 20)
             #expect(asked.zones.map(\.radius) == [31])
         }
     }
+}
+
+/// An actor in the way, which a push moves.
+private final class StandingBody {
+    var position = SIMD2<Float>(200, 0)
 }
 
 /// The avoid zones of the last path request.

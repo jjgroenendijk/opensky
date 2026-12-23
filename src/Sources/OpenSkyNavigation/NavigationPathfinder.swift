@@ -323,7 +323,7 @@ nonisolated extension RuntimeNavigationGraph {
                 else { continue }
                 sequences[cell] = sequence
             }
-            return .path(NavigationPath(
+            var path = NavigationPath(
                 waypoints: pulled.waypoints,
                 doorCrossings: pulled.doorCrossings,
                 stats: NavigationPathStats(
@@ -334,7 +334,9 @@ nonisolated extension RuntimeNavigationGraph {
                 cellSequences: sequences,
                 target: endpoints.goal ?? query.target,
                 ledgeCrossings: pulled.ledgeCrossings
-            ))
+            )
+            path.isIncomplete = endpoints.isIncomplete
+            return .path(path)
         }
     }
 }
@@ -344,6 +346,7 @@ nonisolated struct NavigationProjectedEndpoints {
     let target: NavigationProjection
     /// The goal the path keeps, when a partial path moved it to the path's end.
     var goal: SIMD3<Float>?
+    var isIncomplete = false
 }
 
 nonisolated extension RuntimeNavigationGraph {

@@ -73,6 +73,7 @@ nonisolated extension RuntimeNavigationGraph.Pathfinder {
             )
         )
         partial.goal = use == .goalMoves ? end : goal
+        partial.isIncomplete = use == .goalStays
         return partial
     }
 }

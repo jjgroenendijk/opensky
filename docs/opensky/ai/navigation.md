@@ -100,9 +100,10 @@ long frame is clamped to 100 ms, so it cannot jump.
   another actor stands on counts as reached, or both would wait for it. The game has no such rule;
   it is OpenSky's own.
 
-Progress is the distance to the next waypoint. Getting at least one unit closer resets the stuck
-timer. After two seconds with no progress, the mover searches again once, from where it is to the
-original target. A second stall, or a failed search, gives up. There is no loop of retries.
+A walker that is stuck, that actors hold too long, or whose path stops short of its goal fails its
+walk at once ([when a path fails](../../skyrim/ai/failed-paths.md)). The mover does not search again
+by itself: the procedure of the actor's package decides that. Each package walk names its goal
+radius, and a walk that names none uses 35.
 
 ## Blocked walks
 
@@ -110,8 +111,13 @@ OpenSky builds the avoid zones and the zone just ahead of a stuck walker. `NPCAv
 the actors a walker watches, and the walker plans again by the
 [game's rules](../../skyrim/ai/navigation.md#blocked-walks). An actor's box is the bound of its
 skeleton, and its capsule stands in without one. The search runs within the frame, so no old path is
-followed meanwhile. The stuck check is OpenSky's own: two seconds without progress, one new search,
-then the walk gives up.
+followed meanwhile.
+
+`NPCStuckCheck` is the window of the stuck check. The movement runtime reports how each navmesh walk
+ended, and the cell streamer counts the failures and plans the fallback. Both searches of the
+fallback run within the frame. The count and the waiting move are a world-state component, so the
+`PTHF` chunk [saves](../formats/save.md) them. `state packages <ref>` shows the count as
+`moverFailures`, with the fallback point while the actor waits to move there.
 
 ## Position and triggers
 

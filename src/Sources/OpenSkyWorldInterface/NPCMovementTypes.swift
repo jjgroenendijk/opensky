@@ -119,6 +119,10 @@ nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     /// The outcome of the walker's last start-moving check: `played <event>`, `no clips`,
     /// `none of <n> fits`, or `graph refused <event>`.
     public var startMove: String?
+    /// How often the actor's path failed at one spot.
+    public var pathFailures = 0
+    /// The point on a fallback path the actor waits to move to.
+    public var fallback: SIMD3<Float>?
 
     public init(
         actor: ReferenceKey,

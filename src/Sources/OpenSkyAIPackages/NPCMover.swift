@@ -12,8 +12,6 @@ import simd
 public struct NPCMover {
     nonisolated static let waypointTolerance: Float = 12
     nonisolated static let runDistance: Float = 512
-    nonisolated static let stuckTimeout: Float = 2
-    nonisolated static let progressTolerance: Float = 1
 
     public let actor: ReferenceKey
     public let formID: FormID
@@ -44,7 +42,9 @@ public struct NPCMover {
     public var repathCount = 0
     /// The newest walk step: what it asked for and how far the body moved.
     public var lastStep: NPCMoveStepReadout?
-    var secondsWithoutProgress: Float = 0
+    var stuckCheck = NPCStuckCheck()
+    /// Why the walk failed, once it has given up.
+    var failure: NPCPathFailure?
     /// Seconds the walker has pushed against another actor's body without moving.
     var secondsBlockedByActors: Float = 0
     /// The race has flags 2 `0x1` and the game's velocity-obstacle switch is on.
@@ -53,7 +53,6 @@ public struct NPCMover {
     var steeredHeading: SIMD2<Float>?
     /// The actors met on this walk, and when the path was planned round them.
     var avoidance = NPCAvoidanceMemory()
-    var bestWaypointDistance: Float = .greatestFiniteMagnitude
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
     var cellCheckedAt: SIMD3<Float>?
@@ -63,6 +62,12 @@ public struct NPCMover {
     let water: NavigationWaterAccess
     let doors: NavigationDoorRules
     let targetSpace: NavigationTargetSpace?
+    /// The point the walk was asked for, which a new path aims at again.
+    let requestedGoal: SIMD3<Float>
+    /// Where the walker stood when it asked for its present path.
+    var requestStart: SIMD3<Float>
+    /// How near to the goal counts as there.
+    let goalRadius: Float
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -119,6 +124,9 @@ public struct NPCMover {
         water = start.water
         doors = start.doors
         targetSpace = start.targetSpace
+        requestedGoal = start.goal ?? start.path.target
+        requestStart = start.placement.position
+        goalRadius = start.goalRadius
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
@@ -179,9 +187,11 @@ public struct NPCMover {
         turnAwayFromCharacters(frameTime: frameTime, wantedSpeed: step.speed)
         gait = step.gait
         let waypoint = path.waypoints[waypointIndex]
+        var walked = false
         if hop != nil {
             continueHop(frameTime: frameTime)
         } else if world.hasGround(SIMD2(feet.x, feet.y)) {
+            walked = true
             walk(
                 toward: waypoint, pace: (step, frameTime), water: (sample, water), world: world
             )
@@ -194,17 +204,16 @@ public struct NPCMover {
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
         if waypointIndex >= path.waypoints.count {
-            finish(.arrived, reason: .arrival, emissions: &emissions)
+            endPath(emissions: &emissions)
         } else if hop == nil, !followsStaticPath, isOffPath {
             leavePath(world: world, emissions: &emissions)
         } else if hop == nil {
-            // A horse that tows a cart and a static path have no avoidance and no stuck
-            // rule: they push on into a body until the way is free.
-            if !followsStaticPath, !world.towsCart(actor) {
-                avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
-            }
-            if state == .moving, !followsStaticPath {
-                recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)
+            // A static path has no avoidance and no stuck check, and a horse that tows a
+            // cart no avoidance: they push on into a body until the way is free.
+            let isReplanned = !followsStaticPath && !world.towsCart(actor)
+                && avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
+            if walked, !isReplanned, state == .moving, !followsStaticPath {
+                checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
             }
         }
         return NPCMoverAdvanceOutcome(
@@ -255,39 +264,6 @@ public struct NPCMover {
                 }
             }
             waypointIndex += 1
-            bestWaypointDistance = .greatestFiniteMagnitude
-            secondsWithoutProgress = 0
-        }
-    }
-
-    private mutating func recoverIfStuck(
-        frameTime: Float,
-        world: NPCMovementWorld,
-        emissions: inout NPCMoverEmissions
-    ) {
-        let distance = simd_distance(controller.feetPosition, path.waypoints[waypointIndex])
-        // A walker that asks for no move, such as a towing horse that waits, is not stuck.
-        let isWaiting = lastStep.map { simd_length($0.wanted) == 0 } ?? false
-        if isWaiting || distance + NPCMover.progressTolerance < bestWaypointDistance {
-            bestWaypointDistance = distance
-            secondsWithoutProgress = 0
-            return
-        }
-        secondsWithoutProgress += max(frameTime, 0)
-        guard secondsWithoutProgress >= NPCMover.stuckTimeout else { return }
-        guard repathCount == 0 else {
-            finish(.gaveUp, reason: .giveUp, emissions: &emissions)
-            return
-        }
-        repathCount = 1
-        let zone = NPCActorAvoidance.stuckZone(
-            feet: controller.feetPosition, toward: path.waypoints[waypointIndex],
-            radius: capsule.radius
-        )
-        guard replacePath(avoiding: zone.map { [$0] } ?? [], world: world, emissions: &emissions)
-        else {
-            finish(.gaveUp, reason: .giveUp, emissions: &emissions)
-            return
         }
     }
 
@@ -329,6 +305,7 @@ nonisolated struct NPCPathOptions: Equatable, Sendable {
     var doors: NavigationDoorRules
     var avoidZones: [NavigationAvoidZone]
     var targetSpace: NavigationTargetSpace?
+    var goalRadius: Float
 }
 
 extension NPCMovementWorld {
@@ -343,6 +320,7 @@ extension NPCMovementWorld {
         query.doors = options.doors
         query.avoidZones = options.avoidZones
         query.targetSpace = options.targetSpace
+        query.goalRadius = options.goalRadius
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement

@@ -27,6 +27,8 @@ public protocol WorldStateStorePort: AnyObject {
     @discardableResult func reset(_ key: ReferenceKey) -> Bool
     func resolvedState(for entry: RuntimeReferenceEntry) -> ReferenceState
     func restore(from snapshot: WorldStateSnapshot)
+    /// Rises with each restored save.
+    var restoreCount: Int { get }
     func revision(of kinds: [WorldStateComponentKind]) -> UInt64
     @discardableResult func set(
         _ component: some WorldStateComponent,

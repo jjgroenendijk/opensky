@@ -227,6 +227,9 @@ struct AgentPackageReadout {
             "moverCommands": (mover?.commands?.text).map(AgentJSON.string) ?? .null,
             "moverStep": (mover?.lastStep?.text).map(AgentJSON.string) ?? .null,
             "moverSteering": (mover?.steering?.text).map(AgentJSON.string) ?? .null,
+            "moverFailures": mover.map { mover in
+                .string("\(mover.pathFailures)" + (mover.fallback.map { " fallback \($0)" } ?? ""))
+            } ?? .null,
             "moverStartMove": mover?.startMove.map(AgentJSON.string) ?? .null,
             "angles": anglesReadout(key),
             "movement": movementReadout(key),

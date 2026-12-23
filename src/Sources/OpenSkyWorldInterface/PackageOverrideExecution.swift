@@ -27,6 +27,8 @@ nonisolated public struct PackageMove: Equatable, Sendable {
     public var via: [SIMD3<Float>] = []
     public var gait: LocomotionGait?
     public var walkRunBlend: Float?
+    /// How near to the goal counts as there; nil uses the actor's default.
+    public var goalRadius: PackageGoalRadius?
 
     public init(
         _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
@@ -39,6 +41,13 @@ nonisolated public struct PackageMove: Equatable, Sendable {
         self.gait = gait
         self.walkRunBlend = walkRunBlend
     }
+}
+
+/// How near to its goal a package walk counts as there.
+nonisolated public enum PackageGoalRadius: Equatable, Sendable {
+    case units(Float)
+    /// This many times the actor's own radius.
+    case bodyRadii(Float)
 }
 
 /// The furniture seat a sit package uses: the reference and its marker.

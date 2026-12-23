@@ -43,6 +43,8 @@ public struct CellStreamerNPCMovementState {
     var startMoves: NPCStartMoveHooks?
     /// The game's `bUseVelocityObstacles` switch.
     var velocityObstaclesEnabled = true
+    /// The path failures at one spot, and the moves along a fallback path.
+    var pathFailures = NPCPathFailureLedger()
     /// A walker pushed the player, units per second on the ground plane.
     var onPlayerPushed: ((SIMD2<Float>) -> Void)?
     /// The half size of an actor's skeleton bound (`BBX`), once it has loaded.
@@ -276,12 +278,13 @@ extension CellStreamer.ActorSteps {
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
         walkRunBlend: Float? = nil, targetSpace: NavigationTargetSpace? = nil,
         isCombat: Bool = false,
-        endTolerance: Float? = nil
+        endTolerance: Float? = nil,
+        goalRadius: PackageGoalRadius? = nil
     ) -> NPCMoveCommandResult {
         movers.moveActor(
             actor, to: point, staticVia: staticVia, gait: gait, runSlowdown: runSlowdown,
             walkRunBlend: walkRunBlend, targetSpace: targetSpace, isCombat: isCombat,
-            endTolerance: endTolerance
+            endTolerance: endTolerance, goalRadius: goalRadius
         )
     }
 
@@ -538,7 +541,13 @@ extension CellStreamer.ActorSteps {
     }
 
     public func npcMovementReadouts() -> [NPCMovementReadout] {
-        npcMovement.readouts()
+        let ledger = streamer.npcMovementState.pathFailures
+        return npcMovement.readouts().map { readout in
+            var readout = readout
+            readout.pathFailures = ledger.failures(of: readout.actor)?.count ?? 0
+            readout.fallback = ledger.moves[readout.actor]?.point
+            return readout
+        }
     }
 
     /// The actor's live pose: where its vehicle carries it, else where it walks.
@@ -549,6 +558,7 @@ extension CellStreamer.ActorSteps {
     /// Writes all active actors once immediately before a save snapshot.
     public func persistNPCMovementForSave() {
         movers.holdingRests { npcMovement.persistForSave() }
+        movers.persistPathFallbacks()
     }
 
     func advanceNPCMovement(frameTime: Float) {

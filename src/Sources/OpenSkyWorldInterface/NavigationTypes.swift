@@ -72,6 +72,8 @@ nonisolated public struct NavigationPath: Equatable, Sendable {
     public var ledgeCrossings: [NavigationLedgeCrossing] = []
     /// Navmeshes the path crosses in straight lines, because they were not loaded.
     public var pendingNavmeshes: [FormID] = []
+    /// The search did not reach the goal, and the path stops outside the goal radius.
+    public var isIncomplete = false
 
     public init(
         waypoints: [SIMD3<Float>],
@@ -180,7 +182,7 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
 
     public let start: SIMD3<Float>
     public var target: SIMD3<Float>
-    public let capsuleRadius: Float
+    public var capsuleRadius: Float
     public let projectionRadius: Float
     /// Large-actor pathing: the path keeps off triangles marked "no large creatures".
     public let largeActor: Bool
@@ -197,6 +199,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     /// How close to the target counts as there. A search that misses the target may
     /// still use a path that ends near it (docs/skyrim/ai/navigation.md#search).
     public var goalRadius: Float = 0
+    /// The goal radius of an actor's request that names none, or one of 0 or less.
+    public static let actorGoalRadius: Float = 35
     /// The interior or worldspace `target` lies in, when that may be another than the start's:
     /// the route then reaches it through load doors (docs/skyrim/ai/npc-door-travel.md).
     public var targetSpace: NavigationTargetSpace?

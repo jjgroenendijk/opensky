@@ -39,6 +39,7 @@ public protocol AIWorldHost: AnyObject, SendableMetatype {
     var followerCommands: any FollowerCommandPort { get }
     var audio: any AudioPort { get }
     var effectsWorld: any EffectsWorldPort { get }
+    var loadingScreens: any LoadingScreenPort { get }
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var combat: any CombatPort { get }
     var npcAnimation: any NPCAnimationPort { get }

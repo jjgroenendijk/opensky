@@ -33,6 +33,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     let fakeFurniture = FakeFurniturePort()
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeRagdoll = FakeRagdollPort()
+    let fakeLoadingScreens = FakeLoadingScreenPort()
     let fakeIdleWorld = FakeIdleWorldPort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
@@ -122,6 +123,10 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
 
     var ragdoll: any RagdollPort {
         fakeRagdoll
+    }
+
+    var loadingScreens: any LoadingScreenPort {
+        fakeLoadingScreens
     }
 
     var idleWorld: any IdleWorldPort {

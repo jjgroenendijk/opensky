@@ -34,6 +34,16 @@ nonisolated public struct NPCMovementPersistence: Equatable, Sendable {
     public let transform: ReferenceTransformOverride
     public let cell: CellSceneLocation?
     public let reason: NPCMovementSettleReason
+
+    public init(
+        actor: ReferenceKey, transform: ReferenceTransformOverride, cell: CellSceneLocation?,
+        reason: NPCMovementSettleReason
+    ) {
+        self.actor = actor
+        self.transform = transform
+        self.cell = cell
+        self.reason = reason
+    }
 }
 
 public struct NPCMoverAdvanceOutcome {

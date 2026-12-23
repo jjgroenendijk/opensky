@@ -63,6 +63,13 @@ extension AISeatingAdapter {
             }
         }
 
+        /// Takes the actor off its seat with no exit clip.
+        func leaveAtOnce(_ actor: ReferenceKey) {
+            let seated = game.furniture.occupancies[actor]
+            guard let occupancy = seated ?? game.furniture.exits[actor] else { return }
+            release(actor, from: occupancy, wasSeated: seated != nil)
+        }
+
         private func release(
             _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, wasSeated: Bool
         ) {

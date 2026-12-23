@@ -8,16 +8,14 @@ import OpenSkyWorldInterface
 import simd
 
 extension NPCMover {
+    /// True when the walker asked for a new path round the actors it watches.
     mutating func avoidActors(
         frameTime: Float, world: NPCMovementWorld, emissions: inout NPCMoverEmissions
-    ) {
+    ) -> Bool {
         let feet = controller.feetPosition
         let line = [feet] + path.waypoints.dropFirst(waypointIndex)
-        let left = zip(line, line.dropFirst()).reduce(Float(0)) { sum, leg in
-            sum + simd_distance(SIMD2(leg.0.x, leg.0.y), SIMD2(leg.1.x, leg.1.y))
-        }
         let half = avoidanceHalfSize
-        guard left > capsule.radius / 2 else { return }
+        guard pathLeft > half.y else { return false }
         let watched = NPCActorAvoidance.watched(
             from: SIMD2(feet.x, feet.y), speed: lastStep.map(\.speed) ?? 0, halfLength: half.y,
             neighbours: neighbours
@@ -33,32 +31,30 @@ extension NPCMover {
             watched: watched, blocking: Set(blocking.map(\.key)),
             usesVelocityObstacles: usesVelocityObstacles, frameTime: frameTime
         )
-        if needsPlan, left > half.y {
+        if needsPlan {
             avoidance.notePlan(round: zoned)
             if !replacePath(avoiding: zones, world: world, emissions: &emissions) {
-                finish(.gaveUp, reason: .giveUp, emissions: &emissions)
+                fail(.noPath, emissions: &emissions)
             }
-            return
+            return true
         }
         // Only the velocity-obstacle steering counts blocked time; without it a walker is
         // never failed for being held by others.
         guard usesVelocityObstacles else {
             secondsBlockedByActors = 0
-            return
+            return false
         }
-        guard secondsBlockedByActors > NPCActorAvoidance.blockedLimit else { return }
-        guard repathCount == 0 else {
-            finish(.gaveUp, reason: .giveUp, emissions: &emissions)
-            return
+        guard secondsBlockedByActors > NPCActorAvoidance.blockedLimit else { return false }
+        if isAtGoal {
+            finish(.arrived, reason: .arrival, emissions: &emissions)
+        } else {
+            fail(.heldByActors, emissions: &emissions)
         }
-        repathCount = 1
-        if !replacePath(avoiding: zones, world: world, emissions: &emissions) {
-            finish(.gaveUp, reason: .giveUp, emissions: &emissions)
-        }
+        return false
     }
 
     /// Half the width and half the length of the walker's box, each at least 16.
-    private var avoidanceHalfSize: SIMD2<Float> {
+    var avoidanceHalfSize: SIMD2<Float> {
         simd_max(
             halfSize ?? SIMD2(repeating: capsule.radius),
             SIMD2(repeating: NPCActorAvoidance.minimumHalfSize)
@@ -72,26 +68,27 @@ extension NPCMover {
         emissions: inout NPCMoverEmissions
     ) -> Bool {
         state = .awaitingRepath
+        requestStart = controller.feetPosition
         guard
             let replacement = world.newPath(
-                from: controller.feetPosition, to: path.target, radius: capsule.radius,
+                from: controller.feetPosition, to: requestedGoal, radius: capsule.radius,
                 options: WalkReads(owner: self).pathOptions(avoiding: zones)
             )
         else { return false }
         path = replacement
+        repathCount += 1
         pathPlace = NavmeshPathPlace(
             start: controller.feetPosition, waypoints: path.waypoints
         )
         waypointIndex = 0
         startTurn = .unchecked
         state = .moving
-        bestWaypointDistance = .greatestFiniteMagnitude
-        secondsWithoutProgress = 0
+        stuckCheck.clear()
         secondsBlockedByActors = 0
         advancePastReachedWaypoints(emissions: &emissions)
         // A new path that starts at the walker's feet may hold no waypoint left to walk.
         if waypointIndex >= path.waypoints.count {
-            finish(.arrived, reason: .arrival, emissions: &emissions)
+            endPath(emissions: &emissions)
         }
         return true
     }

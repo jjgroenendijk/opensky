@@ -120,6 +120,7 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var vendorRestocks: [SaveVendorRestockLedger] = []
     /// Absent `RLOC`: every reference is in its plugin cell.
     var relocations: [SaveRelocationEntry] = []
+    var pathFailures: [SavePathFailureEntry] = []
     var motionTypes: [SaveMotionTypeEntry] = []
     var damageModels: [SaveDamageModelEntry] = []
     var doorLinks: [SaveDoorLinkEntry] = []

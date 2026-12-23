@@ -95,6 +95,8 @@ public struct ActorMoveRequest {
     public var brakesHard = false
     /// A fighter's path that ends further than this from `point` is refused.
     public var endTolerance: Float?
+    /// How near to `point` counts as there; nil uses the actor's default.
+    public var goalRadius: PackageGoalRadius?
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor

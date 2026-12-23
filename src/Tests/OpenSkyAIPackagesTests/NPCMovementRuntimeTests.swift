@@ -60,7 +60,7 @@ struct NPCMovementRuntimeTests {
     }
 
     @Test
-    func stuckMoverRepathsOnceThenGivesUpAndSaveWritesOnce() throws {
+    func aStuckWalkFailsAtOnceAndSaveWritesOnce() throws {
         let path = Self.path(
             waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)],
             target: SIMD3(100, 0, 0)
@@ -80,15 +80,58 @@ struct NPCMovementRuntimeTests {
             },
             collisionQuery: { _ in [Self.wall] }
         )
-        for _ in 0 ..< 60 where runtime.activeMoverCount > 0 {
+        var seconds: Float = 0
+        while seconds < 6, runtime.activeMoverCount > 0 {
             runtime.advance(by: 0.1, world: blockingWorld)
+            seconds += 0.1
         }
+        #expect(seconds < 2.5)
 
         let readout = try #require(runtime.readouts().first)
         #expect(readout.state == .gaveUp)
-        #expect(readout.repathCount == 1)
-        #expect(repaths == 1)
+        #expect(readout.repathCount == 0)
+        #expect(repaths == 0, "the procedure asks again, not the walker")
+        let outcomes = runtime.takePathOutcomes()
+        guard case let .failed(failure)? = outcomes.first?.outcome else {
+            Issue.record("the walk did not fail: \(outcomes)")
+            return
+        }
+        #expect(outcomes.count == 1)
+        #expect(failure.cause == .stuck)
+        #expect(failure.goal == path.target)
+        #expect(failure.zone?.radius == PlayerCapsule.standard.radius)
+        #expect((failure.zone?.start.x ?? 0) > failure.feet.x)
+        #expect(runtime.takePathOutcomes().isEmpty)
         #expect(persistence.map(\.reason) == [.save, .giveUp])
+    }
+
+    /// A very slow walker held by a wall: its path fails only off the navmesh of its next
+    /// point, and no zone goes into the next request.
+    @Test(arguments: [true, false])
+    func aSmallMoveFailsOnlyOffTheNavmeshOfThePath(isOff: Bool) throws {
+        let goal = SIMD3<Float>(100, 0, 0)
+        var runtime = NPCMovementRuntime()
+        let started = runtime.start(Self.start(
+            actor: actor, path: Self.path(waypoints: [goal], target: goal), at: SIMD3(6, 0, 0)
+        ))
+        #expect(started)
+        var world = Self.world(collisionQuery: { _ in [Self.wall] })
+        world.movementSpeeds = { _ in ActorMovementSpeeds(multiplier: 0.02) }
+        world.navmeshAt = { FormID(isOff && $0.x < 50 ? 1 : 2) }
+        for _ in 0 ..< 100 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 0.1, world: world)
+        }
+        let outcomes = runtime.takePathOutcomes()
+        guard isOff else {
+            #expect(outcomes.isEmpty)
+            return
+        }
+        guard case let .failed(failure)? = outcomes.first?.outcome else {
+            Issue.record("the walk did not fail: \(outcomes)")
+            return
+        }
+        #expect(failure.cause == .stuck)
+        #expect(failure.zone == nil)
     }
 
     @Test

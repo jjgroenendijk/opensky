@@ -72,16 +72,6 @@ nonisolated enum NPCActorAvoidance {
         }
     }
 
-    /// The zone one walker radius ahead of a stuck walker, the walker's radius across.
-    static func stuckZone(
-        feet: SIMD3<Float>, toward point: SIMD3<Float>, radius: Float
-    ) -> NavigationAvoidZone? {
-        let flat = SIMD2(point.x - feet.x, point.y - feet.y)
-        guard simd_length(flat) > 0 else { return nil }
-        let ahead = feet + SIMD3(simd_normalize(flat) * radius, 0)
-        return NavigationAvoidZone(center: ahead, radius: radius, cost: stuckCost)
-    }
-
     /// A point on a path: its segment, how far along it from 0 to 1, and how far away it is.
     private struct PathPlace {
         let distance: Float

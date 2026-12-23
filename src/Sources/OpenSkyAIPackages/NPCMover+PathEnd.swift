@@ -70,7 +70,7 @@ extension NPCMover {
     /// Drops the path and asks for a new one to the same goal; the walk fails without one.
     mutating func leavePath(world: NPCMovementWorld, emissions: inout NPCMoverEmissions) {
         if !replacePath(avoiding: [], world: world, emissions: &emissions) {
-            finish(.gaveUp, reason: .giveUp, emissions: &emissions)
+            fail(.offPath, emissions: &emissions)
         }
     }
 }

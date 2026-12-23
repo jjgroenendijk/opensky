@@ -134,6 +134,9 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `RLOC` entry: the smallest key and cell (8), an interior target (5), and an
     /// empty worldspace (2).
     static let minimumRelocationEntrySize = 15
+    /// Smallest `PTHF` entry: the smallest key and cell (8), the count, the place (12), the
+    /// space byte, and the move byte.
+    static let minimumPathFailureEntrySize = 23
     /// Smallest `RMOT` entry: the smallest key and cell (8) and the motion byte.
     static let minimumMotionTypeEntrySize = 9
     /// Smallest `RDMG` entry: the smallest key and cell (8) and an empty path (2).
