@@ -123,6 +123,11 @@ scripts then hear it from the refusal, because no `InteractionEvent` follows a r
 carried key answers `unlocked`: the scripts hear that press, and `CellStreamer.Activation` starts it
 again as a normal one.
 
+`ActivationGateSeam.onFailedPress` fires only for the use key, with nil for a press without a
+target. A script's `Activate` does not fire it. `ActivationRefusalRule.playsFailedSound` then
+decides between the sound and silence, and `playInterfaceSound` plays it with no place in the
+world.
+
 An actor that cannot talk has no prompt (`hidesPrompt`). A press on it sends the `InteractionEvent`
 and no talk event, so scripts hear `OnActivate` and nothing opens. Mounting runs from the talk
 event, so it comes after the gate.
