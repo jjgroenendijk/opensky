@@ -161,6 +161,10 @@ The values named here are the ones the conversation and idle rules use
 33. `uint8` set when a conversation starts, `uint8`.
 34. `refID` topic info, 2 `uint8`, 4 bytes, relative time, 2 `uint8`.
 
+The block does not hold the round marks of [do all before
+repeating](../dialogue/runtime.md#do-all-before-repeating), the refusal mark of a menu row, or the
+list of recent conversation partners.
+
 ## Not decoded
 
 - Template package values and branch data, escort and use-weapon running data, and the type data

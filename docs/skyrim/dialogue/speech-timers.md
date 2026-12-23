@@ -15,7 +15,7 @@ describes the first three.
 | --- | --- | --- |
 | `fGameplayVoiceFilePadding` | 0.5 s | "seconds of silence that Skyrim inserts between consecutive voice lines": added to every line's length, with or without a voice file. The wiki lists 0.25, the program default; `Skyrim.esm` sets 0.5 |
 | `fAIForceGreetingTimer` | 3 s | The gap between two pursuit lines of one actor ([below](#pursuit-lines)). The wiki says "Time until an NPC can initialize a force greeting again", but a package's [force greet](../ai/force-greet-procedure.md) does not read it |
-| `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`) |
+| `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`). A conversation that closes with a goodbye, and a walk-away line, set it too |
 | `fAIExclusiveGreetingTimer` | 2.5 s | After any hello, no other NPC greets for this long |
 | `fAIMinGreetingDistance` | 150 | A hello needs the player this close. Not in `Skyrim.esm`; the wiki value |
 | `fCombatDialogueAttackMinElapsedTime`, `...Max...` | 5 s, 10 s | After an attack or hit line, the speaker's next one of that kind waits a seeded time in this window |
@@ -30,7 +30,6 @@ describes the first three.
 | `fBumpReactionSmallWaitTimer` | 3 s | One speaker's next bump line (`ACAC`); the bump rule is in [bump reactions](../combat/bump-reactions.md) |
 | `fSpeechDelay` | 0.1 s | A line said outside a conversation starts this long after it is chosen |
 | `fSubtitleSpeechDelay` | 8 s (1.5 s program default) | The length of a line said by a reference that is not an actor and whose response has no voice path; also the fallback when speech fails. No code reads `fDialogSpeechDelaySeconds` |
-| `fGameplayVoiceFilePadding` | 0.5 s (0.25 s program default) | Added to a voiced line's sound length. Also added to a silent line |
 | `fAIDefaultSpeechMult` | 0.15 s (0.05 s program default) | Per character of response text, for a line with no voice length, plus the padding, with no lower or upper limit. With no response, 20 characters: 3.5 s |
 | `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts, [set to 0](conversation-scenes.md#the-gap) when one ends. It has no link to "Repeat while true" ([scenes](scenes.md)) |
 | `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
@@ -49,14 +48,15 @@ until he arrives.
 
 ## Lines said by a script or a scene
 
-A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. The
-time counts from the first update after the sound has loaded. The text shows when the line is said to
-the player, or when its output model has no place in the world; else the distance rule holds.
+A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s.
+The time counts from the first update after the sound has loaded. The text shows when the line is
+said to the player, or when its output model has no place in the world; else the distance rule
+holds.
 
-A `Say` with several responses keeps the chosen list. When a response ends, or is cut short, the next
-one plays, and the topic is not looked up again. For a speaker that is not an actor, the output model
-and the "in the head" choice of the call count only for the first response. A later one uses the model
-of its own `INFO`, else the normal 3D dialogue model.
+A `Say` with several responses keeps the chosen list. When a response ends, or is cut short, the
+next one plays, and the topic is not looked up again. For a speaker that is not an actor, the output
+model and the "in the head" choice of the call count only for the first response. A later one uses
+the model of its own `INFO`, else the normal 3D dialogue model.
 
 A
 per-actor state bit skips the padding; what sets it is not known. A scene with "Repeat while true"
