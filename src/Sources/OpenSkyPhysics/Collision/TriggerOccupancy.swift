@@ -13,24 +13,19 @@ nonisolated public struct TriggerOccupancy: Sendable {
     public init() {}
 
     /// One frame. `inside` names, for each volume checked this frame, the actors whose bodies
-    /// overlap it now. `crossed` names actors that passed through a volume during the frame
-    /// without ending inside, which enter and then leave. A volume not in `checked` keeps its
-    /// list and its queue as they are. The player is `ReferenceKey.player`; its events name
-    /// no actor.
+    /// overlap it now. A volume not in `checked` keeps its list and its queue as they are.
+    /// The player is `ReferenceKey.player`; its events name no actor.
     public mutating func update(
         checked: Set<ReferenceKey>,
-        inside: [ReferenceKey: Set<ReferenceKey>],
-        crossed: [ReferenceKey: Set<ReferenceKey>] = [:]
+        inside: [ReferenceKey: Set<ReferenceKey>]
     ) -> [TriggerTransitionEvent] {
         for volume in checked.sorted() {
             let before = occupants[volume] ?? []
             let now = inside[volume] ?? []
-            let passed = (crossed[volume] ?? []).subtracting(now).subtracting(before)
-            var events = now.union(passed).subtracting(before).sorted().map {
+            var events = now.subtracting(before).sorted().map {
                 Self.event(volume, .enter, $0)
             }
             events += before.subtracting(now).sorted().map { Self.event(volume, .leave, $0) }
-            events += passed.sorted().map { Self.event(volume, .leave, $0) }
             if !events.isEmpty {
                 queues[volume, default: []] += events
             }

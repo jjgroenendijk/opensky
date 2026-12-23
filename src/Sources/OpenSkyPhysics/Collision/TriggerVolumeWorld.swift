@@ -18,6 +18,12 @@ nonisolated public struct TriggerVolume: Sendable {
     public let bounds: ModelBounds
     /// A primitive box placed with no rotation, which the game tests by its world box only.
     public var isAxisAligned = false
+    /// How far from the shape the exact test still meets it: `primitiveMargin` for a
+    /// primitive, 0 for a shape in a mesh.
+    public var margin: Float = 0
+
+    /// About 0.1 Havok units.
+    public static let primitiveMargin: Float = 7
 }
 
 /// Trigger accounting for one cell, or summed over resident cells. Kept
@@ -178,14 +184,17 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
     }
 
     public func intersects(_ volume: TriggerVolume) -> Bool {
+        let reach = radius + volume.margin + Self.tolerance
         switch volume.geometry {
         case let .box(halfExtents):
-            return intersectsBox(halfExtents: halfExtents, transform: volume.transform)
+            return intersectsBox(
+                halfExtents: halfExtents, transform: volume.transform, reach: reach
+            )
         case let .sphere(sphereRadius):
             let center = DynamicCollisionMath.transform(.zero, by: volume.transform)
             let scaled = sphereRadius * DynamicCollisionMath.maximumScale(of: volume.transform)
             let point = TriggerVolumeMath.closestPoint(on: segment, to: center)
-            return simd_distance(point, center) <= radius + scaled + Self.tolerance
+            return simd_distance(point, center) <= reach + scaled
         case let .capsule(first, second, capsuleRadius):
             let obstacle = (
                 DynamicCollisionMath.transform(first, by: volume.transform),
@@ -194,12 +203,11 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
             let scaled = capsuleRadius * DynamicCollisionMath.maximumScale(of: volume.transform)
             let closest = TriggerVolumeMath.closestSegments(segment, obstacle)
             return simd_distance(closest.first, closest.second)
-                <= radius + scaled + Self.tolerance
-        case .convexVertices, .triangleSoup:
-            // [INFO] A hull or a soup is tested by its world AABB only, so a
-            // corner the mesh does not fill still counts as inside. Mesh triggers
-            // are rare; see docs/skyrim/physics/trigger-volumes.md.
-            return volume.bounds.overlaps(bounds)
+                <= reach + scaled
+        case let .convexVertices(vertices, hullIndices):
+            return meetsHull((vertices, hullIndices), transform: volume.transform, reach: reach)
+        case let .triangleSoup(vertices, indices):
+            return meetsSurface((vertices, indices), transform: volume.transform, reach: reach)
         }
     }
 
@@ -209,7 +217,9 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
     /// points are mapped back to world before measuring, so rotation and
     /// uniform scale are handled without distorting the distance. A
     /// non-uniformly scaled body would make the measure approximate.
-    private func intersectsBox(halfExtents: SIMD3<Float>, transform: float4x4) -> Bool {
+    private func intersectsBox(
+        halfExtents: SIMD3<Float>, transform: float4x4, reach: Float
+    ) -> Bool {
         let inverse = transform.inverse
         let local = (
             DynamicCollisionMath.transform(segment.first, by: inverse),
@@ -224,7 +234,7 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
         }
         let worldSegment = DynamicCollisionMath.transform(onSegment, by: transform)
         let worldBox = DynamicCollisionMath.transform(onBox, by: transform)
-        return simd_distance(worldSegment, worldBox) <= radius + Self.tolerance
+        return simd_distance(worldSegment, worldBox) <= reach
     }
 }
 
