@@ -100,6 +100,16 @@ struct IdleEatingTests {
         #expect(idles.lastReport(of: Self.actor) != nil)
     }
 
+    /// An actor that ate when its cell unloaded plays its idle again when it comes back.
+    @Test func aFedActorThatLeftAsksAgain() throws {
+        let idles = try idles(food: true)
+        idles.fedActors = [Self.actor, .player]
+        idles.advance()
+        #expect(idles.fedActors == [.player])
+        #expect(idles.eat(Self.actor) != .noFood)
+        #expect(idles.lastReport(of: Self.actor) != nil, "it asked for the idle")
+    }
+
     @Test func aNamedFoodNeedsNoDefaultFood() throws {
         let idles = try idles(food: false)
         let food = ResolvedFormID(plugin: "Base.esm", objectID: 0x41)
