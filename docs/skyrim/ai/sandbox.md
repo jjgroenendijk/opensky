@@ -64,24 +64,53 @@ radius.
 
 ## A centre that moves
 
-The centre follows its reference. The actor counts at its own position, or at the seat it uses. When
-that is outside the place and no path runs, the actor stops its activity, gets up, and walks to the
-centre. The walk ends within the area radius, but at least 35 units. Furniture that is still inside
-the place keeps its user. A running path is replaced when its goal is outside the radius plus
-`fSandBoxRadiusHysteresis` (50).
+The centre follows its reference. The actor is inside the place when its own position is inside, or
+when the furniture it uses is inside. A position is inside when all of these are true:
 
-There is no wait after the walk back. What comes next depends on what the actor did before it:
+- its flat distance to the centre is within the radius, with nothing added;
+- its height differs by no more than the radius, or 100 units when the radius is smaller;
+- its height is between `fSandboxCylinderBottom` and `fSandboxCylinderTop`.
 
-- It had no activity yet: it picks one from the list at once.
-- It wandered: it wanders on. The clock of that activity starts again from 0, with the same length.
-- It used a seat, a bed, or an idle marker: getting up keeps the place reserved for 5 s. When the
-  actor arrives later, or another actor took the place, it picks a new activity at once, and that
-  place is left out. While the place is still reserved, the actor keeps the old activity with a new
-  clock.
-- The centre moved along its chain: the actor picks from a new list at once.
+The game tests this only while no path of the actor runs. `fSandBoxRadiusHysteresis` (50) has
+another use: a running path is replaced when its goal is further from the centre than the radius
+plus 50, in 3D. A walk to the centre ends within the area radius, but at least 35 units.
 
-An actor below the High [level](ai-process-levels.md) walks back only when it is outside the place.
-In a cell that is not attached, it can be put there directly.
+At the High [level](ai-process-levels.md), an actor on a seat, a bed, or an idle marker that finds
+itself outside does this:
+
+```mermaid
+flowchart TD
+    A[Outside, and no path runs] --> B[Asks for a path to the centre]
+    B --> C[Stands up, or leaves the marker]
+    C --> D[Old activity runs again: new clock, same length,<br/>and a path back to the same place]
+    D --> E{Place still held or reserved?}
+    E -- no --> F[Picks a new activity from a new list]
+    E -- yes, place within radius + 50 --> G[Goes back and uses it]
+    G --> A
+    E -- yes, place further out --> H[The two paths replace each other]
+    H --> E
+```
+
+- The actor does not first arrive at the centre. The path back starts in the update in which it
+  stands. The clock starts again at each update until the actor has the place.
+- After it gets up, the place stays reserved for 5 real seconds, not counted while the game is
+  paused. They start when the exit clip ends. A walk to a seat and the use of it hold the seat
+  without a limit. The player has no such reservation.
+- When the reservation ends, or another actor takes the place, the actor picks at once. The game has
+  forgotten the old place by then. So it is left out only when it is outside the radius, like any
+  other candidate, and it can be picked again when the centre has moved back.
+- How far the actor moves while the two paths replace each other is not known.
+- An actor that sits and eats is not told to stand. It goes on eating.
+- An actor that wanders, or that has no activity, makes a new pick on the next update. It does not
+  finish the walk first. When it picks wandering again, the walk to the centre goes on until it is
+  inside. Any other activity drops that walk.
+- When the centre moved along its chain, the actor picks from a new list at once.
+
+That the sandbox keeps its state while the actor gets up is most likely, not certain.
+
+An actor below the High level walks back only when it is outside the place. When its cell is not
+loaded, it is put on the centre at once. In a loaded cell it walks, also when that cell is not
+attached.
 
 The centre can also go along a chain. The first centre needs a link without a keyword to another
 reference, and a patrol idle time (`XPRD`). The sandbox reads that time once, at its start, and
@@ -102,10 +131,15 @@ is not dropped because it moved, unless the actor is then outside the place.
 
 The life ends early when Allow Eating or Allow Sleeping is switched off during that activity, when
 another actor takes the seat, and when the centre moves on along its link chain. A new pick is also
-forced, with a new list, when the actor is placed as its cell loads, where it can start on a seat,
-and when the game places it during a wait. Example: a list is built at 0 s with a life of 4 s. The
-walk to its chair fails at 2 s, and the next pick uses the same list without that chair. A pick at 5
-s builds a new one. These times are built into the program, as are the 6,000 and 100 units below.
+forced, with a new list, when the game places the actor during a wait, or as its cell loads. The
+second one needs an actor with no activity, or with one that has no object. The placement uses a
+random point on the navmesh, for a seat or a bed too. The actor then gets on that seat only through
+the [instant entry](../world/furniture-instant-entry.md). An idle marker puts the actor on the
+marker only at the [start placement](../actors/unloaded-actors.md) of a game.
+
+Example: a list is built at 0 s with a life of 4 s. The walk to its chair fails at 2 s, and the next
+pick uses the same list without that chair. A pick at 5 s builds a new one. These times are built
+into the program, as are the 6,000 and 100 units below.
 
 - It takes furniture and idle markers inside the package radius. A radius of 0 searches 6,000
   units.
@@ -123,9 +157,9 @@ s builds a new one. These times are built into the program, as are the 6,000 and
 | Eat standing | One in total | Allow Eating |
 | Wandering | One in total | Allow Wandering |
 
-The chair just used is left out, except to change between sitting and eating on it. The idle
-marker just used is left out. After an idle marker, another marker nearer than 100 units is left
-out too.
+When an activity ends by its clock, its meal, or its sleep time, the chair just used is left out,
+except to change between sitting and eating on it. The idle marker just used is left out. After an
+idle marker, another marker nearer than 100 units is left out too.
 
 ## Weights
 
