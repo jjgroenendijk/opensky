@@ -5,6 +5,7 @@ import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkyWorld
 import OpenSkyWorldFixtures
 @testable import OpenSkyWorldInterface
@@ -56,6 +57,72 @@ extension CellStreamerTests {
         streamer.update(cameraPosition: Fixture.center, activate: true)
         #expect(streamer.interactionTarget == nil)
         #expect(events.count == 1)
+    }
+
+    /// docs/skyrim/world/interaction.md#picking-a-target: the pick passes over an object that
+    /// Filter Activation refuses, and takes the one behind it.
+    @Test
+    func theRayPassesThroughAFilteredObject() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let near = Fixture.center + SIMD3<Float>(10, 0, 0)
+        let far = Fixture.center + SIMD3<Float>(30, 0, 0)
+        let interactions = [(UInt32(0x21), near), (0x22, far)].map {
+            Fixture.interaction(reference: $0.0, position: $0.1)
+        }
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: Dictionary(uniqueKeysWithValues: interactions.map { ($0.reference, $0) }),
+            staticCollision: Fixture.collisionSet(shapes: [
+                Fixture.collisionShape(reference: 0x21, position: near),
+                Fixture.collisionShape(reference: 0x22, position: far)
+            ])
+        )))
+        let ray = Fixture.interactionRay(from: Fixture.center, to: far)
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ray)
+        #expect(streamer.interactionTarget?.interaction.reference == FormID(0x21))
+
+        var asked: [FormID] = []
+        streamer.activationGate.isFiltered = {
+            asked.append($0)
+            return $0 == FormID(0x21)
+        }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ray)
+        #expect(streamer.interactionTarget?.interaction.reference == FormID(0x22))
+        #expect(asked.count == 2)
+    }
+
+    @Test
+    func aThingUnderTheLandIsNoTarget() throws {
+        #expect(try Self.targetUnderLand(height: -100) == FormID(0x21))
+        #expect(try Self.targetUnderLand(height: 100) == nil)
+    }
+
+    /// What a ray straight down finds at height 0, with flat land at `height`.
+    private static func targetUnderLand(height: Float) throws -> FormID? {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let position = SIMD3<Float>(Fixture.center.x, Fixture.center.y, 0)
+        let door = Fixture.interaction(reference: 0x21, position: position)
+        let field = try #require(TerrainHeightField(
+            coordinate: Fixture.coordinate(0, 0),
+            heights: Array(repeating: height, count: 33 * 33)
+        ))
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: [door.reference: door],
+            staticCollision: Fixture.collision(reference: 0x21, position: position),
+            terrainHeightField: field
+        )))
+        streamer.update(
+            cameraPosition: Fixture.center,
+            interactionRay: Fixture.interactionRay(
+                from: position + SIMD3(0, 0, 150), to: position
+            )
+        )
+        return streamer.interactionTarget?.interaction.reference
     }
 
     /// docs/skyrim/world/interaction.md: an inaccessible door and an object with no name refuse,
