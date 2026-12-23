@@ -18,6 +18,7 @@ import simd
 @MainActor
 public protocol RuntimeStateSurroundingsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var cinematicCamera: any CinematicCameraPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var streamer: any CellStreamerPort { get }
 }
@@ -34,7 +35,11 @@ public struct RuntimeStateSurroundingsAdapter {
         }
         context.setDeferred { [weak game] in
             var room = CameraRoomResolution()
-            room.playerIsFirstPerson = game?.gameSession.map { $0.movementMode == .walk }
+            room.playerIsFirstPerson = game.flatMap { game in
+                game.gameSession.map {
+                    $0.movementMode == .walk && !game.cinematicCamera.isPlaying
+                }
+            }
             room.freeRoom = { [weak game] actor, side in
                 game.flatMap { Self(game: $0).freeRoom(of: actor, on: side) }
             }

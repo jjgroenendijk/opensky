@@ -27,6 +27,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakeAiWorld = FakeAIWorldPort()
     let fakeAudio = FakeAudioPort()
     let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
+    let fakeCinematicCamera = FakeCinematicCameraPort()
     let fakeCombat = FakeCombatPort()
     let fakeCombatWorld = FakeCombatWorldPort()
     let fakeControllerRumble = FakeControllerRumblePort()
@@ -120,6 +121,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var audio: any AudioPort {
         fakeAudio
+    }
+
+    var cinematicCamera: any CinematicCameraPort {
+        fakeCinematicCamera
     }
 
     var combat: any CombatPort {

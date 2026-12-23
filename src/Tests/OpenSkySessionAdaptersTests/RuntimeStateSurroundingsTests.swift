@@ -4,6 +4,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyRenderCore
 @testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -33,6 +34,15 @@ struct RuntimeStateSurroundingsTests {
         #expect(context.cameraRoom.targetVisibleRoom(Self.actor, Self.target, .left) == nil)
         #expect(context[resolution: ActorWaterResolution.self].isInDangerousWater(Self.actor)
             == nil)
+    }
+
+    @Test func aKillCameraIsNoFirstPersonView() {
+        let session = FakeGameSessionPort()
+        session.movementMode = .walk
+        host.gameSession = session
+        #expect(context().cameraRoom.playerIsFirstPerson == true)
+        host.fakeCinematicCamera.isPlaying = true
+        #expect(context().cameraRoom.playerIsFirstPerson == false)
     }
 
     @Test func aRayLeavesTheActorAtTheCheckHeight() throws {
