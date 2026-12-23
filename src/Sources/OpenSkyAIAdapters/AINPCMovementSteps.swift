@@ -37,6 +37,7 @@ protocol NPCMovementHooks {
     }
     var npcUseDoor: ((ReferenceKey, FormID) -> Void)? { get nonmutating set }
     var npcAngularTolerance: ((ReferenceKey) -> Float?)? { get nonmutating set }
+    var npcDoorTrips: NPCDoorTripHooks? { get nonmutating set }
     associatedtype Rebuilds: NPCCellRebuilds
     /// Held weakly by the cell handoff, so the hooks do not keep the streamer alive.
     var cellStreamer: Rebuilds { get }
@@ -103,6 +104,7 @@ struct AINPCMovementSteps {
         registerBodyShapes(on: streamer)
         registerHeights(on: streamer)
         DoorChecks.register(on: streamer, hosts: hosts)
+        DoorTrips.register(on: streamer, hosts: hosts)
         RaceRules.register(on: streamer, hosts: hosts)
         registerMovementTypes(on: streamer)
     }

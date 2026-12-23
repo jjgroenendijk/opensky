@@ -382,6 +382,17 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return setQuestStageResult
     }
 
+    public func fadeBodyOut(
+        _ key: ReferenceKey, seconds: Float, finish: @escaping () -> Void
+    ) -> Bool {
+        fadeBodyOutCalls.append((key: key, seconds: seconds))
+        return fadeBodyOutResult
+    }
+
+    public func fadeBodyBackIn(_ key: ReferenceKey) {
+        fadeBodyBackInCalls.append(key)
+    }
+
     public func spawnReference(of base: ReferenceKey, at anchor: ReferenceKey) -> ReferenceKey? {
         spawnReferenceOfAtCalls.append((base: base, anchor: anchor))
         return spawnReferenceOfAtResult

@@ -5,6 +5,7 @@
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyWorldConditions
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import simd

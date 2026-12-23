@@ -203,7 +203,8 @@ extension PapyrusNativeActorResetTests {
     @Test func aLoadedBodyFadesOutBeforeItMovesToATarget() throws {
         let actor = try Actor()
         var finish: (() -> Void)?
-        actor.session.bridge.natives.actor.fadeOutBody = { _, end in
+        actor.session.bridge.natives.actor.fadeOutBody = { _, seconds, end in
+            #expect(seconds == BodyFades.seconds)
             finish = end
             return true
         }
@@ -223,7 +224,7 @@ extension PapyrusNativeActorResetTests {
 
     @Test func aBodyThatIsNotLoadedMovesAtOnce() throws {
         let actor = try Actor()
-        actor.session.bridge.natives.actor.fadeOutBody = { _, _ in false }
+        actor.session.bridge.natives.actor.fadeOutBody = { _, _, _ in false }
         actor.kill()
         _ = actor.reset(to: actor.target)
         #expect(actor.transform?.position == Self.goal)
@@ -233,7 +234,7 @@ extension PapyrusNativeActorResetTests {
     @Test func aResetWithoutATargetTurnsTheFadeRound() throws {
         let actor = try Actor()
         var turned: [ReferenceKey] = []
-        actor.session.bridge.natives.actor.fadeOutBody = { _, _ in true }
+        actor.session.bridge.natives.actor.fadeOutBody = { _, _, _ in true }
         actor.session.bridge.natives.actor.fadeBodyBackIn = { turned.append($0) }
         actor.kill()
         _ = actor.reset(to: actor.target)
@@ -357,6 +358,23 @@ struct BodyFadesTests {
         Self.run(&fades, by: 0.25)
         #expect(fades.isEmpty)
         #expect(ends == 1)
+    }
+
+    /// A summoned creature that goes through a load door takes 3 seconds each way.
+    @Test func aFadeKeepsItsOwnLengthBothWays() {
+        var ends = 0
+        var fades = BodyFades()
+        fades.fadeOut(Self.body, opacity: 1, seconds: 3) { ends += 1 }
+        Self.run(&fades, by: 1.5)
+        #expect(fades.amounts == [Self.body: 0.5])
+        Self.run(&fades, by: 1.5)
+        Self.run(&fades, by: 1.5)
+        #expect(ends == 1)
+        Self.run(&fades, by: 1.5)
+        #expect(fades.amounts == [Self.body: 0.5])
+        Self.run(&fades, by: 1.5)
+        Self.run(&fades, by: 0)
+        #expect(fades.isEmpty)
     }
 
     @Test func aBodyThatUnloadsEndsAtOnce() {

@@ -222,6 +222,17 @@ struct ActorAdapterPartsTests {
         #expect(host.fakeIdleWorld.handleFurnitureEventCalls.map(\.name) == ["2_KillActor"])
     }
 
+    /// The activate action tells the actor's door trip when the hand is on the door.
+    @Test func activationDoneReachesTheDoorTrip() {
+        let actor = ReferenceKey.generated(7)
+        let events = ActorGraphGraphEventsAdapter(game: host, state: ActorGraphPartState())
+        let actors = host.fakeStreamer.actors
+        events.actorGraphFired("IdleStop", from: actor)
+        #expect(actors.noteActivationDoneCalls.isEmpty)
+        events.actorGraphFired("activationdone", from: actor)
+        #expect(actors.noteActivationDoneCalls == [actor])
+    }
+
     @Test func thePlayerSpeedScaleReadsWornWeightAndTheDrawnWeapon() {
         let host = ActorHost()
         let store = GameSettingStore(plugins: [])

@@ -98,6 +98,7 @@ extension CellNPCMovers {
             path: route.path
         )
         start.opensDoors = query.opensDoors
+        start.waitsAtLoadDoors = streamer.npcMovementState.doorTripHooks != nil
         start.avoidsRoads = query.avoidsPreferred
         start.water = query.water
         start.doors = query.doors
@@ -186,6 +187,7 @@ extension CellNPCMovers {
     func advanceNPCMovement(frameTime: Float) {
         bindNPCMovementCallbacks()
         holdingRests {
+            NPCDoorFrame(streamer: streamer).advanceTrips(frameTime: frameTime)
             MoverFrame(streamer: streamer).advance(frameTime: frameTime)
             for (actor, outcome) in streamer.actors.npcMovement.takePathOutcomes() {
                 notePathOutcome(of: actor, outcome)

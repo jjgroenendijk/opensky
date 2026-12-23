@@ -19,6 +19,8 @@ public struct NPCMoveStart {
     public var followsStaticPath = false
     /// False for a race that never opens doors: a repath takes no door either.
     public var opensDoors = true
+    /// True when the session plays the trips through load doors (`NPCDoorTrips`).
+    public var waitsAtLoadDoors = false
     /// True for a race that avoids roads: a repath avoids them too.
     public var avoidsRoads = false
     /// Which triangles a repath may enter by their water flag (`ActorWaterRule`).

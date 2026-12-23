@@ -155,16 +155,16 @@ struct ScriptGameNativesTests {
         fades.fill(bridge: bridge)
         let fadeOut = try #require(bridge.natives.actor.fadeOutBody)
         var ends = 0
-        let refused = fadeOut(Self.actor) { ends += 1 }
+        let refused = fadeOut(Self.actor, 0.5) { ends += 1 }
         #expect(!refused)
         let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
         host.fakeStreamer.referenceEntryKeyResult = entry
-        let taken = fadeOut(Self.actor) { ends += 1 }
+        let taken = fadeOut(Self.actor, 0.5) { ends += 1 }
         #expect(taken)
         fades.advance(by: 0.25)
         #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 0.5])
         bridge.natives.actor.fadeBodyBackIn?(Self.actor)
-        let again = fadeOut(Self.actor) { ends += 1 }
+        let again = fadeOut(Self.actor, 0.5) { ends += 1 }
         #expect(again)
         fades.advance(by: 0.5)
         #expect(session.instancePoses.bodyFades == [entry.formID.rawValue: 1])

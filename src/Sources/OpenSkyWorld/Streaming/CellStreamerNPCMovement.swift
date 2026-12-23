@@ -63,6 +63,9 @@ public struct CellStreamerNPCMovementState {
     public var doorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)?
     /// Uses a door for a walker; nil leaves every door as it is.
     var useDoor: ((ReferenceKey, FormID) -> Void)?
+    /// The trips through load doors. Without hooks a walker goes through at once.
+    var doorTrips = NPCDoorTrips()
+    var doorTripHooks: NPCDoorTripHooks?
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?

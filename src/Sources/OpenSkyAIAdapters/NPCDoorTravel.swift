@@ -58,23 +58,7 @@ struct NPCDoorTravel {
         let streamer = hosts.streamer
         guard
             let lookup = streamer.placedRecords,
-            let entry = streamer.referenceEntry(formID: door),
-            let reference = entry.placedReference
-        else { return }
-        if let sound = lookup.doorBase(reference.base)?.sounds?.activation {
-            hosts.audio.soundDirector?.playSound(
-                formID: sound, source: entry.key, at: reference.placement.position
-            )
-        }
-        // The use closes a door that stands open, and the walker still goes through.
-        var activation = hosts.worldState.resolvedState(for: entry).activation
-        if activation.isOpen {
-            activation.isOpen = false
-            hosts.worldState.set(
-                activation, for: entry.key, in: streamer.cellLocation(of: entry.key)
-            )
-        }
-        guard
+            let reference = streamer.referenceEntry(formID: door)?.placedReference,
             let arrival = NPCDoorArrival.of(
                 reference, interiorCell: lookup.interiorCell(holding:),
                 worldspace: lookup.worldspaceEditorID(holding:)

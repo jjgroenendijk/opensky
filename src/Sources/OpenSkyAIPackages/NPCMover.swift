@@ -60,6 +60,8 @@ public struct NPCMover {
     var cellCheckedAt: SIMD3<Float>?
     public let followsStaticPath: Bool
     let opensDoors: Bool
+    /// A load door takes time: the walker stands there until `passLoadDoor`.
+    let waitsAtLoadDoors: Bool
     let avoidsRoads: Bool
     let water: NavigationWaterAccess
     let doors: NavigationDoorRules
@@ -127,6 +129,7 @@ public struct NPCMover {
         )
         followsStaticPath = start.followsStaticPath
         opensDoors = start.opensDoors
+        waitsAtLoadDoors = start.waitsAtLoadDoors
         avoidsRoads = start.avoidsRoads
         water = start.water
         doors = start.doors
@@ -210,7 +213,7 @@ public struct NPCMover {
         }
         updateTilt(frameTime: frameTime, world: world)
         emissions.landing = controller.takeLanding()
-        emissions.drive = awaitedDoor != nil && step.speed == 0
+        emissions.drive = (awaitedDoor != nil || isAtLoadDoor) && step.speed == 0
             ? WalkReads(owner: self).stillDrive() : WalkReads(owner: self).walkingDrive()
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
@@ -256,16 +259,11 @@ public struct NPCMover {
                     $0.waypointIndex == waypointIndex
                 })
             {
-                emissions.doors.append((actor, crossing.door))
-                if path.waypoints.indices.contains(waypointIndex + 1) {
-                    controller.reset(
-                        cameraPosition: path.waypoints[waypointIndex + 1]
-                            + SIMD3(0, 0, capsule.eyeHeight)
-                    )
-                    waypointIndex += 1
-                }
+                guard !waitsAtLoadDoors else { break }
+                cross(crossing, emissions: &emissions)
+            } else {
+                waypointIndex += 1
             }
-            waypointIndex += 1
         }
     }
 
@@ -283,10 +281,11 @@ public struct NPCMover {
 
 extension NPCMover {
     /// Ends the path, leaves it, or minds what blocks it, after this frame's step.
-    fileprivate mutating func judgePath(
+    private mutating func judgePath(
         after step: (walked: Bool, testsDoorBox: Bool), frameTime: Float,
         world: NPCMovementWorld, emissions: inout NPCMoverEmissions
     ) {
+        guard !isAtLoadDoor else { return }
         if waypointIndex >= path.waypoints.count {
             endPath(emissions: &emissions)
         } else if

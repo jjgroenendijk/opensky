@@ -10,13 +10,13 @@ import simd
 extension PackageCoordinator {
     /// Where the other actors that follow `leader` stand.
     func fellowFollowers(of leader: ReferenceKey, excluding actor: ReferenceKey) -> [SIMD3<Float>] {
-        executions.keys.sorted().compactMap { other in
-            guard
-                other != actor,
-                executions[other]?.follows(leader) == true
-            else { return nil }
-            return world?.packageActorPosition(other)
+        followers(of: leader).filter { $0 != actor }.compactMap {
+            world?.packageActorPosition($0)
         }
+    }
+
+    public func followers(of leader: ReferenceKey) -> [ReferenceKey] {
+        executions.filter { $0.value.follows(leader) }.keys.sorted()
     }
 
     /// The running slowdown floor for a follower's walk, or nil for an actor with no pace.
