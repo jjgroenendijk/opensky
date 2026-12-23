@@ -243,21 +243,34 @@ extension PackageCoordinator {
                         world?.unseatPackageActor(actor, from: seat)
                     }
                     world?.packageSandboxActivityEnded(activity, actor: actor)
-                case .seekActivities, .seekNextPlace, .reserveSeat, .eat:
+                case .seekActivities, .seekNextPlace, .reserveSeat:
                     answerSandbox(tagged, actor: actor)
+                case .eat, .takeFood:
+                    answerMeal(tagged, actor: actor)
+                }
+            }
+        }
+
+        private func answerMeal(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+            let world = host.world
+            if case let .eat(meal) = tagged.command {
+                switch world?.packageActorEats(actor, meal) {
+                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
+                case .plays?: host.step(actor, with: .eats, leaf: tagged.leaf)
+                case .waits?, nil: break
+                }
+            }
+            if case let .takeFood(food) = tagged.command {
+                switch world?.packageActorTakesFood(actor, food) {
+                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
+                case let .took(item)?: host.step(actor, with: .foodTaken(item), leaf: tagged.leaf)
+                case .notYet?, nil: break
                 }
             }
         }
 
         private func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
             let world = host.world
-            if tagged.command == .eat {
-                switch world?.packageActorEats(actor) {
-                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
-                case .plays?: host.step(actor, with: .eats, leaf: tagged.leaf)
-                case .waits?, nil: break
-                }
-            }
             if case let .seekActivities(request) = tagged.command {
                 let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
                 host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)

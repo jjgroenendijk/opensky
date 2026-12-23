@@ -231,12 +231,6 @@ struct PackageRuntimeTests {
         #expect(travel.handle(.arrived).isEmpty)
         #expect(travel.state == .complete)
 
-        var eat = PackageProcedureMachine(
-            kind: .eat, center: .zero, destination: destination, radius: 0, seed: 2
-        )
-        #expect(eat.start() == [.move(to: destination)])
-        #expect(eat.handle(.arrived) == [.eat])
-        #expect(eat.state == .eating)
         // Sleep lies down in its bed the way Sit takes its chair.
         var bed = PackageProcedureMachine(
             kind: .sleep, center: .zero, destination: destination, radius: 0, seed: 2

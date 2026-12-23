@@ -125,7 +125,7 @@ nonisolated extension PackageProcedureMachine {
             noteWandering()
         }
         state = .sandboxing(activity)
-        return activity == .eatStanding ? [.eat] : []
+        return activity == .eatStanding ? [.eat(.defaultFood)] : []
     }
 
     /// The actor walks into its seat or bed, and the activity's time does not run yet.
@@ -156,8 +156,7 @@ nonisolated extension PackageProcedureMachine {
     /// picks another activity at once. An Eat procedure fails.
     mutating func handleNoFood() -> [PackageProcedureCommand] {
         if state == .eating {
-            state = .failed
-            return []
+            return failToEat()
         }
         guard state == .sandboxing(.eatStanding) else { return [] }
         let place = sandbox.seat.map {
@@ -167,11 +166,6 @@ nonisolated extension PackageProcedureMachine {
             activity: place == nil ? .eatStanding : .eatSitting, seat: place
         ))
         return leaveSandboxSeat() + seekActivities()
-    }
-
-    mutating func handleMealIdle() -> [PackageProcedureCommand] {
-        sandbox.eats = true
-        return []
     }
 
     /// The game placed the actor, as during a wait: it picks from a new list.

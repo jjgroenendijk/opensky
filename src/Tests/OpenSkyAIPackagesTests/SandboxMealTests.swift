@@ -66,7 +66,7 @@ struct SandboxMealTests {
         var machine = Self.walkerToAMeal()
         #expect(machine.handle(.arrived) == [.sit])
         #expect(machine.state == .sandboxing(.eatSitting))
-        #expect(machine.handle(.seated) == [.eat])
+        #expect(machine.handle(.seated) == [.eat(.defaultFood)])
         #expect(machine.state == .sandboxing(.eatStanding))
         #expect(machine.sandbox.seat?.furniture == Self.chair)
         #expect(machine.handle(.seated).isEmpty)
@@ -105,9 +105,9 @@ struct SandboxMealTests {
 
     @Test func anEaterAsksAtEachUpdateUntilAnIdlePlays() {
         var machine = Self.machine(eats: true)
-        #expect(machine.beginSandboxActivity(.eatStanding) == [.eat])
-        #expect(machine.handle(.tick(0.1)) == [.eat])
-        #expect(machine.handle(.tick(0.1)) == [.eat])
+        #expect(machine.beginSandboxActivity(.eatStanding) == [.eat(.defaultFood)])
+        #expect(machine.handle(.tick(0.1)) == [.eat(.defaultFood)])
+        #expect(machine.handle(.tick(0.1)) == [.eat(.defaultFood)])
         #expect(machine.handle(.eats).isEmpty)
         #expect(machine.handle(.tick(0.1)).isEmpty)
     }

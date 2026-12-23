@@ -250,6 +250,10 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         queueItemSoldCalls.append((base: base, seller: seller))
     }
 
+    public func queueItemEaten(_ item: FormID, by actor: ReferenceKey) {
+        queueItemEatenCalls.append((item: item, actor: actor))
+    }
+
     @discardableResult
     public func queuePackageEvent(
         slot: UInt32,

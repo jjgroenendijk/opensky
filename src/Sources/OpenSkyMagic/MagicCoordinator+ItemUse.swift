@@ -86,6 +86,34 @@ extension MagicCoordinator.ItemUse {
         }
     }
 
+    /// An actor other than the player eats or drinks one of its own items. It counts for no
+    /// statistic, and it teaches no ingredient effect.
+    public func feed(_ actor: ReferenceKey, _ item: FormID) -> Bool {
+        guard
+            let holder = coordinator.world.actorValueHolder(for: actor),
+            case let .actor(base) = holder.subject,
+            let inventory = coordinator.world.inventory
+        else { return false }
+        let plugin = coordinator.pluginName
+        let outcome = attempt {
+            try coordinator.withEffects { runtime in
+                try MagicItemConsumption.consume(
+                    item, into: &runtime,
+                    use: (
+                        InventoryHolder(key: actor, owner: .actor(base: base), cell: holder.cell),
+                        holder
+                    ),
+                    from: (inventory: inventory, plugin: plugin)
+                ) { entries, source in
+                    coordinator.perkEffects.perkScaledPotion(
+                        entries, of: source, fromPlugin: plugin, drinker: actor
+                    )
+                }
+            }
+        }
+        return outcome != nil
+    }
+
     /// Grants `holder`'s authored spell list on first ask, so townsfolk who
     /// never fight write no spellbook into the save.
     public func grantAuthoredSpells(to holder: ActorValueHolder) {

@@ -62,6 +62,39 @@ struct ItemUseStatsTests {
         #expect(stats.values == ["Potions Used": 1, "Ingredients Eaten": 1])
     }
 
+    /// An actor's own meal costs its item and counts for no statistic of the player.
+    @Test func anActorEatsItsOwnItem() throws {
+        let file = try ActiveEffectFixture.plugin(records: ActiveEffectFixture.effectRecords + [
+            ActiveEffectFixture.ingestible(
+                formID: Self.potion.rawValue, editorID: "TestPotion",
+                effects: [.init(ActiveEffectFixture.restoreHealth, magnitude: 5)]
+            )
+        ])
+        let plugin = ActiveEffectFixture.pluginName
+        let inventory = FakeInventory(baselines: InventoryBaselineResolver.build(from: file))
+        let key = ReferenceKey.plugin(name: plugin, objectID: 0x900)
+        let base = FormID(0x901)
+        let holder = InventoryHolder(key: key, owner: .actor(base: base))
+        try inventory.add(Self.potion, count: 1, to: holder)
+        let world = FakeMagicWorld()
+        world.inventory = inventory
+        world.holders[key] = ActorValueHolder(key: key, subject: .actor(base: base))
+        var data = MagicSessionData()
+        data.effects = MagicEffectsData(
+            values: FixedActorValues(),
+            store: MagicEffectStore(plugins: [(plugin, file)]),
+            pluginName: plugin,
+            conditionRegistry: ConditionFunctionRegistry()
+        )
+        let coordinator = MagicCoordinator(world: world, data: data)
+        #expect(coordinator.itemUse.feed(key, Self.potion))
+        #expect(inventory.count(of: Self.potion, in: holder) == 0)
+        #expect(!coordinator.itemUse.feed(key, Self.potion), "none is left")
+        #expect(coordinator.effects?.store.miscStats.values.isEmpty == true)
+        let stranger = ReferenceKey.plugin(name: plugin, objectID: 0x902)
+        #expect(!coordinator.itemUse.feed(stranger, Self.potion))
+    }
+
     @Test func aTomeCountsItsFirstReadingAndItsSpell() throws {
         let coordinator = try MagicCoordinatorTests.castingWired(FakeMagicWorld())
         for _ in 0 ..< 2 {

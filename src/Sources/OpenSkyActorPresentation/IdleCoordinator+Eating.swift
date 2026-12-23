@@ -1,5 +1,5 @@
-// An actor eats: one random food, and the idle that `ActionIdle` picks for that food. The
-// food is not taken from the inventory. docs/skyrim/ai/sandbox.md.
+// An actor eats: one food, and the idle that `ActionIdle` picks for that food. The food is
+// not taken from the inventory. docs/skyrim/ai/sandbox.md.
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM
@@ -11,15 +11,25 @@ extension IdleCoordinator {
     /// A seat's own source, so the seat keeps the actor's place while it eats.
     static let seatedEatingSource = "furniture eating"
 
-    /// Asks for the idle of eating one random food. The actor keeps its food until an idle
-    /// plays or the meal ends, so it can ask again.
-    public func eat(_ actor: ReferenceKey) -> SandboxMealIdle {
+    /// Asks for the idle of eating one food. The actor keeps its food until an idle plays or
+    /// the meal ends, so it can ask again. After the idle played, a new ask does nothing until
+    /// `stopEating`.
+    public func eat(_ actor: ReferenceKey, food wanted: ResolvedFormID? = nil) -> SandboxMealIdle {
+        guard !fedActors.contains(actor) else { return .plays }
+        let answer = playMeal(for: actor, food: wanted)
+        if answer == .plays {
+            fedActors.insert(actor)
+        }
+        return answer
+    }
+
+    private func playMeal(for actor: ReferenceKey, food wanted: ResolvedFormID?) -> SandboxMealIdle {
         let source = furnitureUses[actor] == nil ? Self.eatingSource : Self.seatedEatingSource
         if sessions[actor]?.playing?.source == source {
             meals[actor] = nil
             return .plays
         }
-        guard let store, let food = meals[actor] ?? randomFood() else { return .noFood }
+        guard let store, let food = meals[actor] ?? randomFood(of: wanted) else { return .noFood }
         meals[actor] = food
         guard let now = world?.idleAnimationTime, sessions[actor]?.waiting?.source != source
         else { return .waits }
@@ -34,8 +44,11 @@ extension IdleCoordinator {
     }
 
     /// A random entry of the list, nil when it is nothing to eat.
-    private func randomFood() -> UsedItemResolution? {
-        guard let foods = store?.foods, !foods.isEmpty else { return nil }
+    private func randomFood(of wanted: ResolvedFormID?) -> UsedItemResolution? {
+        guard
+            let store, case let foods = wanted.map(store.foods(of:)) ?? store.foods,
+            !foods.isEmpty
+        else { return nil }
         let food = foods[random(foods.count)]
         guard let type = food.recordType, IdleFood.edibleTypes.contains(type) else { return nil }
         return UsedItemResolution(item: food.key, recordType: type)
@@ -56,6 +69,7 @@ extension IdleCoordinator {
     /// Ends the idle of a standing eater. A seat's exit replaces the idle of a seated one.
     public func stopEating(_ actor: ReferenceKey) {
         meals[actor] = nil
+        fedActors.remove(actor)
         guard let session = sessions[actor] else { return }
         if session.waiting?.source == Self.eatingSource {
             sessions[actor]?.waiting = nil

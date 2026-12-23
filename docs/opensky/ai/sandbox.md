@@ -40,6 +40,14 @@ The answer is a `SandboxMealIdle`:
 | `waits` | It returns `eat` again at each tick. `IdleCoordinator.meals` keeps the food meanwhile. |
 | `plays` | It gets `eats` and stops asking. |
 
+An Eat procedure uses the same idle with its own food (`PackageProcedure+Eat.swift`). A food input
+that names a form goes to `IdleStore.foods(of:)`, which gives one entry of a form list. With Create
+Fake Food off, the machine first returns `takeFood`. `AIPackageFoodAdapter` then finds the first
+matching item, uses it up twice, and sends the equip events once. After that the machine eats the
+item it took. The machine asks at each tick, and `IdleCoordinator.fedActors` keeps an idle that
+played from starting again. `stopEating` removes the actor from that set, so its next ask starts the
+idle again.
+
 After `noFood`, `failedMeals` gives that entry no weight until the next list.
 
 `IdleCoordinator` stops the idle of a standing eater that starts to move. `stopStandingMeals` stops

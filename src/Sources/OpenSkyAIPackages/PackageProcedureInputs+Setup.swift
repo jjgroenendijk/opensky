@@ -100,11 +100,23 @@ extension PackageProcedureInputs {
             if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
                 result.setup.findsInWholeCell = true
             }
+        case .eat:
+            result.setup.meal = result.setup.selector.flatMap(Self.meal(of:))
+            result.setup.eatsRealFood = number(at: parameters.createsFood) == 0
         case .forceGreet:
             greetSetup(&result.setup, parameters: parameters, resolver: resolver)
         // With the player as target the actor walks up before it talks.
         case .dialogueActivate where targets.first == .player: result.setup.watched = .player
         default: break
+        }
+    }
+
+    /// Any object type gives the default food. A target that names a reference is no food.
+    private static func meal(of food: Package.Target) -> PackageMeal? {
+        switch food.kind {
+        case .objectType: .defaultFood
+        case .objectID: .form(FormID(food.value))
+        default: nil
         }
     }
 

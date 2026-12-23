@@ -85,7 +85,7 @@ protocol SessionPortSet:
     ScriptPlayerBindingsHost, ScriptReferenceBindingsHost, ScriptSoundBindingsHost,
     ScriptPhysicsBindingsHost, ScriptNodeBindingsHost, ScriptSkyBindingsHost,
     ScriptFeatureBindingsHost, AISeatingHost, AIDetectionSenseHost, AIPerceptionSenseHost,
-    AIGuardHost, AIPackageFindHost, AIPackageGreetHost,
+    AIGuardHost, AIPackageFindHost, AIPackageFoodHost, AIPackageGreetHost,
     AINavigationHost, AIPackageMovesHost, AIPackageStateHost, AIPackageActsHost,
     AIBumpsHost,
     OwnerDoorLocksHost,

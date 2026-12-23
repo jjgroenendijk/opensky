@@ -34,6 +34,8 @@ nonisolated public struct IdleStore: Sendable {
     public let actionsByEditorID: [String: ResolvedFormID]
     /// `EPDF`: what an eating actor picks from (docs/skyrim/ai/sandbox.md).
     public let foods: [IdleFood]
+    private let index: RecordIndex
+    private let formLists: FormListStore
 
     public init(index: RecordIndex) {
         idles = TypedRecordStore(
@@ -65,13 +67,22 @@ nonisolated public struct IdleStore: Sendable {
             parent: \.parent, previousSibling: \.previousSibling
         )
         forest = RecordForest(actionLinks + idleLinks)
-        foods = Self.foods(in: index)
+        self.index = index
+        let formLists = FormListStore(index: index)
+        self.formLists = formLists
+        foods = DefaultObjectStore(index: index).object(tag: "EPDF")
+            .map { Self.foods(of: $0, lists: formLists, in: index) } ?? []
     }
 
-    /// The entries of the default object's form list, or the object itself when it is no list.
-    private static func foods(in index: RecordIndex) -> [IdleFood] {
-        guard let object = DefaultObjectStore(index: index).object(tag: "EPDF") else { return [] }
-        let list = FormListStore(index: index).flattened(object)?.entries ?? [object]
+    /// The entries of a form list, or the form itself when it is no list.
+    public func foods(of form: ResolvedFormID) -> [IdleFood] {
+        Self.foods(of: form, lists: formLists, in: index)
+    }
+
+    private static func foods(
+        of form: ResolvedFormID, lists: FormListStore, in index: RecordIndex
+    ) -> [IdleFood] {
+        let list = lists.flattened(form)?.entries ?? [form]
         return list.compactMap(\.self).map { id in
             var type: FourCC?
             if case let .record(indexed) = index.lookup(id) {

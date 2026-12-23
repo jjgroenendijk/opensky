@@ -127,7 +127,7 @@ nonisolated extension PackageProcedureMachine {
         sandbox.offersSecondsLeft = max(0, sandbox.offersSecondsLeft - delta)
         place.secondsLeft = place.secondsLeft.map { max(0, $0 - delta) }
         guard state == .sandboxing(.eatStanding) else { return advanceWandering(by: delta) }
-        return sandbox.eats ? [] : [.eat]
+        return sandbox.eats ? [] : [.eat(.defaultFood)]
     }
 
     /// An activity ended: after the first centre's idle time each end moves the centre on

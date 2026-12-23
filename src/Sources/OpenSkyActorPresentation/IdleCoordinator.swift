@@ -190,6 +190,8 @@ public final class IdleCoordinator {
 
     /// The food of each actor whose meal has not ended.
     var meals: [ReferenceKey: UsedItemResolution] = [:]
+    /// The eating actors whose idle played.
+    var fedActors: Set<ReferenceKey> = []
 
     /// Furniture a sit step heads for before the actor sits, such as a dragon's perch.
     var furnitureRecords: [ReferenceKey: FurnitureUse] = [:]

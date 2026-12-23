@@ -84,8 +84,10 @@ public protocol PackageWorld: AnyObject {
     func packageActorIsSeated(_ actor: ReferenceKey) -> Bool
     /// What became of the seat or marker a sandboxing actor got up from.
     func packagePlaceLeft(_ place: SandboxHeldPlace, by actor: ReferenceKey) -> SandboxPlaceHold
-    /// The actor asks to eat a random food where it is.
-    func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle
+    /// The actor asks for the idle of eating `meal` where it is. The inventory stays as it is.
+    func packageActorEats(_ actor: ReferenceKey, _ meal: PackageMeal) -> SandboxMealIdle
+    /// The actor uses up the first item of its inventory that matches.
+    func packageActorTakesFood(_ actor: ReferenceKey, _ food: Package.Target) -> PackageFoodTake
     /// A held package started, finished, or was left. Its fragments run here.
     func packageProcedure(_ event: PackageScriptEvent)
     /// Seats `rider` on its horse and returns the horse, or nil when it has none loaded.
