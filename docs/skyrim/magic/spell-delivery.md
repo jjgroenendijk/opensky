@@ -275,23 +275,23 @@ by 1.3. The `SPEL` flag xEdit calls "Ignore Resistance" skips the whole step.
 Before resistance, each target runs three defences.
 
 1. A wall. A bystander that a straight line from the impact to its middle does not reach takes
-nothing, so a fireball does not burn through stone. The actor the spell struck is never asked. The
-`SPEL` flag "Area Effect Ignores Line of Sight" skips this step. 2. A ward. A hostile spell from
-another actor goes into the target's Ward Power (actor value 63)    instead of its body, when the
-target faces the caster within 45 degrees either side. UESP:    "the angle of protection is pretty
-generous (around 90 degrees)"    (<https://en.uesp.net/wiki/Skyrim:Ward>). The ward loses the
-spell's summed hostile magnitude. A    spell stronger than the ward breaks it, and still does no
-damage: the holder is staggered and its    casts end. The ward perk entry point Mod Ward Magicka
-Absorption Pct (71) gives back that share    of what the ward held as magicka; vanilla `wardAbsorb`
-sets it to 0.25. 3. Absorption. Absorb Chance (actor value 83) is a percent chance to negate the
-spell and gain    magicka equal to its base cost
-(<https://en.uesp.net/wiki/Skyrim_Mod:Actor_Value_Indices>). A    spell the target cast on itself is
-never absorbed, and the `SPEL` flag "Disallow Absorb/Reflect"    turns it off.    Both vanilla
-sources raise that one value. The Atronach Stone's ability holds it at 50. A    Breton's Dragonskin
-is the greater power `PowerBretonAbsorbSpell` (`Skyrim.esm:0AA022`). Its one    effect,
-`RaceBretonAbsorbSpellChance` (`0E40C6`), is a Peak Value Modifier on Absorb Chance with    Recover
-set, magnitude 50 for 60 seconds. UESP: "a 50% chance to fully block a hostile spell"
-(<https://en.uesp.net/wiki/Skyrim:Dragonskin>).
+   nothing, so a fireball does not burn through stone. The actor the spell struck is never asked.
+   The `SPEL` flag "Area Effect Ignores Line of Sight" skips this step.
+2. A ward. A hostile spell from another actor goes into the target's Ward Power (actor value 63)
+   instead of its body, when the target faces the caster within 45 degrees either side. UESP: "the
+   angle of protection is pretty generous (around 90 degrees)"
+   (<https://en.uesp.net/wiki/Skyrim:Ward>). The ward loses the spell's summed hostile magnitude. A
+   spell stronger than the ward breaks it, and still does no damage: the holder is staggered and its
+   casts end. The ward perk entry point Mod Ward Magicka Absorption Pct (71) gives back that share
+   of what the ward held as magicka; vanilla `wardAbsorb` sets it to 0.25.
+3. Absorption. Absorb Chance (actor value 83) is a percent chance to negate the spell and gain
+   magicka equal to its base cost (<https://en.uesp.net/wiki/Skyrim_Mod:Actor_Value_Indices>). A
+   spell the target cast on itself is never absorbed, and the `SPEL` flag "Disallow Absorb/Reflect"
+   turns it off. Both vanilla sources raise that one value. The Atronach Stone's ability holds it at
+   50. A Breton's Dragonskin is the greater power `PowerBretonAbsorbSpell` (`Skyrim.esm:0AA022`).
+   Its one effect, `RaceBretonAbsorbSpellChance` (`0E40C6`), is a Peak Value Modifier on Absorb
+   Chance with Recover set, magnitude 50 for 60 seconds. UESP: "a 50% chance to fully block a
+   hostile spell" (<https://en.uesp.net/wiki/Skyrim:Dragonskin>).
 
 UESP says "Spell Absorption is calculated before Magic Resistance", which fixes the order against
 resistance.
