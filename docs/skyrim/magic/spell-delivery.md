@@ -23,11 +23,16 @@ Magic Overview describes the shapes:
 
 | Delivery | Fire and forget | Concentration |
 | --- | --- | --- |
-| Self | Applies to the caster; an entry with an area reaches the actors around the caster instead | Applies to the caster once a second |
-| Aimed | Fires the `MGEF`'s `PROJ` | Applies to whatever the aim ray reaches, once a second; a flame `PROJ` launches at its own interval |
-| Target Actor | Applies to the aimed actor, within `SPIT` range | The same, once a second |
-| Touch | Applies to the aimed actor within touch reach | Applies to the aimed actor within touch reach, once a second |
-| Target Location | Lands where the caster aims, or waits there as a rune | No spell has this shape |
+| Self | Applies to the caster; an entry with an area reaches the actors around the caster instead | Applies to the caster, renewed every 0.25 s |
+| Aimed | Fires the `MGEF`'s `PROJ` | Applies to whatever the aim ray reaches, renewed every 0.25 s; a flame `PROJ` launches at its own interval |
+| Target Actor | Applies to the aimed actor, within `SPIT` range | The same, renewed every 0.25 s |
+| Touch | Applies to the aimed actor within touch reach | Applies to the aimed actor within touch reach, renewed every 0.25 s |
+| Target Location | Lands where the player aims, or waits there as a rune. [An NPC](#an-npc-and-a-target-location) picks no place | No spell has this shape |
+
+The table is for a cast from a hand. A script's `Cast` has no range test for touch and target actor,
+and a self spell with a target lands on the target
+([each delivery](../scripting/papyrus-spell-natives.md#each-delivery)). What a renewal does is on
+[the cast](spellcasting.md#the-cast).
 
 A concentration cast at a target actor works like an aimed one: each application finds the actor
 the aim ray reaches within the `SPIT` range. No spell on the install is a concentration cast at a
@@ -57,8 +62,23 @@ type's failure sound plays at the caster, with an empty message. The sound is th
 `MFSN` (Magic Fail Sound, `MAGFailSD`), or `SFSN` (`MAGFailShoutSD`) for a shout. A cast with too
 little magicka goes through the same failure step and plays the same sound. Whether magicka is still
 spent is not known. Every 0.2 s the crosshair shows a valid target only when the ray hits static,
-terrain, or ground collision; this changes only the crosshair. An NPC aims at the location of its
-own target and ignores the range.
+terrain, or ground collision; this changes only the crosshair.
+
+### An NPC and a target location
+
+Only the player's aim picks a place. An NPC picks none, in a hand cast and in a script's `Cast`
+alike:
+
+- An effect with a projectile, such as a rune, is refused, because no surface was picked. Nothing
+  lands. Example: `FireRune.Cast(GuardRef)` places no rune.
+- An effect without a projectile lands at the NPC's own casting node. It moves to the nearest
+  navmesh when the magic effect has its "snap to navmesh" flag. With that flag, the cast fails when
+  no place is found.
+
+After a refusal a hand cast plays the fail sound and stops. A script's `Cast` does nothing and logs
+nothing. A script's cast with the player as the source uses the player's aim.
+
+### Runes and other location spells
 
 A spell whose effect carries the `MagicRune` keyword becomes a rune. UESP: a rune is "cast on a
 surface and triggered like a proximity mine". It waits at the point until an actor hostile to
@@ -221,6 +241,7 @@ the spell carries is a bystander, and gets only the entries whose own area reach
 damages everything nearby and staggers only what it hit.
 
 - The caster is never caught by its own spell.
+- The area also works for a spell without a projectile.
 - A projectile that hit geometry still applies its area entries to whoever stands by the wall. A
   spell with only point effects reaches nobody there.
 

@@ -62,7 +62,10 @@ and `EitherHand` name the same two parents and differ only in the `DATA` "use al
 In the install, over 300 spells resolve to a hand. A few do not: `WerewolfChangeFX`,
 `DLC1VampireChangeFX`, and the `DLC2VoiceElementalFury` set are typed as spells but use Voice or
 nothing, because a script or a shout applies them. Most powers resolve to no hand. A power belongs
-on the shout button.
+on the shout button. A script's `EquipSpell` does not test if the actor knows the spell, and it puts
+a power into the voice slot whatever source it names. The Creation Kit wiki says instead that an
+unknown spell is given to the actor, and the running game has not confirmed either
+([equipping](../scripting/papyrus-spell-natives.md#equipping)).
 
 The race's `VNAM` never stops a spell or weapon type being readied, and no message shows. The
 combat AI only considers spells, scrolls, and staffs whose `ETYP` passes the race's `QNAM` slots
@@ -109,8 +112,11 @@ Magicka does not regenerate while a hand or the voice charges, holds, or casts. 
 same way from its charge. A scroll pays nothing: it is used up at the spell-fire event.
 
 Concentration: begin starts the held cast. The cost is taken continuously (`cost x delta`) from the
-spell-fire event on, so the bar moves smoothly. The effects apply once at the start and once per
-whole second after that, so a held heal starts healing when it starts costing. UESP: "Concentration
+spell-fire event on, so the bar moves smoothly. One effect is kept alive on the target: every 0.25
+seconds the game finds it again and sets its elapsed time back to 0, and no second effect is added.
+An aimed spell uses its projectile's own relaunch interval when it has one. The magnitude counts per
+second, as magnitude × frame time in each frame. So a flame of 8 takes 8 health in one second of
+steady contact, not 32, and a held heal starts healing when it starts costing. UESP: "Concentration
 spells do not have a set duration. Rather, the duration is determined by how long you hold the
 casting trigger." The `SPIT` cast duration is a minimum: a release inside it keeps the cast going
 until it ends. When magicka runs out, the cast ends with the insufficient magicka refusal and takes
@@ -328,7 +334,12 @@ flowchart TD
 
 `HasMagicEffect` and its keyword forms test whether an actor carries an effect a spell could apply,
 active or not. All four count every effect of the spells acting on the actor, so a carried ability,
-disease, or addiction counts even while its conditions keep it inactive.
+disease, or addiction counts even while its conditions keep it inactive. An effect that waits to
+start, or that was dispelled in this frame, counts too. An effect whose `MGEF` conditions fail at
+the cast is never added ([the full table](../scripting/papyrus-spell-natives.md#hasmagiceffect-and-the-dispel-natives)).
+
+A script's `Spell.Cast` takes no cost, and `DoCombatSpellApply` takes one only for a spell with no
+charge time ([Papyrus spell natives](../scripting/papyrus-spell-natives.md)).
 
 ## Spell names
 
