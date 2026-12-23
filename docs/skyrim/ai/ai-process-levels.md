@@ -134,7 +134,7 @@ This is the cheap version at each update:
 | UseMagic, Shout | Travels to its place. No cast | None. UseMagic fails without a place |
 | UseWeapon | Travels to its place | None |
 | Say | Below High the line runs with no sound, and its results run at once | Success |
-| ForceGreet, DialogueActivate | Away from the target it starts one walk. Near a target that is not the player it sends the dialogue event between two actors | Success. Whether in the first update, or only on arrival, is not certain |
+| ForceGreet, DialogueActivate | Away from the target it starts one walk. Near a target that is not the player it sends the dialogue event between two actors | Success in the first update, always, also with a missing target ([ForceGreet](force-greet-procedure.md#far-from-the-player)) |
 | LockDoors, UnlockDoors | The same at every level: acts once on the doors of the place's interior, and does nothing in the exterior. Only at High does LockDoors wait for strangers to leave | Success |
 | HoldPosition | The same at every level: stores the area for combat | None. Failure without a place |
 | Orbit | Flyers only: one orbit path at a time | Success when the path is done |
