@@ -89,7 +89,7 @@ What an unload of the cell does to a call that waits:
 | `Utility.Wait` | It goes on |
 | `PlayAnimationAndWait` | It ends at once and returns `false` |
 | A registered animation event | The script gets `OnAnimationEventUnregistered` with the source and the event name, and the registration is gone |
-| `TranslateTo` | The call itself does not wait. The move stops while the cell is not attached and goes on from the same point when the 3D is back. `OnTranslationComplete` comes at the end. The unload sends no event |
+| `TranslateTo` | The call itself does not wait. The move stops while the cell is not attached. When the cell keeps its data, the move most likely goes on from the same point when the 3D is back, and `OnTranslationComplete` comes at the end. When the data is unloaded, the [move is gone](papyrus-translation.md#no-3d-cells-and-menus). The unload sends no event |
 
 `PlayAnimationAndWait` on an actor is an error and returns `false`. On an object with no 3D it does
 not wait, and returns whether the animation started. `TranslateTo` on a reference with no 3D or no

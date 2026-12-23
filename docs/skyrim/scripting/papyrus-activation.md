@@ -2,7 +2,7 @@
 type: Game Behaviour
 title: Papyrus activation and world natives
 description: What activation does to the activate children of a reference, what a script's Activate
-  does to each kind of object, how Enable and Disable fade, and what Delete removes.
+  does to each kind of object, how Enable and Disable fade, and what Delete removes and keeps.
 tags: [engine, papyrus, interaction, runtime-state]
 ---
 
@@ -30,8 +30,8 @@ details.
 
 `AttachAshPile` puts the pile on the ground under the actor. It looks for the ground from 32 units
 above to 256 units below, and turns the pile to fit the ground. The pile's physics body is fixed in
-place, and the player cannot grab it. The pile, and an actor that has a pile, are not usable corpses.
-The link between the two is no linked reference, so `GetLinkedRef` does not see it.
+place, and the player cannot grab it. The pile, and an actor that has a pile, are not usable
+corpses. The link between the two is no linked reference, so `GetLinkedRef` does not see it.
 
 ## OnTrigger
 
@@ -60,16 +60,16 @@ for the player while the controls are locked.
 `BlockActivation` test. The destroyed test, the name test, "parent activate only", the activate
 children, and the object's own action stay. The children always get normal processing.
 
-A call with an activator, `Activate(actor, true)` included, runs these steps. The first one that fits
-ends it:
+A call with an activator, `Activate(actor, true)` included, runs these steps. The first one that
+fits ends it:
 
 1. An ash or goo pile passes the call on to its dead actor, with the flag.
 2. While the player gives a follower a command, the use goes to the command.
 3. A destroyed object is refused, but an actor is not tested. Then come the name test, the
    inaccessible door, and "parent activate only".
-4. Without the flag, `OnActivate` is sent, and an object with blocked activation stops here. Both are
-   also left out while the activator is in its door fade. The block does not count when the player
-   activates the furniture that the player uses now, so the player can always leave it.
+4. Without the flag, `OnActivate` is sent, and an object with blocked activation stops here. Both
+   are also left out while the activator is in its door fade. The block does not count when the
+   player activates the furniture that the player uses now, so the player can always leave it.
 5. An NPC plays the object's interaction animation, when the model has one and the base does not
    ignore it. If it cannot, the call is refused.
 6. An idle marker or a static is refused.
@@ -85,8 +85,8 @@ happens, and the call returns false. Example: a gate has `BlockActivation(true)`
 `Activate(player)` only sends `OnActivate`. In that event the script calls `Activate(player, true)`,
 and the gate opens with no second `OnActivate`.
 
-The order of the tests is on the [interaction](../world/interaction.md#refused-activations) page. The
-call returns:
+The order of the tests is on the [interaction](../world/interaction.md#refused-activations) page.
+The call returns:
 
 | Case | Returns |
 | --- | --- |
@@ -118,23 +118,69 @@ A perk's choice menu belongs to the use key. A script's `Activate` never opens i
   `EnableNoWait` and `DisableNoWait` return at once. So does a call for the state the object is
   already in.
 - The call is an error, and does nothing, for an object with an enable parent, an explosion, or a
-  temporary object.
+  temporary object ([texts](#script-log-errors)).
+- `IsDisabled` is false during the whole fade of `Disable(true)` and true at its end. For
+  `Enable(true)` it is false from the first step.
+- `OnLoad` comes when the model is attached, so at the start of `Enable(true)`. `OnUnload` comes
+  when the model is removed, so at the end of `Disable(true)`. `Enable`, `Disable`, and `Delete`
+  never send `OnCellAttach` or `OnCellDetach`.
+- A save during a fade keeps the waiting call: the object, the choice of a fade, and whether a
+  script waits. It does not keep how far the fade was. Most likely the object is shown in full after
+  the load, and the call ends within 5 s, its time limit.
 - The opposite call cancels a running fade and goes on from the share that is shown, at the speed of
   its own fade. Example: `Enable(true)` on an object that is 40 % shown takes 0.6 × 1.2 = 0.72 s.
-- An actor's fade also goes on from the present amount. A fade-out that starts at 0 first jumps to 1,
-  and a fade-in that starts at 1 or more first jumps to 0.
+- An actor's fade also goes on from the present amount. A fade-out that starts at 0 first jumps to
+  1, and a fade-in that starts at 1 or more first jumps to 0.
 
 Example: a script calls `Disable(true)` on a barrier in view. For 2 s the barrier fades and still
 blocks the way. Then it is disabled, the way is free, and the call returns.
 
 ## Delete
 
-`Delete` marks the object as deleted. Its model and collision go at once. The player cannot be
-deleted.
+`Delete` marks the object as deleted. Its model and collision go at once. A second `Delete` does
+nothing. The player cannot be deleted.
 
-A reference made in play is later erased, once no script variable, alias, or similar holds it. Until
-then only its record lives on. A reference from a plugin is never erased and stays marked as
-deleted.
+A reference made in play is also marked to be erased. When nothing holds it, a queued step erases it
+soon after. When something holds it, it stays, marked as deleted. A reference from a plugin is never
+erased and stays marked as deleted.
+
+| Holder | Keeps the reference |
+| --- | --- |
+| A script variable, a property, or an array element | Yes |
+| A local variable, or `self` of a running call | Yes |
+| A registration: updates, game-time updates, line of sight, sleep, tracked stats, animation events | Yes |
+| A quest alias | Yes |
+| A summon, command, or reanimate effect | Yes |
+| Only its own script, with no other holder | No |
+| A linked reference | Most likely no |
+| A form list | Most likely no |
+
+Three rarer holders are not known in detail: a rule for the player's followers, a location list, and
+a step of the load.
+
+**When the game looks.** It looks when the last holder lets go, in the script work of that frame. It
+also looks when the object unloads or its cell detaches. Then it erases the reference when it is
+marked and has no model, or when its cell is absent or not loaded. An actor goes one step later.
+
+Example: a script keeps a deleted chest in a property. When the property becomes `None`, the chest
+is erased a moment later.
+
+**Calls on a deleted reference that is still held:**
+
+| Call | Result |
+| --- | --- |
+| `IsDeleted` | True |
+| `IsDisabled` | Only the disabled mark. False when the object was never disabled |
+| `GetPositionX` | The last stored position |
+| Any other method | Still runs, with no special error |
+
+## Script log errors
+
+| Call | Text |
+| --- | --- |
+| `Disable` | "cannot disable an explosion", "cannot disable an object with an enable state parent", "cannot disable a temporary object" |
+| `Enable` | "cannot enable explosions", "cannot enable an object with an enable state parent", "cannot enable a temporary object" |
+| `Delete` | "Cannot delete the player", "Cannot delete a None object" |
 
 ## Open states
 

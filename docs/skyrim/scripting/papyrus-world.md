@@ -12,16 +12,19 @@ tags: [engine, papyrus, streaming, save]
 `Utility.Wait` does not count time in a menu, and `Utility.WaitMenuMode` does
 ([WaitMenuMode - Utility](https://ck.uesp.net/wiki/WaitMenuMode_-_Utility)).
 
-`Utility.Wait` counts real time, not game time, so the timescale does not change it. A wait of 0 or
-less resumes at once, and the longest wait is 86,400 s.
+`Utility.Wait` counts real time, not game time, so the timescale does not change it. For `Wait` and
+`WaitMenuMode`, a wait of 0 or less resumes at once, and the longest wait is 86,400 s.
+`WaitGameTime` has no such limit.
 
 ## Latent calls
 
 A script that changes its state after an external call races with its next event, and a `GotoState`
 before the call guards it. A thread unlocks its object during a latent call (Creation Kit wiki,
-"Threading Notes (Papyrus)"). Example: `CritterSpawn` waits in a loop in `OnLoad` for as long as its
-cell is loaded, and its `OnCellLoad` still runs. What an unload, a delete, and a reset do to a
-waiting call is on [script instance lifetime](script-lifetime.md#a-waiting-call).
+"Threading Notes (Papyrus)"), also one on self. All calls that do so are on
+[threads and locks](papyrus-threads.md#which-calls-release-the-lock). Example: `CritterSpawn` waits
+in a loop in `OnLoad` for as long as its cell is loaded, and its `OnCellLoad` still runs. What an
+unload, a delete, and a reset do to a waiting call is on
+[script instance lifetime](script-lifetime.md#a-waiting-call).
 
 ## Script attach
 
