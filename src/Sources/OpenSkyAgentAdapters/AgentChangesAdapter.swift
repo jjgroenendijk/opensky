@@ -54,7 +54,7 @@ extension AgentChangesAdapter {
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
         case .release, .grab, .decal, .spawn, .damage, .impact, .detectionEvent, .shout,
-             .combatStyle:
+             .combatStyle, .complexScene:
             try performOther(change)
         }
     }
@@ -76,6 +76,7 @@ extension AgentChangesAdapter {
         case let .detectionEvent(level): try makeDetectionEvent(level)
         case let .shout(shout, words): try Grants(owner: self).giveShout(shout, words: words)
         case let .combatStyle(reference, style): try setCombatStyle(style, on: reference)
+        case let .complexScene(argument): try changeComplexScene(argument)
         default: throw AgentFailure(.unsupported, "this change has no handler")
         }
     }
@@ -305,6 +306,12 @@ extension AgentChangesAdapter {
         return .init(
             position: session.walkController.feetPosition + ahead, rotation: [0, 0, heading]
         )
+    }
+
+    private func changeComplexScene(_ argument: Int) throws(AgentFailure) -> AgentJSON {
+        guard let session = game.gameSession else { throw hub.notReady() }
+        session.changeComplexScene(argument)
+        return ["change": .init(argument == 0 ? -1 : 1)]
     }
 
     private func makeDetectionEvent(_ level: Float) throws(AgentFailure) -> AgentJSON {

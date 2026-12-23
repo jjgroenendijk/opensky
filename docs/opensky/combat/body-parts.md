@@ -44,6 +44,11 @@ to the point an arrow touched.
 A mark a projectile leaves shows no decal and plays no sound past `fGunParticleCameraDistance` from
 the camera. Its model still shows.
 
+In a complex scene the [distance limit of blood](../../skyrim/formats/body-parts.md#blood-around-a-hit)
+is in `ComplexSceneRules`. A cell build counts the references of the "Complex Scene Object", and
+each frame adds up the counts of the loaded cells. `game debug complexscene <value>` changes the
+count of the next frame, because a command runs between two frames.
+
 The [slow frame rules](../../skyrim/formats/body-parts.md#blood-on-a-slow-frame) are in
 `SlowFrameRules`. The frame time is read before the frame's steps run, so a blow and a shot in one
 frame use the same time. OpenSky has no process levels: every loaded actor counts as near the player.
