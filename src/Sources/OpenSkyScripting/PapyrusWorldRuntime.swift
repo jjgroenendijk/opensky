@@ -102,14 +102,14 @@ public final class PapyrusWorldRuntime {
     /// Running magic effects with scripts, and the `ActiveMagicEffect` instances that
     /// serve them. See `PapyrusWorldEffectScripts.swift`.
     public var effectScripts = PapyrusEffectScripts()
-    /// Script instances belonging to a dialogue response. Nothing retires them; see
-    /// `PapyrusWorldDialogue.swift`.
+    /// Script instances of dialogue responses, never retired; see `PapyrusWorldDialogue.swift`.
     public var dialogueInstanceKeys: Set<PapyrusInstanceKey> = []
-    /// Dialogue result fragments enqueued this session, for the Scripts
-    /// readout.
+    /// Dialogue result fragments enqueued this session, for the Scripts readout.
     public var dialogueFragmentsQueued = 0
     /// Scene begin, end, and phase fragments enqueued.
     public var sceneFragmentsQueued = 0
+    /// The End scripts of spoken lines that may still run, with the function of each.
+    var lineEndFragments: [PapyrusInstanceKey: String] = [:]
     /// The quest that owns each scene or topic whose fragment ran, for `GetOwningQuest`.
     public var fragmentQuests: [ReferenceKey: ReferenceKey] = [:]
     /// Stage fragments enqueued this session, for the Scripts readout.

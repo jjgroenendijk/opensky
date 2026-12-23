@@ -21,7 +21,7 @@ nonisolated public enum ActivationRefusalText: String, GameSettingTextKey {
 
 /// What the gate knows about the target and the player when the use key goes down.
 nonisolated public struct ActivationFacts: Equatable, Sendable {
-    /// The state of a living actor. Nil for an object.
+    /// The state of an actor. Nil for an object. A dead one has only the first two.
     public var actor: ActorActivationState?
     public var furniture: FurnitureActivationState?
 
@@ -34,6 +34,10 @@ nonisolated public struct ActivationFacts: Equatable, Sendable {
 }
 
 nonisolated public struct ActorActivationState: Equatable, Sendable {
+    /// The End script of a spoken line runs, of any actor in the game.
+    public var lineEndRuns = false
+    /// The whole body fades in or out, or stays hidden between the two.
+    public var isFading = false
     /// A playing scene holds the actor with the "no player activation" flag.
     public var sceneBlocks = false
     public var isUnconscious = false
@@ -47,8 +51,8 @@ nonisolated public struct ActorActivationState: Equatable, Sendable {
     public var isBleedingOut = false
     public var isChangingSeat = false
     public var isReanimated = false
-    /// An actor other than the player commands it.
-    public var isCommandedByAnother = false
+    /// It has a commander, also when that is the player.
+    public var isCommanded = false
 
     public init() {}
 }
@@ -79,18 +83,27 @@ nonisolated public enum ActivationRefusalRule {
     private static func refusal(
         _ actor: ActorActivationState, _ texts: GameSettingTexts<ActivationRefusalText>
     ) -> ActivationRefusal? {
+        if actor.lineEndRuns {
+            return .refusedUse
+        }
         if actor.sceneBlocks {
             return .notice(texts[.inScene])
         }
-        let flees = actor.isFleeing && !actor.isMount && !actor.fightsPlayersGroup
-        if actor.isUnconscious || actor.isParalysed || flees {
+        if isHeldUp(actor) {
             return .refusedUse
         }
         let isFighting = (actor.isInCombat || actor.isFleeing) && !actor.isMount
         if isFighting || actor.isBleedingOut || actor.isChangingSeat {
             return .nothing
         }
-        return actor.isReanimated || actor.isCommandedByAnother ? .refusedUse : nil
+        return actor.isReanimated ? .refusedUse : nil
+    }
+
+    /// The refusals that come before the test for a fight.
+    private static func isHeldUp(_ actor: ActorActivationState) -> Bool {
+        let flees = actor.isFleeing && !actor.isMount && !actor.fightsPlayersGroup
+        return (actor.isCommanded && !actor.isMount) || actor.isFading || actor.isUnconscious
+            || actor.isParalysed || flees
     }
 
     private static func refusal(

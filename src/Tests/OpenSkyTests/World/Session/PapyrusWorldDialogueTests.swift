@@ -198,8 +198,10 @@ struct PapyrusWorldDialogueTests {
             )
         }
         #expect(isEndRunning(), "it waits in the queue")
+        #expect(session.bridge.isLineEndRunning)
         PapyrusWorldFixture.drain(session.world)
         #expect(!isEndRunning())
+        #expect(!session.bridge.isLineEndRunning)
         let quests = try QuestRuntime(
             store: session.worldState,
             quests: PapyrusQuestFixture.store(PapyrusQuestFixture.quest())

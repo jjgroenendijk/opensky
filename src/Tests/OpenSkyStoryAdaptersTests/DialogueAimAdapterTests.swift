@@ -31,5 +31,14 @@ struct DialogueAimAdapterTests {
         host.fakeStreamer.actors.skeletonHalfExtentsResult = SIMD3(20, 20, 60)
         let point = try #require(adapter.dialogueAimPoint(of: Self.speaker))
         #expect(abs(point.z - 108) < 1e-3)
+
+        // The model is 120 units high, so 105 units of water over the feet are 87.5 %.
+        let talk = TalkActivationEvent(speaker: Self.speaker)
+        host.fakeStreamer.collision.sampleWaterHeightResult = 105
+        adapter.handleTalkActivation(talk)
+        #expect(host.fakeDialogueMenu.beginCalls.isEmpty)
+        host.fakeStreamer.collision.sampleWaterHeightResult = 104
+        adapter.handleTalkActivation(talk)
+        #expect(host.fakeDialogueMenu.beginCalls == [Self.speaker])
     }
 }

@@ -50,7 +50,8 @@ extension DialogueWorldAdapter {
         }
     }
 
-    /// Activating a living actor while sneaking opens its pockets instead of a talk.
+    /// Activating a living actor while sneaking opens its pockets instead of a talk. No talk
+    /// opens with an actor that is under water.
     public func handleTalkActivation(_ event: TalkActivationEvent) {
         if game.mountWorld.mountOnActivation(event.speaker) {
             return
@@ -62,6 +63,7 @@ extension DialogueWorldAdapter {
         {
             return
         }
+        guard !aim.isTooDeepToTalk(event.speaker) else { return }
         game.dialogueMenu.begin(with: event.speaker)
     }
 

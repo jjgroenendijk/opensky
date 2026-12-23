@@ -14,6 +14,7 @@ import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
+import OpenSkyRendering
 import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
@@ -44,8 +45,15 @@ public protocol ActivationFailedSoundHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
 }
 
+/// Where the fades of the bodies are.
+@MainActor
+public protocol ActivationBodyFadeHost: AnyObject, SendableMetatype {
+    var gameSession: (any GameSessionPort)? { get }
+}
+
 public final class ActivationRefusalWorldAdapter {
-    public typealias Host = ActivationFailedSoundHost & ActivationRefusalWorldHost
+    public typealias Host = ActivationBodyFadeHost & ActivationFailedSoundHost
+        & ActivationRefusalWorldHost
 
     public let game: any Host
 
@@ -76,12 +84,16 @@ public final class ActivationRefusalWorldAdapter {
 
     func facts(for target: InteractionTarget) -> ActivationFacts {
         let interaction = target.interaction
-        guard let key = game.streamer.referenceEntry(formID: interaction.reference)?.key else {
+        guard let entry = game.streamer.referenceEntry(formID: interaction.reference) else {
             return ActivationFacts()
         }
+        let key = entry.key
         let reads = ActivationStateReads(game: game)
         if interaction.action == .talk {
-            return ActivationFacts(actor: reads.actorState(of: key))
+            return ActivationFacts(actor: reads.actorState(of: entry))
+        }
+        if entry.placedActor != nil {
+            return ActivationFacts(actor: reads.bodyState(of: entry))
         }
         let isFurniture = !interaction.seats.isEmpty || interaction.station != nil
             || interaction.isBed
@@ -93,10 +105,22 @@ public final class ActivationRefusalWorldAdapter {
 
 /// The state of an actor or a piece of furniture that decides whether it refuses a press.
 struct ActivationStateReads {
-    let game: any ActivationRefusalWorldHost
+    let game: any ActivationRefusalWorldAdapter.Host
 
-    func actorState(of key: ReferenceKey) -> ActorActivationState {
+    /// What also holds up the search of a dead body.
+    func bodyState(of entry: RuntimeReferenceEntry) -> ActorActivationState {
         var state = ActorActivationState()
+        state.lineEndRuns = game.scripts.bridge?.isLineEndRunning == true
+        if let poses = game.gameSession?.instancePoses {
+            let body = entry.formID.rawValue
+            state.isFading = poses.bodyFades[body] != nil || poses.fades[body] != nil
+        }
+        return state
+    }
+
+    func actorState(of entry: RuntimeReferenceEntry) -> ActorActivationState {
+        let key = entry.key
+        var state = bodyState(of: entry)
         let scripted = game.scripts.bridge?.scriptedState(of: key)
         state.sceneBlocks = game.scenes.blocksActivation(of: key)
         state.isUnconscious = scripted?.flag(ScriptedStateName.unconscious) == true
@@ -111,8 +135,7 @@ struct ActivationStateReads {
         case .sitting, .notSitting, nil: false
         }
         state.isReanimated = game.magic.reanimatedActors.contains(key)
-        let commander = game.combat.loop?.commanders[key]
-        state.isCommandedByAnother = commander != nil && commander != .player
+        state.isCommanded = game.combat.loop?.commanders[key] != nil
         return state
     }
 

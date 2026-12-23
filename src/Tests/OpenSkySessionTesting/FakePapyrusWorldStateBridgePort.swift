@@ -101,6 +101,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var runPackageFragmentCalls: [RunPackageFragmentCall] = []
     public var runPackageFragmentResult = false
     public var perkFragmentsValue: any PapyrusPerkFragmentRunning?
+    public var isLineEndRunning = false
     public var scriptedStateCalls: [ReferenceKey] = []
     public var scriptedStateResult: ScriptedReferenceState?
     public var isOffStealthMeterCalls: [ReferenceKey] = []

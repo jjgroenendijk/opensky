@@ -69,6 +69,23 @@ In the game:
 
 Sources: <https://ck.uesp.net/wiki/Settings>, the game settings read on the install.
 
+## The use key on a mount
+
+Mounting comes after all the [checks of an actor](interaction.md#the-use-of-an-actor), so
+`OnActivate` is sent first. A horse skips the pickpocket step and the fleeing refusal, and one that
+fights can still be mounted. All of these must hold:
+
+- The target has the mount keyword, is alive, does not fly, and has no rider.
+- It is not in bleedout or a similar state.
+- The player is not getting on or off already.
+- The player is within 3000 units.
+- A dragon also needs the perk entry point and a worldspace that allows it.
+
+A seated player only stands up, also from the half states of getting in or out. The use is dropped,
+and the player must use the mount again. The checks above come first, so when one of them fails, the
+player stays seated. A failed try is silent. The theft of a mount is reported when the
+player has finished getting on.
+
 ## Mounting and dismounting
 
 Both graphs play one paired clip. A paired clip holds the tracks of both characters. The horse's

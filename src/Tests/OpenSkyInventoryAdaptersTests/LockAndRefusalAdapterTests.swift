@@ -9,6 +9,8 @@ import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
+import OpenSkyRendering
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -83,6 +85,39 @@ struct LockAndRefusalAdapterTests {
         #expect(!actor.isUnconscious)
     }
 
+    /// The bodies fade in the render poses, and the End scripts run in the script world. Both
+    /// also hold up the search of a dead body.
+    @Test func aFadingBodyAndALineEndReachLivingAndDeadActors() throws {
+        let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
+        let entry = try InventoryAdapterFixture.actorEntry()
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence()
+        host.fakeIdles.furnitureResolutionValue = .empty
+        let session = FakeGameSessionPort()
+        var poses = RenderInstancePoses()
+        session.instancePosesValue = poses
+        host.gameSession = session
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        bridge.isLineEndRunning = false
+        host.fakeScripts.bridge = bridge
+        let talk = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.talk))
+        let search = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.search))
+        #expect(refusal.facts(for: search) == ActivationFacts(actor: ActorActivationState()))
+
+        poses.bodyFades = [entry.formID.rawValue: 0]
+        session.instancePosesValue = poses
+        #expect(refusal.facts(for: talk).actor?.isFading == true)
+        #expect(refusal.facts(for: search).actor?.isFading == true)
+        poses.bodyFades = [:]
+        poses.fades = [entry.formID.rawValue: 0.5]
+        session.instancePosesValue = poses
+        #expect(refusal.facts(for: talk).actor?.isFading == true)
+
+        bridge.isLineEndRunning = true
+        #expect(refusal.facts(for: search).actor?.lineEndRuns == true)
+    }
+
     @Test func aChairIsFullWhenOtherActorsHoldEveryPlace() throws {
         let refusal = ActivationRefusalWorldAdapter(game: host, stage: nil)
         let ledger = FakeFurnitureSeatLedgerPort()
@@ -122,17 +157,17 @@ struct LockAndRefusalAdapterTests {
         let loop = FakeCombatLoopRuntimePort()
         host.fakeCombat.loop = loop
         #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == false)
-        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == false)
+        #expect(refusal.facts(for: talk).actor?.isCommanded == false)
 
         loop.commanders = [Self.key: .generated(7)]
         loop.targets = [Self.key: .player]
         #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == true)
-        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == true)
+        #expect(refusal.facts(for: talk).actor?.isCommanded == true)
 
         loop.commanders = [Self.key: .player, .generated(8): .player]
         loop.targets = [Self.key: .generated(8)]
         #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == true)
-        #expect(refusal.facts(for: talk).actor?.isCommandedByAnother == false)
+        #expect(refusal.facts(for: talk).actor?.isCommanded == true)
 
         loop.targets = [Self.key: .generated(9)]
         #expect(refusal.facts(for: talk).actor?.fightsPlayersGroup == false)
