@@ -178,8 +178,7 @@ idle plays, the actor asks again at each update until one plays, and only then i
 The idle of a standing eater stops when the actor starts to move, when the player waits or rests,
 and when the activity ends.
 
-The Eat procedure is different: it takes the item from the inventory before it asks for the idle. So
-the item counts as eaten also when no idle plays.
+The [Eat procedure](#the-eat-procedure) asks for the same idles.
 
 | Actor | Eats: idle, event | Drinks: idle, event |
 | --- | --- | --- |
@@ -188,6 +187,35 @@ the item counts as eaten also when no idle plays.
 | Stands | `idleEatingStandingStart`, same event | `IdleDrinkingStandingStart`, `idleDrinkingStandingStart` |
 
 `ChairEatingSoupStart` has no parent in the tree, so this never picks it.
+
+## The Eat procedure
+
+The Eat procedure also makes an actor eat where it is. Its input Create Fake Food decides where the
+food comes from. A missing input counts as true. All vanilla packages on the `Eat` template have
+true.
+
+| | Create Fake Food true | Create Fake Food false |
+| --- | --- | --- |
+| Food input is a type | One random entry of "Eat Package Default Food" | The first matching item in the actor's inventory |
+| Food input is a form | That form; a form list gives one random entry | The same, for that form |
+| The food must be | A potion, a food, or an ingredient | In the inventory |
+| Inventory | Does not change | Loses two pieces, or one when the actor has only one |
+| Magic effects | None | Given for each piece |
+| Script events | None | `OnObjectEquipped` can fire for the first piece |
+
+With false, the item is taken once, at the first update at which the actor can eat. The actor must
+sit, or stand still, and the player must not sleep or wait. The game first uses the item the normal
+way, and the procedure then does the eating step again for the same item. So two pieces go. The
+script events for the loss of an item most likely come too. In the vanilla template a Find and an
+Acquire step run first, so the actor normally has the item.
+
+- When no idle plays, the actor asks again at each update. Once an idle plays, it asks no more, and
+  the animation loops by itself.
+- The idle of a standing eater stops when it starts to move, and when the player sleeps or waits.
+  After that the actor asks again, and uses no new item.
+- The procedure fails when it has no food input, no fitting food, or no item in the inventory.
+- At the High and Middle-high [levels](ai-process-levels.md) it never succeeds. It runs until the
+  package ends, and then the idle stops. At the lower levels it succeeds at once.
 
 ## Conversation
 
