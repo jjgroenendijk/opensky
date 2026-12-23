@@ -66,7 +66,10 @@ hold:
   bound in the vanilla player graph is zero, so a non-zero bound is counted.
 - Its condition holds (see below).
 - With `FLAG_FROM_NESTED_STATE_ID_IS_VALID`, the machine inside the current state is in
-  `m_fromNestedStateId`.
+  `m_fromNestedStateId`. A modifier generator round that machine makes no difference. In
+  `dragonbehavior.hkx`, `ST_Land` holds its machine inside the modifier generator `MG_Land`, and all
+  eight `PerchLandEnd` transitions to the perch states name a nested state of it. They are the only
+  way from a perch landing to its perch.
 
 Of the candidates that can fire, the highest `m_priority` wins.
 

@@ -61,7 +61,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     }
 
     /// `FLAG_FROM_NESTED_STATE_ID_IS_VALID`: the machine inside the current state must
-    /// be in `m_fromNestedStateId`.
+    /// be in `m_fromNestedStateId`. A modifier generator round that machine does not count.
     func isNestedSourceMet(
         _ info: HKBStateMachineTransitionInfo,
         machine: HKBStateMachine,
@@ -69,11 +69,22 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     ) -> Bool {
         guard info.flags & BehaviorTransitionFlag.fromNestedStateIsValid != 0 else { return true }
         guard
-            let generator = stateInfo(of: machine, id: state.currentStateId)?.info.generator,
+            let generator = stateInfo(of: machine, id: state.currentStateId)?.info.generator
+                .map(unwrapped),
             graph.object(at: generator, as: HKBStateMachine.self) != nil,
             let nested = graph.machineMemory.machineStates[generator], nested.isEntered
         else { return false }
         return nested.currentStateId == info.fromNestedStateId
+    }
+
+    /// The generator inside any modifier generators, such as the machine of the dragon's
+    /// `ST_Land` inside `MG_Land`.
+    private func unwrapped(_ generator: HKXPointerTarget) -> HKXPointerTarget {
+        var inner = generator
+        while let next = graph.object(at: inner, as: HKBModifierGenerator.self)?.generator {
+            inner = next
+        }
+        return inner
     }
 
     /// The transitions the random event may pick: the current state's and the wildcards,

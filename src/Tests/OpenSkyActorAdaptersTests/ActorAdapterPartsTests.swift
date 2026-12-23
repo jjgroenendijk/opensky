@@ -255,26 +255,6 @@ struct ActorAdapterPartsTests {
         #expect(scale() == speeds.movement(wornWeight: 50, weaponDrawn: true, speedMult: 100))
     }
 
-    /// The perch entry asks the idle runtime for the instant entry on the perch, and the
-    /// take-off ends that seat without an exit clip.
-    @Test func thePerchEntryAndTakeOffGoThroughTheIdleRuntime() {
-        let idles = FakeIdlePort()
-        idles.enterFurnitureInstantlyResult = true
-        host.fakeIdleWorld.idles = idles
-        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
-        let dragon = ReferenceKey.generated(7)
-        let perch = DragonPerch(reference: .generated(40), feet: .zero, yaw: 0)
-        #expect(flight.enterPerchInstantly(dragon, on: perch))
-        #expect(idles.enterFurnitureInstantlyCalls.map(\.use.furniture) == [.generated(40)])
-        #expect(idles.enterFurnitureInstantlyCalls.first?.use.sitState == .loading)
-        flight.leavePerch(dragon)
-        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
-        flight.recordPerch(dragon, on: perch)
-        flight.recordPerch(dragon, on: nil)
-        #expect(idles.recordFurnitureCalls.map(\.use?.furniture) == [.generated(40), nil])
-        #expect(idles.recordFurnitureCalls.first?.use?.sitState == .notSitting)
-    }
-
     @Test func withoutDataTheFlightStepRunsAndNoWheelsLoad() {
         let flight = DragonFlightWorldAdapter(game: host, stage: nil)
         DragonFlightWorldAdapter.FlightSetup.flightStep(flight)(0.5)

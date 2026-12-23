@@ -14,20 +14,22 @@ struct BehaviorStateMachineNestingTests {
     /// runs a nested machine whose two states run clips of their own. The
     /// nested machine's states carry their own notify events, so the order the
     /// two machines report entering and leaving is observable.
-    private struct NestedGraph {
+    fileprivate struct NestedGraph {
         var table = BehaviorObjectTable()
         var root: HKXPointerTarget?
 
         /// A `returnFromNestedStateId` adds a "go" transition back to "Outer_Idle"
-        /// that needs the nested machine in that state.
+        /// that needs the nested machine in that state. `wrapsInner` puts that machine inside
+        /// a modifier generator, as the dragon's landing state does.
         init(
             nestedStartStateId: Int = 0, toNestedStateId: Int = -1, sitFlags: Int = 0,
-            returnFromNestedStateId: Int? = nil
+            returnFromNestedStateId: Int? = nil, wrapsInner: Bool = false
         ) {
             let idle = table.add(
                 BehaviorFixture.clipGenerator("idle", animationName: "left"), at: 0x100
             )
-            let inner = addInnerMachine(startStateId: nestedStartStateId, sitFlags: sitFlags)
+            let machine = addInnerMachine(startStateId: nestedStartStateId, sitFlags: sitFlags)
+            let inner = wrapsInner ? wrap(machine) : machine
             var flags = BehaviorTransitionFlag.disableCondition
             if toNestedStateId >= 0 {
                 flags |= BehaviorTransitionFlag.toNestedStateIsValid
@@ -56,19 +58,7 @@ struct BehaviorStateMachineNestingTests {
                 ),
                 at: 0x600
             )
-            let returns = returnFromNestedStateId.map { nested in
-                table.add(
-                    BehaviorStateMachineFixture.transitions([
-                        BehaviorTransitionSpec(
-                            eventId: 0, toStateId: 0,
-                            flags: BehaviorTransitionFlag.disableCondition
-                                | BehaviorTransitionFlag.fromNestedStateIsValid,
-                            fromNestedStateId: nested
-                        )
-                    ]),
-                    at: 0x530
-                )
-            }
+            let returns = returnFromNestedStateId.map { addReturn(fromNested: $0) }
             let moveState = table.add(
                 BehaviorStateMachineFixture.stateInfo(
                     BehaviorStateSpec(
@@ -86,53 +76,18 @@ struct BehaviorStateMachineNestingTests {
             )
         }
 
-        /// The machine nested under the outer machine's second state: two
-        /// states, each running a clip, the first carrying notify events of its
-        /// own so the order the two machines report is observable. A nonzero
-        /// `sitFlags` adds a wildcard on "sit" into the second state.
-        private mutating func addInnerMachine(
-            startStateId: Int,
-            sitFlags: Int
-        ) -> HKXPointerTarget {
-            let walk = table.add(
-                BehaviorFixture.clipGenerator("walk", animationName: "right"), at: 0x110
-            )
-            let run = table.add(
-                BehaviorFixture.clipGenerator("run", animationName: "far"), at: 0x120
-            )
-            let innerEnter = table.add(
-                BehaviorStateMachineFixture.notifyEvents([3]), at: 0x200
-            )
-            let innerExit = table.add(
-                BehaviorStateMachineFixture.notifyEvents([4]), at: 0x210
-            )
-            let walkState = table.add(
-                BehaviorStateMachineFixture.stateInfo(
-                    BehaviorStateSpec(
-                        stateId: 0, name: "Inner_Walk", generator: walk,
-                        enterNotifyEvents: innerEnter, exitNotifyEvents: innerExit
-                    )
-                ),
-                at: 0x300
-            )
-            let runState = table.add(
-                BehaviorStateMachineFixture.stateInfo(
-                    BehaviorStateSpec(stateId: 1, name: "Inner_Run", generator: run)
-                ),
-                at: 0x310
-            )
-            let wildcards = sitFlags == 0 ? nil : table.add(
+        /// The "go" transition back to "Outer_Idle".
+        private mutating func addReturn(fromNested nested: Int) -> HKXPointerTarget {
+            table.add(
                 BehaviorStateMachineFixture.transitions([
-                    BehaviorTransitionSpec(eventId: 5, toStateId: 1, flags: sitFlags)
+                    BehaviorTransitionSpec(
+                        eventId: 0, toStateId: 0,
+                        flags: BehaviorTransitionFlag.disableCondition
+                            | BehaviorTransitionFlag.fromNestedStateIsValid,
+                        fromNestedStateId: nested
+                    )
                 ]),
-                at: 0x320
-            )
-            return table.add(
-                BehaviorStateMachineFixture.machine(
-                    "inner", states: [walkState, runState], startStateId: startStateId,
-                    wildcardTransitions: wildcards
-                ),
-                at: 0x400
+                at: 0x530
             )
         }
 
@@ -187,15 +142,19 @@ struct BehaviorStateMachineNestingTests {
     /// the transition names rather than into its own start state.
     /// `FLAG_FROM_NESTED_STATE_ID_IS_VALID` lets the transition fire only while the
     /// nested machine is in the named state.
-    @Test(arguments: [(0, "Outer_Idle"), (1, "Outer_Move")])
-    func aTransitionCanRequireANestedSourceState(required: Int, expected: String) {
-        let graph = NestedGraph(returnFromNestedStateId: required).instance()
+    @Test(arguments: [(0, "Outer_Idle"), (1, "Outer_Move")], [false, true])
+    func aTransitionCanRequireANestedSourceState(
+        rule: (required: Int, expected: String), wrapsInner: Bool
+    ) {
+        let graph = NestedGraph(
+            returnFromNestedStateId: rule.required, wrapsInner: wrapsInner
+        ).instance()
         graph.update(deltaTime: Self.step)
         graph.raiseEvent(named: "go")
         graph.update(deltaTime: Self.step)
         graph.raiseEvent(named: "go")
         graph.update(deltaTime: Self.step)
-        #expect(graph.activeStates.first?.stateName == expected)
+        #expect(graph.activeStates.first?.stateName == rule.expected)
     }
 
     @Test func aTransitionCanNameTheNestedStartState() {
@@ -297,5 +256,65 @@ struct BehaviorStateMachineNestingTests {
         #expect(abs(master.phase - follower.phase) < 1e-5)
         #expect(abs(master.localTime - 0.6) < 1e-5)
         #expect(abs(follower.localTime - 1.2) < 1e-5)
+    }
+}
+
+extension BehaviorStateMachineNestingTests.NestedGraph {
+    /// The machine nested under the outer machine's second state: two
+    /// states, each running a clip, the first carrying notify events of its
+    /// own so the order the two machines report is observable. A nonzero
+    /// `sitFlags` adds a wildcard on "sit" into the second state.
+    fileprivate mutating func addInnerMachine(
+        startStateId: Int,
+        sitFlags: Int
+    ) -> HKXPointerTarget {
+        let walk = table.add(
+            BehaviorFixture.clipGenerator("walk", animationName: "right"), at: 0x110
+        )
+        let run = table.add(
+            BehaviorFixture.clipGenerator("run", animationName: "far"), at: 0x120
+        )
+        let innerEnter = table.add(
+            BehaviorStateMachineFixture.notifyEvents([3]), at: 0x200
+        )
+        let innerExit = table.add(
+            BehaviorStateMachineFixture.notifyEvents([4]), at: 0x210
+        )
+        let walkState = table.add(
+            BehaviorStateMachineFixture.stateInfo(
+                BehaviorStateSpec(
+                    stateId: 0, name: "Inner_Walk", generator: walk,
+                    enterNotifyEvents: innerEnter, exitNotifyEvents: innerExit
+                )
+            ),
+            at: 0x300
+        )
+        let runState = table.add(
+            BehaviorStateMachineFixture.stateInfo(
+                BehaviorStateSpec(stateId: 1, name: "Inner_Run", generator: run)
+            ),
+            at: 0x310
+        )
+        let wildcards = sitFlags == 0 ? nil : table.add(
+            BehaviorStateMachineFixture.transitions([
+                BehaviorTransitionSpec(eventId: 5, toStateId: 1, flags: sitFlags)
+            ]),
+            at: 0x320
+        )
+        return table.add(
+            BehaviorStateMachineFixture.machine(
+                "inner", states: [walkState, runState], startStateId: startStateId,
+                wildcardTransitions: wildcards
+            ),
+            at: 0x400
+        )
+    }
+
+    /// `machine` inside a modifier generator that changes nothing.
+    fileprivate mutating func wrap(_ machine: HKXPointerTarget) -> HKXPointerTarget {
+        table.add(
+            BehaviorFixture.modifierGenerator("wrap", modifier: nil, generator: machine),
+            at: 0x540
+        )
     }
 }
