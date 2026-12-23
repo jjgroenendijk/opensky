@@ -84,13 +84,13 @@ extension WorldAudioEngine {
         }
     }
 
-    /// Seconds a source has played, or nil. Subtracts its start from
+    /// The place in its file a source has reached, or nil. Subtracts its start from
     /// `playbackClockSeconds`, because `playerTime(forNodeTime:)` hangs offline
     /// rendering (docs/opensky/tools/environment.md). It may run a few ms ahead of the output.
     public func playbackPosition(ofSource id: Int) -> Double? {
         guard let source = sources.first(where: { $0.id == id }) else { return nil }
         let elapsed = playbackClockSeconds - source.startClockSeconds
-        return elapsed > 0 ? elapsed : nil
+        return elapsed > 0 ? source.startOffsetSeconds + elapsed : nil
     }
 
     /// The monotonic playback clock in seconds. Offline it is the manual-rendering

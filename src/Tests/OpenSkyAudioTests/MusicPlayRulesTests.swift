@@ -2,12 +2,13 @@
 // (docs/skyrim/audio/music.md#the-games-music-list).
 
 @testable import OpenSkyAudio
+import OpenSkyFormatsESM
 import Testing
 
 struct MusicPlayRulesTests {
     @Test func onlyTheLowByteOfThePriorityCounts() {
         #expect(MusicPlayRules.priority(0x0102) == 2)
-        #expect(MusicPlayRules.priority(nil) == 100)
+        #expect(MusicPlayRules.priority(nil) == 50)
     }
 
     @Test func aStopFadesOverWNAMButAtLeastFourSeconds() {
@@ -44,41 +45,53 @@ struct MusicPlayRulesTests {
     }
 
     @Test func aPaletteLayerNeverRepeatsAChildAtOnce() {
-        let children = ["a", "b", "c"].map { PlayableMusicTrack(editorID: $0, path: $0) }
-        let palette = MusicPalette(layers: [children, []], duration: 60, fadeOut: 5)
-        var run = MusicPaletteRun(palette: palette, seed: 7)
-        var last: String?
+        var run = MusicPaletteRun(palette: Self.palette([[1, 2, 3], []]), seed: 7)
+        var last: FormID?
         for _ in 0 ..< 20 {
-            let pick = run.pick(layer: 0)?.path
+            let pick = run.pick(layer: 0) { _ in true }
             #expect(pick != nil && pick != last)
             last = pick
         }
-        #expect(run.pick(layer: 1) == nil, "an empty layer stays silent")
+        #expect(run.pick(layer: 1) { _ in true } == nil, "an empty layer stays silent")
+    }
+
+    /// The child that just played stays out, also when no other child passes.
+    @Test func aLayerWaitsUntilAnotherChildPasses() {
+        var run = MusicPaletteRun(palette: Self.palette([[1, 2]]), seed: 7)
+        #expect(run.pick(layer: 0) { $0 == FormID(1) } == FormID(1))
+        #expect(run.pick(layer: 0) { $0 == FormID(1) } == nil)
+        #expect(run.pick(layer: 0) { $0 == FormID(1) } == nil, "later tries leave it out too")
+        #expect(run.pick(layer: 0) { _ in true } == FormID(2))
+    }
+
+    @Test func aNewRunLeavesOutTheLastChildOfTheRunBeforeOnce() {
+        var run = MusicPaletteRun(palette: Self.palette([[1, 2]]), seed: 7, lastPicks: [0])
+        #expect(run.pick(layer: 0) { $0 == FormID(1) } == nil)
+        #expect(run.lastPicks == [nil], "the layer started empty, so it forgets the child")
+        #expect(run.pick(layer: 0) { $0 == FormID(1) } == FormID(1))
     }
 
     @Test func aPaletteFadesAtDurationMinusFadeAndEndsAtDuration() {
-        let palette = MusicPalette(
-            layers: [[PlayableMusicTrack(editorID: "a", path: "a")]], duration: 60, fadeOut: 90
-        )
-        #expect(palette.fadeOutSeconds == 60, "DNAM is cut down to FLTV")
-        var run = MusicPaletteRun(
-            palette: MusicPalette(layers: palette.layers, duration: 60, fadeOut: 5), seed: 1
-        )
+        #expect(Self.palette([[1]], fadeOut: 90).fadeOutSeconds == 60, "DNAM is cut to FLTV")
+        var run = MusicPaletteRun(palette: Self.palette([[1]]), seed: 1)
         #expect(run.advance(by: 54) == .playing)
         #expect(run.advance(by: 1) == .fadeOut(5))
-        #expect(run.pick(layer: 0) == nil, "no child starts after the fade")
+        #expect(run.pick(layer: 0) { _ in true } == nil, "no child starts after the fade")
         #expect(run.advance(by: 4) == .playing)
         #expect(run.advance(by: 1) == .done)
     }
 
     @Test func aStopRequestFadesOnceOverDNAM() {
-        let palette = MusicPalette(
-            layers: [[PlayableMusicTrack(editorID: "a", path: "a")]], duration: 60, fadeOut: 5
-        )
-        var run = MusicPaletteRun(palette: palette, seed: 1)
+        var run = MusicPaletteRun(palette: Self.palette([[1]]), seed: 1)
         #expect(run.requestStop() == 5)
         #expect(run.requestStop() == nil, "a second request changes nothing")
         #expect(run.advance(by: 59) == .playing, "the palette still ends at FLTV")
         #expect(run.advance(by: 1) == .done)
+    }
+
+    private static func palette(_ layers: [[UInt32]], fadeOut: Float = 5) -> MusicPalette {
+        MusicPalette(
+            layers: layers.map { $0.map { FormID($0) } }, duration: 60, fadeOut: fadeOut
+        )
     }
 }

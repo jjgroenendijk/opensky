@@ -14,6 +14,13 @@ struct AudioRegionSoundGateTests {
         #expect(director.regionGates.currentWeather() == .none)
         #expect(director.regionGates.soundConditionsPass([]))
     }
+
+    @Test func withoutAWorldMusicPassesConditions() throws {
+        let engine = try MusicDirectorFixture.makeRunningEngine()
+        let music = MusicDirectorFixture.makeDirector(engine: engine)
+        AudioCoordinator.RegionSoundGate.gate(music, world: nil)
+        #expect(music.conditionsPass([]))
+    }
 }
 
 extension AudioRegionSoundGateTests {

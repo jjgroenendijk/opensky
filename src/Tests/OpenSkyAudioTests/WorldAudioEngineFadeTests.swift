@@ -164,3 +164,34 @@ struct WorldAudioEngineFadeTests {
         #expect(try #require(engine.fadeGain(of: incoming)) == 1)
     }
 }
+
+/// The game fades music in a straight line in dB (docs/skyrim/audio/music.md#ducking).
+extension WorldAudioEngineFadeTests {
+    @Test
+    func aDecibelFadeIsStraightInDecibels() throws {
+        let engine = try MusicAudioFixture.makeRunningEngine()
+        let id = try MusicAudioFixture.playMusic(engine)
+        engine.fadeSource(id: id, to: 0.0001, overSeconds: 1, curve: .decibels)
+        engine.advanceFades(deltaTime: 0.5)
+        let ducked = try #require(engine.fadeGain(of: id))
+        #expect(abs(ducked - 0.01) < 1e-5, "-40 dB is half of the way to -80 dB")
+        engine.fadeSource(id: id, to: 0, overSeconds: 0)
+        engine.fadeSource(id: id, to: 1, overSeconds: 4, curve: .decibels)
+        engine.advanceFades(deltaTime: 2)
+        let rising = try #require(engine.fadeGain(of: id))
+        #expect(abs(rising - 0.00316) < 1e-4, "silence counts as -100 dB")
+    }
+
+    /// The page's example: a track ducked by 60 dB rises to -40 dB while it fades out.
+    @Test
+    func aDecibelFadeOutEndsAtMinusFortyDecibels() throws {
+        let engine = try MusicAudioFixture.makeRunningEngine()
+        let id = try MusicAudioFixture.playMusic(engine)
+        engine.fadeSource(id: id, to: 0.001, overSeconds: 0)
+        engine.fadeOutAndStopSource(id: id, overSeconds: 1, curve: .decibels)
+        engine.advanceFades(deltaTime: 0.9)
+        #expect(try #require(engine.fadeGain(of: id)) > 0.007)
+        engine.advanceFades(deltaTime: 0.1)
+        #expect(engine.sources.isEmpty)
+    }
+}

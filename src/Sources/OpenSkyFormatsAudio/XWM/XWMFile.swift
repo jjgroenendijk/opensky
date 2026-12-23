@@ -178,6 +178,15 @@ nonisolated extension XWMFile {
         return Double(samples) / Double(codec.sampleRate)
     }
 
+    /// The packet that holds `seconds` of decoded sound. The first one without a packet
+    /// table; past the end, one beyond the last.
+    public func packetIndex(atSeconds seconds: Double) -> Int {
+        let table = packetCumulativeDecodedBytes
+        guard seconds > 0, !table.isEmpty else { return 0 }
+        let target = seconds * Double(codec.sampleRate * codec.bytesPerDecodedFrame)
+        return table.firstIndex { Double($0) > target } ?? table.count
+    }
+
     /// Whether the packet table has one entry per payload packet. Advisory:
     /// a mismatch is reported by the sweep rather than rejected, because a
     /// file can legitimately carry no `dpds` chunk at all.

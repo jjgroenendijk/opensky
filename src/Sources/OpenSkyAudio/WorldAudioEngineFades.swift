@@ -7,13 +7,14 @@
 import Foundation
 import simd
 
-/// A linear gain ramp on one source, advanced by explicit deltas in seconds.
-///
-/// The ramp interpolates linearly in amplitude (not decibels): simple,
-/// deterministic and adequate for the crossfade lengths music uses. If a fade
-/// curve ever needs to sound equal-power, that is a change to `gain(atElapsed:)`
-/// alone.
+/// A gain ramp on one source, advanced by explicit deltas in seconds.
 nonisolated public struct GainFade: Equatable, Sendable {
+    public enum Curve: Sendable {
+        case amplitude
+        /// A straight line in dB, as the game fades music.
+        case decibels
+    }
+
     /// Fade gain when the ramp started.
     let start: Float
     /// Fade gain the ramp is heading for, clamped to [0, 1].
@@ -24,12 +25,16 @@ nonisolated public struct GainFade: Equatable, Sendable {
     public private(set) var elapsed: Float = 0
     /// Retire the source once the ramp completes (fade out and stop).
     public let stopsAtEnd: Bool
+    let curve: Curve
 
-    init(start: Float, target: Float, duration: Float, stopsAtEnd: Bool) {
+    init(
+        start: Float, target: Float, duration: Float, stopsAtEnd: Bool, curve: Curve = .amplitude
+    ) {
         self.start = simd_clamp(start, 0, 1)
         self.target = simd_clamp(target, 0, 1)
         self.duration = max(duration, 0)
         self.stopsAtEnd = stopsAtEnd
+        self.curve = curve
     }
 
     /// Completion tolerance in seconds. Advancing by a frame delta accumulates
@@ -47,7 +52,18 @@ nonisolated public struct GainFade: Equatable, Sendable {
     public var currentGain: Float {
         guard duration > 0, !isComplete else { return target }
         let progress = simd_clamp(elapsed / duration, 0, 1)
-        return start + (target - start) * progress
+        switch curve {
+        case .amplitude:
+            return start + (target - start) * progress
+        case .decibels:
+            let from = Self.level(gain: start)
+            return pow(10, (from + (Self.level(gain: target) - from) * progress) / 2000)
+        }
+    }
+
+    /// Hundredths of a dB, from -10000 to 0.
+    private static func level(gain: Float) -> Float {
+        gain > 0 ? max(2000 * log10(gain), -10000) : -10000
     }
 
     /// Advances the ramp. A negative or zero delta is ignored, so a stalled or
@@ -66,17 +82,31 @@ extension WorldAudioEngine {
     /// duration of zero (or less) applies the target immediately. Returns false
     /// when no source carries that id.
     @discardableResult
-    public func fadeSource(id: Int, to target: Float, overSeconds duration: Float) -> Bool {
-        startFade(id: id, target: target, duration: duration, stopsAtEnd: false)
+    public func fadeSource(
+        id: Int, to target: Float, overSeconds duration: Float, curve: GainFade.Curve = .amplitude
+    ) -> Bool {
+        startFade(id: id) { gain in
+            GainFade(
+                start: gain, target: target, duration: duration, stopsAtEnd: false, curve: curve
+            )
+        }
     }
 
     /// Ramps one source's fade gain to silence over `overSeconds` and stops it
-    /// when the ramp completes, so a departing track retires itself. With a
+    /// when the ramp completes, so a departing track retires itself. In dB, silence
+    /// is the game's -40 dB. With a
     /// duration of zero the source stops on this call. Returns false when no
     /// source carries that id.
     @discardableResult
-    public func fadeOutAndStopSource(id: Int, overSeconds duration: Float) -> Bool {
-        startFade(id: id, target: 0, duration: duration, stopsAtEnd: true)
+    public func fadeOutAndStopSource(
+        id: Int, overSeconds duration: Float, curve: GainFade.Curve = .amplitude
+    ) -> Bool {
+        startFade(id: id) { gain in
+            GainFade(
+                start: gain, target: curve == .decibels ? MusicPlayRules.quietGain : 0,
+                duration: duration, stopsAtEnd: true, curve: curve
+            )
+        }
     }
 
     /// True while a ramp is in flight on that source.
@@ -118,21 +148,14 @@ extension WorldAudioEngine {
         }
     }
 
-    private func startFade(
-        id: Int,
-        target: Float,
-        duration: Float,
-        stopsAtEnd: Bool
-    ) -> Bool {
+    private func startFade(id: Int, _ makeFade: (_ gain: Float) -> GainFade) -> Bool {
         guard let source = sources.first(where: { $0.id == id }) else { return false }
-        let fade = GainFade(
-            start: source.fadeGain, target: target, duration: duration, stopsAtEnd: stopsAtEnd
-        )
+        let fade = makeFade(source.fadeGain)
         source.fadeGain = fade.currentGain
         applyVolume(to: source)
         if fade.isComplete {
             source.activeFade = nil
-            if stopsAtEnd {
+            if fade.stopsAtEnd {
                 stopSource(id: id)
             }
         } else {

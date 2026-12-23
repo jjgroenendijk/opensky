@@ -25,7 +25,8 @@ struct WorldMusicScriptTests {
 
         director.removeScriptedMusic(FormID(0x30))
         #expect(director.scriptedMusic.isEmpty)
-        #expect(director.currentTrackName == "music\\explore\\a.xwm")
+        // The play order survives the stop, so the cell's type goes on with its second track.
+        #expect(director.currentTrackName == "music\\explore\\b.xwm")
     }
 
     @Test func removingAnOlderTypeKeepsTheNewestPlaying() throws {

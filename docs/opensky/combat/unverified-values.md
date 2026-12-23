@@ -25,7 +25,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Global tag number format | A whole value as an integer, else two places, whatever the global's type | [journal](../ui/journal.md#text-replacement) |
 | `<Global.Meridiem>` words | "AM" and "PM", from no setting | [journal](../ui/journal.md#text-replacement) |
 | Compass marker minimum opacity | 50 percent, at and past `iMapMarkerFadeStartDistance` | [world map](../ui/world-map.md) |
-| Music type without `PNAM` | Ranks as priority 100, the lowest | [music](../audio/music.md#scripted-music) |
 | `RNAM` reference whose base is not a static, or has no bounds | Stays a large reference without the size test | [distant LOD](../world/distant-lod.md#large-references) |
 | Image space cross-fade curve | Linear rise and fall over the script's fade time | [image space](../rendering/image-space.md) |
 | Terrain LOD cut skirt depth | 1000 units per level step: 1000 at level 4 up to 4000 at level 32 | [distant LOD](../world/distant-lod.md#skirts) |

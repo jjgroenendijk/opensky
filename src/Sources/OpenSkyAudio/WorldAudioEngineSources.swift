@@ -58,6 +58,10 @@ public final class ActiveAudioSource {
     /// `playbackPosition(ofSource:)` subtracts from. Written by `adoptSource`
     /// rather than by `init`, because the clock belongs to the engine.
     public var startClockSeconds: Double = 0
+    /// Where in the file this source started.
+    let startOffsetSeconds: Double
+    /// The file of a non-positional source, so `jumpSource(id:to:)` can start it again.
+    var asset: AudioFileAsset?
     /// Set when a buffer source has played out. Without it a one-shot `.wav` stays in
     /// `sources`, which leaks with footsteps. Set on the main actor;
     /// read by `retireFinishedSources`.
@@ -103,6 +107,7 @@ public final class ActiveAudioSource {
         gain = request.gain * (speakers?.gain ?? 1)
         rate = request.rate
         loops = request.loops
+        startOffsetSeconds = request.startSeconds
         soundCategory = request.soundCategory
         self.node = node
         self.streamer = streamer
@@ -123,6 +128,8 @@ nonisolated public struct AudioPlayRequest: Sendable {
     /// ending. Ambience beds and music tracks set this; one-shot effects do
     /// not.
     public var loops = false
+    /// Where in the file a non-positional source starts.
+    var startSeconds: Double = 0
     /// The SNDR's output model, nil for the engine defaults.
     public var outputModel: OutputModelProfile?
     /// The SNDR's `SNCT`; nil takes the category `category` maps to.
@@ -273,6 +280,7 @@ extension WorldAudioEngine {
             format: format,
             downmixToMono: false,
             loops: request.loops,
+            startPacket: file.packetIndex(atSeconds: request.startSeconds),
             queue: decodeQueue
         )
         let source = ActiveAudioSource(

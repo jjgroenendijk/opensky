@@ -135,13 +135,19 @@ extension WorldAudioEngine {
 
     @discardableResult
     public func playNonPositional(asset: AudioFileAsset, request: AudioPlayRequest) throws -> Int {
-        switch asset {
+        let id = switch asset {
         case let .wav(file):
             try playNonPositional(
-                buffer: Self.makeBuffer(wav: file, downmixToMono: false), request: request
+                buffer: Self.tail(
+                    of: Self.makeBuffer(wav: file, downmixToMono: false),
+                    from: request.startSeconds
+                ),
+                request: request
             )
         case let .xwm(file):
             try playNonPositional(file: file, request: request)
         }
+        sources.first { $0.id == id }?.asset = asset
+        return id
     }
 }

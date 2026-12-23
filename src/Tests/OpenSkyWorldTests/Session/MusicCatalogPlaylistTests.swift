@@ -49,15 +49,14 @@ struct MusicCatalogPlaylistTests {
         #expect(selection.advance == .repeatCurrent)
     }
 
-    /// Without "maintain track order" the order is shuffled, but from a seed
-    /// derived from the context — so it is stable across runs and differs
-    /// between two cells that carry the same playlist.
-    @Test func trackOrderIsDeterministicAndContextDependent() {
+    /// The play order belongs to the type's memory, so two cells that carry the same
+    /// playlist select the same music and the track plays on between them.
+    @Test func tracksKeepTheirRecordOrderWhateverTheCell() {
         let store = MusicFixture.makeStore(
             types: [MusicFixture.TypeSpec(
-                formID: 0x40, flags: 0x0004, tracks: [0x100, 0x101, 0x102, 0x103]
+                formID: 0x40, flags: 0x0004, tracks: [0x100, 0x101, 0x102]
             )],
-            tracks: (0 ..< 4).map { index in
+            tracks: (0 ..< 3).map { index in
                 MusicFixture.TrackSpec(
                     formID: 0x100 + UInt32(index),
                     editorID: "T\(index)",
@@ -65,7 +64,7 @@ struct MusicCatalogPlaylistTests {
                 )
             }
         )
-        func order(cellIdentity: UInt32) -> [String?] {
+        func selection(cellIdentity: UInt32) -> MusicSelection {
             MusicSelection.resolve(
                 context: MusicContext(
                     isInterior: false,
@@ -76,15 +75,12 @@ struct MusicCatalogPlaylistTests {
                 ),
                 musicStore: store,
                 weatherStore: nil
-            ).tracks.map(\.editorID)
+            )
         }
-        let first = order(cellIdentity: 1)
-        #expect(first == order(cellIdentity: 1), "same context must reproduce the order")
-        #expect(first.count == 4)
-        #expect(Set(first) == Set(["T0", "T1", "T2", "T3"]), "shuffle must not drop tracks")
-        // The two seeds below are known to disagree; a shuffle that always
-        // produced the authored order would fail here.
-        #expect(first != order(cellIdentity: 7))
+        let first = selection(cellIdentity: 1)
+        #expect(first.tracks.map(\.editorID) == ["T0", "T1", "T2"])
+        #expect(first.cyclesTracks && !first.maintainsTrackOrder)
+        #expect(first == selection(cellIdentity: 7))
     }
 
     // MARK: - Palettes and playability
@@ -111,8 +107,8 @@ struct MusicCatalogPlaylistTests {
             weatherStore: nil
         )
         #expect(selection.tracks.map(\.editorID) == ["Palette"])
-        #expect(selection.tracks.first?.palette?.layers.map { $0.map(\.editorID) }
-            == [["Leaf1", "Leaf2"]])
+        #expect(selection.tracks.first?.palette?.layers
+            == [[FormID(0x101), FormID(0x102)]])
     }
 
     /// A null `SNAM` entry starts the next layer; the game plays at most three.
@@ -139,8 +135,7 @@ struct MusicCatalogPlaylistTests {
             musicStore: store,
             weatherStore: nil
         )
-        let leaves = selection.tracks.first?.palette?.layers.first?.map(\.editorID) ?? []
-        #expect(!leaves.isEmpty && leaves.allSatisfy { $0 == "Leaf" })
+        #expect(selection.tracks.first?.palette?.layers == [[FormID(0x100), FormID(0x101)]])
     }
 
     /// A silent track with an `FLTV` becomes that many seconds of silence; one without a
