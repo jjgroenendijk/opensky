@@ -42,8 +42,8 @@ It does not say whether the scale applies.
 `Spell.IsHostile` is true when any effect of the spell carries the `MGEF` hostile flag. A cast
 uses the same rule to decide whether it is an attack.
 
-`Spell.Preload`, `Spell.Unload`, and `Game.PrecacheCharGen` ask the game to load art early, so
-a later cast or the race menu does not stall.
+`Spell.Preload`, `Spell.Unload`, and `Game.PrecacheCharGen` load art early
+([preload](papyrus-spell-natives.md#preload)).
 
 ## Actors
 
@@ -207,10 +207,32 @@ sequence of the reference's own model, not a behaviour graph:
    frame; with false it goes on from where it last stopped.
 3. An ease-in above 0 blends the sequence in over that time; 0 or less makes it fully active at
    once.
-4. The reference counts as changed, so the save keeps it.
+4. The reference counts as changed, so the save keeps the sequence.
 
-It returns false, and writes an error to the script log, when the reference has no 3D, no
-animation controller, or no sequence of that name.
+It returns false and writes one error, with the text of the object in front and a full stop at the
+end:
+
+- "has no 3d and cannot have an animation played on it";
+- "has no animation controller manager and cannot have an animation played on it";
+- `does not have an animation named "X"`.
+
+**What a save keeps.** The state is written when a sequence other than "Idle" or "SpecialIdle" is
+active on the loaded model, or when the state was stored at a cell unload. A sequence that has
+reached its last frame still counts as active until something stops it. For each active sequence the
+save holds its name, its own time, its state (playing, blending in, or blending out), and its
+position in the animation. The length and start of the ease-in are not kept.
+
+**After a load.** All running sequences stop. Each saved one starts again from its saved position,
+not from the first frame. An ease-in that still ran counts as finished, so the sequence is fully
+active. A sequence that was blending out stops at once. A saved name that the model does not have is
+skipped.
+
+**After the cell unloads and loads again.** The state is stored when the model goes away and put
+back when the model returns, with the same rules. No time passes for it while the cell is unloaded.
+A save made in between keeps the stored state. Example: a 10-second sequence that the player leaves
+after 4 seconds goes on at 4 seconds when the player returns an hour later.
+
+A reference with a behaviour graph saves the state of that graph instead.
 
 ### UsingGamepad and ShakeController
 
