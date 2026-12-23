@@ -145,3 +145,5 @@ buffer 65534 characters or more is dropped.
 - A command that reports a value prints its long name, ` >> `, and the value with two decimals,
   in the shape `Name >> 100.00`. Some put a colon and an argument name after the command name.
 - A command that reports nothing prints nothing.
+- A line that a command prints while the console is closed is kept too. `CommandHistory` shows it
+  the next time the console opens.
