@@ -12,7 +12,7 @@ import Testing
 
 @MainActor
 struct InventoryMenuNavigationTests {
-    private struct Movie {
+    struct Movie {
         let runtime: SWFMovieRuntime
         let lists: SWFDisplayObject
         let categories: SWFDisplayObject
@@ -26,7 +26,7 @@ struct InventoryMenuNavigationTests {
         return child
     }
 
-    private static func movie() throws -> Movie {
+    static func movie() throws -> Movie {
         let runtime = try MenuMovieCallLog.emptyRuntime()
         let lists = clip("InventoryLists_mc", in: clip("Menu_mc", in: runtime.root))
         return Movie(

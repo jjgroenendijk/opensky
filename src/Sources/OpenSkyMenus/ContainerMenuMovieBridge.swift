@@ -137,15 +137,6 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
         }
         runtime.callMovie("SetPlatform", arguments: [.number(pcPlatform)])
         runtime.callMovie("InitExtensions")
-        focusItemList(runtime: runtime)
-    }
-
-    /// Points the movie's focus at the item list, which is the list up and down
-    /// move. The same step `inventorymenu.swf` needs: the movie focuses its
-    /// category list a few ticks after `InitExtensions`, but OpenSky changes the
-    /// category itself, so each publish calls this again.
-    public static func focusItemList(runtime: SWFMovieRuntime) {
-        runtime.focus(runtime.node(atPath: itemListPath, from: runtime.root))
     }
 
     // MARK: - Publishing
@@ -178,8 +169,7 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
             atPath: itemListPath, runtime: runtime
         )
         publishTotals(model, runtime: runtime)
-        focusItemList(runtime: runtime)
-        if !entries.isEmpty {
+        if !entries.isEmpty, InventoryMenuMovieBridge.showsItems(runtime: runtime) {
             ItemCardSubMenuBridge.fadeInCard(runtime: runtime)
         }
     }

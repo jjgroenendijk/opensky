@@ -54,7 +54,7 @@ enum SWFContainerMenuCommand {
         printState(runtime, model: model, stage: "published")
 
         for _ in 0 ..< downCount {
-            drive(.move(.down), runtime: runtime, model: &model)
+            drive(.down, runtime: runtime, model: &model)
         }
         if downCount > 0 {
             printState(runtime, model: model, stage: "navigated")
@@ -232,16 +232,16 @@ enum SWFContainerMenuCommand {
     }
 
     private static func drive(
-        _ event: MenuInputEvent,
+        _ direction: MenuInputEvent.Direction,
         runtime: SWFMovieRuntime,
         model: inout ContainerMenuModel
     ) {
-        guard ContainerMenuMovieBridge.handle(event, runtime: runtime) else {
-            print("[WARNING] menu container: the movie declined \(event)")
+        let moved = ContainerMenuMovieBridge.navigate(
+            direction, model: &model, runtime: runtime
+        ) { ContainerMenuMovieBridge.handle($0, runtime: runtime) }
+        guard moved else {
+            print("[WARNING] menu container: the movie declined \(direction)")
             return
-        }
-        if let index = ContainerMenuMovieBridge.selectedIndex(runtime: runtime) {
-            model.select(index)
         }
         ContainerMenuMovieBridge.publish(model, runtime: runtime)
         runtime.advance()
