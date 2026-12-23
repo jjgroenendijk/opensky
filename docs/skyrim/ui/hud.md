@@ -77,6 +77,36 @@ The movie names 14 modes. "Item info" is the activate button, the item name and 
 bar between them. The Creation Kit wiki notes that disabling movement during cart mode loses cart
 mode until movement comes back ([SetHudCartMode](https://ck.uesp.net/wiki/SetHudCartMode_-_Game)).
 
+## The sneak eye
+
+The sneak eye, or stealth meter, shows while the player sneaks, does not swim, and does not ride.
+The game tests this every frame. Showing and hiding play `FadeIn` and `FadeOut` in the movie. When
+the eye shows, its openness jumps to the present target.
+
+| Player | Target value, 0 to 100 |
+| --- | --- |
+| Not in combat | 100 when the best [detection](../ai/detection.md) value of any counted actor is over 0, otherwise 0 |
+| In combat | 100 minus the whole part of the lowest stealth points that any combat group holds for the player, never under 0 |
+
+With no stealth point record the points count as 100, so the eye is closed. Example: in combat with
+40 stealth points left the target is 60. Only combat can hold the eye half open. Outside combat it
+only passes through the middle.
+
+**Counted actors** are living, active actors near the player with full AI. The player's teammates,
+the actors that the player commands, and actors with the
+[stealth meter flag](../scripting/papyrus-script-state.md#stealth-meter-flag) do not count.
+
+**Speed.** Each HUD update moves the eye by 30 % of the difference, as a whole number. When that is
+under 1, the eye jumps to the target. So the speed is per frame, not per second. Example, from 0 to
+100: 30, 51, 65, 75, and so on.
+
+**The movie.** The eye clip goes to the frame whose number is the whole part of the shown value ×
+1.01. The game sends the text `$HIDDEN` when the moving value reaches 0, and `$DETECTED` when it
+reaches 100. Each plays the clip's `Start` animation, and the words come from the interface
+translation files. Between 0 and 100 no new text is sent, so the HUD has no "CAUTION" text.
+`Skyrim.esm` holds the settings `sSneakHidden` "[HIDDEN]", `sSneakCaution` "[CAUTION]",
+`sSneakDetected` "[DETECTED]", and `sSneakDanger` "[DANGER]". Nothing is known that uses them.
+
 ## HUD under menus
 
 The main menu is the exception to what the HUD shows, not to whether it is open. When the game
@@ -120,7 +150,7 @@ Some modes follow the player, not a menu:
 
 | Mode | On while |
 | --- | --- |
-| `StealthMode` | The player sneaks; the stealth meter also gets `FadeIn` or `FadeOut` |
+| `StealthMode` | The player sneaks. The stealth meter has [its own rule](#the-sneak-eye) |
 | `Swimming` | The player swims; checked on every HUD update |
 | `MovementDisabled` | Player movement is disabled; not changed while dialogue is open |
 | `HorseMode` | The player rides |

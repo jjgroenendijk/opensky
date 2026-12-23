@@ -94,7 +94,8 @@ Example: a Whiterun guard gets `SetCrimeFaction(None)`. `GetCrimeFaction` then r
 the player. The player's teammates and the actors the player commands are left out by the same test.
 These read it:
 
-- the sneak eye out of combat, and the Sneak skill gained there;
+- the [sneak eye](../ui/hud.md#the-sneak-eye) out of combat, and the Sneak skill gained there. The
+  skill needs [more than this test](../ai/detection.md#sneak-training);
 - the theft test when the player picks up an item or harvests a plant;
 - the crime of picking a lock;
 - the witness test when the player changes into a beast form.
