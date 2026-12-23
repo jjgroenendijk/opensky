@@ -410,6 +410,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     /// (docs/skyrim/ai/navigation.md#blocked-walks). A static-pathing patrol does not ask
     /// again: it stays idle until the package starts again.
     private mutating func handleMovementFailure() -> [PackageProcedureCommand] {
+        if kind == .sandbox, sandbox.returnsToCentre {
+            state = .blocked(untilHours: nil)
+            return []
+        }
         if kind == .sandbox {
             sandbox.walkFailed = true
             return walksWhileWandering

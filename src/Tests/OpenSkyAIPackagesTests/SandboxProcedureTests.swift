@@ -92,12 +92,23 @@ struct SandboxProcedureTests {
         #expect(machine.sandbox.hoursLeft > 0.2625 * 0.74)
     }
 
-    @Test func aFailedWalkWandersInPlaceInsteadOfEndingTheSandbox() {
+    /// The way to the area is asked for again after the blocked wait of 0.02 game hours.
+    @Test func aFailedWalkToTheAreaIsAskedForAgain() {
+        var machine = Self.machine(start: SIMD3(5000, 0, 0))
+        let walk = machine.start().last
+        #expect(machine.handle(.movementFailed).isEmpty)
+        #expect(machine.handle(.clock(hours: 10)).isEmpty)
+        #expect(machine.handle(.clock(hours: 10.01)).isEmpty)
+        #expect(machine.handle(.clock(hours: 10.03)) == [walk])
+        #expect(machine.sandbox.returnsToCentre)
+    }
+
+    @Test func anActorPlacedDuringItsBlockedWaitPicksAtOnce() {
         var machine = Self.machine(start: SIMD3(5000, 0, 0))
         _ = machine.start()
-        #expect(machine.handle(.movementFailed).isEmpty)
-        #expect(machine.state == .sandboxing(.wandering))
-        #expect(!machine.isFinished)
+        _ = machine.handle(.movementFailed)
+        #expect(machine.handle(.placedByGame) == [.seekActivities(machine.seatRequest)])
+        #expect(machine.state == .ready)
     }
 
     @Test func aDueMealCutsTheActivityOnce() {
