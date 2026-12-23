@@ -129,6 +129,7 @@ extension RuntimeStateSaveContentsAdapter {
             game.combat.loop?.friendlyHitAges() ?? [:], in: game.worldState
         )
         guard let bridge = game.scripts.bridge else { return }
+        bridge.storeWaitingResets()
         let cooldown = game.magic.shoutMachine.cooldown
         let stay = game.crime.jailStay
         let outfit = stay?.outfit.compactMap(bridge.referenceKey(forFormID:)) ?? []
@@ -153,6 +154,7 @@ extension RuntimeStateSaveContentsAdapter {
         let hits = RuntimeStateFriendlyHitsSave.take(from: game.worldState)
         game.combat.loop?.restoreFriendlyHits(hits)
         guard let bridge = game.scripts.bridge else { return }
+        bridge.resumeWaitingResets()
         let state = bridge.scriptedState(of: .player)
         game.magic.shoutVoice.restoreShoutCooldown(state.value(Extra.shoutCooldown) ?? 0)
         guard
