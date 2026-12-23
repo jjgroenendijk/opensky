@@ -24,4 +24,5 @@ save keeps a poison with its weapon copy in `ICPY`.
 
 - The alchemy lab opens `craftingmenu.swf`, the movie the game uses for its crafting stations. It
   lists the carried ingredients.
-- Stolen copies of an ingredient are used up first, so the stolen mark leaves with them.
+- A brew takes its steps in the game's order. OpenSky first checks that every chosen ingredient is
+  still there, so a brew that cannot finish gives no potion.
