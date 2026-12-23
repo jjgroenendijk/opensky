@@ -20,4 +20,13 @@ nonisolated extension ActorPackageRuntime {
         self = next
         return true
     }
+
+    /// The actor's scene package goes on here as it was in `other`.
+    mutating func takeScenePackage(of actor: ReferenceKey, from other: Self?) {
+        guard let state = other?.actors[actor], state.holdsScenePackage else { return }
+        actors[actor]?.override = state.override
+        actors[actor]?.current = state.current
+        actors[actor]?.source = state.source
+        actors[actor]?.replacedOwners = state.replacedOwners
+    }
 }

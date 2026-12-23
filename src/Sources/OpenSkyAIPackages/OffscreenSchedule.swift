@@ -166,11 +166,25 @@ public final class OffscreenSchedule {
     /// An actor that became loaded keeps its last step, for `state packages`.
     private func forgetDeparted(present: Set<ReferenceKey>, listed: Set<ReferenceKey>) {
         for actor in registered.keys where !present.contains(actor) {
-            runtime?.unregister(actor: actor)
-            registered[actor] = nil
+            unregister(actor)
         }
         steps = steps.filter { listed.contains($0.key) }
         runs = runs.filter { listed.contains($0.key) }
+    }
+
+    /// False when the actor has no package stack.
+    func register(_ actor: OffscreenActor) -> Bool {
+        guard registered[actor.key] == nil else { return true }
+        guard attempt({ try runtime?.register(actor: actor.key, base: actor.base) }) != nil
+        else { return false }
+        registered[actor.key] = actor.base
+        return true
+    }
+
+    /// The actor became loaded. Its run stays, for the loaded actor to go on with.
+    func unregister(_ actor: ReferenceKey) {
+        runtime?.unregister(actor: actor)
+        registered[actor] = nil
     }
 
     /// Registers the actor on its first turn and picks its package when one is due.
@@ -178,12 +192,7 @@ public final class OffscreenSchedule {
     private func choosePackage(
         for actor: OffscreenActor, clock: GameClock, context: ConditionContext
     ) -> Bool {
-        if registered[actor.key] == nil {
-            guard
-                attempt({ try runtime?.register(actor: actor.key, base: actor.base) }) != nil
-            else { return false }
-            registered[actor.key] = actor.base
-        }
+        guard register(actor) else { return false }
         runtime?.setAliasStack(aliasStacks[actor.key], actor: actor.key, clock: clock) {
             context
         }

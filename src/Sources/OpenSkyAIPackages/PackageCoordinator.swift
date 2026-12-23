@@ -431,6 +431,8 @@ extension PackageCoordinator {
                     != nil
                 else { continue }
                 host.registeredActors[arrival.actor] = arrival.base
+                runtime.takeScenePackage(of: arrival.actor, from: offscreen.runtime)
+                offscreen.unregister(arrival.actor)
             }
 
             host.sharesFrameContext = true
@@ -484,12 +486,13 @@ extension PackageCoordinator {
                 if let package = host.takeEndedService(of: actor) {
                     ended.append((actor, package))
                 }
+                let left = runtime
                 runtime.unregister(actor: actor)
                 host.registeredActors.removeValue(forKey: actor)
                 let start = host.packageStarts.removeValue(forKey: actor)
                 if let execution = host.executions.removeValue(forKey: actor) {
                     goesOn.append(OffscreenDeparture(
-                        actor: actor, execution: execution, start: start
+                        actor: actor, execution: execution, start: start, runtime: left
                     ))
                 }
                 host.heldSteps.removeValue(forKey: actor)

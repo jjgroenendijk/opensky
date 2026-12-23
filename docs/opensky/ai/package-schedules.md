@@ -174,8 +174,10 @@ volumes, so triggers see the actor with no extra code.
 ## Scene packages
 
 A scene's package action holds an actor ([scenes](../dialogue/scenes.md#package-actions)). While
-it holds one, the selector picks from the action's packages, not from the actor's `PKID` list,
-and picks again at once. When the action ends, the actor picks from its own list again.
+it holds one, the selector picks once from the action's packages, and makes no pick from the actor's
+`PKID` list. When the action lets go, the actor picks from its own list again. `OffscreenSchedule` holds
+the scene package of an unloaded actor. The package and its steps go with the actor when its cell loads
+or unloads.
 
 A procedure's place is the package's first location input (`PLDT`). OpenSky can place these kinds:
 near a reference, in a cell (the cell reference), a reference alias of the scene's quest, a location
@@ -188,8 +190,8 @@ At most eight actors walk a path at once, to bound the cost; this limit is OpenS
 that finds all eight slots taken waits in a queue, asked again on each tick: scene and alias
 walks first, then the others in the order they asked. A waiting move searches no path.
 
-The action is done when the tree completes or fails. Travel completes on arrival. Wander,
-sandbox, sleep, and eat never complete. An unsupported procedure fails at once.
+The action is done when the package ends, at the first success of a step with `FNAM`
+([rules](../../skyrim/dialogue/scene-package-actions.md#the-end-of-the-action)).
 
 ### The player in a scene package
 

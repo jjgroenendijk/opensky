@@ -14,7 +14,9 @@ extension PackageCoordinator {
     ) -> PackageOverrideProgress {
         guard var runtime, let world, let clock = world.packageClock else { return .notSimulated }
         guard registeredActors[actor] != nil else {
-            return .notSimulated
+            return offscreen.runOverride(override, actor: actor, clock: clock) {
+                world.packageConditionContext(clock: clock)
+            }
         }
         // A scene asks every frame; only a new override needs the costly context.
         if runtime.override(for: actor) != override {
@@ -33,6 +35,10 @@ extension PackageCoordinator {
     /// Hands the actor back to its schedule, when `owner` still holds it.
     public func clearOverride(owner: PackageOverrideOwner, actor: ReferenceKey) {
         guard var runtime, let world, let clock = world.packageClock else { return }
+        guard registeredActors[actor] != nil else {
+            offscreen.clearOverride(owner: owner, actor: actor, clock: clock, world: world)
+            return
+        }
         let holds = runtime.override(for: actor)?.owner == owner
         runtime.clearOverride(
             owner: owner, actor: actor, clock: clock,
@@ -45,6 +51,43 @@ extension PackageCoordinator {
     }
 
     public func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool {
-        runtime?.actors[actor]?.replacedOwners.contains(owner) == true
+        let holder = registeredActors[actor] != nil ? runtime : offscreen.runtime
+        return holder?.actors[actor]?.replacedOwners.contains(owner) == true
+    }
+}
+
+extension OffscreenSchedule {
+    /// The package is on the actor at once; its steps run at the updates of the actor's
+    /// level. An actor that no update has listed yet waits for its first one.
+    func runOverride(
+        _ override: PackageOverride, actor: ReferenceKey, clock: GameClock,
+        context: () -> ConditionContext
+    ) -> PackageOverrideProgress {
+        guard var runtime, registered[actor] != nil else { return .notSimulated }
+        if runtime.override(for: actor) != override {
+            guard
+                runtime.takeOverride(override, actor: actor, clock: clock, context: context())
+            else { return .done }
+            self.runtime = runtime
+        }
+        guard
+            let run = runs[actor],
+            run.execution.package == runtime.currentPackage(for: actor)?.package.formID
+        else { return .running }
+        return run.execution.isDone ? .done : .running
+    }
+
+    func clearOverride(
+        owner: PackageOverrideOwner, actor: ReferenceKey, clock: GameClock,
+        world: any PackageWorld
+    ) {
+        let holds = runtime?.override(for: actor)?.owner == owner
+        if holds, let offscreenWorld = world as? any OffscreenScheduleWorld {
+            dropRun(of: actor, world: offscreenWorld)
+        }
+        runtime?.clearOverride(
+            owner: owner, actor: actor, clock: clock,
+            context: world.packageConditionContext(clock: clock)
+        )
     }
 }

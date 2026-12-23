@@ -23,10 +23,12 @@ nonisolated struct OffscreenRun: Equatable, Sendable {
 }
 
 /// The package an actor ran when it left the loaded cells.
-nonisolated struct OffscreenDeparture: Sendable {
+nonisolated struct OffscreenDeparture {
     let actor: ReferenceKey
     let execution: PackageOverrideExecution
     let start: PackageStart?
+    /// The loaded actors' packages as the actor left them, for a scene package it holds.
+    var runtime: ActorPackageRuntime?
 }
 
 extension OffscreenSchedule {
@@ -107,14 +109,14 @@ extension OffscreenSchedule {
         )
         run.runs = runsNow
         _ = run.execution.runner.start(host: &session)
-        if runtime?.mustComplete(package) == true {
+        if runtime?.override(for: actor.key) == nil, runtime?.mustComplete(package) == true {
             runtime?.setCompleting(package.package.formID, actor: actor.key)
         }
         world.reportProcedure(.begin, actor: actor.key, package: package.package)
         return run
     }
 
-    private func dropRun(of actor: ReferenceKey, world: any OffscreenScheduleWorld) {
+    func dropRun(of actor: ReferenceKey, world: any OffscreenScheduleWorld) {
         guard let run = runs.removeValue(forKey: actor) else { return }
         if runtime?.completing(for: actor) == run.execution.package {
             runtime?.setCompleting(nil, actor: actor)
@@ -180,7 +182,11 @@ extension OffscreenSchedule {
             let package = attempt({ try store?.resolve(execution.package) })
         else { return }
         var actor = offscreen
-        actor.aliasQuest = aliasStacks[actor.key]?.quest
+        if departure.runtime?.override(for: actor.key) != nil, register(actor) {
+            runtime?.takeScenePackage(of: actor.key, from: departure.runtime)
+        }
+        actor.aliasQuest = runtime?.holdingQuest(for: actor.key)
+            ?? aliasStacks[actor.key]?.quest
         let start = departure.start.flatMap { $0.place(near: actor.place) } ?? actor.place
         var context = ConditionContext()
         context.functions = functions
