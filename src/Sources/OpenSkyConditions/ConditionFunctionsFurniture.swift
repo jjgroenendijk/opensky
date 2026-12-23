@@ -212,7 +212,7 @@ nonisolated extension ConditionFunctions {
             registry.register(ConditionFunction(
                 index: 162, name: "IsCurrentFurnitureRef", parameter1: .formID
             ) { call in
-                guard let wanted = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                guard let wanted = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(162))
                 }
                 return currentFurniture(call).map { ConditionFunctions.isTrue($0 == wanted) }

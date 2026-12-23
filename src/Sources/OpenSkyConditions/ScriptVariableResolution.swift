@@ -30,7 +30,7 @@ nonisolated extension ConditionFunctions {
             registry.register(ConditionFunction(
                 index: 630, name: "GetVMScriptVariable", parameter1: .formID
             ) { call in
-                guard let owner = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                guard let owner = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(630))
                 }
                 return Self.scriptVariable(call, on: owner)

@@ -14,7 +14,7 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
             registry.register(ConditionFunction(
                 index: 136, name: "GetIsReference", parameter1: .formID
             ) { call in
-                guard let parameter = ConditionFunctions.parameterKey(call, call.parameter1) else {
+                guard let parameter = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(136))
                 }
                 return call.referenceKey()
@@ -67,19 +67,19 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
             })
 
             // xEdit: parameter 1 `ptReference`, parameter 2 `ptKeyword`. 1 when the run-on
-            // links to the parameter under that keyword, or to nothing for a null parameter.
+            // links to the parameter under that keyword, or to nothing when there is none.
             registry.register(ConditionFunction(
                 index: 650, name: "IsLinkedTo", parameter1: .formID, parameter2: .formID
             ) { call in
                 guard case let .some(keyword) = Self.optionalRecordKey(call, call.parameter2)
                 else { return .failure(.unresolvedParameter(650)) }
                 let links = Self.links(call, keyword: keyword)
-                if let parameter = call.parameter1, parameter.asFormID.isNull {
-                    return links.map { ConditionFunctions.isTrue($0.isEmpty) }
+                if let target = ConditionFunctions.referenceParameterKey(call) {
+                    return links.map { ConditionFunctions.isTrue($0.contains(target)) }
                 }
-                guard let target = ConditionFunctions.parameterKey(call, call.parameter1)
+                guard !ConditionFunctions.namesReference(call)
                 else { return .failure(.unresolvedParameter(650)) }
-                return links.map { ConditionFunctions.isTrue($0.contains(target)) }
+                return links.map { ConditionFunctions.isTrue($0.isEmpty) }
             })
         }
 

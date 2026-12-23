@@ -93,9 +93,7 @@ nonisolated extension ConditionFunctions {
             index: 180,
             name: "HasSameEditorLocAsRef",
             location: { call in editorLocation(call) },
-            other: { call, parameter in
-                call.referenceEntry(parameter.asFormID)?.key
-            }
+            other: { call, _ in ConditionFunctions.referenceParameterKey(call) }
         ))
         registry.register(sameLocationFunction(
             index: 181,
@@ -111,9 +109,7 @@ nonisolated extension ConditionFunctions {
         registry.register(sameLocationFunction(
             index: 603,
             name: "IsInSameCurrentLocAsRef",
-            other: { call, parameter in
-                call.referenceEntry(parameter.asFormID)?.key
-            }
+            other: { call, _ in ConditionFunctions.referenceParameterKey(call) }
         ))
         registry.register(sameLocationFunction(
             index: 604,
