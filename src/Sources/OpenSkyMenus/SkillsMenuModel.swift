@@ -148,13 +148,16 @@ nonisolated public struct SkillsMenuModel: Equatable, Sendable {
         return nil
     }
 
+    /// Left and right turn the ring over time, so the coordinator reports the skill the
+    /// turn has come to.
+    mutating func selectSkill(at position: Int) {
+        guard page == .skills, skills.indices.contains(position) else { return }
+        skillPosition = position
+    }
+
     private mutating func handleSkills(_ event: MenuInputEvent) -> Action? {
         guard !skills.isEmpty else { return event == .button(.cancel) ? .close : nil }
         switch event {
-        case .move(.left):
-            skillPosition = (skillPosition + skills.count - 1) % skills.count
-        case .move(.right):
-            skillPosition = (skillPosition + 1) % skills.count
         case .move(.up), .button(.accept):
             guard let skill = selectedSkill else { return nil }
             page = .perks

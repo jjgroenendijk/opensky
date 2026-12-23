@@ -145,7 +145,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Crime warning timer | OpenSky's reading of `fWarningTimer` | [crime](crime/bounty.md) |
 | Jail skill loss | `ceil(18 x days / maximum days)` | [jail](crime/jail.md) |
 | Speech check values | Listed on the page | [speech checks](dialogue/speech-checks.md) |
-| Perk sky camera vectors and turn speed | OpenSky's numbers | [perk sky](ui/perk-sky.md) |
 | Inventory count step | 10 for up and down | [inventory menu](ui/inventory-menu.md) |
 | Tab of a carried light (torch) | Misc | [inventory menu](ui/inventory-menu.md) |
 | When the skills menu text fades in | As the menu opens, with the camera rise | [perk sky](ui/perk-sky.md) |

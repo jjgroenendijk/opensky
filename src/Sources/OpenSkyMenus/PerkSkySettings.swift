@@ -1,6 +1,5 @@
 // The `fStats` game settings that shape the perk sky. `Skyrim.esm` stores four of
-// them; the rest default to the game binary's values where their meaning is known,
-// and to OpenSky's own values otherwise. See docs/skyrim/ui/perk-sky.md.
+// them; the rest default to the game's own values. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 
@@ -8,37 +7,32 @@ nonisolated public struct PerkSkySettings: Equatable, Sendable {
     /// `fStatsCameraFOV`, degrees.
     public var cameraFOV: Float = 50
     /// `fStatsStarXIncrement`, `fStatsStarYIncrement`, `fStatsStarZIncrement`: the
-    /// offset of one grid step across, one step up, and the depth per step up.
+    /// offset of one grid step across, one row outward, and the drop per row.
     public var starIncrement: SIMD3<Float> = [5, 15, -9]
-    /// `fStatsStarZInitialOffset`: how far a tree's bottom row stands toward the camera.
+    /// `fStatsStarZInitialOffset`: how far row 0 stands above the anchor.
     public var starZInitialOffset: Float = 5
     /// `fStatsStarScale`, and `fStatsLineScale` for a line's width.
     public var starScale: Float = 0.15
     public var lineScale: Float = 0.1175
-    /// The factor on the up and depth steps, measured on vanilla screenshots; no
-    /// setting names it.
-    var rowScale: Float = 0.43
-    /// `fStatsRotationSpeedMax` in turns per second: the binary's 0.5 is the 180 degrees a
-    /// second seen on footage. `fStatsRotationRampTime` in milliseconds; 250 is ours, as
-    /// the binary's 2000 would turn one slot in 0.67 s, not the 0.2 s seen.
+    /// `fStatsRotationSpeedMax` in seconds per radian, and `fStatsRotationRampTime` in
+    /// milliseconds.
     public var rotationSpeedMax: Float = 0.5
-    public var rotationRampTime: Float = 250
+    public var rotationRampTime: Float = 2000
 
-    /// The turn speed in degrees per second, and the ramp in seconds.
-    var rotationDegreesPerSecond: Float {
-        rotationSpeedMax * 360
+    var radiansPerSecond: Float {
+        1 / rotationSpeedMax
     }
 
     var rotationRampSeconds: Float {
         rotationRampTime / 1000
     }
 
-    /// `fStatsSkillsLookAt`: where the ring camera looks. Vectors here are in the frame
-    /// of the skill ahead: +X right, +Y out to its star, +Z up.
-    public var skillsLookAt: SIMD3<Float> = [0, 100, 10]
-    /// `fStatsStarLookAt` and `fStatsStarCameraOffset`: the tree camera.
-    public var starLookAt: SIMD3<Float> = [0, 95, 15]
-    public var starCameraOffset: SIMD3<Float> = [0, 45, 12]
+    /// `fStatsSkillsLookAt`, added to the selected anchor in world axes.
+    public var skillsLookAt: SIMD3<Float> = [0, 0, 5]
+    /// `fStatsStarLookAt`, added to the selected star in world axes, and
+    /// `fStatsStarCameraOffset`, added to it in the frame of its tree.
+    public var starLookAt: SIMD3<Float> = [0, 0, 1]
+    public var starCameraOffset: SIMD3<Float> = [0, -8, 0]
 
     init() {}
 

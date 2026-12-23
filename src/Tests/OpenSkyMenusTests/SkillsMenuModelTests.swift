@@ -26,7 +26,7 @@ struct SkillsMenuModelTests {
     static func perk(_ node: UInt32, x: Float, y: Float, refusal: String? = nil) -> SkillsMenuPerk {
         SkillsMenuPerk(
             node: node, name: "Perk \(node)", description: "", requirement: "", gridX: x,
-            gridY: y, connections: [], ownedRank: 0, rankCount: 1, refusal: refusal
+            gridY: y, column: Int(x), connections: [], ownedRank: 0, rankCount: 1, refusal: refusal
         )
     }
 
@@ -50,15 +50,16 @@ struct SkillsMenuModelTests {
         #expect(model.page == .skills)
     }
 
-    @Test func theRingFollowsTheAltarOrderAndWraps() {
+    @Test func theRingFollowsTheAltarOrder() {
         var model = SkillsMenuModel(player: Self.player(), skills: Self.allSkills)
         #expect(model.skills.map(\.index) == SkillsMenuModel.ringOrder)
         #expect(model.selectedSkill?.index == 21)
         _ = model.handle(.move(.left))
+        #expect(model.selectedSkill?.index == 21, "a held key turns the ring over time")
+        model.selectSkill(at: 17)
         #expect(model.selectedSkill?.index == 16)
-        _ = model.handle(.move(.right))
-        _ = model.handle(.move(.right))
-        #expect(model.selectedSkill?.index == 19)
+        model.selectSkill(at: 18)
+        #expect(model.selectedSkill?.index == 16, "there is no such slot")
     }
 
     @Test func upEntersTheTreeOnItsLowestBoxAndMovesAlongTheGrid() {
@@ -116,7 +117,7 @@ struct SkillsMenuModelTests {
         #expect(again.question == SkillsMenuText.legendarySecondConfirm.fallback)
         _ = model.handle(.move(.up))
         #expect(model.handle(.button(.accept)) == .makeLegendary(21))
-        _ = model.handle(.move(.right))
+        model.selectSkill(at: 1)
         _ = model.handle(.button(.yButton))
         #expect(model.page == .skills)
         #expect(model.message?.contains("100") == true)

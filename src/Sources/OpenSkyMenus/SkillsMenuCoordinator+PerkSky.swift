@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsMesh
+import OpenSkyMenusInterface
 import OpenSkyProgressionInterface
 import OpenSkyRendering
 import simd
@@ -38,10 +39,10 @@ enum PerkSkyDome {
     static let cameraNode = "CameraPosition"
 }
 
-/// One frame of the dome: the sequence it plays and how far it lifts the camera.
+/// One frame of the dome: the sequence it plays and where it puts the ring camera.
 struct PerkSkyDomePose {
     let playing: NIFEffectPose.Playing?
-    let lift: SIMD3<Float>
+    let eye: SIMD3<Float>
 }
 
 /// The stars and lines of every tree, and the open tree's stars for the names.
@@ -55,7 +56,9 @@ extension SkillsMenuCoordinator {
     /// What the sky keeps between frames while the menu is open.
     struct PerkSkyState {
         var trees: [Int32: [SkillsMenuPerk]] = [:]
-        var motion: PerkSkyMotion?
+        /// Degrees the ring has turned from slot 0.
+        var turned: Float = 0
+        var motion = PerkSkyMotion()
         var stars = PerkSkyAnimator<PerkStarKey>()
         var lines = PerkSkyAnimator<PerkLineKey>()
         var anchors: [SIMD3<Float>] = []
@@ -87,13 +90,39 @@ extension SkillsMenuCoordinator {
         if let failure = world?.perkSkySource?.failure {
             return "failed: \(failure)"
         }
-        guard sky.isShown, let motion = sky.motion else { return nil }
+        guard sky.isShown else { return nil }
         let view = if isClosing {
             "closing"
         } else {
-            motion.treeBlend >= 1 ? "tree view" : motion.treeBlend > 0 ? "moving" : "ring"
+            sky.motion.isMoving ? "moving" : sky.motion.star == nil ? "ring" : "tree view"
         }
-        return "\(sky.drawCount) draws, turned \(Int(motion.yawDegrees.rounded()))°, \(view)"
+        return "\(sky.drawCount) draws, turned \(Int(turn.degrees.rounded()))°, \(view)"
+    }
+
+    /// Left and right turn the ring for as long as they are held.
+    func turnRing(_ event: MenuInputEvent, on page: SkillsMenuModel.Page) {
+        guard page == .skills else { return }
+        switch event {
+        case .move(.left): turn.hold(-1)
+        case .move(.right): turn.hold(1)
+        case .release(.left): turn.release(-1)
+        case .release(.right): turn.release(1)
+        default: break
+        }
+    }
+
+    /// Steps the ring and selects the skill nearest to it.
+    func tickRing(now: Double) {
+        guard let model, !isClosing else { return }
+        guard model.page == .skills else {
+            turn.settle(on: model.skillPosition)
+            return
+        }
+        turn.update(now: now, settings: world?.perkSkySettings ?? PerkSkySettings())
+        let slot = turn.nearestSlot(of: model.skills.count)
+        guard slot != model.skillPosition else { return }
+        self.model?.selectSkill(at: slot)
+        syncMovie()
     }
 
     func hideSky() {
@@ -116,6 +145,7 @@ extension SkillsMenuCoordinator {
             }
             return
         }
+        sky.turned = turn.degrees
         let drawn = sky.draw(
             model, models: models, clock: (now, isClosing),
             output: (world.perkSkySettings, renderer)

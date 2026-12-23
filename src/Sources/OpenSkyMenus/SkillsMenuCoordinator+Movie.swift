@@ -93,6 +93,7 @@ extension SkillsMenuCoordinator {
 
     /// Steps the movie, then applies the buttons it pressed.
     public func tick(now: Double) {
+        tickRing(now: now)
         tickSky(now: now)
         guard movieLoaded, let renderer = world?.renderer else {
             framePacer = MenuMovieFramePacer()

@@ -1,52 +1,47 @@
-// How the perk sky camera moves over time: the turn around the ring, the move in to
-// a tree and back, and the opening rise. See docs/skyrim/ui/perk-sky.md.
+// How the perk sky camera moves between the ring and a star, and from star to star.
+// See docs/skyrim/ui/perk-sky.md#camera.
 
 import Foundation
+import simd
 
 nonisolated struct PerkSkyMotion: Equatable, Sendable {
-    /// Seconds for the move between the ring and a tree.
-    static let treeSeconds: Float = 0.5
+    /// Seconds for each move.
+    static let moveSeconds: Double = 1
 
-    private(set) var yawDegrees: Float
-    private(set) var treeBlend: Float = 0
-    /// 0 to 1 through the dome's `CameraIntro`; the movie's `MoveCamera` sets it.
-    var introAlpha: Float = 0
-    private var turnStarted: Double?
-    private var lastTick: Double?
-
-    init(slot: Int) {
-        yawDegrees = Float(slot) * PerkSkyLayout.slotDegrees
+    private struct Move: Equatable {
+        let from: PerkSkyCamera
+        let started: Double
     }
 
-    /// Steps toward `slot` and the ring or tree view. The turn speeds up to
-    /// `fStatsRotationSpeedMax` over `fStatsRotationRampTime`, and takes the short way.
-    mutating func update(
-        now: Double, ring: (slot: Int, slotCount: Int), inTree: Bool, settings: PerkSkySettings
-    ) {
-        let (slot, slotCount) = ring
-        let seconds = Float(max(0, min(0.25, now - (lastTick ?? now))))
-        lastTick = now
-        let full = Float(max(1, slotCount)) * PerkSkyLayout.slotDegrees
-        var remaining = (Float(slot) * PerkSkyLayout.slotDegrees - yawDegrees)
-            .truncatingRemainder(dividingBy: full)
-        if remaining > full / 2 {
-            remaining -= full
-        } else if remaining < -full / 2 {
-            remaining += full
+    /// The star the camera stands at or moves to; nil on the ring.
+    private(set) var star: UInt32?
+    private(set) var isMoving = false
+    private var move: Move?
+    private var last: PerkSkyCamera?
+
+    /// The camera at `now`. A new `star` starts a move from where the camera is.
+    mutating func camera(
+        now: Double, ring: PerkSkyCamera, star goal: (node: UInt32, camera: PerkSkyCamera)?
+    ) -> PerkSkyCamera {
+        if goal?.node != star {
+            star = goal?.node
+            move = Move(from: last ?? ring, started: now)
         }
-        if abs(remaining) < 0.01 {
-            turnStarted = nil
-            yawDegrees = Float(slot) * PerkSkyLayout.slotDegrees
-        } else {
-            let started = turnStarted ?? now
-            turnStarted = started
-            let ramp = max(0.001, settings.rotationRampSeconds)
-            let speed = settings.rotationDegreesPerSecond
-                * min(1, max(0.1, Float(now - started) / ramp))
-            let turn = min(abs(remaining), speed * seconds)
-            yawDegrees += remaining < 0 ? -turn : turn
+        let place = goal?.camera ?? ring
+        var camera = place
+        isMoving = false
+        if let move {
+            let part = Float(max(0, now - move.started) / Self.moveSeconds)
+            if part < 1 {
+                let blend = goal == nil ? sin(.pi / 2 * part) : (1 - cos(.pi * part)) / 2
+                camera.eye = simd_mix(move.from.eye, place.eye, SIMD3(repeating: blend))
+                camera.target = simd_mix(move.from.target, place.target, SIMD3(repeating: blend))
+                isMoving = true
+            } else {
+                self.move = nil
+            }
         }
-        let step = seconds / Self.treeSeconds
-        treeBlend = inTree ? min(1, treeBlend + step) : max(0, treeBlend - step)
+        last = camera
+        return camera
     }
 }

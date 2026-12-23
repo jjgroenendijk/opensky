@@ -30,6 +30,7 @@ extension ProgressionTreeReader {
                 requirement: requirement(of: shown),
                 gridX: Float(node.position.column) + node.position.horizontal,
                 gridY: Float(node.position.row) + node.position.vertical,
+                column: Int(node.position.column),
                 connections: node.connections,
                 ownedRank: owned,
                 rankCount: chain.count,

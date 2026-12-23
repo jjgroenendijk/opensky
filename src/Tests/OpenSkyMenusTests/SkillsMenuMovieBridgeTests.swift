@@ -46,7 +46,7 @@ struct SkillsMenuMovieBridgeTests {
         var model = SkillsMenuModel(
             player: SkillsMenuModelTests.player(points: 2), skills: SkillsMenuModelTests.allSkills
         )
-        _ = model.handle(.move(.right))
+        model.selectSkill(at: 1)
         _ = model.handle(.move(.up))
         model.setPerks([SkillsMenuModelTests.perk(1, x: 2, y: 0)])
 
