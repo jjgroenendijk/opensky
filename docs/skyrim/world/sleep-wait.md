@@ -54,8 +54,11 @@ One step is 900 game seconds, 15 minutes. All of it happens in one frame, in thi
 
 1. The clock moves on by 15 minutes, and the day, month, and year with it.
 2. The step in real seconds is 900 over the timescale: 45 s at timescale 20.
-3. Combat groups and loaded actors get one AI update of 900 game seconds. Actors in the lowest process
-   level get one for each full game hour.
+3. Combat groups get one AI update of 900 game seconds. What an actor gets depends on its [process
+   level](../ai/ai-process-levels.md). A High actor, so everybody near the player, only moves along
+   the path it has, with no package and no fight. Middle-high and Middle-low actors get a full
+   update of 900. Low actors get one of 3600 for each full game hour ([time
+   skips](../actors/unloaded-actors.md#time-skips)).
 4. The weather gets an update.
 5. The player gets one update of 45 s: magic effects run down by 45 s, and health, magicka, and stamina
    regenerate for 45 s.
@@ -64,24 +67,37 @@ One step is 900 game seconds, 15 minutes. All of it happens in one frame, in thi
 The menu pauses the game, so scripts get no real-time updates. Game-time updates wait until no hours
 are left. Then a due one fires once, not once for each interval that passed.
 
+When the rest ends, every actor picks its package again and is placed on the navmesh, clear of the
+player ([arriving](../actors/unloaded-actors.md#arriving-in-the-loaded-area)).
+
 ## What stops it early
 
 Only these are known to stop a sleep or a wait:
 
 1. A script's `StartCombat` by an actor against the player, or the console command that does the same.
-2. An NPC whose package step has the player as its target, such as a step that uses, activates, takes
-   from, follows, or talks to its target, once the NPC is close enough. Some of these steps use 128
-   units.
-3. A guard on an arrest or alarm package within 500 units, when the player has a bounty with the
-   guard's crime faction.
+2. An NPC below the High level whose package step uses or activates the player, once the NPC is in
+   reach ([the steps](#package-steps-with-the-player-as-target)).
+3. A guard on the alarm package at the Middle-high level, at most 500 units from the player, when
+   the player has a bounty above 0 with the guard's crime faction ([the guard](#the-guard)).
 4. The menu closes: Cancel, or anything that hides it.
-5. A script or a console command that sets the hours left to 0 or wakes the player.
+5. A script or a console command that sets the hours left to 0 or wakes the player. The command
+   `WakeUpPC` with no number, or with 0 or less, stops the rest. A number above 0 sets the hours
+   that are left.
 
-A hit, damage, or an AI that starts a fight by itself does not stop it.
+A hit, damage, or an AI that starts a fight by itself does not stop it. Stops 2 and 3 do nothing
+while the player is moved through a door, and nothing in fast travel.
+
+For stops 2 and 3 the NPC and the player must be in the same space: the same interior cell, or
+outdoors the same worldspace, or two worldspaces with the same top parent. The present cell counts,
+whether it is attached or not. In different spaces the distance is endless. The levels do not change
+until the rest ends, so an actor that walks into the player's cell during the rest keeps the level
+it had.
 
 The steps that are done stay done. "Interrupted" is true after a stop, and false when all hours passed.
 After a stop inside a step the end step runs twice, so `OnSleepStop` comes with true and then again
 with false. A wait that stops this way also sends an `OnSleepStop` with false and restores health.
+
+The other actors, and the player, still get their part of that step.
 
 Stops 1, 2, 3, and 5 set the hours left to 0. The menu sees that at its next check and closes itself.
 A stop between two steps can let one more 15-minute step run, up to 1 s later.
@@ -94,6 +110,29 @@ count nothing.
 
 With a level-up pending, the level-up menu opens first. The end step, with its events and health, comes
 when that menu closes.
+
+### Package steps with the player as target
+
+| Step | Stops the rest |
+| --- | --- |
+| Activate | Only at Middle-low and Low, in its [reach](../ai/activate-procedure.md#reach) |
+| The game's own packages, not made from a template, that acquire a target, or go to it and use it | Yes, below High, at the package's radius, at least 100. It is 128 in some cases, such as at a load door |
+| The game's own escort package of that kind | Not at Middle-low and Low |
+| Acquire | Only through the Activate step inside it |
+| Sit, Sleep, Eat | No. The Activate step inside them has furniture as its target |
+| Follow, Escort, ForceGreet, dialogue, Say, Pursue, Guard, idle markers | No |
+
+### The guard
+
+The 500 units are a 3D distance between the two positions, with no test of sight. Without a bounty
+the alarm package ends. A trespass package does not stop a rest.
+
+A High guard runs no package during a rest, so a guard near the player never stops it. A guard at
+Middle-low or Low runs another alarm step, which ends within 200 units and never stops it either. So
+this stop is rare: it needs a guard in a cell that is loaded but not attached.
+
+After such a stop the menu closes. Most likely the guard does not talk at once: he is placed, picks
+his package again, and must come near like any other actor.
 
 ## Effects, beds, and bonuses
 
