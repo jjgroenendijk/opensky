@@ -376,11 +376,10 @@ extension CrimeCoordinator.AlarmSteps {
         var returned = 0
         for id in witness.crimes {
             guard let crime = owner.alarm.crimes[id], mayTakeBack(key, crime) else { continue }
-            if
-                let item = crime.stolenItem,
-                world.giveBack(item, count: crime.stolenCount, to: key)
+            for stack in crime.stolenStacks
+                where world.giveBack(stack.item, count: stack.count, to: key)
             {
-                returned += Int(crime.stolenCount)
+                returned += Int(stack.count)
             }
             owner.reporter?.modifyCrimeGold(
                 by: -crime.gold,

@@ -21,6 +21,8 @@ public final class InventoryCoordinator {
     public let barterPricing: BarterPricing
     /// At most one container is open from the Items readout at a time.
     public internal(set) var session: ContainerSession?
+    /// The container whose menu is open, with what the player took from it.
+    var containerVisit: ContainerSession?
     /// Captured on open, because the cell holding the container may be evicted
     /// while it is still open.
     public internal(set) var sessionName: String?

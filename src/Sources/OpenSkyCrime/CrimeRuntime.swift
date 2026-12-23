@@ -285,7 +285,7 @@ extension CrimeEvent {
         )
         seen.stolenCount = stolenCount
         seen.isHorseTheft = isHorseTheft
-        seen.stolenItem = stolenItem
+        seen.stolenStacks = stolenStacks
         return seen
     }
 }

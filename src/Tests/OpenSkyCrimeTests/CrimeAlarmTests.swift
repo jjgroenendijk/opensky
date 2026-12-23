@@ -91,6 +91,30 @@ struct CrimeAlarmTests {
         #expect(coordinator.pendingReports.map(\.faction) == [tolerant])
     }
 
+    /// One chest is one theft: the price is that of the total, and all of it goes back.
+    @Test func aContainerTheftIsOneCrimeForItsTotal() throws {
+        let world = FakeCrimeSessionWorld()
+        world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(1000, 0, 0))]
+        let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
+        let cup = FormID(0x7A1)
+        world.itemValues[cup] = 30
+        let outcome = try #require(coordinator.reporter).reportContainerTheft(
+            of: [StolenStack(item: Self.ring, count: 1), StolenStack(item: cup, count: 2)],
+            from: CrimeFixture.key(0x7B0), owner: .actor(Self.owner), by: .player
+        )
+
+        #expect(coordinator.alarm.crimes.count == 1)
+        #expect(outcome.gold == 80, "half of the total value")
+        #expect(coordinator.crimeGold(of: Self.hold) == outcome.gold)
+        #expect(coordinator.takeCommands().contains(.incrementStat("Items Stolen", by: 3)))
+
+        coordinator.advanceReports(by: 1)
+        world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(50, 0, 0))]
+        coordinator.advanceReports(by: 1)
+        #expect(world.givenBack == [Self.owner: [Self.ring, cup, cup]])
+        #expect(coordinator.crimeGold(of: Self.hold) == 0)
+    }
+
     @Test func theOwnerWalksUpAndTakesItsItemBack() throws {
         let world = FakeCrimeSessionWorld()
         world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(1000, 0, 0))]

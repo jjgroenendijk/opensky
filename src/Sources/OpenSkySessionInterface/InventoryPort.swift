@@ -98,6 +98,9 @@ public protocol InventoryContainerTradePort: Sendable {
     func takeAll(from container: InventoryHolder) -> ItemActionOutcome
     func transfer(_ request: ContainerTransferRequest) throws -> TradeOutcome
     func menuClosed(on interaction: PlacedInteraction)
+    /// The container menu opened on `holder`. Everything taken until `visitEnded` is one theft.
+    func visitBegan(on holder: InventoryHolder)
+    func visitEnded()
 }
 
 /// The crafting stations: open, craft, temper, and close.

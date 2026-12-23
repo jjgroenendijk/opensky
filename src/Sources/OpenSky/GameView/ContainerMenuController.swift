@@ -117,6 +117,9 @@ final class ContainerMenuController {
         isOpen = true
         // Each opening starts on the container's first tab.
         model = .empty
+        if mode == .container, let container {
+            game.inventory.containerTrade.visitBegan(on: container)
+        }
         refreshModel()
         game.menuMode.inputConsumer = game
         game.menuMode.present(activeIdentifier)
@@ -146,6 +149,7 @@ final class ContainerMenuController {
         movieSubMenuOpen = false
         game.menuMode.dismiss(activeIdentifier)
         movie.stop()
+        game.inventory.containerTrade.visitEnded()
         if let containerInteraction {
             game.inventory.containerTrade.menuClosed(on: containerInteraction)
         }

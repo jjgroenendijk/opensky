@@ -4,7 +4,7 @@
 // when it fails, so item totals are conserved. See docs/skyrim/world/interaction.md.
 
 import Foundation
-public import OpenSkyCrimeInterface
+import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface
 import OpenSkyQuestsInterface
@@ -19,8 +19,12 @@ public final class ContainerSession {
     /// Whoever is doing the searching, which is the player today.
     public let player: InventoryHolder
 
-    /// What this session took as a theft.
-    private(set) var stolenItems: Set<FormID> = []
+    /// Whether taking from the container is a theft, and from whom, tested once when it
+    /// opens (docs/skyrim/crime/bounty.md#what-is-a-theft).
+    let ownership: OwnershipVerdict
+
+    /// What was taken as a theft and not reported yet.
+    private(set) var stolenStacks: [StolenStack] = []
 
     private let runtime: WorldItemRuntime
 
@@ -32,6 +36,13 @@ public final class ContainerSession {
         self.runtime = runtime
         self.container = container
         player = runtime.player
+        // The same question as the prompt's "Steal From".
+        let base: FormID? = if case let .container(base) = container.owner {
+            base
+        } else {
+            nil
+        }
+        ownership = runtime.crime?.verdict(on: container.key, item: base, by: .player) ?? .unowned
     }
 
     // MARK: - Reading
@@ -58,35 +69,33 @@ public final class ContainerSession {
 
     // MARK: - Transfers
 
-    /// Whether taking from this container is theft, and from whom. Not cached, so
-    /// a key handed over while the chest is open changes the answer.
-    var ownership: OwnershipVerdict {
-        runtime.crime?.verdict(on: container.key) ?? .unowned
-    }
-
-    /// Whether taking `item` is theft. A friend's allowance can cover a cheap item.
-    public func ownership(of item: FormID) -> OwnershipVerdict {
-        runtime.crime?.verdict(on: container.key, item: item) ?? .unowned
-    }
-
-    /// Moves `count` of `item` to the player. Taking from an owned container is a theft: the
-    /// copies get its owner as their mark, and the crime is reported. In a container the
-    /// player may use, or a dead body, nothing is a theft, an owned item included.
-    /// Returns the bounty; throws `InventoryError.insufficientCount`, writing nothing.
-    @discardableResult
-    public func take(_ item: FormID, count: Int32 = 1) throws -> Int32 {
-        let verdict = ownership(of: item)
+    /// Moves `count` of `item` to the player. Taking from an owned container is a theft, and
+    /// the copies get its owner as their mark. In a container the player may use, or a dead
+    /// body, nothing is a theft, an owned item included.
+    /// Throws `InventoryError.insufficientCount`, writing nothing.
+    public func take(_ item: FormID, count: Int32 = 1) throws {
+        let isTheft = ownership.isTheft
         try inventory.transfer(
             item, count: count, from: container, to: player,
-            owners: verdict.isTheft
-                ? .stolen(from: verdict.owner.flatMap { runtime.crime?.ownerMark(for: $0) })
+            owners: isTheft
+                ? .stolen(from: ownership.owner.flatMap { runtime.crime?.ownerMark(for: $0) })
                 : .kept
         )
         inventory.countPickUp(of: item, count: count, by: player)
-        guard verdict.isTheft else { return 0 }
-        stolenItems.insert(item)
-        return runtime.crime?.reportTheft(
-            of: item, count: count, from: container.key, owner: verdict.owner
+        if isTheft {
+            stolenStacks.append(StolenStack(item: item, count: count))
+        }
+    }
+
+    /// Reports everything taken so far as one theft. An item that was put back still counts.
+    /// - Returns: the bounty.
+    @discardableResult
+    func reportTheft() -> Int32 {
+        guard !stolenStacks.isEmpty else { return 0 }
+        let stolen = stolenStacks
+        stolenStacks = []
+        return runtime.crime?.reportContainerTheft(
+            of: stolen, from: container.key, owner: ownership.owner, by: .player
         ).gold ?? 0
     }
 
@@ -133,6 +142,7 @@ public final class ContainerSession {
     /// Ends the session. Idempotent, so a caller that closes twice — a menu
     /// dismissed and then torn down — writes once.
     public func close() {
+        reportTheft()
         setOpen(false)
     }
 

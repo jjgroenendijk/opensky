@@ -211,7 +211,9 @@ struct CrimeTheftHookTests {
         #expect(session.ownership.isTheft)
         #expect(harness.reporter.runtime.ledger().isEmpty)
 
-        let bounty = try session.take(InventoryBaselineFixture.lockpick, count: 2)
+        try session.take(InventoryBaselineFixture.lockpick, count: 2)
+        #expect(harness.reporter.runtime.ledger().isEmpty, "reported when the menu closes")
+        let bounty = session.reportTheft()
 
         #expect(bounty == 1) // A lockpick is worth nothing here, and a theft costs at least 1.
         #expect(harness.reporter.runtime.crimeCounts(of: hold).theft == 1)
