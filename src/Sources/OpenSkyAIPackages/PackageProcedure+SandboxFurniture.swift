@@ -84,8 +84,9 @@ nonisolated extension PackageProcedureMachine {
         guard kind == .sandbox, state == .ready else { return [] }
         let candidates = sandboxCandidates(place.isElsewhere ? [] : listed(offers))
         let weights = zip(candidates, candidateWeights(candidates)).map { candidate, weight in
-            sandbox.failedMeals.contains(candidate) ? 0 : weight
+            sandbox.failedMeals.contains(candidate) || isUsedUp(candidate) ? 0 : weight
         }
+        sandbox.unreached = nil
         sandbox.servedSlot = (mealSlot ?? nightSlot)?.start ?? sandbox.servedSlot
         guard let choice = pick(from: candidates, weights: weights) else {
             return wanderFromOutside() ?? beginSandboxActivity(.wandering)
@@ -115,11 +116,40 @@ nonisolated extension PackageProcedureMachine {
             return sandbox.offers.compactMap { old in free.first { $0.isSameEntry(as: old) } }
         }
         sandbox.failedMeals = []
+        sandbox.usedUp = []
         let life = Self.listSeconds
         sandbox.offersSecondsLeft = life.lowerBound
             + (life.upperBound - life.lowerBound) * randomUnit()
         sandbox.offers = free
         return free
+    }
+
+    /// The object of the present activity gets no weight until the list is built again.
+    mutating func useUpPlace() {
+        guard let object = sandbox.seat?.furniture ?? sandbox.marker else { return }
+        sandbox.usedUp.insert(object)
+    }
+
+    /// After a failed walk to a seat or an idle marker the actor picks another activity at once.
+    /// After one to its area it waits, and after any other it wanders where it stands.
+    mutating func handleFailedSandboxWalk() -> [PackageProcedureCommand] {
+        if sandbox.returnsToCentre {
+            state = .blocked(untilHours: nil)
+            return []
+        }
+        guard sandbox.seat != nil || sandbox.marker != nil else {
+            sandbox.walkFailed = true
+            return walksWhileWandering
+                ? standWhileWandering() : beginSandboxActivity(.wandering)
+        }
+        useUpPlace()
+        sandbox.unreached = sandbox.seat?.furniture ?? sandbox.marker
+        return leaveSandboxPlace() + seekActivities()
+    }
+
+    private func isUsedUp(_ candidate: SandboxCandidate) -> Bool {
+        guard let object = candidate.seat?.furniture ?? candidate.marker else { return false }
+        return sandbox.usedUp.contains(object) || sandbox.unreached == object
     }
 
     func sandboxCandidates(_ offers: [SandboxOffer]) -> [SandboxCandidate] {
