@@ -66,12 +66,41 @@ nonisolated public struct NIFMasterParticleSystem: Sendable {
     }
 }
 
+/// `BSTreeNode`: the root of a tree, with the bones the wind moves in its second list.
+/// Rule: docs/skyrim/world/trees.md#bones.
+nonisolated struct NIFTreeNode: Sendable {
+    static let typeName = "BSTreeNode"
+
+    let node: NIFNode
+    let fixedBoneRefs: [Int32]
+    let movingBoneRefs: [Int32]
+
+    init(reader: inout BinaryReader, header: NIFHeader) throws {
+        node = try NIFNode(reader: &reader, header: header)
+        fixedBoneRefs = try reader.readNIFRefs(label: "fixed tree bone")
+        movingBoneRefs = try reader.readNIFRefs(label: "moving tree bone")
+    }
+}
+
+nonisolated extension NIFFile {
+    /// The tree node of a file whose root is one, else nil.
+    func rootTreeNode() throws -> NIFTreeNode? {
+        guard
+            let root = roots.first, root >= 0, Int(root) < blocks.count,
+            blocks[Int(root)].typeName == NIFTreeNode.typeName
+        else { return nil }
+        var reader = BinaryReader(blocks[Int(root)].data)
+        return try NIFTreeNode(reader: &reader, header: header)
+    }
+}
+
 nonisolated extension NIFBlockDecoders {
     enum Nodes {
         static let nodes: [String: Decode] = [
             NIFValueNode.typeName: { try NIFValueNode(reader: &$0, header: $1) },
             NIFRangeNode.blastType: { try NIFRangeNode(reader: &$0, header: $1) },
             NIFRangeNode.damageStageType: { try NIFRangeNode(reader: &$0, header: $1) },
+            NIFTreeNode.typeName: { try NIFTreeNode(reader: &$0, header: $1) },
             NIFMasterParticleSystem
                 .typeName: { try NIFMasterParticleSystem(reader: &$0, header: $1) }
         ]
@@ -153,7 +182,7 @@ nonisolated public struct NIFNode: Sendable {
     /// are absent: drawing every child would stack their alternatives. A billboard
     /// draws at rest unless a node rig turns it to the camera.
     public static let traversedTypes: Set = [
-        "NiNode", "BSFadeNode", "BSLeafAnimNode", "BSTreeNode",
+        "NiNode", "BSFadeNode", "BSLeafAnimNode", NIFTreeNode.typeName,
         "BSOrderedNode", "BSMultiBoundNode", NIFValueNode.typeName,
         NIFRangeNode.blastType, NIFRangeNode.damageStageType, NIFMasterParticleSystem.typeName,
         NIFBillboard.typeName

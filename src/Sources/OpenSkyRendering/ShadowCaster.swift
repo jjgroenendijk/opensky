@@ -9,7 +9,14 @@ struct ShadowCaster {
     let cutout: Cutout
     /// The turning bones of a skinned tree, as the scene pass draws them.
     let bones: TreeBoneUniforms
-    let treeClock: Float
+    let trees: FrameTrees
+
+    /// What every tree of the frame shares.
+    struct FrameTrees {
+        let clock: Float
+        let camera: SIMD3<Float>
+        let detailPerUnit: Float
+    }
 
     /// The holes that the material's alpha test cuts.
     struct Cutout {
@@ -21,7 +28,7 @@ struct ShadowCaster {
 
     func uniforms(lightViewProjection: float4x4) -> ShadowDrawUniforms {
         var frequency = bones.frequency
-        frequency.w = treeClock
+        frequency.w = trees.clock
         return ShadowDrawUniforms(
             lightViewProjection: lightViewProjection,
             modelMatrix: modelMatrix,
@@ -29,7 +36,9 @@ struct ShadowCaster {
             uvScale: cutout.uvScale,
             alphaThreshold: cutout.alphaThreshold,
             treeBoneAmplitude: bones.amplitude,
-            treeBoneFrequency: frequency
+            treeBoneFrequency: frequency,
+            treeBoneShare: bones.share(detailPerUnit: trees.detailPerUnit),
+            cameraPosition: SIMD4(trees.camera, 1)
         )
     }
 }

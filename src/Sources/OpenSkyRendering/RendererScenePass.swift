@@ -148,6 +148,7 @@ extension Renderer {
             ),
             treeBoneAmplitude: bones.amplitude,
             treeBoneFrequency: bones.frequency,
+            treeBoneShare: bones.share(detailPerUnit: treeDetailPerUnit),
             billboardPivot: group.mesh.billboard.map { SIMD4($0.pivot, Float($0.mode) + 1) }
                 ?? .zero,
             billboardRotation: group.mesh.billboard?.rotation.vector ?? SIMD4(0, 0, 0, 1)

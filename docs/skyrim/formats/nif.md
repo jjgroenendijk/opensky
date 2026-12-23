@@ -106,7 +106,7 @@ After the shared fields:
 | uint32 | Effect count | Only before Fallout 4 |
 | int32 x count | Effects | Skipped |
 
-`BSFadeNode`, `BSLeafAnimNode`, `BSTreeNode`, and `BSOrderedNode` use the same layout.
+`BSFadeNode`, `BSLeafAnimNode`, and `BSOrderedNode` use the same layout.
 `BSMultiBoundNode` adds a tail (see [LOD](lod.md)).
 `NiLODNode` picks one child by distance.
 
@@ -118,6 +118,7 @@ node.
 | Block | Appended fields |
 | --- | --- |
 | `BSValueNode` | uint32 value, uint8 flags. An add-on node ([NIF extra data](nif-extra-data.md#add-on-nodes)) |
+| `BSTreeNode` | Two lists of bone nodes, each a uint32 count and int32 x count refs. Only the second list [moves in the wind](../world/trees.md#bones) |
 | `BSBlastNode`, `BSDamageStage` | uint8 minimum, maximum, and current stage (`nif.xml` `BSRangeNode`) |
 | `BSMasterParticleSystem` | uint16 maximum emitter objects, then a Ref list of particle systems |
 | `NiBillboardNode` | uint16 billboard mode. Turns to the camera ([billboard nodes](nif-sequences.md#billboard-nodes)) |

@@ -74,16 +74,16 @@ static float3 skinnedTreePosition(
     float time,
     float3 camera)
 {
-    bool bonesMove = draw.treeBoneAmplitude.w > 0.0;
+    uint moving = treeMovingBones(draw.treeBoneAmplitude, draw.treeBoneShare, model, camera);
     float3 skinned = 0.0;
     for (uint influence = 0; influence < 4; ++influence) {
         float weight = in.boneWeights[influence];
         uint index = in.boneIndices[influence];
         float3 position = (bones[index] * float4(in.position, 1.0)).xyz;
-        if (bonesMove && weight > 0.0) {
+        if (moving > 0 && weight > 0.0) {
             treeBoneChain(
-                index, position, bonePivots, model, draw.treeBoneAmplitude, draw.treeBoneFrequency,
-                time);
+                index, position, bonePivots, moving, model, draw.treeBoneAmplitude,
+                draw.treeBoneFrequency, time);
         }
         skinned += weight * position;
     }

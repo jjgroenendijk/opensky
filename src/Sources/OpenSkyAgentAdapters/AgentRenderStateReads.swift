@@ -220,7 +220,8 @@ struct AgentRenderStateReads {
                 [TreeWindPolicy.boneWind.x, TreeWindPolicy.boneWind.y, TreeWindPolicy.boneWind.z]
                     .map { AgentJSON($0) }
             ),
-            "bonesMove": true
+            "bonesMove": true,
+            "boneDetailPerUnit": .init(session.renderer.treeDetailPerUnit)
         ]
     }
 

@@ -5,7 +5,7 @@ import Foundation
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
-import OpenSkyRendering
+@testable import OpenSkyRendering
 import simd
 import Testing
 
@@ -30,14 +30,27 @@ struct TreeMotionTests {
             leafAmplitude: 4.5, leafFrequency: 1.75,
             boneAmplitude: SIMD3(0.135, 0.18, 0.153), boneFrequency: SIMD3(2, 2, 1.6)
         )
-        let bones = TreeMotion.boneUniforms(tree, skinned: true)
-        #expect(bones.amplitude == SIMD4(0.135, 0.18, 0.153, 1))
+        let bones = TreeMotion.boneUniforms(tree, movingBones: 4)
+        #expect(bones.amplitude == SIMD4(0.135, 0.18, 0.153, 4))
         #expect(bones.frequency == SIMD4(2, 2, 1.6, 0))
-        #expect(TreeMotion.boneUniforms(tree, skinned: false).amplitude == .zero)
+        #expect(bones.share(detailPerUnit: 0.5) == SIMD4(0, 0, 0, 0.5))
+        #expect(TreeMotion.boneUniforms(tree, movingBones: 0) == .still)
+        #expect(TreeMotion.boneUniforms(nil, movingBones: 4) == .still)
+    }
+
+    /// The level of detail is measured to the centre of the tree's world bounds.
+    @Test func aPlacedTreeHoldsItsBoundsCentreInItsOwnFrame() {
+        let place = MatrixMath.translation(SIMD3(1000, 0, 0))
+            * float4x4(diagonal: SIMD4(2, 2, 2, 1))
+        let bounds = ModelBounds(min: SIMD3(900, -100, 0), max: SIMD3(1100, 100, 800))
+        let placed = pine.centred(on: bounds, modelMatrix: place)
+        #expect(simd_distance(placed.boundsCenter, SIMD3(0, 0, 200)) < 1.0e-3)
+        #expect(pine.centred(on: nil, modelMatrix: place) == pine)
+        #expect(pine.centred(on: bounds, modelMatrix: float4x4(diagonal: .zero)) == pine)
     }
 
     @Test func aTreeWithoutBoneAmplitudesKeepsItsBonesStill() {
-        #expect(TreeMotion.boneUniforms(pine, skinned: true).amplitude == .zero)
+        #expect(TreeMotion.boneUniforms(pine, movingBones: 4) == .still)
     }
 
     /// TREE `CNAM` holds 12 floats. The game replaces the stored bone values (the not-finite
