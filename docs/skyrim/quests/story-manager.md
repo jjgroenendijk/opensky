@@ -145,7 +145,7 @@ The game itself sends these events, each from the system named:
 | `CRFT` | Alchemy, enchanting, and smithing, both making and improving |
 | `INFC`, `CURE` | A disease added to or removed from any actor, the player or not. `INFC` only when the actor did not have it and did not resist it ([diseases](../magic/diseases.md)). Data: `R1` the actor, `F1` the disease |
 | `NVPE` | The player gets a shout it did not know, or any actor gets a voice power spell. Data: `R1` the actor, `F1` the shout or voice power |
-| `DEAD` | An actor reacts to a body it detects ([finding a body](../dialogue/random-conversations.md#finding-a-body-dead)) |
+| `DEAD` | An actor reacts to a body it detects ([finding a body](../dialogue/watching-and-bodies.md#finding-a-body-dead)) |
 | `SKIL`, `LEVL` | A skill level, and a player level |
 | `CHRR` | A relationship rank change, by a script or by the game |
 | `PFIN` | The player pays a fine, before the gold is taken and the bounty cleared. Data: `R1` the player, `R2` the guard in the conversation, `F1` the crime faction, `V1` the bounty |

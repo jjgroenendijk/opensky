@@ -79,7 +79,7 @@ The game tests the flags when something happens to the actor, not on every updat
 
 When an actor joins a scene, the game tests only one of its states. It takes the first that
 holds: in combat, in a conversation with the player, watching a fight
-([watching a fight](random-conversations.md#watching-a-fight)).
+([watching a fight](watching-and-bodies.md#watching-a-fight)).
 
 ```mermaid
 stateDiagram-v2

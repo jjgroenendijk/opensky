@@ -130,8 +130,11 @@ when one of these happens:
 So an arrest line without the goodbye flag still leaves no menu open in the jail cell: the move
 to the cell ends the conversation. The game does not end a conversation because the player walks
 away from the speaker. The player ends it with the cancel key; the speaker may then say a parting
-line ([when the menu closes](../dialogue/mode.md#when-the-menu-closes)). Opening the barter, gift,
-container, or journal menu from the conversation does not end it.
+line ([when the menu closes](../dialogue/mode.md#when-the-menu-closes)). During the first greeting
+the cancel key does not end it. It skips the line, like the accept key.
+
+Opening the barter, gift, container, training, or journal menu from the conversation does not end
+it ([another menu](../dialogue/mode.md#another-menu-over-the-conversation)).
 
 ```mermaid
 flowchart LR

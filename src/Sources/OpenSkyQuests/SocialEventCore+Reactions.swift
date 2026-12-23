@@ -1,5 +1,5 @@
 // Reactions to what an actor detects: a dead body (`DEAD`, a walk to it, and a
-// `NoticeCorpse` line). docs/skyrim/dialogue/random-conversations.md#finding-a-body-dead.
+// `NoticeCorpse` line). docs/skyrim/dialogue/watching-and-bodies.md#finding-a-body-dead.
 
 import Foundation
 import OpenSkyFormatsCore

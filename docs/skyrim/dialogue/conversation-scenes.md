@@ -56,6 +56,9 @@ The game checks the pair only while the gap is 0. In an update this comes before
      greeting. Indoors its height differs by less than 90 units from its partner's.
    - The second actor is not in combat and not asleep. It needs no loaded body, only AI process
      data, which an unloaded persistent actor also has.
+   - The first actor's [countdown](mode.md#the-countdown) with the player is at 0 or below. The
+     countdown of the second actor is not tested. So a scene can start while its second actor stands
+     after a conversation with the player, and it ends that stand.
    - Neither is dead, paralysed, knocked down, or unconscious. Neither talks with the player. Both
      packages allow conversation (flag 0x02).
 4. When the check fails, the scene stops. A conversation scene stops its quest when it ends

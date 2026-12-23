@@ -33,4 +33,7 @@ has no delay: the reaction starts at once. Every other bump is small.
 3. It walks to a point the step distance away from the player.
 4. After the hold time, its package starts again.
 
+An NPC that stands after a [conversation with the player](../dialogue/mode.md#when-the-menu-closes)
+can be bumped too. The reaction takes the place of the stand, and the stand does not come back.
+
 An NPC that is already reacting does not start a second reaction.

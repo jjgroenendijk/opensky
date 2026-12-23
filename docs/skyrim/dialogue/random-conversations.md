@@ -1,17 +1,18 @@
 ---
 type: Game Behaviour
 title: Random conversations and NPC social events
-description: How NPCs decide to talk to each other, greet each other, watch a fight, and find bodies, which sends the ADIA, AHEL, and DEAD story events, and how the pair walks together.
+description: How NPCs decide to talk to each other, and greet each other, which sends the ADIA and AHEL story events, and how the pair walks together.
 tags: [engine, ai, dialogue, story-manager]
 ---
 
 # Random conversations and NPC social events
 
-NPCs in the game talk to each other, say hello in passing, watch a fight, and react to a dead
-body. Talking, hellos, and bodies each send a [story-manager](../quests/story-manager.md) event,
-and vanilla quests start from them: `ADIA` (actor dialogue), `AHEL` (actor hello), and `DEAD`
-(dead body). The quest then plays the conversation as a [scene](scenes.md) or a line.
-The game itself says nothing between two NPCs: with no quest to answer `ADIA`, no line plays.
+NPCs in the game talk to each other, say hello in passing, and react to [a fight or a dead
+body](watching-and-bodies.md). Talking, hellos, and bodies each send a
+[story-manager](../quests/story-manager.md) event, and vanilla quests start from them: `ADIA`
+(actor dialogue), `AHEL` (actor hello), and `DEAD` (dead body). The quest then plays the
+conversation as a [scene](scenes.md) or a line. The game itself says nothing between two NPCs: with
+no quest to answer `ADIA`, no line plays.
 
 Sources: the Creation Kit pages "Scene" (section "Controlling Random Conversations"),
 "Actor Dialogue Event", "Actor Hello Event", and "Package" (the interrupt flags).
@@ -66,7 +67,7 @@ The game also has values that are not in `Skyrim.esm`:
 | 384 units | Added to the partner's radius for the walk's target place |
 | 500 units | The scene's trigger distance when the speaker sees the partner, or both sit or sleep |
 | 400 units | How far an actor reacts to a body |
-| 20 s | How long a checked body waits before another actor reacts to it |
+| 20 s | The timer of a body that an actor reacted to ([finding a body](watching-and-bodies.md#finding-a-body-dead)) |
 | 2000 units | A watcher of a fight stops watching at this distance from the fight's centre |
 | 100 units | How close the finder of a body walks to it |
 | 20 s | Shortest time between two comments of one watcher |
@@ -95,6 +96,9 @@ The social timer is rolled between the two timer settings when the actor enters 
 again when its `ADIA` event has an answer, with or without a quest. A check that finds no partner
 does not roll it. So the actor checks again every frame until it finds one. The timer counts down
 only while the actor is not in a scene.
+
+The order is the order in which the actors entered the High level. When one leaves, the last actor of
+the list takes its place. The distance is not compared.
 
 A valid partner:
 
@@ -138,8 +142,10 @@ When the answering quest's [scene](conversation-scenes.md) is about to begin, th
 game checks both actors again by the partner rules above. A failed check stops the scene. A
 partner that is in another dialogue makes the game try again after 1 s.
 
-A conversation that no scene uses ends in the update in which its walk would start. No timer runs
-for this.
+A conversation that no scene uses has no end of its own, and no walk starts. Both actors stay marked
+as in a conversation and keep their packages, so the player sees nothing. Until the mark clears they
+join no other random conversation. It clears when the actor leaves the High level, when a scene takes
+or frees it, or when a conversation package ends.
 
 ## Walking together
 
@@ -159,7 +165,8 @@ sees the partner or both sit or sleep, plus 20 when their heights differ by more
 - A scene line starts at once, and the speaker turns while it talks
   ([facing the listener](scenes.md#facing-the-listener)).
 - A speaker that enters combat on the way gives up the walk.
-- The speaker walks. It runs only when the actor always runs. The walk has no time limit: the
+- The walk sets no speed at the High level. The speaker keeps the speed of its last package, so it
+  mostly walks. The walk has no time limit: the
   speaker paths again when its goal is more than 100 units from the partner. A speaker that cannot
   move has no fallback, and no other conversation scene starts while it waits.
 
@@ -239,151 +246,11 @@ The head-tracking target is chosen by the rules on the
 `AHEL` fires only when the new target differs from the old one, so an NPC greets another NPC in
 passing only while the player is not a valid target.
 
-## Watching a fight
-
-Watching a fight is a reaction to detection. An actor starts to watch when it detects a fighter
-and:
-
-- the fighter is not the player, is alive, is in combat, and is not fighting the watcher;
-- the watcher is not in combat, has no combat target, is not fleeing, and is not already
-  watching;
-- the watcher stands, sits, or sleeps, and runs a package with flag 0x04.
-
-The watcher gets a [spectator override package](#override-packages) when it has one, otherwise a
-Spectator package, unless it already runs a Guard-type package.
-
-A watcher in a scene gets the Spectator package too, and the scene is told. The scene's "observing
-combat" flags decide whether it pauses or ends ([scenes](scenes.md#actor-behaviour-flags)). The
-player sees the actor leave its part, stand up, and look at the fight. Afterwards a normal scene
-goes on, but a conversation scene that was paused does not. When the watcher gets its own spectator
-override package, the scene is not told.
-
-A watcher is not free for a random conversation, because its new package has no flag 0x02.
-
-The Spectator package and the package of a body finder are built by the game. They are not forms in
-the data.
-
-### What a watcher does
-
-The Spectator package has one step and never walks toward the fight. When it starts, the
-watcher stands up from furniture if needed and ends any dialogue it is in.
-
-The watcher keeps a list of threats: each attacker and its target. An entry is refreshed every
-2 s while the watcher detects the attacker, and an entry not refreshed for
-`fAISpectatorRememberThreatTimer` seconds (5 s in `Skyrim.esm`) is dropped.
-
-The fight area is a box around every known attacker and target position. Each position is
-widened by a threat distance: 512 units for melee and explosions, 256 for ranged attacks and
-mines. The fight radius is the distance from the box's centre to the farthest participant, plus
-that participant's threat distance.
-
-```mermaid
-flowchart TD
-    A[Each AI update] --> B{"Threat list empty,<br/>or 2000 units or more<br/>from the fight centre?"}
-    B -- yes --> C[Watching ends]
-    B -- no --> D[Head-track the first threat's attacker]
-    D --> E{"Comment timer at 0<br/>and not talking?"}
-    E -- yes --> F["Roll the comment chance;<br/>on success say ObserveCombat,<br/>timer to 20 s"]
-    E -- no --> G
-    F --> G{"1.5 s since the last step<br/>and not moving?"}
-    G -- yes --> H{"Inside the fight radius?"}
-    H -- yes --> I["Sheathe the weapon, back off to<br/>the radius plus 128 units,<br/>end facing the centre"]
-    H -- no --> J[Stay where it is]
-```
-
-The comment chance is `fAISocialchanceForConversation`, 10 percent in `Skyrim.esm`, indoors too.
-The comment timer starts at 0, so the first comment can come as soon as watching starts. It
-counts down only on updates that have a valid attacker. Watchers near the player update every
-frame, so once the timer is over, a comment comes within a few frames.
-
-### When watching ends
-
-The watcher ends its dialogue, drops the Spectator package, and picks a new package in the normal
-way: from its scene, then an alias, then its own list. There is no wait before it can watch again.
-At the next detection of a fighter that passes the conditions, it watches again at once.
-
-### Override packages
-
-An actor base can name two lists of packages: one for watching a fight, and one for finding a body.
-The first package in the list whose conditions pass is used. When none passes, the actor gets the
-game's own package.
-
-An override package can point at two references that the game fills in once, at the start. The
-target has kind 5 and the location has kind 10, "reference of the interrupt". Index 0 is the
-fighter, and index 1 is the body.
-
-The override becomes the actor's normal current package:
-
-- **Without "Must Complete"**, the next package evaluation replaces it, because the normal pick does
-  not contain it. That comes after 15 s at the latest, at a new game hour, or when something asks
-  for it.
-- **With "Must Complete"**, it stays until its steps are done. The evaluation after that replaces
-  it.
-
-The [threat list and the 2000 units](#what-a-watcher-does) belong to the Spectator package, so they
-do not stop an override. An override for a body does not start the body's 20 s timer, so other
-actors can react to the same body.
-
-In vanilla only `dunFellglow_LvlVampirePrisoner` and `dunFellglow_LvlVampirePrisoner02` have a
-spectator override. It is `dunFellglow_PrisonersIgnoreCombat`, without "Must Complete". No actor
-has an override for a body.
-
-## Finding a body (`DEAD`)
-
-Finding a body is also a reaction to detection. It needs:
-
-- a dead body within 400 units that no actor has reacted to in the last 20 s;
-- a finder whose package has flag 0x08;
-- a finder that has not reacted to this body before;
-- a finder that was in no fight group at the moment of the death. An actor that was in one never
-  reacts to that body.
-
-Then:
-
-1. `DEAD` fires with `R1` the finder, `R2` the body, and the finder's location.
-2. The finder ends any dialogue it is in.
-3. The finder gets its dead-body [override package](#override-packages) when it has one, otherwise a
-   ReactToDead package aimed at the body, with "Must Complete" on and its place near the body
-   within 100 units.
-4. The body's timer starts at 20 s, so no other actor reacts to it until the timer ends. An override
-   package does not start it.
-
-ReactToDead has three steps:
-
-1. The finder walks to within 100 units of the body.
-2. Within 400 units of the body, the finder says a `NoticeCorpse` line once, and waits while it
-   speaks. The body's killer says nothing. Farther than 400 units, the finder skips the line. The
-   step ends at once while the player waits or sleeps.
-3. The finder stops any idle with the `ActionIdleStop` action, the package ends, and the finder
-   picks a new package.
-
-The finder does not stay at the body: there is no stay timer and no idle there.
-
-### A body that cannot be reached
-
-A loaded finder never gives up by itself. At each AI update, when it stands outside the 100 units
-and has no path, it asks for a new one:
-
-- With no path at all it stands where it is, and asks again.
-- With a path that covers only a part of the way, it walks to the nearest point it can reach, stands
-  there, and asks again.
-
-There is no time limit, no limit on tries, and no jump to the body. The finder says no line, because
-the line comes after the walk. Its package ends only when:
-
-- it comes within 100 units, and then the package goes on as usual;
-- the body is deleted;
-- combat, a dialogue, an alarm, or another event removes the packages that the game made;
-- the finder dies or unloads.
-
-A normal package pick does not replace it. The body's 20 s timer runs on, so another actor may react
-to the same body. Below the High level, the walk follows the rules of [that
-level](../ai/ai-process-levels.md).
-
 ## What a save keeps
 
 For each high-process actor, the save keeps the idle chatter timer, the time of the last
-conversation step, the recent-partner timer, the social timer, the waiting request, the greeting
-timers, the partner, and whether it is in a conversation
-([actor process data](../formats/ess-actor-process.md#high-block)). The recent-partner list itself
-is not saved. Each body keeps its 20 s timer.
+conversation step, the recent-partner timer, the social timer, the waiting request, the
+conversation countdown, the 5 s greeting timer, the partner, and whether it is in a conversation
+([actor process data](../formats/ess-actor-process.md#high-block)). The recent-partner list and the
+2.5 s greeting wait are not saved ([what a load does](speech-timers.md#what-a-load-does)). Each body
+keeps its 20 s timer.

@@ -68,10 +68,13 @@ reference from the run-on type:
 
 The swap flag swaps the two when both exist. A function whose parameter 1 is a reference uses the
 other reference when that parameter is null. Parameter 2 never does. The rule is off when the
-condition has the use-aliases or the use-pack-data flag. A function that needs a reference and finds
+condition has the use-aliases or the use-pack-data flag. With the use-aliases flag, an empty alias
+makes the parameter "no reference", which does not make the condition false by itself. This needs a
+quest in the evaluation. Without one the alias number stays, and only number 0 means "no reference".
+A function that needs a reference and finds
 none makes the condition false, for every operator.
 
 Example: `GetTargetHeight` with a null parameter, run on the subject of an attack idle, measures
 the attack's target. `GetDistance`, `GetLineOfSight`, `GetInSameCell`, `GetHeadingAngle`,
-`GetRelativeAngle`, `GetWithinDistance`, `ShouldAttackKill`, and `IsHostileToActor` follow the
-same rule.
+`GetRelativeAngle`, `GetWithinDistance`, `ShouldAttackKill`, `IsHostileToActor`,
+`GetVATSRightTargetVisible`, and `GetVATSLeftTargetVisible` follow the same rule.

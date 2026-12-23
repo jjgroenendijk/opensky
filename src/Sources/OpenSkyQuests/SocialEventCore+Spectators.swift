@@ -1,5 +1,5 @@
 // Watching a fight: the threat list, the fight area, the comments, and the back-off.
-// docs/skyrim/dialogue/random-conversations.md#what-a-watcher-does.
+// docs/skyrim/dialogue/watching-and-bodies.md#what-a-watcher-does.
 
 import Foundation
 import OpenSkyFormatsCore
