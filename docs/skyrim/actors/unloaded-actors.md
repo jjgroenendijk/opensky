@@ -205,19 +205,29 @@ An actor whose step is a [sandbox](../ai/sandbox.md) is placed by its place and 
 - outside its place, or with an idle marker as its activity, it stays where it is and is only put on
   the navmesh.
 
-For an activity with a seat or a bed the point is not certain: it may be at that furniture. The rise
+An activity with a seat or a bed, or no activity, gives a random point too, not the furniture. The rise
 does not force a new activity. Only an actor with no activity, or with one that has no object, such
 as wandering, gets a pick here. That happens only while a menu pauses the game, most likely the
 loading screen too, and the normal limit on searches in a frame does not count.
 
-Afterwards the [instant entry](../world/furniture-instant-entry.md) can seat the actor.
+When the actor's 3D is ready, the [instant entry](../world/furniture-instant-entry.md) can seat it
+in the furniture of its activity. So the player often sees it seated at once. It is not seated when
+the instant entry does not run or refuses.
+
+A plain Sit step names the furniture itself and has no area. So on the rise the actor is only put on
+the navmesh, and not moved to the furniture.
 
 No new walk starts from the package's start point. An actor moved through a load door into a
 cell that was not loaded has no valid place, so it takes that branch when the cell loads.
 
-An actor that flies, is dead, or is knocked down is not placed. For an actor that sat or slept this
-is not certain: it may stay where it is, or lose its old seat first and then be placed. When the
-point found lies in an unloaded cell, the actor keeps its old place.
+An actor that flies, is dead, or is knocked down is not placed. When the point found lies in an
+unloaded cell, the actor keeps its old place. For an actor that sat or slept, the level before the
+rise decides:
+
+| Before the rise | What happens |
+| --- | --- |
+| Middle-high, seated or in bed | It stays where it is and keeps its seat. An actor in any sit state is not placed, also when it has no valid place |
+| Middle-low or Low | It [lost its seat](../ai/ai-process-levels.md#choosing-the-level) on the way down, so it is placed like any other actor |
 
 The random point needs a location that spreads its actors: a Travel with a radius over 200 units, an
 "in cell" location, or any location of a Sandbox or a step that locks doors. The radius is capped at
@@ -232,9 +242,9 @@ searches the navmesh outward from the point, up to 512 units, and takes the firs
 fits. With none, the actor does not move.
 
 The actor takes the heading of the location when it has one. The old path is dropped, and the
-package goes on at the same step. A Travel ends when the actor is now inside its place. Whether it
-ends at once, or only when a short new path completes, is not certain. An actor outside its place
-gets a new full path from there.
+package goes on at the same step. The placement does not end a Travel, also when the
+actor is now inside its place. The actor asks for a new full path from there, and the step ends when
+that path completes ([Travel arrival](../ai/package-schedules.md#travel-arrival)).
 
 While loaded, an actor more than 2048 units from the player, or 4096 when it is in view, moves by
 snapping along the navmesh instead of by physics.
@@ -245,8 +255,9 @@ At a new game, every actor other than the player goes into a placement queue. Fo
 living actor in it, the game picks the first package whose conditions pass at the current hour, and
 places the actor at that package's location: the target reference, the cell, or the procedure's
 location. The actor is put into that cell and worldspace. In a location that spreads its actors
-([arriving](#arriving-in-the-loaded-area)), such as one with a radius over 200 units (a game
-setting), a random point is chosen. A script that moves an actor to its package location does the
+([arriving](#arriving-in-the-loaded-area)), such as one with a radius over 200 units, a random
+point is chosen. The 200 is a game setting with its default in the program; no installed plugin sets
+it. What fills the queue is not known. A script that moves an actor to its package location does the
 same:
 
 1. A distance is drawn evenly between half the radius and the radius.
@@ -263,16 +274,27 @@ Actors that sit, sleep, are disabled, or are dead are not placed.
 So a new game started in Riverwood at midday shows the blacksmith at his forge at once, not in his
 house.
 
-An actor enabled from an initially disabled state is also placed at its package location. Which
-packages do this is not certain. It may be only those with the Must Complete flag, at the exact
-location, by the same rule as in a [time skip](#time-skips). It may also be others, with a random
-point in the place.
+A step that names furniture, such as a plain Sit, puts the actor at that furniture.
 
 For a sandbox this start placement does nothing when the actor is in any sit state. An actor with no
 activity first gets a pick, with a new list and without the normal limit on searches in a frame. An
 activity at an idle marker puts the actor on that marker. Any other activity puts it at a random
-navmesh point in the place, with the radius capped at 5,000. For an activity with a seat or a bed
-this is not certain here either: the point may be at the furniture.
+navmesh point in the place, with the radius capped at 5,000, also when the activity has a seat or a
+bed.
+
+An actor enabled from an initially disabled state does not get the start placement. Instead:
+
+1. It gets fresh AI data at the Low level.
+2. The game collects its packages with the Must Complete flag whose conditions pass now. A [time
+   skip](#time-skips) counts only the days since the last update, but this actor has no last update.
+   So most likely all its Must Complete packages count.
+3. Each one puts the actor at the exact centre of its place, with no random point and no navmesh
+   search. They are done in turn, so the last one wins. The order follows the schedule: month, day,
+   weekday, and most likely then hour.
+4. The actor picks its package as usual. A package without the flag does not place it.
+
+Such an actor can most likely still get a random point later: when it rises to High and then stands
+inside a place that spreads its actors, the rule of [arriving](#arriving-in-the-loaded-area) holds.
 
 A save stores each actor's place and its last update hour. Loading it keeps both, and does not pick
 places again by the hour.

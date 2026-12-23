@@ -44,9 +44,12 @@ is built again. An actor found on a list that no longer matches its level is mov
 
 A change of level keeps the running package. The step goes on in its other version, with its counts
 and timers. On the rise to High the game makes a pick, and when the same package wins, nothing
-changes. Three things are lost:
+changes. These things are lost:
 
-- a clip of sitting down or getting up that runs: the sit state becomes 0;
+- a clip of sitting down or getting up that runs: the sit state becomes 0. A finished seat or bed is
+  kept on a drop to Middle-high;
+- any seat or bed, on a drop to Middle-low or Low. The sit state becomes 0 and the furniture is given
+  up. No step seats an actor at these levels;
 - the activity of a sandbox, when the actor is outside its place;
 - a package that the game made itself, such as a warning after a crime. It ends when the level
   drops.
