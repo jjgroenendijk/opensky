@@ -102,7 +102,8 @@ gold, but its crimes are still counted.
 
 A value that the field is too short to hold is 0.
 
-These values are where crime gold comes from. Only a faction with the flag "crime gold: use defaults"
+These values are where crime gold comes from. Only a faction with the flag "crime gold: use
+defaults"
 (`0x1000`) gets the [default prices](../crime/bounty.md#the-crimes) in place of its own.
 
 Example, `CrimeFactionWhiterun`: murder 1000, assault 40, trespass 5, pickpocket 25, steal
@@ -158,6 +159,11 @@ See [actors](actors.md).
 
 `SNAM` gives the factions an actor starts in. Scripts and quests then add, remove, and
 promote.
+
+A faction also keeps four marks about the player: expelled, murderer of a member, enemy, and
+attacker of a member. The enemy mark ends 24 game hours after it was set, except in some factions. A
+save keeps all four. What sets each mark is on the [condition
+functions](../scripting/condition-functions.md#factions-and-crime) page.
 
 ## Vanilla counts
 

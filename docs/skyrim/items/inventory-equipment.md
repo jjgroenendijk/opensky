@@ -19,8 +19,10 @@ locked on, then puts on the items of its current outfit. Then it picks armour, t
 Each outfit piece carries a mark of its outfit. The outfit is given again only as a whole, and only
 when the NPC holds no piece with that mark:
 
-- One piece of several is taken: nothing new is given. The next run puts on the pieces that are left.
-- All marked pieces are gone: the next run gives a living NPC the whole outfit again. Leveled entries
+- One piece of several is taken: nothing new is given. The next run puts on the pieces that are
+  left.
+- All marked pieces are gone: the next run gives a living NPC the whole outfit again. Leveled
+  entries
   are rolled again at the actor's level.
 - A dead NPC whose inventory has changed gets nothing. Any removal counts as a change.
 
@@ -95,7 +97,8 @@ pick.
 | Looting or pickpocketing | Does not run. Only the model is refreshed, so the slot looks empty |
 
 After a `RemoveItem`, an NPC at the High or Middle-high
-[AI process level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an NPC
+[AI process level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an
+NPC
 at another level runs it at once.
 
 The routine has no timer, and the start of combat does not run it. So an NPC that is not a teammate
@@ -147,4 +150,5 @@ The player is over-encumbered when the carried weight is above the `CarryWeight`
 Carry Weight](https://en.uesp.net/wiki/Skyrim:Carry_Weight)). Worn armour counts at its perk weight
 ([perk entry points](../progression/perk-entry-points.md#armour-weight)). An over-encumbered player
 can only walk: run and sprint fall back to walking. The HUD shows `sOverEncumbered` once, when the
-state starts. Fast travel is refused too ([world map](../ui/world-map.md)).
+state starts. Fast travel is refused too ([world map](../ui/world-map.md)). A player who rides is
+never over-encumbered, and an NPC never is.
