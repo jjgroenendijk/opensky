@@ -144,11 +144,16 @@ This is the cheap version at each update:
 
 A sandbox below High brings the actor to the centre in one of three ways:
 
-- it is put there at once, when it has no navmesh, does not fly, and is not in an interior.
-  Swimming and riding may prevent this too, but that is not certain;
-- it is put there at once, when it is in the centre's cell and that cell is not loaded. Whether a
-  cell that is loaded but not attached counts too is not certain;
+- it is put there at once, when it has no navmesh and [the other
+  conditions](npc-door-travel.md#the-route-and-the-door) of the straight move hold. This is tested
+  first, and the cell may be loaded;
+- it is put there at once, when it is in the centre's cell and that cell is not loaded. A cell that
+  is loaded but not attached counts as loaded, so there the actor walks. When the centre has moved on
+  along its chain, the actor is put at the new centre reference;
 - else it walks a path that ends within the larger of the radius and 35 units.
+
+The second way never happens at Middle-high, because that level needs a loaded cell. At Middle-low it
+happens only when the actor's own cell is not loaded.
 
 Wait and Patrol count the real seconds since the actor's last update: the game hours passed, plus 24
 when that is below 0, × 3600 / `TimeScale`. A Patrol takes the time left over into its next markers

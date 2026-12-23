@@ -99,13 +99,14 @@ actor, and a door the actor may not pass is left out of the route.
 
 With no route, the actor stays where it is and asks again on its next update, with no wait and no
 limit. An actor with no navmesh at its place is put straight on the exact goal by a Travel or a
-Sandbox, but only outdoors or in no cell, and only when it does not swim or fly. Whether riding also
-prevents this is not certain. Indoors it only asks for a path.
+Sandbox, but only outdoors or in no cell, and not while it flies or rides a flying mount ([all
+conditions](../ai/npc-door-travel.md#the-route-and-the-door)). Swimming does not prevent it. Indoors
+the actor only asks for a path.
 
 Travel walks also inside one unloaded cell. A Sandbox outside its area, in the same unloaded cell as
 the centre, is put on the centre at once, or on its chosen furniture. In practice that is most
-likely an interior. Whether a cell that is in memory but not attached counts here too is not
-certain. In every other case the Sandbox walks, and stops within the larger of its radius and 35.
+likely an interior. A cell that is in memory but not attached does not count. In every other case the
+Sandbox walks, and stops within the larger of its radius and 35.
 
 ### The speed
 
