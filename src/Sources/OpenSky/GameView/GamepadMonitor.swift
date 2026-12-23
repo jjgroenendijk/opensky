@@ -37,6 +37,8 @@ final class GamepadMonitor {
     var onMenuZoom: ((Float) -> Void)?
     /// The right stick while a menu is open, for the race menu's head and the map camera.
     var onMenuLookAxis: ((SIMD2<Float>) -> Void)?
+    /// The left stick and the view's aspect ratio; true when it moves a menu's cursor.
+    var onMenuCursorAxis: ((SIMD2<Float>, Float) -> Bool)?
     /// The last gameplay user event a gamepad pressed, such as `Jump`, for `state menu`.
     private(set) var lastUserEvent: String?
 
@@ -62,6 +64,9 @@ final class GamepadMonitor {
             return
         }
         if menuMode.isMenuMode {
+            if onMenuCursorAxis?(snapshot.leftStick, renderer.drawableAspectRatio) == true {
+                snapshot.leftStick = .zero
+            }
             pollMenu(snapshot, menuMode: menuMode)
         } else {
             pollWorld(snapshot, dt: dt)

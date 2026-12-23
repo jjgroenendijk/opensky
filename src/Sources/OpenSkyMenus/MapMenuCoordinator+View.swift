@@ -30,6 +30,19 @@ extension MapMenuCoordinator {
         viewInput.stick = GamepadGameplayInput.look(stick)
     }
 
+    /// The left stick, as the gamepad reads it. True when it moves the world map's cursor.
+    public func pushCursor(_ stick: SIMD2<Float>, aspectRatio: Float) -> Bool {
+        guard mode == .world, !isCovered else { return false }
+        viewInput.pushCursor(GamepadGameplayInput.filtered(stick), aspectRatio: aspectRatio)
+        return true
+    }
+
+    /// The cursor's new place, -1 to 1 from the middle with y up, when the left stick moved it
+    /// in the last frame.
+    public var steeredCursor: SIMD2<Float>? {
+        viewInput.steeredCursor
+    }
+
     /// Turns the world map by degrees, inside the soft limits.
     public func turn(yaw: Float, pitch: Float) {
         guard var camera else { return }
@@ -62,12 +75,16 @@ extension MapMenuCoordinator {
             return
         }
         guard var camera, let world else { return }
+        let cursor = viewInput.cursor
         viewInput.apply(to: &camera, frameTime: frameTime, look: world.mapLook)
         if let land = world.mapLandHeight(at: SIMD2(camera.eye.x, camera.eye.y)) {
             camera.follow(land: land, frameTime: frameTime)
         }
         if camera != self.camera {
             show(camera)
+        }
+        if viewInput.cursor != cursor {
+            refreshSelection()
         }
     }
 

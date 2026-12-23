@@ -72,6 +72,19 @@ struct MapMenuViewTests {
         #expect((menu.camera?.yaw ?? 0) > 0.5)
     }
 
+    @Test func theLeftStickMovesTheCursorOfTheWorldMapOnly() {
+        let menu = openMap()
+        #expect(menu.pushCursor(SIMD2(1, 0), aspectRatio: 1.6) == true)
+        menu.advanceView(now: 10.1)
+        #expect(abs((menu.steeredCursor?.x ?? 0) - 0.10417) < 1e-3)
+        #expect(menu.pushCursor(SIMD2(0.2, 0), aspectRatio: 1.6) == true, "in the dead zone")
+        menu.advanceView(now: 10.2)
+        #expect(menu.steeredCursor == nil)
+        menu.toggleMode()
+        #expect(menu.mode == .local)
+        #expect(menu.pushCursor(SIMD2(1, 0), aspectRatio: 1.6) == false)
+    }
+
     @Test func aBoxOverTheMapStopsItsInputs() {
         let menu = openMap()
         menu.route(.move(.right))
@@ -156,7 +169,8 @@ struct MapMenuViewTests {
         let screen = MapMenuMovieScreen(map: menu)
         let edge = MenuPointerEvent(.moved, location: SIMD2(0, 300), viewSize: SIMD2(800, 600))
         screen.route(edge)
-        #expect(menu.viewInput.cursor.x == -1)
+        let safeZone: Float = 15 / 640
+        #expect(abs(menu.viewInput.cursor.x + 1 - safeZone) < 1e-5, "it stops at the safe zone")
         menu.close()
         menu.viewInput = WorldMapInput()
         screen.route(edge)

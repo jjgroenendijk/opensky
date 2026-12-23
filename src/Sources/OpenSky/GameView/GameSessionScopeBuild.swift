@@ -373,6 +373,13 @@ extension GameSessionScopeBuild {
             scope?.raceMenu.lookStick(stick)
             scope?.mapMenu.steer(stick)
         }
+        monitor.onMenuCursorAxis = { [weak scope] stick, aspectRatio in
+            guard let map = scope?.mapMenu else { return false }
+            if let place = map.steeredCursor {
+                (scope?.hostView as? GameMetalView)?.placeCursor(place)
+            }
+            return map.pushCursor(stick, aspectRatio: aspectRatio)
+        }
     }
 }
 
