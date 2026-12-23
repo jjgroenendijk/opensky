@@ -27,6 +27,16 @@ that argument a locked Activate does nothing and shows nothing. A locked move, a
 menu, look, or camera input never shows the message. The locked state is saved, and a new game
 clears it.
 
+The three arguments of `Game.SetInChargen` are three separate flags. All three are off in a new
+game, and a save keeps them.
+
+- The first turns off saving, and the second turns off waiting.
+- The third does three things. A locked Activate shows the message above. Actors in a scene stay on
+  their script look target, with no look away after 3 seconds. The "item added" messages that
+  scripts cause for the player are hidden.
+- All 33 vanilla calls pass three values. The third is true in the ride-in of the carriage script,
+  in `MQ101`, and in one scene of `MGRAppBrelyna01`.
+
 The Activate lock stops the player's use key before the game looks for a target, for every kind of
 object: doors, load doors, actors, furniture, containers, and items, and the hold that grabs an
 object. No object type, door type, or flag is exempt. While Activate is locked, the crosshair finds
@@ -90,9 +100,9 @@ These read it:
 The actor's own detection, combat, and the sneak eye during combat do not read it.
 
 The test only answers "does anybody notice the player?". When the answer is yes, the game picks a
-victim and asks each nearby actor for its own detection. So a flagged actor is a witness when somebody
-else notices the player too, and it can be the victim. When the thing has one owner, a unique person,
-the game asks that person directly, flag or not.
+victim and asks each nearby actor for its own detection. So a flagged actor is a witness when
+somebody else notices the player too, and it can be the victim. When the thing has one owner, a
+unique person, the game asks that person directly, flag or not.
 
 Example: the only person in a shop has the flag, and a faction owns the shop. The sneak eye stays
 closed and a stolen plate has no witness, but the person still sees the player and can still attack.
