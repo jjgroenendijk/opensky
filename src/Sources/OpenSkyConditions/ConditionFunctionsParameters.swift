@@ -40,6 +40,15 @@ nonisolated extension ConditionFunctions {
             || !call.condition.flags.isDisjoint(with: [.useAliases, .usePackData])
     }
 
+    /// Whether parameter 1, which gave no reference, stands for "no reference": a null one, and
+    /// under `useAliases` an empty alias. Without a quest the alias number stays, so only 0 does.
+    /// See docs/skyrim/scripting/conditions.md#the-other-reference.
+    static func meansNoReference(_ call: ConditionCall) -> Bool {
+        guard namesReference(call) else { return true }
+        return call.condition.flags.contains(.useAliases)
+            && (call.context.aliasQuest != nil || call.parameter1?.rawValue == 0)
+    }
+
     /// Parameter 1 as `parameterKey` reads it, or the other reference when it is null.
     /// See docs/skyrim/scripting/conditions.md#the-other-reference.
     public static func referenceParameterKey(_ call: ConditionCall) -> ReferenceKey? {

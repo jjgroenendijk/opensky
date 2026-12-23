@@ -77,8 +77,10 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
                 if let target = ConditionFunctions.referenceParameterKey(call) {
                     return links.map { ConditionFunctions.isTrue($0.contains(target)) }
                 }
-                guard !ConditionFunctions.namesReference(call)
-                else { return .failure(.unresolvedParameter(650)) }
+                guard ConditionFunctions.meansNoReference(call) else {
+                    return call.condition.flags.contains(.useAliases)
+                        ? links.map { _ in 0 } : .failure(.unresolvedParameter(650))
+                }
                 return links.map { ConditionFunctions.isTrue($0.isEmpty) }
             })
         }
