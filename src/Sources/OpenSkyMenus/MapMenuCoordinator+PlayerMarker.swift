@@ -20,15 +20,12 @@ extension MapMenuCoordinator {
         world?.playerMarkerTexts[.name] ?? PlayerMarkerText.name.fallback
     }
 
-    /// The `PlacePlayerMarker` key. It aims at the map centre, as the cursor does.
+    /// The `PlacePlayerMarker` key. It aims at the cursor.
     public func placePlayerMarker() {
-        guard mode == .world, let camera else {
+        guard mode == .world, let target = pointedTarget else {
             lastOutcome = .playerMarkerNeedsWorldMap
             return
         }
-        let target = PlayerMarkerRule.target(
-            focus: camera.focus, cameraHeight: camera.height, nearest: selected
-        )
         run(PlayerMarkerRule.step(target, hasMarker: playerMarker != nil), target: target)
     }
 

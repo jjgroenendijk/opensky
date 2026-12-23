@@ -45,6 +45,12 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     /// Points the view from `eye` at `lookAt`, without perspective when
     /// `orthographicWidth` gives the view's width.
     func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?)
+    /// The land of the map worldspace under a point: its LOD land, else its loaded land.
+    /// Nil when neither is there.
+    func mapLandHeight(at point: SIMD2<Float>) -> Float?
+    var mapLook: MapLook { get }
+    /// The vertical angle of the world map's view, in radians.
+    var mapFieldOfView: Float { get }
     /// The box the local map shows: the loaded land, or the fixed bodies of an interior,
     /// grown on each side. Nil before anything loaded.
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
@@ -100,9 +106,9 @@ public final class MapMenuCoordinator {
     static let localGrid = 5
 
     public private(set) var mode: MapMenuMode?
-    public private(set) var camera: WorldMapCamera?
-    public private(set) var localCamera: LocalMapCamera?
-    public private(set) var selected: MapMarkerSite?
+    public internal(set) var camera: WorldMapCamera?
+    public internal(set) var localCamera: LocalMapCamera?
+    public internal(set) var selected: MapMarkerSite?
     /// `Game.EnableFastTravel`; scripts turn it off during some quests.
     public var fastTravelEnabled = true
     public var lastResult: String? {
@@ -130,7 +136,12 @@ public final class MapMenuCoordinator {
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
     private var localShowedAtLastClose = false
     /// The map closes once the fade overlay is black; keys wait until then.
-    private var isFadingOut = false
+    private(set) var isFadingOut = false
+    /// The world map's inputs since its last frame, and that frame's time.
+    var viewInput = WorldMapInput()
+    var lastViewFrame: Double?
+    /// The left button holds the local map, which then follows the mouse.
+    var isDraggingLocalMap = false
     private let menuMode: MenuModeController
     weak let world: (any MapMenuWorld)?
 
@@ -293,6 +304,9 @@ public final class MapMenuCoordinator {
                 fog: LocalMapFogMesh.grid(world.localMapFog, camera: camera, interior: interior)
             )
         })
+        viewInput = WorldMapInput()
+        lastViewFrame = nil
+        isDraggingLocalMap = false
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
         refreshSelection()
@@ -336,8 +350,9 @@ public final class MapMenuCoordinator {
             closeBehindFade { [weak self] in
                 self?.world?.fadeOverlayFromBlack(hold: 0, length: FadeOverlayTimes.mapCloseIn)
             }
-        case let .pointer(deltaX, deltaY): panBy(SIMD2(deltaX, -deltaY) * 0.002)
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .release, .activate:
+        case let .pointer(deltaX, deltaY): moveMouse(by: SIMD2(deltaX, deltaY))
+        case let .release(direction): viewInput.heldDirections.remove(direction)
+        case .button(.xButton), .button(.yButton), .button(.leftEquip), .activate:
             return
         }
     }
@@ -377,16 +392,6 @@ public final class MapMenuCoordinator {
         }
     }
 
-    /// Selects a marker by reference, for `Game.FastTravel`.
-    @discardableResult
-    public func select(key: ReferenceKey) -> Bool {
-        guard let site = world?.mapMarkerSites().first(where: { $0.key == key }) else {
-            return false
-        }
-        selected = site
-        return true
-    }
-
     public var snapshot: MapMenuSnapshot {
         MapMenuSnapshot(
             selected: selected?.name,
@@ -399,97 +404,19 @@ public final class MapMenuCoordinator {
     }
 }
 
-// MARK: - View
-
-extension MapMenuCoordinator {
-    /// Zoom input: wheel steps, or a gamepad's zoom value for this frame. Positive zooms
-    /// in. The local map moves its zoom by the mouse or gamepad zoom speed per step; the
-    /// world map's step is a rate, so it takes the frame time.
-    public func zoom(
-        steps: Float, gamepad: Bool, frameTime: Float = MapMenuCoordinator.wheelFrameTime
-    ) {
-        guard mode != nil, steps != 0 else { return }
-        let local = gamepad ? LocalMapCamera.gamepadZoomSpeed : LocalMapCamera.mouseZoomSpeed
-        localCamera?.zoom(by: steps * local)
-        let rate = WorldMapCamera.zoomRate(gamepad: gamepad)
-        camera?.zoom(by: steps * rate * min(frameTime, Self.longestFrame))
-        refreshSelection()
-        applyView()
-    }
-
-    /// A wheel event carries no frame time, so it takes a 60 fps frame. The game caps the
-    /// map's frame time at 0.033 s.
-    public static let wheelFrameTime: Float = 1 / 60
-    static let longestFrame: Float = 0.033
-
-    private func pan(_ direction: MenuInputEvent.Direction) {
-        let step: SIMD2<Float> = switch direction {
-        case .up: SIMD2(0, 1)
-        case .down: SIMD2(0, -1)
-        case .left: SIMD2(-1, 0)
-        case .right: SIMD2(1, 0)
-        }
-        panBy(step * 0.1)
-    }
-
-    /// `fraction` of the view height, so a pan feels the same at every zoom.
-    private func panBy(_ fraction: SIMD2<Float>) {
-        if var local = localCamera {
-            local.pan(by: fraction * local.width)
-            localCamera = local
-            refreshSelection()
-            applyView()
-            return
-        }
-        guard var camera else { return }
-        camera.pan(by: fraction * camera.limits.maxHeight)
-        self.camera = camera
-        refreshSelection()
-        applyView()
-    }
-
-    /// The marker nearest the map center, like the vanilla cursor.
-    private func refreshSelection() {
-        guard let world else { return }
-        let center = camera.map { SIMD3($0.focus.x, $0.focus.y, 0) }
-            ?? localCamera.map { SIMD3($0.centre.x, $0.centre.y, 0) }
-            ?? world.playerPosition ?? .zero
-        let flat = { (site: MapMarkerSite) in SIMD3(site.position.x, site.position.y, 0) }
-        selected = MapMarkerRules.shown(world.mapMarkerSites(), around: center).min {
-            simd_distance_squared(flat($0), center) < simd_distance_squared(flat($1), center)
-        }
-    }
-
-    private func applyView() {
-        guard let world else { return }
-        if let camera {
-            world.setMapView(
-                eye: camera.eye, lookAt: SIMD3(camera.focus.x, camera.focus.y, 0),
-                orthographicWidth: nil
-            )
-        } else if let local = localCamera {
-            // A thousandth behind straight down, so the view's up is the turned north.
-            let behind = local.up * (local.eye.z - local.top) / 1000
-            world.setMapView(
-                eye: local.eye - SIMD3(behind, 0), lookAt: SIMD3(
-                    local.centre.x,
-                    local.centre.y,
-                    local.top
-                ),
-                orthographicWidth: local.width
-            )
-        } else if let player = world.playerPosition {
-            let height = Float(Self.localGrid) * LocalMapFogState.unitSize
-            world.setMapView(
-                eye: player + SIMD3(0, -1, height), lookAt: player, orthographicWidth: nil
-            )
-        }
-    }
-}
-
 // MARK: - Script markers
 
 extension MapMenuCoordinator {
+    /// Selects a marker by reference, for `Game.FastTravel`.
+    @discardableResult
+    public func select(key: ReferenceKey) -> Bool {
+        guard let site = world?.mapMarkerSites().first(where: { $0.key == key }) else {
+            return false
+        }
+        selected = site
+        return true
+    }
+
     public func addToMap(_ key: ReferenceKey, allowFastTravel: Bool) {
         guard let world, let site = world.mapMarkerSites().first(where: { $0.key == key }) else {
             return

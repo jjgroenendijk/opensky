@@ -30,6 +30,8 @@ final class GameMetalView: MTKView {
 
     private var captured = false
     private var freedForMenu = false
+    /// The right button turns the open world map.
+    private var turnsMap = false
 
     /// World-mode inventory key. Nil leaves it unmapped.
     var onInventoryKey: (() -> Void)?
@@ -50,6 +52,8 @@ final class GameMetalView: MTKView {
     var onConsoleKey: (() -> Bool)?
     /// Mouse wheel steps in a menu, positive away from the player.
     var onMenuScroll: ((Float) -> Void)?
+    /// The button that turns the world map went down or up.
+    var onMapTurnHeld: ((Bool) -> Void)?
     /// The wheel outside a menu: the third-person zoom.
     var onGameScroll: ((Float) -> Void)?
 
@@ -212,6 +216,10 @@ final class GameMetalView: MTKView {
     }
 
     override func rightMouseDown(with event: NSEvent) {
+        if inMap {
+            holdMapTurn(true)
+            return
+        }
         // A held action, block by default, is a button-down/up pair. Menu mode
         // swallows it, except as the key the Controls page waits for and as `LeftEquip`.
         guard menuMode?.isMenuMode != true, captured else {
@@ -229,6 +237,7 @@ final class GameMetalView: MTKView {
     }
 
     override func rightMouseUp(with event: NSEvent) {
+        holdMapTurn(false)
         releaseMouse(1)
     }
 
@@ -379,6 +388,27 @@ extension GameMetalView {
 }
 
 extension GameMetalView {
+    /// The cursor stays in the middle of the view while the button turns the world map.
+    private func holdMapTurn(_ held: Bool) {
+        guard held != turnsMap else { return }
+        turnsMap = held
+        onMapTurnHeld?(held)
+        guard !captured else { return }
+        if held, let middle = middleOnScreen {
+            CGWarpMouseCursorPosition(middle)
+        }
+        CGAssociateMouseAndMouseCursorPosition(held ? 0 : 1)
+    }
+
+    /// The view's middle in screen points from the top left of the first screen.
+    private var middleOnScreen: CGPoint? {
+        guard let window = unsafe window, let screen = NSScreen.screens.first else { return nil }
+        let point = window.convertPoint(
+            toScreen: convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
+        )
+        return CGPoint(x: point.x, y: screen.frame.maxY - point.y)
+    }
+
     override func scrollWheel(with event: NSEvent) {
         guard event.scrollingDeltaY != 0 else { return }
         // A trackpad reports points; about 10 points count as one wheel step. A wheel event

@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMenuAdapters
+import OpenSkyMenusInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import simd
@@ -21,6 +22,24 @@ struct MapPlayerMarkerTests {
         #expect(map.exteriorWorldspace == "WhiterunWorld")
         host.fakeStreamer.isInterior = true
         #expect(map.exteriorWorldspace == nil)
+    }
+
+    @Test func theLandUnderTheMapCameraIsTheMapsLODElseLoadedLand() {
+        let map = MapWorldAdapter(game: host)
+        host.fakeStreamer.worldspaceEditorID = "WhiterunWorld"
+        #expect(map.mapLandHeight(at: .zero) == nil, "loaded land of another worldspace")
+        host.fakeStreamer.worldMapLandHeightResult = 512
+        #expect(map.mapLandHeight(at: SIMD2(1, 2)) == 512)
+        #expect(host.fakeStreamer.worldMapLandHeightCalls.last == SIMD2(1, 2))
+    }
+
+    @Test func theMapTurnsByThePlayersLookSettings() {
+        let map = MapWorldAdapter(game: host)
+        host.fakeCameraInput.lookScale = 2
+        host.fakeCameraInput.invertLook = true
+        #expect(map.mapLook.mouseScale == 2)
+        #expect(map.mapLook.stickScale == 2)
+        #expect(map.mapLook.invertsY)
     }
 
     @Test func theLastPlaceOutsideLivesInThePlayersWorldState() {

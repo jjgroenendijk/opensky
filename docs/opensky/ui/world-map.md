@@ -42,11 +42,27 @@ the world map camera is in use. The renderer owns the clouds' clock. It reads re
 world's animation time stops while the map pauses the game. `game state menu` shows
 `map.cloudModel`, `map.cloudsLoaded`, and `map.cloudSeconds`.
 
-The map selects the visible marker nearest its center, like the game's cursor.
+The map selects the visible marker nearest the cursor, which starts in the middle of the view.
 
-### Zoom
+### Camera
 
-OpenSky keeps `t` and the linear height, starting at 0.25.
+The camera keeps the place the map opened on, its zoom value, its turn, and the smoothed land
+height. Every input waits for the next frame, which applies the zoom, the turn, the pan, and then
+the land height, with the real time since the last frame. A box over the map drops the inputs that
+wait.
+
+- The land height is the highest triangle of the locked LOD's terrain blocks under the camera.
+  OpenSky reads the triangles once, when the map LOD is built. Before that, and past the blocks, it
+  takes the loaded land, but only in the map's own worldspace. With neither, the height stays.
+- The map shows the system cursor, which pans at the edge of the view and clicks the movie's
+  buttons. The last point before the edge counts as the edge.
+- While the right button is held the cursor stays in the middle and the mouse turns the map.
+- The turn speeds are the game's at its default sensitivities, scaled by the Look Sensitivity
+  setting. A stick keeps the dead zone and the response curve it has in the world.
+- The left stick and the D-pad pan like the held movement keys.
+
+`input look` turns the open world map, `input scroll` zooms it, and `input point` moves its cursor.
+`state menu` shows the camera as `map.worldView`.
 
 ## Quest targets
 
@@ -60,10 +76,10 @@ of the map worldspace, and saved in the `PMRK` chunk
 
 The install's `controlmap.txt` binds `PlacePlayerMarker` in its `Map Menu` context to P (scan
 code `0x19`). Outside a menu P is Quick Magic, so OpenSky reads the map's key only while a
-menu is open. The key aims at the map centre, because OpenSky keeps the mouse for panning:
+menu is open. The key aims at the cursor:
 
-- A location marker within 5% of the camera height from the centre is aimed at, and the
-  custom marker goes on it. Anything else puts it on the ground under the centre.
+- A location marker within 5% of the camera height from the cursor's place on the map is aimed
+  at, and the custom marker goes on it. Anything else puts it on the ground under the cursor.
 - With a marker already placed, the key asks `sMoveMarkerQuestion` with `sMoveMarker`,
   `sRemoveMarker`, and `sLeaveMarker`. Move It goes on to the next step.
 - On a location the player has not discovered, it asks `sPlaceMarkerUndiscovered` with
@@ -99,7 +115,8 @@ OpenSky's choice: with no movement type for the walk, fast travel takes 80 units
 
 ## Map movie
 
-OpenSky keeps the mouse for panning, so the cursor does not reach the markers; Enter
-travels to the marker nearest the centre, which the movie shows as selected. OpenSky writes that
+The movie reports a press outside its button bar with `ClickCallback`. When the selected marker is
+aimed at, OpenSky answers with `ClickSelectedMarker`, and the movie calls `MarkerClick`, which
+travels there. Enter travels to the selected marker from anywhere. OpenSky writes that
 marker's name through `MarkerDescriptionObj.SetDescription`, with `sCleared` as a line under it when
 the marker's location (`LCTN` `MNAM`) has the clearable keyword and was cleared once.

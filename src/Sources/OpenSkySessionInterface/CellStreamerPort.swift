@@ -35,6 +35,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     func showWorldMapLOD(_ worldspace: String?)
     /// The world whose map LOD draws.
     var worldMapLODWorld: String? { get }
+    /// The land height of the map LOD under a point; nil without a block there.
+    func worldMapLandHeight(at point: SIMD2<Float>) -> Float?
     /// The map LOD's block count once built.
     var worldMapLODBlockCount: Int? { get }
     var interactionTarget: InteractionTarget? { get }

@@ -10,6 +10,8 @@ import OpenSkyFormatsSWF
 /// A call the map movie makes.
 nonisolated enum MapMovieEvent: Equatable, Sendable {
     case marker(Int)
+    /// A press outside the button bar. The game answers it with a click on the selected marker.
+    case click
     case toggleLocalMap
     case journal
     case playerLocation
@@ -34,7 +36,7 @@ nonisolated enum MapMenuMovieBridge: Sendable {
     /// its `YouAreHereMarker` clip once `PlayerLocationMarkerType` names it.
     static let currentLocationIconType = 66
     static let sinkHostFunctions = [
-        "PlaySound", "myLog", "ClickCallback", "SetLocalMapExtents"
+        "PlaySound", "myLog", "SetLocalMapExtents"
     ]
 
     static func prepare(
@@ -53,7 +55,7 @@ nonisolated enum MapMenuMovieBridge: Sendable {
         }
         let buttons: [(String, MapMovieEvent)] = [
             ("ToggleMapCallback", .toggleLocalMap), ("OpenJournalCallback", .journal),
-            ("CurrentLocationCallback", .playerLocation)
+            ("CurrentLocationCallback", .playerLocation), ("ClickCallback", .click)
         ]
         for (name, event) in buttons {
             runtime.registerHostFunction(name) { _ in
@@ -99,6 +101,11 @@ nonisolated enum MapMenuMovieBridge: Sendable {
         }, runtime: runtime)
         call("RefreshMarkers", runtime: runtime)
         call("SetSelectedMarker", arguments: [.integer(selected ?? -1)], runtime: runtime)
+    }
+
+    /// Clicks the marker that `refresh` selected, which calls `MarkerClick`.
+    static func clickSelected(runtime: SWFMovieRuntime) {
+        call("ClickSelectedMarker", runtime: runtime)
     }
 
     /// The text beside the selected marker: its name, and `line` under it. The movie shows

@@ -6,6 +6,7 @@ import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 struct MapMenuPlayerMarkerTests {
@@ -36,8 +37,10 @@ struct MapMenuPlayerMarkerTests {
         let (menu, world) = Self.openMap([Self.site(1, at: 60000, discovered: true)])
         menu.placePlayerMarker()
         #expect(world.questions.isEmpty)
-        #expect(world.playerSetMarker == PlayerSetMapMarker(worldspace: "Tamriel", position: .zero))
-        #expect(world.compassPlayerMarker == .zero)
+        let marker = world.playerSetMarker
+        #expect(marker?.worldspace == "Tamriel")
+        #expect(simd_length(marker?.position ?? .one) < 0.1)
+        #expect(world.compassPlayerMarker == marker?.position)
         #expect(menu.lastResult == "Place Marker: 0, 0")
         #expect(menu.snapshot.playerMarker == "Custom Destination at 0, 0")
     }
@@ -49,7 +52,8 @@ struct MapMenuPlayerMarkerTests {
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(.world)
         menu.placePlayerMarker()
-        #expect(world.playerSetMarker?.position == SIMD3(17404, -14834, 0))
+        let place = world.playerSetMarker?.position ?? .zero
+        #expect(simd_distance(place, SIMD3(17404, -14834, 0)) < 0.1)
     }
 
     @Test @MainActor
@@ -89,7 +93,7 @@ struct MapMenuPlayerMarkerTests {
         #expect(world.playerSetMarker?.position == SIMD3(500, 500, 0))
         menu.placePlayerMarker()
         world.questions[1].answer(0)
-        #expect(world.playerSetMarker?.position == .zero)
+        #expect(simd_length(world.playerSetMarker?.position ?? .one) < 0.1)
         menu.placePlayerMarker()
         world.questions[2].answer(1)
         #expect(world.playerSetMarker == nil)

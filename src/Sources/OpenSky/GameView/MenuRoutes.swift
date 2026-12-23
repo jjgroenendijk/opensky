@@ -157,6 +157,7 @@ struct MenuFrameTick {
         if let renderer {
             monitor.poll(now: now, renderer: renderer, menuMode: game.menuMode)
         }
+        game.mapMenu.advanceView(now: now)
         game.menuMode.repeatHeldDirection(now: now)
         game.movies.tick(now: now)
         game.hud.setUnderTitle(game.titleMenu.isOpen || game.titleSequence.isShown)
