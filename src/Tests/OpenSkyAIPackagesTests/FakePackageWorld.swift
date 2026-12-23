@@ -45,7 +45,16 @@ final class FakePackageWorld: PackageWorld {
     static let patrol = [SIMD3<Float>(10, 0, 0), SIMD3<Float>(20, 0, 0)]
     var offscreenActorList: [OffscreenActor] = []
     var offscreenLoaded = false
-    var offscreenExit: OffscreenPlace?
+    /// The answers about an unloaded actor's targets, patrol, path, and speed. Nil: a path is
+    /// one straight line to its goal, or a load door there from another space.
+    var offscreenTargets: [ReferenceKey: OffscreenTarget] = [:]
+    var offscreenStops: [OffscreenPatrolStop] = []
+    var offscreenPathPoints: [OffscreenPathPoint]?
+    var hasOffscreenRoute = true
+    var hasNavmesh = true
+    var offscreenPlaces: [UInt32: OffscreenPlace] = [:]
+    private(set) var offscreenPathGoals: [OffscreenPlace] = []
+    private(set) var offscreenLines: [FormID] = []
     var offscreenMiddleLow: Set<ReferenceKey> = []
     /// What the stopwatch of a pass reads, in milliseconds.
     var offscreenSpent: Double = 0
@@ -299,19 +308,57 @@ extension FakePackageWorld: OffscreenScheduleWorld {
     }
 
     func offscreenPlace(of location: Package.Location, actor _: OffscreenActor) -> OffscreenPlace? {
-        location.formID == FormID(0x700) ? Self.stall : nil
+        if let place = offscreenPlaces[location.value] {
+            return place
+        }
+        return location.formID == FormID(0x700) ? Self.stall : nil
+    }
+
+    func offscreenTarget(_ reference: ReferenceKey) -> OffscreenTarget? {
+        offscreenTargets[reference]
+    }
+
+    func offscreenPatrol(
+        from _: Package.Target, actor _: OffscreenActor
+    ) -> [OffscreenPatrolStop] {
+        offscreenStops
+    }
+
+    func offscreenPath(
+        of actor: OffscreenActor, to goal: OffscreenPlace
+    ) -> [OffscreenPathPoint]? {
+        offscreenPathGoals.append(goal)
+        guard hasOffscreenRoute else { return nil }
+        let isArrival = actor.place.space != goal.space
+        return offscreenPathPoints ?? [OffscreenPathPoint(place: goal, isArrival: isArrival)]
+    }
+
+    func hasOffscreenNavmesh(at _: OffscreenPlace) -> Bool {
+        hasNavmesh
+    }
+
+    /// 100 units a second, or 300 at a run.
+    func offscreenSpeed(of _: OffscreenActor, runs: Bool) -> Float {
+        runs ? 300 : 100
+    }
+
+    func sayOffscreen(_ topic: FormID, speaker _: ReferenceKey) {
+        offscreenLines.append(topic)
     }
 
     func isLoaded(_: OffscreenPlace) -> Bool {
         offscreenLoaded
     }
 
-    func loadedExit(from _: FormID) -> OffscreenPlace? {
-        offscreenExit
-    }
-
     func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace) {
         offscreenMoves.append((actor, place))
+        offscreenActorList = offscreenActorList.map { listed in
+            var moved = listed
+            if listed.key == actor {
+                moved.place = place
+            }
+            return moved
+        }
     }
 
     func offscreenLevel(of actor: OffscreenActor) -> AIProcessLevel {

@@ -91,23 +91,6 @@ struct OffscreenRosterTests {
         #expect(OffscreenRoster.isLoaded(room, resident: resident, worldspace: nil))
     }
 
-    @Test func theExitIsInFrontOfTheLoadedDoorIntoTheHouse() throws {
-        let other = try Self.door(leadingTo: 0x902)
-        let front = try Self.door(leadingTo: 0x901)
-        let doors = OffscreenRoster.Doors(
-            entries: [other, front],
-            interiorCell: { $0 == FormID(0x901) ? FormID(0x900) : FormID(0x903) },
-            arrival: { _ in PlacedReference.Placement(position: SIMD3(1, 2, 3), rotation: .zero) },
-            location: { _ in Self.square },
-            worldspace: "RiftenWorld"
-        )
-        let exit = try #require(OffscreenRoster.exit(from: FormID(0x900), through: doors))
-        #expect(exit.location == Self.square)
-        #expect(exit.worldspace == "RiftenWorld")
-        #expect(exit.point == SIMD3(1, 2, 3))
-        #expect(OffscreenRoster.exit(from: FormID(0x904), through: doors) == nil)
-    }
-
     /// A load door REFR whose `XTEL` names the door on the other side.
     private static func door(leadingTo inside: UInt32) throws -> RuntimeReferenceEntry {
         var xtel = Data()

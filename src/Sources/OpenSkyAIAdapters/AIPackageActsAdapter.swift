@@ -153,20 +153,28 @@ extension AIPackageActsAdapter {
 }
 
 extension AIPackageActsAdapter.Speech {
+    /// Picks one line of the topic and runs its script parts, with no sound.
+    func respond(to topic: FormID, speaker: ReferenceKey) -> FormID? {
+        guard
+            let runtime = game.dialogue.runtime,
+            let offer = runtime.topics(linked: [topic], speaker: speaker).offers.first,
+            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil
+        else { return nil }
+        return offer.info
+    }
+
     /// One line of the topic, chosen as a scene chooses it, voiced and subtitled.
     func say(
         _ topic: FormID?, speaker: ReferenceKey, to target: ReferenceKey?
     ) -> PackageActionResult {
         guard
-            let topic, let runtime = game.dialogue.runtime,
-            let offer = runtime.topics(linked: [topic], speaker: speaker).offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil,
-            let info = runtime.dialogue.info(offer.info)
+            let topic, let line = respond(to: topic, speaker: speaker),
+            let info = game.dialogue.runtime?.dialogue.info(line)
         else { return .failed }
         let seconds = game.storyWorld.lineDuration(of: info, speaker: speaker)
             ?? PackageActionResult.unvoicedLineSeconds
         game.storyWorld.speak(
-            info: offer.info, speaker: speaker, lookAt: target, seconds: seconds
+            info: line, speaker: speaker, lookAt: target, seconds: seconds
         )
         return .lasts(seconds: seconds)
     }

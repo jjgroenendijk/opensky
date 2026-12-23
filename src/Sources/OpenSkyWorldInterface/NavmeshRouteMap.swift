@@ -64,6 +64,8 @@ nonisolated public struct NavmeshRouteMap: Sendable {
     public let doorNavmeshes: [FormID: FormID]
     /// The `NVPP` paths between road-marker navmeshes.
     public let pathing: NavmeshPreferredPathing
+    /// The number of the joined area each navmesh is in. No route runs between two areas.
+    public let areas: [FormID: Int]
     private let squares: [GridSquare: [FormID]]
     private let interiors: [FormID: [FormID]]
 
@@ -90,6 +92,8 @@ nonisolated public struct NavmeshRouteMap: Sendable {
             }
         }
         doorNavmeshes = holders
+        areas = NavmeshAreas(nodes: self.nodes, doors: doors, holders: holders, pathing: pathing)
+            .numbers()
         self.squares = squares
         self.interiors = interiors
     }

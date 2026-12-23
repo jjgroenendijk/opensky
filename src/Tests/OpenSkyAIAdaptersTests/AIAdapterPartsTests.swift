@@ -96,7 +96,6 @@ struct AIAdapterPartsTests {
         #expect(worlds.offscreenArrival(Self.actor) == nil)
         #expect(worlds.offscreenArrival(.player) == nil)
         #expect(!worlds.isLoaded(place))
-        #expect(worlds.loadedExit(from: FormID(0x900)) == nil)
         for kind: Int32 in [0, 1, 3, 4, 6] {
             let location = Package.Location(rawKind: kind, value: 0x700, radius: 0)
             #expect(worlds.offscreenPlace(of: location, actor: actor) == nil)
@@ -116,23 +115,6 @@ struct AIAdapterPartsTests {
         adapter.worlds.placeOffscreenActor(Self.actor, at: place)
         #expect(host.fakeWorldState.setCalls.map(\.key) == [Self.actor])
         #expect(bridge.relocateKeyToWorldspaceCalls.map(\.location) == [place.location])
-    }
-
-    @Test func aHouseExitReadsOnlyTheLoadedDoorsThatLeadSomewhere() {
-        let scene = FakeCellScenePort()
-        scene.referencesValue = .empty
-        let destination = PlacedReference.TeleportDestination(
-            door: FormID(0x41), placement: .init(position: .zero, rotation: .zero),
-            flags: .init(rawValue: 0)
-        )
-        scene.doors = [
-            PlacedDoor(reference: FormID(0x40), position: .zero, destination: destination),
-            PlacedDoor(reference: FormID(0x42), position: .zero, destination: nil)
-        ]
-        host.fakeStreamer.interiorScene = scene
-        host.fakeStreamer
-            .placedRecords = PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: []))
-        #expect(adapter.worlds.loadedExit(from: FormID(0x900)) == nil, "no door entry is loaded")
     }
 
     @Test func aPlayerAtRestMakesNoActionSound() {

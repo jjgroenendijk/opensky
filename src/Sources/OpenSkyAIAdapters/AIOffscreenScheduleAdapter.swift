@@ -31,6 +31,7 @@ public final class OffscreenHomeCache {
 public struct AIOffscreenScheduleAdapter {
     let game: any AIPackageStateHost
     let cache: OffscreenHomeCache
+    let packageMoves: AIPackageMovesAdapter
 
     /// Every persistent placed actor, without the player, the dead, and the disabled. The
     /// game keeps each of them at a process level, whether its base is placed once or often.
@@ -107,18 +108,6 @@ public struct AIOffscreenScheduleAdapter {
         )
     }
 
-    public func loadedExit(from cell: FormID) -> OffscreenPlace? {
-        guard let lookup = game.streamer.placedRecords else { return nil }
-        let streamer = game.streamer
-        return OffscreenRoster.exit(from: cell, through: OffscreenRoster.Doors(
-            entries: residentTeleportDoors(),
-            interiorCell: { lookup.interiorCell(holding: $0) },
-            arrival: { lookup.arrival(through: $0) },
-            location: { streamer.cellLocation(of: $0) },
-            worldspace: streamer.residentWorldspace
-        ))
-    }
-
     /// The loaded doors that lead somewhere, by FormID. Each scene lists its doors, so no
     /// pass copies every resident reference.
     private func residentTeleportDoors() -> [RuntimeReferenceEntry] {
@@ -135,9 +124,13 @@ public struct AIOffscreenScheduleAdapter {
     public func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace) {
         guard let bridge = game.scripts.bridge else { return }
         noteLeaving(actor, for: place)
-        let scale = bridge.placement(of: actor)?.state.transform.scale ?? 1
+        let transform = bridge.placement(of: actor)?.state.transform
+        var rotation = transform?.placement.rotation ?? .zero
+        rotation.z = place.heading ?? rotation.z
         game.worldState.set(
-            ReferenceTransformOverride(position: place.point, scale: scale),
+            ReferenceTransformOverride(
+                position: place.point, rotation: rotation, scale: transform?.scale ?? 1
+            ),
             for: actor, in: place.location
         )
         bridge.relocate(actor, to: place.location, worldspace: place.worldspace)
@@ -197,7 +190,7 @@ public struct AIOffscreenScheduleAdapter {
             ).map {
                 OffscreenPlace(
                     location: location, worldspace: lookup.worldspaceEditorID(holding: cell),
-                    point: $0, radius: .greatestFiniteMagnitude
+                    point: $0, radius: OffscreenPlace.wholeCell
                 )
             }
         }
@@ -205,7 +198,7 @@ public struct AIOffscreenScheduleAdapter {
         return place
     }
 
-    private func home(of key: ReferenceKey) -> PluginPlacement? {
+    func home(of key: ReferenceKey) -> PluginPlacement? {
         if let cached = cache.homes[key] {
             return cached
         }
@@ -214,7 +207,7 @@ public struct AIOffscreenScheduleAdapter {
         return plugin
     }
 
-    private func place(ofFormID formID: FormID, radius: Float) -> OffscreenPlace? {
+    func place(ofFormID formID: FormID, radius: Float) -> OffscreenPlace? {
         guard
             let bridge = game.scripts.bridge,
             let resolver = bridge.formIDResolver,
@@ -239,14 +232,41 @@ public struct AIOffscreenScheduleAdapter {
         return game.scripts.bridge?.formIDResolver?.key(of: marker)
     }
 
-    private func place(of key: ReferenceKey, radius: Float) -> OffscreenPlace? {
+    func place(of key: ReferenceKey, radius: Float) -> OffscreenPlace? {
+        let key = key.namingPlayer
+        let placement = game.scripts.bridge?.placement(of: key)
+        let resident = game.streamer.cellLocation(of: key)
         guard
-            let placement = game.scripts.bridge?.placement(of: key), key.namingPlayer != .player,
-            let location = placement.location
+            let location = resident ?? placement?.location,
+            let point = (resident == nil ? nil : packageMoves.packageActorPosition(key))
+            ?? placement?.state.transform.position
         else { return nil }
-        return OffscreenPlace(
-            location: location, worldspace: placement.worldspace,
-            point: placement.state.transform.position, radius: radius
+        var place = OffscreenPlace(
+            location: location,
+            worldspace: resident == nil ? placement?.worldspace : worldspace(of: location),
+            point: point, radius: radius
         )
+        place.reference = PackagePlaceReference(
+            key: key, kind: packageMoves.places.referenceKind(key)
+        )
+        place.heading = markerHeading(of: key)
+        return place
+    }
+
+    private func worldspace(of location: CellSceneLocation) -> String? {
+        guard case .exterior = location else { return nil }
+        return game.streamer.residentWorldspace
+    }
+
+    /// `XMarkerHeading` and an idle marker turn the actor that walks to them
+    /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
+    private func markerHeading(of key: ReferenceKey) -> Float? {
+        guard
+            let lookup = game.streamer.placedRecords,
+            let marker = lookup.entry(for: key)?.placedReference,
+            marker.base == InCellPoint.headingMarker
+            || lookup.recordType(ofBase: marker.base) == "IDLM"
+        else { return nil }
+        return marker.placement.rotation.z
     }
 }

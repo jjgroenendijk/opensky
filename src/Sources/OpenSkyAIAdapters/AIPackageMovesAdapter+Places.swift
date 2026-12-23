@@ -145,13 +145,9 @@ extension AIPackageMovesAdapter {
         private func targetSpace(of space: SceneSpace) -> NavigationTargetSpace? {
             switch space {
             case let .interior(cell):
-                return .interior(cell)
+                .interior(cell)
             case let .worldspace(name):
-                let cache = owner.cellPoints
-                if cache.worldspaces == nil {
-                    cache.worldspaces = game.streamer.placedRecords?.worldspaceTree()
-                }
-                return cache.worldspaces?.formID(ignoringCaseOf: name).map { .world($0) }
+                owner.worldspaces?.formID(ignoringCaseOf: name).map { .world($0) }
             }
         }
 

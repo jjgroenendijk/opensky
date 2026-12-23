@@ -13,12 +13,13 @@ extension IdleCoordinator {
         guard usesIdleMarkers, let store else { return [] }
         let now = world?.idleAnimationTime ?? 0
         let choice = selector(for: actor)
-        return markerClaims.open(for: actor, in: area, sessions: sessions, now: now).filter { marker in
-            choice.select(
-                entries: store.idles(of: marker.marker), order: (.sequence, 0), played: [],
-                random: { _ in 0 }
-            ).chosen != nil
-        }.map { .idleMarker($0.reference, position: $0.position) }
+        return markerClaims.open(for: actor, in: area, sessions: sessions, now: now)
+            .filter { marker in
+                choice.select(
+                    entries: store.idles(of: marker.marker), order: (.sequence, 0), played: [],
+                    random: { _ in 0 }
+                ).chosen != nil
+            }.map { .idleMarker($0.reference, position: $0.position) }
     }
 
     /// Ends the actor's idle and frees its marker. Its next marker is another one.

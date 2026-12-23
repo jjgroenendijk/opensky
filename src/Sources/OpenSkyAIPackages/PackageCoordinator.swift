@@ -445,7 +445,7 @@ extension PackageCoordinator {
             }
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
             host.absences = host.absences.filter { bases[$0.key] == nil }
-            let ended = depart(change.departed, delta: delta, runtime: &runtime)
+            let ended = depart(change.departed, delta: delta, runtime: &runtime, clock: clock)
             for arrival in change.arrived {
                 let roll = world.packageLeveledRoll(of: arrival.actor, base: arrival.base)
                 guard
@@ -493,9 +493,11 @@ extension PackageCoordinator {
         /// An actor away for the departure grace leaves the package runtime. Returns the
         /// service packages that end with it.
         private func depart(
-            _ departed: [ReferenceKey], delta: Float, runtime: inout ActorPackageRuntime
+            _ departed: [ReferenceKey], delta: Float, runtime: inout ActorPackageRuntime,
+            clock: GameClock
         ) -> [(actor: ReferenceKey, package: Package)] {
             var ended: [(actor: ReferenceKey, package: Package)] = []
+            var goesOn: [OffscreenDeparture] = []
             for actor in departed {
                 var away = host.absences[actor] ?? PackageAbsence()
                 away.seconds += delta
@@ -508,12 +510,19 @@ extension PackageCoordinator {
                 }
                 runtime.unregister(actor: actor)
                 host.registeredActors.removeValue(forKey: actor)
-                host.executions.removeValue(forKey: actor)
-                host.packageStarts.removeValue(forKey: actor)
+                let start = host.packageStarts.removeValue(forKey: actor)
+                if let execution = host.executions.removeValue(forKey: actor) {
+                    goesOn.append(OffscreenDeparture(
+                        actor: actor, execution: execution, start: start
+                    ))
+                }
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
                 host.mounts.removeValue(forKey: actor)
                 host.movement.drop(actor)
+            }
+            if let world = host.world as? any OffscreenScheduleWorld {
+                host.offscreen.take(goesOn, world: world, clock: clock)
             }
             return ended
         }

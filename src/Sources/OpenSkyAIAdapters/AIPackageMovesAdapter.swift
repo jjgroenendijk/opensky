@@ -69,6 +69,13 @@ public final class InCellPointCache {
 }
 
 extension AIPackageMovesAdapter {
+    var worldspaces: WorldspaceTree? {
+        if cellPoints.worldspaces == nil {
+            cellPoints.worldspaces = game.streamer.placedRecords?.worldspaceTree()
+        }
+        return cellPoints.worldspaces
+    }
+
     public func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {
         guard actor != .player else { return game.gameSession?.locomotion.status.feetPosition }
         let streamer = game.streamer

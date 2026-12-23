@@ -8,9 +8,15 @@ import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 
-extension AIWorldAdapter.Worlds {
+extension AIWorlds {
     var offscreen: AIOffscreenScheduleAdapter {
-        AIOffscreenScheduleAdapter(game: packageState.game, cache: offscreenHomes)
+        AIOffscreenScheduleAdapter(
+            game: packageState.game, cache: offscreenHomes, packageMoves: packageMoves
+        )
+    }
+
+    private var offscreenPaths: AIOffscreenPathAdapter {
+        AIOffscreenPathAdapter(game: packageState.game, schedule: offscreen)
     }
 
     public func offscreenActors() -> [OffscreenActor] {
@@ -31,8 +37,32 @@ extension AIWorldAdapter.Worlds {
         offscreen.isLoaded(place)
     }
 
-    public func loadedExit(from cell: FormID) -> OffscreenPlace? {
-        offscreen.loadedExit(from: cell)
+    public func offscreenTarget(_ reference: ReferenceKey) -> OffscreenTarget? {
+        offscreenPaths.target(reference)
+    }
+
+    public func offscreenPatrol(
+        from start: Package.Target, actor: OffscreenActor
+    ) -> [OffscreenPatrolStop] {
+        offscreenPaths.patrol(from: start, actor: actor)
+    }
+
+    public func offscreenPath(
+        of actor: OffscreenActor, to goal: OffscreenPlace
+    ) -> [OffscreenPathPoint]? {
+        offscreenPaths.path(of: actor, to: goal)
+    }
+
+    public func hasOffscreenNavmesh(at place: OffscreenPlace) -> Bool {
+        offscreenPaths.navmesh(at: place) != nil
+    }
+
+    public func offscreenSpeed(of actor: OffscreenActor, runs: Bool) -> Float {
+        offscreenPaths.speed(of: actor, runs: runs)
+    }
+
+    public func sayOffscreen(_ topic: FormID, speaker: ReferenceKey) {
+        _ = packageActs.speech.respond(to: topic, speaker: speaker)
     }
 
     public func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace) {
@@ -54,7 +84,7 @@ extension AIWorldAdapter.Worlds {
 
 /// Reads the offscreen timescale and an actor's process level.
 struct AIOffscreenReads {
-    let owner: AIWorldAdapter.Worlds
+    let owner: AIWorlds
 
     func offscreenStopwatch() -> () -> Double {
         let watch = Stopwatch()

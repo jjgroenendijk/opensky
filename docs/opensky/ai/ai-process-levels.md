@@ -1,14 +1,14 @@
 ---
 type: Subsystem
 title: AI process levels
-description: "How OpenSky builds the process level rule and runs the Low level by it."
+description: "How OpenSky builds the process level rule and runs the low levels by it."
 tags: [engine, ai, performance, actors]
 ---
 
 # AI process levels
 
 The game's rules are on [the Skyrim page](../../skyrim/ai/ai-process-levels.md). OpenSky builds the
-rule and runs the Low level by it.
+rule and runs the Middle-low and Low levels by it.
 
 ## In OpenSky
 
@@ -19,9 +19,17 @@ exterior of the loaded worldspace: the game keeps a worldspace's persistent cell
 OpenSky gives no such actor a body.
 
 Both levels update by the rule: every 0.15 / `TimeScale` game hours a Middle-low pass starts,
-and every 0.30 / `TimeScale` a Low pass. In a pass each actor in turn takes its package and its
-place. The time is read after every 10 actors. Over the frame's budget, the pass stops and goes
-on in the next frame from the same place.
+and every 0.30 / `TimeScale` a Low pass. In a pass each actor in turn takes its package and
+runs its steps. The time is read after every 10 actors. Over the frame's budget, the pass stops
+and goes on in the next frame from the same place.
+
+## The cheap versions
+
+`OffscreenStepper` runs the cheap version of each procedure, with the rules of the game's
+[table](../../skyrim/ai/ai-process-levels.md#procedures-by-level). It shares the procedure tree and
+the state of each step with the full version, so a change of level goes on at the same step.
+
+## Reading the levels
 
 `openskycli game state assist` shows under `processLevels` the count of actors on each level,
 `lowUpdateGameSeconds`, the pass (`lowPassPlace` of `lowPassLength`), `budgetMilliseconds`, and

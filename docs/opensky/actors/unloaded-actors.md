@@ -10,29 +10,36 @@ tags: [engine, ai, packages, streaming]
 The game's rules are on [the Skyrim page](../../skyrim/actors/unloaded-actors.md).
 
 OpenSky runs the middle-low and the low levels. An actor that stands in the loaded worldspace is
-middle-low; any other is low. When a level is due, every 0.3 / timescale game hours for the low
-level, 54 game seconds at the default, a pass starts over each persistent placed actor of that
-level that no loaded cell holds. The pass places the
-actors in turn inside the frame budget ([AI process levels](../ai/ai-process-levels.md#in-opensky)):
+middle-low; any other is low. When a level is due, a pass starts over each persistent placed actor
+of that level that no loaded cell holds. The pass updates the actors in turn inside the frame
+budget ([AI process levels](../ai/ai-process-levels.md#in-opensky)). One update:
 
-1. It picks the actor's package by the same rules as for a loaded actor.
-2. It finds the place of the package's first input that names one: a location (a reference,
-   a linked reference, the editor place, or a cell), or a target that is one reference or one
-   linked reference, such as the seat of a sit package. An "in cell" location is the actor's
-   editor place when that cell is its own, else the cell's marker point. An
-   input it cannot place, such as an alias, keeps the actor where it is.
-3. An actor already in that cell and inside the location radius stays.
-4. When the place is in a loaded cell and the actor is in an interior, the actor comes out of
-   the loaded door that leads into its interior. The loaded package then walks it to the place.
-5. Otherwise the actor is put straight at the place.
+1. The actor picks its package: a low one at every update, a middle-low one by the hour rule.
+2. The procedure tree of the package runs, up to 20 steps, in the cheap versions of its
+   procedures ([the table](../ai/ai-process-levels.md#the-cheap-versions)).
+3. A procedure that wants the actor elsewhere asks for a path. The path runs over the navmesh map
+   of the whole load order, through doors the actor may pass. OpenSky searches one path in each
+   frame, and more while the budget lasts, so a walk starts at the actor's next update.
+4. The actor moves along its path by its race's plain speed times the real seconds since its last
+   update. It takes a load door at once.
+
+When the path leads through a door into a loaded cell, the actor stops at the arrival point there,
+and the full version of its package walks it on in view.
 
 The pass covers every persistent placed actor, also when several actors share one base, as
 the city guards do. A dead or disabled actor does not move. A moved actor keeps the worldspace
 of its new cell, because a city world and Tamriel share grid coordinates.
 
-A new game, a Wait, and a Sleep run steps 1, 2, 3, and 5 once for every such actor, one in a
-loaded cell too. Step 4 is left out, so no actor walks out of a door then. The placement runs at
-the first update after the new hour is set. Two examples:
+The running package goes along when an actor changes between loaded and unloaded. The step goes on
+in its other version. A patrol keeps its marker, a Wait its time, and an Activate its count, and no
+package fragment runs again.
+
+## Placement
+
+A new game, a Wait, and a Sleep put every such actor straight at the place of its package, one in
+a loaded cell too. The place is that of the package's first input that names one: a location, or a
+target that is one reference, such as the seat of a sit package. An actor already inside the place
+stays. The placement runs at the first update after the new hour is set. Two examples:
 
 - A new game in Riverwood at midday shows the blacksmith at his forge.
 - After a Wait from 06:00 to 10:00 in the Riften market, the stall owners stand at their stalls.
@@ -45,12 +52,12 @@ An actor that is not persistent is placed the same way once, when its cell loads
 guards are such actors: the data places them together in one area, and each one starts at its
 post when the city loads.
 
-A quest alias's packages go before the actor's own, as for a loaded actor. An alias package
-whose place OpenSky cannot find keeps the actor where it is.
+A quest alias's packages go before the actor's own, as for a loaded actor.
 
 For example, at 10:00 Brand-Shei's package names his stall in the Riften market. With the
-player in the market, he comes out of the door of his house and walks to the stall. With the
-player in Whiterun, he is put at the stall.
+player in the market, he walks through his house to its door, comes out, and goes on to the stall.
+With the player in Whiterun he walks the same way, unseen.
 
-`openskycli game state packages <ref>` shows the last update under `offscreen`, and
-`openskycli game debug time <hour>` or `debug rest <hours>` moves the clock that drives it.
+`openskycli game state packages <ref>` shows the last update under `offscreen`: `stays`,
+`walks`, or `placed`, with the actor's cell. `openskycli game debug time <hour>` or
+`debug rest <hours>` moves the clock that drives it.

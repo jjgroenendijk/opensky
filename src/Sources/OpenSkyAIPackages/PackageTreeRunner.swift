@@ -11,8 +11,16 @@ public import OpenSkyWorldInterface
 @MainActor
 protocol PackageTreeHost {
     mutating func passes(_ conditions: [Condition]) -> Bool
+    /// False while the actor runs the cheap versions, which start nothing by themselves.
+    var startsProcedures: Bool { get }
     func setup(for leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]])
         -> PackageLeafSetup
+}
+
+extension PackageTreeHost {
+    var startsProcedures: Bool {
+        true
+    }
 }
 
 /// A command from one running procedure.
@@ -165,7 +173,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     ) -> Entry {
         let setup = host.setup(for: leaf, objectLists: objectLists)
         var machine = PackageProcedureMachine(setup: setup.setup)
-        let produced = machine.start()
+        let produced = host.startsProcedures ? machine.start() : []
         if setup.setup.sandbox?.allowsConversation == true {
             allowsConversation = true
         }
@@ -238,7 +246,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         }
     }
 
-    private mutating func drain() -> [PackageTreeCommand] {
+    mutating func drain() -> [PackageTreeCommand] {
         defer { commands = [] }
         return commands
     }
