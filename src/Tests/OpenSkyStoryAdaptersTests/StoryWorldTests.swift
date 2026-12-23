@@ -60,7 +60,7 @@ struct StoryWorldTests {
         host.fakeStoryManager.social = social
         adapter.socialActs.tick()
         #expect(social.tickCallCount == 1)
-        #expect(host.fakeStoryManager.fireCalls.isEmpty)
+        #expect(host.fakeStoryManager.sendCalls.isEmpty)
     }
 
     @Test func theSocialCommandsHoldWalkAndTurnTheActors() {
@@ -92,14 +92,15 @@ struct StoryWorldTests {
         #expect(host.fakeStreamer.actors.turnActorCalls.map(\.heading) == [0])
     }
 
-    @Test func aSocialEventsAnswerGoesBackToTheSocialPass() {
+    @Test func aSocialEventGoesToTheStoryQueue() {
         let social = FakeSocialEventPort()
         var event = StoryEventData(event: "ADIA")
         event.actor1 = Self.actor
         social.tickResult = [.reportStoryEvent(event)]
         host.fakeStoryManager.social = social
         adapter.socialActs.tick()
-        #expect(social.storyEventAnsweredCalls.map(\.startedQuest) == [false])
+        #expect(host.fakeStoryManager.sendCalls.map(\.event) == ["ADIA"])
+        #expect(social.storyEventAnsweredCalls.isEmpty)
     }
 
     @Test func aDialogueActivatePackageAsksTheSocialPass() {
@@ -116,15 +117,15 @@ struct StoryWorldTests {
         #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])
         #expect(host.fakeCrime.reportMurderCalls.map(\.killer) == [Self.killer])
         #expect(host.fakeCrime.killStatusCalls.map(\.killer) == [Self.killer])
-        #expect(host.fakeStoryManager.fireCalls.map(\.event) == ["KILL"])
+        #expect(host.fakeStoryManager.sendCalls.map(\.event) == ["KILL"])
     }
 
     @Test func storyEventsGoToTheStoryManager() {
         var event = StoryEventData(event: "FLAT")
         event.actor1 = Self.actor
         adapter.reportStoryEvent(event)
-        #expect(!adapter.sendStoryEvent(event))
-        #expect(host.fakeStoryManager.fireCalls.map(\.actor1) == [Self.actor, Self.actor])
+        adapter.sendStoryEvent(event, answer: nil)
+        #expect(host.fakeStoryManager.sendCalls.map(\.actor1) == [Self.actor, Self.actor])
     }
 
     @Test func aSessionStartRunsTheStartGamePass() {

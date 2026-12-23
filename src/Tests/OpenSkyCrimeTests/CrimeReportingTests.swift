@@ -141,7 +141,7 @@ struct CrimeReportingTests {
         #expect(coordinator.crimeGold(of: Self.hold) == gold)
         let final = recorder.events("ADCR")
         #expect(final.count == 1)
-        #expect(final.first?.actor1 == .player)
+        #expect(final.first?.actor2 == .player)
         #expect(final.first?.value1 == Float(gold))
     }
 

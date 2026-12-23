@@ -23,13 +23,13 @@ public protocol PapyrusWorldQuestBridge: Sendable {
     /// has one, its plugin baseline when it does not.
     func questState(for key: ReferenceKey) throws -> QuestRuntimeState
 
-    /// Queues the start of a stopped quest, as a script call does. `stage` and
-    /// `objective` are set once the quest runs.
+    /// Queues the start of a stopped quest, as a script call does. `stage` is set once
+    /// the quest runs.
     func requestQuestStart(
-        for key: ReferenceKey, stage: UInt16?, objective: UInt16?
+        for key: ReferenceKey, stage: UInt16?
     ) throws -> PapyrusQuestStartAnswer
 
-    /// Stops the quest and retires its script instances.
+    /// Asks the quest to stop. The shut-down follows at the next quest update.
     func stopQuest(for key: ReferenceKey) throws
 
     /// Flags the quest completed, leaving it running.

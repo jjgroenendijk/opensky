@@ -152,6 +152,13 @@ nonisolated extension OpenSkySaveFormat {
     static let sceneActionRecordSize = 17
     /// `SMQS` entry: the smallest key and cell (8), the start time (8), the count (4).
     static let minimumStoryManagerQuestEntrySize = 20
+    /// `SMNS` entry: the smallest key and cell (8) and the node count (4).
+    static let minimumStoryManagerNodeEntrySize = 12
+    /// One `SMNS` node: the smallest plugin key (7) and the start time (8).
+    static let minimumStoryNodeStartSize = 15
+    /// `QSEV` entry: the smallest key (7), the code (4), four member flags (4), four forms
+    /// (16), and two values (8).
+    static let minimumQuestStartEventSize = 39
     /// `DLBS` entry: the smallest key and cell (8) and the branch FormID (4).
     static let minimumDialogueBranchEntrySize = 12
     /// `SCRS` entry: the smallest key and cell (8) and four counts (16).

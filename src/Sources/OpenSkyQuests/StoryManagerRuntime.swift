@@ -75,27 +75,42 @@ public struct StoryManagerRuntime {
         context.clock?.totalGameSeconds ?? 0
     }
 
-    func isRunning(_ quest: FormID) -> Bool {
-        attempt { try quests.state(of: quest).isRunning } ?? false
+    /// Whether the quest starts, runs, or stops, so no node may start it.
+    func isBusy(_ quest: FormID) -> Bool {
+        attempt { try quests.state(of: quest).isBusy } ?? false
+    }
+
+    /// When `node` last started `quest`, or nil when it never did.
+    func lastStart(of quest: FormID, by node: ResolvedFormID) -> Double? {
+        state(of: quest)?.lastStart(by: node)
     }
 
     /// A "do all before repeating" node whose quests all started, and none of which
     /// waits to reset, forgets those starts. True when it forgot any.
     func forgetsRound(
         _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
-        record: StoryManagerNode
+        of node: ResolvedRecord<StoryManagerNode>
     ) -> Bool {
+        let record = node.record
         guard record.flags.contains(.doAllBeforeRepeating) else { return false }
-        let begun = entries.filter { state(of: $0.quest) != nil }
+        let begun = entries.filter { lastStart(of: $0.quest, by: node.id) != nil }
         guard !begun.isEmpty, begun.allSatisfy({ $0.entry.resetHours <= 0 }) else { return false }
         for key in begun.compactMap({ quests.quests.key(for: $0.quest) }) {
-            store.reset(.storyManager, for: key)
+            guard
+                let state = store.component(StoryManagerQuestState.self, for: key)?
+                    .forgetting(node.id)
+            else { continue }
+            if state.isEmpty {
+                store.reset(.storyManager, for: key)
+            } else {
+                store.set(state, for: key)
+            }
         }
         return true
     }
 
-    /// Starts one quest and records the start for hours until reset.
-    func start(_ quest: FormID, event: StoryEventData) throws {
+    /// Starts one quest, and records the time for its node once the aliases have filled.
+    func start(_ quest: FormID, by node: ResolvedFormID, event: StoryEventData) throws {
         if let starter {
             try starter.startQuest(quest, event: event)
         } else {
@@ -103,7 +118,7 @@ public struct StoryManagerRuntime {
         }
         guard let key = quests.quests.key(for: quest) else { return }
         let previous = store.component(StoryManagerQuestState.self, for: key)
-            ?? StoryManagerQuestState(lastStartSeconds: 0, startCount: 0)
-        store.set(previous.started(at: now), for: key)
+            ?? StoryManagerQuestState(starts: [:])
+        store.set(previous.started(by: node, at: now), for: key)
     }
 }

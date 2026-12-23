@@ -44,7 +44,9 @@ extension PapyrusNativeFunctions.QuestNatives {
         register(&registry, ["IsCompleted"]) { _, state in
             .returned(.boolean(state.isCompleted))
         }
-        // A stop finishes at once in OpenSky, so there is no stopping phase to report.
+        register(&registry, ["IsStopping"]) { _, state in
+            .returned(.boolean(state.isStopping))
+        }
         register(&registry, ["IsStopped"]) { _, state in
             .returned(.boolean(state.reportsStopped))
         }
@@ -84,7 +86,7 @@ extension PapyrusNativeFunctions.QuestNatives {
             guard let stage = stageArgument(call, at: 0) else {
                 return failure(call, "\(call.functionName) needs a stage index")
             }
-            if let waiting = try queuedStart(call, world, key, marks: (stage, nil)) {
+            if let waiting = try queuedStart(call, world, key, stage: stage) {
                 return waiting
             }
             let set = try world.roles.quests.setQuestStage(stage, for: key)
@@ -96,24 +98,26 @@ extension PapyrusNativeFunctions.QuestNatives {
     /// caller goes on. Else the result of the call: a wait, or the answer at once.
     private static func queuedStart(
         _ call: PapyrusNativeCall, _ world: any PapyrusWorldBridge, _ key: ReferenceKey,
-        marks: (stage: UInt16?, objective: UInt16?) = (nil, nil)
+        stage: UInt16? = nil
     ) throws -> PapyrusNativeResult? {
-        let (stage, objective) = marks
         guard !isRunning(key, in: world) else { return nil }
-        switch try world.roles.quests.requestQuestStart(
-            for: key, stage: stage, objective: objective
-        ) {
+        let answer = try world.roles.quests.requestQuestStart(
+            for: key, stage: stage
+        )
+        switch answer {
         case .answered(true):
             return nil
         case .answered(false):
-            return .returned(objective == nil ? .boolean(false) : .none)
+            return .returned(.boolean(false))
         case let .refused(reason):
             return failure(call, reason)
-        case .queued:
-            guard objective == nil, let runtime = (world as? PapyrusWorldStateBridge)?.world else {
-                return .returned(objective == nil ? .boolean(true) : .none)
+        case .queued, .waitsForStop:
+            guard let runtime = (world as? PapyrusWorldStateBridge)?.world else {
+                return .returned(.boolean(true))
             }
-            return runtime.questRuns.awaitQuestStart(of: key, thenFragments: stage != nil)
+            return runtime.questRuns.awaitQuestStart(
+                of: key, thenFragments: answer == .queued && stage != nil
+            )
         }
     }
 
@@ -140,14 +144,6 @@ extension PapyrusNativeFunctions.QuestNatives {
                 return failure(call, "\(call.functionName) needs an objective index")
             }
             let displayed = flag(call, at: 1)
-            // Showing an objective of a stopped quest queues its start; the objective
-            // shows once the quest runs.
-            if
-                displayed,
-                let answer = try queuedStart(call, world, key, marks: (nil, objective))
-            {
-                return answer
-            }
             try world.roles.quests.setQuestObjectiveDisplayed(objective, displayed, for: key)
             return .returned(.none)
         }

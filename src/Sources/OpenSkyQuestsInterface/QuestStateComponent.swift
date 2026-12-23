@@ -3,6 +3,7 @@
 // The stage rules from the Creation Kit wiki are in docs/skyrim/quests/state.md.
 
 import Foundation
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState
 
@@ -218,15 +219,15 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     public func stopping() -> Self {
         var result = self
         result.isRunning = false
-        if start.phase == .startUp {
-            result.start = QuestStartState(hasRun: true)
+        if start.phase != .queued {
+            result.start = QuestStartState(hasRun: start.hasRun || start.phase == .startUp)
         }
         return result
     }
 
     /// The reset a queued start makes after its aliases fill: no stage done, no
     /// objective touched, not completed. `isRunning` comes with `startingUp()`.
-    public func preparedForStart() -> Self {
+    public func preparedForStart(event: StoryEventData? = nil) -> Self {
         var result = self
         result.isCompleted = false
         result.isFailed = false
@@ -234,6 +235,7 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
         result.stagesReached = []
         result.objectives = []
         result.start.phase = .prepared
+        result.start.event = event
         return result
     }
 
@@ -337,6 +339,13 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
             result.objectives.insert(updated, at: position ?? result.objectives.endIndex)
         }
         return result
+    }
+}
+
+nonisolated extension Quest {
+    /// The stages every start runs, in stage order, each once.
+    public var startUpStages: [UInt16] {
+        Set(stages.filter { $0.flags.contains(.startUpStage) }.map(\.index)).sorted()
     }
 }
 

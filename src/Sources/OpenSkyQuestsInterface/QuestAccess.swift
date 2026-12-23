@@ -1,6 +1,7 @@
 // The seam scripts and the journal menu reach quests through. `QuestRuntime`
 // conforms, and the composition root hands it over as this protocol.
 
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
@@ -48,7 +49,7 @@ public protocol QuestAccess {
 
     /// Records `index` as reached. Setting a lower stage marks it done but keeps the
     /// current stage (<https://ck.uesp.net/wiki/GetStageDone_-_Quest>). A stopped quest
-    /// starts; a `shutDownStage` stops it afterwards. The first time, the passing stage
+    /// starts. The first time, the passing stage
     /// `items` write the log entry and apply Complete Quest and Fail Quest.
     /// - Throws: `QuestError.unknownStage`, `QuestError.aliasFillFailed`.
     /// - Returns: the state as stored afterwards.
@@ -61,7 +62,7 @@ public protocol QuestAccess {
 
     /// Shows or hides one objective in the journal.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     func setObjectiveDisplayed(
@@ -72,7 +73,7 @@ public protocol QuestAccess {
 
     /// Flags one objective completed, or clears that flag.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     func setObjectiveCompleted(
@@ -83,7 +84,7 @@ public protocol QuestAccess {
 
     /// Flags one objective failed, or clears that flag.
     ///
-    /// - Throws: `QuestError.unknownObjective`, `QuestError.questNotRunning`.
+    /// - Throws: `QuestError.unknownObjective`.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     func setObjectiveFailed(
@@ -130,19 +131,19 @@ public protocol QuestAccess {
     /// quest, on for a new game (docs/skyrim/quests/tracking.md#the-misc-switch).
     var showsMiscObjectives: Bool { get }
 
-    /// Puts a start request for a stopped quest in the queue, or adds `stage` or
-    /// `objective` to the request that already waits (docs/skyrim/quests/state.md).
+    /// Puts a start request for a stopped quest in the queue, or adds `stage` to the
+    /// request that already waits (docs/skyrim/quests/start-and-stop.md).
     @discardableResult
-    func queueStart(_ id: FormID, stage: UInt16?, objective: UInt16?) throws -> QuestRuntimeState
+    func queueStart(_ id: FormID, stage: UInt16?) throws -> QuestRuntimeState
 
-    /// The quests with a start in the queue or in start-up, oldest request first.
+    /// The quests whose start or stop goes on, oldest request first.
     func pendingStarts() -> [QuestPendingStart]
 
-    /// Fills the aliases of a queued quest and resets it. A required alias that
-    /// stays empty drops the request and the aliases.
+    /// Fills the aliases of a quest and resets it. A required alias that stays empty
+    /// drops the request and the aliases. `event` is the story event that starts it.
     /// - Throws: `QuestError.aliasFillFailed`.
     @discardableResult
-    func prepareStart(_ id: FormID) throws -> QuestRuntimeState
+    func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState
 
     /// Lets the start-up stages of a prepared quest run.
     @discardableResult
@@ -152,6 +153,18 @@ public protocol QuestAccess {
     @discardableResult
     func finishStart(_ id: FormID) throws -> QuestRuntimeState
 
+    /// `Stop()`: clears the running mark of a quest that runs or starts. The aliases stay.
+    @discardableResult
+    func requestStop(_ id: FormID) throws -> QuestRuntimeState
+
+    /// Begins the shut-down, and answers the shut-down stages to set, in stage order.
+    @discardableResult
+    func beginShutDown(_ id: FormID) throws -> [UInt16]
+
+    /// Ends the stop: the aliases empty and the text data of the run goes.
+    @discardableResult
+    func finishStop(_ id: FormID) throws -> QuestRuntimeState
+
     /// Refreshes the quest's own copy of a text global. True when it had a copy.
     func textGlobalValue(_ global: FormID, on id: FormID) -> Float?
     func updateInstanceGlobal(_ global: FormID, on id: FormID) throws -> Bool
@@ -159,7 +172,7 @@ public protocol QuestAccess {
     func storedAliasObject(alias aliasID: UInt32, in id: FormID) -> FormID?
 }
 
-/// One quest whose start a script asked for and that does not run for scripts yet.
+/// One quest whose start or stop is on its way.
 nonisolated public struct QuestPendingStart: Sendable {
     public let quest: Quest
     public let key: ReferenceKey

@@ -11,6 +11,7 @@ public import OpenSkyDialogueInterface
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMenusInterface
 import OpenSkyPerceptionInterface
 import OpenSkyPhysics

@@ -42,6 +42,8 @@ nonisolated struct GuardResponseState: Equatable, Sendable {
     /// The interaction ray's reach, so a guard speaks from where the player
     /// could have spoken to it.
     static let confrontDistance: Float = InteractionRay.defaultMaximumDistance
+    /// How near a guard must be to send the arrest event, in world units.
+    static let arrestEventDistance: Float = 500
     /// Game seconds a guard waits before confronting again after a
     /// confrontation that could not run — no dialogue index, another menu in
     /// the way. One game hour, this engine's number. A conversation the player

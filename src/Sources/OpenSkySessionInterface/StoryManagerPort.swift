@@ -5,7 +5,11 @@ public import OpenSkyQuestsInterface
 /// What the world adapters use of `StoryManagerCoordinator`.
 public protocol StoryManagerPort: AnyObject {
     associatedtype SocialEventCoordinator: SocialEventPort
-    @discardableResult func fire(_ event: StoryEventData) -> StoryManagerWalk?
+    func send(_ event: StoryEventData, answer: ((Bool) -> Void)?)
+    func beginQueueFrame()
+    var queueHasTime: Bool { get }
+    var queuedEventCount: Int { get }
+    func walkQueue()
     var firedCounts: [FourCC: Int] { get }
     var recentEvents: [StoryEventData] { get }
     var recentRejections: [StoryRejectedQuest] { get }

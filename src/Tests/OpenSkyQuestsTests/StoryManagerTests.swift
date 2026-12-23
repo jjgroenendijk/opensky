@@ -19,6 +19,7 @@ struct StoryManagerTests {
     static let second = FormID(0x0101)
     static let victim = ReferenceKey.plugin(name: "test.esm", objectID: 0x0500)
     static let hour = 3600.0
+    static let node = ResolvedFormID(plugin: "Test.esm", objectID: 0x52)
 
     static func quests() throws -> QuestStore {
         let victimAlias = QuestFixture.alias(
@@ -103,7 +104,7 @@ struct StoryManagerTests {
         ])
         #expect(try runtime.quests.state(of: Self.first).isStageDone(10))
         #expect(try runtime.quests.aliasState(of: Self.first).reference(forAlias: 0) == Self.victim)
-        #expect(runtime.state(of: Self.first)?.startCount == 1)
+        #expect(runtime.state(of: Self.first)?.lastStart(by: Self.node) == 0)
     }
 
     @Test func numQuestsToRunStartsSeveral() throws {
@@ -140,7 +141,31 @@ struct StoryManagerTests {
         let late = try Self.runtime(restored, story: story, hours: 25)
         try late.quests.stopQuest(Self.second)
         #expect(late.fire(Self.kill).startedQuests == [Self.first])
-        #expect(late.state(of: Self.first)?.startCount == 2)
+        #expect(late.state(of: Self.first)?.lastStart(by: Self.node) == 25 * Self.hour)
+    }
+
+    /// The wait belongs to the node, so a start by another node holds nothing back.
+    @Test func aStartByAnotherNodeHoldsNothingBack() throws {
+        let store = WorldStateStore()
+        let runtime = try Self.runtime(store, story: Self.story(), hours: 1)
+        let key = try #require(runtime.quests.quests.key(for: Self.first))
+        let other = ResolvedFormID(plugin: "Test.esm", objectID: 0x99)
+        store.set(StoryManagerQuestState(starts: [other: 0]), for: key)
+        #expect(runtime.fire(Self.kill).startedQuests == [Self.first])
+    }
+
+    /// With "do all before repeating", every quest has its turn before one comes again. The
+    /// second quest waits for no hours, but the first does, so the round does not end early.
+    @Test func doAllBeforeRepeatingWaitsForTheWholeRound() throws {
+        let store = WorldStateStore()
+        let runtime = try Self.runtime(store, story: Self.story(flags: 0x0001_0000))
+        for expected in [Self.first, Self.second] {
+            #expect(runtime.fire(Self.kill).startedQuests == [expected])
+            try runtime.quests.stopQuest(expected)
+        }
+        let third = runtime.fire(Self.kill)
+        #expect(!third.startedQuests.contains(Self.first))
+        #expect(!third.startedQuests.contains(Self.second))
     }
 
     /// An event with no node walks nothing.
@@ -163,6 +188,8 @@ struct StoryManagerTests {
         init(_ runtime: QuestRuntime) {
             questRuntime = runtime
         }
+
+        var queueClockSeconds = 0.0
 
         var questStarter: (any QuestStarting)? {
             nil
@@ -192,5 +219,22 @@ struct StoryManagerTests {
         #expect(coordinator.recentRejections == [StoryRejectedQuest(
             event: "KILL", quest: Self.second, reason: .limitReached
         )])
+    }
+
+    /// A sent event walks at the next frame, and the answer says whether a quest started.
+    @Test func aSentEventWaitsForTheQueue() throws {
+        let store = WorldStateStore()
+        let world = try QuestWorld(QuestRuntime(store: store, quests: Self.quests()))
+        let coordinator = try StoryManagerCoordinator(
+            world: world, social: SocialEventCoordinator(world: world), story: Self.story()
+        )
+        var answers: [Bool] = []
+        coordinator.send(Self.kill) { answers.append($0) }
+        coordinator.send(StoryEventData(event: "CLOC")) { answers.append($0) }
+        #expect(answers.isEmpty && coordinator.queuedEventCount == 2)
+        coordinator.beginQueueFrame()
+        coordinator.walkQueue()
+        #expect(answers == [true, false])
+        #expect(coordinator.queuedEventCount == 0)
     }
 }

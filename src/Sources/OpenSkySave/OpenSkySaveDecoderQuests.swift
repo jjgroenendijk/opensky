@@ -151,7 +151,7 @@ nonisolated enum OpenSkySaveQuestDecoder: Sendable {
             start.phase = try QuestStartPhase(rawValue: reader.uint8("QSTS start phase")) ?? .idle
             start.order = try reader.uint32("QSTS start order")
             start.stages = try decodeStartList(&reader)
-            start.objectives = try decodeStartList(&reader)
+            _ = try decodeStartList(&reader)
         }
         return try SaveQuestEntry(
             key: key,

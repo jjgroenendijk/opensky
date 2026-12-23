@@ -8,8 +8,11 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `StoryManagerPort`.
 nonisolated public final class FakeStoryManagerPort: StoryManagerPort {
     public typealias SocialEventCoordinator = FakeSocialEventPort
-    public var fireCalls: [StoryEventData] = []
-    public var fireResult: StoryManagerWalk?
+    public var sendCalls: [StoryEventData] = []
+    public var beginQueueFrameCallCount = 0
+    public var queueHasTime = false
+    public var queuedEventCount = 0
+    public var walkQueueCallCount = 0
     public var firedCounts: [FourCC: Int] = [:]
     public var recentEvents: [StoryEventData] = []
     public var recentRejections: [StoryRejectedQuest] = []
@@ -21,10 +24,16 @@ nonisolated public final class FakeStoryManagerPort: StoryManagerPort {
 }
 
 nonisolated extension FakeStoryManagerPort {
-    @discardableResult
-    public func fire(_ event: StoryEventData) -> StoryManagerWalk? {
-        fireCalls.append(event)
-        return fireResult
+    public func send(_ event: StoryEventData, answer: ((Bool) -> Void)?) {
+        sendCalls.append(event)
+    }
+
+    public func beginQueueFrame() {
+        beginQueueFrameCallCount += 1
+    }
+
+    public func walkQueue() {
+        walkQueueCallCount += 1
     }
 
     @discardableResult

@@ -156,6 +156,8 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
         case OpenSkySaveFormat.ChunkTag.questLocationAliases:
             body.questLocationAliases = try OpenSkySaveQuestDecoder
                 .decodeQuestLocationAliases(payload)
+        case OpenSkySaveFormat.ChunkTag.questStartEvents:
+            body.questStartEvents = try OpenSkySaveQuestDecoder.decodeQuestStartEvents(payload)
         case OpenSkySaveFormat.ChunkTag.questJournalLogs:
             body.questJournalLogs = try OpenSkySaveQuestDecoder.decodeQuestJournalLogs(payload)
         case OpenSkySaveFormat.ChunkTag.actorValues:
@@ -243,7 +245,10 @@ nonisolated extension OpenSkySaveDecoder.Body {
         var entries = OpenSkySaveDeltaMerge.merge(body.inventories, into: deltas)
         entries = OpenSkySaveDeltaMerge.merge(body.spawns, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(
-            OpenSkySaveQuestDecoder.applying(body.questJournalLogs, to: body.quests),
+            OpenSkySaveQuestDecoder.applying(
+                body.questStartEvents,
+                to: OpenSkySaveQuestDecoder.applying(body.questJournalLogs, to: body.quests)
+            ),
             into: entries
         )
         entries = OpenSkySaveDeltaMerge.merge(body.questAliases, into: entries)

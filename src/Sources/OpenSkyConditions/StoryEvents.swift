@@ -41,8 +41,8 @@ nonisolated extension StoryEventData {
         rankBeforeDeath: Int8
     ) -> StoryEventData {
         var event = StoryEventData(event: "KILL")
-        event.actor1 = actors.killer
-        event.actor2 = actors.victim
+        event.actor1 = actors.victim
+        event.actor2 = actors.killer
         event.location1 = location
         event.value1 = Float(status.rawValue)
         event.value2 = Float(rankBeforeDeath)
@@ -140,8 +140,8 @@ nonisolated extension StoryEventData {
         crime: StoryCrimeType
     ) -> StoryEventData {
         var event = StoryEventData(event: "ADCR")
-        event.actor1 = actors.criminal
-        event.actor2 = actors.victim
+        event.actor1 = actors.victim
+        event.actor2 = actors.criminal
         event.form = form(of: crimeFaction)
         event.value1 = Float(gold)
         event.value2 = Float(crime.rawValue)
@@ -154,9 +154,10 @@ nonisolated extension StoryEventData {
         location: ResolvedFormID?
     ) -> StoryEventData {
         var event = StoryEventData(event: "ASSU")
-        event.actor1 = attacker
-        event.actor2 = victim
+        event.actor1 = victim
+        event.actor2 = attacker
         event.location1 = location
+        event.value1 = Float(StoryCrimeType.assault.rawValue)
         return event
     }
 
@@ -239,6 +240,7 @@ nonisolated extension StoryEventData {
         return event
     }
 
+    /// `AIPL`, whose `L1` is the player's location. `owner` is an actor, never a base.
     public static func addItem(
         _ item: FormID,
         from container: ReferenceKey?,
@@ -246,24 +248,23 @@ nonisolated extension StoryEventData {
         how: StoryAcquireType
     ) -> StoryEventData {
         var event = StoryEventData(event: "AIPL")
-        event.actor1 = container
-        event.actor2 = owner
+        event.actor1 = owner
+        event.actor2 = container
         event.form = item
         event.value1 = Float(how.rawValue)
         return event
     }
 
-    public static func removeItem(
+    /// `REMP`, which the game sends only when the player drops something.
+    public static func dropItem(
         _ item: FormID,
-        reference: ReferenceKey?,
-        owner: ReferenceKey?,
-        how: StoryRemoveType
+        reference: ReferenceKey?
     ) -> StoryEventData {
         var event = StoryEventData(event: "REMP")
-        event.actor1 = reference
-        event.actor2 = owner
+        event.actor1 = .player
+        event.actor2 = reference
         event.form = item
-        event.value1 = Float(how.rawValue)
+        event.value1 = Float(StoryRemoveType.dropped.rawValue)
         return event
     }
 

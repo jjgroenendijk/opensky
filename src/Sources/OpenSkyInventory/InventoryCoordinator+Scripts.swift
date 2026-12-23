@@ -78,9 +78,7 @@ extension InventoryCoordinator.ScriptItems {
         })
         else { return InventoryResult(nil) }
         if key == .player {
-            coordinator.storyEvents?.reportStoryEvent(.removeItem(
-                item, reference: nil, owner: nil, how: .dropped
-            ))
+            coordinator.storyEvents?.reportStoryEvent(.dropItem(item, reference: spawned))
         }
         coordinator.gearRoutine.itemsMoved(
             [item], from: holder, to: nil, wornBefore: worn, removedByScript: true

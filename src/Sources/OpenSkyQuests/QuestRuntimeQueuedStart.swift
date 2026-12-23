@@ -1,8 +1,8 @@
-// The start a script asks for: the request waits in a queue, and the quest fills
-// its aliases, resets, and runs its start-up stages on later frames.
-// See docs/skyrim/quests/state.md, "Starting a quest".
+// The steps of a queued start and of a stop. The scripting world moves a quest from one
+// step to the next. See docs/skyrim/quests/start-and-stop.md.
 
 import Foundation
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyQuestsInterface
@@ -16,10 +16,10 @@ struct QuestPendingStartList {
 extension QuestRuntime {
     @discardableResult
     public func queueStart(
-        _ id: FormID, stage: UInt16?, objective: UInt16?
+        _ id: FormID, stage: UInt16?
     ) throws -> QuestRuntimeState {
         let next = (pendingStarts().map(\.start.order).max() ?? 0) &+ 1
-        return try change(id) { $0.queueingStart(order: next, stage: stage, objective: objective) }
+        return try change(id) { $0.queueingStart(order: next, stage: stage) }
     }
 
     public func pendingStarts() -> [QuestPendingStart] {
@@ -27,17 +27,17 @@ extension QuestRuntime {
     }
 
     @discardableResult
-    public func prepareStart(_ id: FormID) throws -> QuestRuntimeState {
+    public func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState {
         guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
         guard let key = quests.key(for: id) else { throw QuestError.unresolvedQuestKey(id) }
         do {
-            try fillAliases(of: quest, key: key, event: nil)
+            try fillAliases(of: quest, key: key, event: event)
         } catch {
             clearAliases(key: key)
             _ = try change(id) { $0.cancellingStart() }
             throw error
         }
-        return try change(id) { $0.preparedForStart() }
+        return try change(id) { $0.preparedForStart(event: event) }
     }
 
     @discardableResult
@@ -51,6 +51,49 @@ extension QuestRuntime {
     @discardableResult
     public func finishStart(_ id: FormID) throws -> QuestRuntimeState {
         try change(id) { $0.finishingStart() }
+    }
+
+    @discardableResult
+    public func requestStop(_ id: FormID) throws -> QuestRuntimeState {
+        try change(id) { $0.requestingStop() }
+    }
+
+    @discardableResult
+    public func resetQuest(_ id: FormID) throws -> QuestRuntimeState {
+        guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
+        let before = try state(of: id)
+        if before.isCompleted {
+            uncountCompletion(of: quest)
+        }
+        return try change(id) { state in
+            let cleared = state.clearingProgress()
+            guard !state.isStopping else { return cleared }
+            if quest.flags.contains(.startGameEnabled) {
+                return state.isBusy ? cleared : cleared.preparedForStart()
+            }
+            return state.isRunning ? cleared.requestingStop() : cleared
+        }
+    }
+
+    @discardableResult
+    public func beginShutDown(_ id: FormID) throws -> [UInt16] {
+        guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
+        let state = try change(id) { $0.shuttingDown() }
+        var seen: Set<UInt16> = []
+        return quest.stages.filter { stage in
+            stage.flags.contains(.shutDownStage)
+                && (quest.allowsRepeatedStages || !state.isStageDone(stage.index))
+                && seen.insert(stage.index).inserted
+        }.map(\.index).sorted()
+    }
+
+    @discardableResult
+    public func finishStop(_ id: FormID) throws -> QuestRuntimeState {
+        guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
+        if let key = quests.key(for: id) {
+            clearAliases(key: key)
+        }
+        return try change(id) { endingRun($0.finishingStop(), of: quest) }
     }
 
     private func change(

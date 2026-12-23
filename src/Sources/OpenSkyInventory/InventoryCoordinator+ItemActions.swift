@@ -1,6 +1,7 @@
 // The item actions of the use key and the Items readout: take, search, drop, and close.
 
 import OpenSkyConditions
+import OpenSkyCrimeInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -49,12 +50,19 @@ extension InventoryCoordinator.ItemActions {
             let outcome = try runtime.take(interaction)
             playSound(of: outcome.item, .pickUp, at: interaction.position)
             coordinator.storyEvents?.reportStoryEvent(.addItem(
-                outcome.item, from: nil, owner: nil, how: outcome.stolen ? .steal : .pickUp
+                outcome.item, from: nil, owner: storyActor(for: outcome),
+                how: outcome.stolen ? .steal : .pickUp
             ))
             return coordinator.note(.took(count: outcome.count, item: interaction.name))
         } catch {
             return coordinator.note(.failed(action: "Take", reason: String(describing: error)))
         }
+    }
+
+    /// The actor a stolen item belongs to. An item the player may take names nobody.
+    private func storyActor(for outcome: WorldTakeOutcome) -> ReferenceKey? {
+        guard outcome.stolen, let owner = outcome.owner else { return nil }
+        return coordinator.runtime?.crime?.storyActor(of: owner)
     }
 
     @discardableResult
@@ -96,11 +104,9 @@ extension InventoryCoordinator.ItemActions {
         guard let placement = coordinator.world.dropPlacement(of: target)
         else { return .noDropCell }
         do {
-            try runtime.drop(target, count: count, at: placement)
+            let dropped = try runtime.drop(target, count: count, at: placement)
             playSound(of: target, .putDown, at: placement.position)
-            coordinator.storyEvents?.reportStoryEvent(.removeItem(
-                target, reference: nil, owner: nil, how: .dropped
-            ))
+            coordinator.storyEvents?.reportStoryEvent(.dropItem(target, reference: dropped))
             return coordinator.note(.dropped(count: count, item: coordinator.name(of: target)))
         } catch {
             return coordinator.note(.failed(action: "Drop", reason: String(describing: error)))
@@ -130,9 +136,6 @@ extension InventoryCoordinator.ItemActions {
                 .isDisjoint(with: [.cannotDrop, .embeddedWeapon]) != false,
             attempt({ try runtime.drop(weapon, count: 1, from: holder, at: placement) }) != nil
         else { return nil }
-        coordinator.storyEvents?.reportStoryEvent(.removeItem(
-            weapon, reference: nil, owner: nil, how: .dropped
-        ))
         return weapon
     }
 }

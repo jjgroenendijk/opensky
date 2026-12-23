@@ -90,7 +90,7 @@ struct QuestFlagRuleTests {
     @Test func aRepeatedStageStartsNothing() throws {
         let quests = try runtime()
         try quests.setStage(10, on: quest)
-        try quests.prepareStart(next)
+        try quests.prepareStart(next, event: nil)
         try quests.beginStartUp(next)
         try quests.finishStart(next)
         try quests.stopQuest(next)

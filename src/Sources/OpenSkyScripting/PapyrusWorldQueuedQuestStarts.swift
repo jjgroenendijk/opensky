@@ -1,11 +1,11 @@
-// A quest start that a script asks for waits in a queue: the aliases fill on the
-// next frame, and the start-up stages run on the frame after that. The calling
-// script waits for the result. See docs/skyrim/quests/state.md, "Starting a quest".
+// Moves quest starts and stops through their phases, one frame at a time, and wakes the
+// scripts that wait for them. See docs/skyrim/quests/start-and-stop.md.
 
 import Foundation
 import OpenSkyConditions
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 
@@ -17,15 +17,18 @@ nonisolated public enum PapyrusQuestStartAnswer: Equatable, Sendable {
     case refused(String)
     /// The request waits in the queue.
     case queued
+    /// The quest is stopping. The call returns true when the stop ends.
+    case waitsForStop
 }
 
 @MainActor
 extension PapyrusWorldStateBridge.QuestScripts {
     static let eventScopedError = "attempting to start event scoped quest outside of story manager"
 
-    /// Queues the start of a stopped quest. `stage` and `objective` are set once it runs.
+    /// Queues the start of a stopped quest. `stage` is set once it runs. A quest that stops
+    /// makes the caller wait for the end of the stop instead.
     public func requestQuestStart(
-        for key: ReferenceKey, stage: UInt16?, objective: UInt16?
+        for key: ReferenceKey, stage: UInt16?
     ) throws -> PapyrusQuestStartAnswer {
         let resolved = try resolveQuest(key)
         let id = resolved.quest.formID
@@ -33,38 +36,51 @@ extension PapyrusWorldStateBridge.QuestScripts {
         if state.isRunning {
             return .answered(true)
         }
-        if !state.awaitsStart {
-            if resolved.quest.event != nil {
-                return .refused(Self.eventScopedError)
-            }
-            if resolved.quest.runsOnce, state.start.hasRun {
-                return .answered(false)
-            }
+        if !state.isStarting, resolved.quest.event != nil {
+            return .refused(Self.eventScopedError)
         }
-        try resolved.runtime.queueStart(id, stage: stage, objective: objective)
+        if state.awaitsStop {
+            if stage == nil {
+                bridge.world?.questRestarts.insert(key)
+            }
+            return .waitsForStop
+        }
+        if !state.awaitsStart, resolved.quest.runsOnce, state.start.hasRun {
+            return .answered(false)
+        }
+        try resolved.runtime.queueStart(id, stage: stage)
+        bridge.ports.story?.sendStoryEvent(.questStart(id), answer: nil)
         return .queued
     }
 
-    /// Moves each queued start one phase on. A quest that filled its aliases in this
-    /// call waits for the next call before its start-up stages run.
+    /// Moves each queued start one phase on, then lets the story manager walk the events
+    /// that wait. A quest that filled its aliases in this call waits for the next call
+    /// before its start-up stages run.
     func advanceQueuedStarts() {
         guard let runtime = bridge.questRuntime else { return }
-        let pending = runtime.pendingStarts()
-        guard !pending.isEmpty else { return }
-        for entry in pending where entry.start.phase == .prepared {
-            beginStartUp(entry.quest, key: entry.key, runtime: runtime)
+        let story = bridge.ports.story
+        story?.beginStoryQueueFrame()
+        for entry in runtime.pendingStarts() {
+            switch entry.start.phase {
+            case .prepared: beginStartUp(entry, runtime: runtime)
+            case .startUpStopped: beginShutDown(entry, runtime: runtime)
+            default: break
+            }
         }
-        for entry in pending where entry.start.phase == .queued {
+        for entry in runtime.pendingStarts() where entry.start.phase == .queued {
             do {
-                try runtime.prepareStart(entry.quest.formID)
+                try runtime.prepareStart(entry.quest.formID, event: nil)
             } catch {
                 bridge.runState.questAliasFillFailures += 1
                 bridge.world?.questRuns.answerStartWaits(of: entry.key, started: false)
             }
+            guard story?.storyQueueHasTime ?? true else { return }
         }
+        story?.walkQueuedStoryEvents()
     }
 
-    /// Ends each start whose start-up fragments have all run, and answers its scripts.
+    /// Ends each start and each stop whose fragments have all run, and answers the scripts
+    /// that wait for it.
     func finishQuestStartUps() {
         guard let runtime = bridge.questRuntime, let world = bridge.world else { return }
         for entry in runtime.pendingStarts() where entry.start.phase == .startUp {
@@ -72,23 +88,59 @@ extension PapyrusWorldStateBridge.QuestScripts {
             let id = entry.quest.formID
             guard attempt({ try runtime.finishStart(id) }) != nil else { continue }
             bridge.natives.story.questStarted?(id)
-            _ = bridge.ports.story?.sendStoryEvent(.questStart(id))
             for stage in entry.start.stages {
                 _ = attempt { try setQuestStage(stage, for: entry.key) }
             }
-            for objective in entry.start.objectives {
-                _ = attempt { try setQuestObjectiveDisplayed(objective, true, for: entry.key) }
-            }
             world.questRuns.answerStartWaits(of: entry.key, started: true)
+        }
+        advanceStops(runtime: runtime, world: world)
+    }
+
+    /// The shut-down stages of a stop run here, in the frame of the `Stop()` call, and the
+    /// stop ends once their fragments have run.
+    private func advanceStops(runtime: any QuestAccess, world: PapyrusWorldRuntime) {
+        for entry in runtime.pendingStarts() where entry.start.phase == .stopRequested {
+            beginShutDown(entry, runtime: runtime)
+        }
+        for entry in runtime.pendingStarts() where entry.start.phase == .shutDown {
+            guard !world.questRuns.hasPendingFragments(of: entry.key) else { continue }
+            guard attempt({ try runtime.finishStop(entry.quest.formID) }) != nil else { continue }
+            world.aliasResolution = runtime.aliasResolution()
+            bridge.questScripts.endRun(of: entry.key)
+            world.questRuns.answerStartWaits(of: entry.key, started: true)
+        }
+        // A `Start()` during the stop holds only when the stop ended in the same frame.
+        let restarts = world.questRestarts.sorted()
+        world.questRestarts = []
+        for key in restarts {
+            guard
+                let quest = runtime.quests.quest(key: key),
+                let state = attempt({ try runtime.state(of: quest.formID) }),
+                !state.isBusy, !(quest.runsOnce && state.start.hasRun)
+            else { continue }
+            _ = attempt { try runtime.queueStart(quest.formID, stage: nil) }
         }
     }
 
-    private func beginStartUp(_ quest: Quest, key: ReferenceKey, runtime: any QuestAccess) {
+    func beginShutDown(_ entry: QuestPendingStart, runtime: any QuestAccess) {
+        let stages = attempt { try runtime.beginShutDown(entry.quest.formID) } ?? []
+        for stage in stages {
+            _ = attempt { try setQuestStage(stage, for: entry.key) }
+        }
+    }
+
+    private func beginStartUp(_ entry: QuestPendingStart, runtime: any QuestAccess) {
+        let (quest, key) = (entry.quest, entry.key)
         guard attempt({ try runtime.beginStartUp(quest.formID) }) != nil else { return }
-        bridge.world?.questRuns.retireStoppedNow(key)
+        if !quest.runsOnce {
+            bridge.world?.questRuns.resetScripts(of: key)
+        }
         attachQuestScripts(quest, key: key)
-        for stage in quest.stages where stage.flags.contains(.startUpStage) {
-            _ = attempt { try setQuestStage(stage.index, for: key) }
+        if let event = entry.start.event {
+            bridge.storyEvents.queueStoryStartEvent(quest: quest.formID, event: event)
+        }
+        for stage in quest.startUpStages {
+            _ = attempt { try setQuestStage(stage, for: key) }
         }
     }
 }
@@ -103,6 +155,16 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
             token: token, quest: quest, value: .boolean(true),
             start: thenFragments ? .thenFragments : .only
         ))
+        return .suspended(.external(token))
+    }
+
+    /// Suspends the calling script until the walk of the event that `send` queues is done.
+    func awaitStoryWalk(_ send: (@escaping (Bool) -> Void) -> Void) -> PapyrusNativeResult {
+        let token = world.nextLatentQuestToken
+        world.nextLatentQuestToken &+= 1
+        send { [weak world] started in
+            _ = world?.scheduler.answer(token, returning: .boolean(started))
+        }
         return .suspended(.external(token))
     }
 

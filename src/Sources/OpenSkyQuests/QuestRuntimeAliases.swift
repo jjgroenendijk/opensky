@@ -339,10 +339,10 @@ extension QuestRuntime.WorldEffects {
                 let next = entry.nextQuest.map({ translation?($0) ?? $0 }),
                 let target = owner.quests.quest(next),
                 let state = attempt({ try owner.state(of: next) }),
-                !state.isRunning, !state.awaitsStart,
+                !state.isBusy, !state.awaitsStart,
                 !(target.runsOnce && state.start.hasRun)
             else { continue }
-            _ = attempt { try owner.queueStart(next, stage: nil, objective: nil) }
+            _ = attempt { try owner.queueStart(next, stage: nil) }
         }
     }
 

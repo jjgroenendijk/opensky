@@ -1,31 +1,53 @@
-// What the story manager remembers about one quest it started, keyed by the
-// QUST's `ReferenceKey`: when it last started it and how often. Hours until
-// reset and "do all before repeating" read it. See docs/skyrim/quests/story-manager.md.
+// What the story manager remembers about one quest, keyed by the QUST's `ReferenceKey`:
+// when each quest node last started it. The reset wait, "do all before repeating", and
+// "Run Once" read it. See docs/skyrim/quests/story-manager.md#state.
 
 import Foundation
+public import OpenSkyFormatsESM
 public import OpenSkyWorldState
 
 nonisolated public struct StoryManagerQuestState: WorldStateComponent, Sendable {
-    /// `GameClock.totalGameSeconds` at the last start.
-    public var lastStartSeconds: Double
-    public var startCount: UInt32
+    /// `GameClock.totalGameSeconds` at the last start, by quest node.
+    public private(set) var starts: [ResolvedFormID: Double]
+    /// The last start by a node an older save did not name. It stands for every node.
+    public private(set) var unnamedStart: Double?
 
     public static var componentKind: WorldStateComponentKind {
         .storyManager
     }
 
-    public init(lastStartSeconds: Double, startCount: UInt32) {
-        self.lastStartSeconds = lastStartSeconds
-        self.startCount = startCount
+    public init(starts: [ResolvedFormID: Double], unnamedStart: Double? = nil) {
+        self.starts = starts
+        self.unnamedStart = unnamedStart
     }
 
-    /// Whether `hours` of game time passed since the last start. Zero hours never blocks.
-    public func hasReset(after hours: Float, now seconds: Double) -> Bool {
-        hours <= 0 || seconds - lastStartSeconds >= Double(hours) * GameClock.secondsPerHour
+    /// When `node` last started the quest, or nil when it never did.
+    public func lastStart(by node: ResolvedFormID) -> Double? {
+        starts[node] ?? unnamedStart
     }
 
-    public func started(at seconds: Double) -> Self {
-        Self(lastStartSeconds: seconds, startCount: startCount == .max ? .max : startCount + 1)
+    public var isEmpty: Bool {
+        starts.isEmpty && unnamedStart == nil
+    }
+
+    /// Whether `hours` of game time passed since `node` last started the quest. Zero hours
+    /// never blocks.
+    public func hasReset(by node: ResolvedFormID, after hours: Float, now seconds: Double) -> Bool {
+        guard hours > 0, let last = lastStart(by: node) else { return true }
+        return seconds - last >= Double(hours) * GameClock.secondsPerHour
+    }
+
+    public func started(by node: ResolvedFormID, at seconds: Double) -> Self {
+        var result = self
+        result.starts[node] = seconds
+        return result
+    }
+
+    public func forgetting(_ node: ResolvedFormID) -> Self {
+        var result = self
+        result.starts[node] = nil
+        result.unnamedStart = nil
+        return result
     }
 }
 

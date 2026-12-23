@@ -180,6 +180,10 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let sceneStages = "SCNG"
         /// Quests the story manager started: last start time and start count.
         static let storyManagerQuests = "SMQS"
+        /// When each story-manager node last started its quests.
+        static let storyManagerNodes = "SMNS"
+        /// The story events of quests whose start-up has not run yet.
+        static let questStartEvents = "QSEV"
         /// Speakers in an exclusive dialogue branch.
         static let dialogueBranches = "DLBS"
         /// Help messages per input event: times shown and whether the event happened.

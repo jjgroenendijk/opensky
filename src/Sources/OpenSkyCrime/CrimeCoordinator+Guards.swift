@@ -4,6 +4,7 @@
 // and `CrimeResponsePolicy`; this file gathers what they read and runs what
 // they return. See docs/skyrim/crime/guard-response.md.
 
+import OpenSkyConditions
 public import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
@@ -120,10 +121,11 @@ extension CrimeCoordinator {
                 releasePursuers(except: nil)
                 return
             }
+            let candidates = world.guardCandidates(
+                guardFaction: owner.reporter?.runtime.factions.guardFactionKey
+            )
             let actions = owner.guards.actions(
-                guards: world.guardCandidates(
-                    guardFaction: owner.reporter?.runtime.factions.guardFactionKey
-                ),
+                guards: candidates,
                 bounty: { ledger.entry(for: $0) },
                 values: { runtime.factions.crimeValues(of: $0) },
                 settings: runtime.settings,
@@ -131,8 +133,25 @@ extension CrimeCoordinator {
             )
             releasePursuers(except: actions.first.map(CrimeCore.guardKey(of:)))
             for action in actions {
+                reportArrestStep(of: action, among: candidates)
                 carryOut(action, now: now)
             }
+        }
+
+        /// `ARRT`, at every step of a guard near the player until the arrest talk opens. It
+        /// names the newest crime this guard took, or theft for an old bounty
+        /// (docs/skyrim/quests/story-manager.md#the-arrest-event).
+        private func reportArrestStep(of action: GuardAction, among guards: [GuardCandidate]) {
+            let guardKey = CrimeCore.guardKey(of: action)
+            guard
+                let near = guards.first(where: { $0.guardKey == guardKey }),
+                near.distance <= GuardResponseState.arrestEventDistance
+            else { return }
+            let newest = owner.alarm.witnesses[guardKey]?.crimes.last
+                .flatMap { owner.alarm.crimes[$0]?.kind.storyCrimeType }
+            owner.storyEvents?.reportStoryEvent(.arrest(
+                guardActor: guardKey, criminal: .player, location: nil, crime: newest ?? .steal
+            ))
         }
 
         func refreshGuardHostility() {

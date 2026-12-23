@@ -100,12 +100,9 @@ extension PapyrusWorldStateBridge.Factions {
         )
         // A pair no layer named counts as acquaintances (rank 0).
         if changed, old != rank {
-            _ = bridge.ports.story?.sendStoryEvent(.relationshipRank(
-                actor,
-                other,
-                old: old ?? 0,
-                new: rank
-            ))
+            bridge.ports.story?.sendStoryEvent(
+                .relationshipRank(actor, other, old: old ?? 0, new: rank), answer: nil
+            )
         }
         return changed
     }

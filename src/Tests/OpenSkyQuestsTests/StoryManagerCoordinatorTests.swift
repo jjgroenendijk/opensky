@@ -18,6 +18,8 @@ struct StoryManagerCoordinatorTests {
             nil
         }
 
+        var queueClockSeconds = 0.0
+
         func conditionContext() -> ConditionContext {
             ConditionContext()
         }
@@ -74,6 +76,49 @@ struct StoryManagerCoordinatorTests {
         #expect(trespass.actor1 == actor)
         #expect(trespass.actor2 == .player)
         #expect(trespass.value1 == 5)
+    }
+
+    /// Favour events go before the others, which keep their order.
+    @Test func favourEventsWalkFirst() {
+        let (story, _) = coordinator()
+        for code in ["KILL", "AFAV", "CLOC"] as [FourCC] {
+            story.send(StoryEventData(event: code))
+        }
+        story.beginQueueFrame()
+        story.walkQueue()
+        #expect(story.recentEvents.map(\.event) == ["AFAV", "KILL", "CLOC"])
+    }
+
+    @Test func theQueueStopsWhenTheTimeOfTheFrameIsUsedUp() {
+        let (story, world) = coordinator()
+        story.send(StoryEventData(event: "KILL")) { _ in
+            world.queueClockSeconds += StoryManagerCoordinator.queueBudgetSeconds
+        }
+        story.send(StoryEventData(event: "CLOC"))
+        story.beginQueueFrame()
+        story.walkQueue()
+        #expect(story.queuedEventCount == 1)
+        story.beginQueueFrame()
+        story.walkQueue()
+        #expect(story.queuedEventCount == 0)
+    }
+
+    @Test func anEventSentByAWalkWaitsForTheNextFrame() {
+        let (story, _) = coordinator()
+        story.send(StoryEventData(event: "KILL")) { _ in
+            story.send(StoryEventData(event: "CLOC"))
+        }
+        story.beginQueueFrame()
+        story.walkQueue()
+        #expect(story.recentEvents.map(\.event) == ["KILL"])
+        #expect(story.queuedEventCount == 1)
+    }
+
+    @Test func aQuestStartIsCountedAndNotQueued() {
+        let (story, _) = coordinator()
+        story.send(.questStart(FormID(0x0100)))
+        #expect(story.queuedEventCount == 0)
+        #expect(story.firedCounts["QSTR"] == 1)
     }
 
     @Test func aQuestStartWalksNoNode() {
