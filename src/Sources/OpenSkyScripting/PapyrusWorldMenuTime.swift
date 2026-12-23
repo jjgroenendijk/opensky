@@ -6,7 +6,8 @@ import OpenSkyScriptingInterface
 
 extension PapyrusWorldRuntime.Timers {
     /// Runs whole fixed steps of menu time, at most `maximumStepsPerAdvance`. Only
-    /// `WaitMenuMode` waits move and resume; events and timers wait for the world.
+    /// `WaitMenuMode` waits and quests in start-up or shut-down move on; events, timers, and
+    /// the quest queue wait for the world.
     @discardableResult
     public func advanceMenuTime(delta: Float) -> Int {
         guard !world.isPaused, delta > 0 else { return 0 }
@@ -38,5 +39,6 @@ extension PapyrusWorldRuntime.Timers {
         }
         _ = world.scheduler.tickMenu()
         _ = world.suspensionTracker.drainStep()
+        world.advanceQuestPhases()
     }
 }
