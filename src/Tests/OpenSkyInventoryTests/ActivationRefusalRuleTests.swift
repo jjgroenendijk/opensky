@@ -1,6 +1,7 @@
 // The use-key presses an actor or a piece of furniture refuses, with a notice or silently
 // (docs/skyrim/world/interaction.md#refused-activations).
 
+import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyInventory
 import OpenSkyWorldInterface
@@ -31,10 +32,19 @@ struct ActivationRefusalRuleTests {
         #expect(actor { $0.isUnconscious = true } == .refusedUse)
         #expect(actor { $0.isParalysed = true } == .refusedUse)
         #expect(actor { $0.isFleeing = true } == .refusedUse)
-        #expect(actor { $0.isInCombat = true } == .refusedUse)
-        #expect(actor { $0.isBleedingOut = true } == .refusedUse)
-        #expect(actor { $0.isChangingSeat = true } == .refusedUse)
+        #expect(actor { $0.isInCombat = true } == .nothing)
+        #expect(actor { $0.isBleedingOut = true } == .nothing)
+        #expect(actor { $0.isChangingSeat = true } == .nothing)
         #expect(actor { $0.isReanimated = true } == .refusedUse)
+        #expect(actor { $0.isCommandedByAnother = true } == .refusedUse)
+    }
+
+    @Test func anActorThatFleesFromThePlayersGroupDoesNothing() {
+        let foe = actor {
+            $0.isFleeing = true
+            $0.fightsPlayersGroup = true
+        }
+        #expect(foe == .nothing)
     }
 
     @Test func aMountIsRiddenWhileItFightsOrFlees() {
@@ -81,14 +91,57 @@ struct ActivationRefusalRuleTests {
 
     @Test func aPressRefusedByTheOwnUseStillSendsOnActivate() {
         let sending: [ActivationRefusal] = [
-            .locked(level: 25, key: nil), .unlocked, .notice(""), .refusedUse, .blocked
+            .locked(level: 25, key: nil), .unlocked, .notice(""), .refusedUse, .nothing,
+            .blocked
         ]
         for refusal in sending {
             #expect(refusal.sendsActivate)
         }
-        let silent: [ActivationRefusal] = [.filteredByPerk, .mounted, .beastForm, .inert]
+        let silent: [ActivationRefusal] = [
+            .filteredByPerk, .mounted, .beastForm, .inert, .stuckProjectile
+        ]
         for refusal in silent {
             #expect(!refusal.sendsActivate)
         }
+    }
+
+    private static func target(
+        _ action: InteractionAction, seats: [FurnitureSeat] = []
+    ) -> PlacedInteraction {
+        var interaction = PlacedInteraction(
+            reference: FormID(0x10), base: FormID(0x20), position: .zero, name: "Target",
+            action: action, actionLabel: "Use", sounds: nil
+        )
+        interaction.seats = seats
+        return interaction
+    }
+
+    @Test func aRefusalSoundsAndAUseWithoutEffectIsSilent() {
+        let door = Self.target(.open)
+        for refusal: ActivationRefusal in [
+            .locked(level: 25, key: nil), .refusedUse, .blocked, .inert
+        ] {
+            #expect(ActivationRefusalRule.playsFailedSound(refusal, on: door))
+        }
+        for refusal: ActivationRefusal in [
+            .unlocked, .filteredByPerk, .mounted, .beastForm, .nothing, .stuckProjectile
+        ] {
+            #expect(!ActivationRefusalRule.playsFailedSound(refusal, on: door))
+        }
+    }
+
+    @Test func aNoticeSoundsForAnActorAndNotForFurniture() {
+        let notice = ActivationRefusal.notice("This person is busy.")
+        #expect(ActivationRefusalRule.playsFailedSound(notice, on: Self.target(.talk)))
+        let seat = FurnitureSeat(
+            position: .zero, heading: 0, animationType: 1, keyword: nil
+        )
+        let chair = Self.target(.activate, seats: [seat])
+        #expect(!ActivationRefusalRule.playsFailedSound(notice, on: chair))
+        #expect(ActivationRefusalRule.playsFailedSound(.blocked, on: chair))
+    }
+
+    @Test func anActivatorIsAlwaysSilent() {
+        #expect(!ActivationRefusalRule.playsFailedSound(.blocked, on: Self.target(.activate)))
     }
 }

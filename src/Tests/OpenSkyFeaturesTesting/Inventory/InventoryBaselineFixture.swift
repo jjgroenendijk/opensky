@@ -13,6 +13,9 @@ public enum InventoryBaselineFixture {
     public static let lockpick = FormID(0x0000_0100)
     /// The lockpick's `ZNAM` put-down sound.
     public static let lockpickPutDownSound = FormID(0x0000_0105)
+    /// The Default Objects of a refused use (`NASD`) and of a failed harvest (`HVFS`).
+    public static let noActivationSound = FormID(0x0000_0106)
+    public static let harvestFailedSound = FormID(0x0000_0107)
     public static let key = FormID(0x0000_0110)
     public static let sword = FormID(0x0000_0200)
     public static let greatsword = FormID(0x0000_0210)
@@ -316,7 +319,19 @@ extension InventoryBaselineFixture {
             contents: actorRecords() + playerRecord(playerOutfit)
         )
         contents += ESMFixture.topGroup("CONT", contents: containerRecords())
+        contents += ESMFixture.topGroup("DOBJ", contents: defaultObjectsRecord())
         return contents
+    }
+
+    private static func defaultObjectsRecord() -> Data {
+        var entries = Data()
+        for (tag, sound) in [("NASD", noActivationSound), ("HVFS", harvestFailedSound)] {
+            entries += Data(tag.utf8)
+            entries.appendUInt32(sound.rawValue)
+        }
+        return ESMFixture.record(
+            "DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", entries)
+        )
     }
 
     /// The `Player` NPC_ record, or nothing when it wears no outfit.

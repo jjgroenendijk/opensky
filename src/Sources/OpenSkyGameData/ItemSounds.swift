@@ -9,7 +9,8 @@ nonisolated public enum ItemSoundEvent: Sendable {
     case putDown
 }
 
-/// The pickup and putdown Default Objects, `PUSG` to `PDSI`, in the load-order space.
+/// The pickup and putdown Default Objects, `PUSG` to `PDSI`, and the sounds of a failed use,
+/// in the load-order space.
 nonisolated public struct ItemSoundDefaults: Equatable, Sendable {
     private var sounds: [String: FormID] = [:]
 
@@ -28,6 +29,16 @@ nonisolated public struct ItemSoundDefaults: Equatable, Sendable {
         }
     }
 
+    /// `NASD`: a refused use, or a use key without a target.
+    public var noActivation: FormID? {
+        sounds["NASD"]
+    }
+
+    /// `HVFS`: a harvest that gave nothing.
+    public var harvestFailed: FormID? {
+        sounds["HVFS"]
+    }
+
     /// The default sound of a `family` item for `event`.
     public func sound(for family: ItemDefinition.Family, _ event: ItemSoundEvent) -> FormID? {
         let kind = switch family {
@@ -41,6 +52,7 @@ nonisolated public struct ItemSoundDefaults: Equatable, Sendable {
     }
 
     private static let tags = ["G", "W", "A", "B", "I"].flatMap { ["PUS" + $0, "PDS" + $0] }
+        + ["NASD", "HVFS"]
 }
 
 nonisolated extension ItemDefinitionStore {

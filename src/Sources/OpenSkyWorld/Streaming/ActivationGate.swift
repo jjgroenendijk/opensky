@@ -18,6 +18,9 @@ public final class ActivationGateSeam {
     /// Fires for each refused press. The HUD, audio, and the lockpicking menu listen.
     public let refusals = FrameSchedule<ActivationRefusalStep, ActivationRefusalEvent>()
 
+    /// A use-key press that activated nothing: its target refused, or, with nil, it had none.
+    public var onFailedPress: ((ActivationRefusalEvent?) -> Void)?
+
     public init() {}
 
     public func register(

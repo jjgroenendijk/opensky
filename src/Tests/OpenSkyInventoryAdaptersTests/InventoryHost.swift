@@ -11,7 +11,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     InventoryDropsHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
     InventoryCommandsHost,
     LockWorldHost,
-    ActivationRefusalWorldHost
+    ActivationRefusalWorldHost, ActivationFailedSoundHost
 {
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()

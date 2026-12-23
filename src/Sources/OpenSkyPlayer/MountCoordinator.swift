@@ -85,7 +85,8 @@ public final class MountCoordinator {
         drive != nil
     }
 
-    /// Mounts `key`. Mounting a horse somebody else owns is a theft, with no question first.
+    /// Mounts `key`. A horse somebody else owns is stolen with no question first, and the theft
+    /// is reported once the player sits.
     @discardableResult
     public func mount(_ key: ReferenceKey) -> [MountCommand] {
         let decision = MountRules.decide(world?.mountCandidate(key), isRiding: isActive)
@@ -107,7 +108,6 @@ public final class MountCoordinator {
             ridesStolenMount = steals
             phase = .mounting(elapsed: 0)
             return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
-                + (steals ? [.reportTheft(key)] : [])
         }
     }
 
@@ -186,7 +186,7 @@ public final class MountCoordinator {
         return [
             .seatPlayer(drive.mount, bone: drive.saddleBone),
             .raiseOnPlayer(MountGraphNames.pairEnd)
-        ]
+        ] + (ridesStolenMount ? [.reportTheft(drive.mount)] : [])
     }
 
     private func finishDismount() -> [MountCommand] {
