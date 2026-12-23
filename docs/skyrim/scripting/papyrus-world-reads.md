@@ -7,7 +7,8 @@ tags: [engine, papyrus]
 
 # Papyrus world reads
 
-These natives read state the game already keeps. None of them changes the world. Each
+These natives read state the game already keeps. A few that change the world are here too, such as
+the fog and shake natives. Each
 signature comes from the Creation Kit wiki page named for the function, for example
 "GetEditorLocation - ObjectReference".
 
@@ -54,9 +55,9 @@ uses the same rule to decide whether it is an attack.
   "Mod Bribe Amount" perk factor. [Speech checks](../dialogue/speech-checks.md) gives the
   formula.
 
-- `Faction.SetReaction(akOther, aiNewValue)` sets how this faction reacts to the other one,
-  and only in that direction. The wiki notes that 3 makes friends, so the value is read as an
-  `XNAM` combat reaction: 0 neutral, 1 enemy, 2 ally, 3 friend. Any other value fails.
+- `Faction.SetReaction` writes a number that hostility never reads. The Creation Kit wiki says that
+  it can make friends, and the running game has not confirmed either ([faction
+  reactions](papyrus-faction-natives.md#faction-reactions)).
 
 - `Game.GetPlayersLastRiddenHorse` returns the horse the player last rode, the same horse the
   `IsPlayersLastRiddenMount` condition reads. None before the first ride.

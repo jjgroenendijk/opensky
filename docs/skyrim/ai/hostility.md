@@ -55,7 +55,9 @@ flowchart TD
     F --> J[Ally ends the loop]
 ```
 
-- A membership with rank -1 takes no part.
+- A membership with rank -1 takes no part. One with a rank of -2 or lower still counts.
+- Toward the player, the rank counts only when the observer's base is Unique. For any other NPC it is
+  0.
 - Only one direction is read: the observer's factions' relations toward the target's factions. The
   target's relations back are not read.
 - So one Friend pair beats any number of Enemy pairs, and a faction Friend also beats an Enemy that
@@ -77,8 +79,8 @@ Neutral. `MQ101TemporaryFriendsFaction` toward itself gives Friend, which replac
 is Friend, and an Aggressive soldier attacks only an Enemy.
 
 A script-set rank wins over the written one inside row 3. That is what `Actor.SetRelationshipRank`
-means, and it is the only way a relationship with the player can count: the player has no `NPC_`
-base for a `RELA` record to name.
+means ([relationship ranks](../scripting/papyrus-faction-natives.md#relationship-ranks)). The player
+takes part with the `Player` base record.
 
 ## Aggression draws the weapon
 
@@ -176,7 +178,7 @@ effect. No effect in the masters has this type.
 | Papyrus `SetAlly` or `SetEnemy` between two factions | All records held by all High-level actors and by the player |
 | Papyrus `SetPlayerEnemy` on a faction | A full reset of the player |
 | Papyrus `SetRelationshipRank` | Only the record of the first actor about the second. That actor's next detection pass runs at once |
-| Papyrus `SetReaction` on a faction | Nothing. Stored reactions stay old |
+| Papyrus `SetReaction` or `ModReaction` on a faction | Nothing. [They never change hostility](../scripting/papyrus-faction-natives.md#faction-reactions), so no reset is needed. The Creation Kit wiki disagrees, and the running game has not confirmed either |
 
 ## Friendly fire
 

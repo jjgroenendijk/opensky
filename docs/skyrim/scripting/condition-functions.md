@@ -307,7 +307,8 @@ The source that casts is another thing:
 - `GetFactionRelation` returns the Creation Kit order: 0 Neutral, 1 Enemy, 2 Ally, 3 Friend.
   The `XNAM` reaction word uses Ally 0, Friend 1, Neutral 2, Enemy 3.
 - For a non-member, the console `GetFactionRank` returns -1. The Papyrus
-  `Actor.GetFactionRank` returns -2, because -1 is a real rank.
+  `Actor.GetFactionRank` returns -2 for an actor that was never a member. After a removal it returns
+  -1 for an actor that is not Unique ([faction ranks](papyrus-faction-natives.md#faction-ranks)).
 - `GetFactionRankDifference` counts a non-member as -1. The wiki gives neither this value
   nor the order; the order follows its sentence ("the current actor and target actor").
 - Acquaintance (rank 0) is a real rank ([relationships](../formats/relationships.md)).
