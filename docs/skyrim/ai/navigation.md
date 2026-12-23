@@ -60,30 +60,34 @@ More rules of the search:
   its race has Swims (`0x40`) without Walks and without Flies, or, out of combat, when its race has
   Swims and its package has Allow Swimming (`PKDT` `0x40000`). A race without `0x40` never swims.
   Example: `CartHorseRace` (`DATA` `0x508908`) walks and does not swim, so water is closed to it.
-- A triangle on the request's list of bad triangles costs 100 times (`fBadTriangleMultiplier`).
+- Crossing a triangle edge on the request's list of bad edges costs 100 times
+  (`fBadTriangleMultiplier`). The list starts empty. The game fills it between two passes, when the
+  walker does not fit through the corridor ([when the walker does not
+  fit](path-fitting.md#when-the-walker-does-not-fit)).
 - An avoid zone of radius r multiplies the cost of a step by 1 + (1 - d²/r²) x the zone's cost,
   summed over the zones with d below r. d is the 3D distance, height included, from the centre of
   the triangle the step moves to (the mean of its three vertices). A sphere zone measures d to its
   centre, a capsule zone to the nearest point of its segment. A zone of radius 0 or less adds
   nothing. A zone never closes a triangle, so a path can always cross it. The walker's own radius is
-  not added; its width counts later, when the path is fitted through the corridor. Example: an actor
+  not added; its width counts later, when the [path is fitted](path-fitting.md) through the
+  corridor. There every zone is a circle that the line goes round, on either side. Example: an actor
   of radius 30 gives a zone of radius 41 and cost 24. A step to a point 20 units from its centre
   costs 1 + (1 - 400/1,681) x 24 = 19.3 times as much.
-- A request can carry a largest radius round a point; a triangle beyond it is closed.
+- A request can carry a largest radius round a point; a triangle beyond it is closed. The default is
+  no limit, and no game behaviour that sets it is known.
 - Before any navmesh search, the game walks three lines across the navmesh from start to goal,
-  unless the request has avoid zones or the goal is a marked point
-  ([the straight-line check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no
-  search runs.
-- When the goal is not reached, the game keeps a path to the triangle with the smallest
-  estimate to the goal, the first one found on a tie, and reports a failure. A request runs 1 to
-  5 passes, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
-  navmesh-level route; when there are 3 or fewer (`uiSmallNavmeshInfoPathSC`), the loaded
-  navmeshes round the start and the goal are added. Pass 2 searches every loaded navmesh. A
-  later pass finds no navmesh and fails. A pass 1 failure with no triangles, or with a partial
-  path too far from the goal, moves on to pass 2. A stretch of the route over navmeshes that are
-  not loaded is a straight line. On the last leg of the route only, the
-  one that ends at the goal and not at a door, a failed pass whose path ends less than 180 units
-  above or below the goal is used:
+  unless the request has avoid zones or the goal asks for a facing ([the straight-line
+  check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no search runs. The lines
+  do not look at [stuck spots](path-fitting.md#stuck-spots).
+- When the goal is not reached, the game keeps a path to the triangle with the smallest estimate to
+  the goal, the first one found on a tie, and reports a failure. A request runs 1 to 5 passes, 3 by
+  default, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
+  navmesh-level route; when there are 3 or fewer (`uiSmallNavmeshInfoPathSC`), the loaded navmeshes
+  round the start and the goal are added. Pass 2 searches every loaded navmesh. A later pass finds
+  no navmesh and fails. A pass 1 failure with no triangles, or with a partial path too far from the
+  goal, moves on to pass 2. A stretch of the route over navmeshes that are not loaded is a straight
+  line. On the last leg of the route only, the one that ends at the goal and not at a door, a failed
+  pass whose path ends less than 180 units above or below the goal is used:
   - within the goal radius across, the goal moves to the path's end, and the actor arrives there;
   - within the goal radius plus 256 units across, the path is used and the goal stays, so the
     actor stops up to that far short.
@@ -91,26 +95,33 @@ More rules of the search:
   Otherwise the next pass runs, or the path fails. Example: with a goal radius of 64, a path
   ending 200 units away across and 40 units below is used, because 200 < 320 and 40 < 180.
 - A triangle with the obstacle flag is closed, unless the request allows obstacles and has an
-  obstacle handler. Requests allow obstacles by default; an option turns that off, and every
-  actor request turns it off when the race never opens doors (`DATA` `0x100000`). A new request
-  has no handler. With one, the handler is asked once for each obstacle on the triangle, in order:
-  the first refusal closes the step. The costs it returns are added together; for the door check
-  each passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The sum
-  is added after the preferred and water factors and before the bad triangle, avoid zone, extra
-  distance, and width factors, so those multiply it. A flagged triangle with no obstacle left
-  passes for free. Which triangles are flagged is on
-  [navmesh obstacles](../formats/navmesh.md#the-cut).
+  obstacle handler. Requests allow obstacles by default; an option turns that off, and every actor
+  request turns it off when the race never opens doors (`DATA` `0x100000`). A new request has no
+  handler. With one, the handler is asked once for each obstacle on the triangle, in order: the
+  first refusal closes the step. The costs it returns are added together; for the door check each
+  passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The sum is
+  added after the preferred and water factors and before the bad edge, avoid zone, extra distance,
+  and width factors, so those multiply it. A flagged triangle with no obstacle left passes for free.
+  Which triangles are flagged is on [navmesh obstacles](../formats/navmesh.md#the-cut).
 - An obstacle stores only its reference's FormID. An ordinary actor request runs the lock and
   owner check below on the obstacle's own reference, door or not. A race that never opens doors
   sets no handler, so its requests treat every obstacle triangle as closed.
-- The lock and owner check, for a navmesh door and for an obstacle, refuses a missing reference,
-  a request with no actor, a door with the reference flag Inaccessible (`0x100`), and a disabled
+- The lock and owner check, for a navmesh door and for an obstacle, refuses a missing reference, a
+  request with no actor, a door with the reference flag Inaccessible (`0x100`), and a disabled
   reference (`0x800`); it has no deleted test. An owner match (the actor, or its faction at the
   needed rank) then passes whatever the lock. Otherwise no lock or an unlocked lock passes, and a
-  locked one passes when the actor carries the key or owns the lock. A lock that requires a key
-  is refused, and any other lock is refused too, unless a mark that the actor may unlock it is
-  set; that mark starts cleared. Each passing obstacle costs 1, and a Minimal Use door 409,600,
-  unless the request is checked as the player, as for an actor whose target is the player.
+  locked one passes when the actor carries the key or owns the lock. A lock that requires a key is
+  refused, and any other lock is refused too, unless a mark that the actor may unlock it is set.
+  Only a guard on the game's own alarm package has that mark, and it passes any lock with a level
+  below 255, so not one that needs a key. Each passing obstacle costs 1, and a Minimal Use door
+  409,600, unless the request is checked as the player.
+- An actor that follows the player is checked as the player: the lock test uses the player's keys
+  and factions, and a Minimal Use door has no extra cost. Only the target of the two follow
+  procedures counts, from their start to their end. The combat target and the target of another
+  package do not count. The actor must be alive, enabled, and not restrained, and most likely not
+  paralysed. One more kind of procedure switches this off; which one is not known. It holds for
+  every ordinary request of the actor. A combat request always checks the actor itself. Example: a
+  follower opens a door on its route when the player has the key.
 - A combat request refuses every obstacle that is not a door, and every door whose base has Do Not
   Open in Combat Search (`DOOR` `FNAM` `0x20`).
 
@@ -126,8 +137,10 @@ first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-e
 - At the start of a path a walker may play a start-moving idle in place of the turn in place
   ([start-moving animation](static-pathing-patrols.md#start-moving-animation)).
 - A package whose "preferred speed" flag (`PKDT` general flag `0x2000`) is set picks the gait: walk
-  and fast walk walk, jog and run run. Example: Lokir's escape package in the opening sets the flag
-  and run.
+  and fast walk walk, jog and run run. This is applied only while the actor is at the High [process
+  level](ai-process-levels.md) ([the speed of an unloaded
+  actor](../actors/unloaded-actors.md#the-speed)). Example: Lokir's escape package in the opening
+  sets the flag and run.
 - A gait's speed is the forward walk or run of the movement type (`MOVT` `SPED`) that the actor's
   graph state names: `iState` 60 is `iState_HorseDefault`, so a horse uses the `MOVT` named
   `HorseDefault`, walk 125.11 and run 450. Without a graph state, the race's own walk type
@@ -136,7 +149,8 @@ first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-e
 - A race can replace a type's speeds: an `MTYP` with a `SPED` after it in the `RACE` record gives
   that race its own speeds for that type. Example: `ChickenRace` walks `Chicken_Default_MT` at
   34.71 and runs at 251.94.
-- The speeds are multiplied in this order:
+- The speeds of an actor with a body are multiplied in this order. An actor without one uses the
+  plain numbers:
   1. the actor's scale times its [height](../actors/actor-resolution.md#height);
   2. the size of `SpeedMult` over 100, where 0 counts as 100;
   3. on a run only, the worn weight share of walk mode. The run
@@ -169,7 +183,9 @@ first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-e
 
 ## Blocked walks
 
-The game checks a walker that cannot go on in three ways. None of them ends the package.
+The game checks a walker that cannot go on in three ways. None of them ends the package, but a Use
+idle marker procedure fails when its path fails ([what each procedure
+does](package-schedules.md#a-walk-whose-path-fails)).
 
 - Steering by velocity obstacles, for a walker of a race with flags 2 `0x1` while
   `bUseVelocityObstacles:Pathfinding` is on. It turns the walker aside from moving actors, or
@@ -194,14 +210,8 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   timers](#sizes-and-timers-of-the-actor-check)). Each zone is a sphere at the actor's place at
   that moment. It belongs to the new path request and does not move. Without velocity obstacles a
   walker held by actors is never reported blocked.
-- Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
-  with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
-  was small, at most 0.66 times the walker's radius, path following only starts again.
-  Otherwise the path fails, and an avoid zone goes just ahead of the walker, so the next path
-  goes round that spot. The zone's centre is one walker radius ahead in the wanted direction,
-  its radius is the walker's radius, and its cost is `fDefaultAvoidNodeCost` (32). The new path
-  request also gets `fDefaultStaticAvoidNodeRadius` (32). A cart is not an actor, so a horse
-  on a navmesh path behind a cart meets this check.
+- The [stuck check](failed-paths.md#the-stuck-check), for a walker that something else holds. A cart
+  is not an actor, so a horse on a navmesh path behind a cart meets this check.
 
 ### Sizes and timers of the actor check
 
@@ -218,16 +228,18 @@ nearest 10, is dropped at once with its timer, and counts as new when it comes b
 is emptied when the path ends, fails, or is cleared.
 
 The watch timers and the stuck timer run only while a path is followed and no plan runs. A new path
-starts the stuck timer again. The walker keeps following the old path while a plan runs. When the
-search fails, the old path is dropped, the list is emptied, and the walk fails. Only a request that
-allows a partial path then uses one, when it has at least 2 points.
+empties the window of the stuck check. The walker keeps following the old path while a plan runs.
+When the search fails, the old path is dropped, the list is emptied, and the walk fails. Only a
+request that allows a partial path then uses one, when it has at least 2 points. An ordinary request
+of an actor allows it. Requests of the Acquire procedure and of combat do not.
 
 ### Paths that skip the checks
 
 No check and no failure count runs for a Patrol with static pathing. It even ignores its
 off-path report at 5 walker radii ([static-pathing patrols](static-pathing-patrols.md)).
 
-None of the three runs within about half the walker's radius of the path's end. A search that
+The two actor checks do not run when the path left is not longer than half the walker's length. The
+stuck check does not run within about half the walker's radius of the path's end. A search that
 finds no route also fails the path, unless its partial path is used ([search](#search)). A walk
 has no overall time limit. Repeated failures at one spot lead to the fallback in
 [a walk whose path fails](#a-walk-whose-path-fails).
@@ -258,19 +270,17 @@ curve](static-pathing-patrols.md#following-the-curve)).
 
 ## A walk whose path fails
 
-The game counts path failures per actor. A path that works sets the count to 0. A failure
-more than `fMinFailureDistance` (50) units from the last one starts the count again at 1, so
-only failures at about the same spot add up.
+The game counts the path failures of an actor at about one spot. At the third one it plans a
+fallback, which can end in a jump of the actor ([when a path fails](failed-paths.md)).
 
-At `iWarpMaxPathFailureCount` (3) failures the game asks for two fallback paths to the goal, one of
-them for a very thin actor of radius 5. It takes a point on the path that works, 100 units back
-along it. The actor is moved to that point as soon as the point is off screen, or after 5 seconds.
+### What the procedures do
 
 A patrol walks to the same point again ([blocked walks](#blocked-walks)). A static-pathing
 patrol never counts a failure ([static-pathing patrols](static-pathing-patrols.md)). The
 Activate procedure plans the path again on later updates, with no time-out
-([activate procedure](activate-procedure.md#a-blocked-path)). Whether a travel package ends
-after a failure was not found.
+([activate procedure](activate-procedure.md#a-blocked-path)). A travel package does not end: it
+waits 0.02 game hours and asks again. The other procedures are on the [package
+schedules](package-schedules.md#a-walk-whose-path-fails) page.
 
 ## What the game does the same way
 
@@ -299,4 +309,7 @@ The land height under an actor is:
   land height when nothing supports its body, it is not knocked down, and its own movement controller
   moves it. A world without landscape uses -2048 here. Example: an actor that stands on the floor of
   a cave below the land stays there, and one that jumps there is put on the land.
-- A point that a package takes from an outdoor cell is raised to the land height when it is lower.
+- A point that a package takes from an outdoor cell is raised to the land height when it is lower,
+  and to the water height in a cell with water. In a cell that is not loaded the default land height
+  is used. The point is made once and is not raised again when the cell loads ([the point of an "in
+  cell" location](npc-door-travel.md#the-point-of-an-in-cell-location)).

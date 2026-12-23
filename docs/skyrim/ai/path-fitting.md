@@ -115,7 +115,7 @@ behaviour that sets it is known.
 
 ## Stuck spots
 
-When a walk [fails because the walker is stuck](navigation.md#blocked-walks), the walker's place
+When a walk [fails because the walker is stuck](failed-paths.md#the-stuck-check), the walker's place
 joins a list of stuck spots that all actors share. A spot has a radius of
 `fDefaultStaticAvoidNodeRadius` (32).
 
