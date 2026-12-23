@@ -84,6 +84,32 @@ struct KeepAnEyeOnTests {
         #expect(machine.state == .waiting)
     }
 
+    /// The target does not have to move, and there is no wait.
+    @Test func aFailedPathIsAskedForAgainAtTheNextUpdate() {
+        var machine = Self.machine()
+        _ = Self.sense(&machine, [Self.target()])
+        for _ in 0 ..< 2 {
+            #expect(machine.handle(.movementFailed).isEmpty)
+            #expect(Self.sense(&machine, [Self.target()]).last == .move(to: Self.shelf))
+        }
+        #expect(machine.pursued == Self.guest)
+        _ = machine.handle(.movementFailed)
+        #expect(Self.sense(&machine, [Self.target(sees: true)]).isEmpty, "in view it stands")
+    }
+
+    @Test func aFollowerAsksAgainAfterAFailedPath() {
+        var setup = PackageProcedureSetup(kind: .follow, center: .zero)
+        setup.watched = Self.guest
+        setup.far = 200
+        var machine = PackageProcedureMachine(setup: setup)
+        _ = machine.start()
+        let senses = PackageSenses(actor: .zero, watched: Self.shelf)
+        #expect(machine.handle(.sensed(senses)).last == .move(to: Self.shelf))
+        #expect(machine.handle(.sensed(senses)).isEmpty, "the walk goes on")
+        #expect(machine.handle(.movementFailed).isEmpty)
+        #expect(machine.handle(.sensed(senses)).last == .move(to: Self.shelf))
+    }
+
     @Test func anotherFollowerKeepsItFurtherAway() {
         var machine = Self.machine()
         let crowded = Self.target { $0.spacing = 401 }

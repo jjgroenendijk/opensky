@@ -158,9 +158,9 @@ A sandbox procedure does not walk while the idle runtime has sent the actor to a
 ([idles](../animation/idle-runtime.md#marker-claim)). Its walk counts as done, so it waits and asks
 again, and the marker's idles play.
 
-A walk that gave up fails its tree, except a patrol's ([blocked](navigation.md#blocked-walks)).
-After 10 s the tree starts again from its root, so the actor tries the walk again. How long
-the game waits was not found, so the 10 s are OpenSky's own.
+A walk that gave up fails its tree, but a Patrol, a Follow, a KeepAnEyeOn, an Activate, an Acquire,
+and a ForceGreet ask for the walk again ([blocked](navigation.md#blocked-walks)).
+A failed tree starts again from its root after 10 s, so the actor tries the walk again.
 
 A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
 such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.
