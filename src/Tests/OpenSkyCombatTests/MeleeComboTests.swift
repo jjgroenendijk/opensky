@@ -115,14 +115,15 @@ struct MeleeComboTests {
 
     private static func drawnState() -> MeleeCombatState {
         var state = MeleeCombatState()
-        state.handle(MeleeCombatRuntimeTests.drawEvents)
+        state.request(sheathing: false)
+        state.handle(CombatGraphNames.weaponDraw)
         return state
     }
 
     /// A drawn weapon with one swing started by a tap.
     private static func swinging(world: FakeMeleeWorld) -> MeleeCombatRuntime {
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(attack: true))
         runtime.handleGraphEvents([CombatGraphNames.attackStart])
         return runtime

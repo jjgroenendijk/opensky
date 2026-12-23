@@ -16,9 +16,9 @@ struct MeleeSheathedPressTests {
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true))
 
-        #expect(world.raised.suffix(2) == [CombatGraphNames.weaponDraw, CombatGraphNames.weapEquip])
+        #expect(world.raised.last == CombatGraphNames.weapEquip)
         #expect(!world.raised.contains(CombatGraphNames.attackStart))
-        runtime.handleGraphEvents([CombatGraphNames.weaponDraw])
+        #expect(runtime.state.drawState == .drawing)
         let raised = world.raised.count
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true))
         #expect(world.raised.count == raised, "a press during the draw is dropped")
@@ -30,7 +30,7 @@ struct MeleeSheathedPressTests {
 
         runtime.acceptFrame(MeleeIntent(block: true))
 
-        #expect(world.raised.contains(CombatGraphNames.weaponDraw))
+        #expect(world.raised.contains(CombatGraphNames.weapEquip))
     }
 
     @Test func aDrawnBowsAttackButtonStartsNoMeleeSwing() {
@@ -38,7 +38,7 @@ struct MeleeSheathedPressTests {
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 6, reach: 1, handType: .bow)
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true))
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
         let raised = world.raised.count
         runtime.acceptFrame(MeleeIntent(attack: false, attackHeld: false))
         for _ in 0 ..< 60 {

@@ -96,9 +96,6 @@ struct MeleeCombatRealDataTests {
             bridge: bridge, runtime: runtime, input: Self.input(attack: true)
         )
 
-        #expect(world.raised.contains(CombatGraphNames.weaponDraw))
-        // `weaponDraw` is the intent; `WeapEquip` is the event `0_master.hkx`
-        // transitions on.
         #expect(world.raised.contains(CombatGraphNames.weapEquip))
         #expect(
             !afterDraw.isEmpty,
@@ -107,12 +104,10 @@ struct MeleeCombatRealDataTests {
         // The raise itself reached a declared name on the real graph, which is
         // the claim the synthetic suites cannot make.
         #expect(bridge.status.missingEvents.isEmpty)
-        // What the vanilla graph does with the request, probed on the local
-        // install 2026-08-07: it runs `1HM_Equip.hkx`, whose `BeginWeaponDraw`
-        // annotation sits at time 0.0, and reports the weapon in hand within
-        // the first second.
+        // The graph runs `1HM_Equip.hkx`, whose `weaponDraw` mark puts the weapon in the
+        // hand within the first second.
         #expect(
-            afterDraw.contains(CombatGraphNames.beginWeaponDraw),
+            afterDraw.contains(CombatGraphNames.weaponDraw),
             "the equip clip never reported the weapon reaching the hand"
         )
         #expect(runtime.state.drawState == .drawn)

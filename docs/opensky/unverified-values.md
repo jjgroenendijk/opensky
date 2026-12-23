@@ -266,7 +266,6 @@ values](rendering/unverified-values.md).
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](ai/danger-avoidance.md) |
 | Auto-aim window axis | The window is measured against the screen height on both axes | [combat assist](combat/assist.md#in-opensky) |
 | Aggro warning line | An actor that warns by its aggro radius says a line of the Trespass subtype | [combat behavior](ai/aggro-radius.md) |
-| NPC weapon draw time | An NPC takes 0.5 s to draw and 0.5 s to sheathe; the game times both by the clips. A graph that reports `IsEquipping` holds the draw at most 2 s longer | [condition functions](scripting/condition-functions-world.md#combat-actions) |
 | Follower command busy wait | A follower that cannot start its walk is asked again for 10 s, then the order ends | [follower commands](ai/follower-commands.md) |
 | Melee magnetism signs and look scale | Both terms turn toward the target; the look input is the frame's view turn, scaled by a turn speed of 2π rad/s; an object counts within 192 units | [combat assist](combat/assist.md#in-opensky) |
 | Alarm flee distance | An NPC criminal that a guard answers runs 2000 units straight away from the guard, along the ground | [crime reports](../skyrim/crime/reports.md) |

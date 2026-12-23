@@ -11,13 +11,13 @@ struct MeleeCombatStateTests {
     @Test func drawingMovesTheAttachmentOnTheClipAnnotationNotTheRequest() {
         var state = MeleeCombatState()
 
-        let requested = state.handle(CombatGraphNames.weaponDraw)
+        let requested = state.request(sheathing: false)
         #expect(requested?.drawState == .drawing)
         // The weapon is still sheathed while the hand reaches for it.
         #expect(state.drawState.isWeaponInHand == false)
         #expect(requested?.movedAttachment == false)
 
-        let moved = state.handle(CombatGraphNames.beginWeaponDraw)
+        let moved = state.handle(CombatGraphNames.weaponDraw)
         #expect(moved?.drawState == .drawn)
         #expect(moved?.movedAttachment == true)
         #expect(state.drawState.isWeaponInHand)
@@ -25,10 +25,10 @@ struct MeleeCombatStateTests {
 
     @Test func sheathingKeepsTheWeaponInHandUntilTheAnnotation() {
         var state = MeleeCombatState()
+        state.request(sheathing: false)
         state.handle(CombatGraphNames.weaponDraw)
-        state.handle(CombatGraphNames.beginWeaponDraw)
 
-        state.handle(CombatGraphNames.weaponSheathe)
+        state.request(sheathing: true)
         #expect(state.drawState == .sheathing)
         #expect(state.drawState.isWeaponInHand)
 
@@ -37,17 +37,16 @@ struct MeleeCombatStateTests {
         #expect(state.drawState == .sheathed)
     }
 
-    /// Five vanilla equip clips have no `BeginWeaponDraw`, so the graph's
-    /// end-of-equip transition must move the state too.
+    /// The graph's end-of-equip transition is the backstop of the clip's mark.
     @Test func theGraphsOwnEquipTransitionAlsoReportsTheWeaponInHand() {
         var state = MeleeCombatState()
-        state.handle(CombatGraphNames.weaponDraw)
+        state.request(sheathing: false)
 
         let moved = state.handle(CombatGraphNames.weapEquipOut)
         #expect(moved?.drawState == .drawn)
         #expect(moved?.movedAttachment == true)
 
-        state.handle(CombatGraphNames.weaponSheathe)
+        state.request(sheathing: true)
         let sheathed = state.handle(CombatGraphNames.unequipOut)
         #expect(sheathed?.drawState == .sheathed)
         #expect(sheathed?.movedAttachment == true)
@@ -57,23 +56,23 @@ struct MeleeCombatStateTests {
     /// clip that fires both must move the attachment exactly once.
     @Test func aClipThatFiresBothDrawEventsMovesTheAttachmentOnce() {
         var state = MeleeCombatState()
-        state.handle(CombatGraphNames.weaponDraw)
+        state.request(sheathing: false)
 
-        #expect(state.handle(CombatGraphNames.beginWeaponDraw)?.movedAttachment == true)
+        #expect(state.handle(CombatGraphNames.weaponDraw)?.movedAttachment == true)
         #expect(state.handle(CombatGraphNames.weapEquipOut)?.movedAttachment == false)
         #expect(state.drawState == .drawn)
     }
 
-    /// The crossbow's unequip clip fires `BeginWeaponDraw` after `Unequip_Out`.
+    /// A mark without a draw in progress changes nothing.
     @Test func aDrawAnnotationAfterTheSheathEndKeepsTheWeaponSheathed() {
         var state = drawn()
-        state.handle(CombatGraphNames.weaponSheathe)
+        state.request(sheathing: true)
         state.handle(CombatGraphNames.beginWeaponSheathe)
         state.handle(CombatGraphNames.unequipOut)
 
-        #expect(state.handle(CombatGraphNames.beginWeaponDraw) == nil)
+        #expect(state.handle(CombatGraphNames.weaponDraw) == nil)
         #expect(state.drawState == .sheathed)
-        #expect(state.handle(CombatGraphNames.weaponDraw)?.drawState == .drawing)
+        #expect(state.request(sheathing: false)?.drawState == .drawing)
     }
 
     @Test func attackPhaseFollowsTheFiredEvents() {
@@ -118,7 +117,7 @@ struct MeleeCombatStateTests {
         var state = drawn()
         state.handle(CombatGraphNames.attackStart)
 
-        state.handle(CombatGraphNames.weaponSheathe)
+        state.request(sheathing: true)
         #expect(state.attackPhase == .idle)
     }
 
@@ -172,8 +171,8 @@ struct MeleeCombatStateTests {
 
     private func drawn() -> MeleeCombatState {
         var state = MeleeCombatState()
+        state.request(sheathing: false)
         state.handle(CombatGraphNames.weaponDraw)
-        state.handle(CombatGraphNames.beginWeaponDraw)
         return state
     }
 }

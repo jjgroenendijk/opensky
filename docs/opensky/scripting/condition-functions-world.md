@@ -19,14 +19,13 @@ The combat loop fills the combat functions for NPCs, and the melee state for the
 - The player's bow shot gives 9 while nocking and drawing, 10 at full draw, and 12 on the release
   frame. A shield or weapon bash gives 6 for its whole length. After the contact frame, the swing's
   combo window gives 4 (next attack) ([melee combat](../combat/melee.md#combos)).
-- The player's draw follows its own clips. An NPC draws when it starts to fight or search, and
-  sheathes when that ends. Each takes 0.5 seconds, in which the NPC is drawing or sheathing
-  ([unverified values](../unverified-values.md)). A draw also waits while the NPC's graph reports
-  `IsEquipping`, its own output while the equip clip plays, for at most 2 more seconds. The NPC
-  starts no attack or cast before the draw ends, nor while its graph reports `IsAttackReady` false
-  ([when an attack may start](../../skyrim/animation/actor-graphs.md#when-an-attack-may-start)).
-  OpenSky holds the draw on `IsEquipping` because the node that writes `IsAttackReady` does not run
-  during the draw. The weapon counts as out while drawn or sheathing, as for the player. The script
+- A draw follows the clip, for the player and for NPCs. An NPC draws when it starts to fight or
+  search, and sheathes when that ends. The draw ends when the clip sends `weaponDraw`, and the
+  sheathe when it sends `BeginWeaponSheathe`. When the graph refuses the draw, the NPC asks again. An
+  actor whose graph has no such clip has its weapon out at once. The NPC starts no attack or cast
+  before the draw ends, nor while its graph reports `IsAttackReady` false ([when an attack may
+  start](../../skyrim/animation/actor-graphs.md#when-an-attack-may-start)). The weapon counts as out
+  while drawn or sheathing. The script
   read `IsWeaponDrawn` gives the same answer, and `openskycli game state actors` shows the state as
   `weapon`.
 

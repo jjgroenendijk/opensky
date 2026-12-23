@@ -107,18 +107,37 @@ struct CombatLoopWeaponDrawTests {
         #expect(world.actorVariables[Fixture.opponent]?[CombatGraphNames.rightHandType] == nil)
     }
 
-    /// The graph's equip clip outlasts the draw timer; the actor holds its attack until it ends.
-    @Test func aGraphStillEquippingHoldsTheDrawAndEveryAttack() {
+    /// The draw waits for the mark of the equip clip, however long the clip is.
+    @Test func theClipsMarkEndsTheDrawAndLetsTheActorAttack() {
         let (runtime, world) = Fixture.session()
-        world.equipping = [Fixture.opponent]
+        world.drawClips[Fixture.opponent] = .playing
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: 1.5)
         #expect(runtime.drawState(of: Fixture.opponent) == .drawing)
         #expect(runtime.behaviors[Fixture.opponent]?.attackCount == 0)
-        world.equipping = []
+        runtime.hearGraphEvent("BeginWeaponDraw", from: Fixture.opponent)
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawing, "a mark at the clip's start")
+        runtime.hearGraphEvent(CombatGraphNames.weaponDraw, from: Fixture.opponent)
         Fixture.run(runtime, seconds: 3)
         #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
         #expect(runtime.behaviors[Fixture.opponent]?.attackCount ?? 0 > 0)
+    }
+
+    /// A refused draw keeps the wish, so the graph is asked again.
+    @Test func aRefusedDrawIsAskedAgain() {
+        let (runtime, world) = Fixture.session()
+        world.drawClips[Fixture.opponent] = .refused
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 0.2)
+        let asked = world.actorEvents.filter { $0.name == CombatGraphNames.weapEquip }.count
+        #expect(asked > 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawing)
+        world.drawClips[Fixture.opponent] = .playing
+        Fixture.run(runtime, seconds: 0.2)
+        #expect(
+            world.actorEvents.filter { $0.name == CombatGraphNames.weapEquip }.count <= asked + 1
+        )
     }
 
     /// A sheathe would pull the attacker's graph out of the paired clip.
@@ -146,22 +165,6 @@ struct CombatLoopWeaponDrawTests {
         world.notAttackReady = []
         Fixture.run(runtime, seconds: 3)
         #expect(runtime.behaviors[Fixture.opponent]?.attackCount ?? 0 > 0)
-    }
-
-    /// A graph stuck in its equip clip holds the draw for a bounded time only.
-    @Test func aStuckEquipClipCannotStopTheFight() {
-        var draw = NPCWeaponDraw()
-        let step: Float = 0.1
-        draw.advance(wantsDrawn: true, by: step, graphEquipping: true)
-        let limit = NPCWeaponDraw.transitionSeconds + NPCWeaponDraw.longestGraphHoldSeconds
-        for _ in 0 ..< Int(limit / step) - 2 {
-            draw.advance(wantsDrawn: true, by: step, graphEquipping: true)
-        }
-        #expect(draw.state == .drawing)
-        for _ in 0 ..< 4 {
-            draw.advance(wantsDrawn: true, by: step, graphEquipping: true)
-        }
-        #expect(draw.state == .drawn)
     }
 
     /// A package that holds the weapon drawn draws it out of combat, and the next update

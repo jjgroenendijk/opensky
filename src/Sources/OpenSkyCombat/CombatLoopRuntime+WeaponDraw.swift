@@ -66,16 +66,16 @@ extension CombatLoopRuntime.WeaponReadiness {
             if wantsDrawn, !fighting, !isScripted, before == .sheathed {
                 equipBestWeapon(of: key, world: world)
             }
-            draw.advance(
-                wantsDrawn: wantsDrawn, by: CombatLoopRuntime.fixedStepSeconds,
-                graphEquipping: draw.state == .drawing && world.combatGraphIsEquipping(key)
-            )
+            let clip = before == .drawing || before == .sheathing
+                ? world.combatDrawClip(of: key, isSheathing: before == .sheathing) : .playing
+            let asksGraph = draw.advance(wantsDrawn: wantsDrawn, clip: clip)
             owner.weaponDraws[key] = draw.state == .sheathed && !wantsDrawn ? nil : draw
-            WeaponDrawGraph().tellGraph(
-                of: key,
-                drawGoing: (before, draw.state),
-                world: world
-            )
+            if asksGraph {
+                WeaponDrawGraph().ask(of: key, to: draw.state, world: world)
+            } else if draw.state != before {
+                WeaponDrawGraph()
+                    .writeDrawnHands(of: key, drawn: draw.state == .drawn, world: world)
+            }
         }
     }
 }
@@ -85,23 +85,14 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// the draw or the sheathe completes
     /// (docs/opensky/animation/actor-state-graph.md#inputs-the-engine-writes).
     struct WeaponDrawGraph {
-        func tellGraph(
-            of key: ReferenceKey, drawGoing change: (from: WeaponDrawState, to: WeaponDrawState),
-            world: any CombatLoopWorld
-        ) {
-            switch change {
-            case (.sheathed, .drawing):
-                writeHandTypes(of: key, world: world)
-                world.raiseCombatEvent(CombatGraphNames.weapEquip, on: key)
-            case (.drawn, .sheathing):
+        /// Sends the graph the draw or the sheathe it must play.
+        func ask(of key: ReferenceKey, to state: WeaponDrawState, world: any CombatLoopWorld) {
+            guard state == .drawing else {
                 world.raiseCombatEvent(CombatGraphNames.unequip, on: key)
-            case let (from, .drawn) where from != .drawn:
-                writeDrawnHands(of: key, drawn: true, world: world)
-            case let (from, .sheathed) where from != .sheathed:
-                writeDrawnHands(of: key, drawn: false, world: world)
-            default:
-                break
+                return
             }
+            writeHandTypes(of: key, world: world)
+            world.raiseCombatEvent(CombatGraphNames.weapEquip, on: key)
         }
 
         /// What each hand holds. A weapon that fills both hands reports its type on the
@@ -146,6 +137,10 @@ extension CombatLoopRuntime.WeaponReadiness {
 }
 
 extension CombatLoopRuntime {
+    func hearWeaponDraw(_ event: String, from actor: ReferenceKey) {
+        weaponDraws[actor]?.hear(event)
+    }
+
     /// Where the weapon of the NPC `key` is. Nil for the player, whose melee state
     /// tracks its own draw.
     public func drawState(of key: ReferenceKey) -> WeaponDrawState? {

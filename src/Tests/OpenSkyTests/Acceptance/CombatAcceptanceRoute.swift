@@ -38,9 +38,9 @@ extension CombatAcceptanceTests {
         #expect(chain.controller.isGrounded)
     }
 
-    /// Step 2 — R goes down on the real view. The melee runtime raises the two
-    /// equip events, the graph plays its draw clip, and it is the clip's own
-    /// `BeginWeaponDraw` annotation coming back that puts the weapon in the
+    /// Step 2 — R goes down on the real view. The melee runtime raises the
+    /// equip event, the graph plays its draw clip, and it is the clip's own
+    /// `weaponDraw` mark coming back that puts the weapon in the
     /// hand — not the key press.
     static func drawTheWeapon(_ chain: Chain) throws {
         chain.press(.keyR)

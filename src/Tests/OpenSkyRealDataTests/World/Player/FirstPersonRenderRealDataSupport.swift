@@ -64,7 +64,6 @@ extension FirstPersonRenderRealDataTests {
         assembled.body.animation.weaponsDrawn = true
         assembled.arms.animation.weaponsDrawn = true
         assembled.bridge.write(.int(handType), to: CombatGraphNames.rightHandType)
-        assembled.bridge.raise(CombatGraphNames.weaponDraw)
         assembled.bridge.raise(CombatGraphNames.weapEquip)
         for _ in 0 ..< 240 {
             drive(assembled, feet: feet, input: CameraInput(dt: 1.0 / 120))

@@ -265,14 +265,9 @@ public final class MeleeCombatRuntime {
         pendingToggle = true
     }
 
-    /// Raises the pair of events one draw or sheath request implies. `weaponDraw`
-    /// and `weaponSheathe` are the intent, and no vanilla transition reads them. The
-    /// second event is the one `0_master.hkx` transitions on.
+    /// Starts a draw or a sheathe with the event `0_master.hkx` transitions on.
     private func raiseEquipEvents(sheathing: Bool, world: any MeleeCombatWorld) {
-        world.raiseCombatEvent(
-            sheathing ? CombatGraphNames.weaponSheathe : CombatGraphNames.weaponDraw,
-            on: nil
-        )
+        state.request(sheathing: sheathing)
         drawnRightHand = sheathing ? nil : weapon.handType
         if !sheathing {
             heldRightHand = weapon.handType

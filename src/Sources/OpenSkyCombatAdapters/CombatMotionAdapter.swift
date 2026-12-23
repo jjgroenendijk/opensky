@@ -137,6 +137,10 @@ extension CombatMotionAdapter {
         game.actorGraphs.variable(named: name, on: key)
     }
 
+    public func actorGraphHandled(_ event: String, on key: ReferenceKey) -> Bool? {
+        game.actorGraphs.handled(event, on: key)
+    }
+
     public func writeActorGraphVariable(
         _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
     ) {

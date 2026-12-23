@@ -56,7 +56,7 @@ struct MeleeCombatRuntimeTests {
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
         let runtime = Self.runtime(world: world, damage: 10)
 
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(attack: true))
         // The census shows `2_HitFrame` beside `HitFrame`; a graph that fires
         // the contact annotation twice must not land two hits. Two guards stop
@@ -112,24 +112,16 @@ struct MeleeCombatRuntimeTests {
         #expect(runtime.hitCount == 0)
     }
 
-    @Test func theDrawToggleRaisesTheCensusNamedEventInBothDirections() {
+    @Test func theDrawToggleRaisesTheEquipEventInBothDirections() {
         let world = FakeMeleeWorld()
         let runtime = Self.runtime(world: world, damage: 10)
 
-        // Two events per request, in this order: the intent the
-        // player expressed, then the equip event `0_master.hkx` transitions on.
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        #expect(
-            world.raised.suffix(2)
-                == [CombatGraphNames.weaponDraw, CombatGraphNames.weapEquip]
-        )
+        #expect(world.raised.last == CombatGraphNames.weapEquip)
 
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        #expect(
-            world.raised.suffix(2)
-                == [CombatGraphNames.weaponSheathe, CombatGraphNames.unequip]
-        )
+        #expect(world.raised.last == CombatGraphNames.unequip)
     }
 
     @Test func drawingASpellRaisesTheMagicEquipInsteadOfTheWeaponOne() {
@@ -148,14 +140,11 @@ struct MeleeCombatRuntimeTests {
         let runtime = Self.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .spell)
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        runtime.handleGraphEvents([CombatGraphNames.weaponDraw, CombatGraphNames.magicEquipOut])
+        runtime.handleGraphEvents([CombatGraphNames.magicEquipOut])
         #expect(runtime.state.drawState == .drawn)
 
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        #expect(world.raised.suffix(2) == [
-            CombatGraphNames.weaponSheathe,
-            CombatGraphNames.unequip
-        ])
+        #expect(world.raised.last == CombatGraphNames.unequip)
         runtime.handleGraphEvents([CombatGraphNames.magicUnequipOut])
         #expect(runtime.state.drawState == .sheathed)
     }
@@ -167,26 +156,20 @@ struct MeleeCombatRuntimeTests {
         let runtime = Self.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .spell)
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        runtime.handleGraphEvents([CombatGraphNames.weaponDraw, CombatGraphNames.magicEquipOut])
+        runtime.handleGraphEvents([CombatGraphNames.magicEquipOut])
 
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
         runtime.acceptFrame(MeleeIntent())
-        #expect(world.raised.suffix(2) == [
-            CombatGraphNames.weaponSheathe,
-            CombatGraphNames.unequip
-        ])
+        #expect(world.raised.last == CombatGraphNames.unequip)
         runtime.acceptFrame(MeleeIntent())
         #expect(world.raised.last == CombatGraphNames.unequip)
         // The type variables take the sword's number at the equip change.
         #expect(world.variables[CombatGraphNames.rightHandType] == .int(1))
         #expect(runtime.heldRightHand == .spell)
 
-        runtime.handleGraphEvents([
-            CombatGraphNames.weaponSheathe,
-            CombatGraphNames.magicUnequipOut
-        ])
+        runtime.handleGraphEvents([CombatGraphNames.magicUnequipOut])
         runtime.acceptFrame(MeleeIntent())
-        #expect(world.raised.suffix(2) == [CombatGraphNames.weaponDraw, CombatGraphNames.weapEquip])
+        #expect(world.raised.last == CombatGraphNames.weapEquip)
         #expect(world.variables[CombatGraphNames.rightHandType] == .int(1))
     }
 
@@ -195,14 +178,11 @@ struct MeleeCombatRuntimeTests {
         let world = FakeMeleeWorld()
         let runtime = Self.runtime(world: world, damage: 10)
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
 
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .bow)
         runtime.acceptFrame(MeleeIntent())
-        #expect(world.raised.suffix(2) == [
-            CombatGraphNames.weaponSheathe,
-            CombatGraphNames.unequip
-        ])
+        #expect(world.raised.last == CombatGraphNames.unequip)
 
         // The weapon reaches its sheath before the clip ends; a draw now
         // would cancel the sheathe in the graph.
@@ -212,7 +192,7 @@ struct MeleeCombatRuntimeTests {
 
         runtime.handleGraphEvents([CombatGraphNames.unequipOut])
         runtime.acceptFrame(MeleeIntent())
-        #expect(world.raised.suffix(2) == [CombatGraphNames.weaponDraw, CombatGraphNames.weapEquip])
+        #expect(world.raised.last == CombatGraphNames.weapEquip)
     }
 
     @Test func bothHandTypesArePublishedToTheGraphVariables() {
@@ -285,7 +265,7 @@ struct MeleeCombatRuntimeTests {
         let world = FakeMeleeWorld()
         let runtime = Self.runtime(world: world, damage: 10)
 
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
         runtime.handleGraphEvents([CombatGraphNames.attackStart])
         #expect(world.variables[CombatGraphNames.isAttacking] == .bool(true))
 
@@ -295,7 +275,7 @@ struct MeleeCombatRuntimeTests {
 
     @Test func aBashReportsTheBashAttackState() {
         let runtime = Self.runtime(world: FakeMeleeWorld(), damage: 10)
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
         runtime.handleGraphEvents([CombatGraphNames.attackStart])
         #expect(runtime.actionFacts.attackState != .bash)
 
@@ -318,12 +298,6 @@ struct MeleeCombatRuntimeTests {
 
     // MARK: - Fixture
 
-    /// Draw, then one full swing.
-    static let drawEvents = [
-        CombatGraphNames.weaponDraw,
-        CombatGraphNames.beginWeaponDraw
-    ]
-
     static func runtime(
         world: FakeMeleeWorld,
         damage: Float,
@@ -338,7 +312,7 @@ struct MeleeCombatRuntimeTests {
     }
 
     static func drawAndSwing(_ runtime: MeleeCombatRuntime) {
-        runtime.handleGraphEvents(drawEvents)
+        runtime.finishDraw()
         swing(runtime)
     }
 

@@ -56,26 +56,25 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
         return handleFlags(event)
     }
 
-    /// Draw and sheath: the two requests and the two clip annotations that
-    /// actually move the model.
+    /// The player asks for the weapon or puts it away. A sheathe cancels whatever swing was
+    /// in flight; the graph takes the attack state away at the same moment.
+    @discardableResult
+    public mutating func request(sheathing: Bool) -> MeleeStateChange? {
+        guard drawState.isWeaponWanted == sheathing else { return nil }
+        drawState = sheathing ? .sheathing : .drawing
+        if sheathing {
+            endSwing()
+        }
+        return change()
+    }
+
+    /// The marks of the equip and the sheathe clips that move the model.
     private mutating func handleWeapon(_ event: String) -> MeleeStateChange? {
         var moved = false
         switch event {
-        case CombatGraphNames.weaponDraw:
-            guard drawState == .sheathed || drawState == .sheathing else { return nil }
-            drawState = .drawing
-        case CombatGraphNames.weaponSheathe:
-            guard drawState == .drawn || drawState == .drawing else { return nil }
-            drawState = .sheathing
-            // A sheath cancels whatever swing was in flight; the graph takes
-            // the attack state away at the same moment.
-            endSwing()
-        // Two names per edge, because only some equip clips carry `BeginWeaponDraw`
-        // (`1HM_Equip.hkx` does, `Dag_Equip.hkx` does not). `WeapEquip_Out` fires for
-        // all of them at the clip end, so it is the backstop; the annotation wins.
-        // Only a draw in progress ends on them: the crossbow's unequip clip also
-        // carries `BeginWeaponDraw`, after its `Unequip_Out`.
-        case CombatGraphNames.beginWeaponDraw, CombatGraphNames.weapEquipOut,
+        // Two names per edge: `WeapEquip_Out` fires for every clip at its end, so it is the
+        // backstop, and the clip's own mark wins.
+        case CombatGraphNames.weaponDraw, CombatGraphNames.weapEquipOut,
              CombatGraphNames.magicEquipOut:
             guard drawState == .drawing || drawState == .drawn else { return nil }
             moved = drawState == .drawing

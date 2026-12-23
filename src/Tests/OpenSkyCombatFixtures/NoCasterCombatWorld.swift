@@ -115,8 +115,8 @@ extension NoCasterCombatWorld {
         _: BehaviorVariableValue, named _: String, on _: ReferenceKey
     ) {}
 
-    public func combatGraphIsEquipping(_: ReferenceKey) -> Bool {
-        false
+    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> NPCDrawClip {
+        .missing
     }
 
     public func combatIsInKillMove(_: ReferenceKey) -> Bool {

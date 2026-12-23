@@ -107,7 +107,7 @@ struct CombatAcceptanceRealDataTests {
         let afterAttack = drive(bridge: bridge, runtime: runtime, attack: true)
 
         #expect(
-            afterDraw.contains(CombatGraphNames.beginWeaponDraw),
+            afterDraw.contains(CombatGraphNames.weaponDraw),
             "the vanilla equip clip never reported the weapon reaching the hand"
         )
         #expect(runtime.state.drawState == .drawn)

@@ -76,7 +76,7 @@ struct MeleePowerAttackTests {
         world.stamina = 40
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
         runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 2.1))
@@ -101,7 +101,7 @@ struct MeleePowerAttackTests {
         world.stamina = 100
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, weight: 10)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.1))
         runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 0.25))
@@ -126,7 +126,7 @@ struct MeleePowerAttackTests {
         attack.attackType = FormID(0x914E8)
         world.attacks = [CombatGraphNames.attackPowerStartInPlace: attack]
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
         #expect(runtime.actionFacts.attackType == nil)
@@ -138,7 +138,7 @@ struct MeleePowerAttackTests {
         let world = FakeMeleeWorld()
         world.stamina = 0.5
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
 
@@ -152,7 +152,7 @@ struct MeleePowerAttackTests {
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
         world.shieldRating = 20
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, block: true))
         runtime.handleGraphEvents([CombatGraphNames.bashStart, CombatGraphNames.hitFrame])
