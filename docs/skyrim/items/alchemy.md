@@ -10,6 +10,7 @@ tags: [engine, alchemy, crafting, inventory, perks]
 An alchemy lab is a crafting station whose workbench data (`WBDT`) has the alchemy bench type.
 It offers no `COBJ` recipes ([crafting](crafting.md)). Instead the player chooses two or
 three carried ingredients, and the lab makes a potion or a poison from the effects they share.
+Its menu uses the movie `Interface\craftingmenu.swf`, which all crafting stations share.
 Sources: UESP [Skyrim:Alchemy](https://en.uesp.net/wiki/Skyrim:Alchemy) and
 [Skyrim:Alchemy Effects](https://en.uesp.net/wiki/Skyrim:Alchemy_Effects) for the formulas, and
 the CK wiki [Perk Entry Point](https://ck.uesp.net/wiki/Perk_Entry_Point) and
@@ -23,7 +24,8 @@ list the same `MGEF`. Each ingredient can give its own magnitude and duration fo
 The brew uses the version whose cost at power 1 is highest.
 
 A brew with no shared effect fails. The ingredients are still used up, as in the game, and the
-player gets `fWortFailSkillUseMagnitude` as skill use. The notice is `sPotionCreationFailed`.
+player gets `fWortFailSkillUseMagnitude`, 5 in `Skyrim.esm`, as skill use. The notice is
+`sPotionCreationFailed`.
 
 ## Strength
 
@@ -60,10 +62,9 @@ cost = floor(BaseCost * (magnitude * duration / 10) ^ 1.1)
 ```
 
 A magnitude of 0 counts as 1, and a duration of 0 counts as 10 seconds. The value of the brew is
-the sum of its effect costs. The skill use is the same sum at the skill alone, without perks, plus
-1: UESP gives "1 base XP per gold value created" and "1 additional base XP for each successfully
-created potion" ([Leveling](https://en.uesp.net/wiki/Skyrim:Leveling)). Whether the game counts the
-value before or after perks is not confirmed.
+the sum of its effect costs. An effect with the hidden flag does not add to the value.
+
+The skill use of a successful brew is the value of the made item, after perks.
 
 ## The made item
 
@@ -72,10 +73,25 @@ effect, for example "Potion of Restore Health". Every made item weighs 0.5. Two 
 effects make the same item, so they stack.
 
 Mod Potions Created (entry point 89) sets how many items one brew makes, with the made item
-bound as the item.
+bound as the item. The number is rounded to the nearest whole number, with halves up, and is never
+below 0. Example: 2.5 gives 3 items.
 
 The brew's notice is `<sCreated> <name>`, or `<sCreated> (<count>) <name>` for more than one.
 When the brew taught effects, a line `<sDiscoveredEffects>:` and one line per new effect follow.
+
+## The order of a brew
+
+A successful brew does these steps in this order:
+
+1. The potion is added.
+2. The skill use is given.
+3. The notice shows, and the count of potions mixed goes up.
+4. The ingredients are removed.
+5. The effects are learnt.
+
+A brew removes one item of each chosen ingredient. It does not choose a copy. Plain copies go first:
+they have no extra data, so they are not stolen and have no owner. A copy with extra data, such as a
+stolen one, goes only when no plain copy is left.
 
 ## Learning effects
 
@@ -85,6 +101,10 @@ ingredient teaches its first effect. Mod Initial Ingredient Effects Learned (ent
 Experimenter perk) sets how many first effects eating teaches.
 Each effect eating teaches shows a HUD notice, `sDiscoveredIngredientEffectEating` with the
 effect's name and the ingredient's name in its two `%s`.
+
+The game also has a rule that teaches effects by use. Each brew adds `iIngredientAlchemyUses` uses
+to an ingredient, and at `iIngredientUseEffectThreshold` (25) uses the next unknown effect is
+learnt. `Skyrim.esm` sets the first to 0, so this never happens in the normal game.
 
 The Papyrus natives `Ingredient.LearnEffect`, `LearnNextEffect`, `LearnAllEffects`, and
 `IsHostile`, and `Potion.IsHostile`, read and write the same knowledge. `IsHostile` on an

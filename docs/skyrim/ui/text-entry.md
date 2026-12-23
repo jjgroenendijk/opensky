@@ -1,27 +1,28 @@
 ---
 type: Game Behaviour
 title: Text entry
-description: The one-line name field of `Interface\textentry.swf` and how its result comes back.
+description: The unused one-line field of `Interface\textentry.swf` and how its result comes back.
 tags: [engine, menu, input]
 ---
 
 # Text entry
 
-The text entry screen is a one-line field with Accept and Cancel buttons. No source names the game
-action that opens it.
+The install has a movie with a one-line field and Accept and Cancel buttons. Nothing in the game
+opens it, and no other movie refers to it. The race menu has its own name field inside its own
+movie, which opens after "Finish and name your character?" ([Done](race-menu-done.md)).
 
 ## The movie
 
 `Interface\textentry.swf` places nothing on its stage. It exports one symbol,
-`TextEntryClip`, with the class `TextEntryField`. The game builds the field itself:
+`TextEntryClip`, with the class `TextEntryField`. The movie is made to be used with these calls:
 
 1. `_root.attachMovie("TextEntryClip", "TextEntry_mc", 1)` places the field.
 2. `SetupButtons()` makes a click on each button call `onAccept` or `onCancel`.
 3. `SetPlatform(platform, swapPS3)` picks the button art.
 4. `addEventListener("nameChange", scope, callBack)` listens for the result.
 
-`TextField_txt` names the child `TextInputInstance`, a CLIK `TextInput`. The game writes
-the typed text to its `text` property.
+`TextField_txt` names the child `TextInputInstance`, a CLIK `TextInput`. Its `text` property holds
+the typed text.
 
 The movie sends one event:
 

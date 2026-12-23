@@ -9,7 +9,7 @@ tags: [engine, menu]
 
 The Tween Menu key (Tab) opens the Tween menu over the paused world. It has four entries:
 Skills at the top, Magic on the left, Items on the right, and Map at the bottom. Choosing an
-entry shuts the Tween menu and opens that menu, as its own key does: the
+entry hides the Tween menu and opens that menu, as its own key does: the
 [skills menu](skills-menu.md), the magic menu, the
 [inventory menu](inventory-menu.md), or the map. Tab or Esc shuts it again. In
 follower command mode, Tab only leaves that mode ([follower commands](../ai/follower-commands.md)).
@@ -39,8 +39,7 @@ The movie calls the game back:
 | `StartCloseMenu` | Tab starts the close animation |
 | `CloseMenu` | the close animation ends |
 
-The entry number `n` is 1 for Skills, 2 for Magic, 3 for Items, and 4 for Map. The movie
-also has `HideMenu` and `ResetStatsButton`.
+The entry number `n` is 1 for Skills, 2 for Magic, 3 for Items, and 4 for Map.
 
 ```mermaid
 stateDiagram-v2
@@ -63,6 +62,19 @@ all input. While a level waits, `StartOpenMenuAnim` gets `true` as its first arg
 movie writes `$LEVEL UP` into the Skills entry; the game can set it back to `$SKILLS`. A
 werewolf cannot open the menu and sees `sTweenDisabledMessage` ("Character screen not
 available to werewolves.").
+
+### After an entry is chosen
+
+The movie also has `HideMenu` and `ResetStatsButton`. The game calls them when the player chooses an
+entry, or presses the direct key of one while the menu is open:
+
+1. The game asks the chosen menu to open. For Skills, the fade to the skills menu starts.
+2. For Skills only, it calls `ResetStatsButton`.
+3. It calls `HideMenu`.
+4. The blur and the wider view are undone, and the movie takes no more input.
+
+For Map, the Tween menu itself is also closed. Closing the menu with Tab or Cancel does not call
+`HideMenu`.
 
 ## Blur
 
@@ -97,5 +109,3 @@ highlighted entry:
 - On close, the turn and the field of view go back to 0 at the same rates. The move ends
   when the field of view is back, so it can end after the menu has shut.
 - The camera does not move closer to the player.
-
-The read did not say which entry turns which way.

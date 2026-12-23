@@ -194,8 +194,8 @@ What a rock on the line does depends on its height ([steps](../physics/ground-an
 
 - An edge the body's round bottom rolls over is passed. For a horse's end sphere that is up to
   about 16.8 units.
-- A higher edge that the step probe passes over is a step. The walker rides up it as a 45-degree
-  ramp. For a horse that is an edge below the probe at 62.8 units.
+- A higher edge that the step probe passes over is a step. The walker rides up it as a ramp
+  of at most 45 degrees. For a horse that is an edge below the probe at 62.8 units.
 - A higher rock is a wall. The walker slides along it, and the curve follower turns it back
   toward the line. A rock that blocks the whole way holds the walker, and it keeps pushing.
 

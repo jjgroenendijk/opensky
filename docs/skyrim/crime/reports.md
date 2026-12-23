@@ -26,14 +26,22 @@ This page gives the game's rules for what happens after a crime is seen.
 ## Witnesses
 
 An actor joins the crime's witness list when it has full AI processing and sees or detects the
-criminal. These never join: the player's teammates, dead or disabled actors, the criminal, and
-summoned or commanded actors.
+criminal. These never join:
+
+- the criminal, the player's teammates, and summoned or commanded actors;
+- dead, disabled, or unconscious actors;
+- a ridden or a controlled actor, in some special cases;
+- an actor whose faction ignores the crime;
+- a unique friend, for a [small crime](bounty.md#witnesses).
+
+More rules about witnesses:
 
 - Each placed actor is its own witness. Two guards with the same base (`NPC_`) are two witnesses,
   and to erase the crime the player must kill both. The base matters only in a rule that compares a
   base, such as "is this actor the owner".
-- An animal can be a witness. To erase the crime, the player must kill it too. An animal has no
-  crime faction, so it never hears or raises an alarm, and no bounty comes from it.
+- An animal can be a witness, such as a horse, a dog, or a chicken. There is no test for animals,
+  race, or keyword. To erase the crime, the player must kill it too. An animal has no crime faction,
+  so it never hears or raises an alarm, and no bounty comes from it.
 - A child is a normal witness, and a child with a crime faction is a normal alarm hearer. No rule
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
@@ -282,8 +290,26 @@ A single crime never leaves the list. The whole list goes when the pursuit ends:
 
 ### NPC criminals
 
-An NPC criminal that is not in combat flees from the guard. Guards never arrest an NPC: they
-pursue it and fight it.
+An NPC criminal flees from the guard. Guards never arrest an NPC: they pursue it and fight it.
+
+**Start.** The flight starts when a guard hears the alarm. The criminal must be at the High [process
+level](../ai/ai-process-levels.md), not in combat, and not already fleeing. Every guard that answers
+joins the criminal's list of threats.
+
+**Where to.** The criminal first looks for a load door within 4,000 units that
+[fits](../combat/fleeing.md#outside-a-fight). It looks at the start and then every 20 s. Without a
+door, the goal is a point straight away from the guard, at `fFleeDistanceExterior` (5,000) or
+`fFleeDistanceInterior` (3,000). The point is moved to the navmesh within 200 units. Outdoors, when
+that fails, the opposite direction is tried.
+
+**How long.** While the guard is nearer than that distance, the criminal makes a new run. Farther
+away, it stops and waits. A guard leaves the list when it is dead, disabled, or deleted, or when the
+criminal has not detected it for 30 s. The flight ends when the list is empty, unless the criminal
+is hostile to the player. Combat with the guard replaces the flight. Below the High level it ends
+after 30 s without a threat.
+
+Example: a thief outdoors has no door near. It runs to a point 5,000 units from the guard. The guard
+follows to 3,000 units, so the thief runs again.
 
 ```mermaid
 sequenceDiagram

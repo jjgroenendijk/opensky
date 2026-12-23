@@ -50,7 +50,8 @@ flowchart TD
     D -- no --> F["Place at the player's feet,<br/>raised by r, at most 64 units"]
 ```
 
-The item is placed at that height. It falls from there when it has a moving Havok body.
+The item is placed at that height. It falls from there when it has a moving Havok body. An item
+without a moving body is put at exactly the same place.
 
 ### Several drops fan out
 

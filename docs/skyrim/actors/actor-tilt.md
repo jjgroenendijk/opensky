@@ -82,7 +82,8 @@ normalised sum of the normals of all contacts that hold it up.
   holds the body up and never tilts it.
 - A step edge or a stair contact (steeper than 47 degrees, but taken by the step rule
   ([steps](../physics/ground-and-water-contact.md#steps))) is replaced by the normalised (nx, ny,
-  1). That is about 45 degrees, so a stair leans the body towards the slope of the stair.
+  1). That is 45 degrees for an upright face and less for a face that leans, so a stair leans the
+  body towards the slope of the stair.
 - With no support, in the air, the normal is zero, so both targets are 0 and the body eases
   back to level.
 - Water is not a contact.

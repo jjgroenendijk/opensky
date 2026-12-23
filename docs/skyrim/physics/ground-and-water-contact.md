@@ -41,7 +41,7 @@ it stands on, by at most 47 degrees forward or back. Tilt Left/Right (`0x10`) ad
 lean. `CartHorseRace` has Tilt Front/Back; humanoid races have neither, so they stay upright.
 The lean turns about the feet point: the heading first, then the pitch about the body's own
 right axis, then the roll. It is held 5 seconds after the body stops moving and turning. Other
-characters never tilt the body, and a step edge counts as a surface of about 45 degrees. Foot
+characters never tilt the body, and a step edge counts as a ramp of at most 45 degrees. Foot
 placement and paired animations can lean a body of any race
 ([actor tilt](../actors/actor-tilt.md)).
 
@@ -80,27 +80,34 @@ flowchart TD
     S -- yes --> T[Step]
     S -- no --> H{Contact too high?}
     H -- yes --> W
-    H -- no --> P{Probe ahead hits the same object?}
+    H -- no --> N{Player or dragon race, and the<br/>normal points away from the body?}
+    N -- yes --> W
+    N -- no --> P{Probe hits the same object?}
     P -- no --> T
-    P -- yes, stair material --> T
-    P -- yes, other material --> W
+    P -- yes, a ray on stair material --> T
+    P -- yes, otherwise --> W
 ```
 
 - The Stair flag is a flag on the `MATT` material record.
-- The probe is a short horizontal cast against that one object only.
-  - For an upright body, it starts on the capsule's axis, 31 units above the feet. It reaches
-    the capsule radius plus about 33.5 units.
-  - For a long body ([character shapes](character-shapes.md#long-bodies)), it starts at the tip of
-    the end nearer the contact, at the feet plus the body radius plus 31. For a horse that is 62.8
-    units up, and the cast is about 65 units long.
-- A contact is too high in two cases.
-  - For an upright body, a contact more than 41.3 units above the feet is never a step when its
-    normal points away from the body.
-  - For a long body, a contact more than the body radius plus 41.3 above the feet is never a
-    step. For a horse, that is 73.1 units.
+- A contact is too high when it lies more than the step height plus a third above the feet. For an
+  upright body that is 41.3 units, whatever its normal. For a long body ([character
+  shapes](character-shapes.md#long-bodies)) the body radius is added: 73.1 units for a horse.
+- The test of the normal works at any height. Only the player and the dragon races have it. Other
+  actors use a different kind of body and skip it.
+- The probe tests only the touched object. It is level and goes outward: the flat direction from
+  the body's axis to the contact. It has two forms:
+  - **The contact names a triangle of a mesh:** a thin capsule of radius 3.5 units. It starts
+    straight above or below the contact point, 31 units above the feet, and goes 33.5 units outward.
+    It tests only that one triangle.
+  - **Any other shape:** a ray. For an upright body, it starts on the capsule's axis, 31 units above
+    the feet, and reaches the capsule radius plus 33.5 units. For a long body, it starts at the tip
+    of the end nearer the contact, at the feet plus the body radius plus 31. For a horse that is
+    62.8 units up, and the cast is about 65 units long. A hit on a part with the Stair flag still
+    gives a step.
 - A step is climbed through its normal. The game keeps the normal's horizontal part, sets its up
-  part to 1, and makes it unit length again. So the body meets the edge as a 45-degree ramp and
-  rides up it.
+  part to 1, and makes it unit length again. So the body meets the edge as a ramp and rides up it.
+  For an upright face the ramp is exactly 45 degrees. For a face that already leans, it is flatter.
+  A step contact also counts as ground support.
 - A wall pushes the body only along the wall's normal. The rest of the move stays, so the body
   slides along the wall. A steep face gives no support.
 

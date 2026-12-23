@@ -95,3 +95,6 @@ A foe is forgotten when it is dead, disabled, or not detected for 30 s. When the
 still remembers a foe, it stands and plays its normal idle. The flight ends after 5 s of standing
 without a foe. While the player is still hostile to it, the flight goes on. Then the NPC goes on
 with its normal package, and so goes back to its package place.
+
+An NPC criminal flees from a guard by the same doors and distances ([NPC
+criminals](../crime/reports.md#npc-criminals)).
