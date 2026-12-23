@@ -1,8 +1,7 @@
 // Where input, the behavior graph and the capsule controller meet. Each step has one
-// horizontal source (graph root travel if extracted, else gait speed); the controller
-// owns vertical motion. No vanilla locomotion clip has extracted motion, so vanilla
-// uses gait speed; the branch keys on `BehaviorRootMotion.isExtracted`, not a speed
-// threshold. See docs/skyrim/world/walk-mode.md.
+// horizontal source: the clip's root travel while the graph says that the clip moves the
+// player (`GraphMotionDrive`), else the gait speed. The controller owns vertical motion.
+// See docs/skyrim/world/walk-mode.md.
 
 public import OpenSkyBehavior
 public import OpenSkyCombatInterface
@@ -330,12 +329,14 @@ nonisolated public final class LocomotionBridge {
         gait: LocomotionGait,
         state: LocomotionStepState
     ) -> (displacement: SIMD2<Float>, source: LocomotionMotionSource) {
-        // `isExtracted`, not a speed threshold: whether the clip carries travel is a
-        // property of the file, not of this step's root movement. In the air the wanted
-        // velocity is the input at the ground speed, whatever the jump clip carries.
+        // The graph says who moves the player; a clip with no travel then keeps it in place.
+        // In the air the wanted velocity is the input at the ground speed, whatever the jump
+        // clip carries.
         let airborne = !state.isGrounded && gait != .swim
-        if let rootMotion, rootMotion.isExtracted, !airborne {
-            let local = SIMD2<Float>(rootMotion.translation.x, rootMotion.translation.y)
+        let drive = GraphMotionDrive { name in graph?.isSet(name) ?? false }
+        if drive.clipMoves, !airborne {
+            let travel = rootMotion.flatMap { $0.isExtracted ? $0.translation : nil } ?? .zero
+            let local = SIMD2<Float>(travel.x, travel.y)
             // Root travel is in the character's own frame; the character faces
             // the level camera yaw, so it rotates by the same angle the input
             // direction is built from.
@@ -426,6 +427,7 @@ nonisolated extension LocomotionBridge {
         advanceFirstPersonGraph(deltaTime: deltaTime)
         guard let graph else { return nil }
         let result = graph.update(deltaTime: deltaTime)
+        noteStateTags()
         graphLandingEnded = result.firedEvents
             .contains { $0.name == LocomotionGraphNames.jumpLandEnd }
         status.noteGraphUpdate(events: result.firedEvents)
@@ -439,6 +441,13 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
+    /// Tells the graphs that the movement started or stopped. The variable picks the start
+    /// state of the standing and the moving machines, so it comes first.
+    func raiseMove(_ starts: Bool) {
+        write(.int(starts ? 1 : 0), to: LocomotionGraphNames.syncIdleLocomotion)
+        raise(starts ? LocomotionGraphNames.moveStart : LocomotionGraphNames.moveStop)
+    }
+
     /// Raises the transitions this step crossed, in a fixed order so a step
     /// that changes several things at once still produces the same event
     /// sequence on every run.
@@ -450,7 +459,7 @@ nonisolated extension LocomotionBridge {
     ) {
         let (jumping, grounded) = footing
         if moving != wasMoving {
-            raise(moving ? LocomotionGraphNames.moveStart : LocomotionGraphNames.moveStop)
+            raiseMove(moving)
         }
         let sprinting = gait == .sprint
         if sprinting != wasSprinting {

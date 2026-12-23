@@ -27,6 +27,11 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
         phases[key] = .down(remaining: max(downTime.isFinite ? downTime : 0, 0))
     }
 
+    /// Skips the time on the ground, as for a corpse that rises.
+    mutating func startGettingUp(_ key: ReferenceKey) {
+        phases[key] = .gettingUp(elapsed: 0, duration: 0)
+    }
+
     mutating func remove(_ key: ReferenceKey) {
         phases[key] = nil
     }

@@ -152,6 +152,7 @@ nonisolated enum LocomotionAcceptanceFixture {
         BehaviorVariableSpec(LocomotionGraphNames.isNPC, .bool, 0),
         BehaviorVariableSpec(LocomotionGraphNames.timeDelta, .real, 0),
         BehaviorVariableSpec(LocomotionGraphNames.velocityZ, .real, 0),
+        BehaviorVariableSpec(LocomotionGraphNames.syncIdleLocomotion, .int32, 0),
         BehaviorVariableSpec(ActorStateGraphNames.headTracking, .bool, 0),
         BehaviorVariableSpec(ActorStateGraphNames.targetLocation, .vector4, 0),
         BehaviorVariableSpec(ActorStateGraphNames.cameraFromX, .real, 0),

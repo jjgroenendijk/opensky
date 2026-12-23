@@ -7,6 +7,7 @@ import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -289,6 +290,48 @@ struct RagdollWorldTests {
 }
 
 extension RagdollWorldTests {
+    /// A corpse's new graph enters its ragdoll state before the reanimate get-up starts.
+    @Test func aCorpseRisesOutOfTheRagdollState() {
+        func start() -> CorpseRiseStart {
+            adapter.startCorpseRise(Self.actor, feet: SIMD3(1, 2, 3), yaw: 0.5)
+        }
+        #expect(start() == .unavailable, "it can run no graph")
+        host.fakeActorGraphWorld.canRunGraphResult = true
+        #expect(start() == .waiting, "its graph has not started")
+        #expect(graphs.raiseCalls.isEmpty)
+        graphs.instanceResult = BehaviorFixture.instance(root: nil, table: BehaviorObjectTable())
+        graphs.raiseResult = true
+        #expect(start() == .waiting)
+        graphs.handledResult = true
+        #expect(start() == .playing)
+        #expect(graphs.raiseCalls.map(\.event) == [
+            RagdollGraphNames.ragdollInstant, RagdollGraphNames.getUpBegin
+        ])
+        #expect(graphs.setVariableCalls.map(\.name) == ["iGetUpType"])
+        #expect(graphs.setVariableCalls.map(\.value) == [.int(0)])
+        #expect(host.fakeStreamer.actors.takeRiddenActorCalls == [Self.actor])
+        #expect(host.fakeStreamer.actors.steerRiddenActorCalls.count == 1)
+        graphs.handledResult = false
+        #expect(start() == .unavailable, "a graph without a ragdoll state")
+    }
+
+    /// Both graphs of the player hear a bleedout start and stop.
+    @Test func thePlayersGraphHearsABleedout() {
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        host.fakeRagdoll.advancePlayerDeathResult = [
+            .enterBleedout, .leaveBleedout(restoreHealth: false)
+        ]
+        let values = FakeActorValueRuntimePort()
+        values.fractionsResult = ActorValues(repeating: 0)
+        host.fakeActorValues.runtime = values
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<PlayerDeathText>.vanilla
+        adapter.playerFall.advancePlayerDeath(delta: 1 / 60)
+        #expect(session.locomotion.raiseCalls == [
+            RagdollGraphNames.bleedOutStart, RagdollGraphNames.bleedOutStop
+        ])
+    }
+
     /// A trap dealt the blow: the death has no killer.
     @Test func anObjectIsNeverAKiller() throws {
         let trap = try EffectsTrapControlTests.placedTrap()

@@ -64,6 +64,17 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     var healthFractions: [ReferenceKey: Float] = [:]
     var placedDeaths: [ReferenceKey: PlacedDeath] = [:]
 
+    /// What each question for a corpse's get-up answers; the last answer repeats.
+    var riseStarts: [CorpseRiseStart] = [.unavailable]
+    private(set) var riseQuestions: [ReferenceKey] = []
+
+    func startCorpseRise(
+        _ key: ReferenceKey, feet _: SIMD3<Float>, yaw _: Float?
+    ) -> CorpseRiseStart {
+        riseQuestions.append(key)
+        return riseStarts.count > 1 ? riseStarts.removeFirst() : riseStarts[0]
+    }
+
     func placedDeath(of key: ReferenceKey) -> PlacedDeath? {
         placedDeaths[key]
     }

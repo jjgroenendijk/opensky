@@ -122,10 +122,10 @@ nonisolated extension BehaviorGraphInstance.Generators {
         _ visit: BehaviorVisit,
         deltaTime: Float
     ) -> BehaviorPose {
-        let (bound, depth) = (visit.bound, visit.depth)
+        let depth = visit.depth
         switch object {
         case let tagging as BSiStateTaggingGenerator:
-            graph.noteStateTag(of: tagging, bound: bound)
+            graph.noteStateTag(of: tagging, visit)
             return evaluateGenerator(
                 at: tagging.defaultGenerator, depth: depth, deltaTime: deltaTime
             )

@@ -5,7 +5,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagic
-import OpenSkyMagicAdapters
+@testable import OpenSkyMagicAdapters
 import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
@@ -133,6 +133,45 @@ struct MagicSummonedActorsTests {
             sequence: 2
         ))
         #expect(loop.dismissCalls == [Self.actor])
+    }
+
+    /// The corpse lives and takes its caster's side only when its get-up is over.
+    @Test func aRaisedCorpseLivesFromTheEndOfItsGetUp() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.resurrectActorResult = true
+        host.fakeScripts.bridge = bridge
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.actor, feet: .zero, isDead: true)
+        ]
+        host.fakeRagdoll.raiseCorpseResult = true
+        #expect(adapter.reanimate(Self.actor, for: .player))
+        #expect(bridge.resurrectActorCalls.isEmpty)
+        #expect(loop.commandCalls.isEmpty)
+        #expect(host.fakeRagdoll.raiseCorpseCalls == [Self.actor])
+        _ = MagicSummonedActorsAdapter(game: host).live(Self.actor, for: .player)
+        #expect(bridge.resurrectActorCalls == [Self.actor])
+        #expect(loop.commandCalls.map(\.commander) == [.player])
+    }
+
+    @Test func aCorpseWithoutAClipLivesAtOnce() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.resurrectActorResult = true
+        host.fakeScripts.bridge = bridge
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.actor, feet: .zero, isDead: true)
+        ]
+        #expect(adapter.reanimate(Self.actor, for: .player))
+        #expect(bridge.resurrectActorCalls == [Self.actor])
+        host.fakeRagdoll.isRisingResult = true
+        #expect(!adapter.reanimate(Self.actor, for: .player), "it rises already")
+    }
+
+    @Test func aRisingCorpseIsNotYetAFallenAlly() {
+        host.fakeCombat.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .zero, isDead: true
+        )
+        host.fakeRagdoll.isRisingResult = true
+        #expect(!adapter.isActorDead(Self.actor))
     }
 
     @Test func deathIsReadFromTheCombatActor() {

@@ -81,6 +81,9 @@ nonisolated public enum CombatGraphNames: Sendable {
     /// The graph's own output, 1 while an equip clip plays. The kill-move roots test it.
     public static let isEquipping = "IsEquipping"
     public static let isUnequipping = "IsUnequipping"
+    /// The graph's own output, false in a stagger and a recoil. An NPC in combat waits with a
+    /// change of equipment while it is false.
+    public static let isEquipAllowed = "bEquipOK"
     /// The graph's own output, true in the states an attack may start from. Declared and
     /// written only by `1hm_behavior.hkx`.
     public static let isAttackReady = "IsAttackReady"

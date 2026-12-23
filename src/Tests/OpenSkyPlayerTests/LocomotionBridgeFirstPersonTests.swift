@@ -139,6 +139,7 @@ struct LocomotionBridgeFirstPersonTests {
         )
         let bridge = LocomotionBridge(configuration: .synthetic, graph: Self.graph())
         bridge.attachFirstPerson(graph: sparse)
+        bridge.intent = LocomotionIntent(moveForward: 1)
         _ = bridge.plan(Self.state())
         // Both graphs also miss the actor-state inputs; only the locomotion names differ.
         let locomotion = Set(LocomotionGraphNames.variables)

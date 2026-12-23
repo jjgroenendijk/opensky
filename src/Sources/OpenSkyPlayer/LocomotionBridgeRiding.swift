@@ -36,7 +36,6 @@ nonisolated extension LocomotionBridge {
         writeCharacterVariables(state: LocomotionStepState(
             feetPosition: feet, verticalVelocity: 0, isGrounded: true, yaw: yaw, dt: deltaTime
         ))
-        actorState.riding = mount.isSprinting ? .sprinting : .riding
         writeActorState(gait: mount.isSprinting ? .sprint : .run)
         if let stance {
             raise(stance)
@@ -46,7 +45,7 @@ nonisolated extension LocomotionBridge {
             self.pendingIdle = nil
         }
         if mount.isMoving != wasMoving {
-            raise(mount.isMoving ? LocomotionGraphNames.moveStart : LocomotionGraphNames.moveStop)
+            raiseMove(mount.isMoving)
         }
         if mount.isSprinting != wasSprinting {
             raise(

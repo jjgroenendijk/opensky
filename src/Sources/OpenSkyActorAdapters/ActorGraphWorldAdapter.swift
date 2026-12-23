@@ -34,6 +34,7 @@ public protocol ActorGraphWorldHost: AnyObject, SendableMetatype {
     var idleWorld: any IdleWorldPort { get }
     var inventory: any InventoryPort { get }
     var objectAnimationWorld: any ObjectAnimationWorldPort { get }
+    var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
 }
@@ -103,6 +104,10 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
         GraphReads(owner: self).candidates()
     }
 
+    public func canRunGraph(_ actor: ReferenceKey) -> Bool {
+        graphs.isEnabled && GraphReads(owner: self).graph(of: actor) != nil
+    }
+
     public var actorGraphViewer: SIMD3<Float>? {
         game.gameSession?.freeFlyCamera.position
     }
@@ -120,21 +125,30 @@ extension ActorGraphWorldAdapter {
 
         func candidates() -> [ActorGraphCandidate] {
             let game = owner.game
-            let streamer = game.streamer
-            // A rider plays the rider clips of its mount's gait instead.
-            let links = game.vehicleWorld.vehicles.core.links
             return game.actorWorld.combatActors().compactMap { actor in
                 guard
-                    !actor.isDead, links[actor.key] == nil,
-                    let placed = streamer.residentActorEntry(key: actor.key)?.placedActor,
-                    let graphBase = owner.graphEvents.graphBase(of: actor.key, base: placed.base),
-                    let path = graphBase.path
+                    !actor.isDead || game.ragdoll.isRising(actor.key),
+                    let (graph, scale) = graph(of: actor.key), let path = graph.path
                 else { return nil }
                 return ActorGraphCandidate(
-                    key: actor.key, projectPath: path, feet: actor.feet, rotationZ: actor.heading,
-                    weight: graphBase.weight, scale: placed.scale
+                    key: actor.key, projectPath: path, feet: actor.feet,
+                    rotationZ: actor.heading, weight: graph.weight, scale: scale
                 )
             }
+        }
+
+        /// The project of a loaded actor. A rider plays the rider clips of its mount's gait
+        /// instead of a graph.
+        func graph(
+            of actor: ReferenceKey
+        ) -> (graph: ActorGraphBase, scale: Float)? {
+            guard
+                owner.game.vehicleWorld.vehicles.core.links[actor] == nil,
+                let placed = owner.game.streamer.residentActorEntry(key: actor)?.placedActor,
+                let base = owner.graphEvents.graphBase(of: actor, base: placed.base),
+                base.path != nil
+            else { return nil }
+            return (base, placed.scale)
         }
 
         func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey) {
@@ -161,6 +175,7 @@ extension ActorGraphWorldAdapter {
 
 extension ActorGraphWorldAdapter {
     public func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode: (String) -> Bool) {
+        game.ragdoll.finishRise(of: actor)
         guard let base = game.streamer.referenceEntry(key: actor)?.placedActor?.base else { return }
         game.inventory.pruneEmbeddedWeapons(of: base, hasNode: hasNode)
     }

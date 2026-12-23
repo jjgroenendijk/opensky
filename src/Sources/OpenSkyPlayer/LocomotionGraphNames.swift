@@ -40,6 +40,8 @@ nonisolated public enum LocomotionGraphNames: Sendable {
     /// The graph's own output, true while a paired machine such as a kill move's victim
     /// half runs. The clip then places the player, so a fall or a landing is not news.
     public static let isSynced = "bIsSynced"
+    /// 1 from the start of movement, 0 from its stop. Int32.
+    public static let syncIdleLocomotion = ActorGraphNames.syncIdleLocomotion
 
     /// Every variable the bridge writes, in write order.
     /// Which kind of actor runs the graph, as bool and int, for the player graph.
@@ -54,7 +56,8 @@ nonisolated public enum LocomotionGraphNames: Sendable {
     public static let variables = [
         speed, direction, turnDelta,
         isSprinting, isSneaking, isInSneak, inJumpState,
-        speedWalk, speedRun, isPlayer, isPlayerInt, isNPC, timeDelta, velocityZ
+        speedWalk, speedRun, isPlayer, isPlayerInt, isNPC, timeDelta, velocityZ,
+        syncIdleLocomotion
     ]
 
     /// The perspective variables, which differ between the two graphs.

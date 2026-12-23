@@ -3,7 +3,7 @@ import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyBehavior
 import OpenSkyCells
-import OpenSkyCombat
+public import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
@@ -155,12 +155,7 @@ extension RagdollRecoveryAdapter {
             game.gameSession?.locomotion.raise(RagdollGraphNames.getUpStart)
             return
         }
-        do {
-            let streamer = game.streamer
-            let facing = yaw ?? streamer.actors.riddenHold(of: key)?.yaw ?? 0
-            // The start of a get-up sets the tilt to 0 (docs/skyrim/actors/actor-tilt.md).
-            streamer.steerRiddenActor(key, to: feet, yaw: facing, flightAngles: .zero)
-        }
+        stand(key, at: feet, yaw: yaw)
         // The pose matcher picks the get-up clip by this variable before the event starts it.
         let swimming = getsUpSwimming(key, root: feet)
         let graphs = game.actorGraphWorld.graphs
@@ -169,6 +164,35 @@ extension RagdollRecoveryAdapter {
             named: ActorStateGraphNames.getUpType, on: key
         )
         _ = graphs.raise(RagdollGraphNames.getUpStart, on: key)
+    }
+
+    /// The start of a get-up sets the tilt to 0 (docs/skyrim/actors/actor-tilt.md).
+    private func stand(_ key: ReferenceKey, at feet: SIMD3<Float>, yaw: Float?) {
+        let streamer = game.streamer
+        let facing = yaw ?? streamer.actors.riddenHold(of: key)?.yaw ?? 0
+        streamer.steerRiddenActor(key, to: feet, yaw: facing, flightAngles: .zero)
+    }
+
+    /// The get-up starts from the graph's ragdoll state, so a corpse's graph, which starts
+    /// anew, enters that state first. `iGetUpType` 0 picks the reanimate clip.
+    public func startCorpseRise(
+        _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
+    ) -> CorpseRiseStart {
+        let graphs = game.actorGraphWorld.graphs
+        guard game.actorGraphWorld.canRunGraph(key) else { return .unavailable }
+        guard graphs.instance(of: key) != nil else { return .waiting }
+        switch graphs.handled(RagdollGraphNames.ragdollInstant, on: key) {
+        case nil:
+            return graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
+                ? .waiting : .unavailable
+        case false?: return .unavailable
+        case true?: break
+        }
+        graphs.setVariable(.int(0), named: ActorStateGraphNames.getUpType, on: key)
+        guard graphs.raise(RagdollGraphNames.getUpBegin, on: key) else { return .unavailable }
+        _ = game.streamer.actors.takeRiddenActor(key)
+        stand(key, at: feet, yaw: yaw)
+        return .playing
     }
 
     /// The water test of a get-up: the body root, then the ground below it.

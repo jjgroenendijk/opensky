@@ -50,10 +50,13 @@ extension ActorGraphCoordinator.Running {
     /// (docs/skyrim/animation/actor-state-graph.md).
     func noteStateTag() {
         isDrunk = instance.isTaggingState(ActorGraphNames.drunkState)
-        guard
-            let value = ActorGraphCore.state(tag: instance.stateTag?.value, rest: restState),
-            instance.variable(named: ActorGraphNames.state) != .int(value)
-        else { return }
-        instance.setVariable(.int(value), named: ActorGraphNames.state)
+        instance.writeTaggedState(to: ActorGraphNames.state)
+    }
+
+    func noteMovement(wasMoving: Bool) {
+        guard shown.isMoving != wasMoving else { return }
+        instance.setVariable(
+            .int(shown.isMoving ? 1 : 0), named: ActorGraphNames.syncIdleLocomotion
+        )
     }
 }

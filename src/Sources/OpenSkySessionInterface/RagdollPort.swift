@@ -20,6 +20,13 @@ public protocol RagdollPort: AnyObject {
     /// parents up to the root. Empty when the actor has no hit bodies.
     func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String]
     func dropPlayerBody()
+    /// Raises a corpse with its get-up clip; `risen` runs when it may live. False when no
+    /// clip can play.
+    func raiseCorpse(_ key: ReferenceKey, risen: @escaping () -> Void) -> Bool
+    /// Whether the corpse plays its get-up and still counts as dead.
+    func isRising(_ key: ReferenceKey) -> Bool
+    func finishRise(of key: ReferenceKey)
+    func cancelRise(of key: ReferenceKey)
     @discardableResult func knockDown(
         _ key: ReferenceKey,
         from source: SIMD3<Float>,

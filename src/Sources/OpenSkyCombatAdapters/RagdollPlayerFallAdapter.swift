@@ -61,12 +61,14 @@ extension RagdollPlayerFallAdapter {
     private func run(_ command: PlayerDeathCommand) {
         switch command {
         case .enterBleedout:
+            game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStart)
             game.hud.showNotification(deathTexts[.bleedingOut])
             game.scripts.runtime?.queueEnterBleedout(actor: .player)
         case let .leaveBleedout(restoreHealth):
             if restoreHealth {
                 recovery.restoreHealthShare(1, of: .player)
             }
+            game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStop)
         case .die:
             _ = game.scripts.bridge?.stopActorCombat(.player)
             showPlayerFall()

@@ -1,6 +1,7 @@
 // An NPC fighter's weapon by distance: its melee weapon close in, its bow far out.
 
 @testable import OpenSkyActorsInterface
+import OpenSkyBehavior
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
@@ -130,6 +131,25 @@ struct CombatWeaponChoiceTests {
         ])
         #expect(world.actorVariables[Fixture.opponent]?[CombatGraphNames.rightHandType]
             == CombatHandType.bow.graphValue)
+    }
+
+    /// A stagger or a recoil holds a change of equipment back until it ends.
+    @Test func aFighterWaitsWhileItsGraphForbidsAnEquip() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(2000, 0, 0))
+        world.styles[Fixture.opponent] = Self.missileStyle
+        world.carriedWeapons[Fixture.opponent] = Self.carried()
+        world.weapons[Fixture.opponent] = Self.carried()[0].profile
+        world.writeCombatActorVariable(
+            .bool(false), named: CombatGraphNames.isEquipAllowed, on: Fixture.opponent
+        )
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 2)
+        #expect(world.weaponEquips.isEmpty)
+        world.writeCombatActorVariable(
+            .bool(true), named: CombatGraphNames.isEquipAllowed, on: Fixture.opponent
+        )
+        Fixture.run(runtime, seconds: 4)
+        #expect(world.weaponEquips.map(\.item) == [Self.bow])
     }
 
     @Test func aCloseFighterKeepsItsDagger() {

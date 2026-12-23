@@ -484,14 +484,15 @@ extension FakeCombatWorld {
         children.contains(key)
     }
 
-    /// A fake actor has a graph with every variable at 0 until written, unless listed in
-    /// `graphless`.
+    /// A fake actor has a graph with every variable at 0 until written, and equipment changes
+    /// allowed, unless listed in `graphless`.
     public func combatActorVariable(
         named name: String,
         on actor: ReferenceKey
     ) -> BehaviorVariableValue? {
         guard !graphless.contains(actor) else { return nil }
-        return actorVariables[actor]?[name] ?? .int(0)
+        return actorVariables[actor]?[name]
+            ?? (name == CombatGraphNames.isEquipAllowed ? .bool(true) : .int(0))
     }
 
     public func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {

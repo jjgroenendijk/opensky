@@ -25,7 +25,7 @@ struct ActorGraphRootMotionTests {
     @Test func anAnimationDrivenGraphMovesAlongTheHeadingAndTurns() throws {
         let step = try #require(ActorGraphRootMotion.step(
             Self.motion(forward: 10, turn: .pi / 2),
-            variables: { $0 == ActorGraphRootMotion.animationDriven },
+            variables: { $0 == GraphMotionDrive.animationDriven },
             heading: .pi / 2, scale: 2
         ))
         #expect(simd_distance(step.displacement, SIMD2(20, 0)) < 0.001)
@@ -34,7 +34,8 @@ struct ActorGraphRootMotionTests {
 
     @Test func allowRotationKeepsTheHeading() throws {
         let step = try #require(ActorGraphRootMotion.step(
-            Self.motion(forward: 10, turn: 1), variables: { _ in true }, heading: 0, scale: 1
+            Self.motion(forward: 10, turn: 1),
+            variables: { $0 == GraphMotionDrive.allowRotation }, heading: 0, scale: 1
         ))
         #expect(step.headingTurn == 0)
         #expect(simd_distance(step.displacement, SIMD2(0, 10)) < 0.001)

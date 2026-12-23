@@ -2,6 +2,7 @@
 // in, its bow far out (docs/skyrim/combat/equipment.md).
 
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyPhysics
@@ -28,6 +29,7 @@ extension CombatLoopRuntime.WeaponReadiness {
                 owner.weaponChoices[key] = nil
                 continue
             }
+            guard allowsEquip(key, world: world) else { continue }
             var clock = owner.weaponChoices[key] ?? CombatWeaponClock()
             defer { owner.weaponChoices[key] = clock }
             if let item = clock.pending {
@@ -66,6 +68,12 @@ extension CombatLoopRuntime.WeaponReadiness {
                 clock.pending = best.item
             }
         }
+    }
+
+    /// An actor that runs no graph never waits.
+    private func allowsEquip(_ key: ReferenceKey, world: any CombatLoopWorld) -> Bool {
+        world.combatActorVariable(named: CombatGraphNames.isEquipAllowed, on: key)?.boolValue
+            ?? true
     }
 
     func weaponOption(

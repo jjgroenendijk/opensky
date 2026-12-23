@@ -1,5 +1,5 @@
-// The actor-state graph inputs: which `iState` a step picks, the values written, and
-// the bridge writing them to a graph that declares the `iState_*` constants.
+// The actor-state graph inputs: the values written, and the state that the bridge reads
+// back from a graph's tags.
 
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
@@ -11,54 +11,6 @@ import simd
 import Testing
 
 struct ActorStateGraphCoreTests {
-    @Test func anAttackOutranksAGuardAndAGuardOutranksMovement() {
-        var inputs = ActorStateGraphInputs()
-        inputs.weaponDrawn = true
-        inputs.rightHandType = 1
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npc1HM)
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcSprinting)
-        inputs.isBlocking = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcBlocking)
-        inputs.isAttacking = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcAttacking)
-        inputs.isPowerAttacking = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcPowerAttacking)
-    }
-
-    @Test func theDrawnHandPicksTheWeaponState() {
-        var inputs = ActorStateGraphInputs()
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcDefault)
-        inputs.weaponDrawn = true
-        let expected: [Int32: ActorGraphState] = [
-            0: .npcDefault, 2: .npc1HM, 6: .npc2HM, 7: .npcBow, 12: .npcBow, 9: .npcMagic
-        ]
-        for (hand, state) in expected {
-            inputs.rightHandType = hand
-            #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == state)
-        }
-        inputs.rightHandType = 5
-        inputs.isAttacking = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcAttacking2H)
-    }
-
-    @Test func aCastOrADrawnBowOutranksTheGait() {
-        var inputs = ActorStateGraphInputs()
-        inputs.castingLeft = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sneak) == .npcMagicCasting)
-        inputs.isBowDrawn = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sneak) == .npcBowDrawn)
-    }
-
-    @Test func drunkOutranksTheGaitButNotACast() {
-        var inputs = ActorStateGraphInputs()
-        inputs.isDrunk = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcDrunk)
-        inputs.castingRight = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcMagicCasting)
-        inputs.riding = .riding
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcHorse)
-    }
-
     @Test func theBridgeReportsTheGraphsDrunkTagThroughIState() {
         var table = BehaviorObjectTable()
         let binding = table.add(
@@ -80,24 +32,8 @@ struct ActorStateGraphCoreTests {
         )
         let bridge = LocomotionBridge(configuration: .synthetic, graph: graph)
         _ = bridge.plan(LocomotionBridgeTests.state())
-        _ = bridge.plan(LocomotionBridgeTests.state())
         #expect(bridge.actorState.isDrunk)
         #expect(graph.variable(named: ActorStateGraphNames.state) == .int(22))
-    }
-
-    @Test func aGuardOrADrawnBowTakesThePerkStateTheGraphTags() {
-        var inputs = ActorStateGraphInputs()
-        inputs.isBowDrawn = true
-        inputs.taggedPerkState = .npcBlockingShieldCharge
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcBowDrawn)
-        inputs.taggedPerkState = .npcBowDrawnQuickShot
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .walk) == .npcBowDrawnQuickShot)
-        inputs.isBlocking = true
-        #expect(ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcBlocking)
-        inputs.taggedPerkState = .npcBlockingShieldCharge
-        #expect(
-            ActorStateGraphCore.state(for: inputs, gait: .sprint) == .npcBlockingShieldCharge
-        )
     }
 
     @Test func theBridgeReportsTheGraphsShieldChargeTagThroughIState() {
@@ -128,21 +64,19 @@ struct ActorStateGraphCoreTests {
             ])
         )
         let bridge = LocomotionBridge(configuration: .synthetic, graph: graph)
-        bridge.actorState.isBlocking = true
-        _ = bridge.plan(LocomotionBridgeTests.state())
         _ = bridge.plan(LocomotionBridgeTests.state())
         #expect(bridge.actorState.taggedPerkState == .npcBlockingShieldCharge)
         #expect(graph.variable(named: ActorStateGraphNames.state) == .int(17))
     }
 
-    @Test func writesCarryTheCameraTheKeysAndTheState() {
+    @Test func writesCarryTheCameraAndTheKeys() {
         var inputs = ActorStateGraphInputs()
         inputs.setCamera(position: SIMD3(1, 2, 3), forward: SIMD3(0, 1, 0), pitch: 0.25)
         inputs.castingRight = true
         inputs.weight = 100
         let writes = Dictionary(
             uniqueKeysWithValues: ActorStateGraphCore.writes(
-                inputs, sprintAllowed: false, wantsBlock: true, stateValue: 10
+                inputs, sprintAllowed: false, wantsBlock: true
             ).map { ($0.name, $0.value) }
         )
         #expect(writes[ActorStateGraphNames.cameraFromY] == .real(2))
@@ -155,7 +89,6 @@ struct ActorStateGraphCoreTests {
         #expect(writes[ActorStateGraphNames.wantBlock] == .int(1))
         #expect(writes[ActorStateGraphNames.wantCastRight] == .bool(true))
         #expect(writes[ActorStateGraphNames.inCastState] == .real(1))
-        #expect(writes[ActorStateGraphNames.state] == .int(10))
         #expect(writes[ActorStateGraphNames.weaponAdjust] == .real(1))
         #expect(Set(writes.keys) == Set(ActorStateGraphNames.inputs))
     }
@@ -171,7 +104,7 @@ struct ActorStateGraphCoreTests {
         inputs.swimming = true
         func writes() -> [String: BehaviorVariableValue] {
             Dictionary(uniqueKeysWithValues: ActorStateGraphCore.writes(
-                inputs, sprintAllowed: true, wantsBlock: false, stateValue: nil
+                inputs, sprintAllowed: true, wantsBlock: false
             ).map { ($0.name, $0.value) })
         }
         #expect(writes()[ActorStateGraphNames.rightHandEquipped] == .int(0))
@@ -212,27 +145,14 @@ struct ActorStateGraphCoreTests {
 
     @Test func thePlayerGetsTheReferenceGamesAttackTiming() {
         let writes = Dictionary(uniqueKeysWithValues: ActorStateGraphCore.writes(
-            ActorStateGraphInputs(), sprintAllowed: true, wantsBlock: false, stateValue: nil
+            ActorStateGraphInputs(), sprintAllowed: true, wantsBlock: false
         ))
         #expect(writes[ActorStateGraphNames.attackPowerStartTime] == .real(0.366_666_7))
         #expect(writes[ActorStateGraphNames.attackIntroLength] == .real(0))
         #expect(writes[ActorStateGraphNames.attackComboStartFraction] == .real(0.5))
     }
 
-    @Test func aGraphWithNoConstantGetsNoState() {
-        let writes = ActorStateGraphCore.writes(
-            ActorStateGraphInputs(), sprintAllowed: true, wantsBlock: false, stateValue: nil
-        )
-        #expect(!writes.contains { $0.name == ActorStateGraphNames.state })
-    }
-
-    @Test func theStateNameIsTheConstantThatHoldsTheValue() {
-        let constants: [ActorGraphState: Int32] = [.npc1HM: 6, .npcSprinting: 1]
-        #expect(ActorStateGraphCore.stateName(of: 6, constants: constants) == "6 (NPC1HM)")
-        #expect(ActorStateGraphCore.stateName(of: 40, constants: constants) == "40")
-    }
-
-    @Test func theBridgeWritesTheGraphsOwnStateConstant() {
+    @Test func theGraphHearsAnAllowedSprintAndTheMovement() {
         var table = BehaviorObjectTable()
         let root = table.add(
             BehaviorFixture.clipGenerator("idle", animationName: "idle"), at: 0x10
@@ -240,8 +160,7 @@ struct ActorStateGraphCoreTests {
         let graph = BehaviorFixture.instance(
             root: root, table: table,
             data: BehaviorFixture.graphData(variables: [
-                BehaviorVariableSpec(ActorStateGraphNames.state, .int32, 0),
-                BehaviorVariableSpec(ActorGraphState.npcSprinting.variableName, .int32, 1),
+                BehaviorVariableSpec(LocomotionGraphNames.syncIdleLocomotion, .int32, 0),
                 BehaviorVariableSpec(ActorStateGraphNames.sprintOK, .bool, 1)
             ])
         )
@@ -249,12 +168,16 @@ struct ActorStateGraphCoreTests {
         bridge.intent = LocomotionIntent(moveForward: 1, sprint: true)
         bridge.isSprintAllowed = false
         _ = bridge.plan(LocomotionBridgeTests.state())
-        // No sprint, and the graph declares no `iState_NPCDefault`, so `iState` keeps 0.
         #expect(graph.variable(named: ActorStateGraphNames.sprintOK) == .bool(false))
-        #expect(graph.variable(named: ActorStateGraphNames.state) == .int(0))
-        bridge.isSprintAllowed = true
+        #expect(graph.variable(named: LocomotionGraphNames.syncIdleLocomotion) == .int(1))
+        bridge.intent = .still
         _ = bridge.plan(LocomotionBridgeTests.state())
-        #expect(graph.variable(named: ActorStateGraphNames.state) == .int(1))
-        #expect(bridge.status.boundVariables.contains(ActorStateGraphNames.state))
+        #expect(graph.variable(named: LocomotionGraphNames.syncIdleLocomotion) == .int(0))
+    }
+
+    @Test func theStateNameIsTheConstantThatHoldsTheValue() {
+        let constants: [ActorGraphState: Int32] = [.npc1HM: 6, .npcSprinting: 1]
+        #expect(ActorStateGraphCore.stateName(of: 6, constants: constants) == "6 (NPC1HM)")
+        #expect(ActorStateGraphCore.stateName(of: 40, constants: constants) == "40")
     }
 }
