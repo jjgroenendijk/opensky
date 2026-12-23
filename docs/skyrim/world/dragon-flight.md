@@ -29,6 +29,11 @@ The phases are the `GetFlyingState` values
 the landing animation on the ground completes. A perch has no navmesh, so a perched dragon still
 counts as flying.
 
+`IsFlyingMountPatrolQueued` (732) and `IsFlyingMountFastTravelling` (733) are about the player's
+ridden dragon only. 732 is 1 when an order, such as fast travel or a landing, waits for the dragon
+to come back to its flight path. 733 is 1 from the start of the travel flight. It ends within 512
+units of the goal, or when the order is dropped.
+
 `SetAllowFlying(false)` and an interior keep a dragon on the ground. A dead dragon on the ground
 does not take off again.
 
