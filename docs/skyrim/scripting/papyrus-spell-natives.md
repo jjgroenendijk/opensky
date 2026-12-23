@@ -14,7 +14,7 @@ Functions](https://ck.uesp.net/wiki/Category:Latent_Functions) list, so the scri
 waits until the call returns. The cast itself still applies at once, as the cast page says: "This
 function casts the spell instantaneously." So a script that casts and then reads `HasMagicEffect`
 sees the effect. The other natives here are delayed: they return on the next frame ([native
-timing](papyrus-vm.md#native-timing)).
+timing](papyrus-threads.md#when-a-native-returns)).
 
 ## Casting sources
 
