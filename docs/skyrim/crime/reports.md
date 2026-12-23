@@ -38,6 +38,21 @@ summoned or commanded actors.
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
 
+### When an attack is seen
+
+A blow that lands sends the attack to the witnesses: a weapon, a projectile, a bash, or a hostile
+spell. The start of combat does not, and a missed swing does not. All of these must hold:
+
+- the victim is not in combat and does not flee at that moment;
+- the victim is not already hostile to the attacker;
+- the attacker is not a guard;
+- for the player, crime reporting is on.
+
+The victim fights after the first blow, so in practice only the first blow is reported. The same
+attacker and victim are not reported twice while the record of the crime exists. Two other things
+report an attack too: an assault alarm from a script or a package, and being caught while using
+something that is owned.
+
 ### A beast change
 
 When the player changes form while the script's beast form flag is on, the game picks the witnesses
