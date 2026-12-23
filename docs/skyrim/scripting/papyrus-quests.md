@@ -74,7 +74,7 @@ after both.
   unless the quest has the "Allow Repeated Stages" flag (`DNAM` `0x08`): then each `SetStage`
   runs the stage's items again ([Quest Data Tab](https://ck.uesp.net/wiki/Quest_Data_Tab)).
 - Setting a shut-down stage does not stop the quest ([stage
-  flags](../quests/flags.md#stage-flags)). This is not yet confirmed in the running game.
+  flags](../quests/flags.md#stage-flags)).
 - The calls that return `false` are on [what a call
   answers](../quests/start-and-stop.md#what-a-call-answers).
 

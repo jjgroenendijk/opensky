@@ -154,8 +154,8 @@ While a start is on its way:
 
 `Stop()` clears the running mark and returns. The script does not wait. It does nothing on a quest
 that does not run. No stage stops a quest by itself, not even one flagged "Shut Down Stage" ([stage
-flags](flags.md#stage-flags)). This is not yet confirmed in the running game. A quest with "Stop
-quest on scene end" stops in the same way.
+flags](flags.md#stage-flags)). A quest with "Stop quest on scene end"
+stops in the same way.
 
 | Moment | `IsRunning` | `IsStopping` | `IsStopped` | `GetStage` | Aliases |
 | --- | --- | --- | --- | --- | --- |
@@ -221,6 +221,10 @@ then new requests go into the queue.
   shut-down stages start one frame after those stages at the earliest. The queue reads the request
   in frame K+1. When the stop has not ended by the end of frame K, the request is dropped. The stop
   ends later, and `Start()` returns `true` without a start.
+
+The console start does not wait for a stop. A console stop and start in one frame start the quest at
+once, and the shut-down stages of the stopped run never run. A "Run Once" quest does not start
+again.
 
 When the stop is already over at the call to `Start()`, it is a normal start. While a menu pauses
 the game the stop goes on, but the requests wait.
