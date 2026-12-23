@@ -187,12 +187,33 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
 
 - Sequence runs its children in order. It fails when a child fails.
 - Stacked runs the first child whose conditions are true.
-- Random runs one child with true conditions, picked with the package's seeded generator.
+- Random runs one child with true conditions, picked at random.
 - Simultaneous runs all its children at once. It ends when any child succeeds. A failed
   child stops alone, and the branch fails only when every child failed.
-- A branch whose `PRCB` repeat flag is set starts again when it succeeds.
+- A Sequence, Stacked, or Random whose `PRCB` repeat flag is set starts again when it succeeds, and
+  reports no success. A repeating Random shuffles its children again once all of them were used. No
+  repeat was seen for Simultaneous.
 - A procedure with `FNAM` set ends the whole package when it succeeds.
 - Each step of a Sequence, and each repeat, starts fresh and reads its inputs again.
+- The next step of a Sequence, and the next repeat, starts in the next update. Only a Find that
+  succeeds lets the tree go on in the same update, with up to 20 passes. There is no other wait.
+
+### When a package ends
+
+Only the success of a step with `FNAM` ends a package. The end of the tree does not, and a branch
+never does, whatever its flags. So a tree that reaches its end without such a success leaves its
+package running. The repeat flag has no part in this.
+
+- The end fragment and `OnPackageEnd` run together at the first success of a step with `FNAM`, and at
+  most once in one run of the package. Later successes send nothing. A new run starts when the actor
+  changes package, or when its package is restarted.
+- The tree of an ended package keeps running, except at the Middle-high level.
+- When the next pick gives the same package, nothing is sent, and the package stays ended.
+- A package that another one replaces gets `OnPackageChange`, not `OnPackageEnd`.
+
+Example: the root of `ActivateSpecialFurniture` repeats, and its Activate step has no `FNAM`. The
+actor sits, the step succeeds at each update, and no end event ever comes. `UseMagicRepeat` has the
+flag on its step: the event comes after the first cast, and the casts go on.
 
 Each procedure reads its parameters through its `PKC2` indexes. A Find writes what it found
 into its third parameter, an object list. A later procedure that names the same input, such
@@ -229,9 +250,11 @@ back to a marker it already passed. A plain patrol whose chain comes back ends a
 
 The patrol template's four Bool inputs are "Repeatable?", "Start At Nearest?", "Ride Horse if
 Possible?", and "Static Pathing?". A repeatable patrol walks from its last marker back to its first
-and goes on. Each lap ends the package: the end fragment and `OnPackageEnd` run, and a scene action
-that waits for the package is done. The actor keeps walking for as long as it holds the package,
-which is the Creation Kit wiki's note on `OnPackageEnd`. A one-marker patrol has no lap and ends.
+and goes on. Its step has `FNAM` and succeeds at the end of each lap, so by the [general
+rule](#when-a-package-ends) only the first lap ends the package. The end fragment and `OnPackageEnd`
+then run once, and a scene action that waits for the package is done. That later laps send nothing is
+inferred from these facts. The actor keeps walking for as long as it holds the package. A one-marker
+patrol has no lap and ends.
 "Start At Nearest?" starts the walk at the marker nearest the actor, by horizontal distance among
 the markers in the actor's worldspace. A repeatable patrol walks the markers it skipped on the way
 round. A plain one drops them. A static-pathing patrol ignores this input
@@ -261,6 +284,7 @@ actor that already has it, or that is, for example, sitting down or in dialogue,
 | Travel | Does not fail. Blocked wait, then it asks again, with no limit |
 | Escort | Does not look at the failure. It asks again when no path runs and 1 s has passed since its last request |
 | Follow | Asks again in the next frame |
+| KeepAnEyeOn | Asks again at the next update while the target is out of view, as Follow does |
 | Sandbox, on its way to its area | Blocked wait, then it asks again |
 | Sandbox, on its way to an activity | That activity gets a weight of 0, and another one is picked |
 | Sleep, Sit | Blocked wait, then it asks again. It fails only when there is no usable furniture |
@@ -331,9 +355,10 @@ actor keeps the direction it walked in.
 The goal follows a reference that moves. The actor gets a new path when the reference is more than
 300 units from the present goal, or 100 units when the reference is an actor.
 
-A Sequence goes on in the same update, up to 20 tree steps. In the shop template,
-Sequence[Travel, UnlockDoors, Simultaneous[Sandbox, KeepAnEyeOn]], the doors open in the update
-the Travel ends ([owners lock and unlock](../crime/bounty.md#owners-lock-and-unlock)).
+The next step of a Sequence starts in the [next update](#procedure-tree), at the High level one frame
+later. In the shop template, Sequence[Travel, UnlockDoors, Simultaneous[Sandbox, KeepAnEyeOn]], the
+doors open in the update after the one in which the Travel ends ([owners lock and
+unlock](../crime/bounty.md#owners-lock-and-unlock)).
 
 While the actor's cell is not loaded, the tree keeps running. Travel walks the actor over game time.
 An actor outdoors, or in no cell, whose position gives no path data can be moved straight to the
