@@ -8,7 +8,8 @@ tags: [journal, stats, ui]
 # General stats
 
 The journal's General Stats page shows misc stats, one counter each. Scripts read and change them
-with `Game.QueryStat` and `Game.IncrementStat`. The page layout is on [journal](../ui/journal-stats.md).
+with `Game.QueryStat` and `Game.IncrementStat`. The page layout is on
+[journal](../ui/journal-stats.md).
 
 Source for the rules below: the UESP page <https://en.uesp.net/wiki/Skyrim:Statistics>
 (revision 3569833). A stat rises by one for each event unless the table says otherwise.
@@ -49,10 +50,10 @@ Source for the rules below: the UESP page <https://en.uesp.net/wiki/Skyrim:Stati
 
 | Stat | Rises when |
 | --- | --- |
-| Quests Completed | Any quest is completed |
+| Quests Completed | A quest that is not miscellaneous is completed. A reset of a completed one lowers it by 1, and the stat of its type too |
 | Misc Objectives Completed | A misc objective is completed |
 | Main Quests Completed | A main quest is completed |
-| Side Quests Completed | A side quest is completed |
+| Side Quests Completed | [A script raises it](#stats-only-scripts-raise) |
 | The Companions Quests Completed | A Companions main quest, or one of two radiant ones, is completed |
 | College of Winterhold Quests Completed | A College main or side quest is completed |
 | Thieves' Guild Quests Completed | A Thieves Guild main quest or special job is completed; each radiant kind counts once |
@@ -148,11 +149,12 @@ others are silent.
 
 ### Stats only scripts raise
 
-Persuasions, Bribes, and Intimidations rise only through `Game.IncrementStat`. A speech check in
-dialogue does not count on its own; the vanilla dialogue scripts raise the stat. Horses Owned,
-Houses Owned, Stores Invested In, Standing Stones Found, Necks Bitten, Werewolf Transformations,
-Brawls Won, Questlines Completed, Vampirism Cures, and Wings Plucked are raised by vanilla
-scripts too.
+Side Quests Completed and Nirnroots Found rise only through scripts: completing a side quest raises
+only Quests Completed, and picking a nirnroot raises neither. Persuasions, Bribes, and Intimidations
+rise only through `Game.IncrementStat`. A speech check in dialogue does not count on its own; the
+vanilla dialogue scripts raise the stat. Horses Owned, Houses Owned, Stores Invested In, Standing
+Stones Found, Necks Bitten, Werewolf Transformations, Brawls Won, Questlines Completed, Vampirism
+Cures, and Wings Plucked are raised by vanilla scripts too.
 
 ### Days
 
