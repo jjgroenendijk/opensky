@@ -369,6 +369,7 @@ extension GameSession {
                 fromDegrees: owner.menuViewOffset.horizontalFOVDegrees
             )
             input.movementMode = owner.movementMode
+            input.isSceneComplex = owner.isSceneComplex
             input.actorCameraScene = owner.dialogueCameraSteps.actorCameraScene(eye: view.position)
             input.actorLooks = owner.actorLooks
             input.fovYRadians = owner.viewFOVYRadians

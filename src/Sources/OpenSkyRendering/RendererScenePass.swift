@@ -116,10 +116,7 @@ extension Renderer {
         let material = group.material
         let effect = material.effect
         let scalars = material.scalars(at: materialTime(of: group))
-        let bones = TreeMotion.boneUniforms(
-            group.instances.first?.treeMotion,
-            skinned: group.mesh.bonePivotBuffer != nil && group.faceMorph == nil
-        )
+        let bones = group.treeBones
         var uniforms = DrawUniforms(
             uvOffset: scalars.uvOffset,
             uvScale: scalars.uvScale,
