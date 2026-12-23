@@ -24,6 +24,14 @@ struct CrimeTheftHookTests {
     /// whatever the reference or its cell claims, the place answers to the
     /// hold, and an item is worth what the fixture says.
     private final class FakeCrimeWorld: CrimeWorld {
+        func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+            nil
+        }
+
+        func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+            nil
+        }
+
         var owners: [ReferenceKey: ReferenceOwner] = [:]
         var faction: ReferenceKey? = CrimeFixture.key(CrimeFixture.Factions.hold)
         var values: [FormID: Int64] = [:]

@@ -12,7 +12,10 @@ struct StoredNPCTests {
 
     /// The placed base rolls to 0x20, which takes its base data from `template` when it
     /// owns no name.
-    private static func resolver(template: UInt32?, ownsName: Bool = false) throws -> ActorTemplateResolver {
+    private static func resolver(
+        template: UInt32?,
+        ownsName: Bool = false
+    ) throws -> ActorTemplateResolver {
         let actors = try [
             FactionFixture.actorBase(
                 formID: placed.rawValue, editorID: "Placed", templateFlags: useBaseData,

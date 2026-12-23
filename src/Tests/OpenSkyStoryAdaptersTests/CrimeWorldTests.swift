@@ -189,6 +189,15 @@ struct CrimeWorldTests {
         #expect(adapter.encounterZoneLink(of: Self.faction)?.link == FormID(0x60))
     }
 
+    @Test func aScriptCanMakeAnActorUnconscious() {
+        host.fakeWorldState.componentResult = ScriptedReferenceState()
+        #expect(!adapter.isUnconscious(Self.guardKey))
+        host.fakeWorldState.componentResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.unconscious: true]
+        )
+        #expect(adapter.isUnconscious(Self.guardKey))
+    }
+
     @Test func aTeammateCarriesTheScriptsMark() {
         host.fakeWorldState.componentResult = ScriptedReferenceState()
         #expect(!adapter.isPlayerTeammate(Self.guardKey))

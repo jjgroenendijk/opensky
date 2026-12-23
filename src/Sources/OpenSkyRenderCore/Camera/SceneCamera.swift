@@ -79,11 +79,17 @@ nonisolated public struct SceneCamera: Sendable {
         )
     }
 
-    /// The pose of an arrival at a record's placement, such as `XTEL`. The record's
-    /// heading counts clockwise from +y. The upright view ignores the y roll.
+    /// The camera yaw, counter-clockwise from +x, of a record's heading, which counts
+    /// clockwise from +y.
+    public static func yaw(ofRecordHeading heading: Float) -> Float {
+        .pi / 2 - heading
+    }
+
+    /// The pose of an arrival at a record's placement, such as `XTEL`. The upright view
+    /// ignores the y roll.
     public static func teleport(placement: PlacedReference.Placement) -> SceneCamera {
         teleport(
-            to: placement.position, yaw: .pi / 2 - placement.rotation.z,
+            to: placement.position, yaw: yaw(ofRecordHeading: placement.rotation.z),
             pitch: placement.rotation.x
         )
     }

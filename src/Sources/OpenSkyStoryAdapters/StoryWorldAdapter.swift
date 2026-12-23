@@ -30,7 +30,6 @@ import OpenSkyWorldState
 /// What `StoryWorldAdapter` reads from the session. `GameViewController` conforms.
 @MainActor
 public protocol StoryWorldHost: AnyObject, SendableMetatype {
-    var audioFileSystem: (any GameFileSource)? { get }
     var scenes: any ScenePort { get }
     var storyManager: any StoryManagerPort { get }
     var crime: any CrimePort { get }
@@ -45,12 +44,18 @@ public protocol StoryWorldHost: AnyObject, SendableMetatype {
     var worldState: any WorldStateStorePort { get }
 }
 
+/// Where the scene lines read their voice files.
+@MainActor
+public protocol StoryVoiceFilesHost: AnyObject, SendableMetatype {
+    var audioFileSystem: (any GameFileSource)? { get }
+}
+
 /// Every host a `StoryWorldAdapter` part reads, all one object.
 public typealias StoryWorldHosts = StoryAmbientTalkHost &
     StoryPlayerDetectionHost & StorySceneCastHost &
     StorySceneFacingHost & StorySceneLinesHost & StoryScriptedSayHost &
     StorySocialActsHost & StorySocialSearchHost &
-    StoryWorldHost
+    StoryVoiceFilesHost & StoryWorldHost
 
 public final class StoryWorldAdapter {
     public let game: any StoryWorldHost
@@ -470,6 +475,5 @@ extension StoryWorldAdapter {
             let game = host.game
             return game.dialogueWorld.conditionContext()
         }
-
     }
 }

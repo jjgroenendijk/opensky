@@ -297,6 +297,11 @@ struct InventoryWorldDefaultsTests {
 @MainActor
 final class FakeAlchemyWorld: InventoryWorld {
     func playItemSound(_: FormID, at _: SIMD3<Float>) {}
+    func noteItemSold(_: FormID) {}
+
+    func questName(_: ItemQuestText, baseName _: String) -> String? {
+        nil
+    }
 
     var hidesQuestItems: Bool {
         false

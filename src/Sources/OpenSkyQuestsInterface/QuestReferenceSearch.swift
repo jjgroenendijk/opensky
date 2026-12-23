@@ -34,6 +34,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var locationOutside: @MainActor @Sendable (ReferenceKey) -> ResolvedFormID? = { _ in
         nil
     }
+
     /// The object that a created reference gets: the first roll of a leveled item, nil for
     /// an empty roll, or the base itself.
     public var rolledObject: @MainActor @Sendable (FormID) -> FormID? = { $0 }

@@ -78,6 +78,17 @@ struct PapyrusNativeAliasTests {
             == [newScript])
     }
 
+    /// After a stop the alias script hears only what it registers for itself.
+    @Test func aStoppedAliasScriptHearsOnlyItsOwnUpdates() throws {
+        let session = try session()
+        try session.bridge.dropQuest(for: PapyrusQuestFixture.questKey)
+        let script = PapyrusQuestFixture.aliasInstanceKey(PapyrusQuestFixture.aliasScript)
+        for (name, isDeaf) in [("OnActivate", true), ("OnUpdate", false)] {
+            let event = PapyrusScriptEvent(target: script, functionName: name, arguments: [])
+            #expect(session.world.questRuns.isDeaf(to: event) == isDeaf)
+        }
+    }
+
     @Test func getRefOnASlotReadsTheFillAndClearEmptiesIt() throws {
         let session = try session()
         let slot = slotHandle(session)

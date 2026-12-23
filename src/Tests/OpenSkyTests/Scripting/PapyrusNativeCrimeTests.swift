@@ -34,6 +34,14 @@ struct PapyrusNativeCrimeTests {
     /// The session facts a crime needs, answered by hand: the witness stands in
     /// a cell the hold answers for, and nothing is owned.
     private final class FakeCrimeWorld: CrimeWorld {
+        func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
+            nil
+        }
+
+        func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+            nil
+        }
+
         var cell: CellSceneLocation? = .interior(FormID(0x50))
         var faction: ReferenceKey? = CrimeFixture.key(CrimeFixture.Factions.hold)
 

@@ -103,8 +103,9 @@ extension PapyrusWorldStateBridge.QuestScripts {
             beginShutDown(entry, runtime: runtime)
         }
         for entry in runtime.pendingStarts() where entry.start.phase == .shutDown {
-            guard !world.questRuns.hasPendingFragments(of: entry.key) else { continue }
-            guard attempt({ try runtime.finishStop(entry.quest.formID) }) != nil else { continue }
+            guard
+                !world.questRuns.hasPendingFragments(of: entry.key),
+                attempt({ try runtime.finishStop(entry.quest.formID) }) != nil else { continue }
             world.aliasResolution = runtime.aliasResolution()
             bridge.questScripts.endRun(of: entry.key)
             world.questRuns.answerStartWaits(of: entry.key, started: true)

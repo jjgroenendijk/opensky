@@ -39,7 +39,11 @@ extension PapyrusCallSaver {
             var script = PapyrusSavedScript(
                 target: key.reference, effect: effect, script: key.scriptName,
                 variables: states.map {
-                    .init(declaringScript: $0.declaringScript, name: $0.name, value: saved($0.value))
+                    .init(
+                        declaringScript: $0.declaringScript,
+                        name: $0.name,
+                        value: saved($0.value)
+                    )
                 }
             )
             script.activeState = key.effectRun == nil ? "" : instance.activeState

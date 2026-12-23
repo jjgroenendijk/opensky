@@ -27,7 +27,11 @@ struct QuestAliasFillRuleTests {
         .plugin(name: "test.esm", objectID: objectID)
     }
 
-    private func actor(_ formID: UInt32, base: UInt32, link: UInt32? = nil) -> RuntimeReferenceEntry {
+    private func actor(
+        _ formID: UInt32,
+        base: UInt32,
+        link: UInt32? = nil
+    ) -> RuntimeReferenceEntry {
         var fields = ESMFixture.field("NAME", ESMFixture.words([base]))
             + ESMFixture.field("DATA", Data(count: 24))
         if let link {
@@ -112,7 +116,7 @@ struct QuestAliasFillRuleTests {
 
     // MARK: - References
 
-    @Test func theConditionsRunOnASpecificReference() throws {
+    @Test func theConditionsRunOnASpecificReference() {
         let world = search([actor(0x1000, base: 0x700)])
         let alias = QuestFixture.alias(
             id: 0, name: "Bandit", fill: QuestFixture.word("ALFR", 0x1000), extras: never

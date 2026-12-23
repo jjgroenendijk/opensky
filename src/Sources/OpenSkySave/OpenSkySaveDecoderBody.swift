@@ -3,8 +3,8 @@
 // chunks. A nested `internal` type so the parent keeps saying `Body`.
 
 import Foundation
-import OpenSkyConditions
 public import OpenSkyActorsInterface
+import OpenSkyConditions
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface

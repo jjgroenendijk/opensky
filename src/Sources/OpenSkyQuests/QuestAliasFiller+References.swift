@@ -69,8 +69,8 @@ nonisolated extension QuestAliasFillPass {
             let locations, conditionsPass(alias, on: .player),
             let base = alias.uniqueActor.flatMap({ ReferenceKey.resolve($0, using: resolver) }),
             let key = locations.persistentActorReferences[base]
-                ?? scope?.search.loadedActor(ofBase: base)
-                ?? locations.listedUniqueActorReferences[base]
+            ?? scope?.search.loadedActor(ofBase: base)
+            ?? locations.listedUniqueActorReferences[base]
         else { return nil }
         guard let scope else { return key }
         guard !scope.search.deletes(key), !isReserved(key, for: alias) else { return nil }

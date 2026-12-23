@@ -105,4 +105,23 @@ struct PapyrusNativeSceneTests {
         let player = fixture.session.world.objectHandle(for: .player)
         #expect(read() == .returned(.object(player)))
     }
+
+    /// `SendStoryEventAndWait` waits until the story manager has walked the event.
+    @Test func aStoryEventCanBeWaitedFor() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        func send() -> PapyrusNativeResult {
+            fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+                "Keyword", "SendStoryEventAndWait", receiver: fixture.receiver,
+                arguments: [], returnType: .boolean
+            ))
+        }
+        #expect(send() == .returned(.boolean(false)))
+        let story = FakeStoryBridge()
+        fixture.session.bridge.ports.story = story
+        let result = withExtendedLifetime(story) { send() }
+        guard case .suspended = result else {
+            Issue.record("the call answered \(result)")
+            return
+        }
+    }
 }

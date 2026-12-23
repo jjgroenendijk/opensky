@@ -16,6 +16,17 @@ final class FakeCopyCrime: CrimeReporting {
     var friends: Set<FormID> = []
     var trespassers: Set<ReferenceKey> = []
 
+    /// The actor each story event names for an owner.
+    var storyActors: [ReferenceKey: ReferenceKey] = [:]
+
+    func storyActor(of owner: ReferenceOwner) -> ReferenceKey? {
+        storyActors[owner.key]
+    }
+
+    func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     init(owners: [ReferenceKey: ItemOwner]) {
         self.owners = owners
     }

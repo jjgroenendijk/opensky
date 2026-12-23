@@ -142,10 +142,6 @@ extension CrimeSessionWorld {
         []
     }
 
-    public func isUnconscious(_: ReferenceKey) -> Bool {
-        false
-    }
-
     public func isDead(_: ReferenceKey) -> Bool {
         false
     }

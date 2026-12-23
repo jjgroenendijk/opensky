@@ -184,9 +184,11 @@ struct PapyrusWorldCallPersistenceTests {
         loaded.world.lifecycle.restore(calls: snapshot)
         #expect(loaded.world.skips.counts[.unknownSaveScript] == 1)
     }
+}
 
-    // MARK: Fixtures
+// MARK: Fixtures
 
+extension PapyrusWorldCallPersistenceTests {
     private static func set(
         _ name: String, to value: PapyrusValue, in world: PapyrusWorldRuntime
     ) throws {

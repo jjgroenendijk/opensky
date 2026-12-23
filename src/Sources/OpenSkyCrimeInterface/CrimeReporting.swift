@@ -85,14 +85,6 @@ public protocol CrimeReporting: AnyObject {
 }
 
 extension CrimeReporting {
-    public func storyActor(of _: ReferenceOwner) -> ReferenceKey? {
-        nil
-    }
-
-    public func storyActor(sharingBaseOf _: ReferenceKey) -> ReferenceKey? {
-        nil
-    }
-
     /// Whether the player taking `reference` would be theft.
     public func verdict(on reference: ReferenceKey) -> OwnershipVerdict {
         verdict(on: reference, item: nil, by: .player)

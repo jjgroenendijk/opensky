@@ -57,4 +57,12 @@ struct AgentTeleportAreaTests {
         #expect(!isMissing(outside, nil))
         #expect(!isMissing(.interior(FormID(0x10)), nil))
     }
+
+    /// A script's move into the ground ends 32 units above it.
+    @Test func aPlaceBelowTheTerrainIsRaisedAboveIt() {
+        let feet = SIMD3<Float>(10, 20, 100)
+        #expect(AgentTeleportJob.raised(feet, above: 150) == SIMD3(10, 20, 182))
+        #expect(AgentTeleportJob.raised(feet, above: 100) == feet)
+        #expect(AgentTeleportJob.raised(feet, above: nil) == feet)
+    }
 }

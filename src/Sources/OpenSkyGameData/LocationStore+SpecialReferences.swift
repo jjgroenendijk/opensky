@@ -21,7 +21,6 @@ nonisolated extension LocationStore {
             .compactMap { key($0.reference) }
             .filter { !removed.contains($0) }
     }
-
 }
 
 nonisolated extension LocationStore {

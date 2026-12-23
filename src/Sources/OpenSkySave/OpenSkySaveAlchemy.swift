@@ -113,6 +113,10 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.favourites = try OpenSkySaveStoryDecoder.decodeFavourites(payload)
         case OpenSkySaveFormat.ChunkTag.enchanting:
             body.side.enchanting = try OpenSkySaveStoryDecoder.decodeEnchanting(payload)
+        case OpenSkySaveFormat.ChunkTag.temperedItems:
+            body.side.temperedItems = try OpenSkySaveTemperedItems.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.itemCopies:
+            body.side.itemCopies = try OpenSkySaveItemCopies.decode(payload)
         default:
             return false
         }
