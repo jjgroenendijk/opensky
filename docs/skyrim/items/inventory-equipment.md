@@ -22,8 +22,7 @@ when the NPC holds no piece with that mark:
 - One piece of several is taken: nothing new is given. The next run puts on the pieces that are
   left.
 - All marked pieces are gone: the next run gives a living NPC the whole outfit again. Leveled
-  entries
-  are rolled again at the actor's level.
+  entries are rolled again at the actor's level.
 - A dead NPC whose inventory has changed gets nothing. Any removal counts as a change.
 
 When outfit armour needs a slot that a locked worn item still covers, the outfit pieces are not put
@@ -96,10 +95,9 @@ pick.
 | Papyrus `RemoveAllItems` on an NPC | Does not run. Only the model of an NPC near the player is refreshed |
 | Looting or pickpocketing | Does not run. Only the model is refreshed, so the slot looks empty |
 
-After a `RemoveItem`, an NPC at the High or Middle-high
-[AI process level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an
-NPC
-at another level runs it at once.
+After a `RemoveItem`, an NPC at the High or Middle-high [AI process
+level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an NPC at another
+level runs it at once.
 
 The routine has no timer, and the start of combat does not run it. So an NPC that is not a teammate
 never wears armour it is given, and a dismissed follower goes back to its outfit at its next run.

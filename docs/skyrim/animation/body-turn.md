@@ -30,8 +30,7 @@ It also stays when one of these is true for the target:
 - the target is the player, who sneaks and is not detected.
 
 An actor in a scene does not turn when the running action lacks the flag "Face target", unless the
-actor talks with the player ([facing the
-listener](../dialogue/scenes.md#facing-the-listener)).
+actor talks with the player ([facing the listener](../dialogue/scenes.md#facing-the-listener)).
 
 ### The package of the actor
 

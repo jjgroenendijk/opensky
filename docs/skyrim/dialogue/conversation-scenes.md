@@ -122,15 +122,15 @@ These things end such a scene:
   conversation scene can always be interrupted.
 - A script that force-starts another scene with one of the actors.
 - One of the actors is sent after a crime or a trespasser.
-- An "end" flag for death, combat, dialogue, or watching a fight
-  ([behaviour flags](scenes.md#actor-behaviour-flags)).
+- An "end" flag for death, combat, dialogue, or watching a fight ([behaviour
+  flags](scenes.md#actor-behaviour-flags)).
 - A script or a console command that stops the scene or its quest.
 
 A `DialogueActivate` package that runs its own approach does not end the scene, but lifts its pause.
 
 No story event stops the quest. Of the 900 `ADIA` quests, 820 have no script. The other 80 use 17
 scripts, and only the one of the Dragon Bridge conversation stops its own quest, in a stage
-fragment.
+fragment. No script of another quest points to one of the 900.
 
 ## The gap
 
