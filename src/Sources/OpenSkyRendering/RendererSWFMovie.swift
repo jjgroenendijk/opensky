@@ -46,6 +46,8 @@ nonisolated public final class SWFMovieResources {
     /// atlas key, and the twip-space glyph placements (viewport-independent).
     public struct PlannedTextRun: Sendable {
         let font: SWFFontDefinition
+        /// The bold or italic the font's own glyphs do not have.
+        var made = SWFFontStyle.plain
         let fontKey: Int
         let emTwips: Float
         let color: SIMD4<Float>

@@ -83,8 +83,7 @@ struct SWFTextLayoutTests {
         // First baseline: bounds top + 40-twip gutter + ascent (scale 1 -> 800 twips).
         #expect(run.glyphs[0].y == 840)
         #expect(run.glyphs[0].x == 40)
-        // Kerned pen: advance 600 + kerning -100.
-        #expect(run.glyphs[1].x == 540)
+        #expect(run.glyphs[1].x == 640, "the pair stays unkerned without a kerning attribute")
     }
 
     @Test func newlinesAdvanceTheBaseline() throws {
@@ -235,7 +234,24 @@ struct SWFTextLayoutTests {
         let spaced = try SWFTextLayout.editText(
             Self.makeEditText(text: "<font letterSpacing='1'>AB</font>", html: true), font: font
         )
-        #expect(spaced.runs.first?.glyphs.last?.x == 560, "600 + 20 spacing - 100 kerning")
+        #expect(spaced.runs.first?.glyphs.last?.x == 660, "600 + 20 spacing")
+    }
+
+    @Test func kerningAppliesOnlyWhereTheTagTurnsItOn() throws {
+        let font = try Self.makeFont()
+        let html = "<font kerning='1'>AB</font><font kerning='0'>AB</font>"
+        let layout = try SWFTextLayout.editText(
+            Self.makeEditText(text: html, html: true), font: font
+        )
+        let places = layout.runs.flatMap(\.glyphs).map(\.x)
+        #expect(places == [40, 540, 1040, 1640], "advances 600 and 500, and one pair of -100")
+        let kept = try SWFTextLayout.editText(
+            Self.makeEditText(
+                text: "<font kerning='2'><font kerning='-1'>A<font kerning='x'>B</font></font>",
+                html: true
+            ), font: font
+        )
+        #expect(kept.runs.flatMap(\.glyphs).map(\.x) == [40, 540], "both keep the outer value")
     }
 
     @Test func eachParagraphIsALineAndAFaceDrawsInItsFont() throws {
@@ -245,11 +261,13 @@ struct SWFTextLayoutTests {
             html: true
         )
         #expect(text.plainText == "A\rB")
-        let layout = SWFTextLayout.editText(text, font: font, fonts: { $0 == "Other" ? font : nil })
+        let layout = SWFTextLayout.editText(text, font: font, fonts: {
+            $0.face == "Other" ? SWFStyledFont(font: font) : nil
+        })
         #expect(layout.lineCount == 2)
-        #expect(layout.runs.last?.face == "Other")
+        #expect(layout.runs.last?.font?.font == font)
         let unresolved = SWFTextLayout.editText(text, font: font)
-        #expect(unresolved.runs.allSatisfy { $0.face == nil })
+        #expect(unresolved.runs.allSatisfy { $0.font == nil })
     }
 
     @Test func aRuntimeTextTakesTheStylesTheCallerPasses() throws {

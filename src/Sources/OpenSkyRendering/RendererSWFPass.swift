@@ -406,7 +406,7 @@ nonisolated struct SWFFrameBuilder {
     private mutating func appendTextDraw(item: SWFSceneItem, clipCount: Int, commandIndex: Int) {
         guard let runs = movie.textPlans[commandIndex], !runs.isEmpty else { return }
         let textToPixels = stageToPixels.concatenating(item.transform)
-        let pixelsPerTwip = textToPixels.approximateScale
+        let pixelsPerTwip = SWFTextQuad.heightScale(of: textToPixels)
         guard pixelsPerTwip > 0 else {
             skipped += 1
             return
@@ -417,7 +417,7 @@ nonisolated struct SWFFrameBuilder {
                 continue
             }
             let quadStart = glyphQuadCount
-            let emPixels = max(1, min(256, Int((run.emTwips * pixelsPerTwip).rounded())))
+            let emPixels = max(1, min(1024, Int((run.emTwips * pixelsPerTwip).rounded())))
             appendGlyphQuads(run: run, emPixels: emPixels, textToPixels: textToPixels)
             let quadCount = glyphQuadCount - quadStart
             if quadCount > 0 {
@@ -491,7 +491,7 @@ nonisolated extension SWFFrameBuilder {
         textToPixels: SWFTransform
     ) {
         let twipsPerPixel: Float = 20
-        let scale = textToPixels.approximateScale
+        let scale = SWFTextQuad.heightScale(of: textToPixels)
         let shape = SWFTextQuad.shape(of: textToPixels)
         for placement in run.inlineImages {
             guard
@@ -544,8 +544,8 @@ nonisolated extension SWFFrameBuilder {
         textToPixels: SWFTransform
     ) {
         let font = run.font
-        let scale = textToPixels.approximateScale
-        let shape = SWFTextQuad.shape(of: textToPixels)
+        let scale = SWFTextQuad.heightScale(of: textToPixels)
+        let textShape = SWFTextQuad.shape(of: textToPixels)
         for glyph in run.glyphs {
             guard
                 glyphQuadCount < movie.glyphQuadCapacity,
@@ -554,15 +554,9 @@ nonisolated extension SWFFrameBuilder {
                 skipped += 1
                 continue
             }
-            let entry = glyphAtlas.swfEntry(
-                fontKey: run.fontKey, glyphIndex: glyph.glyphIndex, emPixelSize: emPixels
-            ) {
-                SWFGlyphPath.makePath(
-                    segments: font.glyphs[glyph.glyphIndex].segments,
-                    unitsPerEM: font.unitsPerEM,
-                    emPixelSize: emPixels
-                )
-            }
+            let (entry, shape) = run.picture(
+                ofGlyph: glyph.glyphIndex, emPixels: emPixels, shape: textShape, in: glyphAtlas
+            )
             guard !entry.isEmpty else {
                 // An outlined glyph with an empty atlas entry means the shared
                 // atlas could not pack it (whitespace legitimately has none),

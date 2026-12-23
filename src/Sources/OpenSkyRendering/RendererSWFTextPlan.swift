@@ -15,7 +15,7 @@ nonisolated extension SWFMovieResources {
         /// Texts that could not be planned in the most recent pass (unresolved
         /// font, or a font with no glyphs).
         public private(set) var skipped = 0
-        private var externalFontKeys: [String: Int] = [:]
+        private var formKeys: [SWFStyledFont.Form: Int] = [:]
 
         public init(scene: SWFMovieScene, generation: Int) {
             self.scene = scene
@@ -75,20 +75,20 @@ nonisolated extension SWFMovieResources {
             let content = item.textOverride
             let resolved = content ?? text.plainText
             guard resolved?.isEmpty == false else { return [] }
-            guard let font = scene.resolvedFont(for: text) else {
+            guard let styled = scene.styledFont(for: text) else {
                 skipped += 1
                 return []
             }
             let layout = SWFTextLayout.editText(
-                text, font: font, content: content, firstLine: item.textFirstLine,
-                images: item.textImages, styles: item.textStyles, fonts: scene.font(named:)
+                text, font: styled.font, content: content, firstLine: item.textFirstLine,
+                images: item.textImages, styles: item.textStyles, fonts: scene.spanFont(for: text)
             )
             var planned = layout.runs.map { run in
-                let face = run.face.flatMap(scene.font(named:))
+                let font = run.font ?? styled
                 return SWFMovieResources.PlannedTextRun(
-                    font: face ?? font,
-                    fontKey: face.map { externalFontKey($0.name) }
-                        ?? fontKey(for: font, editText: text),
+                    font: font.font,
+                    made: font.made,
+                    fontKey: fontKey(for: font, editText: text),
                     emTwips: run.emTwips,
                     color: Self.straightColor(run.color),
                     glyphs: run.glyphs,
@@ -98,7 +98,7 @@ nonisolated extension SWFMovieResources {
             if !layout.images.isEmpty {
                 if planned.isEmpty {
                     planned.append(SWFMovieResources.PlannedTextRun(
-                        font: font, fontKey: fontKey(for: font, editText: text),
+                        font: styled.font, fontKey: fontKey(for: styled, editText: text),
                         emTwips: 0, color: SIMD4(repeating: 1), glyphs: [],
                         clipBottom: layout.clipBottom
                     ))
@@ -117,29 +117,25 @@ nonisolated extension SWFMovieResources {
             key >> generationShift
         }
 
-        /// Atlas key namespace: bits 0-15 the internal font id, bit 17 the
-        /// external-substitution flag, bits 18+ the movie generation. Unique per
+        /// Atlas key namespace: bits 0-15 the internal font id, bit 17 marks
+        /// a substituted or restyled font, bits 18+ the movie generation. Unique per
         /// (loaded movie, font) as the shared atlas cache requires.
         private func internalFontKey(_ fontID: UInt16) -> Int {
             (generation << Self.generationShift) | Int(fontID)
         }
 
-        private func fontKey(for font: SWFFontDefinition, editText: SWFEditText) -> Int {
+        private func fontKey(for styled: SWFStyledFont, editText: SWFEditText) -> Int {
             if
-                let fontID = editText.fontID, let internalFont = scene.movie.font(fontID),
-                !internalFont.glyphs.isEmpty
+                let fontID = editText.fontID, let own = scene.movie.font(fontID),
+                !own.glyphs.isEmpty, SWFStyledFont(font: own).form == styled.form
             {
                 return internalFontKey(fontID)
             }
-            return externalFontKey(font.name)
-        }
-
-        private func externalFontKey(_ name: String) -> Int {
-            if let existing = externalFontKeys[name] {
+            if let existing = formKeys[styled.form] {
                 return existing
             }
-            let key = (generation << Self.generationShift) | 0x20000 | externalFontKeys.count
-            externalFontKeys[name] = key
+            let key = (generation << Self.generationShift) | 0x20000 | formKeys.count
+            formKeys[styled.form] = key
             return key
         }
 

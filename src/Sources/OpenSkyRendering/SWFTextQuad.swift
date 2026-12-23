@@ -15,10 +15,26 @@ nonisolated struct SWFTextQuad: Equatable, Sendable {
     var uvMin: SIMD2<Float>
     var uvMax: SIMD2<Float>
 
-    /// The upright shape of `textToPixels`: its linear part divided by its uniform scale.
+    /// A glyph this many pixels high is drawn from its own outline, a smaller one from an
+    /// upright picture. See docs/skyrim/formats/swf-text.md.
+    static let outlineHeight: Float = 92
+
+    /// The scale of the text's height, measured at right angles to its baseline. A sideways
+    /// stretch does not count.
+    static func heightScale(of textToPixels: SWFTransform) -> Float {
+        let baseline = simd_length(SIMD2(textToPixels.scaleX, textToPixels.rotateSkew0))
+        let area = abs(
+            textToPixels.scaleX * textToPixels.scaleY
+                - textToPixels.rotateSkew0 * textToPixels.rotateSkew1
+        )
+        guard baseline > 0, area.isFinite, baseline.isFinite else { return 0 }
+        return area / baseline
+    }
+
+    /// The upright shape of `textToPixels`: its linear part divided by its height scale.
     /// The identity for a transform that only moves and scales evenly.
     static func shape(of textToPixels: SWFTransform) -> SWFTransform {
-        let scale = textToPixels.approximateScale
+        let scale = heightScale(of: textToPixels)
         guard scale > 0 else { return .identity }
         return SWFTransform(
             scaleX: textToPixels.scaleX / scale,
@@ -28,6 +44,11 @@ nonisolated struct SWFTextQuad: Equatable, Sendable {
             translateX: 0,
             translateY: 0
         )
+    }
+
+    /// Whether `shape` only moves the glyph, up to rounding.
+    static func isUpright(_ shape: SWFTransform) -> Bool {
+        simd_distance(shape.packedLinear, SWFTransform.identity.packedLinear) < 0.001
     }
 
     /// A quad from `localMin` to `localMax`, upright pixel offsets from `origin`, mapped

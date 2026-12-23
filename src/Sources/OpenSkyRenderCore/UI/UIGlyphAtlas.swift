@@ -20,6 +20,8 @@ nonisolated public struct UIGlyphKey: Hashable, Sendable {
     public let fontKey: Int
     public let glyphID: UInt16
     public let pixelSize: Int
+    /// The turn and stretch of a glyph drawn at its own shape; zero for an upright picture.
+    public var shape = SIMD4<Float>.zero
 }
 
 /// A packed glyph's atlas placement + placement metrics, all in pixels.
@@ -114,7 +116,7 @@ nonisolated public final class UIGlyphAtlas {
     }
 
     /// Occupied fraction of the atlas, 0...1, for diagnostics readouts.
-    var occupancy: Float {
+    public var occupancy: Float {
         Float(usedTexels) / Float(width * height)
     }
 
@@ -150,23 +152,25 @@ nonisolated public final class UIGlyphAtlas {
     /// on first use. `makePath` runs only on a cache miss; nil (an empty glyph)
     /// caches as `.empty`. `fontKey` must be unique per (movie, font id) so two
     /// fonts' glyph indices never collide; the `.swf` namespace already
-    /// separates these from system glyphs.
+    /// separates these from system glyphs. `widening` pixels are added on each side.
     public func swfEntry(
         fontKey: Int,
         glyphIndex: Int,
         emPixelSize: Int,
+        look: (shape: SIMD4<Float>, widening: Float) = (.zero, 0),
         makePath: () -> CGPath?
     ) -> UIGlyphEntry {
         let key = UIGlyphKey(
             source: .swf, fontKey: fontKey,
-            glyphID: UInt16(truncatingIfNeeded: glyphIndex), pixelSize: emPixelSize
+            glyphID: UInt16(truncatingIfNeeded: glyphIndex), pixelSize: emPixelSize,
+            shape: look.shape
         )
         if let cached = cache[key] {
             return cached.entry
         }
         let failures = packFailures
         let packed: PackedGlyph = if let path = makePath() {
-            rasterize(bounds: path.boundingBoxOfPath) { context, box in
+            rasterize(bounds: path.boundingBoxOfPath, widening: look.widening) { context, box in
                 context.translateBy(x: CGFloat(box.drawX), y: CGFloat(box.drawY))
                 context.addPath(path)
                 context.drawPath(using: .eoFill)

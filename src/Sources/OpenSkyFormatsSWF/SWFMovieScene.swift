@@ -10,6 +10,10 @@ nonisolated public struct SWFMovieScene: Sendable {
     /// Fonts substituted by name: keys are the placeholder font name or the
     /// edit text's FontClass (exact match first, then lowercased).
     public var externalFonts: [String: SWFFontDefinition] = [:]
+    /// Every form of a substituted font by the same names, such as plain and bold.
+    var fontForms: [String: [SWFFontDefinition]] = [:]
+    /// The style a fontconfig `map` line forces on its alias.
+    var forcedStyles: [String: SWFFontStyle] = [:]
     /// Font names/classes that could not be resolved anywhere (tally).
     public var unresolvedFontNames: [String] = []
     /// The characters a typed name may use, from the font configuration.
@@ -27,16 +31,25 @@ nonisolated public struct SWFMovieScene: Sendable {
         self.unresolvedFontNames = unresolvedFontNames
     }
 
+    /// The font an edit text renders with, without its made style.
+    public func resolvedFont(for text: SWFEditText) -> SWFFontDefinition? {
+        styledFont(for: text)?.font
+    }
+
     /// The font an edit text renders with: its own movie font when that font
     /// has glyphs, otherwise the external substitution registered for the
-    /// placeholder's name or the field's FontClass. nil -> the text is
-    /// skipped (counted by the renderer).
-    public func resolvedFont(for text: SWFEditText) -> SWFFontDefinition? {
+    /// placeholder's name or the field's FontClass. `added` is the style of an HTML tag
+    /// inside the field. nil -> the text is skipped (counted by the renderer).
+    public func styledFont(
+        for text: SWFEditText, adding added: SWFFontStyle = .plain
+    ) -> SWFStyledFont? {
         if let fontID = text.fontID, let internalFont = movie.font(fontID) {
+            let style = internalFont.style.union(added)
             if !internalFont.glyphs.isEmpty {
-                return internalFont
+                return style == internalFont.style ? SWFStyledFont(font: internalFont)
+                    : .pick(style, from: [internalFont] + movieFonts(named: internalFont.name))
             }
-            if let substituted = externalFont(named: internalFont.name) {
+            if let substituted = externalFont(named: internalFont.name, style: style) {
                 return substituted
             }
         }
@@ -44,28 +57,46 @@ nonisolated public struct SWFMovieScene: Sendable {
         // (ImportAssets2), so the export name is the thing to resolve.
         if
             let fontID = text.fontID, let imported = movie.importedNames[fontID],
-            let substituted = externalFont(named: imported)
+            let substituted = externalFont(named: imported, style: added)
         {
             return substituted
         }
-        if let fontClass = text.fontClass, let substituted = font(named: fontClass) {
-            return substituted
+        if let fontClass = text.fontClass {
+            return font(named: fontClass, style: added)
         }
         return nil
     }
 
     /// A font an HTML `<font face>` names: a substituted font, else one in the movie.
-    public func font(named name: String) -> SWFFontDefinition? {
-        externalFont(named: name) ?? movie.characters.values.lazy.compactMap { character in
-            if case let .font(font) = character, font.name == name, !font.glyphs.isEmpty {
-                return font
-            }
-            return nil
-        }.first
+    public func font(
+        named name: String, style: SWFFontStyle = .plain
+    ) -> SWFStyledFont? {
+        externalFont(named: name, style: style) ?? .pick(style, from: movieFonts(named: name))
     }
 
-    private func externalFont(named name: String) -> SWFFontDefinition? {
-        externalFonts[name] ?? externalFonts[name.lowercased()]
+    /// The font of each HTML style in `text`; nil draws in the field's own font.
+    public func spanFont(for text: SWFEditText) -> (SWFTextStyleSpan) -> SWFStyledFont? {
+        { span in
+            if let face = span.face, let font = font(named: face, style: span.style) {
+                return font
+            }
+            return span.style == .plain ? nil : styledFont(for: text, adding: span.style)
+        }
+    }
+
+    private func movieFonts(named name: String) -> [SWFFontDefinition] {
+        movie.characters.keys.sorted().compactMap { id in
+            guard let font = movie.font(id), font.name == name, !font.glyphs.isEmpty else {
+                return nil
+            }
+            return font
+        }
+    }
+
+    private func externalFont(named name: String, style: SWFFontStyle) -> SWFStyledFont? {
+        let key = externalFonts[name] == nil ? name.lowercased() : name
+        guard let first = externalFonts[key] else { return nil }
+        return .pick(forcedStyles[key] ?? style, from: fontForms[key] ?? [first])
     }
 
     /// Every font name an edit text may need substituted: placeholder
@@ -101,20 +132,30 @@ nonisolated public struct SWFMovieScene: Sendable {
     /// fatal — the affected texts fall out with a renderer tally.
     public mutating func resolveExternalFonts(config: SWFFontConfig, library: SWFFontLibrary) {
         validNameCharacters = config.validNameCharacters
-        for name in referencedExternalFontNames {
-            let resolved = library.resolve(alias: name, config: config)
-                ?? library.font(named: name)
-            if let resolved {
-                externalFonts[name] = resolved.font
-            } else {
+        // A script's `<font face>` may name any alias, so each one resolves up front.
+        let names = referencedExternalFontNames
+        for name in names + config.maps.map(\.alias) where externalFonts[name] == nil {
+            if !substitute(name, config: config, library: library), names.contains(name) {
                 unresolvedFontNames.append(name)
             }
         }
-        // A script's `<font face>` may name any alias, so each one resolves up front.
-        for map in config.maps where externalFonts[map.alias] == nil {
-            if let resolved = library.resolve(alias: map.alias, config: config) {
-                externalFonts[map.alias] = resolved.font
-            }
+    }
+
+    private mutating func substitute(
+        _ name: String, config: SWFFontConfig, library: SWFFontLibrary
+    ) -> Bool {
+        let map = config.maps.first { $0.alias == name }
+        var forms = map.map { library.forms(named: $0.fontName) } ?? []
+        if forms.isEmpty {
+            forms = library.forms(named: name)
+        } else {
+            forcedStyles[name] = map?.forcedStyle
         }
+        guard let font = SWFStyledFont.pick(
+            forcedStyles[name] ?? .plain, from: forms.map(\.font)
+        )?.font else { return false }
+        externalFonts[name] = font
+        fontForms[name] = forms.map(\.font)
+        return true
     }
 }

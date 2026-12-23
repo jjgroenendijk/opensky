@@ -89,4 +89,16 @@ struct SWFTextQuadTests {
         ) == nil)
         #expect(SWFTextQuad.shape(of: SWFTransform(scaleX: 0, scaleY: 0)) == .identity)
     }
+
+    @Test func theTextHeightCountsAndASidewaysStretchDoesNot() {
+        let wide = SWFTransform(scaleX: 6, scaleY: 2)
+        #expect(SWFTextQuad.heightScale(of: wide) == 2)
+        #expect(!SWFTextQuad.isUpright(SWFTextQuad.shape(of: wide)))
+        let turned = SWFTransform(
+            scaleX: 0, rotateSkew0: 3, rotateSkew1: -2, scaleY: 0, translateX: 0, translateY: 0
+        )
+        #expect(SWFTextQuad.heightScale(of: turned) == 2)
+        #expect(SWFTextQuad.isUpright(SWFTextQuad.shape(of: SWFTransform(scaleX: 2, scaleY: 2))))
+        #expect(SWFTextQuad.heightScale(of: SWFTransform(scaleX: 0, scaleY: 2)) == 0)
+    }
 }

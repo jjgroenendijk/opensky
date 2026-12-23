@@ -94,7 +94,9 @@ nonisolated extension SWFMovieScene {
     /// Nil when the field's font does not resolve.
     func lineCounts(of field: SWFEditText, content: String) -> (count: Int, visible: Int)? {
         guard let font = resolvedFont(for: field) else { return nil }
-        let layout = SWFTextLayout.editText(field, font: font, content: content, firstLine: 0)
+        let layout = SWFTextLayout.editText(
+            field, font: font, content: content, firstLine: 0, fonts: spanFont(for: field)
+        )
         return (layout.lineCount, layout.visibleLineCount)
     }
 }

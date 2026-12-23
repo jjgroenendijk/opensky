@@ -121,4 +121,46 @@ struct SWFGlyphPathTests {
         )
         #expect(entry.isEmpty)
     }
+
+    @Test func aMadeItalicLeansAndAShapeTurnsTheOutline() throws {
+        let upright = try #require(SWFGlyphPath.makePath(
+            segments: triangleSegments(), unitsPerEM: 1024, emPixelSize: 100
+        )).boundingBoxOfPath
+        let italic = try #require(SWFGlyphPath.makePath(
+            segments: triangleSegments(), unitsPerEM: 1024, emPixelSize: 100, slant: 0.2875
+        )).boundingBoxOfPath
+        #expect(abs(italic.height - upright.height) < 0.01)
+        #expect(abs(italic.minY - upright.minY) < 0.01)
+        #expect(italic.minX != upright.minX || italic.maxX != upright.maxX)
+        let turned = try #require(SWFGlyphPath.makePath(
+            segments: triangleSegments(), unitsPerEM: 1024, emPixelSize: 100,
+            shape: SWFTransform(
+                scaleX: 0, rotateSkew0: 2, rotateSkew1: -1, scaleY: 0, translateX: 0,
+                translateY: 0
+            )
+        )).boundingBoxOfPath
+        #expect(abs(turned.width - upright.height) < 0.01)
+        #expect(abs(turned.height - 2 * upright.width) < 0.01)
+    }
+
+    @Test func aMadeBoldWidensTheCoverageSidewaysOnly() {
+        let row: [UInt8] = [0, 0, 0, 200, 0, 0, 0]
+        let empty = [UInt8](repeating: 0, count: 7)
+        let widened = UIGlyphAtlas.widened(row + empty, rowLength: 7, by: 1.5)
+        #expect(Array(widened.prefix(7)) == [0, 100, 200, 200, 200, 100, 0])
+        #expect(widened.suffix(7).allSatisfy { $0 == 0 }, "the next row keeps its height")
+        let atlas = UIGlyphAtlas()
+        func entry(_ widening: Float, key: Int) -> UIGlyphEntry {
+            atlas.swfEntry(
+                fontKey: key, glyphIndex: 0, emPixelSize: 100, look: (.zero, widening)
+            ) {
+                SWFGlyphPath.makePath(
+                    segments: triangleSegments(), unitsPerEM: 1024, emPixelSize: 100
+                )
+            }
+        }
+        let plain = entry(0, key: 1), bold = entry(2, key: 2)
+        #expect(bold.size == plain.size + SIMD2(4, 0))
+        #expect(bold.bearing == plain.bearing - SIMD2(2, 0))
+    }
 }

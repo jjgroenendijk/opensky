@@ -100,7 +100,8 @@ extension SWFMovieRuntime {
             return SWFTextLayout.editText(
                 field, font: font, content: owner.text(of: node) ?? "",
                 images: owner.textImages(of: node),
-                styles: owner.textStyles(of: node), measuresCharacters: characters
+                styles: owner.textStyles(of: node), fonts: movieScene.spanFont(for: field),
+                measuresCharacters: characters
             )
         }
     }
