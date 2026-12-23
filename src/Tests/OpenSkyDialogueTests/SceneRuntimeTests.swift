@@ -209,6 +209,24 @@ struct SceneRuntimeTests {
         #expect(driver.host.released == [speaker])
     }
 
+    @Test func aPackageActionEndsWhenItsActorIsDisabled() throws {
+        let driver = try SceneDriver(SceneFixture.packageScene())
+        try driver.start()
+        _ = try driver.run(until: .actionStarted(0))
+        try driver.tick()
+        driver.host.statuses[speaker] = .disabled
+        #expect(try driver.frames(1)[0].contains(.actionCompleted(0)))
+    }
+
+    @Test func aPackageActionOnAThingIsDoneAtItsStart() throws {
+        let driver = try SceneDriver(SceneFixture.packageScene())
+        driver.host.statuses[speaker] = .notAnActor
+        try driver.start()
+        let steps = try driver.run(until: .actionCompleted(0))
+        #expect(steps.contains(.actorUnavailable(0)))
+        #expect(driver.host.running.isEmpty)
+    }
+
     /// The end of a scene hands the package actor back to its schedule.
     @Test func stoppingASceneReleasesItsPackageActor() throws {
         let driver = try SceneDriver(SceneFixture.packageScene())

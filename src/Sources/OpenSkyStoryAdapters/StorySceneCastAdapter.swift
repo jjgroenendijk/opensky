@@ -74,6 +74,12 @@ extension StorySceneCastAdapter {
         if status.isEmpty, (game.combat.loop?.activity(of: actor) ?? .notFighting) != .notFighting {
             status.insert(.inCombat)
         }
+        if
+            actor != .player, let entry = state.persistentReferences?[actor],
+            entry.placedActor == nil
+        {
+            status.insert(.notAnActor)
+        }
         if game.dialogue.conversationSpeaker == actor {
             status.insert(.inPlayerDialogue)
         }

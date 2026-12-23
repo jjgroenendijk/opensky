@@ -29,6 +29,11 @@ extension SceneRuntime.Playback {
             say(index, topic: topic, speaker: speaker, dialogue: dialogue)
         case .package:
             guard let actor = availableActor(index, action) else { return }
+            guard runtime.host?.sceneActorStatus(actor).contains(.notAnActor) != true else {
+                note(.actorUnavailable(index))
+                complete(index)
+                return
+            }
             note(.packageStarted(index, actor: actor))
             run(index, duration: nil)
         case .unknown:
@@ -230,7 +235,7 @@ extension SceneRuntime.Playback {
                 holdClock(progress)
                 continue
             }
-            if earlier.contains(index), endsByDeath(progress) {
+            if earlier.contains(index), endsWithItsActor(progress) {
                 complete(index)
             } else if progress.duration == nil {
                 checkWaiting(index, isNew: !earlier.contains(index))
@@ -243,17 +248,18 @@ extension SceneRuntime.Playback {
         }
     }
 
-    /// A running package, or a line that is being said, is done once its actor is dead. A
-    /// line that has not started has no such test.
-    private func endsByDeath(_ progress: SceneActionProgress) -> Bool {
+    /// A running package is done once its actor is dead or disabled, and a line that is being
+    /// said once its actor is dead. A line that has not started has no such test.
+    private func endsWithItsActor(_ progress: SceneActionProgress) -> Bool {
         let action = scene.actions[Int(progress.action)]
+        let ends: SceneActorStatus
         switch action.payload {
-        case .package: break
-        case .dialogue where progress.duration != nil: break
+        case .package: ends = [.dead, .disabled]
+        case .dialogue where progress.duration != nil: ends = .dead
         case .dialogue, .timer, .unknown: return false
         }
         return actor(of: action).flatMap { runtime.host?.sceneActorStatus($0) }?
-            .contains(.dead) == true
+            .isDisjoint(with: ends) == false
     }
 
     /// The clock of a skipped action stands still for the frame. A line goes on, but not the
