@@ -15,7 +15,7 @@ import OpenSkyWorldInterface
 final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, MapQuestsHost,
     MapRecordsHost, MapTravelHost, MapWorldHost, MenuScreensCraftingDeskHost,
     MenuScreensGiftListsHost, MenuScreensGuidesHost, MenuScreensRestHost, MenuScreensWorldHost,
-    MenuWorldHost,
+    MenuWorldActorResetHost, MenuWorldHost,
     MenuWorldNewGameHost, MenuWorldScriptMenusHost, MenuWorldSettingsApplyHost,
     MenuWorldRaceGearHost, MenuWorldSkillsRaceHost, MenuWorldTeleportsHost,
     MessageCameraEffectsHost, MessageWorldHost,
@@ -61,6 +61,8 @@ final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, Map
     let fakeRaceMenu = FakeRaceMenuPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeRuntimeStateWorld = FakeRuntimeStateWorldPort()
+    let fakeDialogueMenu = FakeDialogueMenuPort()
+    let fakeIdleWorld = FakeIdleWorldPort()
     let fakePackages = FakePackagePort()
     let fakeSaveGames = FakeSaveGameWorldPort()
     let fakeScripts = FakeScriptPort()
@@ -256,6 +258,14 @@ final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, Map
 
     var streamer: any CellStreamerPort {
         fakeStreamer
+    }
+
+    var dialogueMenu: any DialogueMenuPort {
+        fakeDialogueMenu
+    }
+
+    var idleWorld: any IdleWorldPort {
+        fakeIdleWorld
     }
 
     var packages: any PackagePort {

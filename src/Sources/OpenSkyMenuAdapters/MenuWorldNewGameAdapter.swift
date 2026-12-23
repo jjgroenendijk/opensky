@@ -41,12 +41,21 @@ public protocol MenuWorldNewGameHost: AnyObject, SendableMetatype {
     var worldState: any WorldStateStorePort { get }
 }
 
+/// What the actors of a replaced game were doing.
+@MainActor
+public protocol MenuWorldActorResetHost: AnyObject, SendableMetatype {
+    var dialogueMenu: any DialogueMenuPort { get }
+    var idleWorld: any IdleWorldPort { get }
+    var packages: any PackagePort { get }
+}
+
 /// Part of `MenuWorldAdapter`, over its own narrow host.
 public struct MenuWorldNewGameAdapter {
     public let game: any MenuWorldNewGameHost
     public let state: MenuPartState
     public let teleports: MenuWorldTeleportsAdapter
     let race: MenuWorldRaceGearAdapter
+    let actors: any MenuWorldActorResetHost
 }
 
 extension MenuWorldNewGameAdapter {
@@ -95,7 +104,9 @@ extension MenuWorldNewGameAdapter {
     }
 
     private var reset: NewGameSessionReset {
-        NewGameSessionReset(game: game, state: state, teleports: teleports, race: race)
+        NewGameSessionReset(
+            game: game, state: state, teleports: teleports, race: race, actors: actors
+        )
     }
 
     private enum Destination {
@@ -176,6 +187,7 @@ struct NewGameSessionReset {
     let state: MenuPartState
     let teleports: MenuWorldTeleportsAdapter
     let race: MenuWorldRaceGearAdapter
+    let actors: any MenuWorldActorResetHost
 
     /// A fresh session: empty world state, the start clock, and the start-up quests.
     func resetSession() {
@@ -186,6 +198,9 @@ struct NewGameSessionReset {
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()
         game.scripts.restore(instances: [], timers: [], calls: .empty)
+        actors.idleWorld.idles.restoreIdlePlays([:])
+        actors.dialogueMenu.dropHeldConversation()
+        actors.packages.sessionReplaced()
         game.messages.closeAll()
         teleports.endPlayerDeath()
         game.messages.reloadHelpRecords()

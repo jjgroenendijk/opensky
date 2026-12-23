@@ -10,9 +10,16 @@ import OpenSkyWorldState
 /// Which arriving actors get the pass.
 struct PackageInstantEntries {
     private var playerSpace: SceneSpace?
-    /// The player is in a new space, or a save has loaded, and its actors have not come yet.
+    /// The player is in a new space, and its actors have not come yet.
     private var awaitsNewSpace = false
     var actors: Set<ReferenceKey> = []
+    /// A save or a new game replaced the session, and its actors have not come yet.
+    private(set) var awaitsSession = false
+
+    mutating func awaitSession() {
+        self = PackageInstantEntries()
+        awaitsSession = true
+    }
 
     /// The actors of the player's own cell get the pass only behind a loading screen.
     @MainActor
@@ -23,8 +30,9 @@ struct PackageInstantEntries {
             awaitsNewSpace = space != nil
         }
         guard let space, !arrived.isEmpty else { return }
-        let isBehindScreen = awaitsNewSpace
+        let isBehindScreen = awaitsNewSpace || awaitsSession
         awaitsNewSpace = false
+        awaitsSession = false
         actors.formUnion(arrived.filter { actor in
             actor != .player && (isBehindScreen || !Self.sharesCell(actor, space, world: world))
         })
@@ -47,6 +55,12 @@ struct PackageInstantEntries {
 }
 
 extension PackageCoordinator {
+    /// A loaded save or a new game replaced the world. Actors of the old one leave at the next
+    /// update without them, and the new ones may start on their seats.
+    public func sessionReplaced() {
+        instantEntries.awaitSession()
+    }
+
     /// Ends the walk of each noted actor whose running step is on its way to a seat or a
     /// bed, and seats it at once.
     func enterFurnitureInstantly() {

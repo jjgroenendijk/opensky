@@ -34,6 +34,8 @@ public protocol PackagePort: AnyObject {
     var processReadout: [String: Double] { get }
     func recordMove(_ result: NPCMoveCommandResult, for actor: ReferenceKey)
     func releaseCommanded(_ actor: ReferenceKey)
+    /// A loaded save or a new game replaced the world.
+    func sessionReplaced()
     func resume(_ actor: ReferenceKey)
     func runOverride(_ override: PackageOverride, actor: ReferenceKey) -> PackageOverrideProgress
     var runtime: ActorPackageRuntime? { get }

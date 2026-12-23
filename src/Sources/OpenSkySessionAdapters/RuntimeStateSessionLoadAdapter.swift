@@ -48,11 +48,19 @@ public protocol RuntimeStateSessionLoadHost: AnyObject, SendableMetatype {
     var worldState: any WorldStateStorePort { get }
 }
 
+/// What the actors of a replaced game were doing.
+@MainActor
+public protocol RuntimeStateActorResetHost: AnyObject, SendableMetatype {
+    var dialogueMenu: any DialogueMenuPort { get }
+    var packages: any PackagePort { get }
+}
+
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
 public struct RuntimeStateSessionLoadAdapter {
     public let game: any RuntimeStateSessionLoadHost
     public let core: RuntimeStateCoreAdapter
     public let saveContents: RuntimeStateSaveContentsAdapter
+    let actors: any RuntimeStateActorResetHost
 }
 
 extension RuntimeStateSessionLoadAdapter {
@@ -89,6 +97,8 @@ extension RuntimeStateSessionLoadAdapter {
         game.combatWorld.run(game.combat.prepareForPersistence())
         game.messages.reloadHelpRecords()
         game.questNotices.reset()
+        actors.dialogueMenu.dropHeldConversation()
+        actors.packages.sessionReplaced()
         game.ragdoll.resetPlayerDeath()
         // A load reloads the player's 3D, which drops a script's eye texture.
         game.player.eyeTextureSet = nil

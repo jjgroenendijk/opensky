@@ -20,6 +20,7 @@ extension IdleCoordinator {
     /// Takes the idles a save kept. Each plays once its actor is loaded.
     public func restoreIdlePlays(_ saved: [ReferenceKey: SavedIdlePlay]) {
         savedPlays = saved
+        markerClaims.forgetActors()
     }
 
     /// The player has no playback; any other actor waits for its 3D.

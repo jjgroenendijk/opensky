@@ -521,7 +521,7 @@ extension PackageCoordinator {
                 away.seconds += delta
                 away.frames += 1
                 host.absences[actor] = away
-                guard away.isDeparture else { continue }
+                guard away.isDeparture || host.instantEntries.awaitsSession else { continue }
                 host.absences[actor] = nil
                 if let package = host.takeEndedService(of: actor) {
                     ended.append((actor, package))

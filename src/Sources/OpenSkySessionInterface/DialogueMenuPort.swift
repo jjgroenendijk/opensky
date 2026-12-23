@@ -12,6 +12,7 @@ public protocol DialogueMenuPort: AnyObject {
     var heldSpeaker: ReferenceKey? { get }
     /// Tries the held conversation again, or drops it when the player is too far away.
     func retryHeldConversation(playerDistance: Float?)
+    func dropHeldConversation()
     func close()
     var isOpen: Bool { get }
     var model: DialogueMenuModel { get }
