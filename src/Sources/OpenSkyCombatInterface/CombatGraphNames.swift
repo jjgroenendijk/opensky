@@ -1,4 +1,5 @@
 import Foundation
+public import OpenSkyActorsInterface
 
 nonisolated public enum CombatGraphNames: Sendable {
     // MARK: - Events raised into the graph
@@ -81,6 +82,19 @@ nonisolated public enum CombatGraphNames: Sendable {
     /// The graph's own output, 1 while an equip clip plays. The kill-move roots test it.
     public static let isEquipping = "IsEquipping"
     public static let isUnequipping = "IsUnequipping"
+
+    /// The clip answer for the equip or unequip `event` an actor's graph was sent last. The
+    /// graph's own flag tells whether the clip still plays after it was taken.
+    public static func drawClip(
+        after event: String, isTaken: Bool?, flag: (String) -> Bool?
+    ) -> WeaponDrawClip {
+        guard let plays = flag(event == unequip ? isUnequipping : isEquipping) else {
+            return .missing
+        }
+        guard let isTaken else { return .playing }
+        return isTaken && plays ? .playing : .refused
+    }
+
     /// The graph's own output, false in a stagger and a recoil. An NPC in combat waits with a
     /// change of equipment while it is false.
     public static let isEquipAllowed = "bEquipOK"

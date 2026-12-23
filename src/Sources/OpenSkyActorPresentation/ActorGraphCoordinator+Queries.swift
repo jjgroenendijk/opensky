@@ -58,6 +58,7 @@ extension ActorGraphCoordinator {
 
     public func handled(_ event: String, on actor: ReferenceKey) -> Bool? {
         guard let entry = running[actor] else { return false }
+        guard !entry.afterStop.contains(event) else { return nil }
         return entry.instance.handledEvent(named: event)
     }
 

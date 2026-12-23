@@ -184,8 +184,24 @@ extension MeleeCombatRuntime {
         state.ageStagger(by: seconds, limit: staggers.maxDuration)
     }
 
-    /// The player's graph plays a recoil.
-    func beginRecoil() {
+    /// The player's graph was sent the recoil `event`.
+    func beginRecoil(with event: String) {
+        recoilEvent = event
         state.beginRecoil()
+    }
+
+    /// Follows up the last draw, sheathe, or recoil the graph refused. A refused draw is sent
+    /// again (docs/skyrim/animation/actor-graphs.md#when-an-attack-may-start).
+    func answerRefusals() {
+        guard let world else { return }
+        if state.isRecoiling, let recoilEvent, world.meleeGraphTook(recoilEvent) == false {
+            state.dropRecoil()
+        }
+        guard
+            let equipEvent, state.drawState == .drawing || state.drawState == .sheathing,
+            !world.meleeAttacker.refusesActions,
+            world.meleeDrawClip(after: equipEvent) == .refused
+        else { return }
+        raiseEquipEvents(sheathing: state.drawState == .sheathing, world: world)
     }
 }

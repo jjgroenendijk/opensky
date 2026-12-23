@@ -367,7 +367,7 @@ extension CombatLoopWorldPart {
         WorldReads(owner: self).combatPackageWeaponDrawnActors()
     }
 
-    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> NPCDrawClip {
+    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> WeaponDrawClip {
         WorldReads(owner: self).combatDrawClip(of: actor, isSheathing: isSheathing)
     }
 

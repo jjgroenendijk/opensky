@@ -26,6 +26,52 @@ extension MeleeCombatRuntimeTests {
         #expect(world.raised.last == CombatGraphNames.unequip)
     }
 
+    /// A refused draw keeps the wish: the event goes out again until the clip plays.
+    @Test func aRefusedDrawIsSentAgain() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.runtime(world: world, damage: 10)
+        runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
+        runtime.handleGraphEvents([])
+        #expect(world.raised == [CombatGraphNames.weapEquip])
+        world.drawClip = .refused
+        world.attacker.refusesActions = true
+        runtime.handleGraphEvents([])
+        #expect(world.raised == [CombatGraphNames.weapEquip], "a paired move holds it back")
+        world.attacker.refusesActions = false
+        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .spell)
+        runtime.handleGraphEvents([])
+        #expect(world.raised == [CombatGraphNames.weapEquip, CombatGraphNames.magicEquip])
+        runtime.handleGraphEvents([CombatGraphNames.magicEquipOut])
+        #expect(runtime.state.drawState == .drawn)
+        #expect(world.raised.count == 2, "the mark in the same frame ends the draw")
+    }
+
+    @Test func aRefusedSheatheIsSentAgain() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.runtime(world: world, damage: 10)
+        runtime.finishDraw()
+        runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
+        world.drawClip = .refused
+        runtime.handleGraphEvents([])
+        #expect(world.raised.filter { $0 == CombatGraphNames.unequip }.count == 2)
+        #expect(runtime.state.drawState == .sheathing)
+        runtime.reset()
+        runtime.handleGraphEvents([])
+        #expect(world.raised.filter { $0 == CombatGraphNames.unequip }.count == 2)
+    }
+
+    /// `IsRecoiling` never stays 1 after a graph that would not play the recoil.
+    @Test func aRefusedRecoilEnds() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.runtime(world: world, damage: 10)
+        for (isTaken, plays) in [(Bool?.none, true), (true, true), (false, false)] {
+            runtime.beginRecoil(with: CombatGraphNames.recoilLargeStart)
+            world.tookEvents[CombatGraphNames.recoilLargeStart] = isTaken
+            runtime.handleGraphEvents([])
+            #expect(runtime.actionFacts.isRecoiling == plays)
+        }
+    }
+
     /// The left hand has no equip animation of its own, so what it replaced stays until the
     /// next draw or sheathe. The right hand's change plays at once.
     @Test func aHandChangeWithTheWeaponOutKeepsTheFirstTypeItReplaced() {

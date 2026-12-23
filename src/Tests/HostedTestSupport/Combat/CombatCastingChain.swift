@@ -194,7 +194,7 @@ extension CombatCastingChain: StillCombatWorld {
         _: BehaviorVariableValue, named _: String, on _: ReferenceKey
     ) {}
 
-    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> NPCDrawClip {
+    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
         .missing
     }
 

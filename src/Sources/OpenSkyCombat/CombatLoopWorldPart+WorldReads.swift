@@ -12,6 +12,10 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopWorldPart {
+    func combatGraphTook(_ event: String, on actor: ReferenceKey) -> Bool? {
+        shared.world.movement.actorGraphHandled(event, on: actor)
+    }
+
     struct WorldReads {
         let owner: CombatLoopWorldPart
 
@@ -104,16 +108,11 @@ extension CombatLoopWorldPart {
             )?.boolValue
         }
 
-        /// The graph's own flag tells whether the clip still plays after it was taken.
-        func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> NPCDrawClip {
-            let graph = owner.shared.world.movement
-            let flag = isSheathing ? CombatGraphNames.isUnequipping : CombatGraphNames.isEquipping
-            guard let plays = graph.actorGraphVariable(named: flag, on: actor) else {
-                return .missing
-            }
-            let event = isSheathing ? CombatGraphNames.unequip : CombatGraphNames.weapEquip
-            guard let isTaken = graph.actorGraphHandled(event, on: actor) else { return .playing }
-            return isTaken && plays.boolValue ? .playing : .refused
+        func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> WeaponDrawClip {
+            owner.drawClip(
+                after: isSheathing ? CombatGraphNames.unequip : CombatGraphNames.weapEquip,
+                of: actor
+            )
         }
 
         func combatBlockSkill(of key: ReferenceKey) -> Float {

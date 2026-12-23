@@ -39,6 +39,9 @@ struct CombatActionFactsTests {
         #expect(state.actionFacts.isRecoiling)
         state.handle(CombatGraphNames.recoilStop)
         #expect(!state.actionFacts.isRecoiling)
+        state.beginRecoil()
+        state.dropRecoil()
+        #expect(!state.actionFacts.isRecoiling)
     }
 
     @Test func behaviourPhasesMapOntoActionFacts() {

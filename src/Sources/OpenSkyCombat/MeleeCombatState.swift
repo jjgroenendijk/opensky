@@ -27,7 +27,7 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     public private(set) var isBlocking = false
     /// Whether a stagger is playing, from `staggerStart` and `staggerStop`.
     private(set) var isStaggering = false
-    /// Whether a recoil plays, from its accepted start event to `recoilStop`.
+    /// Whether a recoil plays, from its start event to `recoilStop`.
     private(set) var isRecoiling = false
     /// How long the stagger has played.
     private var staggerSeconds: Float = 0
@@ -165,9 +165,14 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
         return change()
     }
 
-    /// The graph took `recoilStart` or `recoilLargeStart`.
+    /// The graph was sent `recoilStart` or `recoilLargeStart`.
     mutating func beginRecoil() {
         isRecoiling = true
+    }
+
+    /// The graph refused the recoil, so no `recoilStop` will come.
+    mutating func dropRecoil() {
+        isRecoiling = false
     }
 
     /// Drops the stagger mark once it has lasted `limit` seconds, for a graph that never

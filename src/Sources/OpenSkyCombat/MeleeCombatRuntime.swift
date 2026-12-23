@@ -113,6 +113,9 @@ public final class MeleeCombatRuntime {
     /// The redraw waits for the sheathe's end event: a `WeapEquip` raised while still in
     /// `Weap_Unequip_State` cancels the sheathe clip and goes back to `Weap_Readied_State`.
     private var redraw: RedrawPhase?
+    /// The equip or unequip event sent last, and the recoil event sent last.
+    var equipEvent: String?
+    var recoilEvent: String?
 
     init(settings: CombatSettings, world: (any MeleeCombatWorld)? = nil) {
         self.settings = settings
@@ -185,6 +188,7 @@ public final class MeleeCombatRuntime {
         if !state.attackPhase.isAttacking {
             queuedOutcome = nil
         }
+        answerRefusals()
         state.endFrame()
         writeVariables()
         return landed
@@ -205,6 +209,8 @@ public final class MeleeCombatRuntime {
         requestedAttack = false
         pendingToggle = false
         redraw = nil
+        equipEvent = nil
+        recoilEvent = nil
         drawnRightHand = nil
         replacedHands = ReplacedHandTypes()
         pendingPower = false
@@ -268,7 +274,7 @@ public final class MeleeCombatRuntime {
     }
 
     /// Starts a draw or a sheathe with the event `0_master.hkx` transitions on.
-    private func raiseEquipEvents(sheathing: Bool, world: any MeleeCombatWorld) {
+    func raiseEquipEvents(sheathing: Bool, world: any MeleeCombatWorld) {
         state.request(sheathing: sheathing)
         replacedHands.equipChangeSent()
         drawnRightHand = sheathing ? nil : weapon.handType
@@ -276,18 +282,13 @@ public final class MeleeCombatRuntime {
             heldRightHand = weapon.handType
             heldLeftHand = offHand
         }
-        if sheathing {
-            // One name for both branches: `Weap_Readied_State` and
-            // `Magic_Behavior_State` each carry an `Unequip` transition.
-            world.raiseCombatEvent(CombatGraphNames.unequip, on: nil)
-        } else {
-            world.raiseCombatEvent(
-                weapon.handType.drawsAsMagic
-                    ? CombatGraphNames.magicEquip
-                    : CombatGraphNames.weapEquip,
-                on: nil
-            )
-        }
+        // One sheathe name for both branches: `Weap_Readied_State` and
+        // `Magic_Behavior_State` each carry an `Unequip` transition.
+        let drawEvent = weapon.handType.drawsAsMagic
+            ? CombatGraphNames.magicEquip : CombatGraphNames.weapEquip
+        let event = sheathing ? CombatGraphNames.unequip : drawEvent
+        equipEvent = event
+        world.raiseCombatEvent(event, on: nil)
     }
 
     /// Publishes the melee state into the graph variables the census names.

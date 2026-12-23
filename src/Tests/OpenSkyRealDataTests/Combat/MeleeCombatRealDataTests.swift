@@ -238,6 +238,17 @@ struct MeleeCombatRealDataTests {
 final class GraphBackedMeleeWorld: MeleeCombatWorld {
     func damageMeleeDestructible(_: ReferenceKey, amount _: Float) {}
 
+    func meleeDrawClip(after event: String) -> WeaponDrawClip {
+        CombatGraphNames.drawClip(
+            after: event, isTaken: bridge.graph?.handledEvent(named: event),
+            flag: { bridge.graph?.variable(named: $0)?.boolValue }
+        )
+    }
+
+    func meleeGraphTook(_ event: String) -> Bool? {
+        bridge.graph?.handledEvent(named: event)
+    }
+
     private let bridge: LocomotionBridge
     private(set) var raised: [String] = []
 

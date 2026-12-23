@@ -18,7 +18,11 @@ extension FakeCombatWorld {
         furnitureUsers.contains(actor)
     }
 
-    public func combatDrawClip(of actor: ReferenceKey, isSheathing _: Bool) -> NPCDrawClip {
+    public func combatGraphTook(_ event: String, on _: ReferenceKey) -> Bool? {
+        tookEvents[event]
+    }
+
+    public func combatDrawClip(of actor: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
         drawClips[actor] ?? .missing
     }
 

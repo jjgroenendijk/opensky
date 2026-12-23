@@ -349,6 +349,19 @@ struct CombatSharedPartTests {
         #expect(part.impactMaterial(of: Self.foe) == nil)
     }
 
+    @Test func thePlayersGraphAnswersForItsDrawAndItsRecoil() {
+        let world = FakeCoordinatorWorld()
+        let part = CombatCoordinator(world: world, data: nil).meleeWorld
+        #expect(part.meleeDrawClip(after: CombatGraphNames.magicEquip) == .missing)
+        #expect(part.meleeGraphTook(CombatGraphNames.recoilStart) == nil)
+        world.writeActorGraphVariable(.bool(true), named: "IsUnequipping", on: .player)
+        world.graphHandled = true
+        #expect(part.meleeDrawClip(after: CombatGraphNames.unequip) == .playing)
+        world.graphHandled = false
+        #expect(part.meleeDrawClip(after: CombatGraphNames.unequip) == .refused)
+        #expect(part.meleeGraphTook(CombatGraphNames.recoilStart) == false)
+    }
+
     @Test func anNPCGraphIsWrittenAndReadThroughTheWorld() {
         let world = FakeCoordinatorWorld()
         let part = CombatCoordinator(world: world, data: nil).loopWorld
@@ -362,6 +375,7 @@ struct CombatSharedPartTests {
         #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .playing)
         part.writeCombatActorVariable(.bool(false), named: "IsEquipping", on: Self.foe)
         #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .refused)
+        #expect(part.combatGraphTook("recoilStart", on: Self.foe) == true)
         #expect(!part.combatIsInKillMove(Self.foe))
         world.inKillMove = [Self.foe]
         #expect(part.combatIsInKillMove(Self.foe))

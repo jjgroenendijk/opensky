@@ -145,6 +145,18 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         return true
     }
 
+    /// What the graph did with the last equip or unequip, and with any other event.
+    public var drawClip = WeaponDrawClip.playing
+    public var tookEvents: [String: Bool] = [:]
+
+    public func meleeDrawClip(after _: String) -> WeaponDrawClip {
+        drawClip
+    }
+
+    public func meleeGraphTook(_ event: String) -> Bool? {
+        tookEvents[event]
+    }
+
     public func payMeleeStamina(_ cost: Float) -> Bool {
         if let current = stamina {
             guard current >= 1 else { return false }
