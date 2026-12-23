@@ -33,6 +33,7 @@ import simd
 public protocol AIPackageStateHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var menuScreens: any MenuScreensPort { get }
     var perception: any PerceptionPort { get }
     var renderer: (any RendererPort)? { get }
     var runtimeState: any RuntimeStatePort { get }

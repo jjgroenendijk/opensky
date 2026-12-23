@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyMenuAdapters
 import OpenSkyMenusInterface
@@ -10,6 +11,7 @@ import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -45,6 +47,27 @@ struct MapHostCallsTests {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         menus.skillsRace.uiScene = .empty
         #expect(session.uiSceneValue != nil)
+    }
+
+    /// The other actors get the real seconds of the walk, and the clock its game time.
+    @Test func aFastTravelPassesItsTimeToTheActors() throws {
+        let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock()
+        session.gameTimeValue = RendererGameTime()
+        session.currentTimescale = 20
+        session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        host.gameSession = session
+        host.renderer = FakeRendererPort()
+        let map = MapWorldAdapter(game: host)
+        let site = MapMarkerSite(
+            key: Self.marker, name: "Tower", position: SIMD3(100_000, 0, 0),
+            state: MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
+        )
+        #expect(map.travel(to: site))
+        #expect(host.fakePackages.passTravelCalls.count == 1)
+        #expect(try #require(host.fakePackages.passTravelCalls.first) > 0)
+        #expect(session.gameTime.clock.totalGameSeconds > GameClock().totalGameSeconds)
+        #expect(host.fakeSaveGames.autosaveCalls == [.travel])
     }
 
     @Test func aFlyingMountTakesTheTripToTheMarker() {

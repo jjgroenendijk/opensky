@@ -55,6 +55,9 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var skeletonHalfExtentsCalls: [ReferenceKey] = []
     public var skeletonHalfExtentsResult: SIMD3<Float>?
     public var adjustTiltCalls: [AdjustTiltCall] = []
+    public var skipNPCWalksCalls: [Float] = []
+    public var placeArrivingActorCalls: [PlaceArrivingActorCall] = []
+    public var placeArrivingActorResult = false
     public var stopActorCalls: [ReferenceKey] = []
     public var stopActorResult = false
     public var takeRiddenActorCalls: [ReferenceKey] = []
@@ -140,6 +143,20 @@ extension FakeCellStreamerActorsPort {
                 "actor: " + String(describing: actor),
                 "turn: " + String(describing: turn),
                 "clearingUnflagged: " + String(describing: clearingUnflagged)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct PlaceArrivingActorCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let query: NavigationArrivalQuery
+        public let heading: Float?
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "query: " + String(describing: query),
+                "heading: " + String(describing: heading)
             ].joined(separator: ", ")
         }
     }
@@ -307,6 +324,22 @@ nonisolated extension FakeCellStreamerActorsPort {
             turn: turn,
             clearingUnflagged: clearingUnflagged
         ))
+    }
+
+    public func skipNPCWalks(seconds: Float) {
+        skipNPCWalksCalls.append(seconds)
+    }
+
+    @discardableResult
+    public func placeArrivingActor(
+        _ actor: ReferenceKey, _ query: NavigationArrivalQuery, heading: Float?
+    ) -> Bool {
+        placeArrivingActorCalls.append(PlaceArrivingActorCall(
+            actor: actor,
+            query: query,
+            heading: heading
+        ))
+        return placeArrivingActorResult
     }
 
     @discardableResult

@@ -66,6 +66,13 @@ public protocol CellStreamerActorsPort {
     func adjustTilt(
         of actor: ReferenceKey, adding turn: SIMD2<Float>, clearingUnflagged: Bool
     )
+    /// Walks each loaded actor on along its path for `seconds`, with no collision.
+    func skipNPCWalks(seconds: Float)
+    /// Ends the actor's walk and stands it on the navmesh point of `query`. False when the
+    /// query finds no point.
+    @discardableResult func placeArrivingActor(
+        _ actor: ReferenceKey, _ query: NavigationArrivalQuery, heading: Float?
+    ) -> Bool
     @discardableResult func stopActor(_ actor: ReferenceKey) -> Bool
     func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold?
     func turnActor(
