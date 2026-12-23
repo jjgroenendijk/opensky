@@ -206,19 +206,20 @@ stateDiagram-v2
     [*] --> Walking: package starts, path built from the walker's place
     Walking --> Walking: blocked, keeps pushing
     Walking --> Done: path follower reaches the end of the whole path
-    Done --> Walking: repeatable, new path from where it stands
+    Walking --> Walking: repeatable at the end, new path from where it stands
     Done --> NextPackage: next pick
     Walking --> Idle: movement replaced or cancelled
     Idle --> Walking: package starts again
 ```
 
-- The patrol is done only when the path follower reaches the end of the whole path. The end is
-  reached when the walker's centre is level with or past the line through the last marker, measured
-  along the last stretch of the curve. A walker beside the marker on that line counts. It then keeps
-  its direction until its speed is below 5 units a second. No radius and no other actor plays a
-  part, so a walker whose centre is held short of that line never finishes.
+- A patrol that is not repeatable is done only when the path follower reaches the end of the whole
+  path. The end is reached when the walker's centre is level with or past the line through the last
+  marker, measured along the last stretch of the curve. A walker beside the marker on that line
+  counts. It then keeps its direction until its speed is below 5 units a second. No radius and no
+  other actor plays a part, so a walker whose centre is held short of that line never finishes.
 - It does not stop at the markers between.
-- A repeatable patrol builds a new path from where the walker stands, through all markers again.
+- A repeatable patrol builds a new path from where the walker stands, through all markers again. It
+  is never done, so its package does not end.
 - Once it has sent its path, the patrol does not ask again. If something replaces or cancels that
   movement, the patrol stays idle until the package starts again.
 - If the path fails, the patrol is neither done nor sent again, the same as when it is replaced.

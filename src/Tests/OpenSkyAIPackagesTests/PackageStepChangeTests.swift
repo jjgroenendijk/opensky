@@ -99,7 +99,7 @@ struct PackageStepChangeTests {
         #expect(coordinator.movement.waiting.isEmpty)
     }
 
-    @Test func aRepeatablePatrolEndsItsPackageAfterTheFirstLapOnly() throws {
+    @Test func aRepeatablePatrolNeverEndsItsPackage() throws {
         let repeatable = Package.DataInput(index: 2, type: "CNAM", value: .boolean(true))
         let start = Package.DataInput(index: 0, type: "PTDA", value: .target(
             Package.Target(rawKind: 0, value: 0x701, countOrDistance: 0)

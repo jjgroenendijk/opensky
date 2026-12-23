@@ -294,10 +294,13 @@ struct OffscreenStepperTests {
         #expect(abs(bench.here.point.x - 265) < 1)
     }
 
-    @Test func aRepeatingPatrolStartsAgainAndOneWithoutMarkersFails() {
+    @Test func aRepeatingPatrolTurnsRoundAndOneWithoutMarkersFails() {
         var bench = Self.patrol(repeats: true)
-        for _ in 0 ..< 12 {
+        var turns = 0
+        for _ in 0 ..< 24 {
+            let before = bench.machine.walksBack
             #expect(bench.update(after: 2) == nil)
+            turns += bench.machine.walksBack == before ? 0 : 1
         }
         #expect(bench.machine.laps > 0)
         var lost = Bench(.patrol, [Bench.target(0x799)])

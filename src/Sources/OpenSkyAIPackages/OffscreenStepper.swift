@@ -302,17 +302,3 @@ struct OffscreenStepper {
         return nil
     }
 }
-
-nonisolated extension PackageProcedureMachine {
-    /// Turns a patrol to its next marker. False when it walked its last one.
-    mutating func goToNextStop() -> Bool {
-        if pathIndex < path.count {
-            pathIndex += 1
-            return true
-        }
-        guard repeats, !path.isEmpty else { return false }
-        pathIndex = 0
-        laps += 1
-        return true
-    }
-}

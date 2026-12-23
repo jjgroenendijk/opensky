@@ -65,18 +65,41 @@ struct PackageAliasStackTests {
         #expect(patrol.state == .complete)
     }
 
-    @Test func aRepeatablePatrolWalksBackToItsFirstPointAndCountsTheLap() {
-        let points: [SIMD3<Float>] = [[1, 0, 0], [2, 0, 0]]
-        var patrol = PackageProcedureMachine(
-            kind: .patrol, center: .zero, destination: points[0], radius: 0,
-            path: [points[1]], repeats: true, seed: 1
-        )
-        #expect(patrol.start() == [.move(to: points[0])])
-        #expect(patrol.handle(.arrived) == [.move(to: points[1])])
-        #expect(patrol.handle(.arrived) == [.move(to: points[0])])
-        #expect(patrol.laps == 1)
-        #expect(patrol.state == .moving)
-        #expect(patrol.handle(.arrived) == [.move(to: points[1])])
+    /// The markers of a repeatable patrol with a chain of three, in the order it walks them.
+    private static func order(
+        _ walks: Int, leadsBackTo: SIMD3<Float>? = nil, near start: SIMD3<Float>? = nil
+    ) -> [Float] {
+        let points: [SIMD3<Float>] = [[1, 0, 0], [2, 0, 0], [3, 0, 0]]
+        let base = PackageLeafSetup(setup: PackageProcedureSetup(kind: .patrol, center: .zero))
+        var setup = PackageProcedureInputs.patrolSetup(
+            base, walk: points, flags: [true, start != nil, false, false], start: start ?? .zero
+        ).setup
+        var last = PatrolMarker(point: points[2], radius: 0, asksFacing: false)
+        last.leadsBackTo = leadsBackTo
+        setup.noteMarkers([last])
+        var patrol = PackageProcedureMachine(setup: setup)
+        var commands = patrol.start()
+        for _ in 1 ..< walks {
+            commands += patrol.handle(.arrived)
+        }
+        #expect(patrol.state == .moving, "it never succeeds")
+        return commands.compactMap { command in
+            if case let .move(point) = command { point.x } else { nil }
+        }
+    }
+
+    @Test func aRepeatablePatrolWalksAnOpenChainThereAndBack() {
+        #expect(Self.order(8) == [1, 2, 3, 2, 1, 2, 3, 2])
+    }
+
+    /// The marker before the one that the chain leads back to is walked once.
+    @Test func aRepeatablePatrolGoesOnWhereItsChainLeads() {
+        #expect(Self.order(7, leadsBackTo: [2, 0, 0]) == [1, 2, 3, 2, 3, 2, 3])
+        #expect(Self.order(5, leadsBackTo: [1, 0, 0]) == [1, 2, 3, 1, 2])
+    }
+
+    @Test func aRepeatablePatrolStartsAtItsNearestMarker() {
+        #expect(Self.order(5, near: [2.2, 0, 0]) == [2, 3, 2, 1, 2])
     }
 
     @Test func aOnePointRepeatablePatrolStillEnds() {
@@ -92,11 +115,14 @@ struct PackageAliasStackTests {
     @Test func startAtNearestBeginsAtTheClosestMarker() {
         let points: [SIMD3<Float>] = [[0, 0, 0], [100, 0, 0], [200, 0, 0]]
         let near: SIMD3<Float> = [110, 0, 0]
-        #expect(PackageProcedureInputs.startingAtNearest(points, to: near, loops: false)
-            == [points[1], points[2]])
-        #expect(PackageProcedureInputs.startingAtNearest(points, to: near, loops: true)
-            == [points[1], points[2], points[0]])
-        #expect(PackageProcedureInputs.startingAtNearest([], to: near, loops: true).isEmpty)
+        #expect(PackageProcedureInputs.nearest(of: points, to: near) == 1)
+        #expect(PackageProcedureInputs.nearest(of: [], to: near) == 0)
+        let base = PackageLeafSetup(setup: PackageProcedureSetup(kind: .patrol, center: .zero))
+        let plain = PackageProcedureInputs.patrolSetup(
+            base, walk: points, flags: [false, true, false, false], start: near
+        ).setup
+        #expect(plain.destination == points[1], "a plain patrol drops the marker before it")
+        #expect(plain.path == [points[2]])
     }
 
     /// A sit package walks to its seat, then sits and is done.

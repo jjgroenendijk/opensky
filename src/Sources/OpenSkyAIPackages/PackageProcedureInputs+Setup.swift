@@ -233,7 +233,7 @@ extension PackageProcedureInputs {
         let walk = target(at: 0).flatMap(resolver.patrolPath(from:)) ?? []
         var result = Self.patrolSetup(base, walk: walk, flags: flags, start: start)
         result.setup.skyMarkers = target(at: 0).map(resolver.skyMarkers(from:)) ?? []
-        result.setup.patrolMarkers = target(at: 0).map(resolver.patrolMarkers(from:)) ?? []
+        result.setup.noteMarkers(target(at: 0).map(resolver.patrolMarkers(from:)) ?? [])
         result.setup.radius = max(0, number(at: 1) ?? 0)
         return result
     }
@@ -244,9 +244,10 @@ extension PackageProcedureInputs {
         var result = base
         let flags = flags.count == 4 ? flags : [false, false, false, false]
         // A static path always uses the whole list from the first marker.
-        let walk = flags[1] && !flags[3]
-            ? Self.startingAtNearest(path, to: start, loops: flags[0])
-            : path
+        let nearest = flags[1] && !flags[3] ? Self.nearest(of: path, to: start) : 0
+        // A plain patrol drops the markers before its start. A repeatable one walks them later.
+        let walk = flags[0] ? path : Array(path.dropFirst(nearest))
+        result.setup.firstStop = flags[0] ? nearest : 0
         result.isDirect = flags[3]
         result.setup.staticPathing = flags[3]
         result.setup.repeats = flags[0]
@@ -266,6 +267,7 @@ extension PackageProcedureInputs {
         }
         setup.destination = points.first
         setup.path = Array(points.dropFirst()) + points.prefix(1)
+        setup.loopStop = 1
         setup.walks = true
         return setup
     }
@@ -315,23 +317,25 @@ extension PackageProcedureInputs {
             let walk = target.flatMap(resolver.patrolPath(from:)) ?? []
             result = Self.patrolSetup(result, walk: walk, flags: flags, start: start)
             result.setup.skyMarkers = target.map(resolver.skyMarkers(from:)) ?? []
-            result.setup.patrolMarkers = target.map(resolver.patrolMarkers(from:)) ?? []
+            result.setup.noteMarkers(target.map(resolver.patrolMarkers(from:)) ?? [])
             result.setup.walks = true
         }
         return result
     }
 
-    /// "Start At Nearest?": the walk begins at the point nearest `start`. A
-    /// repeatable patrol keeps the points it skipped for its next lap; a plain one drops them.
-    static func startingAtNearest(
-        _ path: [SIMD3<Float>], to start: SIMD3<Float>, loops: Bool
-    ) -> [SIMD3<Float>] {
-        guard
-            let nearest = path.indices.min(by: {
-                simd_distance_squared(path[$0], start) < simd_distance_squared(path[$1], start)
-            })
-        else { return path }
-        let tail = Array(path[nearest...])
-        return loops ? tail + path[..<nearest] : tail
+    /// "Start At Nearest?": the marker nearest `start`.
+    static func nearest(of path: [SIMD3<Float>], to start: SIMD3<Float>) -> Int {
+        path.indices.min {
+            simd_distance_squared(path[$0], start) < simd_distance_squared(path[$1], start)
+        } ?? 0
+    }
+}
+
+extension PackageProcedureSetup {
+    /// What the markers of a patrol ask, and where the last one leads back to.
+    mutating func noteMarkers(_ markers: [PatrolMarker]) {
+        patrolMarkers = markers
+        let stops = [destination].compactMap(\.self) + path
+        loopStop = markers.last?.leadsBackTo.flatMap(stops.firstIndex(of:))
     }
 }

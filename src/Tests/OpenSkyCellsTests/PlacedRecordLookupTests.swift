@@ -141,6 +141,38 @@ struct PlacedRecordLookupTests {
             == [SkyMarker(point: SIMD3(0, 0, 900), yaw: 0)])
     }
 
+    /// The last marker of a closed chain names the marker it leads back to.
+    @Test(arguments: [(0x210 as UInt32?, 100 as Float?), (0x211, 200), (nil, nil), (0x299, nil)])
+    func aClosedChainNamesWhereItLeadsBack(link: UInt32?, height: Float?) throws {
+        func marker(_ id: UInt32, at height: Float, link: UInt32?) -> Data {
+            var placement = Data()
+            for value in [0, 0, height, 0, 0, 0] {
+                placement.appendFloat32(value)
+            }
+            let links = link.map { ESMFixture.field("XLKR", ESMFixture.u32($0)) } ?? Data()
+            return ESMFixture.record("REFR", formID: id, data: ESMFixture.field(
+                "NAME", ESMFixture.u32(0x3B)
+            ) + links + ESMFixture.field("DATA", placement))
+        }
+        let refs = marker(0x210, at: 100, link: 0x211) + marker(0x211, at: 200, link: 0x212)
+            + marker(0x212, at: 300, link: link)
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup(
+                "CELL", contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+            )
+        )
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let markers = lookup.linkedPatrolMarkers(
+            from: .plugin(name: "skyrim.esm", objectID: 0x210)
+        )
+        #expect(markers.map(\.point.z) == [100, 200, 300])
+        #expect(markers.map { $0.leadsBackTo?.z } == [nil, nil, height])
+        let none = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x299)
+        #expect(lookup.linkedPatrolMarkers(from: none).isEmpty)
+    }
+
     /// A heading marker and an idle marker ask for a facing. Only an idle marker's own
     /// radius does not count.
     @Test
