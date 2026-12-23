@@ -119,15 +119,30 @@ loaded grid. A door shows when all of these hold:
 - Its base is a `DOOR`, other than the built-in marker door 0x000004.
 - It is not disabled and not deleted.
 - It has an `XTEL`, or its base lists random destinations (`TNAM`).
-- At least one of the four fog points around it is seen. Outdoors the points are 256 units apart.
-- Indoors, it does not stand under a hide plane: an enabled reference to the default object `LMHP`
-  (`BlackPlane01`), measured as a flat square with the plane's size, scale, and turn.
+- At least one of the four fog points around it is seen. The points are the corners of the
+  256-unit [fog](#fog) square that the door stands in, indoors and outdoors. The corners lie on
+  multiples of 256. A point in a fog block that does not exist counts as not seen.
+- Indoors, it does not stand under a hide plane ([below](#hide-planes)).
 - It lies inside the bounds and inside the view.
 
 Locked doors and automatic doors show too. The marker is icon type 61 of the map movie. It stands at
 the door itself, not at the far door, and its label is the
 [load door name](../world/doors.md#load-doors). A door with a random destination and no `XTEL` has no
 name. When a quest target points at the same door, icon 63 replaces the door icon.
+
+Example: a door at x 300, y −10 stands in the square from 256 to 512 and from −256 to 0. Its four
+points are (256, −256), (512, −256), (256, 0), and (512, 0).
+
+### Hide planes
+
+A hide plane hides door markers in a part of an interior. It is a placed reference to the default
+object `LMHP`, which is `BlackPlane01` (`0x0F13C4`). Level designers placed each one; the game makes
+none itself.
+
+- The plane is a flat square with sides of 512 units × the reference's scale. Its centre is the
+  reference's place, and it turns with the reference.
+- A door inside the square gets no marker. The heights of the door and the plane do not count.
+- Only enabled references in interiors count.
 
 ## Fog
 
