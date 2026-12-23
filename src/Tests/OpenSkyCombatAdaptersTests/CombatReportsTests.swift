@@ -8,6 +8,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 import OpenSkySessionTesting
@@ -82,6 +83,31 @@ struct CombatReportsTests {
             ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
         )
         #expect(host.fakeFurniture.standCalls.map(\.exit) == [.quick])
+    }
+
+    /// The death comes after the blow and gets the instant exit, so a killing blow asks for
+    /// none. An essential actor lives on.
+    @Test(arguments: [
+        (Float(1), ActorBase.Flags(), 1), (0, ActorBase.Flags(), 0),
+        (0, .essential, 1), (0, .protected, 0)
+    ])
+    func aKillingBlowLeavesTheSeatToTheDeath(
+        health: Float, flags: ActorBase.Flags, stands: Int
+    ) {
+        let values = FakeActorValueRuntimePort()
+        values.currentResult = ActorValues(health: health, magicka: 0, stamina: 0)
+        values.maximumsResult = ActorValues(repeating: 100)
+        host.fakeActorValues.runtime = values
+        host.fakeActorWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.foe, subject: .generated
+        )
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.actorFlagsResult = flags
+        host.fakeScripts.bridge = bridge
+        adapter.reporter.reportScriptHit(
+            ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
+        )
+        #expect(host.fakeFurniture.standCalls.count == stands)
     }
 
     /// The pain reaction of a hostile spell says the hurt line, so the report itself does not.
