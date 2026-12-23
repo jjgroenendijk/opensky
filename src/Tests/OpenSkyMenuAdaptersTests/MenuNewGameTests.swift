@@ -67,6 +67,15 @@ struct MenuNewGameTests {
         #expect(locomotion.restartGraphsCallCount == 1)
     }
 
+    /// The old game's conversation, idles, and package steps do not reach the new one.
+    @Test func aNewGameDropsWhatTheActorsDid() throws {
+        try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        #expect(idles.restoreIdlePlaysCalls == [[:]])
+        #expect(host.fakeDialogueMenu.dropHeldConversationCallCount == 1)
+        #expect(host.fakePackages.sessionReplacedCallCount == 1)
+    }
+
     @Test func aPlainPlaceStartChangesOnlyThePlace() throws {
         #expect(menus.lastNewGame == nil)
         try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))

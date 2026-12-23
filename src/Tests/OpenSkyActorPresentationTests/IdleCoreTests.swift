@@ -26,6 +26,16 @@ struct IdleCoreTests {
         )
     }
 
+    @MainActor @Test func aNewSessionForgetsWhoLeftWhichMarker() throws {
+        let claims = IdleCoordinator.IdleMarkerClaims()
+        let marker = try Self.marker(0x10, at: .zero)
+        claims.leave(marker, actor: .generated(2), now: 0)
+        #expect(claims.keeps(marker.reference, actor: .generated(2), now: 1))
+        claims.forgetActors()
+        #expect(!claims.keeps(marker.reference, actor: .generated(2), now: 1))
+        #expect(claims.previous.isEmpty)
+    }
+
     /// The player has no playback, so its idles load against this rig. The clip loader
     /// takes only a `.nif` path, and the graph project comes from the assets folder.
     @MainActor @Test func thePlayerRigIsTheHumanSkeletonFile() {

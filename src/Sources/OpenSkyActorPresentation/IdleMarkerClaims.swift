@@ -55,6 +55,13 @@ extension IdleCoordinator {
             kept[actor] = (marker.reference, now + Self.keepSeconds)
         }
 
+        /// The actors of a replaced session hold no claim in the next one.
+        func forgetActors() {
+            previous = [:]
+            kept = [:]
+            unreachable = [:]
+        }
+
         func keeps(_ marker: ReferenceKey, actor: ReferenceKey, now: Float) -> Bool {
             kept[actor].map { $0.marker == marker && now < $0.until } ?? false
         }

@@ -11,6 +11,7 @@ nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
     public var forceGreetCalls: [(speaker: ReferenceKey, topic: Package.GreetingTopic?)] = []
     public var heldSpeaker: ReferenceKey?
     public var retryHeldConversationCalls: [Float?] = []
+    public var dropHeldConversationCallCount = 0
     public var closeCallCount = 0
     public var isOpen = false
     public var model: DialogueMenuModel = FakeDialogueMenuModelPort()
@@ -33,6 +34,10 @@ nonisolated extension FakeDialogueMenuPort {
 
     public func retryHeldConversation(playerDistance: Float?) {
         retryHeldConversationCalls.append(playerDistance)
+    }
+
+    public func dropHeldConversation() {
+        dropHeldConversationCallCount += 1
     }
 
     public func close() {

@@ -43,6 +43,7 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var processReadout: [String: Double] = [:]
     public var recordMoveCalls: [(result: NPCMoveCommandResult, actor: ReferenceKey)] = []
     public var releaseCommandedCalls: [ReferenceKey] = []
+    public var sessionReplacedCallCount = 0
     public var resumeCalls: [ReferenceKey] = []
     public var runOverrideCalls: [(override: PackageOverride, actor: ReferenceKey)] = []
     public var runOverrideResult: PackageOverrideProgress?
@@ -161,6 +162,10 @@ nonisolated extension FakePackagePort {
 
     public func releaseCommanded(_ actor: ReferenceKey) {
         releaseCommandedCalls.append(actor)
+    }
+
+    public func sessionReplaced() {
+        sessionReplacedCallCount += 1
     }
 
     public func resume(_ actor: ReferenceKey) {

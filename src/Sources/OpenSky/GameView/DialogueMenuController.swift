@@ -112,6 +112,10 @@ final class DialogueMenuController {
         Opening(owner: self).begin(with: held.speaker, topic: held.topic)
     }
 
+    func dropHeldConversation() {
+        held = nil
+    }
+
     func openFromCrosshair() {
         guard !isOpen else { return }
         guard let speaker = game.streamer.talk.speaker else {
