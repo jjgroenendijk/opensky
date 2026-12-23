@@ -14,6 +14,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
     func command(_ actor: ReferenceKey, by commander: ReferenceKey)
+    /// `key` takes its best weapon in hand, over the one it holds.
+    func equipBestWeapon(of key: ReferenceKey)
     func dismiss(_ actor: ReferenceKey)
     /// Where an NPC's weapon is, or nil when the loop tracks no draw for `key`.
     func drawState(of key: ReferenceKey) -> WeaponDrawState?
@@ -36,4 +38,7 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// What the last battle music decision saw: the strengths and the result.
     var musicThreat: CombatMusicThreat { get }
     var targets: [ReferenceKey: ReferenceKey] { get }
+    /// The reaction test of the aggro radius: whether `observer` regards `target` as
+    /// someone it may attack.
+    func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool
 }

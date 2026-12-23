@@ -162,6 +162,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var guardWarnings = AggroWarningSettings.vanilla
     /// A Find at a whole cell looks at any distance.
     var findsInWholeCell = false
+    /// A Guard procedure's SuspiciousOf input; nil is any actor.
+    var suspect: Package.Target?
     /// The cell a Guard procedure keeps, when its place names a cell and no reference.
     var areaCell: FormID?
     public var sandbox: PackageSandboxSetup?
@@ -209,6 +211,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var guardWatch = AggroWatch()
     /// Seconds since the guard last looked for its intruder.
     var guardSeconds: Float = 0
+    /// Whom the guard takes for an intruder now.
+    var intruder: ReferenceKey?
+    /// Whom the guard may take for an intruder; detection tracks each of them.
+    var guardSuspects: [ReferenceKey] = []
     var sandbox = SandboxProgress()
     var place = PackagePlaceProgress()
 
@@ -278,12 +284,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case .arrivedAtIdleMarker:
             return handleArrivalAtIdleMarker()
         case let .tick(delta):
-            let delta = max(0, delta)
-            if state == .eating {
-                return sandbox.eats ? [] : [.eat]
-            }
-            guard kind == .sandbox else { return handleTick(delta) }
-            return advanceSandbox(by: delta)
+            return advance(by: max(0, delta))
         case let .acted(result):
             return handleResult(result)
         case let .sensed(senses):
@@ -294,6 +295,14 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
              .faced, .noFood, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
+    }
+
+    private mutating func advance(by delta: Float) -> [PackageProcedureCommand] {
+        if state == .eating {
+            return sandbox.eats ? [] : [.eat]
+        }
+        guard kind == .sandbox else { return handleTick(delta) }
+        return advanceSandbox(by: delta)
     }
 
     private mutating func handlePlaceEvent(

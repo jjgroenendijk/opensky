@@ -8,6 +8,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
     public typealias DialogueMenuModel = FakeDialogueMenuModelPort
     public var beginCalls: [ReferenceKey] = []
+    public var forceGreetCalls: [(speaker: ReferenceKey, topic: Package.GreetingTopic?)] = []
     public var closeCallCount = 0
     public var isOpen = false
     public var model: DialogueMenuModel = FakeDialogueMenuModelPort()
@@ -22,6 +23,10 @@ nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
 nonisolated extension FakeDialogueMenuPort {
     public func begin(with speaker: ReferenceKey) {
         beginCalls.append(speaker)
+    }
+
+    public func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?) {
+        forceGreetCalls.append((speaker: speaker, topic: topic))
     }
 
     public func close() {

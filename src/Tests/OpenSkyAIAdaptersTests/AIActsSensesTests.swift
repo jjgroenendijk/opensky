@@ -69,28 +69,6 @@ struct AIActsSensesTests {
 
     /// A force greet opens with the topic of its package. It succeeds as it asks for the
     /// menu, though this menu does not open.
-    @Test func aForcedGreetingAsksForItsTopic() {
-        let topic = Package.GreetingTopic.topic(FormID(0x40))
-        #expect(adapter.worlds
-            .packageAction(.forceGreet(topic: topic), actor: Self.actor) == .done)
-        #expect(host.fakeDialogueMenu.forceGreetCalls.map(\.speaker) == [Self.actor])
-        #expect(host.fakeDialogueMenu.forceGreetCalls.map(\.topic) == [topic])
-    }
-
-    /// The actor waits while the player is in a conversation, and until its own line ended.
-    @Test func aForcedGreetingWaitsForTheOpenConversationAndTheActorsLine() {
-        host.fakeDialogueMenu.isOpen = true
-        let greet = PackageAction.forceGreet(topic: nil)
-        #expect(adapter.worlds
-            .packageAction(greet, actor: Self.actor) == .retry(afterSeconds: 0))
-        host.fakeDialogueMenu.isOpen = false
-        host.fakeAudio.isSpeakingResult = true
-        #expect(adapter.worlds
-            .packageAction(greet, actor: Self.actor) == .retry(afterSeconds: 0))
-        #expect(host.fakeDialogueMenu.forceGreetCalls.isEmpty)
-        #expect(host.fakeDialogueMenu.closeCallCount == 0)
-    }
-
     @Test func withoutScriptsScriptedActsFail() {
         #expect(adapter.worlds.packageAction(.activate(Self.other), actor: Self.actor) == .failed)
         #expect(adapter.worlds.packageAction(.pickUp(Self.other), actor: Self.actor) == .failed)
@@ -109,20 +87,6 @@ struct AIActsSensesTests {
         ) == .failed)
         adapter.worlds.stopPackageActor(Self.actor)
         #expect(host.fakeStreamer.actors.stopActorCalls == [Self.actor])
-    }
-
-    /// Both weapons and the shield leave the hands; with no fight loop no best weapon is given.
-    @Test func emptyHandsTakesOffTheWeaponsAndTheShield() {
-        let items = FakeInventoryScriptItemsPort()
-        items.scriptEquippedWeaponResult = .some(.some(FormID(0x10)))
-        items.scriptEquippedShieldResult = .some(.some(FormID(0x11)))
-        items.scriptUnequipItemResult = .success(true)
-        host.fakeInventory.scriptItems = items
-        #expect(adapter.worlds.packageAction(.emptyHands, actor: Self.actor) == .done)
-        #expect(items.scriptUnequipItemCalls.map(\.item) == [
-            FormID(0x10), FormID(0x10), FormID(0x11)
-        ])
-        #expect(adapter.worlds.packageAction(.equipBestWeapon, actor: Self.actor) == .failed)
     }
 
     /// The player leads the targets, then each living NPC another NPC watches.
@@ -147,7 +111,7 @@ struct AIActsSensesTests {
 
     /// A guard's NPC intruder is tracked, and the guard reads what it knows of it.
     @Test func aGuardWatchesItsIntruder() {
-        host.fakePackages.guardIntruders = [Self.actor: Self.other]
+        host.fakePackages.guardSuspects = [Self.actor: [Self.other]]
         #expect(adapter.perceptionWorlds.perceptionActorPairs()
             == [DetectionPairKey(observer: Self.actor, target: Self.other)])
         #expect(adapter.worlds

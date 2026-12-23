@@ -17,6 +17,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var activityResult: ActorCombatActivity?
     public var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
     public var commandCalls: [(actor: ReferenceKey, commander: ReferenceKey)] = []
+    public var equipBestWeaponCalls: [ReferenceKey] = []
     public var dismissCalls: [ReferenceKey] = []
     public var drawStateCalls: [ReferenceKey] = []
     public var drawStateResult: WeaponDrawState?
@@ -37,6 +38,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var stateValue: CombatLoopState?
     public var musicThreatValue: CombatMusicThreat?
     public var targets: [ReferenceKey: ReferenceKey] = [:]
+    public var wouldAttackCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var wouldAttackResult = false
     public var startCombatCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
     public var startCombatResult = false
     public var stopCombatCalls: [ReferenceKey] = []
@@ -66,6 +69,10 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func command(_ actor: ReferenceKey, by commander: ReferenceKey) {
         commandCalls.append((actor: actor, commander: commander))
+    }
+
+    public func equipBestWeapon(of key: ReferenceKey) {
+        equipBestWeaponCalls.append(key)
     }
 
     public func dismiss(_ actor: ReferenceKey) {
@@ -129,6 +136,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
             return musicThreatValue
         }
         set { musicThreatValue = newValue }
+    }
+
+    public func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool {
+        wouldAttackCalls.append((target: target, observer: observer))
+        return wouldAttackResult
     }
 
     @discardableResult

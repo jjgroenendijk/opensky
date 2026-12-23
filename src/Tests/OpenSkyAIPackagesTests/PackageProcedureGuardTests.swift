@@ -25,12 +25,12 @@ struct PackageProcedureGuardTests {
         if isAtReference {
             setup.placeReference = PackagePlaceReference(key: .player, kind: .other)
         }
-        setup.watched = Self.intruder
         setup.near = 100
         setup.far = 900
         var machine = PackageProcedureMachine(setup: setup)
         _ = machine.start()
         _ = machine.handle(.arrived)
+        machine.intruder = Self.intruder
         return machine
     }
 

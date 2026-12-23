@@ -10,6 +10,8 @@ nonisolated public final class FakeActorPackageRuntimePort: ActorPackageRuntimeP
     public var conditionResolutionResult: PackageConditionResolution?
     public var currentPackageCalls: [ReferenceKey] = []
     public var currentPackageResult: ResolvedPackage?
+    public var holdingQuestCalls: [ReferenceKey] = []
+    public var holdingQuestResult: FormID?
     public var sourceCalls: [ReferenceKey] = []
     public var sourceResult: PackageSource?
 
@@ -30,6 +32,11 @@ nonisolated extension FakeActorPackageRuntimePort {
     public func currentPackage(for actor: ReferenceKey) -> ResolvedPackage? {
         currentPackageCalls.append(actor)
         return currentPackageResult
+    }
+
+    public func holdingQuest(for actor: ReferenceKey) -> FormID? {
+        holdingQuestCalls.append(actor)
+        return holdingQuestResult
     }
 
     public func source(for actor: ReferenceKey) -> PackageSource? {

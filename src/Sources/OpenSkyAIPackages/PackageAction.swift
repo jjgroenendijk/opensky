@@ -46,6 +46,8 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case shout(Package.Target?, at: ReferenceKey?, options: ShoutPackageOptions)
     /// Guard: a warning starts, so draw the weapon and hold the head on the intruder.
     case threaten(ReferenceKey)
+    /// The guard turns its warning to another intruder.
+    case watchIntruder(ReferenceKey)
     /// Guard: a warning interval ended with the intruder in sight, so speak a trespass line.
     case warn(ReferenceKey)
     /// Guard: the warning is over. The weapon stays out when the guard attacks or takes
@@ -60,7 +62,7 @@ nonisolated public enum PackageAction: Equatable, Sendable {
 /// Where the actor and the reference its procedure watches stand this tick.
 nonisolated public struct PackageSenses: Equatable, Sendable {
     let actor: SIMD3<Float>
-    let watched: SIMD3<Float>?
+    var watched: SIMD3<Float>?
     /// How the watched reference moves, so a follower can sprint or sneak with it.
     let watchedGait: LocomotionGait?
     /// Where the other followers of the same reference stand, and the room a follower
@@ -73,6 +75,9 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     var isInPlaceSpace = true
     /// Whether the actor faces the watched reference closely enough to speak to it.
     var facesWatched = true
+    /// Whom a guard may take for an intruder, near or not, and whom it takes now.
+    var suspects: [ReferenceKey] = []
+    var intruder: ReferenceKey?
     /// What a guard knows of its intruder.
     var awareness = AggroAwareness.detected
 

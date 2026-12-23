@@ -52,8 +52,12 @@ with its own distances:
 - At an area that is a point, the guard first looks for an intruder round that point, as far flat as
   up and down: the largest of the three distances, and at least 100 units. The guard must be in the
   point's cell or worldspace. While it warns, the point's cell counts as inside too.
-- The guard must notice the intruder first, by the detection rules above. Detection tracks the pair
-  when the intruder is an NPC.
+- `AIGuardAdapter` gives the actors that may be an intruder: the player first, then the loaded actors
+  that match SuspiciousOf, are not down, may not use the area's reference, and pass the reaction test.
+  Detection tracks each of them, near or not. The machine then takes the first one that is inside the
+  search and that the guard detects or detected a moment ago.
+- While the guard warns, a suspect nearer to the centre takes the place of the intruder. The count of
+  warnings goes on.
 - The time between two warnings is `fWarningTimer`. It runs on while the guard speaks.
 - When the warning starts, the guard draws and turns to the intruder. A warning needs the guard to
   face and detect the intruder, as above.

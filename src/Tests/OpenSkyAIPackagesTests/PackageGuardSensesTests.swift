@@ -43,7 +43,7 @@ struct PackageGuardSensesTests {
             0x610: PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x130])
         ]
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
-        world.targetReference = Self.intruder
+        world.suspects = [Self.intruder]
         world.positions = [Self.actor: FakePackageWorld.place, Self.intruder: [400, 0, 0]]
         coordinator = PackageCoordinator(
             world: world,
@@ -61,9 +61,41 @@ struct PackageGuardSensesTests {
     }
 
     @Test func detectionTracksTheIntruderOfAGuard() {
-        #expect(coordinator.guardIntruders.isEmpty)
+        #expect(coordinator.guardSuspects.isEmpty)
+        world.suspects = [.player, Self.intruder]
+        world.positions[.player] = [5000, 0, 0]
         arrive()
-        #expect(coordinator.guardIntruders == [Self.actor: Self.intruder])
+        #expect(coordinator.guardSuspects == [Self.actor: [Self.intruder]])
+        #expect(world.suspectQueries.last?.suspiciousOf?.value == 0x501)
+    }
+
+    /// The first suspect inside the search is chosen, not the nearest. A nearer one takes
+    /// its place only once the guard warns.
+    @Test func aWarningGuardTurnsToANearerSuspect() {
+        let far = PackageRuntimeFixture.key(0x502)
+        world.suspects = [far, Self.intruder]
+        world.positions[far] = [800, 0, 0]
+        arrive()
+        #expect(world.actions == [.threaten(far)])
+        coordinator.advance(by: 0.1)
+        #expect(world.actions == [.threaten(far), .watchIntruder(Self.intruder)])
+        coordinator.advance(by: 0.1)
+        #expect(world.actions.count == 2)
+    }
+
+    @Test func aSuspectOutsideTheSearchIsLeftAlone() {
+        world.positions[Self.intruder] = [100, 0, 1000]
+        arrive()
+        #expect(world.actions.isEmpty)
+    }
+
+    @Test func theWarningEndsWhenTheIntruderGoesDown() {
+        arrive()
+        world.downActors = [Self.intruder]
+        world.suspects = []
+        coordinator.advance(by: 0.1)
+        #expect(world.actions
+            == [.threaten(Self.intruder), .endWarning(Self.intruder, sheathes: true)])
     }
 
     @Test func aGuardActsOnlyOnAnIntruderItKnowsOf() {

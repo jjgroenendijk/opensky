@@ -2,6 +2,7 @@
 // that input names, with the location's radius (docs/skyrim/formats/packages.md). Synthetic inputs.
 
 @testable import OpenSkyAIPackages
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
@@ -83,11 +84,16 @@ struct PackageDataInputPlaceTests {
         #expect(plain.placeReference?.key == InputResolver.marker)
         #expect(plain.far == 300)
         #expect(plain.near == 0)
-        #expect(plain.watched == .player)
+        #expect(plain.watched == nil)
+        #expect(plain.suspect == nil)
         #expect(plain.areaCell == nil)
         let full = Self.guardSetup(area: area, [4: marker, 2: .float(900), 3: .float(100)])
         #expect(full.far == 900)
         #expect(full.near == 100)
+        let faction = Package.Target(rawKind: 1, value: 0xDB1, countOrDistance: 0)
+        let suspicious = Self.guardSetup(area: area, [4: marker, 1: .target(faction)])
+        #expect(suspicious.suspect == faction)
+        #expect(suspicious.watched == nil)
     }
 
     /// The inputs of a force greet: a topic or a subtype, the place it greets from, and the
