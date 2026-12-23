@@ -60,6 +60,18 @@ struct CombatUnreachableTests {
         #expect(world.weaponEquips.isEmpty)
     }
 
+    /// Off the navmesh the first path is the only one until the advance fails.
+    @Test func aFighterOffTheNavmeshAsksOnlyOnceAnAdvance() {
+        func requests(offNavmesh: Bool) -> Int {
+            let (runtime, world) = Self.cutOff(carriesBow: false)
+            world.offNavmesh = offNavmesh ? [Fixture.opponent] : []
+            Fixture.run(runtime, seconds: 0.9)
+            return world.moveRequests.count
+        }
+        #expect(requests(offNavmesh: true) == 1)
+        #expect(requests(offNavmesh: false) > 1)
+    }
+
     /// The mark clears only when the tested path ends within both bodies' radii.
     @Test func aPathThatReachesTheTargetClearsTheMark() {
         let (runtime, world) = Self.cutOff(carriesBow: false)
@@ -86,11 +98,11 @@ struct CombatUnreachableTests {
     /// Equal is out, but a weapon whose least reach is at the mark or past it stays in.
     @Test func aWeaponThatWorksOnlyPastTheMarkStaysIn() {
         typealias Mark = CombatUnreachableMark
-        #expect(Mark.isOutOfRange(reach: 141, distance: 141))
-        #expect(!Mark.isOutOfRange(reach: 142, distance: 141))
-        #expect(Mark.isOutOfRange(minimum: 140, reach: 141, distance: 141))
-        #expect(!Mark.isOutOfRange(minimum: 141, reach: 141, distance: 141))
-        #expect(!Mark.isOutOfRange(minimum: 256, reach: 4096, distance: 141))
+        #expect(Mark.isOutOfRange(reach: 200, distance: 150))
+        #expect(!Mark.isOutOfRange(reach: 201, distance: 150))
+        #expect(Mark.isOutOfRange(minimum: 149, reach: 200, distance: 150))
+        #expect(!Mark.isOutOfRange(minimum: 150, reach: 200, distance: 150))
+        #expect(!Mark.isOutOfRange(minimum: 256, reach: 4096, distance: 150))
     }
 
     @Test func aSpellMustReachPastTheMark() {
@@ -98,9 +110,9 @@ struct CombatUnreachableTests {
         var inputs = Machine.inputs(
             distance: 300, casting: Machine.casting(magicka: 100, [Machine.flames])
         )
-        inputs.unreachableDistance = 599
+        inputs.unreachableDistance = 449
         #expect(inputs.castableSpell(settings: Machine.settings) == Machine.flames)
-        inputs.unreachableDistance = 600
+        inputs.unreachableDistance = 450
         #expect(inputs.castableSpell(settings: Machine.settings) == nil)
     }
 }

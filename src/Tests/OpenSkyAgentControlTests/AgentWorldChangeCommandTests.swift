@@ -71,6 +71,13 @@ struct AgentWorldChangeCommandTests {
         #expect(throws: (any Error).self) { try parse(["detectionevent", "-1"]) }
     }
 
+    @Test func aCombatStyleIsSetOrRemoved() throws {
+        #expect(try parse(["combatstyle", "1A2B", "3BE1B"])
+            == .world(.combatStyle(reference: "1A2B", style: "3BE1B")))
+        #expect(try parse(["combatstyle", "1A2B"])
+            == .world(.combatStyle(reference: "1A2B", style: nil)))
+    }
+
     @Test func anImpactPicksStraightDownByDefault() throws {
         #expect(try parse(["impact", "player", "1A2B"]) == .world(.impact(
             reference: "player", impacts: "1A2B", node: "", direction: SIMD3(0, 0, -1), length: 512

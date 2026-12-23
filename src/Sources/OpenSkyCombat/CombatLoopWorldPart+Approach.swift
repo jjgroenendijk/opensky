@@ -26,6 +26,10 @@ extension CombatLoopWorldPart {
         shared.world.movement.pathEnd(of: key, to: point)
     }
 
+    func combatStandsOnNavmesh(_ key: ReferenceKey) -> Bool {
+        shared.world.movement.standsOnNavmesh(key)
+    }
+
     func combatHoldPlace(of key: ReferenceKey) -> CombatHoldPlace? {
         guard var place = shared.world.movement.packageHoldPlace(of: key) else { return nil }
         if let half = shared.world.flatHalfSize(of: key) {

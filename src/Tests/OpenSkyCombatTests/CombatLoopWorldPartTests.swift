@@ -273,6 +273,7 @@ struct CombatLoopWorldPartTests {
         #expect(part.moveCombatActor(Self.foe, to: point, pace: nil, within: 50) == plain)
         #expect(part.combatPathEnd(of: Self.foe, to: point) == nil)
         #expect(part.combatPathPoint(of: Self.foe) == nil)
+        #expect(part.combatStandsOnNavmesh(Self.foe))
     }
 
     @Test func anActorWithoutValuesIsUnaggressive() {

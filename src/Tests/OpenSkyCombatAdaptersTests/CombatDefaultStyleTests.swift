@@ -8,6 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkySessionTesting
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -47,5 +48,15 @@ struct CombatDefaultStyleTests {
         #expect(reads.combatStyle(of: Self.foe)?.offensiveMultiplier == 0.25)
         let packaged = reads.combatStyle(of: Self.foe, packageStyle: FormID(0x50))
         #expect(packaged?.offensiveMultiplier == 0.75)
+        host.fakeWorldState.componentResult = ReferenceCombatStyle(
+            style: .plugin(name: "base.esm", objectID: 0x3D)
+        )
+        let own = reads.combatStyle(of: Self.foe, packageStyle: FormID(0x50))
+        #expect(own?.offensiveMultiplier == 0.25, "the actor's own style comes first")
+        host.fakeWorldState.componentResult = ReferenceCombatStyle(
+            style: .plugin(name: "gone.esp", objectID: 0x3D)
+        )
+        let missing = reads.combatStyle(of: Self.foe, packageStyle: FormID(0x50))
+        #expect(missing?.offensiveMultiplier == 0.75)
     }
 }

@@ -326,6 +326,7 @@ extension AgentActorReadoutAdapter {
                 "detection": owner.detection(by: actor.key),
                 "social": owner.socialState(of: actor.key),
                 "eyeTexture": owner.actors.eyeTexture(of: actor.key),
+                "combatStyle": owner.actors.combatStyle(of: actor.key),
                 "severed": owner.actors.severedState(of: actor.key),
                 "breath": breathState(of: actor.key),
                 "storedPose": owner.actors.storedPoseState(of: actor.key),

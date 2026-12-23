@@ -167,6 +167,7 @@ chunk cannot read into the next.
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |
 | `EQLK` | worn items scripts locked on with prevent removal | below |
+| `CMST` | combat styles set on placed actors | below |
 | `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
 | `QDNM` | display names quest aliases gave references | below |
@@ -225,6 +226,10 @@ that ends before this second list still loads. See
 `EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and
 one uint32 FormID per item that `EquipItem` locked on with `abPreventRemoval`. An actor with
 no lock writes no entry ([armour, equip rule](../../skyrim/formats/armor.md#equip-rule)).
+
+`CMST` is a uint32 entry count, then per actor: the key, the cell, and the key of the `CSTY` record
+set on that actor. An actor without a style of its own writes no entry. A style whose record is
+missing after the load has no effect ([combat style](../../skyrim/formats/combat-style.md#actors)).
 
 `APQL` is a uint32 entry count, then the key and cell of the player, a uint32 item count, and per
 apparatus record a uint32 FormID and the int32 quality `Apparatus.SetQuality` gave it. Without a

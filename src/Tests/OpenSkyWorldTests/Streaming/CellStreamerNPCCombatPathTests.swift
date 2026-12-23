@@ -22,6 +22,8 @@ struct CellStreamerNPCCombatPathTests {
         let end = try #require(streamer.actors.npcCombatPathEnd(of: Self.actor, to: goal))
         #expect(simd_distance(end, goal) < 1)
         #expect(streamer.actors.npcCombatPathEnd(of: .generated(999), to: goal) == nil)
+        #expect(streamer.actors.npcStandsOnNavmesh(Self.actor))
+        #expect(!streamer.actors.npcStandsOnNavmesh(.generated(999)))
     }
 
     /// The next cell is not loaded, so no combat path leads there or into it.

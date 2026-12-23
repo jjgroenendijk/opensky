@@ -145,6 +145,9 @@ nonisolated extension OpenSkySaveFormat {
     /// empty name (1 + 2 + 4).
     static let minimumDoorLinkEntrySize = 15
     static let minimumRandomDoorMemorySize = 11
+    /// Smallest `CMST` entry: the smallest key and cell (8) and a plugin key with an
+    /// empty name (1 + 2 + 4).
+    static let minimumCombatStyleEntrySize = 15
     /// Smallest `EQLK` entry: the smallest key and cell (8) and an item count (4).
     static let minimumRemovalLockEntrySize = 12
     /// Smallest `APQL` entry: the smallest key and cell (8) and an item count (4).

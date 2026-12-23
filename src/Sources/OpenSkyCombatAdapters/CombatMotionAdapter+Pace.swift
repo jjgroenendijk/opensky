@@ -36,6 +36,10 @@ extension CombatMotionAdapter {
         game.streamer.actors.npcCombatPathEnd(of: key, to: point)
     }
 
+    public func standsOnNavmesh(_ key: ReferenceKey) -> Bool {
+        game.streamer.actors.npcStandsOnNavmesh(key)
+    }
+
     /// The movement type's speeds with the actor's own adjustments, as its mover takes them.
     public func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
         guard key != .player else {

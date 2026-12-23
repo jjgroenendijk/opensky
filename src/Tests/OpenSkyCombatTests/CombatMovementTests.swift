@@ -86,7 +86,7 @@ struct CombatMovementTests {
         #expect(abs((point?.x ?? 0) - middle) < 0.01)
         #expect(steps.contains { $0.pace == .run })
         let marks = steps.compactMap(\.failedAdvanceDistance)
-        #expect(marks == [Fixture.reach + machine.advanceRadii(far).inner])
+        #expect(marks == [0.75 * Fixture.reach + machine.advanceRadii(far).inner])
         var arrived = far
         arrived.actorPosition = point ?? .zero
         Self.run(&machine, seconds: 0.1, inputs: arrived)
@@ -245,21 +245,27 @@ struct CombatMovementTests {
         #expect(CombatBehaviorSettings.standard.movement == nil)
     }
 
-    /// A quarter second, or a whole one to a target already marked unreachable.
-    @Test(arguments: [(false, Float(0.25)), (true, 1)])
-    func aFailedAdvanceWaitsBeforeItAsksANewPath(isMarked: Bool, wait: Float) {
+    /// A quarter second, or a whole one to a target already marked unreachable, and for a
+    /// fighter off the navmesh.
+    @Test(arguments: [(false, true, Float(0.25)), (true, true, 1), (false, false, 1)])
+    func aFailedAdvanceWaitsBeforeItAsksANewPath(
+        isMarked: Bool, standsOnNavmesh: Bool, wait: Float
+    ) {
         var machine = Self.styled()
+        func asks() -> Bool {
+            machine.asksAdvancePath(isMarked: isMarked, standsOnNavmesh: standsOnNavmesh)
+        }
         let inputs = Fixture.inputs(distance: 2000)
-        #expect(machine.asksAdvancePath(isMarked: isMarked))
+        #expect(asks())
         machine.noteAdvance(reached: false)
-        #expect(!machine.asksAdvancePath(isMarked: isMarked))
+        #expect(!asks())
         machine.noteAdvance(reached: true)
         #expect(
-            machine.asksAdvancePath(isMarked: isMarked), "a path that reached its goal clears it"
+            asks(), "a path that reached its goal clears it"
         )
         machine.noteAdvance(reached: false)
         var waited = 0
-        while !machine.asksAdvancePath(isMarked: isMarked), waited < 1000 {
+        while !asks(), waited < 1000 {
             _ = machine.step(seconds: Fixture.step, inputs: inputs)
             waited += 1
         }

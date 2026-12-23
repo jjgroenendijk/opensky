@@ -32,13 +32,14 @@ nonisolated extension CombatBehaviorMachine {
         return step
     }
 
-    /// Where the failed advance would have stood: the inner radius plus the weapon's reach.
+    /// Where the failed advance would have stood: the inner radius plus three quarters of the
+    /// weapon's reach.
     /// Nil while the advance has not failed.
     func failedAdvanceDistance(_ inputs: CombatBehaviorInputs) -> Float? {
         guard
             let movement = settings.movement, inputs.archery == nil,
             paths.advanceFailed(after: movement.advanceFailSeconds) else { return nil }
-        return inputs.reach + advanceRadii(inputs).inner
+        return CombatUnreachableMark.closeShare * inputs.reach + advanceRadii(inputs).inner
     }
 
     /// The approach asks again this often: sooner after its path failed.
@@ -166,8 +167,8 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     /// False for a short wait after the advance's path failed, so no new path is asked.
-    public func asksAdvancePath(isMarked: Bool) -> Bool {
-        paths.asksAdvancePath(isMarked: isMarked)
+    public func asksAdvancePath(isMarked: Bool, standsOnNavmesh: Bool = true) -> Bool {
+        paths.asksAdvancePath(retriesSoon: !isMarked && standsOnNavmesh)
     }
 
     /// The advance asked for no path in its wait, so a chase fails as with a refused one.
