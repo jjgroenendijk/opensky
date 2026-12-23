@@ -91,7 +91,11 @@ final class DialogueMenuController {
     /// A speaker with nothing to say still opens the menu. The condition trace
     /// beside the list says why, and the use key does not seem dead.
     func begin(with speaker: ReferenceKey) {
-        Opening(owner: self).begin(with: speaker)
+        Opening(owner: self).begin(with: speaker, topic: nil)
+    }
+
+    func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?) {
+        Opening(owner: self).begin(with: speaker, topic: topic)
     }
 
     func openFromCrosshair() {
@@ -210,17 +214,19 @@ extension DialogueMenuController {
     struct Opening {
         let owner: DialogueMenuController
 
-        func begin(with speaker: ReferenceKey) {
+        func begin(with speaker: ReferenceKey, topic: Package.GreetingTopic?) {
             let game = owner.game
             guard !owner.isOpen else { return }
-            if let goodbye = owner.dialogue.forcedGoodbye(for: speaker) {
+            let forced = topic.flatMap { owner.dialogue.forcedGreeting($0, speaker: speaker) }
+            if forced == nil, let goodbye = owner.dialogue.forcedGoodbye(for: speaker) {
                 game.storyWorld.say(goodbye, speaker: speaker)
                 return
             }
             // An actor still in dialogue mode goes on without a new greeting.
             let continues = owner.dialogue.dialogueMode.isTalking(speaker)
             guard let runtime = owner.dialogue.begin(with: speaker) else { return }
-            let resumes = !continues && owner.dialogue.resumesConversation(with: speaker)
+            let resumes = forced == nil && !continues && owner.dialogue
+                .resumesConversation(with: speaker)
             game.furniture.greet(speaker)
             game.magic.archetypeActions.breakConcealment(of: speaker)
             owner.model = DialogueMenuModel.build(
@@ -229,10 +235,12 @@ extension DialogueMenuController {
                 runtime: runtime,
                 strings: owner.dialogue.strings,
                 tags: owner.textTags(speaker: speaker),
-                greets: !continues && !resumes
+                greets: forced == nil && !continues && !resumes
             )
             owner.isOpen = true
-            if owner.model.state == .greeting, let info = owner.model.line?.info {
+            if let forced {
+                owner.speech.say(forced)
+            } else if owner.model.state == .greeting, let info = owner.model.line?.info {
                 game.dialogueWorld.run(owner.dialogue.recordGreeting(info, speaker: speaker))
                 owner.speech.speakCurrentRun()
             }

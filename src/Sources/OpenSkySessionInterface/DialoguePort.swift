@@ -7,7 +7,6 @@ public import OpenSkyGameData
 public protocol DialoguePort: AnyObject {
     associatedtype DialogueRuntime: DialogueRuntimePort
     func ambientLines(_ frame: AmbientSpeechFrame, seconds: Float) -> [AmbientLine]
-    func claimForceGreet(speaker: ReferenceKey, now: Double) -> Bool
     func detectionLines(_ frame: DetectionDialogueFrame) -> [DetectionLine]
     /// The line `speaker` says when it sees a friend die, recorded as said, or nil.
     func friendDeathLine(speaker: ReferenceKey) -> FormID?
@@ -39,6 +38,9 @@ public protocol DialoguePort: AnyObject {
     func advanceDialogueMode(now: Double)
     func finishResponse(speaker: ReferenceKey?) -> DialogueResponseEnd
     func forcedGoodbye(for speaker: ReferenceKey) -> FormID?
+    /// The response a force greet opens with, stored as the opening of the conversation, or
+    /// nil when none passes.
+    func forcedGreeting(_ topic: Package.GreetingTopic, speaker: ReferenceKey) -> FormID?
     func recordGreeting(_ info: FormID, speaker: ReferenceKey) -> [DialogueCommand]
     var selection: DialogueSelection { get }
 

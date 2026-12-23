@@ -23,6 +23,7 @@ import simd
 public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorWorld: any ActorWorldPort { get }
+    var audio: any AudioPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
     var dialogueMenu: any DialogueMenuPort { get }
@@ -64,8 +65,8 @@ extension AIPackageActsAdapter {
             pickUp(item, by: actor)
         case let .say(topic, target):
             say(topic, speaker: actor, to: target)
-        case .forceGreet:
-            greet(actor)
+        case let .forceGreet(topic):
+            speech.greet(actor, topic: topic)
         case let .talk(target):
             talk(to: target, from: actor)
         case let .threaten(intruder):
@@ -147,10 +148,6 @@ extension AIPackageActsAdapter {
         speech.say(topic, speaker: speaker, to: target)
     }
 
-    public func greet(_ actor: ReferenceKey) -> PackageActionResult {
-        speech.greet(actor)
-    }
-
     public func talk(to target: ReferenceKey, from actor: ReferenceKey) -> PackageActionResult {
         speech.talk(to: target, from: actor)
     }
@@ -188,18 +185,14 @@ extension AIPackageActsAdapter.Speech {
         return .lasts(seconds: seconds)
     }
 
-    /// The conversation opens with the actor's greeting. The package's own topic is not
-    /// forced: the greeting is picked as when the player talks to the actor. An actor waits
-    /// `fAIForceGreetingTimer` before it may force greet again.
-    func greet(_ actor: ReferenceKey) -> PackageActionResult {
-        guard game.dialogue.claimForceGreet(speaker: actor, now: game.storyWorld.sceneSeconds)
-        else { return .failed }
-        // The new speaker takes over a conversation the player is in.
-        if game.dialogueMenu.isOpen, game.dialogueMenu.speakerOrTarget != actor {
-            game.dialogueMenu.close()
-        }
-        game.dialogueMenu.begin(with: actor)
-        return game.dialogueMenu.isOpen ? .done : .failed
+    /// Asks for the conversation once the player is in none and the actor's present line
+    /// has ended. The asking is the success, also when the opening is refused
+    /// (docs/skyrim/ai/force-greet-procedure.md#the-step).
+    func greet(_ actor: ReferenceKey, topic: Package.GreetingTopic?) -> PackageActionResult {
+        guard !game.dialogueMenu.isOpen, !game.audio.isSpeaking(actor)
+        else { return .retry(afterSeconds: 0) }
+        game.dialogueMenu.forceGreet(from: actor, topic: topic)
+        return .done
     }
 
     /// DialogueActivate: with the player, the actor has walked up and opens the
@@ -209,8 +202,7 @@ extension AIPackageActsAdapter.Speech {
     func talk(to target: ReferenceKey, from actor: ReferenceKey) -> PackageActionResult {
         if target == .player {
             game.headTracking.setLookTarget(.player, for: actor, dialogue: true)
-            game.dialogueMenu.begin(with: actor)
-            return game.dialogueMenu.isOpen ? .done : .failed
+            return greet(actor, topic: nil)
         }
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == target && !$0.isDead }),

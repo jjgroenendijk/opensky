@@ -163,18 +163,48 @@ struct PackageProcedureKindTests {
         #expect(machine.state == .waiting)
     }
 
-    @Test func aGreeterWalksUpAndSpeaks() {
+    /// The greeter walks into its place round the player, stops there, and waits until the
+    /// player stands in the trigger place.
+    @Test func aGreeterWalksIntoItsPlaceAndWaitsForTheTrigger() {
+        let topic = Package.GreetingTopic.topic(FormID(0x40))
         var machine = Self.machine(.forceGreet) {
             $0.watched = .player
-            $0.radius = 0
+            $0.greetingTopic = topic
+            $0.approach = PackagePlace(
+                point: .zero, radius: 200,
+                reference: PackagePlaceReference(key: .player, kind: .other)
+            )
+        }
+        #expect(machine.start().isEmpty)
+        let outside = SIMD3<Float>(1000, 0, 0)
+        let far = PackageSenses(actor: .zero, watched: outside)
+        #expect(machine.handle(.sensed(far)) == [.move(to: outside)])
+        #expect(machine.handle(.sensed(far)).isEmpty)
+        #expect(machine.handle(.sensed(.init(actor: outside, watched: outside))) == [.stop])
+        #expect(machine.state == .waiting)
+        let inside = Self.place
+        #expect(machine.handle(.sensed(.init(actor: inside, watched: inside)))
+            == [.act(.forceGreet(topic: topic))])
+        // The conversation could not open, so the actor asks again.
+        _ = machine.handle(.acted(.retry(afterSeconds: 0)))
+        _ = machine.handle(.tick(0.1))
+        #expect(machine.handle(.sensed(.init(actor: inside, watched: inside)))
+            == [.act(.forceGreet(topic: topic))])
+        _ = machine.handle(.acted(.done))
+        #expect(machine.state == .complete)
+    }
+
+    /// A blocked walk does not fail a force greet.
+    @Test func aBlockedGreeterWalksAgain() {
+        var machine = Self.machine(.forceGreet) {
+            $0.watched = .player
+            $0.approach = PackagePlace(point: Self.place, radius: 50)
         }
         _ = machine.start()
-        let player = SIMD3<Float>(1000, 0, 0)
-        #expect(machine
-            .handle(.sensed(.init(actor: .zero, watched: player))) == [.move(to: player)])
-        let near = SIMD3<Float>(100, 0, 0)
-        #expect(machine.handle(.sensed(.init(actor: .zero, watched: near)))
-            == [.act(.forceGreet(topic: nil))])
+        let senses = PackageSenses(actor: .zero, watched: .zero)
+        #expect(machine.handle(.sensed(senses)) == [.move(to: Self.place)])
+        #expect(machine.handle(.movementFailed).isEmpty)
+        #expect(machine.handle(.tick(0.1)) == [.move(to: Self.place)])
     }
 
     /// With the player as target, DialogueActivate walks up before it talks.

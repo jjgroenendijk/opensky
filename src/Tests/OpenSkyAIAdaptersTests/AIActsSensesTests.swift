@@ -67,23 +67,28 @@ struct AIActsSensesTests {
         #expect(host.fakeStoryWorld.requestConversationCalls.isEmpty)
     }
 
-    @Test func aForcedGreetingOpensTheDialogueMenu() {
-        host.fakeDialogue.claimForceGreetResult = true
-        host.fakeDialogueMenu.isOpen = true
-        #expect(adapter.worlds.packageAction(.forceGreet(topic: nil), actor: Self.actor) == .done)
-        #expect(host.fakeDialogueMenu.beginCalls == [Self.actor])
-        host.fakeDialogue.claimForceGreetResult = false
-        #expect(adapter.worlds.packageAction(.forceGreet(topic: nil), actor: Self.actor) == .failed)
+    /// A force greet opens with the topic of its package. It succeeds as it asks for the
+    /// menu, though this menu does not open.
+    @Test func aForcedGreetingAsksForItsTopic() {
+        let topic = Package.GreetingTopic.topic(FormID(0x40))
+        #expect(adapter.worlds
+            .packageAction(.forceGreet(topic: topic), actor: Self.actor) == .done)
+        #expect(host.fakeDialogueMenu.forceGreetCalls.map(\.speaker) == [Self.actor])
+        #expect(host.fakeDialogueMenu.forceGreetCalls.map(\.topic) == [topic])
     }
 
-    /// A force-greet takes over the conversation of another speaker, and keeps its own.
-    @Test(arguments: [false, true])
-    func aForcedGreetingTakesOverAnotherConversation(ownConversation: Bool) {
-        host.fakeDialogue.claimForceGreetResult = true
+    /// The actor waits while the player is in a conversation, and until its own line ended.
+    @Test func aForcedGreetingWaitsForTheOpenConversationAndTheActorsLine() {
         host.fakeDialogueMenu.isOpen = true
-        host.fakeDialogueMenu.speakerOrTarget = ownConversation ? Self.actor : Self.other
-        _ = adapter.worlds.packageAction(.forceGreet(topic: nil), actor: Self.actor)
-        #expect(host.fakeDialogueMenu.closeCallCount == (ownConversation ? 0 : 1))
+        let greet = PackageAction.forceGreet(topic: nil)
+        #expect(adapter.worlds
+            .packageAction(greet, actor: Self.actor) == .retry(afterSeconds: 0))
+        host.fakeDialogueMenu.isOpen = false
+        host.fakeAudio.isSpeakingResult = true
+        #expect(adapter.worlds
+            .packageAction(greet, actor: Self.actor) == .retry(afterSeconds: 0))
+        #expect(host.fakeDialogueMenu.forceGreetCalls.isEmpty)
+        #expect(host.fakeDialogueMenu.closeCallCount == 0)
     }
 
     @Test func withoutScriptsScriptedActsFail() {

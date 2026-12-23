@@ -7,6 +7,7 @@ import OpenSkyConditions
 import OpenSkyDialogueFixtures
 import OpenSkyDialogueInterface
 import OpenSkyFeaturesTesting
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyQuestsInterface
@@ -64,6 +65,22 @@ struct DialogueCoordinatorTests {
         #expect(coordinator.selection.rejected.contains {
             $0.topic.rawValue == DialogueRuntimeFixture.gatedTopic
         })
+    }
+
+    /// A force greet opens with its own topic and stores it as the opening. A topic with no
+    /// response that passes gives nothing, so the speaker greets as usual.
+    @Test func aForceGreetOpensWithItsTopic() throws {
+        let coordinator = try coordinator(world: world())
+        let info = coordinator.forcedGreeting(
+            .topic(FormID(DialogueRuntimeFixture.ordinaryTopic)), speaker: speaker
+        )
+        #expect(info != nil)
+        #expect(coordinator.greetingMemory.openings[speaker]?.info == info)
+        #expect(coordinator.forcedGreeting(
+            .topic(FormID(DialogueRuntimeFixture.gatedTopic)), speaker: speaker
+        ) == nil)
+        #expect(coordinator.forcedGreeting(.subtype("HELO"), speaker: speaker)?.rawValue
+            == DialogueRuntimeFixture.greetingInfo)
     }
 
     /// Talking again within the 5 s greeting timer goes on without a greeting; later it
