@@ -34,6 +34,8 @@ nonisolated public struct SceneActorStatus: OptionSet, Equatable, Sendable {
     public static let changingSeat = SceneActorStatus(rawValue: 0x80)
     /// Disabled or deleted. Its actions are done at their start.
     public static let disabled = SceneActorStatus(rawValue: 0x100)
+    /// The alias holds a reference that is no actor, so it runs no package.
+    public static let notAnActor = SceneActorStatus(rawValue: 0x200)
 }
 
 @MainActor

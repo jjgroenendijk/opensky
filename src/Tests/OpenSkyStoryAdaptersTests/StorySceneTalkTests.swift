@@ -44,6 +44,25 @@ struct StorySceneTalkTests {
         #expect(host.fakePackages.clearOverrideCalls.map(\.actor) == [Self.speaker])
     }
 
+    @Test func aPlacedThingIsNoActor() throws {
+        let entry = try Self.actorEntry()
+        adapter.state.persistentReferences = RuntimeReferenceIndex(entries: [entry])
+        #expect(!adapter.sceneActorStatus(Self.speaker).contains(.notAnActor))
+        var fields = Data()
+        fields.appendUInt32(0x30)
+        let thing = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+            "REFR", formID: 0x20,
+            data: ESMFixture.field("NAME", fields) + ESMFixture.field("DATA", Data(count: 24))
+        )))
+        adapter.state.persistentReferences = RuntimeReferenceIndex(entries: [
+            RuntimeReferenceEntry(
+                key: Self.speaker, formID: FormID(0x20), isPersistent: true,
+                record: .reference(thing)
+            )
+        ])
+        #expect(adapter.sceneActorStatus(Self.speaker).contains(.notAnActor))
+    }
+
     @Test func theActorStatusReadsDeathAndConversation() {
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
         host.fakeDialogue.conversationSpeaker = Self.speaker
