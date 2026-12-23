@@ -29,8 +29,6 @@ nonisolated struct PackageHold: Equatable, Sendable {
 }
 
 nonisolated public struct ActorPackageRuntime {
-    static let maximumReevaluationGameMinutes: Float = 15
-
     var onSelectionChanged: ((PackageActorReadout) -> Void)?
 
     let store: PackageStore
@@ -183,7 +181,7 @@ nonisolated public struct ActorPackageRuntime {
     }
 
     /// The quest whose alias holds the actor's package, if one does.
-    func holdingQuest(for actor: ReferenceKey) -> FormID? {
+    public func holdingQuest(for actor: ReferenceKey) -> FormID? {
         hold(for: actor)?.aliasQuest
     }
 
@@ -246,21 +244,11 @@ nonisolated public struct ActorPackageRuntime {
             }
         }
         state.lastEvaluationGameSeconds = clock.totalGameSeconds
-        state.nextEvaluationGameSeconds = nextEvaluation(after: clock, stack: state.allPackages)
         state.secondsUntilPick = Self.loadedPickSeconds
         actors[actor] = state
         if previous != state.current?.package.formID {
             onSelectionChanged?(state.readout(actor: actor))
         }
-    }
-
-    private func nextEvaluation(after clock: GameClock, stack: [FormID]) -> Double {
-        let interval = Self.maximumReevaluationGameMinutes
-        let boundary = stack.compactMap { id in
-            attempt { try store.resolve(id).package.schedule.minutesUntilBoundary(after: clock) }
-        }.compactMap(\.self).min()
-        let minutes = min(interval, boundary ?? interval)
-        return clock.totalGameSeconds + Double(minutes * 60)
     }
 
     struct ActorState {
@@ -271,7 +259,6 @@ nonisolated public struct ActorPackageRuntime {
         var situation: PackageSituation?
         var scriptPackage: ScriptPackageSlot?
         var lastEvaluationGameSeconds: Double?
-        var nextEvaluationGameSeconds: Double?
         var secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         var isSuspended = false
         var override: PackageOverride?
@@ -290,13 +277,16 @@ nonisolated public struct ActorPackageRuntime {
             oncePerDayDays[package.formID] = clock.dayNumber
         }
 
+        /// Another whole game hour, either way, or 15 real seconds make the actor pick again
+        /// (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
         func needsEvaluation(at clock: GameClock) -> Bool {
-            guard
-                let last = lastEvaluationGameSeconds,
-                let next = nextEvaluationGameSeconds
-            else { return true }
-            return clock.totalGameSeconds < last || clock.totalGameSeconds >= next
+            guard let last = lastEvaluationGameSeconds else { return true }
+            return Self.wholeHour(last) != Self.wholeHour(clock.totalGameSeconds)
                 || secondsUntilPick <= 0
+        }
+
+        private static func wholeHour(_ seconds: Double) -> Double {
+            (seconds / GameClock.secondsPerHour).rounded(.down)
         }
 
         func readout(actor: ReferenceKey) -> PackageActorReadout {

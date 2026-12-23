@@ -38,9 +38,8 @@ picking. A missing template or a loop in the chain is an error.
 
 ## When to pick again
 
-OpenSky picks a loaded actor 15 real seconds after its last pick, at the exact start or end of a
-daily schedule, and when the clock moves back. An actor away from the player picks every 15 game
-minutes. A callback fires only when the picked package changes.
+OpenSky picks a loaded actor 15 real seconds after its last pick, and at the first update in another
+whole game hour, forwards or back. A callback fires only when the picked package changes.
 
 A loaded actor is always at the High [process level](ai-process-levels.md#in-opensky), so a package
 with offers services and continue if the player is near goes on while its actor is loaded. When the
