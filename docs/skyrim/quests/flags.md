@@ -73,8 +73,8 @@ or when an alias fill fails, because the quest never ran. The steps are on [stop
 quest](start-and-stop.md#stopping-a-quest).
 
 A script that sets a shut-down stage with `SetStage` only runs the log entries of that stage. The
-quest goes on until a script calls `Stop()`. This is not yet confirmed in the running game. At that
-stop the stage is already done, so it is skipped, and the other shut-down stages still run.
+quest goes on until a script calls `Stop()`. At that stop the
+stage is already done, so it is skipped, and the other shut-down stages still run.
 
 The instance data is the text a quest keeps for one run: the copies of its text globals
 ([text replacement](../ui/journal.md#text-replacement)) and the objects its aliases stored for
