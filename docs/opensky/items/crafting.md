@@ -45,10 +45,10 @@ A craft removes every component and adds the created object at its `NAM1` count 
 absent). Both happen in one inventory write, so a failed step writes nothing. A recipe that is
 not eligible is refused before anything changes.
 
-A component the player holds both stolen and owned copies of is taken from the stolen copies
-first. So the stolen mark leaves with the parts, and the made item is the player's own. The
-game's order is not documented; this is a choice that keeps the player's own copies. The same
-rule applies to tempering parts and alchemy ingredients.
+Plain copies of a component go first. A copy with extra data, such as a stolen mark or a temper,
+goes only when no plain copy is left. A worn copy goes last of all, and OpenSky takes the best copy
+as the worn one. The made item is clean, also when a stolen part was used. The same rule applies to
+tempering parts and alchemy ingredients.
 
 ## Tempering
 

@@ -134,21 +134,46 @@ struct ItemOwnerRulesTests {
         #expect(harness.inventory.copies(of: Fixture.lockpick, in: .player) == [.plain])
     }
 
-    /// A craft uses the stolen sword, although it is the better one. A plain move takes the
-    /// honest one.
-    @Test func aCraftUsesStolenCopiesFirst() throws {
-        for (usingUp, left) in [(true, Int32(0)), (false, 1)] {
+    /// Three clean and two stolen parts: a recipe takes the clean ones, then a stolen one.
+    @Test func aRecipeUsesUpPlainCopiesFirst() throws {
+        for (used, stolenLeft) in [(Int32(3), Int32(2)), (4, 1), (5, 0)] {
             let harness = try Self.harness()
             try harness.inventory.add(
-                Fixture.sword, count: 2, to: .player, copies: [Self.owned(level: 2), .plain]
+                Fixture.lockpick, count: 5, to: .player,
+                copies: [Self.owned(), .plain, .plain, Self.owned(), .plain]
             )
             try harness.inventory.apply(
-                removing: [InventoryStack(item: Fixture.sword, count: 1)], adding: [],
-                on: .player, usingUp: usingUp
+                removing: [InventoryStack(item: Fixture.lockpick, count: used)],
+                adding: [InventoryStack(item: Fixture.sword, count: 1)],
+                on: .player, usingUp: true
             )
-            #expect(harness.stolen(Fixture.sword) == left)
-            #expect(harness.inventory.count(of: Fixture.sword, in: .player) == 1)
+            #expect(harness.stolen(Fixture.lockpick) == stolenLeft)
+            #expect(harness.inventory.count(of: Fixture.lockpick, in: .player) == 5 - used)
+            #expect(harness.stolen(Fixture.sword) == 0, "the made item is clean")
         }
+    }
+
+    /// The best copy is the worn one. It goes only when no other copy is left.
+    @Test(arguments: [false, true])
+    func aRecipeSkipsAWornCopyWhileOthersAreLeft(paired: Bool) throws {
+        let harness = try Self.harness()
+        try harness.inventory.add(
+            Fixture.sword, count: 3, to: .player, copies: [.plain, Self.owned(), .plain]
+        )
+        harness.inventory.setEquipped(
+            [Fixture.sword],
+            leftHand: paired ? LeftHandHold(item: Fixture.sword, paired: true) : nil,
+            on: .player
+        )
+        let one = [InventoryStack(item: Fixture.sword, count: 1)]
+        let worn = harness.inventory.copies(of: Fixture.sword, in: .player)
+            .prefix(paired ? 2 : 1).map(\.unchosen)
+        for _ in 0 ..< (paired ? 1 : 2) {
+            try harness.inventory.apply(removing: one, adding: [], on: .player, usingUp: true)
+        }
+        #expect(harness.inventory.copies(of: Fixture.sword, in: .player) == worn)
+        try harness.inventory.apply(removing: one, adding: [], on: .player, usingUp: true)
+        #expect(harness.inventory.count(of: Fixture.sword, in: .player) == Int32(worn.count - 1))
     }
 
     @Test func anArrestSeizesTheOwnedCopies() throws {
