@@ -215,19 +215,18 @@ god mode is on.
 | Answer | Player action |
 | --- | --- |
 | 0 | none |
-| 1, 2, 3 | swings a melee weapon, casts a projectile spell, shoots a bow |
+| 1, 2, 3 | swings a melee weapon, casts a spell not on himself, shoots a bow, crossbow, or staff |
 | 4, 5, 6 | grabs an object, jumps, knocks over an object |
 | 7, 8, 9 | stands on furniture, aims at the actor, destroys an object |
-| 10, 11 | locked object, pickpockets |
+| 10, 11 | looks at a locked object of another owner, looks at an NPC while sneaking |
 | 12, 13 | casts a self spell, shouts |
 | 14 | bumped into the actor |
 
 - The value is set only for the moment in which the NPC picks its reaction idle. Then it goes back
   to 0.
-- Only 1, 2, and 3 pick an idle. The NPC must be within 400 units, notice the player, and not be in
-  combat.
-- The other actions can only start a comment line, for up to 10 of the nearest actors within 350
-  units.
+- Only 1, 2, and 3 pick an idle. One NPC plays it: the one that [comments on the
+  act](../dialogue/player-comments.md#which-npc-reacts), so it is closer than 350 units.
+- Nothing was found that records a jump, so 5 is never seen.
 - 14 is set on a bump and cleared when the reaction starts.
 - An actor below the High level answers 0.
 

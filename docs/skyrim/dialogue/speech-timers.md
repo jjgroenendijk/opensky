@@ -15,8 +15,8 @@ describes the first three.
 | --- | --- | --- |
 | `fGameplayVoiceFilePadding` | 0.5 s | "seconds of silence that Skyrim inserts between consecutive voice lines": added to every line's length, with or without a voice file. The wiki lists 0.25, the program default; `Skyrim.esm` sets 0.5 |
 | `fAIForceGreetingTimer` | 3 s | The gap between two pursuit lines of one actor ([below](#pursuit-lines)). The wiki says "Time until an NPC can initialize a force greeting again", but a package's [force greet](../ai/force-greet-procedure.md) does not read it |
-| `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`). A conversation that closes with a goodbye, and a walk-away line, set it too |
-| `fAIExclusiveGreetingTimer` | 2.5 s | After any hello, no other NPC greets for this long |
+| `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`). A conversation that closes with a goodbye, a walk-away line, and a [comment on the player](player-comments.md) set it too |
+| `fAIExclusiveGreetingTimer` | 2.5 s | After any hello or [comment on the player](player-comments.md), no other NPC greets for this long |
 | `fAIMinGreetingDistance` | 150 | A hello needs the player this close. Not in `Skyrim.esm`; the wiki value |
 | `fCombatDialogueAttackMinElapsedTime`, `...Max...` | 5 s, 10 s | After an attack or hit line, the speaker's next one of that kind waits a seeded time in this window |
 | `fCombatDialogueTauntMinElapsedTime`, `...Max...` | 10 s, 30 s | The same window for taunts (`TAUT`) |
@@ -25,8 +25,8 @@ describes the first three.
 | `fCombatSpeakHitThreshold` | 0.01 | A blow or arrow speaks a hit line only when its damage is at least this share of the target's maximum health. A spell hit carries no damage, so it always may |
 | `fCombatSpeakTauntChance` | 0.01 | Read as a chance per 1/60 s, so a fighter taunts about once every 1.7 s of open window. Not in `Skyrim.esm`; the wiki value |
 | `fIdleChatterCommentTimer`, `...Max` | 10 s, 20 s | After one NPC near the player says an idle line (`IDLE`), every NPC waits a seeded time in this window |
-| `fCommentOnPlayerActionsTimer` | 20 s | After a comment on the player, no NPC comments on the same kind of act for this long |
-| `fCommentOnPlayerKnockingThings` | 40 s | The same, for the player pushing a loose object (`KNOO`) |
+| `fCommentOnPlayerActionsTimer` | 20 s | After a [comment on the player](player-comments.md#the-wait), no NPC comments on any act for this long |
+| `fCommentOnPlayerKnockingThings` | 40 s | No effect: the game never uses the value |
 | `fBumpReactionSmallWaitTimer` | 3 s | One speaker's next bump line (`ACAC`); the bump rule is in [bump reactions](../combat/bump-reactions.md) |
 | `fSpeechDelay` | 0.1 s | A line said outside a conversation starts this long after it is chosen |
 | `fSubtitleSpeechDelay` | 8 s (1.5 s program default) | The length of a line said by a reference that is not an actor and whose response has no voice path; also the fallback when speech fails. No code reads `fDialogSpeechDelaySeconds` |
