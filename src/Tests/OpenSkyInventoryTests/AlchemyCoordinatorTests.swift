@@ -283,6 +283,66 @@ struct AlchemyCoordinatorTests {
     }
 }
 
+extension AlchemyCoordinatorTests {
+    /// The potion is there when the skill use is given, and the ingredients go after it.
+    @Test func aBrewGivesThePotionBeforeItTakesTheIngredients() throws {
+        let harness = try Self.harness()
+        try Self.carry([Fixture.wheat, Fixture.flower], harness)
+        let lab = harness.coordinator.alchemyLab
+        lab.toggleAlchemyIngredient(Fixture.wheat)
+        lab.toggleAlchemyIngredient(Fixture.flower)
+        var seen: [Int32] = []
+        harness.skills.onUse = {
+            let potions = lab.createdPotions.potions.map {
+                harness.inventory.count(of: $0.id, in: .player)
+            }
+            seen = potions + [
+                harness.inventory.count(of: Fixture.wheat, in: .player),
+                harness.store.miscStats.value("Potions Mixed")
+            ]
+            #expect(!lab.ingredientKnowledge.knows(0, of: Fixture.flower))
+        }
+        lab.brewChosenIngredients()
+        #expect(seen == [1, 1, 0], "one potion, the wheat still carried, no potion counted yet")
+        #expect(harness.inventory.count(of: Fixture.wheat, in: .player) == 0)
+        #expect(harness.store.miscStats.value("Potions Mixed") == 1)
+        #expect(lab.ingredientKnowledge.knows(0, of: Fixture.flower))
+    }
+
+    @Test(arguments: [(Float(2.5), Int32(3)), (1.4, 1), (0.4, 0), (-1, 0)])
+    func theNumberOfPotionsRoundsHalvesUp(factor: Float, made: Int32) throws {
+        let harness = try Self.harness()
+        try Self.carry([Fixture.wheat, Fixture.flower], harness)
+        harness.world.perkFactors[.modPotionsCreated] = factor
+        let lab = harness.coordinator.alchemyLab
+        lab.toggleAlchemyIngredient(Fixture.wheat)
+        lab.toggleAlchemyIngredient(Fixture.flower)
+        guard case let .brewed(count, _, _, _) = lab.brewChosenIngredients() else {
+            Issue.record("no brew")
+            return
+        }
+        #expect(count == made)
+        let potion = try #require(lab.createdPotions.potions.first)
+        #expect(harness.inventory.count(of: potion.id, in: .player) == made)
+    }
+
+    @Test func aBrewWithoutOneOfItsIngredientsGivesNothing() throws {
+        let harness = try Self.harness()
+        try Self.carry([Fixture.wheat, Fixture.flower], harness)
+        let lab = harness.coordinator.alchemyLab
+        lab.toggleAlchemyIngredient(Fixture.wheat)
+        lab.toggleAlchemyIngredient(Fixture.flower)
+        try harness.inventory.remove(Fixture.flower, count: 1, from: .player)
+        guard case .brewFailed = lab.brewChosenIngredients() else {
+            Issue.record("a brew without an ingredient went on")
+            return
+        }
+        #expect(harness.inventory.count(of: Fixture.wheat, in: .player) == 1)
+        #expect(lab.createdPotions.potions.isEmpty)
+        #expect(harness.skills.uses.isEmpty)
+    }
+}
+
 @MainActor
 struct InventoryWorldDefaultsTests {
     /// A world that keeps no actors knows no follower, no dead actor, and no fight.

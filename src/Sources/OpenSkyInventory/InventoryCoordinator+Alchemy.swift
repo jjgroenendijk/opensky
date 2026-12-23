@@ -141,6 +141,24 @@ extension InventoryCoordinator.AlchemyLab {
             reportAlchemySkillUse(coordinator.alchemySettings.failedSkillUse)
             return noteAlchemy(.failed(coordinator.alchemyTexts.failed))
         }
+        do {
+            return try noteAlchemy(make(brew, named: strongest, from: chosen, runtime))
+        } catch {
+            return noteAlchemy(.brewFailed(reason: String(describing: error)))
+        }
+    }
+
+    /// The steps of a successful brew in the game's order
+    /// (docs/skyrim/items/alchemy.md#the-order-of-a-brew).
+    private func make(
+        _ brew: AlchemyBrew, named strongest: AlchemyBrewedEffect, from chosen: [FormID],
+        _ runtime: WorldItemRuntime
+    ) throws -> AlchemyActionOutcome {
+        let consumed = chosen.map { InventoryStack(item: $0, count: 1) }
+        // An ingredient that is gone stops the brew before the potion is given.
+        _ = try consumed.reduce(runtime.inventory.inventory(of: runtime.player)) {
+            try $0.removing($1.item, count: $1.count, owner: runtime.player.key)
+        }
         let (state, potion) = createdPotions.adding(
             name: coordinator.alchemyTexts.name(
                 isPoison: brew.isPoison, effect: effectName(strongest.result.effect)
@@ -150,26 +168,22 @@ extension InventoryCoordinator.AlchemyLab {
             effects: brew.createdEffects
         )
         let count = potionsCreated(of: potion)
-        do {
-            runtime.inventory.baselines.items.registerCreated(potion.ingestible)
-            try runtime.inventory.apply(
-                removing: consumed,
-                adding: [InventoryStack(item: potion.id, count: count)],
-                on: runtime.player,
-                usingUp: true
-            )
-        } catch {
-            return noteAlchemy(.brewFailed(reason: String(describing: error)))
+        let discovered = newEffectNames(brew.learned)
+        runtime.inventory.baselines.items.registerCreated(potion.ingestible)
+        if count > 0 {
+            try runtime.inventory.add(potion.id, count: count, to: runtime.player)
         }
         runtime.store.set(state, for: .player)
-        runtime.store.incrementMiscStat(CraftingStats.brewStat(isPoison: brew.isPoison))
-        let discovered = newEffectNames(brew.learned)
-        learn(brew.learned)
         reportAlchemySkillUse(brew.skillUse)
+        runtime.store.incrementMiscStat(CraftingStats.brewStat(isPoison: brew.isPoison))
+        try runtime.inventory.apply(
+            removing: consumed, adding: [], on: runtime.player, usingUp: true
+        )
+        learn(brew.learned)
         keepCarried(chosen)
-        return noteAlchemy(.brewed(
+        return .brewed(
             count: count, item: potion.name, value: potion.value, discovered: discovered
-        ))
+        )
     }
 
     // MARK: - Learning
@@ -292,7 +306,7 @@ extension InventoryCoordinator.AlchemyLab {
         }
     }
 
-    /// Mod Potions Created, with the made potion bound as the item.
+    /// Mod Potions Created, with the made potion bound as the item. Halves round up.
     private func potionsCreated(of potion: CreatedPotion) -> Int32 {
         let subject = coordinator.runtime?.inventory.baselines.items.conditionSubject(of: potion.id)
         let value = coordinator.world.perkModified(
@@ -302,7 +316,7 @@ extension InventoryCoordinator.AlchemyLab {
             subjects: PerkEvaluationSubjects(owner: .player).binding(.item, to: subject),
             seams: ConditionContext()
         )
-        return value.isFinite ? Int32(clamping: Int(max(1, value.rounded(.down)))) : 1
+        return value.isFinite ? Int32(clamping: Int(max(0, (value + 0.5).rounded(.down)))) : 1
     }
 
     /// The MGEF's display name in the load order's language.

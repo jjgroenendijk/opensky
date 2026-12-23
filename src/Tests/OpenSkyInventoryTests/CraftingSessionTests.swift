@@ -50,9 +50,11 @@ struct CraftingSessionTests {
 
     final class FakeSkills: SkillUseReporting {
         var uses: [SkillUseEvent] = []
+        var onUse: () -> Void = {}
 
         func reportSkillUse(_ use: SkillUseEvent) -> Float {
             uses.append(use)
+            onUse()
             return use.amount
         }
     }
