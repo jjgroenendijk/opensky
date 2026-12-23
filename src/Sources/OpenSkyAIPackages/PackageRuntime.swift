@@ -366,20 +366,27 @@ nonisolated extension ActorPackageRuntime {
             guard
                 let package = attempt({ try store.resolve(id) }),
                 package.package.schedule.matches(clock) else { continue }
-            var evaluator = ConditionEvaluator(context: context)
-            evaluator.context.functions = conditionFunctions
-            evaluator.context.formIDTranslation = store.translation(of: id)
-            var outcome = evaluator.evaluate(package.package.conditions)
-            if outcome.isTrue, let template = package.conditionTemplate {
-                evaluator.context.formIDTranslation = store.translation(of: template.formID)
-                outcome = evaluator.evaluate(template.conditions)
-            }
-            evaluator.context.formIDTranslation = context.formIDTranslation
-            context = evaluator.context
-            if outcome.isTrue {
+            if passesConditions(package, context: &context) {
                 return package
             }
         }
         return nil
+    }
+
+    /// The package's own conditions, and those of its template where they count.
+    func passesConditions(
+        _ package: ResolvedPackage, context: inout ConditionContext
+    ) -> Bool {
+        var evaluator = ConditionEvaluator(context: context)
+        evaluator.context.functions = conditionFunctions
+        evaluator.context.formIDTranslation = store.translation(of: package.package.formID)
+        var outcome = evaluator.evaluate(package.package.conditions)
+        if outcome.isTrue, let template = package.conditionTemplate {
+            evaluator.context.formIDTranslation = store.translation(of: template.formID)
+            outcome = evaluator.evaluate(template.conditions)
+        }
+        evaluator.context.formIDTranslation = context.formIDTranslation
+        context = evaluator.context
+        return outcome.isTrue
     }
 }

@@ -36,11 +36,11 @@ public protocol MapTravelHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
     var loadingWorld: any LoadingScreenWorldPort { get }
     var magic: any MagicPort { get }
+    var packages: any PackagePort { get }
     var renderer: (any RendererPort)? { get }
     var saveGames: any SaveGameWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
-    var menuRecords: (any MenuRecordsPort)? { get }
 }
 
 /// Part of `MapWorldAdapter`, over its own narrow host.
@@ -79,7 +79,7 @@ extension MapTravelAdapter {
         guard
             let renderer = game.renderer, let gameSession = game.gameSession else { return false }
         let from = gameSession.walkController.feetPosition
-        let walk = game.menuRecords?
+        let walk = mapRecords.game.menuRecords?
             .movementConfiguration.travelSpeed.value ?? PlayerMovementConfiguration
             .fallbackTravelSpeed
         let seconds = FastTravelRule.gameSeconds(
@@ -90,6 +90,8 @@ extension MapTravelAdapter {
         gameSession.gameTime.skipTime(
             to: GameClock(totalGameSeconds: gameSession.gameClock.totalGameSeconds + seconds)
         )
+        let timescale = Double(max(gameSession.currentTimescale, 1))
+        game.packages.passTravel(seconds: Float(seconds / timescale))
         // The game shows a loading screen for every fast travel.
         game.loadingWorld.coverMove(to: marker.position)
         let arrival = mapRecords.mapWorldspace?.clampedToFixedArea(marker.position)

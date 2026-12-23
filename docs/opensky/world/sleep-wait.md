@@ -24,8 +24,9 @@ moves the movie's slider with the movie's own `modifySliderValue`. Cancel during
 menu early. `StartCombat` against the player calls `stopRest()`, and the next step that is due closes
 the menu.
 
-Each step moves the clock, ages the [weather](../sky/weather.md), and ages the player's active effects.
-At the end one script step runs with the new clock, for `OnUpdateGameTime` and `WaitGameTime`, and
-each actor moves to its package place once.
+Each step moves the clock, updates the
+[other actors](../actors/unloaded-actors.md#time-skips), ages the [weather](../sky/weather.md), and
+ages the player's active effects. At the end one script step runs with the new clock, for
+`OnUpdateGameTime` and `WaitGameTime`, and the actors go back to their loaded movement.
 
 Without the movie, OpenSky draws a text panel: A and D change the hours, and Enter waits.

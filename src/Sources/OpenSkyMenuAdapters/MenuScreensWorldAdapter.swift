@@ -183,6 +183,7 @@ extension MenuScreensWorldAdapter {
             let game = owner.game
             guard let gameSession = game.gameSession else { return }
             game.saveGames.autosave(sleeping ? .rest : .wait)
+            owner.hosts.packages.beginRest()
             guard sleeping else { return }
             let start = gameSession.gameClock
             let end = GameClock(
@@ -193,7 +194,7 @@ extension MenuScreensWorldAdapter {
             )
         }
 
-        /// The clock, the weather, then the player's effects and regeneration.
+        /// The clock, the other actors, the weather, then the player's effects and regeneration.
         func passStep() {
             let game = owner.game
             guard let gameSession = game.gameSession else { return }
@@ -201,6 +202,7 @@ extension MenuScreensWorldAdapter {
             gameSession.gameTime.passTime(to: GameClock(
                 totalGameSeconds: gameSession.gameClock.totalGameSeconds + step
             ))
+            owner.hosts.packages.passRestStep(gameSeconds: step)
             gameSession.updateWeather(deltaTime: 0)
             // Effect durations are real seconds: game seconds over the timescale.
             let timescale = Double(max(gameSession.currentTimescale, 1))
@@ -223,9 +225,7 @@ extension MenuScreensWorldAdapter {
                 game.scripts.reportSleepStop(interrupted: interrupted)
             }
             game.scripts.advanceRestStep()
-            // Each actor walked its path for the skipped hours
-            // (docs/skyrim/actors/unloaded-actors.md).
-            hosts.packages.placeActorsAtPackagePlaces()
+            hosts.packages.endRest()
         }
     }
 }

@@ -192,7 +192,11 @@ struct MenuWorldScreensTests {
             "Hours Slept", "Hours Waiting"
         ])
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.amount) == [3, 2])
-        #expect(host.fakePackages.placeActorsAtPackagePlacesCallCount == 2)
+        #expect(host.fakePackages.beginRestCallCount == 2)
+        #expect(host.fakePackages.passRestStepCalls == Array(
+            repeating: RestTimeSteps.stepSeconds, count: 5 * RestTimeSteps.perHour
+        ))
+        #expect(host.fakePackages.endRestCallCount == 2)
     }
 
     /// Script updates wait for the end; only a sleep fades and reports itself.

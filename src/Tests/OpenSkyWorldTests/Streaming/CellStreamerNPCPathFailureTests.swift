@@ -60,7 +60,7 @@ struct CellStreamerNPCPathFailureTests {
     /// Three failures off the navmesh, which plan a move.
     private static func planMove(_ streamer: CellStreamer) throws -> PathFallbackMove {
         for _ in 0 ..< 3 {
-            fail(streamer, feet: SIMD3(-20, 30, 0))
+            fail(streamer, feet: SIMD3(220, 30, 0), goal: SIMD3(30, 30, 0))
         }
         return try #require(move(of: streamer))
     }
@@ -157,7 +157,7 @@ struct CellStreamerNPCPathFailureTests {
             )
         }
         for _ in 0 ..< 3 {
-            Self.fail(streamer, feet: SIMD3(-20, 30, 0))
+            Self.fail(streamer, feet: SIMD3(220, 30, 0), goal: SIMD3(30, 30, 0))
         }
         let point = try #require(
             streamer.npcMovementState.pathFailures.moves[Self.actor]?.point

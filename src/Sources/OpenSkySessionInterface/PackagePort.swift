@@ -32,6 +32,12 @@ public protocol PackagePort: AnyObject {
     func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea?
     /// A new game: every persistent actor goes to the place of its package for the hour.
     func placeActorsAtPackagePlaces()
+    /// A rest starts, passes one step of game time, and ends.
+    func beginRest()
+    func passRestStep(gameSeconds: Double)
+    func endRest()
+    /// A fast travel of so many real seconds.
+    func passTravel(seconds: Float)
     func readout(for actor: ReferenceKey) -> PackageActorReadout?
     func readouts() -> [PackageActorReadout]
     /// The last off-screen update of an actor no loaded cell holds, as one line.

@@ -40,6 +40,10 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var ambushAreaCalls: [ReferenceKey] = []
     public var ambushAreaResult: PackageAmbushArea?
     public var placeActorsAtPackagePlacesCallCount = 0
+    public var beginRestCallCount = 0
+    public var passRestStepCalls: [Double] = []
+    public var endRestCallCount = 0
+    public var passTravelCalls: [Float] = []
     public var readoutCalls: [ReferenceKey] = []
     public var readoutResult: PackageActorReadout?
     public var readoutsCallCount = 0
@@ -165,6 +169,22 @@ nonisolated extension FakePackagePort {
 
     public func placeActorsAtPackagePlaces() {
         placeActorsAtPackagePlacesCallCount += 1
+    }
+
+    public func beginRest() {
+        beginRestCallCount += 1
+    }
+
+    public func passRestStep(gameSeconds: Double) {
+        passRestStepCalls.append(gameSeconds)
+    }
+
+    public func endRest() {
+        endRestCallCount += 1
+    }
+
+    public func passTravel(seconds: Float) {
+        passTravelCalls.append(seconds)
     }
 
     public func readout(for actor: ReferenceKey) -> PackageActorReadout? {
