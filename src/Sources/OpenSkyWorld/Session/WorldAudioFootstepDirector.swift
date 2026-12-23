@@ -140,7 +140,8 @@ public final class WorldAudioFootstepDirector {
                     tag: name,
                     gait: Self.footstepGait(for: gait),
                     in: set,
-                    material: walker.material
+                    material: walker.material,
+                    isPlayer: walker.isPlayer
                 )
             else { continue }
             routedEventCount += 1
@@ -184,7 +185,8 @@ public final class WorldAudioFootstepDirector {
                 tag: tag,
                 gait: Self.footstepGait(for: gait),
                 in: set,
-                material: activeMaterial
+                material: activeMaterial,
+                isPlayer: true
             )
         }
         guard !resolved.isEmpty else {

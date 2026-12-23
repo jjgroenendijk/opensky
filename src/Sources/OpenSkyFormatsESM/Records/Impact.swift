@@ -50,8 +50,8 @@ nonisolated public struct Impact: Equatable, Sendable {
     public let secondaryTextureSet: FormID?
     /// SNAM -> SNDR. The impact's primary sound; nil when absent or null.
     public let sound: FormID?
-    /// NAM1 -> SNDR. The secondary sound vanilla layers under a few impacts;
-    /// nil when absent or null.
+    /// NAM1 -> SNDR. The sound of the player's own footstep or hit, in place of `sound`; nil
+    /// when absent or null (docs/skyrim/formats/footstep.md#ipct).
     public let secondarySound: FormID?
     /// NAM2 -> HAZD left at the hit.
     public let hazard: FormID?
