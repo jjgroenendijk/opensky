@@ -18,7 +18,7 @@ import OpenSkyWorldState
 
 extension ActivationRefusalWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
-    public convenience init(game: any ActivationRefusalWorldHost, stage: SessionStage?) {
+    public convenience init(game: any Host, stage: SessionStage?) {
         self.init(game: game)
         guard let stage else { return }
         registerActivationRefusal(stage: stage)
@@ -34,6 +34,9 @@ extension ActivationRefusalWorldAdapter {
         streamer.activationGate.refusals.register(.notice) { [weak self] event in
             guard let self, case let .notice(text) = event.refusal else { return }
             game.hud.showNotification(text)
+        }
+        streamer.activationGate.onFailedPress = { [weak self] event in
+            self?.soundFailedPress(event)
         }
     }
 }

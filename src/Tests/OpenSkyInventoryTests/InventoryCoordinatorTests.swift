@@ -468,6 +468,7 @@ extension InventoryCoordinatorTests {
         var questNames: [FormID: String] = [:]
         var bounty: Int32 = 0
         var gameDaysPassed: Float?
+        var gameMonth: Int?
         var caughtDays: [ReferenceKey: Float] = [:]
         var caughtFactions: [ReferenceKey: ReferenceKey] = [:]
         var revealedTo: [ReferenceKey] = []

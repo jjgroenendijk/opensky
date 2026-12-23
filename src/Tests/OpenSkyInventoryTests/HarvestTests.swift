@@ -123,6 +123,22 @@ struct HarvestTests {
         #expect(try harness.runtime.harvest(other, at: summer).granted.count == 1)
     }
 
+    @Test func onlyAFailedHarvestPlaysTheFailedSound() throws {
+        let harness = try Self.harness()
+        let world = InventoryCoordinatorTests.FakeWorld()
+        world.gameMonth = 3
+        let coordinator = InventoryCoordinator(
+            world: world, lockWorld: FakeLockWorld(),
+            data: InventorySessionData(items: harness.runtime), seams: InventorySeams()
+        )
+        _ = coordinator.craftingBench.harvest(Self.flora(Self.leveledPlant, produce: Fixture.key))
+        #expect(world.itemSounds.isEmpty)
+        _ = coordinator.craftingBench.harvest(
+            Self.flora(Self.plant, produce: Fixture.key, chances: [0, 100, 100, 100])
+        )
+        #expect(world.itemSounds == [Fixture.harvestFailedSound])
+    }
+
     /// Six vanilla plants carry PFPC 0 in every season and still yield in the game.
     @Test func allZeroChancesMeanNoSeasonalData() {
         #expect(HarvestSeason.spring.chance(in: [0, 0, 0, 0]) == nil)

@@ -1,5 +1,6 @@
-// The use-key presses an actor or a piece of furniture refuses. Most refusals show nothing;
-// the few notices are string settings. See docs/skyrim/world/interaction.md#refused-activations.
+// The use-key presses an actor or a piece of furniture refuses, and which refusals play the
+// failed sound. The few notices are string settings. See
+// docs/skyrim/world/interaction.md#refused-activations.
 
 public import OpenSkyGameData
 public import OpenSkyWorldInterface
@@ -38,12 +39,16 @@ nonisolated public struct ActorActivationState: Equatable, Sendable {
     public var isUnconscious = false
     public var isParalysed = false
     public var isFleeing = false
+    /// It fights the player, a teammate, or an actor the player commands.
+    public var fightsPlayersGroup = false
     /// The player can mount it now, so fleeing and fighting do not refuse the use.
     public var isMount = false
     public var isInCombat = false
     public var isBleedingOut = false
     public var isChangingSeat = false
     public var isReanimated = false
+    /// An actor other than the player commands it.
+    public var isCommandedByAnother = false
 
     public init() {}
 }
@@ -77,12 +82,15 @@ nonisolated public enum ActivationRefusalRule {
         if actor.sceneBlocks {
             return .notice(texts[.inScene])
         }
-        if actor.isUnconscious || actor.isParalysed || (actor.isFleeing && !actor.isMount) {
+        let flees = actor.isFleeing && !actor.isMount && !actor.fightsPlayersGroup
+        if actor.isUnconscious || actor.isParalysed || flees {
             return .refusedUse
         }
-        let isBusy = (actor.isInCombat && !actor.isMount) || actor.isBleedingOut || actor
-            .isChangingSeat
-        return isBusy || actor.isReanimated ? .refusedUse : nil
+        let isFighting = (actor.isInCombat || actor.isFleeing) && !actor.isMount
+        if isFighting || actor.isBleedingOut || actor.isChangingSeat {
+            return .nothing
+        }
+        return actor.isReanimated || actor.isCommandedByAnother ? .refusedUse : nil
     }
 
     private static func refusal(
@@ -95,5 +103,22 @@ nonisolated public enum ActivationRefusalRule {
             return .notice(texts[.combat])
         }
         return furniture.isFull && !furniture.isBed ? .notice(texts[.usedBySomeoneElse]) : nil
+    }
+}
+
+nonisolated extension ActivationRefusalRule {
+    /// Whether a refused press on `interaction` plays the failed sound. An `ACTI` is always
+    /// silent, and so is furniture that shows a notice.
+    public static func playsFailedSound(
+        _ refusal: ActivationRefusal, on interaction: PlacedInteraction
+    ) -> Bool {
+        let isActivator = interaction.action == .activate && interaction.seats.isEmpty
+            && interaction.station == nil
+        guard !isActivator else { return false }
+        return switch refusal {
+        case .locked, .refusedUse, .blocked, .inert: true
+        case .notice: interaction.action == .talk
+        case .unlocked, .filteredByPerk, .mounted, .beastForm, .nothing, .stuckProjectile: false
+        }
     }
 }

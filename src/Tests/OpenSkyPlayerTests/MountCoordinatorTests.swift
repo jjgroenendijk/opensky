@@ -132,10 +132,12 @@ struct MountCoordinatorTests {
         #expect(mounts.phase == .riding)
     }
 
-    @Test func anOwnedHorseIsATheftWithNoQuestion() {
+    @Test func anOwnedHorseIsATheftOnceThePlayerSits() {
         let world = world(ownership: .other)
         let mounts = MountCoordinator(world: world)
-        #expect(mounts.mount(Self.horse).last == .reportTheft(Self.horse))
+        #expect(!mounts.mount(Self.horse).contains(.reportTheft(Self.horse)))
+        #expect(mounts.handleRiderEvents([MountGraphNames.pairedStop])
+            .last == .reportTheft(Self.horse))
         #expect(mounts.isActive)
         #expect(mounts.ridesStolenMount)
     }

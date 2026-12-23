@@ -224,6 +224,12 @@ public final class WorldAudioSoundDirector {
         }
         playback.playResolved(id: formID, at: position, kind: "SFX")
     }
+
+    /// Plays flat, with no place in the world, as the interface's sounds do.
+    public func playInterfaceSound(formID: FormID) {
+        guard engine.isRunning else { return }
+        playback.playResolved(id: formID, at: nil, kind: "interface")
+    }
 }
 
 /// Starting a sound: resolving its descriptor, loading its file, and routing it.

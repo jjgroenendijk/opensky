@@ -63,7 +63,7 @@ struct CombatMotionTests {
         archery.projectiles.activateStuckResult = StuckProjectileUse(
             allowsPickUp: false, disableSound: FormID(0x0005_5555), position: .zero
         )
-        #expect(adapter.stuckProjectileRefusal(for: stuck) == .inert)
+        #expect(adapter.stuckProjectileRefusal(for: stuck) == .stuckProjectile)
         #expect(adapter.stuckProjectileRefusal(for: FormID(0x0001_397D)) == nil)
         #expect(archery.projectiles.activateStuckCalls == [.generated(7), .generated(7)])
 
