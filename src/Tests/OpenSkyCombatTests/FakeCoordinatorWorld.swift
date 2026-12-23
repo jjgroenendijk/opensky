@@ -273,6 +273,8 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         actorGraphVariables[key]?[name]
     }
 
+    var graphHandled: Bool?
+
     func playReaction(_: CombatActorClip, on _: ReferenceKey) -> Bool {
         false
     }
@@ -436,5 +438,11 @@ extension FakeCoordinatorWorld {
 
     func bleeds(_ actor: ReferenceKey, struckBy _: ReferenceKey?) -> Bool {
         !bloodless.contains(actor)
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func actorGraphHandled(_: String, on _: ReferenceKey) -> Bool? {
+        graphHandled
     }
 }

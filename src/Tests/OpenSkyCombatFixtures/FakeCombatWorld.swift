@@ -137,8 +137,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var torchBearers: Set<ReferenceKey> = []
     public var graphless: Set<ReferenceKey> = []
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
-    /// Actors whose graph still plays its equip clip.
-    public var equipping: Set<ReferenceKey> = []
+    /// What the graph of an actor does with a draw; an actor not here has no equip clip.
+    public var drawClips: [ReferenceKey: NPCDrawClip] = [:]
     /// Actors that play a half of a kill move.
     public var inKillMove: Set<ReferenceKey> = []
     public var furnitureUsers: Set<ReferenceKey> = []

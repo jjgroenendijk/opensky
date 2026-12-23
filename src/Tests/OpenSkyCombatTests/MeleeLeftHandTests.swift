@@ -22,7 +22,7 @@ struct MeleeLeftHandTests {
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword, weight: 10)
         runtime.leftWeapon = MeleeWeaponProfile(damage: 4, reach: 1, handType: .dagger, weight: 2)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
         return runtime
     }
 

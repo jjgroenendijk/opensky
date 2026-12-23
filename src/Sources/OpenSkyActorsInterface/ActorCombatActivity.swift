@@ -18,8 +18,8 @@ nonisolated public enum ActorCombatActivity: UInt8, Equatable, Sendable, CaseIte
     case searching = 2
 }
 
-/// Where the weapon is. `drawing` and `sheathing` last until the clip reaches
-/// `BeginWeaponDraw` or `BeginWeaponSheathe`. The weapon is on the hand node for
+/// Where the weapon is. `drawing` lasts until the clip sends `weaponDraw`, and
+/// `sheathing` until it sends `BeginWeaponSheathe`. The weapon is on the hand node for
 /// `drawn` and `sheathing`, and on the sheathed node otherwise.
 nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterable {
     case sheathed
@@ -37,6 +37,11 @@ nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterab
         self == .drawn || self == .sheathing
     }
 
+    /// The weapon is out, or on its way out.
+    public var isWeaponWanted: Bool {
+        self == .drawn || self == .drawing
+    }
+
     /// Whether a swing is allowed to start. Vanilla will not attack from a
     /// sheathed weapon; it draws first, which is the engine's job to sequence
     /// and not this type's.
@@ -51,63 +56,64 @@ nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterab
     }
 }
 
-/// An NPC's weapon over time. It draws when a fight or a search starts, and sheathes
-/// when that ends. See docs/skyrim/scripting/condition-functions-world.md#combat-actions.
-nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
-    /// How long a draw or a sheathe lasts. OpenSky's choice (docs/opensky/unverified-values.md).
-    public static let transitionSeconds: Float = 0.5
-    /// The longest a graph that still plays its equip clip holds the draw past
-    /// `transitionSeconds`, so a graph stuck in it cannot stop the fight. OpenSky's choice.
-    public static let longestGraphHoldSeconds: Float = 2
+/// What an NPC's graph did with the last draw or sheathe it was sent.
+nonisolated public enum NPCDrawClip: Equatable, Sendable {
+    /// The graph has no equip clip, so there is nothing to wait for.
+    case missing
+    /// The clip plays, or the graph has not updated yet.
+    case playing
+    /// The graph took no transition, or left the clip before its mark.
+    case refused
+}
 
+/// One NPC's weapon: a draw starts when the actor wants its weapon out and ends at the mark
+/// of the equip clip (docs/skyrim/animation/actor-graphs.md#when-an-attack-may-start).
+nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
     public private(set) var state = WeaponDrawState.sheathed
-    private var left: Float = 0
+    private var isFinished = false
 
     public init() {}
 
-    /// One step. `wantsDrawn` is true while the actor fights or searches. A draw that is
-    /// called off goes back to sheathed, and a sheathe that is called off to drawn.
-    /// `graphEquipping` holds a draw until the actor's graph ends its equip clip.
-    public mutating func advance(
-        wantsDrawn: Bool,
-        by seconds: Float,
-        graphEquipping: Bool = false
-    ) {
+    /// Hears one event the actor's graph fired.
+    public mutating func hear(_ event: String) {
         switch state {
-        case .sheathed:
+        case .drawing where Self.drawMarks.contains(event),
+             .sheathing where Self.sheatheMarks.contains(event):
+            isFinished = true
+        default:
+            break
+        }
+    }
+
+    /// One step. `wantsDrawn` is true while the actor fights or searches. A draw that is
+    /// called off turns into a sheathe, and the other way round.
+    /// - Returns: true when the graph must be sent the draw or the sheathe now: at its start,
+    ///   and again after a refusal.
+    public mutating func advance(wantsDrawn: Bool, clip: NPCDrawClip) -> Bool {
+        switch state {
+        case .sheathed, .sheathing:
             if wantsDrawn {
-                begin(.drawing)
+                return begin(.drawing)
             }
-        case .drawn:
+        case .drawn, .drawing:
             if !wantsDrawn {
-                begin(.sheathing)
+                return begin(.sheathing)
             }
-        case .drawing:
-            finish(
-                wantsDrawn ? .drawn : nil, else: .sheathed, after: seconds,
-                holding: graphEquipping
-            )
-        case .sheathing:
-            finish(wantsDrawn ? nil : .sheathed, else: .drawn, after: seconds)
         }
+        guard state == .drawing || state == .sheathing else { return false }
+        guard isFinished || clip == .missing else { return clip == .refused }
+        state = state == .drawing ? .drawn : .sheathed
+        return false
     }
 
-    private mutating func begin(_ next: WeaponDrawState) {
+    private mutating func begin(_ next: WeaponDrawState) -> Bool {
         state = next
-        left = Self.transitionSeconds
+        isFinished = false
+        return true
     }
 
-    private mutating func finish(
-        _ end: WeaponDrawState?, else calledOff: WeaponDrawState, after seconds: Float,
-        holding: Bool = false
-    ) {
-        guard let end else {
-            state = calledOff
-            return
-        }
-        left -= max(seconds, 0)
-        if left <= 0, !holding || left <= -Self.longestGraphHoldSeconds {
-            state = end
-        }
-    }
+    private static let drawMarks: Set = ["weaponDraw", "WeapEquip_Out", "Magic_Equip_Out"]
+    private static let sheatheMarks: Set = [
+        "BeginWeaponSheathe", "Unequip_Out", "Magic_Unequip_Out"
+    ]
 }

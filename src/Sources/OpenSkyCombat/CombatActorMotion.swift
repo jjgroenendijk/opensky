@@ -52,6 +52,9 @@ public protocol CombatActorMotion {
     func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool
     /// One variable of an NPC's running graph, or nil when it runs none or lacks the name.
     func actorGraphVariable(named name: String, on key: ReferenceKey) -> BehaviorVariableValue?
+    /// Whether the graph took a transition on the event it was sent last; nil until its next
+    /// update.
+    func actorGraphHandled(_ event: String, on key: ReferenceKey) -> Bool?
     func writeActorGraphVariable(
         _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
     )
@@ -90,6 +93,10 @@ extension CombatActorMotion {
     @discardableResult
     public func raiseActorGraphEvent(_: String, on _: ReferenceKey) -> Bool {
         false
+    }
+
+    public func actorGraphHandled(_: String, on _: ReferenceKey) -> Bool? {
+        nil
     }
 
     public func writeActorGraphVariable(

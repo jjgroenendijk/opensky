@@ -16,7 +16,7 @@ struct MeleeFistTests {
         world.stamina = 500
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 1)
         runtime.leftWeapon = .unarmed
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
         return runtime
     }
 

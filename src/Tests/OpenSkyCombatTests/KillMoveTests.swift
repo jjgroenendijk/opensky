@@ -30,7 +30,7 @@ struct KillMoveTests {
             world.playsKillMoves = plays
             world.targets = [MeleeTarget(key: Self.npc, feet: SIMD3(80, 0, 0))]
             let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 24)
-            runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+            runtime.finishDraw()
             runtime.acceptFrame(MeleeIntent(attack: true))
             #expect(world.killMoveDamage == [Self.npc: 24])
             #expect(world.raised.contains(CombatGraphNames.attackStart) == !plays)
@@ -42,7 +42,7 @@ struct KillMoveTests {
         world.playsKillMoves = true
         world.targets = [MeleeTarget(key: Self.npc, feet: SIMD3(2000, 0, 0))]
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 24)
-        runtime.handleGraphEvents(MeleeCombatRuntimeTests.drawEvents)
+        runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(attack: true))
         #expect(world.killMoveDamage.isEmpty)
         #expect(world.raised.contains(CombatGraphNames.attackStart))

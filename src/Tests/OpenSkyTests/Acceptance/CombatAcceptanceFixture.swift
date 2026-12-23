@@ -115,7 +115,7 @@ nonisolated enum CombatAcceptanceFixture {
             switch self {
             case .draw:
                 [
-                    (0.05, CombatGraphNames.beginWeaponDraw),
+                    (0.05, CombatGraphNames.weaponDraw),
                     (0.15, CombatGraphNames.weapEquipOut)
                 ]
             case .sheathe:

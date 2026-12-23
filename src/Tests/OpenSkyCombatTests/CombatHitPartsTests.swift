@@ -4,6 +4,7 @@
 @testable import OpenSkyActorsInterface
 import OpenSkyBehavior
 @testable import OpenSkyCombat
+import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
@@ -223,7 +224,7 @@ struct CombatRulePartsTests {
         }
         melee.handleGraphEvents([CombatGraphNames.blockStart])
         #expect(facts().targetBlocks && facts().guardArmor == 0, "the weapon is not drawn")
-        melee.handleGraphEvents([CombatGraphNames.weaponDraw, CombatGraphNames.beginWeaponDraw])
+        melee.finishDraw()
         #expect(facts().guardArmor == 10)
         melee.handleGraphEvents([CombatGraphNames.blockStop, CombatGraphNames.attackStart])
         #expect(facts().targetAttacks && !facts().targetBlocks)

@@ -14,15 +14,12 @@ extension MeleeCombatRuntimeTests {
         let runtime = Self.runtime(world: world, damage: 10)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
-        runtime.handleGraphEvents(Self.drawEvents)
+        runtime.finishDraw()
         #expect(runtime.heldRightHand == .sword)
 
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .spell)
         runtime.acceptFrame(MeleeIntent())
-        #expect(world.raised.suffix(2) == [
-            CombatGraphNames.weaponSheathe,
-            CombatGraphNames.unequip
-        ])
+        #expect(world.raised.last == CombatGraphNames.unequip)
         #expect(world.variables[CombatGraphNames.rightHandType] == .int(9))
         runtime.handleGraphEvents([CombatGraphNames.unequipOut])
         runtime.acceptFrame(MeleeIntent())

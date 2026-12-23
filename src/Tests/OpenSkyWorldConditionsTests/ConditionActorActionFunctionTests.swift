@@ -174,31 +174,41 @@ struct ConditionActorActionFunctionTests {
         #expect(WeaponDrawState.ofNPC(.notFighting) == .sheathed)
     }
 
-    @Test func anNPCTakesHalfASecondToDrawAndToSheathe() {
+    @Test func theMarksOfTheClipsEndADrawAndASheathe() {
         var draw = NPCWeaponDraw()
-        draw.advance(wantsDrawn: false, by: 1)
+        let asked1 = draw.advance(wantsDrawn: false, clip: .playing)
+        #expect(!asked1)
         #expect(draw.state == .sheathed)
-        draw.advance(wantsDrawn: true, by: 0.1)
+        let asked2 = draw.advance(wantsDrawn: true, clip: .playing)
+        #expect(asked2, "the graph is asked")
         #expect(draw.state == .drawing && !draw.state.isWeaponInHand)
-        draw.advance(wantsDrawn: true, by: 0.3)
-        #expect(draw.state == .drawing)
-        draw.advance(wantsDrawn: true, by: 0.3)
+        let asked3 = draw.advance(wantsDrawn: true, clip: .playing)
+        #expect(!asked3)
+        let asked4 = draw.advance(wantsDrawn: true, clip: .refused)
+        #expect(asked4, "and asked again")
+        draw.hear("weaponDraw")
+        let asked5 = draw.advance(wantsDrawn: true, clip: .playing)
+        #expect(!asked5)
         #expect(draw.state == .drawn)
-        draw.advance(wantsDrawn: false, by: 0.1)
+        let asked6 = draw.advance(wantsDrawn: false, clip: .playing)
+        #expect(asked6)
         #expect(draw.state == .sheathing && draw.state.isWeaponInHand)
-        draw.advance(wantsDrawn: false, by: 0.6)
+        draw.hear("BeginWeaponSheathe")
+        let asked7 = draw.advance(wantsDrawn: false, clip: .playing)
+        #expect(!asked7)
         #expect(draw.state == .sheathed)
     }
 
-    @Test func aDrawOrASheatheThatIsCalledOffGoesBack() {
+    @Test func aDrawThatIsCalledOffTurnsIntoASheathe() {
         var draw = NPCWeaponDraw()
-        draw.advance(wantsDrawn: true, by: 0.1)
-        draw.advance(wantsDrawn: false, by: 0.1)
-        #expect(draw.state == .sheathed)
-        draw.advance(wantsDrawn: true, by: 0.1)
-        draw.advance(wantsDrawn: true, by: 1)
-        draw.advance(wantsDrawn: false, by: 0.1)
-        draw.advance(wantsDrawn: true, by: 0.1)
-        #expect(draw.state == .drawn)
+        _ = draw.advance(wantsDrawn: true, clip: .playing)
+        let asked8 = draw.advance(wantsDrawn: false, clip: .playing)
+        #expect(asked8)
+        #expect(draw.state == .sheathing)
+        let asked9 = draw.advance(wantsDrawn: true, clip: .playing)
+        #expect(asked9)
+        #expect(draw.state == .drawing)
+        _ = draw.advance(wantsDrawn: true, clip: .missing)
+        #expect(draw.state == .drawn, "a graph without the clip has nothing to wait for")
     }
 }

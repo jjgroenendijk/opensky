@@ -1,5 +1,6 @@
 // What a fighter's body does now: its block, kill move, seat, and drawn weapon.
 
+public import OpenSkyActorsInterface
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
@@ -17,8 +18,8 @@ extension FakeCombatWorld {
         furnitureUsers.contains(actor)
     }
 
-    public func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
-        equipping.contains(actor)
+    public func combatDrawClip(of actor: ReferenceKey, isSheathing _: Bool) -> NPCDrawClip {
+        drawClips[actor] ?? .missing
     }
 
     public func combatHoldPlace(of key: ReferenceKey) -> CombatHoldPlace? {

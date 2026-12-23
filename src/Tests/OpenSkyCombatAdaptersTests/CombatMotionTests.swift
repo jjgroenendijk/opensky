@@ -186,6 +186,8 @@ struct CombatMotionTests {
         #expect(adapter.motion
             .actorGraphVariable(named: "IsEquipping", on: Self.foe) == .bool(true))
         #expect(host.fakeActorGraphs.variableCalls.map(\.name) == ["IsAttackReady", "IsEquipping"])
+        host.fakeActorGraphs.handledResult = true
+        #expect(adapter.motion.actorGraphHandled("WeapEquip", on: Self.foe) == true)
     }
 
     @Test func withoutASessionThePlayerGraphIsUntouched() {

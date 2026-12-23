@@ -260,8 +260,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
         _ value: BehaviorVariableValue, named name: String, on actor: ReferenceKey
     )
 
-    /// True while the NPC's graph still plays its equip clip.
-    func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool
+    /// What the NPC's graph did with the draw or the sheathe it was sent last.
+    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> NPCDrawClip
 
     /// True while the actor plays either half of a kill move.
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool

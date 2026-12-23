@@ -104,12 +104,16 @@ extension CombatLoopWorldPart {
             )?.boolValue
         }
 
-        func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
-            owner.shared.world.movement.actorGraphVariable(
-                named: CombatGraphNames.isEquipping,
-                on: actor
-            )?
-                .boolValue ?? false
+        /// The graph's own flag tells whether the clip still plays after it was taken.
+        func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> NPCDrawClip {
+            let graph = owner.shared.world.movement
+            let flag = isSheathing ? CombatGraphNames.isUnequipping : CombatGraphNames.isEquipping
+            guard let plays = graph.actorGraphVariable(named: flag, on: actor) else {
+                return .missing
+            }
+            let event = isSheathing ? CombatGraphNames.unequip : CombatGraphNames.weapEquip
+            guard let isTaken = graph.actorGraphHandled(event, on: actor) else { return .playing }
+            return isTaken && plays.boolValue ? .playing : .refused
         }
 
         func combatBlockSkill(of key: ReferenceKey) -> Float {

@@ -3,12 +3,8 @@ import Foundation
 nonisolated public enum CombatGraphNames: Sendable {
     // MARK: - Events raised into the graph
 
-    /// Unsheathe and sheathe. `weapequip.hkx` is the sub-behavior that runs
-    /// them; both names are declared by `0_master.hkx` itself.
-    public static let weaponDraw = "weaponDraw"
-    public static let weaponSheathe = "weaponSheathe"
     /// The equip events `0_master.hkx` transitions on: `WeapEquip`, `Magic_Equip` and
-    /// `Unequip`. No transition uses `weaponDraw`, so the engine picks the event.
+    /// `Unequip`.
     public static let weapEquip = "WeapEquip"
     public static let magicEquip = "Magic_Equip"
     public static let unequip = "Unequip"
@@ -63,7 +59,6 @@ nonisolated public enum CombatGraphNames: Sendable {
     /// Every event the melee runtime raises, in the order the bridge raises
     /// edges in.
     public static let raisedEvents = [
-        weaponDraw, weaponSheathe,
         weapEquip, magicEquip, unequip,
         attackStart, attackRelease, attackStop,
         attackPowerStartInPlace, attackPowerStartForward, attackPowerStartBackward,
@@ -77,17 +72,15 @@ nonisolated public enum CombatGraphNames: Sendable {
 
     // MARK: - Events observed coming back out
 
-    /// The clip annotations that mark the frame the weapon leaves the sheathed
-    /// node for the hand and the frame it goes back. The attachment moves on
-    /// these rather than on the raised event, so the model changes nodes at the
-    /// animation's own phase instead of at the key press.
-    public static let beginWeaponDraw = "BeginWeaponDraw"
+    /// The clip marks for the frame the weapon leaves the sheathed node for the hand, which
+    /// finishes the draw, and the frame it goes back.
+    public static let weaponDraw = "weaponDraw"
     public static let beginWeaponSheathe = "BeginWeaponSheathe"
-    /// The graph's own "equip finished" events. Observed beside the two annotations,
-    /// because five vanilla equip clips carry none.
+    /// The graph's own "equip finished" event, beside the clip's mark.
     public static let weapEquipOut = "WeapEquip_Out"
     /// The graph's own output, 1 while an equip clip plays. The kill-move roots test it.
     public static let isEquipping = "IsEquipping"
+    public static let isUnequipping = "IsUnequipping"
     /// The graph's own output, true in the states an attack may start from. Declared and
     /// written only by `1hm_behavior.hkx`.
     public static let isAttackReady = "IsAttackReady"
@@ -125,7 +118,7 @@ nonisolated public enum CombatGraphNames: Sendable {
 
     /// Every event the melee state machine acts on when the graph fires it.
     public static let observedEvents = [
-        beginWeaponDraw, beginWeaponSheathe,
+        weaponDraw, beginWeaponSheathe,
         weapEquipOut, unequipOut, magicEquipOut, magicUnequipOut,
         weaponSwing, preHitFrame, hitFrame,
         attackWinStart, attackWinEnd, attackWinStartLeft, attackWinEndLeft,

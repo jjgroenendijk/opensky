@@ -21,13 +21,8 @@ import Testing
 
 @MainActor
 struct SkillUseSeamTests {
-    private static let drawEvents = [
-        CombatGraphNames.weaponDraw,
-        CombatGraphNames.beginWeaponDraw
-    ]
-
     private static func swing(_ runtime: MeleeCombatRuntime) {
-        runtime.handleGraphEvents(drawEvents)
+        runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(attack: true))
         runtime.handleGraphEvents([
             CombatGraphNames.attackStart,
