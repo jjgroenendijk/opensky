@@ -115,6 +115,34 @@ struct PapyrusMagicEffectScriptTests {
         #expect(session.dispatch.notes.filter { $0 == "oninit" }.count == 2)
     }
 
+    @Test func aLoadGivesTheEffectScriptItsStateBackWithoutASecondStart() throws {
+        write([Self.effect(sequence: 1)])
+        let world = session.world
+        func instance() throws -> PapyrusInstance {
+            let key = try #require(world.effectScripts.instanceKeys.first)
+            let handle = try #require(world.instancesByKey[key])
+            return try #require(world.runtime.instance(for: handle))
+        }
+        try instance().activeState = "burning"
+        let snapshot = world.lifecycle.callStates()
+        #expect(snapshot.scripts.map(\.effect) == [1])
+
+        // In the running session the instance is still there.
+        try instance().activeState = ""
+        world.lifecycle.restore(calls: snapshot)
+        session.bridge.effectEvents.skipMagicEffectJournal()
+        #expect(try instance().activeState == "burning")
+
+        // Without it, the load makes a new instance.
+        write([])
+        session.worldState.set(ActiveEffectState(effects: [Self.effect(sequence: 1)]), for: .player)
+        world.lifecycle.restore(calls: snapshot)
+        session.bridge.effectEvents.skipMagicEffectJournal()
+        PapyrusWorldFixture.drain(world)
+        #expect(try instance().activeState == "burning")
+        #expect(session.dispatch.notes == ["oninit", "oneffectstart", "oneffectfinish"])
+    }
+
     @Test func twoRunsOfOneEffectHaveTheirOwnInstances() {
         write([Self.effect(sequence: 1), Self.effect(sequence: 2)])
         #expect(session.world.effectScripts.instanceKeys.count == 2)

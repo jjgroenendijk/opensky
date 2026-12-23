@@ -32,7 +32,8 @@ nonisolated private enum CallTag {
 
 nonisolated enum OpenSkySaveCallWriter {
     static func write(_ snapshot: PapyrusCallSnapshot, into writer: inout BinaryWriter) {
-        guard !snapshot.isEmpty else { return }
+        writeScripts(snapshot.scripts, into: &writer)
+        guard !(snapshot.calls.isEmpty && snapshot.arrays.isEmpty) else { return }
         writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.papyrusCalls) { payload in
             payload.writeUInt32(UInt32(clamping: snapshot.arrays.count))
             for array in snapshot.arrays {
@@ -42,6 +43,30 @@ nonisolated enum OpenSkySaveCallWriter {
             payload.writeUInt32(UInt32(clamping: snapshot.calls.count))
             for call in snapshot.calls {
                 writeCall(call, into: &payload)
+            }
+        }
+    }
+
+    private static func writeScripts(
+        _ scripts: [PapyrusSavedScript], into writer: inout BinaryWriter
+    ) {
+        guard !scripts.isEmpty else { return }
+        writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.papyrusVariables) { payload in
+            payload.writeUInt32(UInt32(clamping: scripts.count))
+            for script in scripts {
+                payload.writeKey(script.target)
+                payload.writeUInt8(script.effect == nil ? 0 : 1)
+                if let effect = script.effect {
+                    payload.writeUInt64(effect)
+                }
+                payload.writeString(script.script)
+                payload.writeString(script.activeState)
+                payload.writeUInt32(UInt32(clamping: script.variables.count))
+                for variable in script.variables {
+                    payload.writeString(variable.declaringScript)
+                    payload.writeString(variable.name)
+                    writeValue(variable.value, into: &payload)
+                }
             }
         }
     }
@@ -157,6 +182,19 @@ nonisolated enum OpenSkySaveCallWriter {
 }
 
 nonisolated enum OpenSkySaveCallDecoder {
+    /// `PCAL` and `PVAR` fill one snapshot, in either order.
+    static func decode(
+        tag: String, payload: Data, into snapshot: inout PapyrusCallSnapshot
+    ) throws {
+        if tag == OpenSkySaveFormat.ChunkTag.papyrusVariables {
+            snapshot.scripts = try decodeScripts(payload)
+        } else {
+            let scripts = snapshot.scripts
+            snapshot = try decodeCalls(payload)
+            snapshot.scripts = scripts
+        }
+    }
+
     static func decodeCalls(_ payload: Data) throws -> PapyrusCallSnapshot {
         var reader = SaveReader(payload)
         var snapshot = PapyrusCallSnapshot()
@@ -182,15 +220,43 @@ nonisolated enum OpenSkySaveCallDecoder {
         return snapshot
     }
 
+    static func decodeScripts(_ payload: Data) throws -> [PapyrusSavedScript] {
+        var reader = SaveReader(payload)
+        let scriptCount = try count(
+            &reader, "PVAR script count", OpenSkySaveFormat.minimumSavedScriptSize,
+            in: OpenSkySaveFormat.ChunkTag.papyrusVariables
+        )
+        return try (0 ..< scriptCount).map { _ in
+            let target = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+            let effect = try reader.bool("PVAR effect flag") ? reader.uint64("PVAR effect") : nil
+            var script = try PapyrusSavedScript(
+                target: target, effect: effect, script: reader.string("PVAR script"), variables: []
+            )
+            script.activeState = try reader.string("PVAR state")
+            let variableCount = try count(
+                &reader, "PVAR variable count", OpenSkySaveFormat.minimumSavedVariableSize,
+                in: OpenSkySaveFormat.ChunkTag.papyrusVariables
+            )
+            script.variables = try (0 ..< variableCount).map { _ in
+                try PapyrusSavedScript.Variable(
+                    declaringScript: reader.string("PVAR declaring script"),
+                    name: reader.string("PVAR variable name"), value: decodeValue(&reader)
+                )
+            }
+            return script
+        }
+    }
+
     private static func count(
-        _ reader: inout SaveReader, _ context: String, _ minimumSize: Int
+        _ reader: inout SaveReader, _ context: String, _ minimumSize: Int,
+        in chunk: String = OpenSkySaveFormat.ChunkTag.papyrusCalls
     ) throws -> UInt32 {
         let count = try reader.uint32(context)
         try SaveCountCheck.validate(
             count: count,
             minimumElementSize: minimumSize,
             remaining: reader.bytesRemaining,
-            chunk: OpenSkySaveFormat.ChunkTag.papyrusCalls
+            chunk: chunk
         )
         return count
     }

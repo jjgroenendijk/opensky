@@ -106,16 +106,52 @@ nonisolated public struct PapyrusCallState: Equatable, Sendable {
     }
 }
 
-/// Every saved call, oldest first, with the arrays they share.
+/// The variables of one script that `PapyrusInstanceState` cannot hold. For a script on
+/// an object those are the ones with an object or an array; for a script of a running magic
+/// effect, all of them. The save writes them as `PVAR`.
+nonisolated public struct PapyrusSavedScript: Equatable, Sendable {
+    public struct Variable: Equatable, Sendable {
+        public var declaringScript: String
+        public var name: String
+        public var value: PapyrusSavedValue
+
+        public init(declaringScript: String, name: String, value: PapyrusSavedValue) {
+            self.declaringScript = declaringScript
+            self.name = name
+            self.value = value
+        }
+    }
+
+    /// The object the script is on, or the actor under the effect.
+    public var target: ReferenceKey
+    /// The effect's number on the actor. Nil for a script on an object.
+    public var effect: UInt64?
+    public var script: String
+    /// The state of an effect's script; empty for any other.
+    public var activeState = ""
+    public var variables: [Variable]
+
+    public init(
+        target: ReferenceKey, effect: UInt64? = nil, script: String, variables: [Variable]
+    ) {
+        self.target = target
+        self.effect = effect
+        self.script = script
+        self.variables = variables
+    }
+}
+
+/// Every saved call, oldest first, with the arrays they and the script variables share.
 nonisolated public struct PapyrusCallSnapshot: Equatable, Sendable {
     public var arrays: [PapyrusSavedArray] = []
     public var calls: [PapyrusCallState] = []
+    public var scripts: [PapyrusSavedScript] = []
 
     public static let empty = Self()
 
     public init() {}
 
     public var isEmpty: Bool {
-        calls.isEmpty
+        calls.isEmpty && scripts.isEmpty
     }
 }

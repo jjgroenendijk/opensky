@@ -126,8 +126,9 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
             body.scripts = try OpenSkySaveScriptDecoder.decodeScripts(payload)
         case OpenSkySaveFormat.ChunkTag.papyrusTimers:
             body.timers = try OpenSkySaveTimerDecoder.decodeTimers(payload)
-        case OpenSkySaveFormat.ChunkTag.papyrusCalls:
-            body.calls = try OpenSkySaveCallDecoder.decodeCalls(payload)
+        case OpenSkySaveFormat.ChunkTag.papyrusCalls,
+             OpenSkySaveFormat.ChunkTag.papyrusVariables:
+            try OpenSkySaveCallDecoder.decode(tag: tag, payload: payload, into: &body.calls)
         default:
             // The gameplay-state chunks, in their own pass: the switch above is
             // at the strict cyclomatic-complexity limit, and a new chunk tag

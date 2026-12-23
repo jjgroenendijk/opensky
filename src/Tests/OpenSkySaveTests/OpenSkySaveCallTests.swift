@@ -86,6 +86,18 @@ struct OpenSkySaveCallTests {
         var ownerless = PapyrusCallState(wake: .lost, resume: .root, frames: [])
         ownerless.returnType = "None"
         snapshot.calls.append(ownerless)
+        var effect = PapyrusSavedScript(
+            target: .player, effect: 9, script: "effectscript",
+            variables: [.init(declaringScript: "effectscript", name: "count", value: .integer(2))]
+        )
+        effect.activeState = "busy"
+        snapshot.scripts = [
+            PapyrusSavedScript(
+                target: quest, script: "waiterscript",
+                variables: [.init(declaringScript: "waiterscript", name: "list", value: .array(0))]
+            ),
+            effect
+        ]
         return snapshot
     }
 
@@ -102,6 +114,14 @@ struct OpenSkySaveCallTests {
         let data = encode(.empty)
         #expect(data.range(of: Data("PCAL".utf8)) == nil)
         #expect(try OpenSkySaveDecoder.decode(data).calls.isEmpty)
+    }
+
+    @Test func scriptVariablesAloneWriteNoCallChunk() throws {
+        var snapshot = PapyrusCallSnapshot()
+        snapshot.scripts = Self.snapshot.scripts
+        let data = encode(snapshot)
+        #expect(data.range(of: Data("PCAL".utf8)) == nil)
+        #expect(try OpenSkySaveDecoder.decode(data).calls == snapshot)
     }
 
     @Test func corruptPayloadsThrow() {

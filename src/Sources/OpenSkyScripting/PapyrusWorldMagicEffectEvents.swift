@@ -45,17 +45,20 @@ extension PapyrusWorldStateBridge.EffectEvents {
 
     /// Starts the next read at the journal's end, so a load is not read as new effects.
     /// The effects the save brought back get their script instances again, quietly, so
-    /// their end still sends `OnEffectFinish`. Their script variables start fresh.
+    /// their end still sends `OnEffectFinish`, with the variables and state of the save.
     public func skipMagicEffectJournal() {
         bridge.runState.effectJournalCursor = bridge.worldState.nextJournalSequence
         guard let world = bridge.world else { return }
         for key in bridge.worldState.sortedDirtyKeys() {
             let effects = bridge.worldState.component(ActiveEffectState.self, for: key)?
                 .effects ?? []
-            for effect in effects where world.effectScripts.runs[
-                PapyrusActiveEffectID(target: key, sequence: effect.sequence)
-            ] == nil {
-                startScripts(of: effect, on: key, in: world, announces: false)
+            for effect in effects {
+                let id = PapyrusActiveEffectID(target: key, sequence: effect.sequence)
+                if world.effectScripts.runs[id] == nil {
+                    startScripts(of: effect, on: key, in: world, announces: false)
+                } else {
+                    world.activeEffects.restoreRunningEffectScripts(of: id)
+                }
             }
         }
     }

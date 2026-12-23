@@ -11,7 +11,8 @@ tags: [format, save, world-state, papyrus, inventory, quests]
 These chunks hold world, script, inventory, and quest state in an `.osav` file. The
 container, the key and cell encodings, and the error rules are on
 [OpenSky save](save.md). Actor chunks are on
-[save chunks: actors](save-actor-chunks.md).
+[save chunks: actors](save-actor-chunks.md). Script variables and quest starts are on
+[save chunks: script variables](save-script-chunks.md).
 
 Rules for every chunk on this page:
 
@@ -208,7 +209,7 @@ One entry per quest whose state differs from the plugins:
 | uint16 | stage | one per `stageCount`, ascending |
 | uint32 | objectiveCount | objectives that follow |
 | bytes | objectives | per objective: uint16 index, uint8 flags (bit 0 displayed, bit 1 completed, bit 2 failed) |
-| bytes | start request | only with flag bit 4: uint8 phase, uint32 order, then two lists, the stages and the objectives set before the start, each a uint32 count and that many uint16 indices |
+| bytes | start request | only with flag bit 4: uint8 phase, uint32 order, the stages set before the start as a uint32 count and that many uint16 indices, then a uint32 0 where older builds wrote objectives |
 | uint32 + bytes | globalCopies | a count, then per copy of a text global ([journal](../ui/journal.md#text-replacement)): uint32 load-order FormID of the `GLOB`, float32 value; ascending FormID |
 | uint32 + bytes | storedObjects | a count, then per base object of a "stores text" alias ([alias flags](../../skyrim/quests/flags.md#alias-flags)): uint32 alias ID, uint32 load-order FormID; ascending alias ID |
 | uint32 | run | the number of the quest's current run; each start adds one |
@@ -286,10 +287,9 @@ session. A stage above 7 or a clock that is not finite is rejected. Size: 19 byt
 
 ## SMQS: story-manager starts
 
-One entry per quest the [story manager](../quests/story-manager.md) started: the QUST key, the
-cell, a float64 game-seconds time of the last start, and a uint32 start count. Reset times and
-"do all before repeating" read them. A time that is not finite is rejected. Minimum size: 20
-bytes per entry.
+The start times of a save made before [`SMNS`](save-script-chunks.md): the QUST key, the cell, a
+float64 game-seconds time of the last start with no node, and a uint32 start count that nothing
+reads. A time that is not finite is rejected. Minimum size: 20 bytes per entry.
 
 ## DLBS: exclusive dialogue branches
 
@@ -379,5 +379,5 @@ as a float64, in key order. A chest with no entry counts as stocked at the next 
 ([vendor factions](../items/vendor-factions.md)). An hour that is not finite is dropped.
 Minimum size: 15 bytes per entry.
 
-`SCNS`, `SCNP`, `SCNG`, `SMQS`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`, `CRST`, and
-`VRST` merge into the `RDLT` deltas by key, like the other component chunks.
+`SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`, `CRST`,
+and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.
