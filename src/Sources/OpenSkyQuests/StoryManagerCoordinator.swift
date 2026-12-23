@@ -71,7 +71,8 @@ public final class StoryManagerCoordinator {
             return
         }
         var state = state
-        state.newestNumber += 1
+        // Wraps, because a damaged save can hold any number.
+        state.newestNumber &+= 1
         let queued = QueuedStoryEvent(number: state.newestNumber, event: event)
         if event.event == "AFAV" {
             state.priorityEvents.append(queued)

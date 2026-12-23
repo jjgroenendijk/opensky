@@ -151,4 +151,17 @@ struct StoryManagerCoordinatorTests {
         #expect(answers == ["gone false", "kill false"])
         #expect(loaded.queuedEventCount == 0)
     }
+
+    /// A damaged save can hold the highest number; the next event must not crash the game.
+    @Test func theNumberAfterTheHighestStartsAgain() throws {
+        let (story, world) = coordinator()
+        let store = WorldStateStore()
+        var state = StoryManagerState()
+        state.newestNumber = .max
+        store.set(state, for: .player)
+        world.questRuntime = try QuestRuntime(store: store, quests: StoryManagerTests.quests())
+        story.send(StoryEventData(event: "KILL"))
+        #expect(story.newestEventNumber == 0)
+        #expect(story.queuedEventCount == 1)
+    }
 }
