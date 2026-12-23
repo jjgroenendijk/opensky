@@ -109,6 +109,7 @@ nonisolated public struct ActorPackageRuntime {
         guard actors[actor] != nil else { return false }
         guard actors[actor]?.override != override else { return true }
         actors[actor]?.override = override
+        actors[actor]?.source = nil
         reevaluate(actor: actor, clock: clock, context: context)
         return true
     }
@@ -208,6 +209,12 @@ nonisolated public struct ActorPackageRuntime {
         context: ConditionContext
     ) {
         guard var state = actors[actor] else { return }
+        guard !state.holdsScenePackage else {
+            // The actor makes no pick of its own in a scene.
+            state.notePick(at: clock)
+            actors[actor] = state
+            return
+        }
         var evaluationContext = context
         evaluationContext.subject = actor
         evaluationContext.clock = clock
@@ -243,8 +250,7 @@ nonisolated public struct ActorPackageRuntime {
                 state.noteRan(before, at: clock)
             }
         }
-        state.lastEvaluationGameSeconds = clock.totalGameSeconds
-        state.secondsUntilPick = Self.loadedPickSeconds
+        state.notePick(at: clock)
         actors[actor] = state
         if previous != state.current?.package.formID {
             onSelectionChanged?(state.readout(actor: actor))
@@ -275,6 +281,17 @@ nonisolated public struct ActorPackageRuntime {
         mutating func noteRan(_ package: Package?, at clock: GameClock) {
             guard let package, package.general.flags.contains(.oncePerDay) else { return }
             oncePerDayDays[package.formID] = clock.dayNumber
+        }
+
+        /// The scene's package was picked when its action started
+        /// (docs/skyrim/dialogue/scene-package-actions.md).
+        var holdsScenePackage: Bool {
+            override != nil && source == .scene && current != nil
+        }
+
+        mutating func notePick(at clock: GameClock) {
+            lastEvaluationGameSeconds = clock.totalGameSeconds
+            secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         }
 
         /// Another whole game hour, either way, or 15 real seconds make the actor pick again
