@@ -13,8 +13,9 @@ Background on archive loading: UESP
 
 ## Archive open order
 
-For each `.esm`, `.esp`, or `.esl` in `Data/`, the game opens `<plugin>.bsa`, then
-`<plugin> - Textures.bsa`, when they exist. UESP describes this automatic loading.
+For a plugin, the game opens `<plugin>.bsa`, then `<plugin> - Textures.bsa`, when they exist. It
+does so only for the plugins that `Skyrim.ccc` lists and `plugins.txt` stars. The full order, with
+the INI lists, is in [archive order](plugins-txt.md#archive-order).
 
 The vanilla INI lists `Skyrim - Patch.bsa`, which current installs do not ship.
 `MarketplaceTextures.bsa` matches no plugin and no INI entry. The game uses it only for
