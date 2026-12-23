@@ -285,8 +285,9 @@ The `SetCombatStyle` console command sets the style of one reference. No Papyrus
 game does. With None, or with no style given, the style on the reference is removed, and the
 package's or the `NPC_` style counts again. While a reference style is set, the package's style has
 no effect. Without one, the package's style takes over at the package change and goes back at the
-next one, also in the middle of a fight. The save keeps the reference style. That it also stays
-across a cell unload, a reset, and a resurrection is not confirmed.
+next one, also in the middle of a fight. The save keeps the reference style. It also
+stays across a reset of the actor or its cell, and a resurrection. That it stays across a cell
+unload is inferred. It goes away when it is set to None, or when the actor is deleted.
 
 A change acts in a running fight:
 

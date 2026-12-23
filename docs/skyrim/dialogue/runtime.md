@@ -217,9 +217,9 @@ result boxes of a response into one script named `TIF_<editorID>_<formID>`. In s
 usually `TIF__<formID>`, with two underscores, because most `INFO` records have no editor ID. The
 `VMAD` tail says which function belongs to which box ([VMAD](../formats/vmad.md)).
 
-The begin script runs when the line is chosen, and the end script after its last part. The menu waits
-for the end script before it shows the next topics. The response is marked as said at both moments
-([scripts of a response](response-scripts.md)).
+The begin script runs when the line is chosen, and the end script after its last part. The menu
+waits for the end script before it shows the next topics. The response is marked as said at both
+moments ([scripts of a response](response-scripts.md)).
 
 ## Condition functions
 

@@ -123,8 +123,8 @@ tested. A move does not end because an attack, a block, a cast, or a draw starts
 ### Moving while something else runs
 
 A clip can drive the body: the graph then says that the animation moves the actor, or that it may
-turn it. A player most likely sees this in lunging power attacks, staggers, knockbacks, and paired
-moves. No full list of such clips is known. A circle, a distant circle, a fall back, a back off, a
+turn it. Staggers, power attacks, and paired moves do this, and many attacks of creatures ([the
+list](driving-clips.md)). A circle, a distant circle, a fall back, a back off, a
 strafe, a flank distant, and a sideways step to an attack location cannot start in that state. They
 fail at once.
 
@@ -132,8 +132,8 @@ fail at once.
 | --- | --- |
 | The clip drives the body | Only the clip moves the NPC. The walk on the path and the turning pause |
 | The clip drives the body but allows turning | The clip moves the NPC, and the NPC still turns |
-| A normal attack, block, cast, or drawn bow | The path goes on without a stop |
-| After a driving clip | The path was not cancelled. The walk goes on from where the NPC now stands, most likely from the nearest point ahead |
+| A normal attack, block, cast, or drawn bow | For a human the path goes on without a stop. Many attacks of creatures drive the body |
+| After a driving clip | The path was not cancelled. The walk goes on from the [nearest point ahead](driving-clips.md#the-path-afterwards) of where the NPC now stands |
 
 After an attack that drove the body, the next melee attack or bash waits until the movement settles,
 at most 1.5 s.
@@ -301,7 +301,7 @@ not count as a place. The player's body most likely only stands in the way of pa
 | --- | --- |
 | The NPC changes its target | The running move ends. The old place is given back when the NPC books at the new target |
 | The NPC changes to ranged movement, flees, or searches | The close movement ends, and the place is given back |
-| The NPC dies or combat ends | The whole combat movement ends, and the place is most likely given back |
+| The NPC dies or combat ends | The whole combat movement ends, and the place is given back in the same step. An essential actor that only goes down most likely keeps its place |
 
 ### Out of position
 

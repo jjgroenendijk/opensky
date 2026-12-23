@@ -324,10 +324,25 @@ as nothing held.
 - Otherwise the item is equipped through the normal equip path: queued, not forced, and with its
   sounds. Then the actor is told to draw its weapons, so the new item is drawn the normal way, not
   swapped in at once.
-- Because the equip is not forced, a scripted `EquipItem` with prevent removal most likely keeps
-  its item. This is not confirmed.
+- The equip is not forced, which decides what happens to an item with "prevent removal".
 
-No rule for outfit items was found in the choice.
+### Items that a script holds in place
+
+A script can put an item on with "prevent removal". The choice never tests that mark. It counts only
+when the item is taken off:
+
+| Marked item, and what the choice wants | Result |
+| --- | --- |
+| A weapon, spell, torch, or shield in a hand, and a new weapon, spell, or torch | The old one is not taken off, but the new one is equipped all the same |
+| An item in a hand, and an empty hand | The item stays. Later choices ask again |
+| A shield or armour, and a new piece for the same body slot | The new piece is not put on. The old one stays |
+
+In the first row the new item is the one in use, and the old one stays marked as worn. That the
+player sees the new item in the hand is inferred. The choice cannot put on a marked item that is not
+worn. A dead actor gives a marked item up.
+
+No rule for outfit items was found, in the choice or in the equip. So a better weapon most likely
+takes the place of an outfit weapon.
 
 ## Before and after a fight
 
