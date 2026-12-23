@@ -9,6 +9,8 @@ import OpenSkyFormatsTesting
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyTagsTesting
+import OpenSkyWorldInterface
+import OpenSkyWorldState
 import OpenSkyWorldTesting
 import simd
 import Testing
@@ -56,5 +58,42 @@ struct CellSceneBuilderLightingTemplateTests: CellSceneBuilderFixture {
 
     @Test(.enabled(if: Self.hasDevice)) func aMissingTemplateLeavesTheRoomUnlit() throws {
         #expect(try buildRoom(templateID: 0x601).renderScene.lighting == nil)
+    }
+
+    /// The sky of an interior with both sky flags, after `outdoors`. World 0x3D has a lighting
+    /// template, and 0x3E also the "no sky" flag.
+    private func skyMode(after outdoors: String?) throws -> CellSkyMode {
+        let link = ESMFixture.field("LTMP", Data([0x00, 0x06, 0x00, 0x00]))
+        let worlds = [
+            (UInt32(0x3D), "Dome", UInt8(0)), (0x3E, "Dark", 0x20)
+        ].map { id, name, flags in
+            ESMFixture.record(
+                "WRLD", formID: id,
+                data: ESMFixture.field("EDID", ESMFixture.zstring(name)) + link
+                    + ESMFixture.field("DATA", Data([flags]))
+            )
+        }
+        let device = try #require(Self.device)
+        let flags: Cell.Flags = [.showSky, .useSkyLighting]
+        let builder = try makeBuilder(
+            pluginData: plugin(
+                extraWorldRecords: worlds.reduce(Data(), +),
+                interiorRecords: interiorCellGroup(
+                    formID: room, refs: Data(), cellFlags: flags.rawValue
+                )
+            ),
+            device: device
+        )
+        var state = WorldStateSnapshot.empty
+        state.lastOutdoorWorldspace = outdoors
+        return try builder.interiorBuilder
+            .buildInteriorScene(cellFormID: FormID(room), state: state).skyMode
+    }
+
+    @Test(.enabled(if: Self.hasDevice)) func skyLightingFollowsTheLastWorldOutdoors() throws {
+        #expect(try skyMode(after: nil) == .full)
+        #expect(try skyMode(after: "Tamriel") == .full)
+        #expect(try skyMode(after: "dome") == .dome)
+        #expect(try skyMode(after: "Dark") == .none)
     }
 }

@@ -45,7 +45,9 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         )
         let lighting = owner.interiorLighting
             .buildInteriorLighting(cell: found.cell, references: effective)
-        let skyMode = CellSkyMode.interior(found.cell.flags)
+        let skyMode = CellSkyMode.interior(
+            found.cell.flags, in: worldSky(of: state.lastOutdoorWorldspace)
+        )
         let hazards = owner.objectBuilder.hazards.collectHazards(in: found, resolved: resolved)
         var scene = owner.assembler.makeScene(
             cell: (found, (x: 0, y: 0)),
@@ -81,6 +83,16 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
 }
 
 nonisolated extension CellSceneBuilder.CellInteriorBuilder {
+    /// The part of a worldspace in the sky mode, not that of its parent.
+    private func worldSky(of editorID: String?) -> CellSkyMode.WorldSky {
+        let world = editorID.flatMap { name in
+            owner.waterBuilder.worldspaceIndexBuildingIfNeeded().values.first {
+                $0.editorID?.caseInsensitiveCompare(name) == .orderedSame
+            }
+        }
+        return world.map(CellSkyMode.WorldSky.init(of:)) ?? CellSkyMode.WorldSky()
+    }
+
     /// Groups whose labels match the object ID's ones and tens digits run first.
     /// The rest still run, because UESP warns labels may be stale.
     nonisolated func findInteriorCell(

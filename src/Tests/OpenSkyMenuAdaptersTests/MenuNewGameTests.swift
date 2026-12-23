@@ -148,6 +148,7 @@ struct MenuNewGameTests {
             menus.restorePlayerPlace(SavePlayerPlace(cell: cell, feet: .zero, yaw: 0))
         }
         #expect(host.fakeMapMenu.gameLoadedCalls == [true, false])
+        #expect(host.fakeStreamer.gameLoadedCalls == [true, false])
         #expect(host.fakeAgentWorld.teleportJobToSavePlayerPlaceCalls.map(\.cell) == cells)
     }
 

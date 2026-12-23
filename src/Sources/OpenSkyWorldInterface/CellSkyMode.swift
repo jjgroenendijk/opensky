@@ -20,10 +20,17 @@ nonisolated public enum CellSkyMode: String, Equatable, Sendable {
             self.hasLightingTemplate = hasLightingTemplate
             self.hidesSky = hidesSky
         }
+
+        public init(of world: Worldspace) {
+            self.init(
+                hasLightingTemplate: world.details.interiorLighting != nil,
+                hidesSky: world.flags.contains(.noSky)
+            )
+        }
     }
 
     /// "Show sky" draws the dome, and "use sky lighting" as well the full sky, unless the
-    /// interior's worldspace has a lighting template.
+    /// worldspace the player was last outdoors in has a lighting template.
     public static func interior(
         _ flags: Cell.Flags,
         in world: WorldSky = WorldSky()
