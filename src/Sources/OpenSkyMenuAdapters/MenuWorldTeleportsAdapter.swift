@@ -58,7 +58,7 @@ extension MenuWorldTeleportsAdapter {
 
     /// A new game brings a dead player back, as a load does.
     public func endPlayerDeath() {
-        game.ragdoll.resetPlayerDeath()
+        game.ragdoll.resetForLoad()
     }
 
     /// A new game takes the player off the opening ride. Its links, seat, AI-driven

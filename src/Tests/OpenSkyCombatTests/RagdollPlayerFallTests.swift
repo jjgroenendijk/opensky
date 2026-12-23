@@ -67,7 +67,7 @@ struct RagdollPlayerFallTests {
         let coordinator = Self.coordinator(world: world)
         coordinator.dropPlayerBody()
         _ = coordinator.publishPoses()
-        coordinator.resetPlayerDeath()
+        coordinator.resetForLoad()
         let runtime = try #require(coordinator.runtime)
         #expect(!runtime.world.isRagdolling(.player))
         #expect(coordinator.playerDeath.phase == .alive)
@@ -80,7 +80,7 @@ struct RagdollPlayerFallTests {
     func aLoadKeepsTheGraphOfALivingPlayer() {
         let world = FakeRagdollSessionWorld()
         let coordinator = Self.coordinator(world: world)
-        coordinator.resetPlayerDeath()
+        coordinator.resetForLoad()
         #expect(world.playerGraphRestarts == 0)
     }
 }

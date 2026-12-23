@@ -179,8 +179,9 @@ public final class RagdollCoordinator {
     }
 
     /// A load or the main menu brings the player back: alive, off the floor, and with a
-    /// graph out of its death states. A living player's graph keeps its state.
-    public func resetPlayerDeath() {
+    /// graph out of its death states. A living player's graph keeps its state. No corpse
+    /// goes on rising in the world that loads.
+    public func resetForLoad() {
         let fell = runtime.map {
             $0.world.isRagdolling(.player) || $0.pendingHandOffs.contains(.player)
         } ?? false
@@ -189,6 +190,7 @@ public final class RagdollCoordinator {
         runtime?.removeRagdoll(.player)
         deathImpulses[.player] = nil
         knockdowns.clearState(of: .player)
+        forgetRises()
         if wasDown {
             world.restartPlayerGraph()
         }

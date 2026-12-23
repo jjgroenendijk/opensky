@@ -99,7 +99,7 @@ extension RuntimeStateSessionLoadAdapter {
         game.questNotices.reset()
         actors.dialogueMenu.dropHeldConversation()
         actors.packages.sessionReplaced()
-        game.ragdoll.resetPlayerDeath()
+        game.ragdoll.resetForLoad()
         // A load reloads the player's 3D, which drops a script's eye texture.
         game.player.eyeTextureSet = nil
         // `AVOV` keeps no temporary modifiers, so the restored effects rebuild

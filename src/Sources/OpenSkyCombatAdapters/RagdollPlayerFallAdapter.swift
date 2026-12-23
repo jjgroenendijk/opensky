@@ -113,7 +113,7 @@ extension RagdollPlayerFallAdapter {
             if index == 0 {
                 reloadNewestSave()
             } else {
-                game.ragdoll.resetPlayerDeath()
+                game.ragdoll.resetForLoad()
                 game.quitToMainMenu()
             }
         }
