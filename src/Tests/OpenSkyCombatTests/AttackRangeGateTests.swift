@@ -125,6 +125,6 @@ struct AttackTravelTests {
             == "defaultmale")
         #expect(AttackTravel.projectName(graphPath: "Actors\\Character\\Notes.txt") == nil)
         let bounds = ObjectBounds(minimum: SIMD3(-20, -14, 0), maximum: SIMD3(20, 14, 128))
-        #expect(AttackTravel.forwardHalfSize(of: bounds) == 14)
+        #expect(AttackTravel.flatHalfSize(of: bounds) == SIMD2(20, 14))
     }
 }

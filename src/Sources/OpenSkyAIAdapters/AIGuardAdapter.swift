@@ -131,7 +131,7 @@ struct AIGuardAdapter {
         }
     }
 
-    private func base(of key: ReferenceKey) -> ResolvedFormID? {
+    func base(of key: ReferenceKey) -> ResolvedFormID? {
         guard key != .player else { return resolved(MenuRecordData.playerBase) }
         return game.streamer.referenceEntry(key: key)
             .flatMap { resolved(ConditionFunctions.baseForm(of: $0)) }

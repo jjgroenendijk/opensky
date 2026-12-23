@@ -68,6 +68,9 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case seekActivities(SandboxSeatRequest)
     /// A sandbox asks where its centre goes next; the world answers with `nextPlaceFound`.
     case seekNextPlace(after: ReferenceKey)
+    /// The actor follows this target on top of its package, and looks at it.
+    case pursue(ReferenceKey)
+    case endPursuit(ReferenceKey)
     /// A sandbox picked this seat; the world answers with `seatOffered`.
     case reserveSeat(furniture: ReferenceKey, index: Int)
 }
@@ -101,6 +104,9 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case eats
     /// The game put the actor at its package's place, so a sandbox picks again.
     case placedByGame
+    /// A pursuit begins on top of the actor's package, and ends with the actor at a point.
+    case interrupted
+    case resumed(at: SIMD3<Float>)
     case movementFailed
     case tick(Float)
     /// Where the reference of the procedure's place stands, and where the actor stands.
@@ -187,6 +193,9 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var findsInWholeCell = false
     /// A Guard procedure's SuspiciousOf input; nil is any actor.
     var suspect: Package.Target?
+    /// Where a KeepAnEyeOn watches its targets, and where it lets them go.
+    var observationArea: PackageWatchArea?
+    var pursuitEndArea: PackageWatchArea?
     /// The cell a Guard procedure keeps, when its place names a cell and no reference.
     var areaCell: FormID?
     public var sandbox: PackageSandboxSetup?
@@ -239,8 +248,11 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var guardSeconds: Float = 0
     /// Whom the guard takes for an intruder now.
     var intruder: ReferenceKey?
-    /// Whom the guard may take for an intruder; detection tracks each of them.
+    /// Whom the guard may take for an intruder, or whom a KeepAnEyeOn watches; detection
+    /// tracks each of them.
     var guardSuspects: [ReferenceKey] = []
+    /// Whom a KeepAnEyeOn follows, because it lost it from sight.
+    var pursued: ReferenceKey?
     /// The inventory item an Eat procedure used up.
     var takenFood: FormID?
     var sandbox = SandboxProgress()
@@ -323,7 +335,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .placeLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame:
+             .placeLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame,
+             .interrupted, .resumed:
             return handlePlaceEvent(event)
         }
     }
@@ -349,6 +362,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placeLeft(hold): handlePlaceLeft(hold)
         case .faced, .targetMoved: handleActivateEvent(event)
         case .placedByGame: handleForcedPick()
+        case .interrupted: handleInterruption()
+        case let .resumed(feet): handleResumption(at: feet)
         default: handleMealEvent(event)
         }
     }
@@ -385,6 +400,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return walksWhileWandering
                 ? standWhileWandering()
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)
+        }
+        if kind == .keepAnEyeOn {
+            state = .waiting
+            return []
         }
         if kind == .forceGreet || kind == .activate {
             // A blocked walk fails neither, so the walk is asked for again.

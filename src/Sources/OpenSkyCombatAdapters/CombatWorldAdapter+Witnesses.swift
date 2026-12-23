@@ -103,8 +103,8 @@ extension CombatWorldAdapter {
         attackClips.attackTravel(of: key, right: right, left: left)
     }
 
-    public func forwardHalfSize(of key: ReferenceKey) -> Float? {
-        attackClips.forwardHalfSize(of: key)
+    public func flatHalfSize(of key: ReferenceKey) -> SIMD2<Float>? {
+        attackClips.flatHalfSize(of: key)
     }
 
     public func attackDisease(of key: ReferenceKey, event: String) -> ReferenceKey? {

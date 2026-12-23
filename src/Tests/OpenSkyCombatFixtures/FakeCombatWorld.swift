@@ -49,6 +49,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var guards: Set<ReferenceKey> = []
     public var crimeAttackers: Set<ReferenceKey> = []
     public var aggroRadii: [ReferenceKey: AggroRadius] = [:]
+    /// The area each actor's package keeps it in.
+    public var holdPlaces: [ReferenceKey: CombatHoldPlace] = [:]
     public var aggressions: [ReferenceKey: Float] = [:]
     /// The last head-look target each actor was given, and for how many seconds.
     public var looks: [ReferenceKey: AggroLook] = [:]

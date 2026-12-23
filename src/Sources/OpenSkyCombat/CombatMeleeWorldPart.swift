@@ -56,7 +56,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     private func bodyRadius(of key: ReferenceKey, scale: Float) -> Float {
-        AttackTravel.radius(forwardHalfSize: shared.world.forwardHalfSize(of: key), scale: scale)
+        AttackTravel.radius(forwardHalfSize: shared.world.flatHalfSize(of: key)?.y, scale: scale)
     }
 
     func meleeDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {

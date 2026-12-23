@@ -47,6 +47,12 @@ struct CombatMotionTests {
         #expect(adapter.movement.packageWeaponDrawnActors().isEmpty)
     }
 
+    @Test func aPackageGivesTheAreaItHolds() {
+        let place = CombatHoldPlace(package: FormID(0x10), centre: .zero, radius: 128)
+        host.fakePackages.combatHoldPlaceResult = place
+        #expect(adapter.movement.packageHoldPlace(of: Self.foe) == place)
+    }
+
     /// `BoundArrowPROJ` sets only Can Be Disabled: a use of a stuck one takes nothing.
     @Test func aStuckProjectileThatCannotBePickedUpRefusesTheUse() {
         let archery = FakeArcheryRuntimePort()

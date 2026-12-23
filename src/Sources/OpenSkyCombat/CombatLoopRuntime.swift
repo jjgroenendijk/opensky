@@ -67,6 +67,7 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// Each archer's target track, held shot, and graph shot.
     var archers = NPCArcherState()
+    var holdAreas: [ReferenceKey: CombatHoldArea] = [:]
     /// The attacks that packages make outside a fight.
     var scriptedAttacks: [ReferenceKey: ScriptedAttack] = [:]
     /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
@@ -351,6 +352,7 @@ public final class CombatLoopRuntime: CombatControlling {
         swings.attackTracks.removeValue(forKey: key)
         swings.pickedAttacks.removeValue(forKey: key)
         attackUses.removeValue(forKey: key)
+        holdAreas.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)

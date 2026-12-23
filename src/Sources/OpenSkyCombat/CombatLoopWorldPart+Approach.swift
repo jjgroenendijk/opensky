@@ -26,6 +26,15 @@ extension CombatLoopWorldPart {
         shared.world.movement.pathEnd(of: key, to: point)
     }
 
+    func combatHoldPlace(of key: ReferenceKey) -> CombatHoldPlace? {
+        guard var place = shared.world.movement.packageHoldPlace(of: key) else { return nil }
+        if let half = shared.world.flatHalfSize(of: key) {
+            let scale = combatActor(key: key)?.scale ?? 1
+            place.actorRadius = max(CombatHoldPlace.smallestActorRadius, half.max() * scale)
+        }
+        return place
+    }
+
     func combatWalkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
         shared.world.movement.walkRunSpeeds(of: key)
     }

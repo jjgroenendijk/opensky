@@ -111,14 +111,14 @@ final class CombatAttackTravelAdapter {
         return (loaded, loaded.sets.first { !$0.attacks.isEmpty && $0.matches(hands) })
     }
 
-    /// The forward (Y) half size of the actor base's `OBND`.
-    func forwardHalfSize(of key: ReferenceKey) -> Float? {
+    /// Half the width and half the depth of the actor base's `OBND`.
+    func flatHalfSize(of key: ReferenceKey) -> SIMD2<Float>? {
         guard
             let base = base(of: key),
             let bounds = game.combatRecords?.actorValueBaselines?.resolver?.templates
                 .actors[base.rawValue]?.details.bounds
         else { return nil }
-        return AttackTravel.forwardHalfSize(of: bounds)
+        return AttackTravel.flatHalfSize(of: bounds)
     }
 
     /// `defaultmale` from the race's behaviour graph for the actor's sex.

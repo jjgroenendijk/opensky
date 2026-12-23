@@ -100,6 +100,9 @@ extension PackageCoordinator {
             }
             let hours = world?.packageClock.map { $0.totalGameSeconds / GameClock.secondsPerHour }
             for leaf in execution.runner.runningNodes {
+                if let pursuing = host.executions[actor]?.pursuingLeaf, pursuing != leaf {
+                    continue
+                }
                 let machine = host.executions[actor]?.runner.running[leaf]?.machine
                 if let machine, let senses = senses(of: machine, actor: actor, session: session) {
                     host.step(actor, with: .sensed(senses), leaf: leaf)
@@ -107,12 +110,7 @@ extension PackageCoordinator {
                 if let machine {
                     followPlace(of: machine, actor: actor, leaf: leaf)
                 }
-                if
-                    let target = machine?.followedTarget,
-                    let point = world?.packageActorPosition(target)
-                {
-                    host.step(actor, with: .targetMoved(point), leaf: leaf)
-                }
+                followTarget(of: machine, actor: actor, leaf: leaf)
                 if
                     let live = host.executions[actor]?.runner.running[leaf]?.machine,
                     let feet = world?.packageActorPosition(actor), live.hasReachedArea(feet)
@@ -147,6 +145,16 @@ extension PackageCoordinator {
                 }
                 host.step(actor, with: .tick(delta), leaf: leaf)
             }
+        }
+
+        private func followTarget(
+            of machine: PackageProcedureMachine?, actor: ReferenceKey, leaf: Int
+        ) {
+            guard
+                let target = machine?.followedTarget,
+                let point = host.world?.packageActorPosition(target)
+            else { return }
+            host.step(actor, with: .targetMoved(point), leaf: leaf)
         }
 
         private func retryPlace(of actor: ReferenceKey) {
@@ -192,6 +200,9 @@ extension PackageCoordinator {
             if machine.kind == .guardArea {
                 return guardSenses(of: actor, machine: machine, session: session)
             }
+            if machine.kind == .keepAnEyeOn {
+                return watchSenses(of: actor, machine: machine)
+            }
             guard
                 machine.watchesTarget, let watched = machine.setup.watched,
                 var senses = session.senses(watching: watched)
@@ -205,7 +216,7 @@ extension PackageCoordinator {
 
         /// The place whose reference is not loaded. A linked reference is read again from
         /// the link, and nil means it is gone. Any other place stays where it was.
-        private func unloadedPlace(
+        func unloadedPlace(
             of machine: PackageProcedureMachine, actor: ReferenceKey
         ) -> SIMD3<Float>? {
             guard machine.place.reference == nil, let link = machine.setup.linkedPlace
@@ -219,6 +230,7 @@ extension PackageCoordinator {
             let world = host.world
             host.reportEnds(of: actor, since: endsBefore)
             endWeaponUse(of: actor)
+            dropPursuit(of: actor)
             for tagged in commands {
                 switch tagged.command {
                 case .sit:
@@ -241,6 +253,8 @@ extension PackageCoordinator {
                     world?.packageSandboxActivityEnded(activity, actor: actor)
                 case .seekActivities, .seekNextPlace, .reserveSeat:
                     answerSandbox(tagged, actor: actor)
+                case .pursue, .endPursuit:
+                    answerPursuit(tagged, actor: actor)
                 case .eat, .takeFood:
                     answerMeal(tagged, actor: actor)
                 case .move, .moveAlong, .stop, .turn, .pace:
@@ -255,70 +269,6 @@ extension PackageCoordinator {
                 .contains { $0.leaf.kind == .useWeapon } == true
             guard !runs, let use = host.weaponUses.removeValue(forKey: actor) else { return }
             _ = host.world?.packageAction(.endWeaponUse(use), actor: actor)
-        }
-
-        private func applyMovement(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
-            let movement = host.movement
-            let world = host.world
-            switch tagged.command {
-            case let .move(point):
-                // The idle runtime walks a sandboxing actor to its marker, so the
-                // sandbox's own walk counts as done.
-                if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
-                    host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
-                } else {
-                    host.requestMove(actor, along: [point])
-                }
-            case let .moveAlong(points):
-                host.requestMove(actor, along: points)
-            case .stop:
-                movement.waiting[actor] = nil
-                world?.stopPackageActor(host.mounts[actor] ?? actor)
-            case let .turn(heading):
-                movement.waiting[actor] = nil
-                world?.stopPackageActor(actor)
-                _ = world?.turnPackageActor(
-                    actor, toHeading: heading,
-                    within: PackageProcedureMachine.endHeadingTolerance
-                )
-            case let .pace(gait):
-                movement.paces[actor] = gait
-            default: break
-            }
-        }
-
-        private func answerMeal(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
-            let world = host.world
-            if case let .eat(meal) = tagged.command {
-                switch world?.packageActorEats(actor, meal) {
-                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
-                case .plays?: host.step(actor, with: .eats, leaf: tagged.leaf)
-                case .waits?, nil: break
-                }
-            }
-            if case let .takeFood(food) = tagged.command {
-                switch world?.packageActorTakesFood(actor, food) {
-                case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
-                case let .took(item)?: host.step(actor, with: .foodTaken(item), leaf: tagged.leaf)
-                case .notYet?, nil: break
-                }
-            }
-        }
-
-        private func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
-            let world = host.world
-            if case let .seekActivities(request) = tagged.command {
-                let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
-                host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)
-            }
-            if case let .seekNextPlace(reference) = tagged.command {
-                let next = world?.packageNextPlace(after: reference)
-                host.step(actor, with: .nextPlaceFound(next), leaf: tagged.leaf)
-            }
-            if case let .reserveSeat(furniture, index) = tagged.command {
-                let seat = world?.packageSandboxSeat(for: actor, in: furniture, index: index)
-                host.step(actor, with: .seatOffered(seat), leaf: tagged.leaf)
-            }
         }
 
         private func beginSeat(_ actor: ReferenceKey, leaf: Int) {
@@ -360,6 +310,74 @@ extension PackageCoordinator {
                 askedRadius: execution.runner.running[leaf]?.setup.setup.radius ?? 0,
                 settings: settings.furnitureArrival
             )
+        }
+    }
+}
+
+// MARK: - Movement, meals, and sandboxes
+
+extension PackageCoordinator.CommandSteps {
+    fileprivate func applyMovement(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+        let movement = host.movement
+        let world = host.world
+        switch tagged.command {
+        case let .move(point):
+            // The idle runtime walks a sandboxing actor to its marker, so the
+            // sandbox's own walk counts as done.
+            if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
+                host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
+            } else {
+                host.requestMove(actor, along: [point])
+            }
+        case let .moveAlong(points):
+            host.requestMove(actor, along: points)
+        case .stop:
+            movement.waiting[actor] = nil
+            world?.stopPackageActor(host.mounts[actor] ?? actor)
+        case let .turn(heading):
+            movement.waiting[actor] = nil
+            world?.stopPackageActor(actor)
+            _ = world?.turnPackageActor(
+                actor, toHeading: heading,
+                within: PackageProcedureMachine.endHeadingTolerance
+            )
+        case let .pace(gait):
+            movement.paces[actor] = gait
+        default: break
+        }
+    }
+
+    fileprivate func answerMeal(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+        let world = host.world
+        if case let .eat(meal) = tagged.command {
+            switch world?.packageActorEats(actor, meal) {
+            case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
+            case .plays?: host.step(actor, with: .eats, leaf: tagged.leaf)
+            case .waits?, nil: break
+            }
+        }
+        if case let .takeFood(food) = tagged.command {
+            switch world?.packageActorTakesFood(actor, food) {
+            case .noFood?: host.step(actor, with: .noFood, leaf: tagged.leaf)
+            case let .took(item)?: host.step(actor, with: .foodTaken(item), leaf: tagged.leaf)
+            case .notYet?, nil: break
+            }
+        }
+    }
+
+    fileprivate func answerSandbox(_ tagged: PackageTreeCommand, actor: ReferenceKey) {
+        let world = host.world
+        if case let .seekActivities(request) = tagged.command {
+            let offers = world?.packageSandboxOffers(for: actor, in: request) ?? []
+            host.step(actor, with: .activitiesOffered(offers), leaf: tagged.leaf)
+        }
+        if case let .seekNextPlace(reference) = tagged.command {
+            let next = world?.packageNextPlace(after: reference)
+            host.step(actor, with: .nextPlaceFound(next), leaf: tagged.leaf)
+        }
+        if case let .reserveSeat(furniture, index) = tagged.command {
+            let seat = world?.packageSandboxSeat(for: actor, in: furniture, index: index)
+            host.step(actor, with: .seatOffered(seat), leaf: tagged.leaf)
         }
     }
 }

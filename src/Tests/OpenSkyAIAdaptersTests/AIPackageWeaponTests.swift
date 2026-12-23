@@ -45,7 +45,7 @@ struct AIPackageWeaponTests {
             index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)])
         )
         let runtime = FakeWorldItemRuntimePort()
-        runtime.inventory.baselinesValue = try InventoryBaselineResolver.build(from: file)
+        runtime.inventory.baselinesValue = InventoryBaselineResolver.build(from: file)
         runtime.inventory.inventoryResult = ReferenceInventoryState(stacks: [
             InventoryStack(item: Self.cup, count: 1), InventoryStack(item: Self.axe, count: 1),
             InventoryStack(item: Self.sword, count: 1)
@@ -82,8 +82,8 @@ struct AIPackageWeaponTests {
 
     @Test func anObjectTypeTakesTheItemInTheHandAndElseTheFirstThatFits() {
         #expect(use(Self.anyMelee) == .retry(afterSeconds: 0))
-        #expect(items.scriptEquipItemCalls.map(\.item) == [Self.axe])
-        items.scriptEquippedWeaponResult = .some(.some(Self.sword))
+        #expect(items.scriptEquipItemCalls.map(\.item) == [Self.sword])
+        items.scriptEquippedWeaponResult = .some(.some(Self.axe))
         #expect(use(Self.anyMelee) == .retry(afterSeconds: 0))
         #expect(items.scriptEquipItemCalls.count == 1)
         #expect(loop.useWeaponCalls.map(\.actor) == [Self.actor, Self.actor])
@@ -127,12 +127,19 @@ struct AIPackageWeaponTests {
         #expect(loop.useWeaponCalls.isEmpty)
     }
 
+    @Test func aPursuitLooksAtItsTargetAndLetsGoAfterAHold() {
+        #expect(adapter.worlds.packageAction(.lookAt(Self.target), actor: Self.actor) == .done)
+        #expect(adapter.worlds.packageAction(.endLook(Self.target), actor: Self.actor) == .done)
+        #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.seconds) == [nil, 5])
+        #expect(host.fakeHeadTracking.setLookTargetCalls.allSatisfy { !$0.dialogue })
+    }
+
     @Test func theHeadLetsGoFiveSecondsAfterTheEnd() {
         _ = use(Self.anyMelee) { $0.headtracks = true }
         var ended = PackageWeaponUse(weapon: nil, target: Self.target)
         ended.headtracks = true
         #expect(adapter.worlds.packageAction(.endWeaponUse(ended), actor: Self.actor) == .done)
-        #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.seconds) == [nil, 5])
+        #expect(host.fakeHeadTracking.setWarningLookTargetCalls.map(\.seconds) == [nil, 5])
         #expect(loop.endWeaponUseCalls == [Self.actor])
     }
 }

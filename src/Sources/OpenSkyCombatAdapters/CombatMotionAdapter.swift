@@ -63,6 +63,10 @@ extension CombatMotionAdapter {
         game.packages.weaponDrawnActors().filter { !game.aiWorld.isAIDisabled($0) }
     }
 
+    public func packageHoldPlace(of key: ReferenceKey) -> CombatHoldPlace? {
+        game.packages.combatHoldPlace(of: key)
+    }
+
     public func isKnockedDown(_ key: ReferenceKey) -> Bool {
         game.ragdoll.knockdowns.isKnockedDown(key)
     }

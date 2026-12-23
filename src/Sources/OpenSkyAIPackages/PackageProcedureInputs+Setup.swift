@@ -100,6 +100,7 @@ extension PackageProcedureInputs {
         case .useWeapon:
             let place = place(at: parameters.place, resolver: resolver)
             result.setup = weaponSetup(result.setup, place: place?.point)
+        case .keepAnEyeOn: result.setup = watchSetup(result.setup, resolver: resolver)
         case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
         case .find:
             if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
