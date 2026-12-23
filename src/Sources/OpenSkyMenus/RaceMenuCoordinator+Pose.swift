@@ -15,6 +15,7 @@ extension RaceMenuCoordinator {
     func show(_ identity: PlayerIdentityState, after previous: PlayerIdentityState) {
         world?.applyPlayerIdentity(identity)
         if (identity.race, identity.isFemale) != (previous.race, previous.isFemale) {
+            modelReloads += 1
             posePlayer()
         }
     }

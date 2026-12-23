@@ -18,6 +18,8 @@ public protocol FaceMorphPort: AnyObject {
     /// left the scene, and its last line's emotion goes too.
     func setSceneEmotion(_ emotion: TopicInfo.ResponseEmotion?, value: UInt32, on actor: FormID)
     func tick(now: Float)
+    /// Gives one face `seconds` of real time while a menu pauses the others.
+    func tickInMenu(_ actor: FormID, seconds: Float)
 }
 
 /// The default arguments a protocol requirement cannot carry.

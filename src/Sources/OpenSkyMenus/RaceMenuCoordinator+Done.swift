@@ -16,7 +16,9 @@ extension RaceMenuCoordinator {
 
     /// The Done key or button. Ignored while a question or the name field is up.
     func requestDone() {
-        guard let model, let world, !isAskingDone, !isNamingToFinish, !isEditingName else {
+        guard
+            let model, let world, !isAskingDone, !isNamingToFinish, !isEditingName, !isClosing
+        else {
             return
         }
         let texts = world.raceMenuDoneTexts
@@ -28,7 +30,7 @@ extension RaceMenuCoordinator {
             isAskingDone = false
             guard button == 0, let model = self.model else { return }
             if model.isLimited {
-                close()
+                startClosing()
             } else {
                 startFinishingName(model.identity.name)
             }
@@ -55,15 +57,39 @@ extension RaceMenuCoordinator {
         publishMovieName(typedName)
     }
 
-    /// Accept with a name that is not empty closes the menu; an empty one does nothing.
+    /// The menu fades out while the camera glides back, and closes at the end of the glide.
+    func startClosing() {
+        guard isOpen, !isClosing else { return }
+        isNamingToFinish = false
+        isClosing = true
+        guard movieLoaded, let renderer = world?.renderer else { return }
+        attempt { try renderer.updateSWFRuntime { $0.callMovie("FadeOut") } }
+    }
+
+    /// The camera is back on the stored pose.
+    public func finishClosing() {
+        guard isClosing else { return }
+        close()
+    }
+
+    /// Whether every character is in the font configuration's `validNameChars`. The name is
+    /// taken as typed, spaces included.
+    private func accepts(_ name: String) -> Bool {
+        SWFFontConfig.accepts(
+            name: name, allowed: movie.validNameCharacters, language: movie.nameLanguage
+        )
+    }
+
+    /// Accept with a valid name closes the menu; another name does nothing.
     /// Cancel goes back to the menu, which stays open.
     func routeFinishingName(_ event: MenuInputEvent) {
         switch event {
         case .button(.accept):
-            let name = typedName.trimmingCharacters(in: .whitespaces)
-            guard !name.isEmpty else { return }
-            model?.setName(name)
-            close()
+            guard accepts(typedName) else { return }
+            model?.setName(typedName)
+            callNameEntry("onAccept")
+            publishAcceptedName()
+            startClosing()
         case .button(.cancel):
             isNamingToFinish = false
             callNameEntry("onCancel")
@@ -79,6 +105,17 @@ extension RaceMenuCoordinator {
                 MenuMovieText.assign(
                     .string(name), member: "text", atPath: Self.nameInputPath, runtime: runtime
                 )
+            }
+        }
+    }
+
+    private func publishAcceptedName() {
+        guard movieLoaded, let name = model?.identity.name, let renderer = world?.renderer else {
+            return
+        }
+        attempt {
+            try renderer.updateSWFRuntime {
+                $0.callMovie("SetNameText", arguments: [.string(name)])
             }
         }
     }
