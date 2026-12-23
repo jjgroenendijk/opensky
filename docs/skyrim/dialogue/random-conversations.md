@@ -83,7 +83,7 @@ flowchart TD
     C -- yes --> D["Walk the high-process actors<br/>in order, take the first valid partner"]
     D --> E{"Partner found?"}
     E -- yes --> F["Fire ADIA, mark both in conversation,<br/>add each to the other's recent list"]
-    E -- no --> G["Roll a new social timer"]
+    E -- no --> G["Try again in the next check:<br/>the timer stays at or below 0"]
     F --> H{"A quest answered?"}
     H -- no --> I["Clear both, roll new timers for both"]
     H -- yes --> J["The quest's scene or line plays"]
@@ -91,13 +91,16 @@ flowchart TD
     C -- no --> K
 ```
 
-The social timer is rolled between the two timer settings when the actor enters high process
-and again after each try. It counts down only while the actor is not in a scene.
+The social timer is rolled between the two timer settings when the actor enters high process, and
+again when its `ADIA` event has an answer, with or without a quest. A check that finds no partner
+does not roll it. So the actor checks again every frame until it finds one. The timer counts down
+only while the actor is not in a scene.
 
 A valid partner:
 
 - is not the player, has no combat target, and is not disabled or deleted;
-- is not in a conversation, has no request waiting, and is not sleeping;
+- is not in a conversation or a scene, has no request waiting, and is not sleeping;
+- has a [countdown](../dialogue/mode.md) with the player at 0 or below;
 - is within the social radius of the speaker (the interior setting indoors). Indoors the height
   difference must also be under 90 units.
 
@@ -107,8 +110,10 @@ seat), say no line, and not talk with the player. No pair is searched while an N
 package aims at the player.
 
 Each actor keeps a list of recent partners, and a partner on the list is skipped. A timer of
-120 s empties the whole list, then starts again. It counts down only on frames when the check
-runs, so an actor whose check stops keeps its list.
+120 s empties the whole list, then starts again. It goes down by the frame time once for each
+candidate that the check tests, not once per frame. So the 120 s pass faster in a crowd. Example:
+with 4 candidates tested in each frame, the list is emptied after 30 s. An actor whose check stops
+keeps its list.
 
 The event carries the speaker's location, `R1` the speaker, and `R2` the partner.
 
@@ -116,7 +121,9 @@ The event carries the speaker's location, `R1` the speaker, and `R2` the partner
 
 The event goes into the story manager's queue, like every other event. The queue runs once per
 frame, oldest event first, with a small time budget per frame, so the walk for one `ADIA` ends
-in the same frame or a few frames later. No timer runs on this path. When the walk ends, the
+in the same frame or a few frames later ([the
+order within one frame](../ai/ai-process-levels.md#the-order-within-one-frame)). No timer runs on
+this path. When the walk ends, the
 result goes back to both actors:
 
 - No quest started: both actors leave the conversation at once, and their requests are cleared.
@@ -197,6 +204,25 @@ stateDiagram-v2
 While it waits for an answer, the target gets the short wait package, when the target is in
 high or middle-high process.
 
+### The player as target
+
+1. The speaker walks until it is inside the package's place. When that place is not valid, it uses
+   128 units around the player. It makes a new path when its goal is more than 100 units off.
+2. The procedure can have a second place. When it has one, the player must be inside it too.
+3. Both turn to each other if they stand.
+4. The step of a [force greet](../ai/force-greet-procedure.md) runs. From then on the speaker does
+   not walk again.
+
+| The player | What happens |
+| --- | --- |
+| Walks away before the greet step | The speaker keeps following, with no time limit |
+| Walks away during the greet step | The conversation still opens: there is no distance test |
+| Is in a conversation, on a flying mount, at a crafting bench, or feeding | The speaker waits |
+| Is in combat or in another menu | Nothing changes: there is no test |
+
+The procedure succeeds when it asks for the conversation to open, also when the opening is then
+refused. It fails only when the target is dead, or is still missing after one new look.
+
 ## Hellos in passing (`AHEL`)
 
 `AHEL` comes from head tracking, not from the conversation check. It fires when an actor that is
@@ -222,17 +248,19 @@ and:
   watching;
 - the watcher stands, sits, or sleeps, and runs a package with flag 0x04.
 
-The watcher gets its actor base's spectator override package when it has one, otherwise a
-Spectator package, unless it already runs a Guard-type package. A watcher in a scene does not
-change package: the scene is told instead, and the scene's "observing combat" flags decide
-whether it pauses or ends ([scenes](scenes.md#actor-behaviour-flags)).
+The watcher gets a [spectator override package](#override-packages) when it has one, otherwise a
+Spectator package, unless it already runs a Guard-type package.
+
+A watcher in a scene gets the Spectator package too, and the scene is told. The scene's "observing
+combat" flags decide whether it pauses or ends ([scenes](scenes.md#actor-behaviour-flags)). The
+player sees the actor leave its part, stand up, and look at the fight. Afterwards a normal scene
+goes on, but a conversation scene that was paused does not. When the watcher gets its own spectator
+override package, the scene is not told.
 
 A watcher is not free for a random conversation, because its new package has no flag 0x02.
 
 The Spectator package and the package of a body finder are built by the game. They are not
-forms in the data. An override package can point at two targets the game fills in: the
-fighter the watcher looks at, and the body the finder found. The game's own stop rule below
-does not run for an override package. How an override package ends was not found.
+forms in the data.
 
 ### What a watcher does
 
@@ -267,32 +295,91 @@ The comment timer starts at 0, so the first comment can come as soon as watching
 counts down only on updates that have a valid attacker. Watchers near the player update every
 frame, so once the timer is over, a comment comes within a few frames.
 
+### When watching ends
+
+The watcher ends its dialogue, drops the Spectator package, and picks a new package in the normal
+way: from its scene, then an alias, then its own list. There is no wait before it can watch again.
+At the next detection of a fighter that passes the conditions, it watches again at once.
+
+### Override packages
+
+An actor base can name two lists of packages: one for watching a fight, and one for finding a body.
+The first package in the list whose conditions pass is used. When none passes, the actor gets the
+game's own package.
+
+An override package can point at two references that the game fills in once, at the start. The
+target has kind 5 and the location has kind 10, "reference of the interrupt". Index 0 is the
+fighter, and index 1 is the body.
+
+The override becomes the actor's normal current package:
+
+- **Without "Must Complete"**, the next package evaluation replaces it, because the normal pick does
+  not contain it. That comes after 15 s at the latest, at a new game hour, or when something asks
+  for it.
+- **With "Must Complete"**, it stays until its steps are done. The evaluation after that replaces
+  it.
+
+The [threat list and the 2000 units](#what-a-watcher-does) belong to the Spectator package, so they
+do not stop an
+override. An override for a body does not start the body's 20 s timer, so other actors can react to
+the same body.
+
+In vanilla only `dunFellglow_LvlVampirePrisoner` and `dunFellglow_LvlVampirePrisoner02` have a
+spectator override. It is `dunFellglow_PrisonersIgnoreCombat`, without "Must Complete". No actor
+has an override for a body.
+
 ## Finding a body (`DEAD`)
 
 Finding a body is also a reaction to detection. It needs:
 
 - a dead body within 400 units that no actor has reacted to in the last 20 s;
-- a finder whose package has flag 0x08.
+- a finder whose package has flag 0x08;
+- a finder that has not reacted to this body before;
+- a finder that was in no fight group at the moment of the death. An actor that was in one never
+  reacts to that body.
 
 Then:
 
 1. `DEAD` fires with `R1` the finder, `R2` the body, and the finder's location.
 2. The finder ends any dialogue it is in.
-3. The finder gets its actor base's dead-body override package when it has one, otherwise a
+3. The finder gets its dead-body [override package](#override-packages) when it has one, otherwise a
    ReactToDead package aimed at the body, with "Must Complete" on and its place near the body
    within 100 units.
-4. The body's timer starts at 20 s, so no other actor reacts to it until the timer ends.
+4. The body's timer starts at 20 s, so no other actor reacts to it until the timer ends. An override
+   package does not start it.
 
 ReactToDead has three steps:
 
 1. The finder walks to within 100 units of the body.
 2. Within 400 units of the body, the finder says a `NoticeCorpse` line once, and waits while it
-   speaks. A finder that the body remembers, most likely its killer, says nothing. Farther than
-   400 units, the finder skips the line.
+   speaks. The body's killer says nothing. Farther than 400 units, the finder skips the line. The
+   step ends at once while the player waits or sleeps.
 3. The finder stops any idle with the `ActionIdleStop` action, the package ends, and the finder
    picks a new package.
 
 The finder does not stay at the body: there is no stay timer and no idle there.
+
+### A body that cannot be reached
+
+A loaded finder never gives up by itself. At each AI update, when it stands outside the 100 units
+and
+has no path, it asks for a new one:
+
+- With no path at all it stands where it is, and asks again.
+- With a path that covers only a part of the way, it walks to the nearest point it can reach, stands
+  there, and asks again.
+
+There is no time limit, no limit on tries, and no jump to the body. The finder says no line, because
+the line comes after the walk. Its package ends only when:
+
+- it comes within 100 units, and then the package goes on as usual;
+- the body is deleted;
+- combat, a dialogue, an alarm, or another event removes the packages that the game made;
+- the finder dies or unloads.
+
+A normal package pick does not replace it. The body's 20 s timer runs on, so another actor may react
+to the same body. Below the High level, the walk follows the rules of [that
+level](../ai/ai-process-levels.md).
 
 ## What a save keeps
 
