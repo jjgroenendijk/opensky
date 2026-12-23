@@ -7,9 +7,10 @@ tags: [game, animation, combat, player]
 
 # Dragon flight
 
-A dragon flies in two cases. A dragon nobody rides flies when its fight is in the air stage
-([combat behaviour](../combat/behavior.md#flying-combat)). A dragon the player rides flies from the
-moment the rider is seated ([riding](riding.md)).
+A dragon flies in three cases. A dragon nobody rides flies when its fight is in the air stage
+([combat behaviour](../combat/behavior.md#flying-combat)), or when its package sends it into the
+air ([package flight](dragon-package-flight.md)). A dragon the player rides flies from the moment
+the rider is seated ([riding](riding.md)).
 
 ## Phases
 
@@ -20,31 +21,32 @@ The phases are the `GetFlyingState` values
 | --- | --- | --- |
 | 0 | On the ground | Walks with its packages and mover |
 | 1 | Taking off | Climbs to its flight height; the speed grows to the cruise speed |
-| 2 | Cruising | Flies round a centre: the target in a fight, else where it took off |
+| 2 | Cruising | Flies round a centre, along a patrol, or straight to a point |
 | 3 | Hovering | Stops in the air and turns to face a point |
 | 4 | Landing | Flies to a landing point and comes down |
 | 5 | Perched | Sits on a perch: a word wall, a tower, or a rock |
 
-`GetIsFlying` and `Actor.IsFlying` are 1 in phases 1 to 5. The CK wiki says the value becomes 0 when
-the landing animation on the ground completes. A perch has no navmesh, so a perched dragon still
-counts as flying.
+`GetIsFlying` and `Actor.IsFlying` are 1 in phases 1 to 5. The CK wiki says the value becomes 0
+when the landing animation on the ground completes. A perch has no navmesh, so a perched dragon
+still counts as flying.
 
 `IsFlyingMountPatrolQueued` (732) and `IsFlyingMountFastTravelling` (733) are about the player's
 ridden dragon only. 732 is 1 when an order, such as fast travel or a landing, waits for the dragon
 to come back to its flight path. 733 is 1 from the start of the travel flight. It ends within 512
 units of the goal, or when the order is dropped.
 
-`SetAllowFlying(false)` and an interior keep a dragon on the ground. A dead dragon on the ground
-does not take off again.
+`SetAllowFlying(false)` stops new flight orders. For an enabled dragon in the air, not in combat
+and in the player's worldspace, it also orders a landing near the player. An interior keeps a
+dragon on the ground. A dead dragon on the ground does not take off again.
 
-A death in phases 1 to 5 is held back, the same way as in a
-[kill move](../animation/paired-animations.md#the-player-as-the-victim). When the phase goes from 0
-to a flying phase, the hold starts, and a death asked for in flight is only noted. Its 15 s timer
-is paused while the dragon flies. The hold ends when the phase goes to 0 from any phase other
-than 4, at `FlightLandEnd` after a landing, and on a resurrect or a reload. If a death was tried,
-the dragon then dies, on the ground, with the player as killer, through the normal death path.
-No rule sets a land request or a crash request because of a death; the dragon comes down
-through its normal combat landing.
+A death in phases 1 to 5 is held back, the same way as in a [kill
+move](../animation/paired-animations.md#the-player-as-the-victim). When the phase goes from 0 to
+a flying phase, the hold starts, and a death asked for in flight is only noted. Its 15 s timer is
+paused while the dragon flies. The hold ends when the phase goes to 0 from any phase other than
+4, at `FlightLandEnd` after a landing, and on a resurrect or a reload. If a death was tried, the
+dragon then dies, on the ground, with the player as killer, through the normal death path. No
+rule sets a land request or a crash request because of a death; the dragon comes down through its
+normal combat landing.
 
 `GetIsInjured` is 1 when health is below the race's injured health share
 (<https://ck.uesp.net/wiki/GetIsInjured>). `DragonRace` sets it to 0.35.
@@ -108,9 +110,10 @@ program never reads the Dragonrend actor value, so any effect of Dragonrend come
 magic effects, scripts, and conditions.
 
 The combat ground attack requests a landing path to its target's position. Its chance is the
-combat style's flight ground attack chance. Its time is random between `fCombatGroundAttackTimeMin`
-and lerp(style ground attack time, `fCombatGroundAttackTimeMin`, `fCombatGroundAttackTimeMax`).
-Skyrim.esm sets the two settings to 8 and 17; without the file they are 7.5 and 15.
+combat style's flight ground attack chance. Its time is random between
+`fCombatGroundAttackTimeMin` and lerp(style ground attack time, `fCombatGroundAttackTimeMin`,
+`fCombatGroundAttackTimeMax`). Skyrim.esm sets the two settings to 8 and 17; without the file
+they are 7.5 and 15.
 
 The `Safe` names, such as `FlyStopDefaultSafe` and `FlyStopInjuredSafe`, are only the vertical
 approach clips (default, injured, and hover). The game picks them with its clearance test and
@@ -128,11 +131,11 @@ the player's position when the dragon is injured.
 
 | Number | Value | Source |
 | --- | --- | --- |
-| Cruise speed | 7,400 units/s | `Dragon_Flying_MT` forward run speed (`MOVT` `SPED`), the `TargetSpeed` with no path gait |
+| Cruise speed | 7,400 units/s | `Dragon_Flying_MT` forward run speed (`MOVT` `SPED`), the `TargetSpeed` with no path gait, for a dragon with a graph |
 | Turn rate in flight | π/2 rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
 | Turn rate in a hover | π/4 rad/s | `Dragon_Hovering_MT` rotate in place |
 | Take-off time | 5 s | Length of the clip `mttakeoff45.hkx` |
-| Arrival radius | 50 | `fAIMarkerDestinationRadius`; 25 without the setting |
+| Arrival radius at a perch | 50 | `fAIMarkerDestinationRadius`; 25 without the setting |
 | Orbit distance | 4,000 | `fCombatOrbitDistance`; 6,000 without the setting |
 | Perch search distance | 6,000 | `fCombatLandingSearchDistance` |
 | Perch angle | 75° | `fCombatPerchMaxTargetAngle` |
@@ -160,10 +163,10 @@ moves it where:
 | `shoutStart` | `ST_Flight` | The breath inhale |
 | `shoutRelease` | The inhale | The exhale; the spell fires on `Voice_SpellFire_Event` |
 
-In `ST_Perch_TowerAttack_SmashBite`, which `PerchTowerAttackSmashBite` enters from the tower-attack
-perch states, the graph raises `Open` as the state starts. The perch the dragon sits on hears it:
-at Helgen it is the tower wall `dunCGTowerHole01REF`, which collapses
-([furniture graphs](furniture.md#the-furniture-graph)).
+In `ST_Perch_TowerAttack_SmashBite`, which `PerchTowerAttackSmashBite` enters from the
+tower-attack perch states, the graph raises `Open` as the state starts. The perch the dragon sits
+on hears it: at Helgen it is the tower wall `dunCGTowerHole01REF`, which collapses ([furniture
+graphs](furniture.md#the-furniture-graph)).
 
 `FlyStartRequest` and `FlyStartRequestVertical` do not leave `ST_Ground`. `FlyStopDefault` does
 nothing in `ST_Hover`, so a landing from a hover first raises `HoverStop`. The approach clip runs
@@ -225,16 +228,22 @@ The curve is one Bezier curve over all of its control points, at most 8:
 2. a lead point, `2 × radius` ahead along its forward direction, so the curve leaves along the
    heading. The radius is the race's flight radius times the actor's scale
    ([race data](../formats/race-data.md));
-3. at most 6 next points of the path. A curve stops at a landing path's approach point, so it
-   never runs on into the point past it.
+3. at most 6 next points of the path. A curve stops at the path's goal, so it never runs on
+   into the point past it.
 
 The curve is measured at 256 even steps, and a distance along it is looked up in that table. Each
 frame the distance grows by speed times frame time. The chord of the curve at that distance gives
 the wanted heading, `atan2(x, y)`, and the wanted pitch, `-atan2(z, flat length)`, with roll 0.
 A new curve is built only when the dragon has flown the whole length of the old one, from where it
 is then, with the next points. A path is complete when the dragon has flown the whole curve that
-ends on its last point; there is no arrival radius. The follower never fails a path and never
-asks for it to be planned again.
+ends on its last point. The follower itself has no arrival radius, never fails a path, and never
+asks for it to be planned again. A package step can replace the path sooner by a test of its own,
+as a patrol does ([package flight](dragon-package-flight.md#patrol)). A dragon that has flown its
+last point and gets no new path keeps its last direction, its pitch included.
+
+A path to a patrol marker and an orbit path get the same curve points as a landing path, steps of
+2r with one more point 2r past the goal ([path to the approach
+point](dragon-landing.md#path-to-the-approach-point)).
 
 The orientation turns toward the wanted one along the shortest arc by the fraction
 `min(speed / top speed, 1) × 9 × frame time`, at most 1. So it closes in at 9 per second at
@@ -246,20 +255,22 @@ A path's goal is raised to at least the highest ground or obstacle at the goal p
 An orbit path puts its points on a circle round the centre. For an orbit radius R and a flight
 radius r (the flight radius × the scale):
 
-- There are n = max(3, ceil(R / r)) points. They start from the centre reference's facing and go
-  clockwise as seen from above.
+- There are n = max(3, ceil(R / r)) angles. They start from the centre reference's facing and go
+  clockwise as seen from above. The path keeps every second point: the 1st, the 3rd, the 5th, and
+  so on.
 - Each point's height is the higher of the centre's height and the ground + r. Then every point
-  is raised to at least the mean height.
+  is raised to at least the mean height of all n points.
 - When the dragon is farther than R + 2r from the centre, the path starts at the nearest point
   farther than 3r from the dragon. Otherwise it starts at the point with the smallest turn among
   the points farther than 3r. The order reverses when that turn is negative.
+- The path ends at its last kept point, so the circle is not closed.
 
-Example: R = 3,000 and r = 1,000 give 3 points, 120° apart.
+Example: R = 3,000 and r = 1,000 give 3 angles, 120° apart, and 2 points, at 0° and 240°.
 
-The normal flight package circles its centre at a random radius from 3,000 to 3,500, at the
-centre's height + 1,000, unless the package data sets other values. When the player's mount is
-farther than √2 × the largest radius from the centre, its travel height comes from two INI values,
-200 (lowest) and 400 (highest).
+The radius and the height of an Orbit package are on the [package flight
+page](dragon-package-flight.md#orbit). When the player's mount is farther than √2 × the largest
+radius from the centre, its path also moves sideways toward lower ground, and its extra height is
+drawn from two INI values, 200 (lowest) and 400 (highest). No other path does this.
 
 ```mermaid
 flowchart TD
@@ -293,15 +304,15 @@ The clips set the phase with these events:
 
 `FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
 
-The names come from the [actor response file](../formats/actor-responses.md), which has no line for
-`FlightLand`. `FlightAction` sets 6, the state of a [grab](dragon-grab.md), and the game also sets 6
-itself when the dragon reaches the grab's start point. The game sets other phases itself too: 2
-when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when `ActionHoverStart` is
-refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its perch,
-such as on an Enable, or when a low-process Sit step is within `fAIMarkerDestinationRadius` of it.
-When a flyer's 3D attaches while it is not seated, the game sets 2 and runs `FlyStartCruise`
-([instant entry](furniture-instant-entry.md)). A high-process sit step sets no phase: cruising, it
-gives a land-at-furniture order; otherwise it asks for the stand-up package, except while the dragon
+The names come from the [actor response file](../formats/actor-responses.md), which has no line
+for `FlightLand`. `FlightAction` sets 6, the state of a [grab](dragon-grab.md), and the game also
+sets 6 itself when the dragon reaches the grab's start point. The game sets other phases itself
+too: 4 on the fly stop, 3 when `ActionHoverStart` is refused, 0 on an instant landing, and 5 when
+a Sit package's place set-up puts a flyer on its perch, such as on an Enable, or when a
+low-process Sit step is within `fAIMarkerDestinationRadius` of it. A [cruise
+start](dragon-package-flight.md#the-cruise-start) sets 2. A take-off order does not change the
+phase; the graph's events do. A high-process sit step sets no phase: cruising, it gives a
+land-at-furniture order; otherwise it asks for the stand-up package, except while the dragon
 lands or already runs that package.
 
 The stand-up package is the built-in "Get Up from Chair/Bed" package, given only in high
@@ -342,4 +353,14 @@ game reads the events no script registers for:
   landing dragon ends its flight on the ground under it. On a perch these are ignored; the dragon
   ends on the perch.
 
-A dragon that unloads in the air drops to the ground under it.
+## Far away
+
+A dragon's graph runs at any distance from the camera. A far graph takes fewer and longer steps:
+one every frame up to 400 units, then from 0.08 to 0.25 seconds apart, growing evenly up to 800
+units, and 0.25 seconds beyond that or out of view. The distance is scaled by the camera's field
+of view, with 80° as the base. A late step gets all the time that was skipped, so a clip loses
+nothing. INI values can change these numbers or turn the longer steps off.
+
+The dragon still moves every frame. A dragon at the High level that has no 3D or no graph does not
+move at all. Dragons at the lower levels move without a graph
+([package flight](dragon-package-flight.md#without-3d)).

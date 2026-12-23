@@ -43,6 +43,9 @@ uses a 12-byte form only from Fallout 4 on. A null `XOWN` means not owned. `XRNK
 only when the owner is a faction. In `Skyrim.esm`, 7,765 references have `XOWN` and 118 have
 `XCNT`.
 
+The record flag `0x2000` on an `XMarkerHeading` is xEdit's "Sky Marker": a point in the air for a
+flyer ([package flight](../world/dragon-package-flight.md#in-the-air)).
+
 ## Rotation
 
 The three `DATA` angles are Euler angles in radians, M = Rx·Ry·Rz. An actor (`ACHR`) is

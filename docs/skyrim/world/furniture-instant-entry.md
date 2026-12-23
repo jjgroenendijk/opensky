@@ -45,13 +45,12 @@ always goes on to the marker search, and a free marker gets the instant entry. T
   door sweep will visit it. While a loading screen is open, an actor in the player's cell gets the
   pass too, such as after a door to the outside;
 - when a save finishes loading, for each loaded actor with 3D;
-- when a flying actor's 3D is attached, while no save loads and its sit state is not 3 or 7.
-  This step first sets sit state 0 and clears the movement path. After the pass, unless a
-  take-off is under way, it sets flying state 2, puts `TweenPosition` and `TweenRotation` on the
-  actor's own place and heading, sets `TweenEntryDirection` 0, and runs `ActionFlyStart`
-  (`FlyStartCruise`), even when the pass has just seated the actor.
+- when the 3D of a flyer in the air is attached
+  ([the 3D attach](dragon-package-flight.md#when-the-3d-is-attached)). That step first sets sit
+  state 0 and clears the movement path, and after the pass it can start the cruise, even when the
+  pass has just seated the actor.
 
-Nothing in the pass tests distance, the flying state, or whether the actor already travels to the
+The pass itself tests neither distance nor whether the actor already travels to the
 furniture. A flyer that heads for a perch never reserves a marker, so the door sweep always takes
 it. The player's arrival by travel into furniture also uses the instant entry. An Activate step at
 the low [process levels](../ai/ai-process-levels.md) does not: it counts the furniture and seats
@@ -69,7 +68,9 @@ put a rider on its horse.
 | Sit | Takes the first furniture, in the order of its targets, that has a free marker |
 | Sleep | The same, but nothing while the actor has a path running |
 | Sandbox | Uses the seat or bed of its activity. With no activity, or one with no object such as wandering, it first makes a pick by the normal rules |
-| Patrol | Uses a free marker of the patrol's present marker, when that is furniture, and nothing while the actor has a path |
+| Patrol | Uses a free marker of the patrol's present marker, when that is furniture, and nothing while the actor has a path. A flyer at a Sky Marker starts to cruise ([package flight](dragon-package-flight.md#patrol)) |
+| Orbit | A flyer starts to cruise |
+| Hover | A flyer goes to its hover point in phase 3 |
 
 - There is no distance limit, and the actor need not be in its package's place. The furniture must
   be in the same interior or the same worldspace. For a sandbox the actor must be in the same cell
